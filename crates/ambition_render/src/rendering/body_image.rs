@@ -162,7 +162,7 @@ impl BodyFrameGeometryItem<'_, '_> {
 }
 
 #[derive(QueryData)]
-struct BodyRasterSource {
+pub(super) struct BodyRasterSource {
     prepared: Option<&'static PreparedSpriteFrame>,
     sprite: Option<&'static Sprite>,
     anchor: Option<&'static Anchor>,
@@ -170,8 +170,12 @@ struct BodyRasterSource {
 }
 
 impl BodyRasterSourceItem<'_, '_> {
-    fn select(&self) -> Option<(&Sprite, Option<&Anchor>)> {
+    pub(super) fn select(&self) -> Option<(&Sprite, Option<&Anchor>)> {
         PreparedSpriteFrame::select(self.prepared, self.sprite, self.anchor, self.placeholder)
+    }
+
+    pub(super) fn prepared(&self) -> Option<&PreparedSpriteFrame> {
+        self.prepared.filter(|_| !self.placeholder)
     }
 }
 

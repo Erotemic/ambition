@@ -3153,6 +3153,52 @@ fn a_baked_frame_is_one_card_at_the_root() {
     assert_eq!(shown(&mut app).0, sampled, "back to parts");
 }
 
+#[test]
+fn a_prepared_frame_drives_the_same_rig_without_a_plane_sprite() {
+    use crate::rendering::PreparedSpriteFrame;
+
+    let sprites = ambition_sprite_sheet::test_support::shared_sprites();
+    let (mut plane, bound) = app_with(&sprites, true, raider(&sprites, true));
+    let (mut prepared, body) = app_with(&sprites, true, raider(&sprites, true));
+    for (app, root) in [(&mut plane, bound), (&mut prepared, body)] {
+        app.insert_resource(Squash(Some((0.55, true))));
+        app.world_mut().get_mut::<Sprite>(root).unwrap().flip_x = true;
+    }
+    prepared.add_systems(
+        Update,
+        (move |mut commands: Commands, sprites: Query<(&Sprite, &Anchor)>| {
+            let (sprite, anchor) = sprites.get(body).unwrap();
+            commands.entity(body)
+                .insert(PreparedSpriteFrame { raster: sprite.clone(), anchor: *anchor })
+                .remove::<(Sprite, Anchor)>();
+        })
+        .run_if(bevy::ecs::schedule::common_conditions::run_once)
+        .after(animate)
+        .before(bind_rigged_presentations),
+    );
+
+    settle(&mut plane);
+    settle(&mut prepared);
+    let plane_owner = owner(&plane, bound);
+    let prepared_owner = owner(&prepared, body);
+    let plane_sample = plane.world().get::<RiggedLocalSample>(plane_owner).unwrap();
+    let prepared_sample = prepared.world().get::<RiggedLocalSample>(prepared_owner).unwrap();
+    assert_eq!(prepared_sample.parts(), plane_sample.parts());
+    assert_eq!(prepared_sample.feet, plane_sample.feet);
+    assert!(prepared_sample.feet.is_some());
+    let plane_rig = plane.world().get::<RiggedPresentation>(plane_owner).unwrap();
+    let prepared_rig = prepared.world().get::<RiggedPresentation>(prepared_owner).unwrap();
+    let (plane_frame, plane_content) = plane_rig.composed_image().unwrap();
+    let (prepared_frame, prepared_content) = prepared_rig.composed_image().unwrap();
+    assert_eq!(prepared_frame.rect, plane_frame.rect);
+    assert_eq!(prepared_frame.size, plane_frame.size);
+    assert_eq!(prepared_frame.anchor, plane_frame.anchor);
+    assert_eq!([prepared_frame.flip_x, prepared_frame.flip_y], [plane_frame.flip_x, plane_frame.flip_y]);
+    assert_eq!(prepared_content, plane_content);
+    assert!(prepared.world().get::<Sprite>(body).is_none());
+    assert!(prepared.world().get::<FrameInSprite>(body).is_none());
+}
+
 #[cfg(all(feature = "card_view", not(target_os = "android")))]
 #[test]
 fn a_flash_uses_the_rigs_parts_until_its_atlas_is_ready() {

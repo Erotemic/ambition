@@ -115,6 +115,7 @@ use bevy::sprite_render::{AlphaMode2d, Material2d, MeshMaterial2d};
 use ambition_persistence::settings::TextureResolutionScale;
 use ambition_platformer2d_shared_tangle::camera_layers::RIGGED_IMPOSTOR_LAYER;
 
+use crate::rendering::body_image::BodyRasterSource;
 use crate::rendering::camera::coverage::{GameplayCoverage, GameplayOutputs, PlayPlane};
 use crate::rendering::{impostor_compositing, ART_COMPOSITING};
 use ambition_sprite_sheet::character::rigged::{
@@ -596,6 +597,7 @@ pub struct RiggedLocalSample {
     /// by the body's scene placement (the root's transform); `None` with no
     /// parts.
     pub feet: Option<Transform>,
+    quad: Option<RiggedQuad>,
     /// The frame when it is baked (`LocalSampleState::Baked`): one picture
     /// a renderer draws whole. `None` otherwise, or while its page is not
     /// laid out.
@@ -616,7 +618,6 @@ pub struct BakedFrame {
     pub flip_y: bool,
 }
 
-#[cfg(feature = "card_view")]
 impl BakedFrame {
     pub(crate) fn from_raster(
         raster: &Sprite,
@@ -836,7 +837,7 @@ type Roots<'w, 's> = Query<
     's,
     (
         &'static CharacterAnimator,
-        &'static mut Sprite,
+        Option<&'static mut Sprite>,
         Option<&'static mut Anchor>,
         Option<&'static CharacterColorShift>,
         &'static Transform,
@@ -1022,9 +1023,9 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
         Entity,
         &CharacterAnimator,
         Option<&BoundSpriteQuality>,
-        &mut Sprite,
+        Option<&mut Sprite>,
         Option<&RiggedPresentedBy>,
-    )>,
+    ), With<Transform>>,
     presentations: Query<&RiggedPresentation>,
 ) {
     if !admission.is_some_and(|admission| admission.admit) {
@@ -1092,7 +1093,9 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
             // character's baked sheet until its pages are ready.
             if current.is_some_and(|current| current.target != target) {
                 drop_presentation(&mut commands, root, owner);
-                draw_baked_frame(&mut sprite, animator);
+                if let Some(sprite) = &mut sprite {
+                    draw_baked_frame(sprite, animator);
+                }
             }
             continue;
         }
@@ -1112,7 +1115,11 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
                 spawn_presentation(&mut commands, root, target, binding, pages.clone(), posed);
             }
             // Back to the baked sheet: the root draws itself again.
-            None => draw_baked_frame(&mut sprite, animator),
+            None => {
+                if let Some(sprite) = &mut sprite {
+                    draw_baked_frame(sprite, animator);
+                }
+            }
         }
     }
 }
@@ -1386,7 +1393,7 @@ fn prepare_rigged_demand(
     outputs: GameplayOutputs,
     mut demand: Option<ResMut<ComposedBodyDemand>>,
     preview: Option<Res<BodyWarpPreview>>,
-    roots: Query<(&Transform, &Sprite, Option<&RenderLayers>, Has<ChildOf>, Has<PartSetRequest>,
+    roots: Query<(&Transform, BodyRasterSource, Option<&RenderLayers>, Has<ChildOf>, Has<PartSetRequest>,
         &CharacterAnimator, Option<&PerformedBodyWarp>)>,
     mut owners: Query<(Entity, &RiggedPresentationOf, &mut RiggedPresentation)>,
 ) {
@@ -1404,10 +1411,12 @@ fn prepare_rigged_demand(
     let no_views = plane_views.is_empty() && card_views.is_empty();
     let always_compose = PartPresentation::current() == PartPresentation::Impostor;
     for (owner, &RiggedPresentationOf(root), mut presentation) in &mut owners {
-        let Ok((transform, sprite, layers, parented, part_reader, animator, performed)) = roots.get(root) else {
+        let Ok((transform, raster, layers, parented, part_reader, animator, performed)) = roots.get(root) else {
             continue;
         };
-        let reach = sprite.custom_size.map_or(0.0, |size| size.max_element()) + VIEW_MARGIN;
+        let reach = raster.select().and_then(|(sprite, _)| sprite.custom_size)
+            .or_else(|| animator.render_basis.map(|basis| basis.render_size))
+            .map_or(0.0, |size| size.max_element()) + VIEW_MARGIN;
         let body = Rect::from_center_half_size(transform.translation.truncate(), Vec2::splat(reach));
         let image_reader = demand.as_ref().is_some_and(|demand| demand.is_declared(root));
         presentation.direct = no_views
@@ -1510,16 +1519,13 @@ fn sample_rigged_presentations(
             &CharacterAnimator,
             Option<&PartPose>,
             Option<&RiggedTrackMask>,
-            Option<&Sprite>,
-            Option<&Anchor>,
+            BodyRasterSource,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
         ),
         (Without<RiggedPresentation>, Without<RiggedPartSlot>),
     >,
     presentation_time: Option<ambition_time::PresentationTime>,
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
-    #[cfg(feature = "card_view")]
-    scene: Query<&super::super::sprite_frame::PreparedSpriteFrame, Without<super::SpriteOriginalState>>,
 ) {
     for (&RiggedPresentationOf(root), mut presentation, mut sample) in &mut owners {
         let sample = &mut *sample;
@@ -1531,9 +1537,10 @@ fn sample_rigged_presentations(
         sample.frame_opacity = 1.0;
         sample.body_color = LinearRgba::WHITE;
         let previous_feet = sample.feet.take();
+        sample.quad = None;
         sample.baked = None;
         sample.check_composite_extent = false;
-        let Ok((animator, pose, mask, root_sprite, root_anchor, scale)) = roots.get(root) else {
+        let Ok((animator, pose, mask, raster, scale)) = roots.get(root) else {
             continue;
         };
         if !presentation.sampling {
@@ -1547,13 +1554,12 @@ fn sample_rigged_presentations(
             presentation.swing = None;
             continue;
         }
-        #[cfg(feature = "card_view")]
-        let prepared = scene.get(root).ok();
-        #[cfg(feature = "card_view")]
-        let (root_sprite, root_anchor) = prepared.map_or((root_sprite, root_anchor), |frame| {
-            (Some(&frame.raster), Some(&frame.anchor))
+        let (root_sprite, root_anchor) = raster.select().map_or((None, None), |(sprite, anchor)| {
+            (Some(sprite), anchor)
         });
         sample.body_color = root_sprite.map_or(LinearRgba::WHITE, |sprite| sprite.color.to_linear());
+        sample.quad = root_sprite.zip(root_anchor)
+            .and_then(|(sprite, anchor)| RiggedQuad::sample(animator, sprite, anchor));
         let flipbook = presentation.pages.flipbook.clone();
         let drawn_row = animator.drawn_row();
         let row = drawn_row.and_then(|row| animator.spec.row_name(row));
@@ -1562,14 +1568,14 @@ fn sample_rigged_presentations(
         sample.frame = animator.frame;
         sample.frame_opacity = row.map_or(1.0, |row| flipbook.frame_opacity(row, animator.frame));
 
-        // Use the animator's quad before the driver changes the root image.
+        let quad = sample.quad;
         let place_feet = || {
-            let (basis, root_sprite, root_anchor) = (animator.render_basis?, root_sprite?, root_anchor?);
+            let quad = quad?;
             let frame_size = flipbook.frame_size.as_vec2();
             let margin = impostor_margin(&flipbook);
             let cell = frame_size.max_element() + 2.0 * margin;
-            let (size, anchor) = body_quad(animator, basis, root_sprite, root_anchor, frame_size, margin, cell);
-            Some(feet_in_root(&flipbook, size, anchor, cell, margin, sprite_mirror(root_sprite)))
+            let (size, anchor) = quad.in_cell(frame_size, margin, cell);
+            Some(feet_in_root(&flipbook, size, anchor, cell, margin, quad.mirror()))
         };
 
         let stepped = if pose.is_none() && mask.is_none() && animator.legs_row().is_none()
@@ -1610,8 +1616,7 @@ fn sample_rigged_presentations(
             sample.feet = feet.or_else(place_feet);
         }
         if sample.state == LocalSampleState::Baked {
-            #[cfg(feature = "card_view")]
-            if let Some(prepared) = prepared {
+            if let Some(prepared) = raster.prepared() {
                 sample.baked = BakedFrame::from_raster(
                     &prepared.raster, Some(&prepared.anchor), layouts.as_deref(), None,
                 ).map(|(frame, _)| frame);
@@ -1951,9 +1956,7 @@ fn drive_rigged_presentations(
             // The root draws nothing on the direct road, hidden or not: a
             // writer that gives it a baked frame (`animate_bosses`) does not
             // draw it under no parts.
-            if root_sprite.image != ambition_sprite_sheet::character::NO_BAKED_IMAGE {
-                root_sprite.image = ambition_sprite_sheet::character::NO_BAKED_IMAGE;
-            }
+            hide_plane_sprite(root_sprite.as_mut());
             if frame_in_sprite.is_some() {
                 commands.entity(root).try_remove::<FrameInSprite>();
             }
@@ -1963,10 +1966,11 @@ fn drive_rigged_presentations(
         let row = animator.drawn_row().and_then(|row| animator.spec.row_name(row));
         // The body's local sample (`sample_rigged_presentations`): the
         // driver places and draws it, and interprets nothing itself.
-        let draws = sample.parts();
-        let (Some(draws), Some(basis), Some(mut root_anchor)) = (draws, animator.render_basis, root_anchor) else {
+        let (Some(draws), Some(quad)) = (sample.parts(), sample.quad) else {
             // The baked frame draws the body, and is its whole image.
-            draw_baked_frame(&mut root_sprite, animator);
+            if let Some(sprite) = &mut root_sprite {
+                draw_baked_frame(sprite, animator);
+            }
             if let Some(impostor) = presentation.impostor {
                 if presentation.shown.take().is_some() {
                     if let Some(atlas) = atlases.0[impostor.class].get_mut(impostor.page) {
@@ -1992,6 +1996,7 @@ fn drive_rigged_presentations(
             if frame_in_sprite.is_some() {
                 commands.entity(root).try_remove::<FrameInSprite>();
             }
+            hide_plane_sprite(root_sprite.as_mut());
             let root_visible = root_shows(root_visibility);
             // The sample's feet (the body's own frame) carried by the root's
             // scene placement.
@@ -2003,7 +2008,6 @@ fn drive_rigged_presentations(
                 &mut presentation,
                 draws,
                 sample.direct_body_color(),
-                &mut root_sprite,
                 place,
                 root_visible,
                 &mut owner_visibility,
@@ -2056,25 +2060,11 @@ fn drive_rigged_presentations(
         // hidden. The owner is on the private layer: no view draws it either way.
         owner_visibility.set_if_neq(Visibility::Inherited);
 
-        // The root's quad: its whole cell, placed so the frame inside it lands
-        // exactly where the root's baked frame would (`body_quad`).
         let margin = impostor_margin(&flipbook);
-        let (size, anchor) = body_quad(
-            animator,
-            basis,
-            &root_sprite,
-            &root_anchor,
-            flipbook.frame_size.as_vec2(),
-            margin,
-            atlas.cell_size(),
-        );
+        let (size, anchor) = quad.in_cell(flipbook.frame_size.as_vec2(), margin, atlas.cell_size());
         if let Some((request, answer)) = asked.as_mut() {
             part_set::answer(request, answer, owner, &presentation, sample, feet_in_world());
         }
-        if root_sprite.image != atlas.image {
-            root_sprite.image = atlas.image.clone();
-        }
-        // Written only when it differs: an unchanged root is not extracted again.
         let texture_atlas = atlas.layout.clone().map(|layout| TextureAtlas {
             layout,
             index: impostor.cell as usize,
@@ -2090,24 +2080,41 @@ fn drive_rigged_presentations(
                 rect,
                 size,
                 anchor,
-                flip_x: root_sprite.flip_x,
-                flip_y: root_sprite.flip_y,
+                flip_x: quad.flips[0],
+                flip_y: quad.flips[1],
             }, frame))
         });
-        if root_sprite.texture_atlas != texture_atlas {
-            root_sprite.texture_atlas = texture_atlas;
-        }
-        if root_sprite.rect.is_some() {
-            root_sprite.rect = None;
-        }
-        if root_sprite.custom_size != Some(size) {
-            root_sprite.custom_size = Some(size);
-        }
-        if root_anchor.0 != anchor {
-            root_anchor.0 = anchor;
-        }
-        if frame_in_sprite != Some(&frame) {
-            commands.entity(root).try_insert(frame);
+        if let Some(mut sprite) = root_sprite {
+            if sprite.image != atlas.image {
+                sprite.image = atlas.image.clone();
+            }
+            if sprite.texture_atlas != texture_atlas {
+                sprite.texture_atlas = texture_atlas;
+            }
+            if sprite.rect.is_some() {
+                sprite.rect = None;
+            }
+            if sprite.custom_size != Some(size) {
+                sprite.custom_size = Some(size);
+            }
+            if [sprite.flip_x, sprite.flip_y] != quad.flips {
+                [sprite.flip_x, sprite.flip_y] = quad.flips;
+            }
+            if sprite.color.to_linear() != sample.body_color {
+                sprite.color = Color::LinearRgba(sample.body_color);
+            }
+            if let Some(mut root_anchor) = root_anchor {
+                if root_anchor.0 != anchor {
+                    root_anchor.0 = anchor;
+                }
+            } else {
+                commands.entity(root).try_insert(Anchor(anchor));
+            }
+            if frame_in_sprite != Some(&frame) {
+                commands.entity(root).try_insert(frame);
+            }
+        } else if frame_in_sprite.is_some() {
+            commands.entity(root).try_remove::<FrameInSprite>();
         }
 
         // ⛔ A CELL THAT IS CURRENT KEEPS ITS SLOTS UNTOUCHED. Its slots hold
@@ -2325,6 +2332,14 @@ fn write_slots(presentation: &RiggedPresentation, draws: &[PartDraw], slots: &mu
     }
 }
 
+fn hide_plane_sprite(sprite: Option<&mut Mut<Sprite>>) {
+    if let Some(sprite) = sprite {
+        if sprite.image != ambition_sprite_sheet::character::NO_BAKED_IMAGE {
+            sprite.image = ambition_sprite_sheet::character::NO_BAKED_IMAGE;
+        }
+    }
+}
+
 /// Draw one body's frame directly in world space (`PartPresentation::Direct`).
 ///
 /// A part lands where its pixel of the baked frame would: through the quad
@@ -2344,18 +2359,12 @@ fn drive_direct_presentation(
     presentation: &mut RiggedPresentation,
     draws: &[PartDraw],
     body_color: LinearRgba,
-    // The `Mut` itself: it is only read here, but for the image, which is
-    // compared first, so an unchanged root stays unchanged.
-    root_sprite: &mut Mut<Sprite>,
     place: Transform,
     root_visible: bool,
     owner_visibility: &mut Mut<Visibility>,
     owner_transform: &mut Mut<Transform>,
     slots: &mut Slots,
 ) {
-    if root_sprite.image != ambition_sprite_sheet::character::NO_BAKED_IMAGE {
-        root_sprite.image = ambition_sprite_sheet::character::NO_BAKED_IMAGE;
-    }
     if !presentation.direct {
         owner_visibility.set_if_neq(Visibility::Hidden);
         return;
@@ -2400,36 +2409,39 @@ fn feet_in_root(
         .with_scale((mirror * size / cell).extend(1.0))
 }
 
-/// The quad a body's frame is drawn on this frame, in a cell `cell` sheet
-/// pixels square (`cell_quad`), with the root's crouch squash and mirror row
-/// applied and mirrored with the root.
-fn body_quad(
-    animator: &CharacterAnimator,
-    mut basis: ambition_sprite_sheet::character::RenderBasis,
-    root_sprite: &Sprite,
-    root_anchor: &Anchor,
-    frame_size: Vec2,
-    margin: f32,
-    cell: f32,
-) -> (Vec2, Vec2) {
-    // The squash of a sheet with no compact row is read off the root as the
-    // animator drew it, before it is replaced.
-    let mirror = sprite_mirror(root_sprite);
-    let squash = stance_squash(animator, root_sprite, root_anchor.0.y * mirror.y);
-    // ⛔ A MIRROR ROW stands on the MIRRORED feet anchor. A body facing
-    // left on a sheet drawn from both sides draws its mirror row unflipped
-    // (`CharacterAnimator::face`), and the baked road places that frame at
-    // the mirrored anchor (`current_render`). Without this the player
-    // robot drew 3 to 5 px off its baked frame in every left-facing frame
-    // (2026-10-04).
-    if animator.draws_mirror_row() {
-        basis.feet_anchor.x = -basis.feet_anchor.x;
+/// The geometry of the sampled pose before the atlas chooses a cell.
+#[derive(Clone, Copy, Debug)]
+struct RiggedQuad {
+    basis: ambition_sprite_sheet::character::RenderBasis,
+    squash: Option<(f32, f32)>,
+    flips: [bool; 2],
+}
+
+impl RiggedQuad {
+    fn sample(animator: &CharacterAnimator, sprite: &Sprite, anchor: &Anchor) -> Option<Self> {
+        let mut basis = animator.render_basis?;
+        // A mirror row moves the authored feet anchor to the other side.
+        if animator.draws_mirror_row() {
+            basis.feet_anchor.x = -basis.feet_anchor.x;
+        }
+        let squash = stance_squash(animator, sprite, anchor.0.y * sprite_mirror(sprite).y);
+        Some(Self { basis, squash, flips: [sprite.flip_x, sprite.flip_y] })
     }
-    let (mut size, mut anchor) = cell_quad(basis, frame_size, margin, cell);
-    if let Some((ratio, held_y)) = squash {
-        (size.y, anchor.y) = squashed_about(size.y, anchor.y, ratio, held_y);
+
+    fn mirror(self) -> Vec2 {
+        Vec2::new(
+            if self.flips[0] { -1.0 } else { 1.0 },
+            if self.flips[1] { -1.0 } else { 1.0 },
+        )
     }
-    (size, anchor * mirror)
+
+    fn in_cell(self, frame_size: Vec2, margin: f32, cell: f32) -> (Vec2, Vec2) {
+        let (mut size, mut anchor) = cell_quad(self.basis, frame_size, margin, cell);
+        if let Some((ratio, held_y)) = self.squash {
+            (size.y, anchor.y) = squashed_about(size.y, anchor.y, ratio, held_y);
+        }
+        (size, anchor * self.mirror())
+    }
 }
 
 /// The size and anchor of a body's cell quad (a cell `cell` sheet pixels

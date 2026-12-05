@@ -265,8 +265,9 @@ G1–G6 work.
    credits and settlement at the confirmed cut (2026-11-21; three additional
    hosted pressure cases). Source and recipient retirement have direct
    owner tests (2026-11-24). Complete the owner's named limits: retirement
-   in the hosted witness, actual admission during replay and exact recipient
-   occurrence. Crossing a retired acknowledgement row is done (2026-12-04). Do not reopen the
+   in the hosted witness and exact recipient occurrence. Crossing a retired
+   acknowledgement row and actual admission during replay are done
+   (2026-12-04). Do not reopen the
    implemented pressure correction. CW3 extends the same authority contract
    to other domains; unrelated local work continues.
 2. [Effects](engine/actor-effects-and-modifier-composition.md) retain 6a's

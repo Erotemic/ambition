@@ -601,9 +601,12 @@ Not exercised:
 - Retirement inside the hosted two-room witness (the receipt above drives
   the bag owner directly).
 - Recipient identity is still `SimId` plus room, not a stable occurrence.
-- Admission replay is checked through `credits()`, not through a replayed
-  admission (the witness's requests are injected messages a replay does not
-  repeat).
+- Done 2026-12-04, replayed admission: case 8 of the hosted witness stamps
+  Bob's cell use as a host intent, the road a menu uses. A late input
+  rewinds his room across the use, the replay makes the same proposal
+  again, and it is decided once (`allocated`, `consumed`): one cell, Bob
+  healed. Control: the same case with an injected message, which a replay
+  does not repeat, ends with no decision.
 
 **Crossing a retired decision row (2026-12-04).** A decision row is kept
 for `ROOM_REWIND_HORIZON_TICKS` after its decision tick, and `credits`

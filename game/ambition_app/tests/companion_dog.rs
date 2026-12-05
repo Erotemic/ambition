@@ -653,8 +653,10 @@ fn talking_to_the_dog_offers_a_pet_that_holds_both_still_until_it_ends() {
         .expect("the dog has a footprint");
     let width = sim.world().get::<BodyKinematics>(player).expect("a live player").size().x;
     let reach = ambition_platformer2d::interaction::TALK_REACH;
+    // West of the dog: it rests at the east end of the basement floor, and
+    // east of it is the drop.
     sim.teleport_player((
-        footprint.center.x + footprint.half_size.x + width * 0.5 + reach * 0.5,
+        footprint.center.x - footprint.half_size.x - width * 0.5 - reach * 0.5,
         footprint.center.y,
     ));
     sim.step_n(base(), 15);

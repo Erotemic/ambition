@@ -687,7 +687,7 @@ impl PortalViewRig {
         self.parallax_anchor
     }
 
-    /// Extent of the full mapped view in world units, before any capture crop.
+    /// Width and height of the full mapped view along the world axes.
     pub fn parallax_visible_view(&self) -> Option<Vec2> {
         self.parallax_visible_view
     }
@@ -1392,7 +1392,7 @@ pub fn sync_portal_view_cones(
                     } else {
                         tex
                     };
-                    rig.nested_seed = nested::Seed::from_render(effective.recursion_depth, &r, exit);
+                    rig.nested_seed = nested::Seed::from_render(effective.recursion_depth, &r, mapped_view, exit);
                     if size != rig.target_size {
                         let image = capture_image(images, size);
                         *target = RenderTarget::Image(ImageRenderTarget::from(image));
@@ -1422,7 +1422,7 @@ pub fn sync_portal_view_cones(
                 }
                 let anchor = mapped_view.map_or(uncropped_center, |view| view.center);
                 rig.parallax_anchor = frame.to_render(anchor, 0.0).truncate();
-                rig.parallax_visible_view = mapped_view.map(|view| view.size);
+                rig.parallax_visible_view = mapped_view.map(geometry::CaptureCameraFrame::world_extent);
                 rig.exit_plane = crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal);
                 if let RenderTarget::Image(image) = &*target {
                     let draw = PortalClipMaterial::window(
@@ -1575,7 +1575,7 @@ pub fn sync_portal_view_cones(
                 channel: portal.channel,
                 view_basis: render_view_basis(&portal.aperture(), &partner.aperture(), convention),
                 exit_plane: crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal),
-                nested_seed: render.as_ref().and_then(|r| nested::Seed::from_render(effective.recursion_depth, r, exit)),
+                nested_seed: render.as_ref().and_then(|r| nested::Seed::from_render(effective.recursion_depth, r, mapped_view, exit)),
                 backdrop_slot,
                 parallax_anchor: frame
                     .to_render(
@@ -1585,7 +1585,7 @@ pub fn sync_portal_view_cones(
                         0.0,
                     )
                     .truncate(),
-                parallax_visible_view: mapped_view.map(|view| view.size),
+                parallax_visible_view: mapped_view.map(geometry::CaptureCameraFrame::world_extent),
                 rebuild,
                 blend,
                 shown,

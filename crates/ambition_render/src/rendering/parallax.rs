@@ -555,7 +555,7 @@ pub fn sync_parallax_layers(
             }
             continue;
         };
-        let (camera_xy, visible, drawn_for) = (sight.center, sight.size, Some(sight.view));
+        let (camera_xy, visible, drawn_for) = (sight.center, sight.world_extent(), Some(sight.view));
         if *visibility == Visibility::Hidden {
             *visibility = Visibility::Inherited;
         }

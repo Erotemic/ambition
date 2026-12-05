@@ -15,7 +15,8 @@ const MAX_NESTED_DEPTH: usize = 8;
 #[derive(Clone)]
 pub(super) struct Seed {
     polygon: Vec<Vec2>,
-    chart: CaptureCameraFrame,
+    capture: CaptureCameraFrame,
+    view: Option<CaptureCameraFrame>,
     exit: PortalFrame,
 }
 
@@ -23,11 +24,13 @@ impl Seed {
     pub(super) fn from_render(
         depth: u32,
         render: &ConeRender,
+        view: Option<CaptureCameraFrame>,
         exit: PortalAperture,
     ) -> Option<Self> {
         (depth > 0).then(|| Self {
             polygon: render.mapped_source_vertices.clone(),
-            chart: render.capture,
+            capture: render.capture,
+            view,
             exit: exit.frame,
         })
     }
@@ -185,7 +188,7 @@ struct View<'a> {
     placement: crate::PortalPlacement,
     seed: Seed,
     basis: Mat2,
-    density: Vec2,
+    target_size: UVec2,
 }
 
 pub(crate) fn sync(
@@ -249,13 +252,9 @@ pub(crate) fn sync(
                     viewer: transport(viewer, &enter, &exit, convention),
                     occluders: &viewer.occluders,
                     placement,
-                    seed: Seed {
-                        polygon: seed.polygon.clone(),
-                        chart: seed.chart,
-                        exit: seed.exit,
-                    },
+                    seed: seed.clone(),
                     basis: rig.view_basis,
-                    density: rig.target_size.as_vec2() / seed.chart.size,
+                    target_size: rig.target_size,
                 };
                 Some((viewer.eye.distance_squared(enter.frame.origin), view))
             })
@@ -325,9 +324,10 @@ pub(crate) fn sync(
                 );
                 let (z, dominant) =
                     mesh::pane_z(&config, Some(&parent.viewer), portal, &partner, None);
-                let mapped =
-                    mapped_camera_frame(Some(parent.seed.chart), &enter, &exit, convention)
+                let mapped_capture =
+                    mapped_camera_frame(Some(parent.seed.capture), &enter, &exit, convention)
                         .unwrap();
+                let mapped_view = mapped_camera_frame(parent.seed.view, &enter, &exit, convention);
                 let polygon = domain.clip(cone.entry_quad.to_vec());
                 let Some(mut render) = geometry::project_window_polygon(
                     polygon,
@@ -335,19 +335,13 @@ pub(crate) fn sync(
                     &exit,
                     &frame,
                     z,
-                    Some(mapped),
+                    Some(mapped_capture),
                     convention,
                 ) else {
                     continue;
                 };
-                let full = capture_dims(
-                    &budget,
-                    &config,
-                    frame.size,
-                    exit.frame.normal,
-                    Some(mapped),
-                    parent.density,
-                );
+                // Each mapped capture texel covers one texel of the parent target.
+                let full = parent.target_size;
                 let mut key = parent.key.clone();
                 key.path.push(portal.channel);
                 let held = retained.remove(&key);
@@ -440,8 +434,10 @@ pub(crate) fn sync(
                         ),
                         nested_seed: None,
                         backdrop_slot: slot,
-                        parallax_anchor: frame.to_render(mapped.center, 0.0).truncate(),
-                        parallax_visible_view: Some(mapped.size),
+                        parallax_anchor: frame
+                            .to_render(mapped_view.unwrap_or(mapped_capture).center, 0.0)
+                            .truncate(),
+                        parallax_visible_view: mapped_view.map(CaptureCameraFrame::world_extent),
                         rebuild: RebuildKey {
                             world_size: frame.size,
                             tex: full,
@@ -466,10 +462,11 @@ pub(crate) fn sync(
                         occluders: parent.occluders,
                         placement: parent.placement,
                         basis,
-                        density: size.as_vec2() / render.capture.size,
+                        target_size: size,
                         seed: Seed {
                             polygon: render.mapped_source_vertices,
-                            chart: render.capture,
+                            capture: render.capture,
+                            view: mapped_view,
                             exit: exit.frame,
                         },
                     });

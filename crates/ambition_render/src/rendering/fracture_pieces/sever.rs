@@ -156,10 +156,16 @@ pub(super) fn spawn(
             FractureVisual(stamp.0), RoomVisual, Visibility::Inherited,
             Transform::from_translation(root_origin), RootedRemnant { feature: fact.feature.clone() },
         )).id();
-        for (appearance, mesh) in root_pages {
+        // The pages of the remnant (and the fresh face of its post) share one
+        // depth: each keeps its place after the detached pieces' ordinals.
+        for (page, (appearance, mesh)) in root_pages.into_iter().enumerate() {
             let mesh = mesh.mesh(RenderAssetUsages::default(), false);
             let Some(bounds) = mesh.compute_aabb() else { continue; };
             commands.spawn_session_scoped(scope, (RoomVisual, ChildOf(parent), bounds,
+                crate::rendering::vessel_order::DrawTie {
+                    occurrence: fracture.launch_seed,
+                    ordinal: u32::MAX - u32::try_from(page).unwrap_or(u32::MAX),
+                },
                 PreparedPlanarMesh { mesh: assets.meshes.add(mesh), material: assets.materials.add(appearance) }));
         }
     }
@@ -178,6 +184,7 @@ pub(super) fn spawn(
             PreparedPlanarMesh { mesh: assets.meshes.add(mesh), material: material.clone() },
             Transform::from_translation(origin), Visibility::Inherited, bounds, RoomVisual,
             PiecePaint { depth, patches: [PatchPaint { color, material }].into() },
+            super::piece_tie(fracture, piece.key),
             DebrisMotion::from_fracture(fracture, piece.key, pos, area.sqrt() * 0.22).with_outline(&outline),
             FractureVisual(stamp.0),
         ));

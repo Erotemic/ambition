@@ -59,6 +59,21 @@ pub(super) struct WorldDrawOrders {
     vessels: EntityHashMap<VesselDrawOrder>,
     bodies: EntityHashMap<BodyDrawOrder>,
     exits: EntityHashMap<PortalExitOrder>,
+    ties: EntityHashMap<DrawTie>,
+}
+
+/// A draw's fixed rank among the draws at its exact depth: the occurrence it
+/// belongs to, then its ordinal inside that occurrence (the pieces of one
+/// break, by piece).
+///
+/// The 2D sort ends every key with this, then with the draw's entity. Without
+/// a final tie, draws at one depth keep the order they were queued in, which
+/// changes from frame to frame, and overlapping ones swap on screen (the
+/// pieces of a broken urn; two portals back to back).
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(in crate::rendering) struct DrawTie {
+    pub(in crate::rendering) occurrence: u64,
+    pub(in crate::rendering) ordinal: u32,
 }
 
 type PlanePaintOrder = (FloatOrd, Option<VesselDrawOrder>, Option<OrderBlock>, FloatOrd);
@@ -126,6 +141,27 @@ impl WorldDrawOrders {
         }
         (self.plane_key(entity, depth), None)
     }
+
+    /// The whole 2D sort key of a draw: its paint order, then its
+    /// [`DrawTie`], then its entity, so no two draws compare equal.
+    fn world_key(
+        &self,
+        entity: Entity,
+        depth: FloatOrd,
+    ) -> ((PlanePaintOrder, Option<PortalExitOrder>), Option<DrawTie>, Entity) {
+        (self.plane_paint_key(entity, depth), self.ties.get(&entity).copied(), entity)
+    }
+}
+
+/// The tie of a portal's line of light: its channel, then the side it faces,
+/// so the lines of two portals back to back keep one order.
+#[cfg(feature = "portal_render")]
+fn portal_line_tie(channel: ambition_portal2d_presentation::PortalChannel, normal: bevy::math::Vec2) -> DrawTie {
+    let turn = normal.y.atan2(normal.x).rem_euclid(std::f32::consts::TAU) / std::f32::consts::TAU;
+    DrawTie {
+        occurrence: ambition_platformer2d_core::sim_random::sim_salt_for_name(&format!("{channel:?}")),
+        ordinal: (turn * 4096.0) as u32,
+    }
 }
 
 pub(super) fn install(app: &mut App) {
@@ -167,6 +203,9 @@ pub(super) fn extract_world_orders(
     #[cfg(feature = "portal_render")] pieces: Extract<Query<(Entity, &PortalCarryOrder)>>,
     #[cfg(feature = "portal_render")] exit_sources: Extract<Query<(&GlobalTransform, Option<&SimId>)>>,
     plane_rasters: Extract<Query<(Entity, &PlaneRasterOf)>>,
+    ties: Extract<Query<(Entity, &DrawTie)>>,
+    #[cfg(feature = "portal_render")] glows: Extract<Query<(Entity, &ambition_portal2d_presentation::PortalGlow)>>,
+    #[cfg(feature = "portal_render")] lines: Extract<Query<(Entity, &ambition_portal2d_presentation::PortalLightLine)>>,
     mut orders: ResMut<WorldDrawOrders>,
 ) {
     #[cfg(feature = "card_view")]
@@ -178,6 +217,13 @@ pub(super) fn extract_world_orders(
     orders.vessels.clear();
     orders.bodies.clear();
     orders.exits.clear();
+    orders.ties.clear();
+    orders.ties.extend(ties.iter().map(|(entity, &tie)| (entity, tie)));
+    #[cfg(feature = "portal_render")]
+    {
+        orders.ties.extend(glows.iter().map(|(entity, glow)| (entity, portal_line_tie(glow.channel, glow.normal))));
+        orders.ties.extend(lines.iter().map(|(entity, line)| (entity, portal_line_tie(line.channel, line.normal))));
+    }
     for (entity, place, &block) in &bodies {
         orders.bodies.insert(entity, BodyDrawOrder { depth: FloatOrd(place.translation().z), block });
     }
@@ -265,7 +311,6 @@ fn sort_world_2d(
     mesh_depths: Res<TransparentMeshDepths2d>,
     mut phases: ResMut<ViewSortedRenderPhases<Transparent2d>>,
 ) {
-    let has_peers = orders.vessels.values().any(|order| order.has_room_peer);
     for phase in phases.values_mut() {
         // Bevy retains mesh sort keys when only the transform changes.
         if !mesh_depths.0.is_empty() {
@@ -275,14 +320,9 @@ fn sort_world_2d(
                 }
             }
         }
-        if !has_peers && orders.bodies.is_empty() && orders.exits.is_empty() {
-            phase.sort();
-        } else {
-            // Each assembly has one scene position. Use the draw depth inside it.
-            phase.items.sort_by_cached_key(|_, item| {
-                orders.plane_paint_key(item.entity.1.id(), item.sort_key)
-            });
-        }
+        // Every key is total (`WorldDrawOrders::world_key`): see `DrawTie`.
+        // The 3D card view orders by camera distance and does not meet the tie.
+        phase.items.sort_by_cached_key(|_, item| orders.world_key(item.entity.1.id(), item.sort_key));
     }
 }
 
@@ -332,6 +372,46 @@ mod tests {
         assert!(source_key(flash_draw, 16.5) == source_key(flash, 16.5));
         assert!(source_key(back_draw, 15.0) < source_key(flash_draw, 16.5));
         assert!(source_key(flash_draw, 16.5) < source_key(front, 15.0));
+    }
+
+    /// The gap is the queue: draws whose keys tie kept the order Bevy queued
+    /// them in, and that changes between frames (the broken urn's pieces, two
+    /// portals back to back, swapping on screen). Every queue order must sort
+    /// to one order.
+    #[test]
+    fn draws_at_one_depth_sort_to_one_order_whatever_order_they_are_queued_in() {
+        let mut world = bevy::prelude::World::new();
+        let [plain, other, second_piece, first_piece, foreign_piece] =
+            std::array::from_fn(|_| world.spawn_empty().id());
+        let mut orders = WorldDrawOrders::default();
+        orders.ties.insert(second_piece, DrawTie { occurrence: 7, ordinal: 1 });
+        orders.ties.insert(first_piece, DrawTie { occurrence: 7, ordinal: 0 });
+        orders.ties.insert(foreign_piece, DrawTie { occurrence: 3, ordinal: 5 });
+        let depth = FloatOrd(10.55);
+        let sorted = |mut queue: [Entity; 5]| {
+            queue.sort_by_key(|&entity| orders.world_key(entity, depth));
+            queue
+        };
+        let order = sorted([plain, other, second_piece, first_piece, foreign_piece]);
+        assert_eq!(order, sorted([foreign_piece, first_piece, second_piece, other, plain]));
+        assert_eq!(order, sorted([second_piece, plain, foreign_piece, other, first_piece]));
+        let at = |entity| order.iter().position(|drawn| *drawn == entity).unwrap();
+        assert!(at(first_piece) < at(second_piece), "the pieces of one break keep their ordinal order");
+        // A deeper draw is still under, whatever its tie.
+        let mut queue = [first_piece, plain];
+        queue.sort_by_key(|&entity| orders.world_key(entity, if entity == plain { FloatOrd(10.0) } else { depth }));
+        assert_eq!(queue, [plain, first_piece]);
+    }
+
+    #[cfg(feature = "portal_render")]
+    #[test]
+    fn the_lines_of_two_portals_back_to_back_have_different_ties() {
+        use ambition_portal2d_presentation::{PortalChannel, PortalChannelColor};
+        use bevy::math::Vec2;
+        let up = portal_line_tie(PortalChannel::Authored(PortalChannelColor::Purple), Vec2::Y);
+        let down = portal_line_tie(PortalChannel::Authored(PortalChannelColor::Purple.partner()), Vec2::NEG_Y);
+        assert_ne!(up, down);
+        assert_ne!(up, portal_line_tie(PortalChannel::Authored(PortalChannelColor::Purple), Vec2::NEG_Y));
     }
 
     #[test]

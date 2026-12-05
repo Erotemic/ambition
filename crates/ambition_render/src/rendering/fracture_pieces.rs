@@ -406,6 +406,7 @@ fn spawn_pieces(
                 Visibility::Inherited,
                 RoomVisual,
                 PiecePaint { depth: origin.z, patches: paints.into() },
+                piece_tie(fracture, piece.key),
                 DebrisMotion::from_fracture(fracture, piece.key, pos,
                     (area * frame.size().element_product()).sqrt() * 0.29).with_outline(&outline),
                 FractureVisual(RoomWrite { room, tick: fracture.tick }),
@@ -483,12 +484,19 @@ fn spawn_authored_pieces(
             Visibility::Inherited,
             RoomVisual,
             PiecePaint { depth, patches: [PatchPaint { color, material }].into() },
+            piece_tie(fracture, index),
             DebrisMotion::from_fracture(fracture, index, pos, size.element_product().sqrt() * 0.29).with_outline(&outline),
             FractureVisual(RoomWrite { room, tick: fracture.tick }),
         ));
         drawn += 1;
     }
     drawn
+}
+
+/// The pieces of one break share its depth; each keeps its own place among
+/// them, so overlapping pieces do not swap on screen.
+fn piece_tie(fracture: &Fracture, piece: usize) -> super::vessel_order::DrawTie {
+    super::vessel_order::DrawTie { occurrence: fracture.launch_seed, ordinal: u32::try_from(piece).unwrap_or(u32::MAX) }
 }
 
 fn spawn_generic_chips(
@@ -513,6 +521,7 @@ fn spawn_generic_chips(
             Transform::from_translation(position).with_scale(chip.size.extend(1.0)),
             RoomVisual,
             PiecePaint { depth, patches: [PatchPaint { color: recipe.color, material }].into() },
+            super::vessel_order::DrawTie { occurrence: cue.tick, ordinal: index as u32 },
             DebrisMotion::from_chip(cue.pos, &chip),
             FractureVisual(RoomWrite { room, tick: cue.tick }),
         ));

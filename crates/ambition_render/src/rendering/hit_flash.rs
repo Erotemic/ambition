@@ -1,10 +1,7 @@
 //! The character-body overlay: damage flash and intangibility blink.
 //!
-//! One sibling `Material2d` mesh per character sprite carries all cues. It uses
-//! the same world-space sibling pattern as content-owned overlays (the
-//! [`super::ActorOverlaySet`] seam), with a small shader that outputs a flat
-//! tint masked by the source sprite's alpha. When no cue shows, the shader
-//! discards every fragment and the source sprite renders normally.
+//! Both renderers use one surface overlay for a body with a complete image.
+//! The shader applies a tint through the alpha mask of that image.
 //!
 //! [`overlay_look`] decides the priority between the five cues:
 //!
@@ -38,8 +35,7 @@
 //! The blink and the charge pulse are pure functions of the sim tick, so they
 //! resume at the correct phase after an impact.
 //!
-//! Every cue samples the source sprite's atlas frame and flip flag, so
-//! silhouette and facing always match.
+//! Each cue uses the selected body image and its orientation.
 //!
 //! Source-of-truth per body kind:
 //!
@@ -48,22 +44,21 @@
 //! - Player-bodied: the `BodyPoseView` component on the sprite's own entity.
 
 use bevy::{
-    image::TextureAtlasLayout,
     prelude::*,
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite::Anchor,
     sprite_render::{AlphaMode2d, Material2d},
 };
 
 #[cfg(not(target_os = "android"))]
+use super::body_image::{BodyImageReader, BodySurfaceOverlay};
+#[cfg(not(target_os = "android"))]
 use super::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
 use super::primitives::{FeatureVisual, PlayerVisual, PropVisual};
 #[cfg(not(target_os = "android"))]
-use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    SessionScopedEntity, SessionSpawnScope, SpawnSessionScopedExt,
+    LiveRooms, PresentationOf, SessionScopedEntity, SessionSpawnScope, SpawnSessionScopedExt,
 };
 
 const SHADER_ASSET_PATH: &str = "embedded://ambition_render/rendering/hit_flash.wgsl";
@@ -179,7 +174,7 @@ pub struct HitFlashMaterial {
     /// `(min.x, min.y, max.x, max.y)` normalized.
     #[uniform(0)]
     pub uv_rect: Vec4,
-    /// `(intensity, flip_x, transit, seconds)`. `intensity` is the shader's
+    /// `(intensity, flip_bits, transit, seconds)`. `intensity` is the shader's
     /// gate: 0.0 → discard everything; 1.0 → full white silhouette. A
     /// `transit` above 0 draws the gate cue instead of a flat silhouette, on
     /// the clock `seconds`.
@@ -225,239 +220,84 @@ pub struct PresentedFlash {
     pub(crate) transit: f32,
 }
 
-/// Marker on the source sprite entity after its overlay sibling spawns.
-/// Stores the overlay entity so it can be synced or despawned without a scan.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct HitFlashSource {
-    overlay: Entity,
-}
-
-/// Marker on the sibling mesh that runs the hit-flash material.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct HitFlashOverlay {
-    source: Entity,
-}
-
-/// Android draws no flash and schedules none of the four passes. The
-/// stubs stay so the ordering points that name them still compile.
-#[cfg(target_os = "android")]
-pub fn attach_hit_flash_overlays() {}
-
-/// Attach a flash overlay to every textured character sprite that
-/// doesn't already have one. Gates on `FeatureVisual` / `PlayerVisual`
-/// presence so prop visuals and one-shot VFX don't pick up the
-/// overlay accidentally.
 #[cfg(not(target_os = "android"))]
-pub fn attach_hit_flash_overlays(
+#[derive(Component)]
+pub(super) struct HitFlashSource(Entity);
+
+#[cfg(not(target_os = "android"))]
+#[derive(Component)]
+pub(super) struct HitFlashOverlay;
+
+#[cfg(target_os = "android")]
+pub(super) fn sync_hit_flash_overlays() {}
+
+/// Draw the cue when the body has a complete image.
+#[cfg(not(target_os = "android"))]
+pub(super) fn sync_hit_flash_overlays(
     mut commands: Commands,
     quad: Res<PlanarUnitQuad>,
     mut materials: ResMut<Assets<HitFlashMaterial>>,
-    texture_layouts: Res<Assets<TextureAtlasLayout>>,
-    images: Res<Assets<Image>>,
-    candidates: Query<
-        (
-            Entity,
-            &Transform,
-            &Sprite,
-            Option<&Anchor>,
-            Option<&FeatureVisual>,
-            Option<&PlayerVisual>,
-            Option<&SessionScopedEntity>,
-        ),
-        (Without<HitFlashSource>, Without<PropVisual>),
-    >,
-) {
-    for (source_entity, transform, sprite, anchor, feature, player, session_owner) in &candidates {
-        // Eligible: a textured sprite (atlas or plain image) of a character.
-        // `FeatureVisual` covers enemies, NPCs, and bosses; `PlayerVisual`
-        // covers the player. The query filter excludes props.
-        if feature.is_none() && player.is_none() {
-            continue;
-        }
-        let Some(render_size) = sprite.custom_size else {
-            // Not sized yet (first spawn frame). The upgrade systems set
-            // `custom_size` next tick; try again then.
-            continue;
-        };
-        let Some(ambition_sprite_fx::SpriteFrameBasis { uv_rect, .. }) =
-            ambition_sprite_fx::sprite_frame_basis(sprite, &texture_layouts, &images)
-        else {
-            // Texture / atlas not loaded yet; try again next frame.
-            continue;
-        };
-
-        let material = materials.add(HitFlashMaterial {
-            uv_rect,
-            // Start hidden: `intensity = 0.0` makes the shader discard every
-            // fragment. The sync system raises it when a cue is active.
-            control: Vec4::new(0.0, flip_flag(sprite), 0.0, 0.0),
-            color_texture: sprite.image.clone(),
-            tint: FLASH_TINT.extend(1.0),
-        });
-        let overlay_transform = overlay_transform_from_source(transform, anchor, render_size);
-        let session_scope = session_owner.map_or(SessionSpawnScope::UNSCOPED, |owner| {
-            SessionSpawnScope::scoped(owner.0)
-        });
-        let overlay_entity = commands
-            .spawn_session_scoped(
-                session_scope,
-                (
-                    quad.prepare(material),
-                    overlay_transform,
-                    // Always spawn `Visible`. The shader discards fragments at zero
-                    // intensity. Spawning `Hidden` can leave the auto-inserted
-                    // `InheritedVisibility` false for that tick (same issue as the
-                    // deep-dream overlay).
-                    Visibility::Visible,
-                    HitFlashOverlay {
-                        source: source_entity,
-                    },
-                    // Declares what this mesh paints: a unit quad scaled to the
-                    // drawn size, with the anchor folded into the translation:
-                    // `size` ONE, `anchor` ZERO. `sync_hit_flash_overlays` keeps it
-                    // current.
-                    ambition_sprite_fx::DeclaredFrame {
-                        color_texture: sprite.image.clone(),
-                        uv_rect,
-                        flip_x: sprite.flip_x,
-                        tint: FLASH_TINT.extend(0.0),
-                        silhouette: true,
-                        size: Vec2::ONE,
-                        anchor: Vec2::ZERO,
-                    },
-                    // Ownership: which body this overlay draws. `source` above is for
-                    // mirroring the sprite; `PresentationOf` is the shared spelling
-                    // that consumers such as portal composition read.
-                    ambition_platformer2d_shared_tangle::lifecycle::PresentationOf(
-                        source_entity,
-                    ),
-                    // Not `RoomVisual`: that requires `RoomScopedEntity`, which the
-                    // room transition despawns. The player is not room-scoped, so
-                    // the overlay would die at every loading zone while the
-                    // `HitFlashSource` stayed, and the attach gate would not
-                    // re-create it. `cleanup_hit_flash_overlays` despawns orphans
-                    // by checking the source's `HitFlashSource` marker instead.
-                    Name::new("HitFlash Overlay"),
-                ),
-            )
-            .id();
-        // `try_insert`: enemy sources are room-scoped, and a body can take its
-        // last hit on the frame a room transition despawns it. A deferred
-        // presentation write must tolerate its target going away (L23).
-        commands.entity(source_entity).try_insert(HitFlashSource {
-            overlay: overlay_entity,
-        });
-    }
-}
-
-/// Mirror the source sprite's atlas frame, facing, and transform into the
-/// overlay material, and set the cue intensity.
-#[cfg(target_os = "android")]
-pub fn sync_hit_flash_overlays() {}
-
-/// Mirror the source sprite's atlas frame, facing, and transform into the
-/// overlay material, and set the cue intensity.
-#[cfg(not(target_os = "android"))]
-pub fn sync_hit_flash_overlays(
-    mut commands: Commands,
-    texture_layouts: Res<Assets<TextureAtlasLayout>>,
-    images: Res<Assets<Image>>,
+    bodies: BodyImageReader,
     tick: Res<ambition_time::SimTick>,
     sources: Query<
-        (
-            Entity,
-            &Transform,
-            &Sprite,
-            Option<&Anchor>,
-            &HitFlashSource,
-            Option<&PresentedFlash>,
-        ),
-        Without<HitFlashOverlay>,
+        (Entity, Option<&PresentedFlash>, Option<&HitFlashSource>, Option<&SessionScopedEntity>),
+        Or<(With<PresentedFlash>, With<HitFlashSource>)>,
     >,
-    mut overlays: Query<(
-        &mut Transform,
-        &PreparedPlanarMesh<HitFlashMaterial>,
-        &HitFlashOverlay,
-        &mut ambition_sprite_fx::DeclaredFrame,
-        &mut Visibility,
-    )>,
-    mut materials: ResMut<Assets<HitFlashMaterial>>,
+    mut overlays: Query<
+        (&mut Transform, &mut Visibility, &PreparedPlanarMesh<HitFlashMaterial>),
+        (With<BodySurfaceOverlay>, With<HitFlashOverlay>),
+    >,
 ) {
-    for (source_entity, source_transform, source_sprite, anchor, source, flash) in &sources {
-        let PresentedFlash { intensity, tint, transit } = flash.copied().unwrap_or_default();
-        let Some(render_size) = source_sprite.custom_size else {
-            continue;
-        };
-        let Some(ambition_sprite_fx::SpriteFrameBasis { uv_rect, .. }) =
-            ambition_sprite_fx::sprite_frame_basis(source_sprite, &texture_layouts, &images)
-        else {
-            continue;
-        };
-        let flip = flip_flag(source_sprite);
-
-        let Ok((
-            mut overlay_transform,
-            draw,
-            overlay,
-            mut declared,
-            mut overlay_visibility,
-        )) = overlays.get_mut(source.overlay)
-        else {
-            // The overlay was despawned (a cleanup pass ran first on a dying
-            // source). Remove the stale `HitFlashSource` so the attach gate
-            // spawns a new overlay next frame.
-            commands
-                .entity(source_entity)
-                .try_remove::<HitFlashSource>();
-            continue;
-        };
-        if overlay.source != source_entity {
-            continue;
-        }
-        // This system owns the overlay's visibility every frame.
-        if *overlay_visibility != Visibility::Visible {
-            *overlay_visibility = Visibility::Visible;
-        }
-        // Write only a change: a written `Transform` is propagated and extracted again.
-        overlay_transform.set_if_neq(overlay_transform_from_source(source_transform, anchor, render_size));
-        // Read before writing, and write only a change. `Assets::get_mut` marks
-        // the asset modified, so the material is re-uploaded to the GPU that
-        // frame. Overlays live forever, so an unconditional `get_mut` would
-        // re-upload every idle overlay every frame, which is costly in
-        // `prepare_assets<PreparedMaterial2d<HitFlashMaterial>>`. Same rule as
-        // `converge_character_residency_to_active_quality`.
-        // The transit cue's clock: sim ticks, wrapped, so a capture and a
-        // replay draw the same scanlines.
-        let seconds = if transit > 0.0 { (tick.0 % CHARGE_PHASE_WRAP) as f32 / 60.0 } else { 0.0 };
-        let control = Vec4::new(intensity, flip, transit, seconds);
-        let tint = tint.extend(1.0);
-        let unchanged = materials.get(&draw.material).is_some_and(|material| {
-            material.uv_rect == uv_rect
-                && material.control == control
-                && material.tint == tint
-                && material.color_texture == source_sprite.image
-        });
-        if !unchanged {
-            if let Some(mut material) = materials.get_mut(&draw.material) {
-                material.uv_rect = uv_rect;
-                material.control = control;
-                material.color_texture = source_sprite.image.clone();
-                material.tint = tint;
+    for (body, flash, source, session) in &sources {
+        let image = flash
+            .filter(|flash| flash.intensity > 0.001)
+            .and_then(|flash| bodies.get(body).map(|image| (flash, image)));
+        let mut overlay = source.and_then(|source| overlays.get_mut(source.0).ok());
+        let Some((flash, image)) = image else {
+            if let Some((_, visibility, _)) = &mut overlay {
+                visibility.set_if_neq(Visibility::Hidden);
             }
-        }
-        // Keep the declaration current, with the same read-before-write rule
-        // (`Changed` still fans out).
-        let declared_now = ambition_sprite_fx::DeclaredFrame {
-            color_texture: source_sprite.image.clone(),
-            uv_rect,
-            flip_x: flip > 0.5,
-            tint: Vec4::new(tint.x, tint.y, tint.z, intensity),
-            silhouette: true,
-            size: Vec2::ONE,
-            anchor: Vec2::ZERO,
+            continue;
         };
-        if *declared != declared_now {
-            *declared = declared_now;
+
+        let transform = image.overlay_transform(FLASH_OVERLAY_Z_BIAS);
+        let seconds = if flash.transit > 0.0 {
+            (tick.0 % CHARGE_PHASE_WRAP) as f32 / 60.0
+        } else {
+            0.0
+        };
+        let material = HitFlashMaterial {
+            uv_rect: image.region.uv_rect(),
+            control: Vec4::new(flash.intensity, f32::from(image.flip_bits()), flash.transit, seconds),
+            color_texture: image.image,
+            tint: flash.tint.extend(1.0),
+        };
+        if let Some((mut place, mut visibility, draw)) = overlay {
+            place.set_if_neq(transform);
+            visibility.set_if_neq(Visibility::Visible);
+            // Asset changes upload new GPU bindings.
+            if materials.get(&draw.material).is_some_and(|old| *old != material) {
+                if let Some(mut old) = materials.get_mut(&draw.material) {
+                    *old = material;
+                }
+            }
+        } else {
+            let scope = session
+                .map_or(SessionSpawnScope::UNSCOPED, |owner| SessionSpawnScope::scoped(owner.0));
+            let overlay = commands
+                .spawn_session_scoped(
+                    scope,
+                    (
+                        quad.prepare(materials.add(material)),
+                        transform,
+                        Visibility::Visible,
+                        HitFlashOverlay,
+                        BodySurfaceOverlay::for_body(body),
+                        Name::new("HitFlash Overlay"),
+                    ),
+                )
+                .id();
+            commands.entity(body).try_insert(HitFlashSource(overlay));
         }
     }
 }
@@ -508,26 +348,16 @@ pub fn sample_hit_flashes(
     }
 }
 
-/// Remove orphan overlays whose source entity despawned, like the
-/// deep-dream cleanup. Without it, a despawn between `FeatureViewSync` and
-/// `PresentationVisualAnimationPlugin` can leave the silhouette frozen for
-/// one frame on the next scene load.
-#[cfg(target_os = "android")]
-pub fn cleanup_hit_flash_overlays() {}
-
-/// Remove orphan overlays whose source entity despawned, like the
-/// deep-dream cleanup. Without it, a despawn between `FeatureViewSync` and
-/// `PresentationVisualAnimationPlugin` can leave the silhouette frozen for
-/// one frame on the next scene load.
+/// Remove overlays when their body is removed.
 #[cfg(not(target_os = "android"))]
-pub fn cleanup_hit_flash_overlays(
+pub(super) fn cleanup_hit_flash_overlays(
     mut commands: Commands,
-    sources: Query<(), With<HitFlashSource>>,
-    overlays: Query<(Entity, &HitFlashOverlay)>,
+    sources: Query<&HitFlashSource>,
+    overlays: Query<(Entity, &PresentationOf), With<HitFlashOverlay>>,
 ) {
-    for (overlay_entity, overlay) in &overlays {
-        if sources.get(overlay.source).is_err() {
-            commands.entity(overlay_entity).despawn();
+    for (overlay, body) in &overlays {
+        if !sources.get(body.0).is_ok_and(|source| source.0 == overlay) {
+            commands.entity(overlay).despawn();
         }
     }
 }
@@ -809,28 +639,81 @@ fn normalize_hit_flash(seconds: f32) -> f32 {
     }
 }
 
-fn overlay_transform_from_source(
-    source: &Transform,
-    anchor: Option<&Anchor>,
-    render_size: Vec2,
-) -> Transform {
-    let anchor = anchor.map_or(Vec2::ZERO, |anchor| anchor.0);
-    let mut transform = ambition_sprite_fx::place_anchored_quad(source, anchor, render_size);
-    transform.translation.z += FLASH_OVERLAY_Z_BIAS;
-    transform
-}
-
-fn flip_flag(sprite: &Sprite) -> f32 {
-    if sprite.flip_x {
-        1.0
-    } else {
-        0.0
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_flash_follows_the_prepared_frame_without_a_plane_sprite() {
+        use bevy::image::TextureAtlasLayout;
+        use bevy::sprite::Anchor;
+        use crate::rendering::PreparedSpriteFrame;
+
+        let mut app = App::new();
+        app.init_resource::<Assets<Mesh>>()
+            .init_resource::<PlanarUnitQuad>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<TextureAtlasLayout>>()
+            .init_resource::<Assets<HitFlashMaterial>>()
+            .init_resource::<ambition_time::SimTick>()
+            .add_systems(Update, (sync_hit_flash_overlays, cleanup_hit_flash_overlays).chain());
+        let world = app.world_mut();
+        let mut layout = TextureAtlasLayout::new_empty(UVec2::new(40, 30));
+        let index = layout.add_texture(URect::new(10, 10, 30, 25));
+        let layout = world.resource_mut::<Assets<TextureAtlasLayout>>().add(layout);
+        let image = Handle::<Image>::default();
+        let prepared = PreparedSpriteFrame {
+            raster: Sprite {
+                image: image.clone(),
+                texture_atlas: Some(TextureAtlas { layout, index }),
+                rect: Some(Rect::new(2.0, 5.0, 10.0, 14.0)),
+                custom_size: Some(Vec2::new(16.0, 18.0)),
+                flip_x: true,
+                flip_y: true,
+                ..default()
+            },
+            anchor: Anchor::BOTTOM_LEFT,
+        };
+        let body = world.spawn((
+            prepared,
+            Transform::from_xyz(31.0, 43.0, 6.0),
+            PresentedFlash::default(),
+        )).id();
+        app.update();
+        assert!(app.world().get::<HitFlashSource>(body).is_none());
+
+        app.world_mut().entity_mut(body).insert(PresentedFlash {
+            intensity: 0.75,
+            tint: FLASH_TINT,
+            ..default()
+        });
+        app.update();
+        let world = app.world();
+        let overlay = world.get::<HitFlashSource>(body).unwrap().0;
+        assert_eq!(world.get::<PresentationOf>(overlay).unwrap().0, body);
+        assert_eq!(*world.get::<Visibility>(overlay).unwrap(), Visibility::Visible);
+        let transform = world.get::<Transform>(overlay).unwrap();
+        assert_eq!(transform.translation, Vec3::new(39.0, 52.0, 6.0 + FLASH_OVERLAY_Z_BIAS));
+        assert_eq!(transform.scale, Vec3::new(16.0, 18.0, 1.0));
+        let draw = world.get::<PreparedPlanarMesh<HitFlashMaterial>>(overlay).unwrap();
+        let material = world.resource::<Assets<HitFlashMaterial>>().get(&draw.material).unwrap();
+        assert_eq!(material.color_texture, image);
+        assert_eq!(material.uv_rect, Vec4::new(12.0 / 40.0, 15.0 / 30.0, 20.0 / 40.0, 24.0 / 30.0));
+        assert_eq!(material.control, Vec4::new(0.75, 3.0, 0.0, 0.0));
+
+        let prepared = app.world_mut().entity_mut(body).take::<PreparedSpriteFrame>().unwrap();
+        app.update();
+        assert_eq!(*app.world().get::<Visibility>(overlay).unwrap(), Visibility::Hidden);
+
+        app.world_mut().entity_mut(body).insert(prepared);
+        app.update();
+        assert_eq!(*app.world().get::<Visibility>(overlay).unwrap(), Visibility::Visible);
+
+        app.world_mut().despawn(body);
+        app.update();
+        assert!(app.world().get_entity(overlay).is_err());
+    }
 
     /// Above the reference duration: full intensity.
     #[test]

@@ -201,21 +201,20 @@ pub struct RefusedAttack {
 }
 
 /// Progress of an accepted move that gives the fighter movement authority.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum SustainedRecovery {
     Acquiring(u32),
-    Guiding(u32),
-    Released(u32),
+    Guiding { instance: u32, floor: Option<ae::Aabb> },
+    Released { instance: u32, floor: Option<ae::Aabb> },
 }
 
 impl SustainedRecovery {
-    /// The phase (1 acquiring, 2 guiding, 3 released) and the move instance,
-    /// as the rollback cursor writes them.
-    pub fn wire(self) -> (u8, u32) {
+    /// The phase, move instance, and selected floor for the rollback cursor.
+    pub fn wire(self) -> (u8, u32, Option<ae::Aabb>) {
         match self {
-            Self::Acquiring(instance) => (1, instance),
-            Self::Guiding(instance) => (2, instance),
-            Self::Released(instance) => (3, instance),
+            Self::Acquiring(instance) => (1, instance, None),
+            Self::Guiding { instance, floor } => (2, instance, floor),
+            Self::Released { instance, floor } => (3, instance, floor),
         }
     }
 }

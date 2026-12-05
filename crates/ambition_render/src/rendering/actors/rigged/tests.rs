@@ -3153,39 +3153,60 @@ fn a_baked_frame_is_one_card_at_the_root() {
     assert_eq!(shown(&mut app).0, sampled, "back to parts");
 }
 
-/// A card can draw the compositor cell after the root sprite changes.
-/// A flash covers the whole cell or each part of a direct rig.
-#[cfg(feature = "card_view")]
+#[cfg(all(feature = "card_view", not(target_os = "android")))]
 #[test]
-fn a_rigged_body_flashes_its_parts_only_without_a_whole_frame() {
+fn a_flash_uses_the_rigs_parts_until_its_atlas_is_ready() {
+    use crate::rendering::body_image::BodyPartSurface;
     use crate::rendering::card_view::{realize_card_bodies, CardBody, CardMeshes};
-    use crate::rendering::hit_flash::PresentedFlash;
+    use crate::rendering::hit_flash::{
+        cleanup_hit_flash_overlays, sync_hit_flash_overlays, HitFlashMaterial, PresentedFlash,
+    };
+    use crate::rendering::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
+
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let (mut app, root) = app_with(&sprite_content, true, raider(&sprite_content, true));
     app.init_resource::<Assets<Mesh>>()
         .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<Assets<HitFlashMaterial>>()
+        .init_resource::<ambition_time::SimTick>()
+        .init_resource::<PlanarUnitQuad>()
         .init_resource::<CardMeshes>()
-        .add_systems(Update, realize_card_bodies.after(RiggedDriveSet));
-    settle(&mut app);
+        .add_systems(Update, realize_card_bodies.after(RiggedDriveSet))
+        .add_systems(Update, (sync_hit_flash_overlays, cleanup_hit_flash_overlays).chain().after(RiggedDriveSet));
+
+    let cue = PresentedFlash { intensity: 0.75, tint: Vec3::new(1.0, 0.5, 0.0), ..default() };
+    app.world_mut().entity_mut(root).insert(cue);
     app.update();
     let owner = owner(&app, root);
-    assert!(draws_impostor(&app, root, owner), "the 2D root draws its cell");
-    let cards = |app: &mut App| -> Vec<StandardMaterial> {
+    assert!(!draws_impostor(&app, root, owner));
+    let sampled = app.world().get::<RiggedLocalSample>(owner).unwrap().parts().unwrap().len();
+    let flashes = |app: &mut App| {
         let world = app.world_mut();
-        let mut bodies = world.query::<&CardBody>();
-        let body = bodies.iter(world).find(|body| body.owner == owner).expect("the body has cards");
-        let materials = world.resource::<Assets<StandardMaterial>>();
-        body.parts
-            .iter()
-            .filter(|card| *world.get::<Visibility>(**card).unwrap() != Visibility::Hidden)
-            .map(|card| materials.get(&world.get::<MeshMaterial3d<StandardMaterial>>(*card).unwrap().0).unwrap().clone())
-            .collect()
+        let mut overlays = world.query::<(&PreparedPlanarMesh<HitFlashMaterial>, &Transform, Option<&BodyPartSurface>, &Visibility)>();
+        let materials = world.resource::<Assets<HitFlashMaterial>>();
+        overlays.iter(world)
+            .filter(|(_, _, _, visibility)| **visibility != Visibility::Hidden)
+            .map(|(draw, place, part, _)| (part.map(|part| part.0), *place, materials.get(&draw.material).unwrap().clone()))
+            .collect::<Vec<_>>()
     };
-    let shown = cards(&mut app);
-    assert_eq!(shown.len(), 1, "a composited body is one card");
-    let page = atlas(&app).image.clone();
-    assert_eq!(shown[0].base_color_texture.as_ref(), Some(&page), "the card draws the cell's page");
-    assert_eq!(shown[0].base_color.alpha(), 1.0, "the cell carries the fade");
+    let shown = flashes(&mut app);
+    assert_eq!(shown.len(), sampled);
+    let world = app.world();
+    let presentation = world.get::<RiggedPresentation>(owner).unwrap();
+    for (index, quad, material) in shown {
+        let part = presentation.slots[index.unwrap()];
+        let transform = world.get::<Transform>(part).unwrap();
+        assert!(quad.translation.z > transform.translation.z);
+        assert!(quad.translation.z < transform.translation.z + SLOT_DEPTH_STEP);
+        let sprite = world.get::<Sprite>(part).unwrap();
+        let anchor = world.get::<Anchor>(part).unwrap();
+        let expected = ambition_sprite_fx::place_anchored_quad(transform, anchor.0, sprite.custom_size.unwrap());
+        assert_eq!(expected.translation.truncate(), quad.translation.truncate());
+        assert_eq!(expected.scale, quad.scale);
+        assert_eq!(expected.rotation, quad.rotation);
+        assert_eq!(material.color_texture, sprite.image);
+        assert_eq!(material.control, Vec4::new(cue.intensity, 0.0, 0.0, 0.0));
+    }
 
     app.add_systems(
         Update,
@@ -3196,31 +3217,25 @@ fn a_rigged_body_flashes_its_parts_only_without_a_whole_frame() {
         })
             .run_if(bevy::ecs::schedule::common_conditions::run_once)
             .after(RiggedDriveSet)
-            .before(realize_card_bodies),
+            .before(realize_card_bodies)
+            .before(sync_hit_flash_overlays),
     );
-    let cue = PresentedFlash { intensity: 0.75, tint: Vec3::new(1.0, 0.5, 0.0), ..default() };
-    let color = Color::srgba_u8(120, 190, 240, 128);
-    app.world_mut().entity_mut(root).insert(cue).get_mut::<Sprite>().unwrap().color = color;
     app.update();
-    let shown = cards(&mut app);
-    assert!(!draws_impostor(&app, root, owner));
-    assert_eq!(shown.len(), 1, "the shared overlay draws the flash");
-    assert_eq!(shown[0].base_color_texture.as_ref(), Some(&page));
-    assert_eq!(shown[0].base_color.to_srgba().to_u8_array(), color.to_srgba().to_u8_array());
+    let shown = flashes(&mut app);
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0].0, None);
+    let page = atlas(&app).image.clone();
+    assert_eq!(shown[0].2.color_texture, page);
 
-    app.insert_resource(Composite(false));
-    for _ in 0..=COMPOSED_HOLD_FRAMES {
-        app.update();
-    }
-    assert!(app.world().get::<RiggedPresentation>(owner).unwrap().impostor.is_none());
-    let sampled = app.world().get::<RiggedLocalSample>(owner).unwrap().parts().unwrap_or_default().len();
-    let shown = cards(&mut app);
-    assert_eq!(shown.len(), 2 * sampled, "part by part, a silhouette over each card");
-    assert!((shown[1].base_color.alpha() - cue.intensity).abs() <= 0.5 / 255.0);
-    assert_eq!(shown[1].emissive, Color::srgb_u8(255, 128, 0).to_linear());
+    let world = app.world_mut();
+    let card = world.query::<&CardBody>().iter(world).find(|card| card.owner == owner).unwrap();
+    let material = world.get::<MeshMaterial3d<StandardMaterial>>(card.parts[0]).unwrap();
+    let material = world.resource::<Assets<StandardMaterial>>().get(&material.0).unwrap();
+    assert_eq!(material.base_color_texture.as_ref(), Some(&page));
+
     app.world_mut().entity_mut(root).insert(PresentedFlash::default());
     app.update();
-    assert_eq!(cards(&mut app).len(), sampled, "no cue, no silhouette");
+    assert!(flashes(&mut app).is_empty());
 }
 
 #[cfg(feature = "card_view")]

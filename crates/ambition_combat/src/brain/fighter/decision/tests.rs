@@ -150,7 +150,7 @@ fn a_released_rider_finishes_landing_without_a_visible_foe() {
         pursuit_effort: 1.0,
     });
     let mut state = FighterState::new(&cfg, 0x5EED);
-    state.sustained_recovery = Some(SustainedRecovery::Guiding(7));
+    state.sustained_recovery = Some(SustainedRecovery::Guiding { instance: 7, floor: None });
     state.pending_press = Some(planted_press(0));
     let mut snapshot = BrainSnapshot {
         actor_on_ground: false,
@@ -170,7 +170,10 @@ fn a_released_rider_finishes_landing_without_a_visible_foe() {
     for x in [280.0, 310.0] {
         view.self_view.pos.x = x;
         tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-        assert_eq!(state.sustained_recovery, Some(SustainedRecovery::Released(7)));
+        assert_eq!(state.sustained_recovery, Some(SustainedRecovery::Released {
+            instance: 7,
+            floor: Some(view.terrain[0].aabb),
+        }));
         assert!(out.locomotion.x > 0.0);
         assert!(!(out.melee_pressed || out.special_pressed || out.jump_pressed));
     }

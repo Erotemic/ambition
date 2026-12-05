@@ -3014,9 +3014,11 @@ indexed alias lookup (the old per-declaration scan was 60 of 105 profiled
 seconds) speeds both policies: release 59 s to 38.6 s on this checkout, local
 22 s ([review, D](engine/asset-library-implementation-review.md#d-the-web-development-packager-does-release-level-work)).
 
-**Next action:** run the Android, Steam Deck and static web release
-packagers' final asset contracts on a machine with every generated family;
-this VM lacks four, so release composition refuses here before and after.
+**Checked 2026-12-05:** linked preview and copied web, Android, and
+Steam Deck release asset contracts passed with 35,997 files each. The
+retired vanity sequence now stays in the reference tree. Preview
+deduplication uses the published address and file size.
+Platform package launch remains a distribution check.
 
 **Acceptance:** local preview uses the same selected file set without hashing
 all media. Missing required files have a useful diagnostic. Android, Steam

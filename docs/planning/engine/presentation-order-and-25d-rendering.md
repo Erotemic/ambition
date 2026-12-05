@@ -1063,10 +1063,20 @@ shared value preparation are sufficient until source proves otherwise.
    scale to both the anchor offset and the quad. A test checks a scaled,
    reflected frame with an offset anchor.
 
+   The hit flash uses the shared body image for its crop, placement, and
+   flips. The overlay stays in the body's order block and follows the body
+   through a portal. A test removes the prepared image during a flash and
+   verifies that the overlay hides and returns without a plane sprite.
+   While a rig waits for an atlas page, both views draw the flash over each
+   sampled part in paint order. The parts and their flashes use the same
+   placement. When the complete image is ready, one overlay replaces the
+   flashes on the parts. Both renderers finish the pipelines for queued
+   flash draws before they submit the frame. A Medium Workshop capture
+   shows the flash in both views on tick 74, before the atlas page is ready.
+
    Card caches keep meshes and materials that a draw used recently.
    Hidden sprite cards release their handles. The last view releases the card
-   products when it closes. The cache uses the same rounded color for
-   the flash key and the flash material.
+   products when it closes.
 
    Both renderers draw emitted trails and retained debug lines from the same
    line buffers. Each card camera draws the lines for its room and local

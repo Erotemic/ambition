@@ -147,7 +147,7 @@ from the start.
 | address | ring (zone) | arrival room | local routes from the arrival | reachable from a new game |
 | --- | --- | --- | --- | --- |
 | `TESTING` | `hub_public_gate_zone` | `central_hub_complex` | the hub's local doors, the basement, the developer wing | yes (home; posted on the capital's terminal) |
-| `TANGENT` | `math_gate_return_zone` | `math_gate_hall` | up to `math_town_street`, its cafe, surveyors' office, observatory | yes |
+| `TANGENT` | `math_gate_return_zone` | `math_gate_hall` | east along the floor to `math_town_street`, its cafe, surveyors' office, observatory | yes |
 | `GENESIS` | `primeval_trailhead_gate` | `primeval_trailhead` | the trail east to the tyrant's hall | yes |
 | `CITADEL` | `evil_gate_return_zone` | `evil_gate_forest` | the road to Castle Godwin's gatehouse | yes |
 | `ASCENT` | `orchard_gate` | `gnu_ton_orchard` | the gravity trail toward GNU-ton, the spoke to the station | yes |

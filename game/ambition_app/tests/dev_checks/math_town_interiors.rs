@@ -10,38 +10,38 @@ const STREET: &str = "math_town_street";
 const HALL: &str = "math_gate_hall";
 const ROOMS: [&str; 3] = ["math_cafe", "math_surveyors_office", "math_observatory"];
 
+/// Jon (2026-12-04): the town is a walk from the gate, not a climb. From the
+/// gate's terminal (east of its cradle, `make_specs.py` `gate_hall`) the
+/// player walks east along the floor into Euclid Street and back west,
+/// never leaving the ground.
 #[test]
 #[ignore = "dev check: change the interiors of Math town"]
-fn the_gate_hall_ladder_reaches_the_street_and_back() {
+fn the_gate_hall_opens_on_the_street_floors_level() {
     let mut sim = fixed_60hz_room_sim(HALL);
-    let climbed = (0..640).any(|_| {
-        let move_x = ((1552.0 - sim.observation().player_pos.0) / 24.0).clamp(-1.0, 1.0);
-        sim.step(AgentAction { move_x, move_y: -1.0, ..base() }).active_room == STREET
-    });
-    assert!(climbed, "climb to Euclid Street: {:?}", sim.observation().player_pos);
-
-    let cleared_the_floor = (0..90).any(|_| {
-        sim.step(AgentAction { move_y: -1.0, ..base() }).player_pos.1 < 1228.0
-    });
-    assert!(cleared_the_floor, "climb past the street floor: {:?}", sim.observation().player_pos);
-    let landed = (0..90).any(|_| {
+    for _ in 0..30 {
+        sim.step(base());
+    }
+    // The terminal stands at the cradle's middle (x 800) + 260, on the floor.
+    let floor_y = sim.observation().player_pos.1;
+    sim.teleport_player((1060.0, floor_y));
+    for _ in 0..30 {
+        sim.step(base());
+    }
+    let floor = sim.observation().player_pos.1;
+    let mut lowest = floor;
+    let walked = (0..900).any(|_| {
         let observation = sim.step(AgentAction { move_x: 1.0, ..base() });
-        observation.on_ground && observation.player_pos.0 > 192.0
+        lowest = lowest.min(observation.player_pos.1);
+        observation.active_room == STREET
     });
-    assert!(landed, "step off the ladder in the street: {:?}", sim.observation().player_pos);
-    assert_eq!(sim.observation().active_room, STREET);
-
-    let descended = (0..180).any(|_| {
-        let move_x = ((128.0 - sim.observation().player_pos.0) / 24.0).clamp(-1.0, 1.0);
-        sim.step(AgentAction { move_x, move_y: 1.0, ..base() }).active_room == HALL
-    });
-    assert!(descended, "take the ladder down to the gate hall: {:?}", sim.observation().player_pos);
-    let grounded = (0..420).any(|_| {
-        let observation = sim.step(AgentAction { move_y: 1.0, ..base() });
-        observation.on_ground && observation.player_pos.1 > 660.0
-    });
-    assert!(grounded, "reach the hall floor: {:?}", sim.observation().player_pos);
-    assert_eq!(sim.observation().active_room, HALL);
+    assert!(walked, "walk east into Euclid Street: {:?}", sim.observation().player_pos);
+    for _ in 0..30 {
+        sim.step(base());
+    }
+    assert!(sim.observation().on_ground, "on the street floor: {:?}", sim.observation().player_pos);
+    let back = (0..300).any(|_| sim.step(AgentAction { move_x: -1.0, ..base() }).active_room == HALL);
+    assert!(back, "walk west back into the gate hall: {:?}", sim.observation().player_pos);
+    assert!(floor - lowest < 40.0, "the walk climbed {} px", floor - lowest);
 }
 
 #[test]

@@ -13,7 +13,7 @@ import hashlib
 import os
 
 from . import sources
-from .paths import library, library_path
+from .paths import SPRITES_FULL, library, library_path
 
 SCHEMA = "ambition.asset_preflight.v1"
 
@@ -134,7 +134,7 @@ def prepare(prepared: dict, products: dict, *, worlds=(), rooms=(), characters=(
         target = ((scope.get("platforms") or {}).get(name) if platform else None) or (scope.get("props") or {}).get(name)
         item = (scope.get("world_items") or {}).get(name)
         if target:
-            path_ref("sprites/" + target + "_spritesheet.ron", "presentation", source)
+            path_ref(f"{SPRITES_FULL}/{target}_spritesheet.ron", "presentation", source)
         elif item:
             path_ref(item, "presentation", source)
         else:
@@ -186,7 +186,7 @@ def prepare(prepared: dict, products: dict, *, worlds=(), rooms=(), characters=(
             if bid:
                 filename = (scope.get("bosses") or {}).get(bid)
                 if filename:
-                    path_ref("sprites/" + filename, "presentation", f"room:{rid}/boss:{bid}")
+                    path_ref(f"{SPRITES_FULL}/{filename}", "presentation", f"room:{rid}/boss:{bid}")
                 else:
                     diagnostics.append({"code": "unknown-boss-art", "subject": bid, "source": rid, "use": "gameplay"})
         metadata = spec.get("metadata") or {}

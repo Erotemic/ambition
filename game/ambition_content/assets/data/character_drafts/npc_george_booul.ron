@@ -3,7 +3,7 @@
 (
     id: "npc_george_booul",
     display_name: "George Boo'l",
-    manifest: "sprites/george_booul_spritesheet.ron",
+    manifest: "sprites/full/george_booul_spritesheet.ron",
     portrait: None,
     tier: MainHall,
     body_kind: Standard,

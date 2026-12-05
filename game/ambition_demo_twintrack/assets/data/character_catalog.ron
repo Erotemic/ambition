@@ -42,7 +42,7 @@
     characters: {
         "twintrack_lab_twin": (
             display_name: "Emmy No-Ether",
-            manifest: "sprites/noether_spritesheet.ron",
+            manifest: "sprites/full/noether_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
             composition: None,
@@ -77,7 +77,7 @@
         // body.
         "twintrack_traveler": (
             display_name: "TwinTrack Traveler",
-            manifest: "sprites/patent_clerk_spritesheet.ron",
+            manifest: "sprites/full/patent_clerk_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
             composition: None,

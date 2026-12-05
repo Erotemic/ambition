@@ -6,7 +6,7 @@ the same reason. The pack's `game/ambition_content/assets/data/held_item_art.ron
 states `"<id>": (path: "<path>", size: ...)` for each held item; the drawings for the ids the
 Projectile Polygon authored come from `HELD_ITEM_ICON_SPECS` in the
 `ambition_sprite2d_renderer` submodule, whose `key` is that same id and whose
-`filename` lands in `sprites/props/`. Two lists, one fact -- which picture a
+`filename` lands in `sprites/full/props/`. Two lists, one fact -- which picture a
 held item wears -- and until this script nothing compared them.
 
 ⛔ THE ART IS NOT EVIDENCE, same as next door: zero `props/*.png` are tracked
@@ -27,7 +27,7 @@ missing one only the log explains. So:
   * game registers an id the renderer draws, at a DIFFERENT path -> FAIL. The
     drawing is wasted and the item wears the wrong picture in a shipped build.
     This is the one a rename causes, in either repo, silently.
-  * game points at `sprites/props/<id>.png` with NO spec for that id -> FAIL,
+  * game points at `sprites/full/props/<id>.png` with NO spec for that id -> FAIL,
     but ONLY for an id in a family this list owns. Nothing will ever write that
     file, so the item draws as an ERROR per spawn ("unknown held item art")
     and a placeholder quad. A deliberate BORROW is not this: it names another
@@ -58,7 +58,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 HELD_ITEM_ART = REPO_ROOT / "game/ambition_content/assets/data/held_item_art.ron"
 RENDERER_ROOT = REPO_ROOT / "tools" / "ambition_sprite2d_renderer"
-PROP_DIR = "sprites/props/"
+PROP_DIR = "sprites/full/props/"
 
 
 def registered_art() -> dict[str, str]:

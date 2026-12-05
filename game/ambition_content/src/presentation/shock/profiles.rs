@@ -9,8 +9,8 @@ use bevy::{
 };
 use serde::Deserialize;
 
-pub(super) const ATLAS: &str = "content://ambition_shared/sprites/shock_bones.shock.ron";
-const IMAGE: &str = "content://ambition_shared/sprites/shock_bones.png";
+pub(super) const ATLAS: &str = "content://ambition_shared/sprites/full/shock_bones.shock.ron";
+const IMAGE: &str = "content://ambition_shared/sprites/full/shock_bones.png";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Layout {
@@ -166,7 +166,7 @@ mod tests {
         ron::from_str(&format!(
             r#"(
                 display_name: "Shock fixture",
-                manifest: "sprites/{sheet}_spritesheet.ron",
+                manifest: "sprites/full/{sheet}_spritesheet.ron",
                 tier: MainHall,
                 body_kind: Standard,
                 default_action_set: "peaceful",

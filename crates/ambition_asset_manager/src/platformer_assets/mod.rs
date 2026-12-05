@@ -36,14 +36,14 @@ pub struct Platformer2dAssetCatalogConfig {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AssetScaleVariant {
     pub asset_id_suffix: &'static str,
-    pub sprite_subdir_suffix: &'static str,
+    pub sprite_tier: &'static str,
     pub parallax_subdir: &'static str,
 }
 
 /// Filename row for a character spritesheet.
 ///
 /// `filename` is a basename under the shared sprite folder, rebuilt as
-/// `{sprite_folder}/{filename}`.
+/// `{sprite_folder}/full/{filename}`.
 ///
 /// `qualified` holds a path that already names its own source (`game://…`,
 /// `embedded://…`). It is carried through verbatim and never rebuilt, so a
@@ -70,8 +70,8 @@ pub fn is_source_qualified(path: &str) -> bool {
 /// already said where the file lives.
 ///
 /// Use this function for every such join. An inline join treats
-/// `game://sprites/x.png` as relative and produces
-/// `sprites/game://sprites/x.png`.
+/// `game://sprites/full/x.png` as relative and produces
+/// `sprites/full/game://sprites/full/x.png`.
 pub fn logical_asset_path(folder: &str, filename: &str) -> String {
     if folder.is_empty() || is_source_qualified(filename) {
         filename.to_owned()
@@ -83,18 +83,18 @@ pub fn logical_asset_path(folder: &str, filename: &str) -> String {
 /// Select a quality sibling in the same asset source.
 pub fn scaled_logical_asset_path(
     folder: &str,
-    subdir_suffix: &str,
+    tier: &str,
     filename: &str,
 ) -> Option<String> {
     if let Some((source, path)) = filename.split_once("://") {
-        let marker = format!("/{folder}/");
+        let marker = format!("/{folder}/full/");
         if let Some((root, tail)) = path.rsplit_once(&marker) {
-            return Some(format!("{source}://{root}/{folder}_{subdir_suffix}/{tail}"));
+            return Some(format!("{source}://{root}/{folder}/{tier}/{tail}"));
         }
-        return path.strip_prefix(&format!("{folder}/"))
-            .map(|tail| format!("{source}://{folder}_{subdir_suffix}/{tail}"));
+        return path.strip_prefix(&format!("{folder}/full/"))
+            .map(|tail| format!("{source}://{folder}/{tier}/{tail}"));
     }
-    Some(format!("{folder}_{subdir_suffix}/{filename}"))
+    Some(format!("{folder}/{tier}/{filename}"))
 }
 
 /// Filename row for a boss spritesheet.
@@ -522,15 +522,15 @@ mod authored_path_tests {
     #[test]
     fn a_source_qualified_path_is_never_rebuilt_under_a_folder() {
         assert_eq!(
-            logical_asset_path("sprites", "game://sprites/mine.png"),
-            "game://sprites/mine.png",
+            logical_asset_path("sprites/full", "game://sprites/full/mine.png"),
+            "game://sprites/full/mine.png",
             "the folder convention was applied to a path that already named its \
-             own source — this produced `sprites/game://sprites/mine.png`, a path \
+             own source — this produced `sprites/full/game://sprites/full/mine.png`, a path \
              to nothing, in three separate seams before it had a name"
         );
         assert_eq!(
-            logical_asset_path("sprites", "engine_art.png"),
-            "sprites/engine_art.png",
+            logical_asset_path("sprites/full", "engine_art.png"),
+            "sprites/full/engine_art.png",
             "an ordinary filename still follows the convention, or every engine \
              asset breaks"
         );
@@ -540,15 +540,15 @@ mod authored_path_tests {
     #[test]
     fn quality_siblings_keep_the_source_and_library() {
         assert_eq!(
-            scaled_logical_asset_path("sprites", "0_5x", "game://sprites/mine.png").as_deref(),
-            Some("game://sprites_0_5x/mine.png")
+            scaled_logical_asset_path("sprites", "half", "game://sprites/full/mine.png").as_deref(),
+            Some("game://sprites/half/mine.png")
         );
-        assert_eq!(scaled_logical_asset_path("sprites", "0_5x", "content://second/sprites/body.png").as_deref(),
-            Some("content://second/sprites_0_5x/body.png"));
-        assert_eq!(scaled_logical_asset_path("sprites", "0_5x", "content://second/icons/body.png"), None);
+        assert_eq!(scaled_logical_asset_path("sprites", "half", "content://second/sprites/full/body.png").as_deref(),
+            Some("content://second/sprites/half/body.png"));
+        assert_eq!(scaled_logical_asset_path("sprites", "half", "content://second/icons/body.png"), None);
         assert_eq!(
-            scaled_logical_asset_path("sprites", "0_5x", "engine_art.png").as_deref(),
-            Some("sprites_0_5x/engine_art.png")
+            scaled_logical_asset_path("sprites", "half", "engine_art.png").as_deref(),
+            Some("sprites/half/engine_art.png")
         );
     }
 
@@ -559,8 +559,8 @@ mod authored_path_tests {
             manifest: r#"{"schema":"ambition.content_library.v1","id":"own","version":"1","asset_roots":{"generated":"runtime"}}"#,
             catalog: r#"{"entries":{}}"#,
             files: &[
-                EmbeddedLibraryFile { path: "sprites/body.png", address: "sprites/body.png", png_digest: None, bytes: Some(b"embedded") },
-                EmbeddedLibraryFile { path: "sprites/served.png", address: "sprites/served.png", png_digest: None, bytes: None },
+                EmbeddedLibraryFile { path: "sprites/full/body.png", address: "sprites/full/body.png", png_digest: None, bytes: Some(b"embedded") },
+                EmbeddedLibraryFile { path: "sprites/full/served.png", address: "sprites/full/served.png", png_digest: None, bytes: None },
             ],
         };
         let mut libraries = ContentLibraries::default();
@@ -568,9 +568,9 @@ mod authored_path_tests {
         for profile in [AssetProfile::DesktopDevLoose, AssetProfile::WebStatic, AssetProfile::WebServedAssets, AssetProfile::Headless] {
             let catalog = Platformer2dAssetCatalog::new(AmbitionAssetCatalog::new(Default::default()), profile)
                 .with_libraries(&libraries).unwrap();
-            assert_eq!(catalog.try_image_path_for_load("content://own/sprites/body.png").is_some(), profile != AssetProfile::Headless);
-            assert!(catalog.try_image_path_for_load("content://other/sprites/body.png").is_none());
-            assert_eq!(catalog.try_image_path_for_load("content://own/sprites/served.png").is_some(), profile == AssetProfile::WebServedAssets);
+            assert_eq!(catalog.try_image_path_for_load("content://own/sprites/full/body.png").is_some(), profile != AssetProfile::Headless);
+            assert!(catalog.try_image_path_for_load("content://other/sprites/full/body.png").is_none());
+            assert_eq!(catalog.try_image_path_for_load("content://own/sprites/full/served.png").is_some(), profile == AssetProfile::WebServedAssets);
         }
     }
 
@@ -579,10 +579,10 @@ mod authored_path_tests {
     /// A new family that re-implements the join fails this test.
     #[test]
     fn every_manifest_family_carries_a_consumers_own_path_verbatim() {
-        const OWN: &str = "game://sprites/consumer_owned.png";
+        const OWN: &str = "game://sprites/full/consumer_owned.png";
         let scale_variants = [AssetScaleVariant {
             asset_id_suffix: "0_5x",
-            sprite_subdir_suffix: "0_5x",
+            sprite_tier: "half",
             parallax_subdir: "parallax_0_5x",
         }];
 
@@ -633,7 +633,7 @@ mod authored_path_tests {
             );
             let variant = manifest.get(&scaled_asset_id(&id, Some("0_5x")).unwrap());
             if family == "music" { assert!(variant.is_none()); }
-            else { assert_eq!(variant.unwrap().logical_path, "game://sprites_0_5x/consumer_owned.png"); }
+            else { assert_eq!(variant.unwrap().logical_path, "game://sprites/half/consumer_owned.png"); }
 
         }
     }
@@ -653,7 +653,7 @@ mod packaged_program_tests {
     /// A tracked file of the engine tree: on the disk of each checkout.
     const ON_THE_DISK: &str = "Cargo.toml";
     /// A path no checkout has.
-    const IN_THE_BUNDLE: &str = "sprites/only_the_packaged_program_has_this.png";
+    const IN_THE_BUNDLE: &str = "sprites/full/only_the_packaged_program_has_this.png";
 
     fn bundle_with(files: &[(&str, &[u8])]) -> &'static ExeBundle {
         let dir = tempfile::tempdir().expect("a temp dir");

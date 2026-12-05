@@ -9,7 +9,7 @@
 //! ## The art is a picture, and the shader only moves it
 //!
 //! The tongues of the glow are the flame picture of the sprite submodule
-//! (`sprites/entities/fire_glow.png`). The shader (`shaders/fire_glow.wgsl`)
+//! (`sprites/full/entities/fire_glow.png`). The shader (`shaders/fire_glow.wgsl`)
 //! moves that picture up through a soft round light and gives it its colour.
 //!
 //! ## A fire looks right with no glow
@@ -143,7 +143,7 @@ fn flame_picture(asset_server: &AssetServer) -> Handle<Image> {
                 ..default()
             });
         })
-        .load("sprites/entities/fire_glow.png")
+        .load("sprites/full/entities/fire_glow.png")
 }
 
 /// Give its glow to each fire that has none: a hazard that is drawn as the

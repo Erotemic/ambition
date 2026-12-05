@@ -720,7 +720,7 @@ pub fn load_fx_sheets(sprite_content: &ambition_sprite_sheet::SpriteContent,
 ) -> ambition_sprite_sheet::game_assets::FxSheetAssets {
     // One tier for everything, per Jon's 2026-09-02 ruling: the same
     // `character_sprite_tier` the pages use, and the folder the repo's own
-    // `asset_subdir` names for it (`sprites` -> `sprites_potato`).
+    // `asset_subdir` names for it (`sprites` -> `sprites/full/potato`).
     let tier = character_sprite_tier(quality);
     let mut set = ambition_sprite_sheet::game_assets::FxSheetAssets::default();
     let mut missing: Vec<&'static str> = Vec::new();
@@ -955,7 +955,7 @@ mod sprite_body_collision_tests {
     /// builds the real one.
     fn portrait_registry() -> PortraitSheetRegistry {
         PortraitSheetRegistry::from_baked_table(&[(
-            "sprites/borrowed_face_portraits.ron",
+            "sprites/full/borrowed_face_portraits.ron",
             r#"(
                 target: "borrowed_face",
                 image: "borrowed_face_portraits.png",
@@ -980,7 +980,7 @@ mod sprite_body_collision_tests {
                     characters: {
                         "hero": (
                             display_name: "Hero",
-                            manifest: "sprites/hero_spritesheet.ron",
+                            manifest: "sprites/full/hero_spritesheet.ron",
                             tier: MainHall, body_kind: Standard, composition: None,
                             default_brain: "stand_still", default_action_set: "peaceful",
                         ),
@@ -997,8 +997,8 @@ mod sprite_body_collision_tests {
         let resolved =
             portrait_for_declared_character(Some(&portrait_registry()), &catalog, None, "hero")
                 .expect("the catalog derives a portrait from the sheet name");
-        assert_eq!(resolved.image, "sprites/hero_portraits.png");
-        assert_eq!(resolved.manifest, "sprites/hero_portraits.ron");
+        assert_eq!(resolved.image, "sprites/full/hero_portraits.png");
+        assert_eq!(resolved.manifest, "sprites/full/hero_portraits.ron");
         assert_eq!(resolved.default_clip, "default");
     }
 
@@ -1018,8 +1018,8 @@ mod sprite_body_collision_tests {
         // the manifest's own `image` is a BARE filename; the resolver joins it
         // to the manifest's directory. Without that this reads
         // "borrowed_face_portraits.png" and loads nothing, silently.
-        assert_eq!(resolved.image, "sprites/borrowed_face_portraits.png");
-        assert_eq!(resolved.manifest, "sprites/borrowed_face_portraits.ron");
+        assert_eq!(resolved.image, "sprites/full/borrowed_face_portraits.png");
+        assert_eq!(resolved.manifest, "sprites/full/borrowed_face_portraits.ron");
     }
 
     /// Both ways of having no resolver fall through, rather than failing.
@@ -1037,7 +1037,7 @@ mod sprite_body_collision_tests {
             let resolved =
                 portrait_for_declared_character(registry.as_ref(), &catalog, target, "hero")
                     .expect("the catalog still answers");
-            assert_eq!(resolved.image, "sprites/hero_portraits.png");
+            assert_eq!(resolved.image, "sprites/full/hero_portraits.png");
         }
     }
 
@@ -1061,7 +1061,7 @@ mod sprite_body_collision_tests {
         let (path, manifest) = registry
             .manifest_for_target("borrowed_face")
             .expect("the baked manifest names this target");
-        assert_eq!(path, "sprites/borrowed_face_portraits.ron");
+        assert_eq!(path, "sprites/full/borrowed_face_portraits.ron");
         assert_eq!(manifest.target, "borrowed_face");
         assert_eq!(
             registry.available_targets().collect::<Vec<_>>(),

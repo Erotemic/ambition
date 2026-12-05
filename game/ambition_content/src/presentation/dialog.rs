@@ -1277,8 +1277,8 @@ mod tests {
             control: ambition_input::PhysicalControl::Button(button),
         });
         view.controls = ambition_sim_view::DialogControls {
-            confirm: named("A", "sprites/input_glyphs/input_glyph_xbox_south.png", GamepadButton::South),
-            back: named("B", "sprites/input_glyphs/input_glyph_xbox_east.png", GamepadButton::East),
+            confirm: named("A", "sprites/full/input_glyphs/input_glyph_xbox_south.png", GamepadButton::South),
+            back: named("B", "sprites/full/input_glyphs/input_glyph_xbox_east.png", GamepadButton::East),
             hold_to_skip: false,
         };
         let pieces = input_hint_pieces(&view, &text);
@@ -1287,8 +1287,8 @@ mod tests {
             HintPiece::Words(_) => None,
         }).collect();
         assert_eq!(controls, [
-            ("A", Some("sprites/input_glyphs/input_glyph_xbox_south.png")),
-            ("B", Some("sprites/input_glyphs/input_glyph_xbox_east.png")),
+            ("A", Some("sprites/full/input_glyphs/input_glyph_xbox_south.png")),
+            ("B", Some("sprites/full/input_glyphs/input_glyph_xbox_east.png")),
         ]);
         let words = text.fill(
             "dialog.continue_hint",
@@ -1326,7 +1326,7 @@ mod tests {
             )"#;
 
     fn portrait_registry_fixture() -> PortraitSheetRegistry {
-        PortraitSheetRegistry::from_baked_table(&[("sprites/alice_portraits.ron", FULL_ALICE_PORTRAITS)])
+        PortraitSheetRegistry::from_baked_table(&[("sprites/full/alice_portraits.ron", FULL_ALICE_PORTRAITS)])
     }
 
     fn portrait_catalog_fixture() -> CharacterCatalog {
@@ -1337,10 +1337,10 @@ mod tests {
                 characters: {
                     "npc_alice": (
                         display_name: "Alice",
-                        manifest: "sprites/alice_spritesheet.ron",
+                        manifest: "sprites/full/alice_spritesheet.ron",
                         portrait: Some((
-                            image: "sprites/alice_portraits.png",
-                            manifest: "sprites/alice_portraits.ron",
+                            image: "sprites/full/alice_portraits.png",
+                            manifest: "sprites/full/alice_portraits.ron",
                             default_clip: "default",
                         )),
                         tier: MainHall,
@@ -1371,7 +1371,7 @@ mod tests {
             ambition_persistence::settings::TextureResolutionScale::Full,
         )
         .expect("stable id resolves portrait product");
-        assert_eq!(visual.image_path, "sprites/alice_portraits.png");
+        assert_eq!(visual.image_path, "sprites/full/alice_portraits.png");
         let (key, clip) = visual.playback.expect("generated portraits have a clip");
         assert_eq!(key.clip_name, "speaking");
         assert_eq!(clip.frames.len(), 2);
@@ -1399,8 +1399,8 @@ mod tests {
             },
         )"#;
         let registry = PortraitSheetRegistry::from_baked_table(&[
-            ("sprites/alice_portraits.ron", FULL_ALICE_PORTRAITS),
-            ("sprites_potato/alice_portraits.ron", potato_ron),
+            ("sprites/full/alice_portraits.ron", FULL_ALICE_PORTRAITS),
+            ("sprites/potato/alice_portraits.ron", potato_ron),
         ]);
         let overrides = AmbitionDialogPortraitCatalog::default();
         let at = |scale| {
@@ -1410,15 +1410,15 @@ mod tests {
             (visual.image_path, key.manifest_path, clip.frames[0])
         };
         let (image, manifest, frame) = at(Scale::Potato);
-        assert_eq!((image.as_str(), manifest.as_str()), ("sprites_potato/alice_portraits.png", "sprites_potato/alice_portraits.ron"));
+        assert_eq!((image.as_str(), manifest.as_str()), ("sprites/potato/alice_portraits.png", "sprites/potato/alice_portraits.ron"));
         assert_eq!((frame.x, frame.w, frame.h), (104, 104, 130), "the tier's own rects");
         // Controls: the full tier, and a tier that published no portrait.
         for scale in [Scale::Full, Scale::Half] {
             let (image, _, frame) = at(scale);
-            assert_eq!((image.as_str(), frame.w), ("sprites/alice_portraits.png", 256), "{scale:?}");
+            assert_eq!((image.as_str(), frame.w), ("sprites/full/alice_portraits.png", 256), "{scale:?}");
         }
         // The tier is not a second claim on the target.
-        assert_eq!(registry.manifest_for_target("alice").map(|(path, _)| path), Some("sprites/alice_portraits.ron"));
+        assert_eq!(registry.manifest_for_target("alice").map(|(path, _)| path), Some("sprites/full/alice_portraits.ron"));
     }
 
     #[test]
@@ -1464,8 +1464,8 @@ mod tests {
     #[test]
     fn portrait_playback_loops_or_holds_as_authored() {
         let key = PortraitPlaybackKey {
-            image_path: "sprites/alice_portraits.png".to_string(),
-            manifest_path: "sprites/alice_portraits.ron".to_string(),
+            image_path: "sprites/full/alice_portraits.png".to_string(),
+            manifest_path: "sprites/full/alice_portraits.ron".to_string(),
             clip_name: "speaking".to_string(),
         };
         let frames = vec![

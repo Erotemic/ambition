@@ -2190,7 +2190,7 @@ mod worn_gear_tests {
             anchor: GearAnchor::Head,
             slot: "head".into(),
             back: None,
-            front: Some("sprites/space_helmet_front.png".into()),
+            front: Some("sprites/full/space_helmet_front.png".into()),
             size: ae::Vec2::splat(64.0),
             socket: ae::Vec2::new(0.5, 0.58),
             fits: Default::default(),

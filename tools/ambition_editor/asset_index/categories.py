@@ -30,14 +30,15 @@ CATEGORIES = (
     ("other", "Other"),
 )
 
-TIER_SUFFIXES = ("_0_5x", "_0_25x", "_potato")
-PARALLAX_TIER_COPIES = tuple(f"backgrounds/parallax_layers/{tier}/" for tier in ("half", "quarter", "potato"))
+from .paths import PARALLAX, REDUCED_TIERS, SPRITES, SPRITES_FULL
+
+TIER_COPIES = tuple(f"{family}{tier}/" for family in (SPRITES, PARALLAX) for tier in REDUCED_TIERS)
 _UNIT_KIND = {"actor": "characters", "prop": "props", "projectile": "effects", "terrain": "terrain", "tile": "terrain",
               "background": "backgrounds", "icon": "icons", "atlas": "other"}
 _PATH = (  # first match on the product path wins
-    ("sprites/props/", "items"),
-    ("sprites/entities/", "entities"),
-    ("sprites/icons/", "icons"),
+    ("sprites/full/props/", "items"),
+    ("sprites/full/entities/", "entities"),
+    ("sprites/full/icons/", "icons"),
     ("backgrounds/", "backgrounds"),
     ("room_dressing/", "terrain"),
     ("sprite_packs/", "other"),
@@ -60,8 +61,7 @@ def categorize(catalog: dict) -> dict:
     for asset in catalog.get("assets", {}).values():
         paths = asset.get("products") or []
         # The directory identifies a reduced copy even without an indexed tier.
-        tiers = {"copy" if path.startswith(PARALLAX_TIER_COPIES)
-                 or any(part.endswith(TIER_SUFFIXES) for part in path.split("/")[:-1])
+        tiers = {"copy" if path.startswith(TIER_COPIES)
                  else products.get(path, {}).get("tier", "full") for path in paths}
         asset["tier_copy"] = bool(tiers) and "full" not in tiers
         asset["category"] = _category(asset, units, paths)
@@ -99,7 +99,7 @@ def _category(asset: dict, units: dict, paths: list[str]) -> str:
     if asset.get("family") in _FAMILY:
         return _FAMILY[asset["family"]]
     for path in paths:
-        bare = path.split("/", 1)[-1] if path.startswith(("sprites_", "backgrounds_")) else path
+        bare = f"{SPRITES_FULL}/{path.split('/', 2)[-1]}" if path.startswith(SPRITES) else path
         for prefix, key in _PATH:
             if path.startswith(prefix) or bare.startswith(prefix):
                 return key

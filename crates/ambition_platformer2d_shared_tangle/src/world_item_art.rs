@@ -4,7 +4,7 @@
 //! key, deliberately separate from the equipment it grants).
 //! The render layer draws that id as a real sprite through its `WorldItemArt`
 //! handle map — but a gameplay PROVIDER crate (which owns the asset knowledge:
-//! "the milk pickup is `sprites/props/super_mary_o_milk_carton.png`") must not
+//! "the milk pickup is `sprites/full/props/super_mary_o_milk_carton.png`") must not
 //! depend on the renderer. So the contribution is split, exactly like the audio /
 //! character catalog fragments:
 //!
@@ -42,7 +42,7 @@ pub type WorldItemSpriteRef = Ref<WorldItemSprite>;
 pub struct WorldItemArtEntry {
     /// The `sprite` id a `WorldItem` carries (the render lookup key).
     pub sprite_id: String,
-    /// Asset-server path to the image (e.g. `sprites/props/milk_carton.png`).
+    /// Asset-server path to the image (e.g. `sprites/full/props/milk_carton.png`).
     pub asset_path: String,
     /// On-screen display size, world units.
     pub size: ae::Vec2,
@@ -151,12 +151,12 @@ mod tests {
         let mut app = App::new();
         app.register_world_item_art([WorldItemArtEntry::new(
             "milk",
-            "sprites/props/milk.png",
+            "sprites/full/props/milk.png",
             ae::Vec2::new(24.0, 28.0),
         )]);
         app.register_world_item_art([WorldItemArtEntry::new(
             "ring",
-            "sprites/props/ring.png",
+            "sprites/full/props/ring.png",
             ae::Vec2::new(16.0, 16.0),
         )]);
 

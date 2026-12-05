@@ -157,12 +157,7 @@ fn texture_scale_variants() -> Vec<AssetScaleVariant> {
         .filter_map(|scale| {
             Some(AssetScaleVariant {
                 asset_id_suffix: scale.asset_id_suffix()?,
-                sprite_subdir_suffix: match scale {
-                    ambition_persistence::settings::TextureResolutionScale::Half => "0_5x",
-                    ambition_persistence::settings::TextureResolutionScale::Quarter => "0_25x",
-                    ambition_persistence::settings::TextureResolutionScale::Potato => "potato",
-                    ambition_persistence::settings::TextureResolutionScale::Full => return None,
-                },
+                sprite_tier: scale.tier_name(),
                 parallax_subdir: scale.parallax_subdir(),
             })
         })
@@ -178,10 +173,10 @@ fn texture_scale_variants() -> Vec<AssetScaleVariant> {
 /// field (stripped of the `sprites/` prefix the catalog stores them
 /// under).
 ///
-/// A path that names its own SOURCE — `game://sprites/mine.png`, the spelling
+/// A path that names its own SOURCE — `game://sprites/full/mine.png`, the spelling
 /// the consumer asset overlay exists for — is returned WHOLE in the third slot
 /// instead. It has no basename under the engine's sprite folder, and reducing
-/// it to one produced `sprites/game://sprites/mine.png`: a path to nothing,
+/// it to one produced `sprites/full/game://sprites/full/mine.png`: a path to nothing,
 /// which the silent-placeholder policy then rendered as a bare box. That is why
 /// "a consumer owns its own art" stopped at the asset reader and never reached a
 /// character.
@@ -197,7 +192,7 @@ fn all_character_sprite_filenames_from_data(
             out.push((cid.clone(), sheet.to_string(), Some(sheet.to_string())));
             continue;
         }
-        let filename = sheet.strip_prefix("sprites/").unwrap_or(sheet).to_string();
+        let filename = sheet.strip_prefix("sprites/full/").unwrap_or(sheet).to_string();
         out.push((cid.clone(), filename, None));
     }
     out
@@ -220,7 +215,7 @@ mod character_sprite_row_tests {
         characters: {
             "alpha": (
                 display_name: "Alpha",
-                manifest: "sprites/alpha.ron", tier: MainHall, body_kind: Standard,
+                manifest: "sprites/full/alpha.ron", tier: MainHall, body_kind: Standard,
                 composition: None, default_brain: "idle",
                 default_action_set: "peaceful", tags: [],
             ),
@@ -233,7 +228,7 @@ mod character_sprite_row_tests {
         characters: {
             "beta": (
                 display_name: "Beta",
-                manifest: "sprites/beta.ron", tier: MainHall, body_kind: Standard,
+                manifest: "sprites/full/beta.ron", tier: MainHall, body_kind: Standard,
                 composition: None, default_brain: "idle",
                 default_action_set: "peaceful", tags: [],
             ),
@@ -264,9 +259,9 @@ mod character_sprite_row_tests {
     /// A consumer's own art survives catalog assembly.
     ///
     /// The engine's convention is a basename under the shared sprite folder, and
-    /// every path went through it: `game://sprites/mine.png` had no `sprites/`
+    /// every path went through it: `game://sprites/full/mine.png` had no `sprites/`
     /// prefix to strip, so the whole string became the "filename" and the
-    /// manifest rebuilt it as `sprites/game://sprites/mine.png` — a path to
+    /// manifest rebuilt it as `sprites/full/game://sprites/full/mine.png` — a path to
     /// nothing, silently placeheld into a bare box. The reader could reach the
     /// consumer's tree the whole time; nothing could ADDRESS it from a catalog
     /// .
@@ -280,7 +275,7 @@ mod character_sprite_row_tests {
             characters: {
                 "outlander": (
                     display_name: "Outlander",
-                    manifest: "game://sprites/outlander.ron", tier: MainHall,
+                    manifest: "game://sprites/full/outlander.ron", tier: MainHall,
                     body_kind: Standard, composition: None, default_brain: "idle",
                     default_action_set: "peaceful", tags: [],
                 ),
@@ -290,8 +285,8 @@ mod character_sprite_row_tests {
             all_character_sprite_filenames_in(&catalog(CONSUMER)),
             vec![(
                 "outlander".to_string(),
-                "game://sprites/outlander.png".to_string(),
-                Some("game://sprites/outlander.png".to_string()),
+                "game://sprites/full/outlander.png".to_string(),
+                Some("game://sprites/full/outlander.png".to_string()),
             )],
             "the source-qualified path must arrive whole, not reduced to a \
              basename the engine will re-root under its own tree"

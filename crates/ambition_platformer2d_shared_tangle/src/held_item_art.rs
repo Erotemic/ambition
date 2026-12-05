@@ -5,7 +5,7 @@
 //! A held item is identified by its spec id (`"axe"`, `"gun_sword"`,
 //! `"shockwave"`, …). The render layer draws that id as a real sprite through its
 //! `HeldItemArt` handle map — but a gameplay PROVIDER crate (which owns the asset
-//! knowledge: "the axe is `sprites/props/axe.png`") must not depend on the
+//! knowledge: "the axe is `sprites/full/props/axe.png`") must not depend on the
 //! renderer. So the contribution is split, exactly like the world-item /
 //! audio / character catalog fragments:
 //!
@@ -40,7 +40,7 @@ pub type HeldItemSpriteRef = Ref<HeldItemSprite>;
 pub struct HeldItemArtEntry {
     /// The held-item spec id (the render lookup key, e.g. `"axe"`, `"gun_sword"`).
     pub item_id: String,
-    /// Asset-server path to the image (e.g. `sprites/props/axe.png`).
+    /// Asset-server path to the image (e.g. `sprites/full/props/axe.png`).
     pub asset_path: String,
     /// On-screen display size, world units.
     pub size: ae::Vec2,
@@ -165,12 +165,12 @@ mod tests {
         let mut app = App::new();
         app.register_held_item_art([HeldItemArtEntry::new(
             "axe",
-            "sprites/props/axe.png",
+            "sprites/full/props/axe.png",
             ae::Vec2::new(40.0, 18.0),
         )]);
         app.register_held_item_art([HeldItemArtEntry::new(
             "hammer",
-            "sprites/props/hammer.png",
+            "sprites/full/props/hammer.png",
             ae::Vec2::new(30.0, 30.0),
         )]);
 

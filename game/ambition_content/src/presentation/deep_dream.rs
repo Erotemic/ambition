@@ -32,11 +32,11 @@ const EFFECT_STRENGTH: f32 = 1.0;
 /// The skin of the dream: eyes in a lattice, a whorl of ripples round each,
 /// dots as scales. It is a picture of the slug's own sprite target
 /// (`puppy_slug.py`, `dream_skin`), published beside its sheet.
-const DREAM_SKIN_PICTURE: &str = "sprites/puppy_slug_dream_skin.png";
+const DREAM_SKIN_PICTURE: &str = "sprites/full/puppy_slug_dream_skin.png";
 
 /// The heads of the dream: four heads of the slug with nothing behind them
 /// (`puppy_slug.py`, `dream_faces`), published beside its sheet.
-const DREAM_FACES_PICTURE: &str = "sprites/puppy_slug_dream_faces.png";
+const DREAM_FACES_PICTURE: &str = "sprites/full/puppy_slug_dream_faces.png";
 
 /// How wide one tile of the skin is on a body, in world units. A tile has
 /// seven eyes across it, so an eye is about a tenth of this.

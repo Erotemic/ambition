@@ -33,7 +33,7 @@ fn a_library_wearer_asks_for_the_track_of_its_authored_fit() {
         anchor: Default::default(),
         slot: "head".into(),
         back: None,
-        front: Some("sprites/space_helmet_front.png".into()),
+        front: Some("sprites/full/space_helmet_front.png".into()),
         size: Vec2::splat(64.0),
         socket: Vec2::new(0.5, 0.58),
         fits: std::collections::BTreeMap::from([(target.to_owned(), GearFit {
@@ -1101,7 +1101,7 @@ fn a_rewear_drops_the_old_characters_parts_while_the_new_pages_load() {
     }
     app.update();
     let lookout_owner = owner(&app, root);
-    assert_eq!(app.world().get::<RiggedPresentation>(lookout_owner).unwrap().target, "content://ambition_shared/sprites/pirate_lookout");
+    assert_eq!(app.world().get::<RiggedPresentation>(lookout_owner).unwrap().target, "content://ambition_shared/sprites/full/pirate_lookout");
     assert!(slots(&app, lookout_owner).iter().any(|(_, visible)| *visible), "no part drawn in the frame of the change");
     let new_part = app.world().get::<PartSetDraws>(root).unwrap()
         .parts("independent reader").first().expect("the lookout's idle part answer");

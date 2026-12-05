@@ -27,7 +27,7 @@ args = parser.parse_args()
 if args.parts:
     path = args.parts
 elif args.target:
-    found = glob.glob(f"game/ambition_content_library/generated/art_publication/bundles/*/runtime/full/sprites/{args.target}_parts.ron")
+    found = glob.glob(f"game/ambition_content_library/generated/art_publication/bundles/*/runtime/full/sprites/full/{args.target}_parts.ron")
     if not found:
         sys.exit(f"no published parts for {args.target!r}: publish its sheet first")
     path = max(found, key=os.path.getmtime)

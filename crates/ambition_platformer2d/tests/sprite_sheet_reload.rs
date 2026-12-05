@@ -8,8 +8,8 @@ use ambition_asset_manager::library_source::LibraryAssets;
 use ambition_sprite_sheet::baked_sheet_rons::current;
 use bevy::prelude::*;
 
-const KEY: &str = "content://probe/sprites/body";
-const IMAGE: &str = "content://probe/sprites/body.png";
+const KEY: &str = "content://probe/sprites/full/body";
+const IMAGE: &str = "content://probe/sprites/full/body.png";
 
 fn sheet(scale: f32, label: u32) -> String {
     format!(r#"[(target: "body", image: "body.png", label_width: {label}, frame_width: 32, frame_height: 32,
@@ -19,8 +19,8 @@ fn sheet(scale: f32, label: u32) -> String {
 }
 
 fn save(owner: &std::path::Path, scale: f32, label: u32, image: &[u8]) {
-    std::fs::write(owner.join("assets/sprites/body_spritesheet.ron"), sheet(scale, label)).unwrap();
-    std::fs::write(owner.join("assets/sprites/body.png"), image).unwrap();
+    std::fs::write(owner.join("assets/sprites/full/body_spritesheet.ron"), sheet(scale, label)).unwrap();
+    std::fs::write(owner.join("assets/sprites/full/body.png"), image).unwrap();
     publish_fixture(owner);
 }
 
@@ -45,7 +45,7 @@ fn bytes(app: &App) -> Vec<u8> {
 fn native_admission_keeps_files_metadata_and_apps_together() {
     let owner = std::env::temp_dir().join(format!("native_library_reload_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&owner);
-    std::fs::create_dir_all(owner.join("assets/sprites")).unwrap();
+    std::fs::create_dir_all(owner.join("assets/sprites/full")).unwrap();
     library(&owner, true);
     save(&owner, 1.0, 0, b"first");
     let mut app = App::new();
@@ -82,14 +82,14 @@ fn native_admission_keeps_files_metadata_and_apps_together() {
     assert_eq!(bytes(&other), b"first");
     assert_eq!(accepted.image_path(IMAGE), Some(old_image.as_str()));
 
-    std::fs::write(owner.join("assets/sprites/body_body_rig.ron"), "(broken").unwrap();
+    std::fs::write(owner.join("assets/sprites/full/body_body_rig.ron"), "(broken").unwrap();
     save(&owner, 3.0, 0, b"refused");
     look(&mut app);
     assert!(app.world().resource::<SpriteSheetWatch>().refused.is_some());
     assert_eq!(current(content(&app)).id(), next.id());
     assert_eq!(bytes(&app), b"second");
 
-    std::fs::remove_file(owner.join("assets/sprites/body_body_rig.ron")).unwrap();
+    std::fs::remove_file(owner.join("assets/sprites/full/body_body_rig.ron")).unwrap();
     app.world_mut().resource_mut::<ambition_platformer2d::actor::ActiveSessionScope>().begin();
     save(&owner, 2.0, 4, b"repacked");
     look(&mut app);
@@ -166,7 +166,7 @@ fn game_relative_media_use_and_reload_their_selected_library() {
     use bevy::asset::AssetApp;
     let owner = std::env::temp_dir().join(format!("game_library_reload_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&owner);
-    std::fs::create_dir_all(owner.join("assets/sprites")).unwrap();
+    std::fs::create_dir_all(owner.join("assets/sprites/full")).unwrap();
     std::fs::create_dir_all(owner.join("game")).unwrap();
     library(&owner, true);
     std::fs::create_dir_all(owner.join("assets/audio")).unwrap();
@@ -185,7 +185,7 @@ fn game_relative_media_use_and_reload_their_selected_library() {
     app.insert_resource(SpriteSheetWatchPolicy::Enabled);
     app.add_plugins(SpriteSheetReloadPlugin { manual: true });
     app.finish();
-    let image = app.world().resource::<AssetServer>().load("game://sprites/body.png");
+    let image = app.world().resource::<AssetServer>().load("game://sprites/full/body.png");
     let bank = app.world().resource::<AssetServer>().load("game://audio/probe.bin");
     let held = content(&app).clone();
     let frozen = ambition_sprite_sheet::game_assets::load_sheet_image(Some(&held), app.world().resource::<AssetServer>(), "sheet", IMAGE);
@@ -213,7 +213,7 @@ fn game_relative_media_use_and_reload_their_selected_library() {
 fn disabled_sprite_watch_keeps_content_without_a_watcher() {
     let owner = std::env::temp_dir().join(format!("disabled_sprite_watch_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&owner);
-    std::fs::create_dir_all(owner.join("assets/sprites")).unwrap();
+    std::fs::create_dir_all(owner.join("assets/sprites/full")).unwrap();
     library(&owner, true);
     save(&owner, 1.0, 0, b"initial");
     let mut app = App::new();

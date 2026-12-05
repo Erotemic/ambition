@@ -8,7 +8,7 @@ fn product_key(library: &str, logical: &str, suffix: &str) -> String {
     let mut path = stem.to_owned();
     for (folder, marker) in crate::sprite_tree::TIERS {
         if let Some(rest) = stem.strip_prefix(&format!("{folder}/")) {
-            path = format!("sprites/{rest}.{marker}");
+            path = format!("sprites/full/{rest}.{marker}");
             break;
         }
     }
@@ -253,12 +253,12 @@ mod tests {
 
     #[test]
     fn an_image_keeps_its_metadata_source_or_its_explicit_owner() {
-        for source in ["game://sprites/body.ron", "content://shared/sprites/body.ron"] {
+        for source in ["game://sprites/full/body.ron", "content://shared/sprites/full/body.ron"] {
             assert_eq!(image_in(source, "body.png"), source.replace(".ron", ".png"));
             assert_eq!(image_in(source, "content://other/art/body.png"), "content://other/art/body.png");
         }
-        assert_eq!(image_in("game://sprites/body.ron", "sprites/body.png"), "game://sprites/body.png");
-        assert_eq!(image_in("content://shared/sprites/body.ron", "sprites/body.png"), "content://shared/sprites/body.png");
+        assert_eq!(image_in("game://sprites/full/body.ron", "sprites/full/body.png"), "game://sprites/full/body.png");
+        assert_eq!(image_in("content://shared/sprites/full/body.ron", "sprites/full/body.png"), "content://shared/sprites/full/body.png");
     }
 }
 
@@ -279,7 +279,7 @@ mod compiled_metadata_tests {
 
     #[test]
     fn a_served_library_prepares_parts_without_reading_ron_at_startup() {
-        let logical = "sprites/fixture_parts.ron";
+        let logical = "sprites/full/fixture_parts.ron";
         let (path, bytes) = ambition_sprite_part_format::compile_metadata(logical, PARTS.as_bytes()).unwrap().unwrap();
         let path = kept(path);
         let files = Box::leak(vec![
@@ -303,7 +303,7 @@ mod compiled_metadata_tests {
 
     #[test]
     fn malformed_part_source_is_reported_at_build_time() {
-        let error = ambition_sprite_part_format::compile_metadata("sprites/broken_parts.ron", b"not a table").unwrap_err();
-        assert!(error.contains("sprites/broken_parts.ron"));
+        let error = ambition_sprite_part_format::compile_metadata("sprites/full/broken_parts.ron", b"not a table").unwrap_err();
+        assert!(error.contains("sprites/full/broken_parts.ron"));
     }
 }

@@ -66,7 +66,7 @@ documented bound rather than a TODO. `docs/planning/` holds 1490 distinct bare
 backticked snake_case tokens; 948 resolve to a defined name and 542 do not, of
 which 408 are code-shaped. The non-resolvers are dominated by things that are
 CORRECT and are not Rust items: room and content keys (`hall_of_characters`,
-`carl_stargan`), directories (`sprites_0_25x`), test binaries (`app_it`),
+`carl_stargan`), directories (`sprites/full/quarter`), test binaries (`app_it`),
 upstream API (`add_systems`, `configure_sets`), and CSV columns
 (`resident_mb`). That is ~408 findings, mostly legitimate — a worklist nobody
 would finish, which is worse than the gap.

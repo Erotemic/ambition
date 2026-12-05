@@ -623,7 +623,7 @@ fn a_catalog_rows_grants_fold_into_the_prepared_abilities() {
         characters: {
             "runner": (
                 display_name: "Runner",
-                manifest: "sprites/x.ron",
+                manifest: "sprites/full/x.ron",
                 tier: MainHall,
                 body_kind: Standard,
                 composition: None,
@@ -678,7 +678,7 @@ fn a_catalog_rows_sheet_and_sizing_fold_into_the_prepared_character() {
         characters: {
             "row_art": (
                 display_name: "Row Art",
-                manifest: "sprites/row_art_spritesheet.ron",
+                manifest: "sprites/full/row_art_spritesheet.ron",
                 tier: MainHall,
                 body_kind: Standard,
                 composition: None,
@@ -731,7 +731,7 @@ fn gravity_freedom_is_resolved_at_preparation_rather_than_at_construction() {
         characters: {
             "floater": (
                 display_name: "Floater",
-                manifest: "sprites/x.ron",
+                manifest: "sprites/full/x.ron",
                 tier: MainHall,
                 body_kind: Floating,
                 composition: None,
@@ -3097,7 +3097,7 @@ mod catalog_revision {
             characters: {{
                 "runner": (
                     display_name: "Runner",
-                    manifest: "sprites/x.ron",
+                    manifest: "sprites/full/x.ron",
                     tier: MainHall,
                     body_kind: Standard,
                     composition: None,
@@ -3187,7 +3187,7 @@ fn a_catalog_wallet_is_a_birth_fact_with_an_explicit_definition_override() {
         brain_presets: {"still": StandStill},
         action_set_presets: {"empty": (move_style: Walk, melee: None, ranged: None, special: None)},
         characters: {"merchant": (
-            display_name: "Merchant", manifest: "sprites/x.ron", tier: MainHall,
+            display_name: "Merchant", manifest: "sprites/full/x.ron", tier: MainHall,
             body_kind: Standard, composition: None, default_brain: "still",
             default_action_set: "empty", tags: [], fallback_dialogue: [], starting_wallet: Some(7),
         )},

@@ -15,7 +15,7 @@ from asset_index import build, page, preflight, server
 
 
 def unit(name, files=None, state='missing', **fields):
-    return {'id': 'target:' + name, 'root': 'sprites', 'required': files or [name + '_spritesheet.ron'],
+    return {'id': 'target:' + name, 'root': 'sprites/full', 'required': files or [name + '_spritesheet.ron'],
             'status': {'state': state}, 'repair': './scripts/regen/sprites.sh --target ' + name, **fields}
 
 
@@ -32,7 +32,7 @@ def fixture():
             'lock_walls': [{'look': 'jar'}],
             'metadata': {'biome': 'paint', 'visual_profile': {'parallax_theme': 'paint'}}}
     prepared = {'fingerprint': 'pack', 'characters': [
-        {'id': cid, 'catalog': {'manifest': f'sprites/{target}_spritesheet.ron'}, 'sheet_target': target}
+        {'id': cid, 'catalog': {'manifest': f'sprites/full/{target}_spritesheet.ron'}, 'sheet_target': target}
         for cid, target in [('the_painter', 'painter'), ('another_painter', 'new_painter')]],
         'scope': {'rooms': {'plaza': {'world': 'world.paint_ldtk', 'source': 'paint.ldtk', 'spec': spec, 'theme': 'paint'}},
                   'props': {'the_ring': 'ring', 'palette': 'palette', 'jar': 'jar'}}}
@@ -46,7 +46,7 @@ def test_an_empty_store_resolves_a_world_and_a_shared_producer_from_authored_ref
     assert set(result['missing']) == {'target:painter', 'target:gate', 'target:palette', 'target:jar', 'theme:paint', 'skin:paint'}
     assert result['rooms'] == ['plaza']
     assert result['characters'] == ['the_painter']
-    assert result['units']['target:gate']['reasons'][0]['logical_path'] == 'sprites/ring_spritesheet.ron'
+    assert result['units']['target:gate']['reasons'][0]['logical_path'] == 'sprites/full/ring_spritesheet.ron'
     assert not result['ready']
     prepared['scope']['rooms']['plaza']['spec']['placements'][0]['schema']['Npc']['character_id'] = 'another_painter'
     changed = preflight.prepare(prepared, products, worlds=['paint.ldtk'])
@@ -162,7 +162,7 @@ def test_availability_reads_only_the_required_units(tmp_path, monkeypatch):
             return products
         assert requested == ['target:painter_body']
         return {'units': {'target:painter_body': unit('painter_body', ['painter_body_rig.ron'], state='stale')},
-                'publication': {'files': {'sprites/painter_spritesheet.ron': {}}}}
+                'publication': {'files': {'sprites/full/painter_spritesheet.ron': {}}}}
     monkeypatch.setattr(preflight.sources, 'products', owner)
     context = preflight.Context.resolve(tmp_path, python=sys.executable)
     result = preflight.collect(context, characters=['the_painter'], purpose='headless')
@@ -269,16 +269,16 @@ print(json.dumps(products))
 
 def test_a_new_required_member_of_an_existing_bundle_is_partial():
     prepared, products = fixture()
-    prepared['characters'][0]['catalog']['manifest'] = 'sprites/new_output_spritesheet.ron'
+    prepared['characters'][0]['catalog']['manifest'] = 'sprites/full/new_output_spritesheet.ron'
     products['units']['target:gate']['required'].append('new_output_spritesheet.ron')
     products['units']['target:gate']['status']['state'] = 'stale'
-    products['publication'] = {'files': {'sprites/ring_spritesheet.ron': {}}}
+    products['publication'] = {'files': {'sprites/full/ring_spritesheet.ron': {}}}
     result = preflight.prepare(prepared, products, characters=['the_painter'])
     assert result['complete'] and not result['ready']
     assert result['partial'] == ['target:gate']
     assert not result['missing']
-    assert result['units']['target:gate']['missing_paths'] == ['sprites/new_output_spritesheet.ron']
-    products['publication']['files']['sprites/new_output_spritesheet.ron'] = {}
+    assert result['units']['target:gate']['missing_paths'] == ['sprites/full/new_output_spritesheet.ron']
+    products['publication']['files']['sprites/full/new_output_spritesheet.ron'] = {}
     assert preflight.prepare(prepared, products, characters=['the_painter'])['ready']
 
 

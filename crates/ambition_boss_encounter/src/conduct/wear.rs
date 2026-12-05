@@ -97,7 +97,7 @@ mod tests {
             id: id.into(),
             anchor: GearAnchor::Head,
             slot: slot.into(),
-            back: Some(format!("sprites/{id}_back.png")),
+            back: Some(format!("sprites/full/{id}_back.png")),
             front: None,
             size: Vec2::splat(64.0),
             socket: Vec2::new(0.5, 0.58),

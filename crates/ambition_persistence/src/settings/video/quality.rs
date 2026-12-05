@@ -229,12 +229,12 @@ impl TextureResolutionScale {
         }
     }
 
-    pub fn folder_suffix(self) -> &'static str {
+    pub const fn tier_name(self) -> &'static str {
         match self {
-            Self::Potato => "_potato",
-            Self::Quarter => "_0_25x",
-            Self::Half => "_0_5x",
-            Self::Full => "",
+            Self::Potato => "potato",
+            Self::Quarter => "quarter",
+            Self::Half => "half",
+            Self::Full => "full",
         }
     }
 
@@ -248,7 +248,7 @@ impl TextureResolutionScale {
     }
 
     pub fn asset_subdir(self, base: &str) -> String {
-        format!("{base}{}", self.folder_suffix())
+        format!("{base}/{}", self.tier_name())
     }
 
     pub fn parallax_subdir(self) -> &'static str {

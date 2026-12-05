@@ -979,7 +979,7 @@ mod tests {
             .add_plugins(AssetPlugin::default())
             .init_asset::<Image>()
             .add_systems(Update, resolve_held_item_art_when_the_manifest_changes());
-        let axe = |width: f32| HeldItemArtEntry::new("axe", "sprites/props/axe.png", Vec2::new(width, 18.0));
+        let axe = |width: f32| HeldItemArtEntry::new("axe", "sprites/full/props/axe.png", Vec2::new(width, 18.0));
         app.register_held_item_art([axe(40.0)]);
         let drawn = |app: &App| app.world().get_resource::<HeldItemArt>().and_then(|art| art.0.get("axe")).map(|(_, size)| size.x);
         app.update();
@@ -1004,7 +1004,7 @@ mod tests {
             .add_plugins(AssetPlugin::default())
             .init_asset::<Image>()
             .add_systems(Update, resolve_world_item_art_when_the_manifest_changes());
-        let wand = |width: f32| WorldItemArtEntry::new("wand", "sprites/props/wand.png", Vec2::new(width, 18.0));
+        let wand = |width: f32| WorldItemArtEntry::new("wand", "sprites/full/props/wand.png", Vec2::new(width, 18.0));
         app.register_world_item_art([wand(24.0)]);
         let drawn = |app: &App| app.world().get_resource::<WorldItemArt>().and_then(|art| art.0.get("wand")).map(|(_, size)| size.x);
         app.update();

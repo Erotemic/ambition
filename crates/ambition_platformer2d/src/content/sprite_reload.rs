@@ -620,13 +620,13 @@ mod tests {
         let store = owner.join("art_publication");
         std::fs::create_dir_all(&store).unwrap();
         let select = |generation: &str, hash: &str| {
-            let physical = format!("bundles/{generation}/runtime/full/sprites/prop.png");
+            let physical = format!("bundles/{generation}/runtime/full/sprites/full/prop.png");
             let path = store.join(&physical);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, hash).unwrap();
             std::fs::write(store.join("next.json"), serde_json::json!({
                 "schema":ambition_asset_manager::art_publication::SCHEMA,"generation":generation,
-                "files":{"sprites/prop.png":{"path":physical,"sha256":hash,"role":"runtime","tier":"full"}}
+                "files":{"sprites/full/prop.png":{"path":physical,"sha256":hash,"role":"runtime","tier":"full"}}
             }).to_string()).unwrap();
             std::fs::rename(store.join("next.json"), store.join("published.json")).unwrap();
         };
@@ -641,7 +641,7 @@ mod tests {
         assert!(scanner.look().logical_images.is_empty());
         select("two", "new");
         let found = scanner.look();
-        assert_eq!(found.logical_images, ["content://probe/sprites/prop.png"]);
+        assert_eq!(found.logical_images, ["content://probe/sprites/full/prop.png"]);
         assert!(found.table.is_some_and(|table| table.is_ok()));
         let _ = std::fs::remove_dir_all(owner);
     }

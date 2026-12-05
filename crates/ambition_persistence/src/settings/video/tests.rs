@@ -200,11 +200,11 @@ fn custom_visual_quality_resolves_to_stored_budget() {
 fn texture_resolution_scale_owns_variant_folder_names() {
     assert_eq!(
         TextureResolutionScale::Half.asset_subdir("custom_sprites"),
-        "custom_sprites_0_5x"
+        "custom_sprites/half"
     );
     assert_eq!(
         TextureResolutionScale::Quarter.asset_subdir("sprites"),
-        "sprites_0_25x"
+        "sprites/quarter"
     );
     assert_eq!(
         TextureResolutionScale::Half.parallax_subdir(),
@@ -216,7 +216,7 @@ fn texture_resolution_scale_owns_variant_folder_names() {
     );
     assert_eq!(
         TextureResolutionScale::Potato.asset_subdir("sprites"),
-        "sprites_potato"
+        "sprites/potato"
     );
     assert_eq!(
         TextureResolutionScale::Potato.parallax_subdir(),

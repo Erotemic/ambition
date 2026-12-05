@@ -54,20 +54,20 @@ def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_pat
     manifest = library / "library.json"
     manifest.write_text('{"schema":"ambition.content_library.v1","id":"shared","version":"1","asset_roots":{"generated":"generated/runtime"},"publication":"generated/art_publication"}')
     assets = library / "generated/runtime"
-    (assets / "sprites").mkdir(parents=True)
-    (assets / "sprites/body.png").write_bytes(b"old pixels")
-    (assets / "sprites/body.9.png").write_bytes(b"retired page")
+    (assets / "sprites/full").mkdir(parents=True)
+    (assets / "sprites/full/body.png").write_bytes(b"old pixels")
+    (assets / "sprites/full/body.9.png").write_bytes(b"retired page")
     source = tmp_path / "new.png"
     source.write_bytes(b"accepted pixels")
     sheet = tmp_path / "body_spritesheet.ron"
     sheet.write_text('(image: "body.png")')
     store = Store(assets.parent / "art_publication")
-    key = store.accept("target:body", {"sprites/body.png": (source, "runtime", "full")}, None)
-    second = store.accept("target:alternate", {"sprites/alternate.png": (source, "runtime", "full")}, None)
-    sheet_key = store.accept("target:sheet", {"sprites/body_spritesheet.ron": (sheet, "runtime", "full")}, None)
+    key = store.accept("target:body", {"sprites/full/body.png": (source, "runtime", "full")}, None)
+    second = store.accept("target:alternate", {"sprites/full/alternate.png": (source, "runtime", "full")}, None)
+    sheet_key = store.accept("target:sheet", {"sprites/full/body_spritesheet.ron": (sheet, "runtime", "full")}, None)
     store.publish({"target:body": key, "target:alternate": second, "target:sheet": sheet_key}, None)
     selected = store.selected()["files"]
-    png = selected["sprites/body.png"]
+    png = selected["sprites/full/body.png"]
     packaged = f'__libraries/shared/__art/objects/{png["sha256"]}.png'
     inputs = guard.PackInputs(set(), {}, [manifest], [
         guard.LibraryPackageFile("shared", logical, f'content://shared/__art/{row["path"]}', store.root / row["path"],
@@ -75,10 +75,10 @@ def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_pat
         for logical, row in selected.items()
     ])
     inputs.assets["__libraries/shared/__art/" + png["path"]] = {"probe:publication_address"}
-    inputs.assets["__libraries/shared/sprites/alternate.png"] = {"probe:logical_name"}
+    inputs.assets["__libraries/shared/sprites/full/alternate.png"] = {"probe:logical_name"}
     monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: inputs)
     contract, files = guard.build_contract(tmp_path, profile, strict_pack_assets=True)
-    assert set(files) == {packaged, "__libraries/shared/__art/" + selected["sprites/body_spritesheet.ron"]["path"]}
+    assert set(files) == {packaged, "__libraries/shared/__art/" + selected["sprites/full/body_spritesheet.ron"]["path"]}
     assert {guard.PACK_ASSET_ORIGIN + name for name in ("probe:publication_address", "probe:logical_name")} <= contract.entries[packaged].origins
     assert sum(origin.startswith("source:") for origin in contract.entries[packaged].origins) == 2
     assert files[packaged].source.read_bytes() == b"accepted pixels"
@@ -93,11 +93,11 @@ def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_pat
     guard.materialize_composed_tree(files, out, mode="copy")
     guard.audit_tree(contract, out, reject_extras=True)
     assert (out / packaged).read_bytes() == b"accepted pixels"
-    assert not (out / "__libraries/shared/sprites/body.png").exists()
-    assert not (out / "__libraries/shared/sprites/body.9.png").exists()
+    assert not (out / "__libraries/shared/sprites/full/body.png").exists()
+    assert not (out / "__libraries/shared/sprites/full/body.9.png").exists()
     assert not (out / "__libraries/shared/__art" / png["path"]).exists()
 
-    damaged = store.paths()["sprites/alternate.png"]
+    damaged = store.paths()["sprites/full/alternate.png"]
     damaged.unlink()
     damaged.write_bytes(b"different bytes")
     with pytest.raises(guard.AssetContractError, match="differs from its published digest"):

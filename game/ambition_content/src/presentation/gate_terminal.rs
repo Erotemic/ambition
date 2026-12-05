@@ -46,7 +46,7 @@ use crate::gate_terminal::{
 
 /// The glyphs in a row, white, for the wheel to tint (the gate target's
 /// `interdimensional_gate_glyph_icons.png`).
-const GLYPH_ICONS: &str = "sprites/interdimensional_gate_glyph_icons.png";
+const GLYPH_ICONS: &str = "sprites/full/interdimensional_gate_glyph_icons.png";
 /// The side of one glyph's cell in that picture.
 const GLYPH_ICON_PX: u32 = 96;
 

@@ -423,14 +423,14 @@ fn sheet(
             CharacterSpritePage {
                 texture: match reference {
                     Some(handle) => handle,
-                    None => ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-sheet", if file.contains("://") { file } else { format!("sprites/{file}") }),
+                    None => ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-sheet", if file.contains("://") { file } else { format!("sprites/full/{file}") }),
                 },
                 layout: layouts.add(spec.build_atlas_for_page(page)),
             }
         })
         .collect();
     let part_pages = flipbook.as_ref().map_or(Vec::new(), |flipbook| {
-        flipbook.pages.iter().map(|page| ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-parts", if page.contains("://") { page.clone() } else { format!("sprites/{page}") })).collect()
+        flipbook.pages.iter().map(|page| ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-parts", if page.contains("://") { page.clone() } else { format!("sprites/full/{page}") })).collect()
     });
     CharacterSpriteAsset {
         texture: pages[0].texture.clone(),

@@ -112,7 +112,7 @@
             // new. Distinct from the content catalog's "Player Robot v3",
             // because the assembled catalog refuses two rows sharing a name.
             display_name: "Robot v3",
-            manifest: "sprites/player_robot_v3_spritesheet.ron",
+            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
@@ -129,7 +129,7 @@
             display_name: "Robot v2",
             // The far hand is the hand the `shoot` row reaches with.
             gesture_hand: Far,
-            manifest: "sprites/player_robot_v2_spritesheet.ron",
+            manifest: "sprites/full/player_robot_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
@@ -142,7 +142,7 @@
         "smash_george_booul": (
             display_name: "George Booul",
             hall_dialogue_id: Some("hall_smash_george_booul"),
-            manifest: "sprites/george_booul_spritesheet.ron",
+            manifest: "sprites/full/george_booul_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,

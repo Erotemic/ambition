@@ -36,8 +36,8 @@ BBOX = re.compile(
 
 def rows(root: pathlib.Path):
     seen: set[str] = set()
-    # ⛔ BASE SHEETS ONLY. The tree also carries `sprites_0_5x/`, `sprites_0_25x/`
-    # and `sprites_potato/` variants of every sheet under the same target, so a
+    # ⛔ BASE SHEETS ONLY. The tree also carries `sprites/half/`, `sprites/quarter/`
+    # and `sprites/potato/` variants of every sheet under the same target, so a
     # recursive walk reports one character three or four times and inflates every
     # count. Measured that way first: `puppy_slug` appeared three times.
     for path in sorted(glob.glob(str(root / "**/sprites/*_spritesheet.ron"), recursive=True)):

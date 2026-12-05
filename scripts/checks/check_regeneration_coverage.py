@@ -80,7 +80,7 @@ def check_sprites(read_product: ProductReader, sources, plans_only: bool) -> lis
         [str(ROOT / "scripts/regen/sprites.sh"), "--list-outputs"],
         cwd=ROOT, check=True, capture_output=True, text=True,
     )
-    planned = {f"sprites/{name}" for name in result.stdout.splitlines() if name}
+    planned = {f"sprites/full/{name}" for name in result.stdout.splitlines() if name}
     required = referenced_files(sources, r'"(sprites/[^"\n]+_spritesheet\.(?:ron|png))"')
     failures = []
     for asset, owners in sorted(required.items()):

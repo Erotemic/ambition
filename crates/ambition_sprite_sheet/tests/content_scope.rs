@@ -55,43 +55,43 @@ fn selected_libraries_keep_qualified_geometry_and_images_when_names_collide() {
         manifest: r#"{"schema":"ambition.content_library.v1","id":"first","version":"1","asset_roots":{"generated":"runtime"}}"#,
         catalog: r#"{"entries":{}}"#,
         files: &[
-            EmbeddedLibraryFile { path: "sprites/body_spritesheet.ron", address: "sprites/body_spritesheet.ron", png_digest: None, bytes: Some(BODY) },
+            EmbeddedLibraryFile { path: "sprites/full/body_spritesheet.ron", address: "sprites/full/body_spritesheet.ron", png_digest: None, bytes: Some(BODY) },
             EmbeddedLibraryFile { path: "sprite_packs/full/ultrapack.json", address: "sprite_packs/full/ultrapack.json", png_digest: None, bytes: Some(PACK) },
             EmbeddedLibraryFile { path: "sprite_packs/full/page.png", address: "sprite_packs/full/page.png", png_digest: None, bytes: Some(b"page") },
-            EmbeddedLibraryFile { path: "sprites/body.png", address: "sprites/body.png", png_digest: None, bytes: Some(b"first") },
+            EmbeddedLibraryFile { path: "sprites/full/body.png", address: "sprites/full/body.png", png_digest: None, bytes: Some(b"first") },
         ],
     };
     static SECOND: EmbeddedLibrary = EmbeddedLibrary {
         manifest: r#"{"schema":"ambition.content_library.v1","id":"second","version":"1","asset_roots":{"generated":"runtime"}}"#,
         catalog: r#"{"entries":{}}"#,
         files: &[
-            EmbeddedLibraryFile { path: "sprites/body_spritesheet.ron", address: "sprites/body_spritesheet.ron", png_digest: None, bytes: Some(BODY) },
+            EmbeddedLibraryFile { path: "sprites/full/body_spritesheet.ron", address: "sprites/full/body_spritesheet.ron", png_digest: None, bytes: Some(BODY) },
             EmbeddedLibraryFile { path: "sprite_packs/full/ultrapack.json", address: "sprite_packs/full/ultrapack.json", png_digest: None, bytes: Some(PACK) },
             EmbeddedLibraryFile { path: "sprite_packs/full/page.png", address: "sprite_packs/full/page.png", png_digest: None, bytes: Some(b"page") },
-            EmbeddedLibraryFile { path: "sprites/body.png", address: "sprites/body.png", png_digest: None, bytes: Some(b"second") },
+            EmbeddedLibraryFile { path: "sprites/full/body.png", address: "sprites/full/body.png", png_digest: None, bytes: Some(b"second") },
         ],
     };
     let mut libraries = ContentLibraries::default();
     libraries.insert(ContentLibrary::from_embedded(&FIRST).unwrap()).unwrap();
     let single = SpriteContent::from_texts(SheetTexts::from_libraries(&libraries).unwrap()).unwrap();
-    assert_eq!(current(&single).registry().get("body").unwrap().image, "content://first/sprites/body.png");
+    assert_eq!(current(&single).registry().get("body").unwrap().image, "content://first/sprites/full/body.png");
     libraries.insert(ContentLibrary::from_embedded(&SECOND).unwrap()).unwrap();
     let both = SpriteContent::from_texts(SheetTexts::from_libraries(&libraries).unwrap()).unwrap();
     let registry = current(&both).registry();
     for library in ["first", "second"] {
-        let target = format!("content://{library}/sprites/body");
+        let target = format!("content://{library}/sprites/full/body");
         let (spec, tier) = ambition_sprite_sheet::character::sheets::try_load_pack_spec_for_target(
             &both, &target, &Default::default(), ambition_sprite_sheet::character::TextureResolutionScale::Full).unwrap();
         assert_eq!(tier, "full");
         assert_eq!(spec.page_images[0], format!("content://{library}/sprite_packs/full/page.png"));
     }
     assert!(registry.get("body").is_none());
-    assert!(registry.get("sprites/body").is_none());
-    assert_eq!(registry.get("content://first/sprites/body").unwrap().image, "content://first/sprites/body.png");
-    assert_eq!(registry.get("content://second/sprites/body").unwrap().image, "content://second/sprites/body.png");
-    assert!(current(&both).image_path("sprites/body.png").is_none());
-    assert_eq!(libraries.resolve("content://second/sprites/body.png").unwrap().read().unwrap(), b"second");
-    assert_eq!(current(&single).registry().get("body").unwrap().image, "content://first/sprites/body.png");
+    assert!(registry.get("sprites/full/body").is_none());
+    assert_eq!(registry.get("content://first/sprites/full/body").unwrap().image, "content://first/sprites/full/body.png");
+    assert_eq!(registry.get("content://second/sprites/full/body").unwrap().image, "content://second/sprites/full/body.png");
+    assert!(current(&both).image_path("sprites/full/body.png").is_none());
+    assert_eq!(libraries.resolve("content://second/sprites/full/body.png").unwrap().read().unwrap(), b"second");
+    assert_eq!(current(&single).registry().get("body").unwrap().image, "content://first/sprites/full/body.png");
 }
 
 #[test]
@@ -109,23 +109,42 @@ fn quality_products_do_not_change_the_mechanical_identity() {
 #[ignore = "requires the generated shared library"]
 fn generated_shared_library_prepares_and_pins_its_images() {
     use ambition_asset_manager::content_library::{ContentLibraries, ContentLibrary};
+    use ambition_persistence::settings::TextureResolutionScale;
+    use ambition_sprite_sheet::character::rigged::RiggedSpriteAsset;
+    let library_path = std::env::var_os("AMBITION_CONTENT_LIBRARY").map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../game/ambition_content_library/library.json")));
     let mut libraries = ContentLibraries::default();
-    libraries.insert(ContentLibrary::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../game/ambition_content_library/library.json")).unwrap()).unwrap();
+    libraries.insert(ContentLibrary::read(library_path).unwrap()).unwrap();
     let content = SpriteContent::from_texts(SheetTexts::from_libraries(&libraries).unwrap()).unwrap();
     let generation = current(&content);
-    let body = generation.registry().get("player_robot_v3").expect("the selected library's player sheet");
-    assert_eq!(body.key, "content://ambition_shared/sprites/player_robot_v3");
-    assert!(generation.image_path(&body.image).unwrap().starts_with("content://ambition_shared/__art/bundles/"));
     let catalog = ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog::new(
         ambition_asset_manager::AmbitionAssetCatalog::new(libraries.asset_manifest().unwrap()),
         ambition_asset_manager::AssetProfile::DesktopDevLoose,
     ).with_libraries(&libraries).unwrap();
-    let pinned = generation.image_path(&body.image).unwrap();
-    assert_eq!(catalog.try_image_path_for_load(pinned).as_deref(), Some(pinned));
-    assert!(libraries.resolve(pinned).unwrap().native_path().unwrap().is_file());
-    assert!(generation.registry().get("player_robot_v3.0_5x").unwrap().image.starts_with("content://ambition_shared/sprites_0_5x/"));
+    let assert_pin = |logical: &str, tier: &str| {
+        assert!(logical.starts_with(&format!("content://ambition_shared/sprites/{tier}/")), "{logical}");
+        let pinned = generation.image_path(logical).expect(logical);
+        assert!(pinned.starts_with("content://ambition_shared/__art/"));
+        assert_eq!(catalog.try_image_path_for_load(pinned).as_deref(), Some(pinned));
+        assert!(libraries.resolve(pinned).unwrap().native_path().unwrap().is_file());
+    };
+    let body = generation.registry().get("intro_cart").expect("the selected library's cart sheet");
+    assert_eq!(body.key, "content://ambition_shared/sprites/full/intro_cart");
+    assert_pin(&body.image, "full");
+    let player = RiggedSpriteAsset::baked(&content, "player_robot_v3").unwrap();
+    for image in &player.pages { assert_pin(image, "full"); }
+    let portraits = ambition_sprite_sheet::portrait::baked_portrait_registry(&content);
+    for scale in [TextureResolutionScale::Half, TextureResolutionScale::Quarter, TextureResolutionScale::Potato] {
+        let player = player.for_tier(&content, scale).unwrap().unwrap();
+        for image in &player.pages { assert_pin(image, scale.tier_name()); }
+        let (_, image) = portraits.tier_portrait(
+            "content://ambition_shared/sprites/full/player_robot_v3_portraits.ron",
+            "content://ambition_shared/sprites/full/player_robot_v3_portraits.png",
+            scale,
+        ).unwrap();
+        assert_pin(&image, scale.tier_name());
+    }
     assert!(ambition_sprite_sheet::baked_landmarks::body_landmarks(&content, "player_robot_v3").is_some());
-    assert!(ambition_sprite_sheet::character::rigged::RiggedSpriteAsset::baked(&content, "player_robot_v3").is_some());
 }
 
 #[test]
@@ -141,7 +160,7 @@ fn preparation_reuses_unchanged_records_and_refuses_invalid_companions() {
     assert!(changed.changes_mechanics_of(current(&content)));
     for invalid in [
         SheetTexts { body_rigs: vec![("body", "(broken".into())], ..SheetTexts::current(&content) },
-        SheetTexts { portraits: vec![("sprites/body_portraits.ron", "(broken".into())], ..SheetTexts::current(&content) },
+        SheetTexts { portraits: vec![("sprites/full/body_portraits.ron", "(broken".into())], ..SheetTexts::current(&content) },
         SheetTexts { part_flipbooks: vec![("body", BakedPartFlipbook::Ron("(broken".into()), "body_parts.ron")], ..SheetTexts::current(&content) },
     ] {
         assert!(prepare_sheet_table(&content, invalid).is_err());

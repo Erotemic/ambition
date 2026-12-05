@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .paths import provenance_root
+from .paths import SPRITES_FULL, provenance_root
 from .scan import Product
 from .sheets import sheet_role
 
@@ -113,7 +113,7 @@ def load_evidence(repo: Path, targets: dict[str, Any], units=None) -> Evidence:
     for name, row in targets.items():
         ev.generators[f"target:{name}"] = {k: v for k, v in row.items() if k != "outputs"}
         for rel in row.get("outputs", []):
-            ev.claimed.setdefault(f"{row.get('root', 'sprites')}/{rel}", name)
+            ev.claimed.setdefault(f"{row.get('root', SPRITES_FULL)}/{rel}", name)
     ev.generators.update(FIXED)
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
@@ -215,7 +215,7 @@ def resolve(products: dict[str, Product], ev: Evidence, actor_targets: dict[str,
         if product.root.name == "sprite_packs":
             product.provenance = {"generator": "tool:ultrapack", "confidence": "declared", "evidence": ["sprite_packs/ is written by the ultrapack phase"]}
             continue
-        if product.root.name == "sprites" and product.rel.startswith(("ldtk_editor_art_", "editor_icons")):
+        if product.root.name == SPRITES_FULL and product.rel.startswith(("ldtk_editor_art_", "editor_icons")):
             product.provenance = {"generator": "tool:ldtk_editor_art", "confidence": "declared", "evidence": ["LDtk editor art of ambition_ldtk_tools"]}
             continue
         role = sheet_role(Path(product.rel).name)

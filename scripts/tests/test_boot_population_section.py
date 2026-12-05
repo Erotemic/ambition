@@ -44,8 +44,8 @@ def load():
 # The two orderings DISAGREE here on purpose: by clock the second decode looks
 # like it came after the room loaded; by frame it came two frames before.
 DISAGREEING = """\
-[image]    1.021s f      0 3072x2468    7.6MP live=0 game://sprites/player.png demand=unknown (not through load_sheet_image)
-[image]    3.924s f   1129 3072x2468    7.6MP live=0 sprites/player.png demand→insert 9ms via character-sheet
+[image]    1.021s f      0 3072x2468    7.6MP live=0 game://sprites/full/player.png demand=unknown (not through load_sheet_image)
+[image]    3.924s f   1129 3072x2468    7.6MP live=0 sprites/full/player.png demand→insert 9ms via character-sheet
 [world-event]    3.863s f   1131 room-loaded central_hub_complex
 [image-census]   10.002s +130 images (+36.2MP) | total 252 images, 78.3MP, 313.1MB resident | gpu +130
 """

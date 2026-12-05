@@ -17,7 +17,7 @@
     characters: {
         "pocket_runner": (
             display_name: "Pocket Runner",
-            manifest: "sprites/mary_o_v2_spritesheet.ron",
+            manifest: "sprites/full/mary_o_v2_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,

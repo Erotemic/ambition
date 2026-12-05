@@ -7,11 +7,11 @@ from asset_index.inventory import assemble, select
 
 def test_identity_union_keeps_missing_bundles_and_explicit_relations(tmp_path):
     def unit(name):
-        return {'id':'target:'+name,'kind':'actor','root':'sprites','generator':{'id':name,'family':'sprite_target'},
+        return {'id':'target:'+name,'kind':'actor','root':'sprites/full','generator':{'id':name,'family':'sprite_target'},
                 'required':[name+'_spritesheet.ron'],'optional':[],'source':{'visual_family':'crew','species':'human'},
                 'status':{'state':'missing','tiers':{}},'repair':'publish '+name}
     def actor(name, target, **relations):
-        return {'id':name,'provider':'game','sheet_target':target,'catalog':{'display_name':name,'manifest':'sprites/'+target+'_spritesheet.ron','tags':['military'],**relations},'required_actions':['death']}
+        return {'id':name,'provider':'game','sheet_target':target,'catalog':{'display_name':name,'manifest':'sprites/full/'+target+'_spritesheet.ron','tags':['military'],**relations},'required_actions':['death']}
     registered = {'units':{'target:'+name:unit(name) for name in ['base','old','unused']},'complete':True,'warnings':[]}
     prepared = {'state':'available','characters':[actor('person','base'),actor('old_look','old',form_of='person'),
                 actor('head','base',part_of='person'),actor('robot','base',derived_from='person'),actor('absent','unpublished')], 'sheets':{},'assets':[]}
@@ -34,10 +34,10 @@ def test_identity_union_keeps_missing_bundles_and_explicit_relations(tmp_path):
 
 
 def test_coverage_keeps_source_profile_and_runtime_fallback_separate(tmp_path):
-    unit={'id':'target:body','kind':'actor','root':'sprites','generator':{'id':'body'},'required':['body_spritesheet.ron'],'optional':[],
+    unit={'id':'target:body','kind':'actor','root':'sprites/full','generator':{'id':'body'},'required':['body_spritesheet.ron'],'optional':[],
           'source':{'available':['idle','death'],'selected':['idle']},'status':{'state':'current','tiers':{}},'repair':'publish'}
-    prepared={'state':'available','characters':[{'id':'body','provider':'game','sheet_target':'body','catalog':{'manifest':'sprites/body_spritesheet.ron'},'required_actions':['death']}],
-              'sheets':{str(tmp_path/'game/ambition_content_library/generated/runtime/sprites/body_spritesheet.ron'):[{'key':'body','product':'body','target':'toon','rows':[{'name':'idle','valid':True}],
+    prepared={'state':'available','characters':[{'id':'body','provider':'game','sheet_target':'body','catalog':{'manifest':'sprites/full/body_spritesheet.ron'},'required_actions':['death']}],
+              'sheets':{str(tmp_path/'game/ambition_content_library/generated/runtime/sprites/full/body_spritesheet.ron'):[{'key':'body','product':'body','target':'toon','rows':[{'name':'idle','valid':True}],
                   'pages':[{'exists':True}],'actions':{'death':{'state':'fallback','row':'idle','steps':['Death','Hit','Idle']}}}]}}
     report=assemble(tmp_path,{'units':{'target:body':unit},'complete':True},prepared,lineages={})
     coverage=report['identities']['game:body']['coverage'][0]
@@ -49,7 +49,7 @@ def test_coverage_keeps_source_profile_and_runtime_fallback_separate(tmp_path):
 def test_an_excluded_target_needs_art_only_if_game_content_references_it(tmp_path):
     units = {
         f"target:{name}": {
-            "id": f"target:{name}", "target": name, "root": "sprites", "kind": "actor",
+            "id": f"target:{name}", "target": name, "root": "sprites/full", "kind": "actor",
             "generator": {"id": name}, "required": [f"{name}_spritesheet.ron"],
             "status": {"state": "missing", "tiers": {"half": {"state": "missing"}}},
             "collection_exclusion": "Transformation study.",
@@ -57,7 +57,7 @@ def test_an_excluded_target_needs_art_only_if_game_content_references_it(tmp_pat
         for name in ("unused", "used")
     }
     prepared = {"state": "available", "assets": [
-        {"path": "sprites/used_spritesheet.ron", "required_by": ["game:character/subject"]},
+        {"path": "sprites/full/used_spritesheet.ron", "required_by": ["game:character/subject"]},
     ]}
     report = assemble(tmp_path, {"units": units}, prepared, lineages={})
 
@@ -75,12 +75,12 @@ def test_semantic_source_support_uses_the_sheet_owners_alias_projection():
 
 
 def test_referenced_prop_art_is_visible_before_a_producer_or_file_exists(tmp_path):
-    prepared={'state':'available','characters':[],'sheets':{},'assets':[{'path':'sprites/chair.png','required_by':['game:prop/chair']}]}
-    old={'root':'sprites','generator':{'id':'retired_chair'},'outputs':[{'path':'chair.png','sha256':'old'}],'basis':'rendered'}
+    prepared={'state':'available','characters':[],'sheets':{},'assets':[{'path':'sprites/full/chair.png','required_by':['game:prop/chair']}]}
+    old={'root':'sprites/full','generator':{'id':'retired_chair'},'outputs':[{'path':'chair.png','sha256':'old'}],'basis':'rendered'}
     from asset_index.paths import asset_root
     report=assemble(tmp_path,{'units':{},'complete':True,'receipts':[old]},prepared,
-        local_files=[asset_root(tmp_path)/'sprites/chair.png'],lineages={'chair':{'ids':['retired_chair']}})
-    unit=report['units']['requirement:asset:sprites/chair.png']
+        local_files=[asset_root(tmp_path)/'sprites/full/chair.png'],lineages={'chair':{'ids':['retired_chair']}})
+    unit=report['units']['requirement:asset:sprites/full/chair.png']
     assert unit['kind']=='prop' and unit['registration']=='unregistered'
     assert unit['status']['state']=='missing' and unit['lineages']==['chair']
     assert select(report,needs=True,game_only=True)==[unit]
@@ -89,14 +89,14 @@ def test_referenced_prop_art_is_visible_before_a_producer_or_file_exists(tmp_pat
 
 
 def test_one_publisher_can_serve_two_independent_lineages(tmp_path):
-    unit = {'id': 'target:combined', 'kind': 'actor', 'root': 'sprites',
+    unit = {'id': 'target:combined', 'kind': 'actor', 'root': 'sprites/full',
             'generator': {'id': 'combined'}, 'required': ['giant_spritesheet.ron', 'scholar_spritesheet.ron'],
             'optional': [], 'source': {}, 'status': {'state': 'current', 'tiers': {}}, 'repair': ''}
     prepared = {'state': 'available', 'characters': [
         {'id': name, 'provider': 'game', 'sheet_target': 'combined',
-         'catalog': {'manifest': f'sprites/{name}_spritesheet.ron'}, 'required_actions': []}
+         'catalog': {'manifest': f'sprites/full/{name}_spritesheet.ron'}, 'required_actions': []}
         for name in ('giant', 'scholar')], 'sheets': {}}
-    lineages = {name: {'ids': ['combined'], 'current_products': [f'sprites/{name}_spritesheet.ron'],
+    lineages = {name: {'ids': ['combined'], 'current_products': [f'sprites/full/{name}_spritesheet.ron'],
                        'split_from': ['origin']} for name in ('giant', 'scholar')}
     lineages['origin'] = {'ids': ['combined'], 'current_products': []}
     report = assemble(tmp_path, {'units': {'target:combined': unit}}, prepared, lineages=lineages)

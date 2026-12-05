@@ -40,7 +40,7 @@
         "arena_duelist_long": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Long Guard",
-            manifest: "sprites/robot_spritesheet.ron",
+            manifest: "sprites/full/robot_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
             composition: None,
@@ -134,7 +134,7 @@
         // to do anything, and is rewarded for being there.
         "arena_duelist_close": (
             display_name: "Close Guard",
-            manifest: "sprites/mary_o_v2_spritesheet.ron",
+            manifest: "sprites/full/mary_o_v2_spritesheet.ron",
             tier: Basement,
             body_kind: Standard,
             composition: None,

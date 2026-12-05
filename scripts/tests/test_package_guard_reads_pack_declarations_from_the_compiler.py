@@ -97,6 +97,6 @@ def test_schema_owned_metadata_uses_the_compilers_resolved_dependencies(repo):
 def test_a_missing_metadata_dependency_refuses_a_package_without_strict_mode(repo):
     tree = repo(PRESENT)
     with (tree / "answer.txt").open("a") as stream:
-        stream.write("dependency\tsprites/page1.png\tcontent://shared/sprites/body_spritesheet.ron\n")
-    with pytest.raises(guard.AssetContractError, match="sprites/page1.png"):
+        stream.write("dependency\tsprites/full/page1.png\tcontent://shared/sprites/full/body_spritesheet.ron\n")
+    with pytest.raises(guard.AssetContractError, match="sprites/full/page1.png"):
         guard.build_contract(tree, "android")

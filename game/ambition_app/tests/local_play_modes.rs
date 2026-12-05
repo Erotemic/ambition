@@ -1225,7 +1225,7 @@ fn a_crossing_waits_for_the_replacement_page_of_its_selected_entity_art() {
             assert!(!prepared(&app, &replacement) || replacement == original);
             if active.asset_stall_report.as_ref().is_some_and(|report| report.contains("entity:ChestClosed (gpu upload)")) {
                 assert_ne!(replacement, original);
-                assert!(replacement.path().unwrap().path().to_string_lossy().contains("sprites_0_5x"));
+                assert!(replacement.path().unwrap().path().to_string_lossy().contains("sprites/half"));
                 break replacement;
             }
             assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the crossing never named the replacement page: {:?}", active.asset_stall_report);

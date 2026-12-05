@@ -1,6 +1,6 @@
 """A quality tier's sheet variant must actually hold fewer pixels.
 
-`sprites_0_5x` and `sprites_0_25x` exist so a room or a setting can ask for a
+`sprites/half` and `sprites/quarter` exist so a room or a setting can ask for a
 cheaper character and get one. Nothing checked that the variant IS cheaper. A
 variant published without being downscaled costs the FULL page at decode,
 upload and residency while the tier system believes it saved 4x or 16x — and
@@ -114,11 +114,11 @@ def load():
 
 def offenders() -> dict[str, dict[str, float]]:
     module = load()
-    if not (module.ASSETS / "sprites").is_dir():
+    if not (module.ASSETS / "sprites/full").is_dir():
         pytest.skip("the actor-monolith sprite tree is absent")
     found: dict[str, dict[str, float]] = {}
     for rel, per_tier in module.collect().items():
-        full = per_tier.get("sprites")
+        full = per_tier.get("sprites/full")
         if not full:
             continue
         failed = {
@@ -165,7 +165,7 @@ def test_the_measurement_can_see_a_sheet_that_does_scale():
     does contain correctly-scaled variants and that they are measured.
     """
     module = load()
-    if not (module.ASSETS / "sprites").is_dir():
+    if not (module.ASSETS / "sprites/full").is_dir():
         pytest.skip("the actor-monolith sprite tree is absent")
     rows = module.collect()
     assert len(rows) > 100, f"premise: many sheets are measured, saw {len(rows)}"
@@ -173,9 +173,9 @@ def test_the_measurement_can_see_a_sheet_that_does_scale():
     scaled = [
         rel.name
         for rel, per in rows.items()
-        if per.get("sprites")
-        and per.get("sprites_0_25x")
-        and per["sprites_0_25x"][0] < per["sprites"][0] * 0.5
+        if per.get("sprites/full")
+        and per.get("sprites/quarter")
+        and per["sprites/quarter"][0] < per["sprites/full"][0] * 0.5
     ]
     assert len(scaled) > 50, (
         "the tree must contain many correctly-downscaled 0_25x variants; if it "
@@ -205,12 +205,12 @@ KNOWN_MISSING_VARIANTS: set[str] = set()
 
 def missing_variants() -> dict[str, list[str]]:
     module = load()
-    if not (module.ASSETS / "sprites").is_dir():
+    if not (module.ASSETS / "sprites/full").is_dir():
         pytest.skip("the actor-monolith sprite tree is absent")
     rows = module.collect()
     out: dict[str, list[str]] = {}
     for rel, per_tier in rows.items():
-        if "sprites" not in per_tier:
+        if "sprites/full" not in per_tier:
             continue
         absent = [t for t, _ in module.TIERS[1:3] if t not in per_tier]
         if absent:

@@ -458,7 +458,7 @@ fn the_reveal_waits_for_every_placed_character_not_just_the_realized_ones() {
 }
 
 /// ⛔⛔ THE HALL DRAWS AT THE USER'S TIER, NEVER LOWER. Jon, 2026-09-02, on the
-/// 3090 at Ultra, looking at a gallery decoded from `sprites_0_25x/`: *"I do
+/// 3090 at Ultra, looking at a gallery decoded from `sprites/quarter/`: *"I do
 /// not want a lower quality tier for gallery previews."* The room-level tier
 /// cap that did that (`dc3cd0d91`) is gone, mechanism and all; this pins the
 /// ruling on the room that motivated it. Every sheet the hall's transition

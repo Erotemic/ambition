@@ -64,7 +64,7 @@ dead_sheets = []
 owner_report: list[tuple[str, list[tuple[str, int]]]] = []
 print(f"{'sheet':<32} {'rows':>5} {'named':>6} {'unnamed':>8}")
 for t in targets:
-    manifest = files.get(f"sprites/{t}_spritesheet.ron")
+    manifest = files.get(f"sprites/full/{t}_spritesheet.ron")
     if manifest is None:
         print(f"{t:<32} (no baked manifest)")
         continue

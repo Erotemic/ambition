@@ -97,8 +97,10 @@ pub fn acquire_captures(
     // grabbed (`CapturesAcquired`).
     combat: Query<&ambition_characters::actor::BodyCombat>,
     // This tick's accepted hits. A hit-grab's grant replaces its victim's
-    // reaction, so it is refused when anyone but the captor also connected:
-    // that reaction is not the grab's to clear.
+    // reaction, so a knocked victim is waived only when the captor's own hit
+    // on it was accepted this tick and nobody else's was. A contact the
+    // receiver did not accept (an invulnerable or ignored overlap) leaves the
+    // victim's earlier reaction, which is not the grab's to clear.
     mut accepted_hits: ReplayMessageReader<crate::hitbox::ResolvedBodyHit>,
 ) {
     let knocked = |body: Entity| combat.get(body).is_ok_and(|c| c.is_knocked());
@@ -106,8 +108,10 @@ pub fn acquire_captures(
         accepted_hits.read().map(|hit| (hit.victim, hit.attacker)).collect();
     struck_by.sort_unstable();
     struck_by.dedup();
-    let struck_by_another = |victim: Entity, captor: Entity| {
-        struck_by.iter().any(|&(struck, attacker)| struck == victim && attacker != Some(captor))
+    let struck_by_captor_alone = |victim: Entity, captor: Entity| {
+        let mut on_victim = struck_by.iter().filter(|&&(struck, _)| struck == victim);
+        on_victim.clone().any(|&(_, attacker)| attacker == Some(captor))
+            && on_victim.all(|&(_, attacker)| attacker == Some(captor))
     };
     //  the WHOLE resolved row, not just the friendly-fire flag: a hold's
     // deadline is a declared rule too, and it is decided at acquisition.
@@ -193,7 +197,7 @@ pub fn acquire_captures(
             if !victim_body.ground.on_ground {
                 continue;
             }
-            if knocked(victim.entity) && (!attempt.replaces_reaction || struck_by_another(victim.entity, attempt.captor)) {
+            if knocked(victim.entity) && (!attempt.replaces_reaction || !struck_by_captor_alone(victim.entity, attempt.captor)) {
                 continue;
             }
             // A body holding somebody is not caught either: its captive would

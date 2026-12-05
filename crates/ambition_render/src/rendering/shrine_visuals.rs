@@ -65,8 +65,8 @@ pub enum ShrineVisualSource {
 }
 
 /// Draw each shrine as its obelisk prop sprite so the player reads it as a
-/// "rest here" landmark. Uses `sprites/props/shrine_spritesheet.png` (with a flat
-/// `sprites/props/shrine.png` fallback), scaled to the shrine's collision
+/// "rest here" landmark. Uses `sprites/full/props/shrine_spritesheet.png` (with a flat
+/// `sprites/full/props/shrine.png` fallback), scaled to the shrine's collision
 /// footprint so its base sits at the floor.
 pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     mut commands: Commands,
@@ -273,10 +273,10 @@ fn shrine_visual_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
         if let Some(record) = registry.get("shrine") {
             shrine_visual_source_from_record(&sprite_content, asset_server, atlas_layouts, record)
         } else {
-            ShrineVisualSource::Flat(asset_server.load("sprites/props/shrine.png"))
+            ShrineVisualSource::Flat(asset_server.load("sprites/full/props/shrine.png"))
         }
     } else {
-        ShrineVisualSource::Flat(asset_server.load("sprites/props/shrine.png"))
+        ShrineVisualSource::Flat(asset_server.load("sprites/full/props/shrine.png"))
     };
     *cache = Some(source.clone());
     source
@@ -294,7 +294,7 @@ fn shrine_visual_source_from_record(sprite_content: &ambition_sprite_sheet::Spri
     // alive.
     // In `props/`, where `scripts/regen/sprites.sh` writes the shrine prop
     // (`write_shrine_prop`). The record's `image` is a bare file name. A load
-    // of `sprites/shrine_spritesheet.png` failed in every game with a shrine,
+    // of `sprites/full/shrine_spritesheet.png` failed in every game with a shrine,
     // and the shrine drew from a handle with no image.
     let image = ambition_sprite_sheet::game_assets::load_sheet_image(Some(&sprite_content),
         asset_server,

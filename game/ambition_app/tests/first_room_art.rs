@@ -152,7 +152,7 @@ fn a_held_first_room_reopens_its_art_work_when_its_entity_page_changes() {
     app.world_mut().resource_mut::<GameAssets>().entities = replacement;
     let new = chest(&app);
     assert_ne!(new, original);
-    assert!(new.path().unwrap().path().to_string_lossy().contains("sprites_0_5x"));
+    assert!(new.path().unwrap().path().to_string_lossy().contains("sprites/half"));
     assert!(!prepared(&app, &new));
 
     let route = ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into();

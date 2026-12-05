@@ -256,7 +256,12 @@ Still open:
   the captor), and both keep their launch, hitstun and recoil under the
   sync test. So is the occupied endpoint: a captor that already holds a
   third body (by a plain grab) strikes and proposes both, holds neither,
-  and both keep their hits. Not built yet: a receiver-ignored contact.
+  and both keep their hits. So is the unaccepted contact
+  (`a_tackle_overlapping_invulnerable_reeling_bodies_holds_neither`): both
+  bodies are still in hitstun and hit invulnerability from an earlier hit
+  when the charge overlaps them. The overlap proposes each for the hold, no
+  hit of the captor's is accepted, neither is held, and the earlier hitstun
+  stands, under the sync test.
   A native initial-pose refusal has no ordinary trigger. `pose_captives`
   releases a hold only when the captor's rig no longer names the hold
   point, or when `prepare_body_pose` refuses. That refuses only for a

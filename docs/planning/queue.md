@@ -319,19 +319,7 @@ G1–G6 work.
    admitted cast; the mechanical-body tag is prepared, and no spawn road
    takes the App's `CharacterCatalog` for a body fact; a two-owner candidate
    publishes both changes at activation or neither; activation refuses a
-   candidate whose sheet mechanics are no longer live.) The independent
-   [authored-empty geometry slice](engine/combat-model.md#preserve-an-authored-empty-geometry-sample)
-   first selects each volume's moveset or native geometry authority, then
-   carries Unauthored/Empty/Shape through the native sprite/combat boundary.
-   (2026-12-05: explicit `HitVolume::geometry`, the three-valued
-   `SampledVolume`, the Empty window-entry marker, and the removal of the
-   vfx-implied default all landed. Absent geometry now means the moveset
-   shape; every volume that sampled the sprite states `Sprite`.) What
-   remains is the proof with a correctly selected empty Performer phase,
-   keeping its populated inherited-jab selection as a control. Keep capture
-   and push coverage separate. Preserve CLIP3's time map and the current
-   geometry sampling cut, and the existing pulse plan's memory ownership
-   where an empty intermediate segment needs it.
+   candidate whose sheet mechanics are no longer live.)
 4. [World composition W1/W2](engine/reusable-authored-world-composition.md#implementation-slices)
    is complete: Warden children bind locally at birth; scripted lifts,
    switches and doors retain occurrence isolation and retirement. Preserve

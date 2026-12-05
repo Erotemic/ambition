@@ -125,7 +125,11 @@ CPU-vs-CPU or player-play regression, not to appease an overconstrained test.
 
 ## Preserve an authored empty geometry sample
 
-**State:** planned refinement, reconciled at source `9192714287d8` and
+**State:** landed 2026-12-05 (receipts under
+[Bounded delivery and proof](#bounded-delivery-and-proof)). An empty
+intermediate segment's victim memory still waits on the
+[pulse-memory owner](#a-strike-pulse-owns-its-contact-memory). The
+original plan follows. It was a planned refinement, reconciled at source `9192714287d8` and
 renderer `be327915`. The existing source binding and coordinate owners
 remain in place. This section owns geometry authority and the meaning of
 the selected source's answer. The [remaining-work review](remaining-gameplay-and-authoring-work.md)
@@ -311,8 +315,19 @@ in the sprite renderer's facet, the prefab and authoring builders
 (`strike`, `strike_tag`, `simple_melee`) and Gnu-ton's duel book. The two
 builders that clear a tag (the gust and the batter swing) state `Moveset`.
 A census of every prepared character's moveset volume (5,155, of which
-5,119 are sprite-sourced) was identical before and after. Next: prove the
-empty Performer phase.
+5,119 are sprite-sourced) was identical before and after.
+
+*Proof landed 2026-12-05.* On the real sheet, a selected inactive
+Performer `attack_side` frame (frames 0 and 1) is `Empty`. The borrowed
+`polygon_jab2` entry phase selects populated frame 2, which is a `Shape`,
+and with no phase the coarse hull answers. The test is
+`a_selected_inactive_performer_frame_is_empty_and_the_borrowed_jab_is_a_shape`.
+An Empty sample spawns no strike and resolves once per visit; see the
+completed-work test above. An all-empty move has no coverage and no
+reach (`reach_follows_the_authored_region`). The sampler distinguishes no
+frame program, a populated sample and an empty sample
+(`a_selected_empty_sample_is_empty_not_the_coarse_box`). The app `hash`
+filter covers Hash's catches and launcher.
 
 Prepare explicit geometry authority and migrate Hash's pins to moveset
 geometry and its launcher to native geometry. Preserve their damage,

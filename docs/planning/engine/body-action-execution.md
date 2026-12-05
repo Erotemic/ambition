@@ -1027,7 +1027,7 @@ relativistic `ProperTimeScale`. Session time, input leniency and the
 [ISL-1b native room-step completion](island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work)
 retain their own contracts.
 
-**Native acceptance remains open:**
+**Native acceptance (done 2026-12-04):**
 
 - **Done 2026-12-04:** the reaction harness has the partial-paralysis case
   (`a_dilated_body_stays_paralysed_while_its_slow_clock_has_not_spent_it`
@@ -1036,7 +1036,7 @@ retain their own contracts.
   releases nothing. The identity clock and a pure 0.008 s hitstop under
   0.35 both release about 0.52, with the hitstop spent. The role/handoff
   and stopped-simulation tests are kept as they were.
-- **Mostly done 2026-12-04**, in
+- **Done 2026-12-04**, in
   `scripts_can_compose_status_clocks_credit_and_area_strikes_for_any_controller`
   (`game/ambition_app/tests/scripted_status_capabilities.rs`). A Rhai module's
   `time_scale` request reaches the real lowerer at 0.5. An accepted 0.3 s
@@ -1046,10 +1046,12 @@ retain their own contracts.
   right, each body spends 0.1 s of paralysis (an undilated clock would
   spend 0.2), releases no action share and does not travel. The rest runs
   out within a tick of its dilated due time, the step it ends on releases
-  a share, and then the player walks. The run is under the sync test
-  (check distance 4), so every step is rewound and recomputed from
-  restored state. Not covered yet: a move or physical pose consumer, the
-  room pace change, and stopped gameplay time.
+  a share, and then the player walks. An attack the freed player then
+  starts advances its move time by half a step a tick (0.025 s in 3 ticks
+  against 0.05 undilated). The run is under the sync test (check distance
+  4), so every step is rewound and recomputed from restored state. The
+  room pace change and stopped gameplay time are in the reaction harness
+  (next item).
 
   The original item: use the real `TimeScalePort` lowerer and an accepted
   Paralyze hit to establish the next-tick clock and reaction state. Check the held step
@@ -1065,8 +1067,12 @@ retain their own contracts.
   it spends half a step of paralysis; in the other it spends a whole step.
   The stopped-simulation case now also carries dilation 0.35: recovery
   holds and hitstop still expires.
-- Exercise actor and home-body paths, then rewind the bounded sequence
-  through an existing replay fixture. Recompute the share from restored
+- **Done 2026-12-04 by the same test:** both body roads run, and the
+  sync test replays the bounded sequence from restored state each step.
+  The hitlag receipt, sustain state and the dilation module's own
+  countdown were not touched. The original item: exercise actor and
+  home-body paths, then rewind the bounded sequence through an existing
+  replay fixture. Recompute the share from restored
   state. Preserve the landed CPU-only/human-seat local-hitlag receipt,
   live sustain state, and the dilation module's self-expiry clock.
 

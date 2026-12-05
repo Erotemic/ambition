@@ -10,6 +10,7 @@ use ambition_platformer2d::extension::sdk::{FieldRef, SchemaKey, Value};
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::characters::actor::{BodyActionStep, BodyCombat};
 use ambition_platformer2d::combat::components::ActiveCombatant;
+use ambition_platformer2d::combat::moveset::MovePlayback;
 use ambition_platformer2d::combat::events::{
     HitEvent, HitMode, HitSource, HitTarget, PendingPlayerHitEvents, StagedPlayerHit,
 };
@@ -135,6 +136,14 @@ fn scripts_can_compose_status_clocks_credit_and_area_strikes_for_any_controller(
     let x = held(&sim, player).2;
     sim.step_n(right.clone(), 6);
     assert!(held(&sim, player).2 > x, "the player did not walk once the paralysis ended");
+    // A move the freed player starts runs on the same dilated clock: half a
+    // step of move time a tick.
+    sim.step(AgentAction { attack: true, ..Default::default() });
+    let move_time = |sim: &Platformer2dSimHarness| sim.world().get::<MovePlayback>(player).map(|playback| playback.t);
+    let started = move_time(&sim).expect("the attack started a move");
+    sim.step_n(AgentAction::default(), 3);
+    let ran = move_time(&sim).expect("the move ended early") - started;
+    assert!((ran - 3.0 * 0.5 / 60.0).abs() < 1e-5, "the move ran {ran} s in 3 dilated ticks");
     for body in [player, teacher] {
         let world = sim.world();
         assert_eq!(world.get::<ClockDilation>(body).unwrap().0, 0.5, "zero scale was refused");

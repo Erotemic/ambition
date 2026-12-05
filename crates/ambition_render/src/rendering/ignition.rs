@@ -1,10 +1,12 @@
 //! Fire on the current body appearance.
 
 use ambition_persistence::settings::ResolvedVisualQuality;
+use ambition_platformer2d_core::sim_random::sim_salt_for_name;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     InRoomInstance, PresentationOf, RoomFreeze, SessionScopedEntity, SessionSpawnScope,
     SpawnSessionScopedExt,
 };
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_sprite_fx::{place_anchored_quad, sprite_frame_basis, SpriteFrameBasis};
 use ambition_sprite_sheet::character::rigged::{
     ComposedBodyDemand, ComposedBodyDemandSet, FrameInSprite,
@@ -192,6 +194,7 @@ struct EmitterBody {
     composed: Option<&'static FrameInSprite>,
     rig: Option<&'static RiggedPresentedBy>,
     pose: Option<&'static ambition_sim_view::BodyPoseView>,
+    sim_id: Option<&'static SimId>,
     name: Option<&'static Name>,
 }
 
@@ -522,7 +525,7 @@ fn sync_ignition(
             *flames = IgnitionOverlay::new(
                 look,
                 flames.regions.clone(),
-                initial_time(owner.0, tick.0),
+                initial_time(body.sim_id, tick.0),
                 serial,
             );
             flames.intensity = intensity;
@@ -560,7 +563,7 @@ fn sync_ignition(
         let mut flames = IgnitionOverlay::new(
             intent.look,
             wanted.regions.clone(),
-            initial_time(entity, tick.0),
+            initial_time(body.sim_id, tick.0),
             serial_of(entity),
         );
         flames.advance(Some(wanted), dt * room_scale(entity));
@@ -590,9 +593,11 @@ fn sync_ignition(
     }
 }
 
-fn initial_time(entity: Entity, tick: u64) -> f32 {
-    let seed = (entity.index().index().wrapping_mul(0x9e3779b9) >> 16) as f32 / 521.0;
-    seed + (tick % 216_000) as f32 / 60.0
+fn initial_time(sim_id: Option<&SimId>, tick: u64) -> f32 {
+    // A renderer can change the entity index of the same body.
+    let salt = sim_id.map_or(0, |id| sim_salt_for_name(id.as_str()));
+    let offset = (salt & u64::from(u16::MAX)) as f32 / 521.0;
+    offset + (tick % 216_000) as f32 / 60.0
 }
 
 #[cfg(test)]

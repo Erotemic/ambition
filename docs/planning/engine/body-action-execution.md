@@ -1036,8 +1036,23 @@ retain their own contracts.
   releases nothing. The identity clock and a pure 0.008 s hitstop under
   0.35 both release about 0.52, with the hitstop spent. The role/handoff
   and stopped-simulation tests are kept as they were.
-- Use the real `TimeScalePort` lowerer and an accepted Paralyze hit to
-  establish the next-tick clock and reaction state. Check the held step
+- **Mostly done 2026-12-04**, in
+  `scripts_can_compose_status_clocks_credit_and_area_strikes_for_any_controller`
+  (`game/ambition_app/tests/scripted_status_capabilities.rs`). A Rhai module's
+  `time_scale` request reaches the real lowerer at 0.5. An accepted 0.3 s
+  Paralyze hit reaches the player through the home receiver and a combatant
+  NPC through the actor receiver; a bystander only registers a hit, so the
+  NPC carries `ActiveCombatant`. Over 12 held steps with the stick held
+  right, each body spends 0.1 s of paralysis (an undilated clock would
+  spend 0.2), releases no action share and does not travel. The rest runs
+  out within a tick of its dilated due time, the step it ends on releases
+  a share, and then the player walks. The run is under the sync test
+  (check distance 4), so every step is rewound and recomputed from
+  restored state. Not covered yet: a move or physical pose consumer, the
+  room pace change, and stopped gameplay time.
+
+  The original item: use the real `TimeScalePort` lowerer and an accepted
+  Paralyze hit to establish the next-tick clock and reaction state. Check the held step
   and its expiry through recovery, travel and a move or physical pose
   consumer. Respect ACT1 interruption when arranging the move; do not
   seed playback that the real hit must end. Action admission must not

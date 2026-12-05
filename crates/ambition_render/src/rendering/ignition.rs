@@ -7,9 +7,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     SpawnSessionScopedExt,
 };
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
-use ambition_sprite_fx::{
-    place_anchored_quad, PreparedSpriteFrame, SpriteFrameBasis,
-};
+use ambition_sprite_fx::{place_anchored_quad, SpriteFrameBasis};
 use ambition_sprite_sheet::character::rigged::{
     ComposedBodyDemand, ComposedBodyDemandSet,
 };
@@ -28,7 +26,7 @@ use bevy::{
 };
 
 use super::actors::rigged::{RiggedLocalSample, RiggedPresentation, RiggedPresentedBy};
-use super::body_image::{BodyImageSource, BodySurfaceOverlay};
+use super::body_image::{BodyImageSource, BodySurfaceOverlay, WithBodyImageSource};
 use super::ignition_crop::{composed_body_bounds, crop};
 use super::ignition_part::one_part;
 use super::ignition_projection::{project, DesiredIgnition, IgnitionProjection};
@@ -195,10 +193,7 @@ struct EmitterBody {
     name: Option<&'static Name>,
 }
 
-type EmitterSource = (
-    Without<IgnitionOverlay>,
-    Or<(With<PreparedSpriteFrame>, With<Sprite>, With<RiggedPresentedBy>)>,
-);
+type EmitterSource = (Without<IgnitionOverlay>, WithBodyImageSource);
 
 fn ignition_is_wanted(projected: Res<IgnitionProjection>) -> bool {
     projected
@@ -608,6 +603,7 @@ fn initial_time(sim_id: Option<&SimId>, tick: u64) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambition_sprite_fx::PreparedSpriteFrame;
     use bevy::{ecs::system::SystemState, sprite::Anchor};
 
     #[test]

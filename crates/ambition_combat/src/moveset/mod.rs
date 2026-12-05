@@ -292,6 +292,16 @@ pub struct MovePlayback {
     /// Do not "optimize" that liveness check away — without it a strike silently
     /// whiffs for the rest of its window during resimulation.
     live_boxes: Vec<(usize, Entity)>,
+    /// Active windows entered this visit whose every volume sampled an
+    /// authored empty geometry, so no box exists to mark the work done.
+    ///
+    /// Completed work for one window visit, beside `live_boxes`: without it,
+    /// an empty window has no live slot and resolves again on every tick.
+    /// Cleared when the clock leaves the window and with the live boxes (a
+    /// lap or a teardown), so re-entry samples afresh. A window that spawned
+    /// any box is never here, so a lost Shape is still reconstructed. Derived
+    /// like `live_boxes`: a resumed playback starts empty and resolves once.
+    empty_windows: Vec<usize>,
     /// Which timed events already fired (parallel to `spec.events`).
     fired: Vec<bool>,
     pub hit_targets: Vec<String>,
@@ -567,6 +577,7 @@ pub fn despawn_live_boxes(commands: &mut bevy::prelude::Commands, playback: &mut
     for (_, entity) in playback.live_boxes.drain(..) {
         commands.entity(entity).despawn();
     }
+    playback.empty_windows.clear();
 }
 
 /// End a move: its volumes stop existing and the body stops playing it.
@@ -843,6 +854,7 @@ impl MovePlayback {
             blocked_hit: false,
             ranged_source: None,
             live_boxes: Vec::new(),
+            empty_windows: Vec::new(),
             fired,
             hit_targets: Vec::new(),
             // A flow starts at its first node, and a move with no flow never
@@ -1875,6 +1887,9 @@ pub fn advance_move_playback(
                 .live_boxes
                 .iter()
                 .position(|(idx, entity)| *idx == w_idx && live_strike_volumes.contains(*entity));
+            if !inside {
+                pb.empty_windows.retain(|idx| *idx != w_idx);
+            }
             if !inside || live_slot.is_none() {
                 // Drop stale slots for this window so the cache cannot grow a
                 // dead entry that blocks the despawn arm later.
@@ -1882,13 +1897,16 @@ pub fn advance_move_playback(
                     .retain(|(idx, entity)| *idx != w_idx || live_strike_volumes.contains(*entity));
             }
             match (inside, live_slot) {
+                (true, None) if pb.empty_windows.contains(&w_idx) => {}
                 (true, None) => {
                     let strike = strikes.for_owner(owner, kin.canonical_size).expect("move owner has a faction");
+                    let mut every_volume_empty = true;
                     for (v_idx, volume) in window.volumes.iter().enumerate() {
                         // An authored empty sample strikes nothing this window.
                         let Some(hb) = strike.hitbox(pb, window, volume) else {
                             continue;
                         };
+                        every_volume_empty = false;
                         // §7.2: the slash VFX rides the SAME resolved volume the
                         // damage does (one box drives both) — emitted once at the
                         // Active edge.
@@ -1983,6 +2001,9 @@ pub fn advance_move_playback(
                         }
                         let hitbox = ec.id();
                         pb.live_boxes.push((w_idx, hitbox));
+                    }
+                    if every_volume_empty && !window.volumes.is_empty() {
+                        pb.empty_windows.push(w_idx);
                     }
                 }
                 (false, Some(_)) => {

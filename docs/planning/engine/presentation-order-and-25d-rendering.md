@@ -1223,7 +1223,9 @@ shared value preparation are sufficient until source proves otherwise.
 
    The Mockingbird sky and shock art publish frames for both views. A
    fracture reads the intact crop and pivot from the prepared frame.
-   The pieces keep one mesh source when motion comes from Avian.
+   The pieces keep one mesh source when motion comes from Avian. The
+   Medium capture of `door_lock_lab_beyond` shows the same six piece poses
+   in both views at tick 69. Avian moves four of the pieces.
 
    Medium captures show the Scout's javelin in Portal Lab and two pirate
    gun-swords in Volatile Cache. The item transforms and pivots match the

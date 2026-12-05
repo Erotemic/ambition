@@ -369,14 +369,15 @@ fn answer_cutscene_asks(world: &mut World) {
                 false
             }
         });
-        let Some(mut mailbox) = world.get_mut::<ActionMailbox>(holder) else {
+        let Some(mailbox) = world.get::<ActionMailbox>(holder) else {
             world.entity_mut(holder).remove::<CutsceneAsks>();
             continue;
         };
         // A canceled or expired ticket is no longer waited for.
         asks.rows.retain(|ask| mailbox.is_pending(&ask.ticket));
         for (ticket, stage, terminal, code) in answers {
-            mailbox.publish(ActionResult {ticket, stage, terminal, tick: now, code: code.into(),
+            ambition_platformer2d_shared_tangle::action_results::publish_action_result_on_entity(world,
+                holder, ActionResult {ticket, stage, terminal, tick: now, code: code.into(),
                 message: String::new(), subjects: Vec::new()});
         }
         if *world.get::<CutsceneAsks>(holder).unwrap() != asks {

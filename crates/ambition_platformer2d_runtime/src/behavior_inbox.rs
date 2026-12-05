@@ -4,7 +4,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use ambition_extension_host::{AdmittedExtensions, ExtensionInvocations, ExtensionSet,
     InvocationEvent, InvocationReceipt, InvocationScope};
 use ambition_extension_sdk::{ObjectRef, Port, action::{ActionResultPort, ActionTicket}, phases::ACTOR_THINK};
-use ambition_platformer2d_shared_tangle::{action_results::{ActionDeliveryPolicy, ActionMailbox}, lifecycle::*};
+use ambition_platformer2d_shared_tangle::{
+    action_results::{ActionDeliveryPolicy, ActionMailbox, ActionOutcomeWork,
+        rebuild_outcome_work_after_peer_restore, settle_action_delivery},
+    lifecycle::*,
+};
 use ambition_platformer2d_world::governing_rules::RulesOf;
 use ambition_world_port::behavior::ObjectCallPort;
 use bevy::{ecs::system::SystemState, prelude::*};
@@ -14,11 +18,12 @@ use crate::object_behaviors::{self, BehaviorInstance};
 pub(crate) enum Lane { Outcome, Request, Fact }
 
 /// The journals retain delivery progress. Collection adds the receivers for
-/// the current phase. Open calls also remain indexed between phases.
+/// the current phase. Open calls and caller watches remain indexed between phases.
 #[derive(Resource, Default)]
 pub(crate) struct BehaviorInbox {
     sources: BTreeMap<ObjectRef, (Entity, Vec<Lane>)>,
     open_calls: BTreeSet<Entity>,
+    caller_watches: BTreeSet<Entity>,
 }
 
 impl BehaviorInbox {
@@ -34,13 +39,21 @@ impl BehaviorInbox {
             self.open_calls.remove(&state);
         }
     }
+
+    pub(crate) fn set_caller_watch_work(&mut self, state: Entity, active: bool) {
+        if active {
+            self.caller_watches.insert(state);
+        } else {
+            self.caller_watches.remove(&state);
+        }
+    }
 }
 
 pub(crate) fn collect_open_calls(
     scopes: Query<(&SessionScopedEntity, &ObjectOccurrence), With<BehaviorInstance>>,
     mut inbox: ResMut<BehaviorInbox>,
 ) {
-    let BehaviorInbox { sources, open_calls } = &mut *inbox;
+    let BehaviorInbox { sources, open_calls, .. } = &mut *inbox;
     for &state in open_calls.iter() {
         if let Ok((session, occurrence)) = scopes.get(state) {
             let (_, lanes) = sources.entry(occurrence.reference(session.0)).or_insert((state, Vec::new()));
@@ -49,20 +62,33 @@ pub(crate) fn collect_open_calls(
     }
 }
 
-/// Restore the work set after the peer backend updates journals in place.
-pub(crate) fn rebuild_open_call_work(world: &mut World) {
+/// Restore the work sets after the peer backend updates journals in place.
+pub(crate) fn rebuild_after_peer_restore(world: &mut World) {
     use bevy::ecs::{entity_disabling::Disabled, query::Allow};
+    rebuild_outcome_work_after_peer_restore(world);
+    crate::behavior_events::rebuild_after_peer_restore(world);
     if !world.contains_resource::<BehaviorInbox>() { return; }
     let open_calls = world.query_filtered::<(Entity, &BehaviorInstance), Allow<Disabled>>()
         .iter(world)
         .filter_map(|(entity, instance)| instance.has_open_call().then_some(entity))
         .collect();
-    world.resource_mut::<BehaviorInbox>().open_calls = open_calls;
+    let caller_watches = world.query_filtered::<(Entity, &object_behaviors::LocalCallWatches), Allow<Disabled>>()
+        .iter(world)
+        .filter_map(|(entity, watches)| (!watches.is_empty()).then_some(entity))
+        .collect();
+    let mut inbox = world.resource_mut::<BehaviorInbox>();
+    inbox.open_calls = open_calls;
+    inbox.caller_watches = caller_watches;
 }
 
 #[cfg(test)]
 pub(crate) fn has_open_call_work(world: &World, state: Entity) -> bool {
     world.resource::<BehaviorInbox>().open_calls.contains(&state)
+}
+
+#[cfg(test)]
+pub(crate) fn has_caller_watch_work(world: &World, state: Entity) -> bool {
+    world.resource::<BehaviorInbox>().caller_watches.contains(&state)
 }
 
 pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
@@ -78,15 +104,18 @@ pub(crate) fn install(app: &mut App) {
     app.add_systems(schedule, (retire_orphans, deliver).chain().in_set(ExtensionSet::Deliver(ACTOR_THINK)));
 }
 
-/// Collect the receivers of one lane that have journal work: a pending row,
-/// an open call, or a caller watch. An idle receiver costs nothing here; an
-/// orphaned one is retired by [`retire_orphans`], not by delivery.
-pub(crate) fn collect<T: Component>(lane: Lane, active: fn(&T) -> bool) -> impl Fn(
-    Query<(Entity, &SessionScopedEntity, &ObjectOccurrence, &T, Option<&object_behaviors::LocalCallWatches>)>, ResMut<BehaviorInbox>) {
-    move |scopes, mut inbox| {
-        for (state, session, occurrence, journal, watches) in &scopes {
-            if !active(journal) && watches.is_none_or(|watches| watches.is_empty()) { continue; }
-            inbox.include(state, occurrence.reference(session.0), lane);
+pub(crate) fn collect_outcomes(
+    outcomes: Res<ActionOutcomeWork>,
+    scopes: Query<(&SessionScopedEntity, &ObjectOccurrence), With<ActionMailbox>>,
+    mut inbox: ResMut<BehaviorInbox>,
+) {
+    let BehaviorInbox { sources, caller_watches, .. } = &mut *inbox;
+    for state in outcomes.receivers().chain(caller_watches.iter().copied()) {
+        if let Ok((session, occurrence)) = scopes.get(state) {
+            let (_, lanes) = sources.entry(occurrence.reference(session.0)).or_insert((state, Vec::new()));
+            if !lanes.contains(&Lane::Outcome) {
+                lanes.push(Lane::Outcome);
+            }
         }
     }
 }
@@ -245,7 +274,5 @@ fn settle_outcome(world: &mut World, state: Entity, sequence: u64, event: Invoca
         let mut reads = SystemState::<RulesOf<ActionDeliveryPolicy>>::new(world);
         reads.get(world).ok().and_then(|rules| rules.of(subject).copied()).unwrap_or_default().max_attempts.get()
     } else { 1 };
-    if let Some(mut mailbox) = world.get_mut::<ActionMailbox>(state) {
-        mailbox.settle_delivery(sequence, now, event, attempts);
-    }
+    settle_action_delivery(world, state, sequence, now, event, attempts);
 }

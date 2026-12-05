@@ -897,6 +897,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 .run_if(session_presentation_is_ready),
         );
         actors::rigged::add_rigged_impostor_material_plugin(app);
+        actors::rigged::plane_raster::install(app);
         app.add_systems(
             Update,
             (

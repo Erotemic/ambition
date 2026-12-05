@@ -102,6 +102,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+pub(in crate::rendering) mod plane_raster;
 mod readiness;
 
 use bevy::camera::visibility::RenderLayers;
@@ -665,106 +666,9 @@ pub fn rigged_presentation_drive() -> bevy::ecs::schedule::ScheduleConfigs<bevy:
         prepare_rigged_demand,
         sample_rigged_presentations,
         drive_rigged_presentations,
-        bind_rigged_plane_rasters,
     )
         .chain()
         .in_set(RiggedDriveSet)
-}
-
-#[derive(Component)]
-#[relationship(relationship_target = RiggedPlaneRaster)]
-struct RiggedPlaneRasterOf(Entity);
-
-#[derive(Component)]
-#[relationship_target(relationship = RiggedPlaneRasterOf, linked_spawn)]
-struct RiggedPlaneRaster(Entity);
-
-/// Bind the sampled image for plane cameras when the root has no binding.
-fn bind_rigged_plane_rasters(
-    mut commands: Commands,
-    #[cfg(feature = "portal_render")]
-    portals: Query<(), With<ambition_portal2d_presentation::PlacedPortal>>,
-    owners: Query<(Entity, &RiggedPresentationOf, &RiggedPresentation, &RiggedLocalSample, Option<&RiggedPlaneRaster>)>,
-    roots: Query<(&Transform, Option<&Visibility>, Option<&RenderLayers>, Option<&ChildOf>), Without<Sprite>>,
-    mut draws: Query<(&mut Sprite, &mut Anchor, &mut Transform, &mut Visibility, &mut RenderLayers, Option<&ChildOf>), With<RiggedPlaneRasterOf>>,
-) {
-    // A carry camera can start after this system.
-    #[cfg(feature = "portal_render")]
-    let portal_capture = !portals.is_empty();
-    #[cfg(not(feature = "portal_render"))]
-    let portal_capture = false;
-
-    for (owner, &RiggedPresentationOf(root), presentation, sample, bound) in &owners {
-        let frame = presentation.composed_image().map(|(frame, _)| frame).or(sample.baked.as_ref());
-        let placed = roots.get(root).ok().filter(|_| presentation.direct || portal_capture);
-        let Some(((transform, visibility, layers, parent), frame)) = placed.zip(frame) else {
-            if let Some(bound) = bound {
-                commands.entity(bound.0).try_despawn();
-            }
-            continue;
-        };
-        let parent = parent.map(ChildOf::parent);
-        let visibility = visibility.copied().unwrap_or(Visibility::Inherited);
-        let layers = layers.unwrap_or_default();
-        let color = Color::LinearRgba(sample.body_color);
-        if let Some((entity, (mut sprite, mut anchor, mut place, mut shown, mut draw_layers, current_parent))) =
-            bound.and_then(|bound| draws.get_mut(bound.0).ok().map(|draw| (bound.0, draw)))
-        {
-            if sprite.image != frame.image {
-                sprite.image = frame.image.clone();
-            }
-            if sprite.rect != Some(frame.rect) {
-                sprite.rect = Some(frame.rect);
-            }
-            if sprite.custom_size != Some(frame.size) {
-                sprite.custom_size = Some(frame.size);
-            }
-            if sprite.flip_x != frame.flip_x || sprite.flip_y != frame.flip_y {
-                sprite.flip_x = frame.flip_x;
-                sprite.flip_y = frame.flip_y;
-            }
-            if sprite.color != color {
-                sprite.color = color;
-            }
-            anchor.set_if_neq(Anchor(frame.anchor));
-            place.set_if_neq(*transform);
-            shown.set_if_neq(visibility);
-            if *draw_layers != *layers {
-                *draw_layers = layers.clone();
-            }
-            if current_parent.map(ChildOf::parent) != parent {
-                let mut draw = commands.entity(entity);
-                match parent {
-                    Some(parent) => { draw.try_insert(ChildOf(parent)); }
-                    None => { draw.try_remove::<ChildOf>(); }
-                }
-            }
-        } else {
-            let mut draw = commands.spawn((
-                RiggedPlaneRasterOf(owner),
-                ambition_platformer2d_shared_tangle::lifecycle::PresentationOf(root),
-                Sprite {
-                    image: frame.image.clone(),
-                    rect: Some(frame.rect),
-                    custom_size: Some(frame.size),
-                    flip_x: frame.flip_x,
-                    flip_y: frame.flip_y,
-                    color,
-                    ..default()
-                },
-                Anchor(frame.anchor),
-                *transform,
-                visibility,
-                layers.clone(),
-                Name::new("Rigged plane raster"),
-            ));
-            if let Some(parent) = parent {
-                draw.insert(ChildOf(parent));
-            }
-            #[cfg(feature = "portal_render")]
-            draw.insert(ambition_portal2d_presentation::PortalDrawnWith(root));
-        }
-    }
 }
 
 /// The presentation owner of one rigged root.

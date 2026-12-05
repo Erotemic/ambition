@@ -4,7 +4,12 @@ use ambition_extension_sdk::action::{
     ActionDelivery, ActionJournalEntry, ActionResult, ActionResults, ActionStage, ActionTicket, ReplyTo,
     ActionSubmission, ActionSubmissionRefusal, ActionSubject, DeliveryEvent, DeliveryProgress,
 };
-use bevy::prelude::*;
+use std::collections::BTreeSet;
+
+use bevy::{
+    ecs::{entity_disabling::Disabled, lifecycle::HookContext, query::Allow, world::DeferredWorld},
+    prelude::*,
+};
 
 use crate::lifecycle::{ObjectOccurrence, ensure_object_occurrence,
     LiveObjects, SessionScopeId, object_reference, resolve_object};
@@ -62,6 +67,7 @@ struct JournalRow {
 /// A scope retains bounded history and pending actions. A request number
 /// cannot apply again after its retained reply expires.
 #[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
+#[component(on_insert = insert_outcome_work, on_remove = remove_outcome_work)]
 pub struct ActionMailbox {
     next_occurrence: u64,
     next_sequence: u64,
@@ -69,6 +75,80 @@ pub struct ActionMailbox {
     producers: Vec<Producer>,
     journal: Vec<JournalRow>,
     refusals: Vec<ActionSubmissionRefusal>,
+}
+
+/// Receivers with results that can still be delivered.
+#[derive(Resource, Default)]
+pub struct ActionOutcomeWork {
+    ready: BTreeSet<Entity>,
+}
+
+impl ActionOutcomeWork {
+    pub fn receivers(&self) -> impl Iterator<Item = Entity> + '_ {
+        self.ready.iter().copied()
+    }
+
+    fn refresh(&mut self, entity: Entity, pending: bool) {
+        if pending {
+            self.ready.insert(entity);
+        } else {
+            self.ready.remove(&entity);
+        }
+    }
+
+    pub fn retire_absent_sources(
+        &mut self,
+        entity: Entity,
+        mailbox: &mut Mut<ActionMailbox>,
+        mut present: impl FnMut(&str) -> bool,
+    ) {
+        let retired = mailbox.producers.iter()
+            .filter(|producer| !present(&producer.entry))
+            .map(|producer| producer.entry.clone())
+            .collect::<BTreeSet<_>>();
+        if retired.is_empty() { return; }
+        for entry in retired {
+            mailbox.retire_entry(&entry);
+        }
+        self.refresh(entity, mailbox.has_outcomes());
+    }
+}
+
+fn insert_outcome_work(mut world: DeferredWorld, context: HookContext) {
+    let pending = world.get::<ActionMailbox>(context.entity).unwrap().has_outcomes();
+    if let Some(mut work) = world.get_resource_mut::<ActionOutcomeWork>() {
+        work.refresh(context.entity, pending);
+    }
+}
+
+fn remove_outcome_work(mut world: DeferredWorld, context: HookContext) {
+    if let Some(mut work) = world.get_resource_mut::<ActionOutcomeWork>() {
+        work.refresh(context.entity, false);
+    }
+}
+
+/// The peer backend writes existing mailboxes in place. Rebuild before delivery.
+pub fn rebuild_outcome_work_after_peer_restore(world: &mut World) {
+    if !world.contains_resource::<ActionOutcomeWork>() { return; }
+    let ready = world.query_filtered::<(Entity, &ActionMailbox), (Allow<Disabled>, Allow<crate::construction::InactiveCandidate>)>()
+        .iter(world)
+        .filter_map(|(entity, mailbox)| mailbox.has_outcomes().then_some(entity))
+        .collect();
+    world.resource_mut::<ActionOutcomeWork>().ready = ready;
+}
+
+fn update_outcomes<R>(
+    world: &mut World,
+    entity: Entity,
+    update: impl FnOnce(&mut ActionMailbox) -> R,
+) -> Option<R> {
+    let mut mailbox = world.get_mut::<ActionMailbox>(entity)?;
+    let result = update(&mut mailbox);
+    let pending = mailbox.has_outcomes();
+    if let Some(mut work) = world.get_resource_mut::<ActionOutcomeWork>() {
+        work.refresh(entity, pending);
+    }
+    Some(result)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -181,7 +261,7 @@ pub fn settle_action_control(
     let Some(reply) = reply else { return };
     let Some(entity) = reply.recipient.resolve(world) else { return };
     let now = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.0);
-    if let Some(mut mailbox) = world.get_mut::<ActionMailbox>(entity) {
+    update_outcomes(world, entity, |mailbox| {
         mailbox.record(
             ActionResult {
                 ticket: reply.ticket.clone(),
@@ -195,7 +275,7 @@ pub fn settle_action_control(
             action.reply.selector.clone(),
             action.signature(),
         );
-    }
+    });
 }
 
 /// Whether a request is native work that waits in a pending slot, or the
@@ -235,8 +315,8 @@ fn begin_action_as(
     };
     world.entity_mut(scope).entry::<ActionMailbox>().or_default();
     let recipient = ActionRecipient::of(world, scope);
-    let started = world.get_mut::<ActionMailbox>(scope).unwrap()
-        .begin_as(occurrence, entry, domain, reply, signature, now, admission);
+    let started = update_outcomes(world, scope, |mailbox|
+        mailbox.begin_as(occurrence, entry, domain, reply, signature, now, admission)).unwrap();
     let ActionStart::New(ticket) = started else {
         return ActionDispatch {
             execute: false,
@@ -244,10 +324,7 @@ fn begin_action_as(
         };
     };
     let Some(recipient) = recipient else {
-        world
-            .get_mut::<ActionMailbox>(scope)
-            .unwrap()
-            .publish(ActionResult {
+        publish_action_result_on_entity(world, scope, ActionResult {
                 ticket,
                 stage: ActionStage::Rejected,
                 terminal: true,
@@ -255,7 +332,7 @@ fn begin_action_as(
                 code: "no_live_scope".into(),
                 message: "The caller has no live session and room identity.".into(),
                 subjects: Vec::new(),
-            });
+        });
         return ActionDispatch {
             execute: false,
             reply: None,
@@ -341,19 +418,15 @@ pub fn publish_action_result(
     let now = world
         .get_resource::<ambition_time::SimTick>()
         .map_or(0, |tick| tick.0);
-    world
-        .get_mut::<ActionMailbox>(entity)
-        .is_some_and(|mut mailbox| {
-            mailbox.publish(ActionResult {
-                ticket: reply.ticket.clone(),
-                stage,
-                terminal,
-                tick: now,
-                code: code.into(),
-                message: message.into(),
-                subjects,
-            })
-        })
+    publish_action_result_on_entity(world, entity, ActionResult {
+        ticket: reply.ticket.clone(),
+        stage,
+        terminal,
+        tick: now,
+        code: code.into(),
+        message: message.into(),
+        subjects,
+    })
 }
 
 /// [`publish_action_result`] for a reply carried as plain SDK data across a
@@ -375,17 +448,31 @@ pub fn publish_action_result_to(
         return false;
     };
     let tick = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.0);
-    world.get_mut::<ActionMailbox>(entity).is_some_and(|mut mailbox| {
-        mailbox.publish(ActionResult {
-            ticket,
-            stage,
-            terminal,
-            tick,
-            code: code.into(),
-            message: message.into(),
-            subjects,
-        })
+    publish_action_result_on_entity(world, entity, ActionResult {
+        ticket,
+        stage,
+        terminal,
+        tick,
+        code: code.into(),
+        message: message.into(),
+        subjects,
     })
+}
+
+/// Publish to a receiver whose native entity was resolved for this cut.
+pub fn publish_action_result_on_entity(world: &mut World, entity: Entity, result: ActionResult) -> bool {
+    update_outcomes(world, entity, |mailbox| mailbox.publish(result)).unwrap_or(false)
+}
+
+pub fn settle_action_delivery(
+    world: &mut World,
+    entity: Entity,
+    sequence: u64,
+    now: u64,
+    event: DeliveryEvent,
+    max_attempts: u32,
+) {
+    update_outcomes(world, entity, |mailbox| mailbox.settle_delivery(sequence, now, event, max_attempts));
 }
 
 /// Typed consumers can publish without taking exclusive access to the world.
@@ -393,6 +480,7 @@ pub fn publish_action_result_to(
 pub struct ActionReplies<'w, 's> {
     objects: LiveObjects<'w, 's>,
     mailboxes: Query<'w, 's, &'static mut ActionMailbox>,
+    work: Option<ResMut<'w, ActionOutcomeWork>>,
     tick: Option<Res<'w, ambition_time::SimTick>>,
 }
 
@@ -425,7 +513,7 @@ impl ActionReplies<'_, '_> {
         };
         let now = self.tick.as_deref().map_or(0, |tick| tick.0);
         self.mailboxes.get_mut(entity).is_ok_and(|mut mailbox| {
-            mailbox.publish(ActionResult {
+            let published = mailbox.publish(ActionResult {
                 ticket: reply.ticket.clone(),
                 stage,
                 terminal,
@@ -433,7 +521,11 @@ impl ActionReplies<'_, '_> {
                 code: code.into(),
                 message: message.into(),
                 subjects,
-            })
+            });
+            if let Some(work) = self.work.as_deref_mut() {
+                work.refresh(entity, mailbox.has_outcomes());
+            }
+            published
         })
     }
 }
@@ -636,7 +728,7 @@ impl ActionMailbox {
 
     /// Only a pending occurrence can change stage. A canceled or retired
     /// request cannot regain authority when a later callback arrives.
-    pub fn publish(&mut self, result: ActionResult) -> bool {
+    fn publish(&mut self, result: ActionResult) -> bool {
         let Some(producer) = self
             .producers
             .iter_mut()
@@ -664,6 +756,10 @@ impl ActionMailbox {
         true
     }
 
+    fn has_outcomes(&self) -> bool {
+        self.journal.iter().any(|row| row.progress.pending())
+    }
+
     /// The common inbox orders these candidates before it reserves an invocation.
     pub fn deliveries(&self) -> impl Iterator<Item = (u64, u64, &str, &ActionTicket)> {
         self.journal.iter().filter(|row| row.progress.pending())
@@ -676,7 +772,7 @@ impl ActionMailbox {
     }
 
     /// The host acknowledges delivery only after handler state and requests commit.
-    pub fn settle_delivery(&mut self, sequence: u64, now: u64, event: DeliveryEvent, max_attempts: u32) {
+    fn settle_delivery(&mut self, sequence: u64, now: u64, event: DeliveryEvent, max_attempts: u32) {
         if let Some(row) = self.journal.iter_mut().find(|row| row.sequence == sequence) {
             row.progress.settle(now, event, max_attempts);
         }
@@ -719,20 +815,8 @@ impl ActionMailbox {
         }
     }
 
-    pub fn retire_absent(&mut self, mut present: impl FnMut(&str) -> bool) {
-        let retired: std::collections::BTreeSet<_> = self
-            .producers
-            .iter()
-            .filter(|producer| !present(&producer.entry))
-            .map(|producer| producer.entry.clone())
-            .collect();
-        for entry in retired {
-            self.retire_entry(&entry);
-        }
-    }
-
     /// Entry removal ends reply ownership, not an owning domain's applied work.
-    pub fn retire_entry(&mut self, entry: &str) {
+    fn retire_entry(&mut self, entry: &str) {
         self.producers.retain(|p| p.entry != entry);
         for row in &mut self.journal {
             if row.result.ticket.entry == entry && row.progress.status != ActionDelivery::Acknowledged {
@@ -805,6 +889,46 @@ mod tests {
             message: String::new(),
             subjects: vec![ActionSubject::named("body:recipient")],
         }
+    }
+
+    #[test]
+    fn a_quarantined_result_can_rejoin_outcome_work_after_acknowledgment_stops_collection() {
+        let mut world = World::new();
+        world.init_resource::<ActionOutcomeWork>();
+        world.insert_resource(ambition_time::SimTick(10));
+        let session = SessionScopedEntity(SessionScopeId(1));
+        let room = LiveRoomInstance::ACTIVATION;
+        world.spawn((crate::lifecycle::RoomInstanceRoot, room, session));
+        let entity = world.spawn((session, InRoomInstance(room), SimId::placement("caller"))).id();
+        let request = reply(0);
+        let submit = |world: &mut World| {
+            begin_action(world, entity, "test::actions/ask", "test.domain", Some(&request), 0)
+        };
+        let dispatch = submit(&mut world);
+        let ticket = dispatch.reply.unwrap().ticket;
+        assert!(publish_action_result_on_entity(&mut world, entity, applied(ticket)));
+        let work = |world: &World| world.resource::<ActionOutcomeWork>().receivers().collect::<Vec<_>>();
+        assert_eq!(work(&world), vec![entity]);
+        let pending = world.get::<ActionMailbox>(entity).unwrap().clone();
+        for (sequence, event) in [(0, DeliveryEvent::Committed), (1, DeliveryEvent::Faulted)] {
+            assert!(world.get_mut::<ActionMailbox>(entity).unwrap().queue_delivery(sequence, 11, true).is_some());
+            settle_action_delivery(&mut world, entity, sequence, 11, DeliveryEvent::Started, 1);
+            settle_action_delivery(&mut world, entity, sequence, 11, event, 1);
+        }
+        assert!(work(&world).is_empty());
+        let parked = world.get::<ActionMailbox>(entity).unwrap().clone();
+        assert!(!submit(&mut world).execute);
+        assert_eq!(work(&world), vec![entity]);
+        assert_eq!(world.get::<ActionMailbox>(entity).unwrap().deliveries().count(), 1);
+
+        world.entity_mut(entity).insert(parked);
+        assert!(work(&world).is_empty());
+        world.entity_mut(entity).insert(Disabled);
+        *world.get_mut::<ActionMailbox>(entity).unwrap() = pending;
+        rebuild_outcome_work_after_peer_restore(&mut world);
+        assert_eq!(work(&world), vec![entity]);
+        world.despawn(entity);
+        assert!(work(&world).is_empty());
     }
 
     #[test]

@@ -216,7 +216,6 @@ Room snapshot insertion
 derives membership from the inserted journal. The peer restore pass
 rebuilds membership after journal values change in place. Hidden receivers
 keep their pending work and rejoin collection when they are visible.
-The action mailbox collector still maintains caller watches.
 
 **Open object calls (2026-12-05).** The request collector visits receivers
 with open calls. An acknowledged call stays in the set until it completes,
@@ -224,6 +223,12 @@ expires, or loses its caller. Cancellation and a final handler fault also
 close a call. Removal and both snapshot restore paths update membership.
 The delivery pass still checks room time before it spends the call's
 wait budget.
+
+**Pending action outcomes and caller watches (2026-12-05).** Result
+publication, settlement and retries update the mailbox's receiver set.
+A caller watch keeps the receiver active until the call ends, even after
+the receiver acknowledges all of its results. Both snapshot restore
+paths rebuild this work from the journals.
 
 Derive active receiver work from the canonical journals. Keep delivery-ready rows,
 retry rows, incomplete calls with active-time deadlines, unbound handlers waiting

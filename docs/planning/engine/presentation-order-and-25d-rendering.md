@@ -331,14 +331,20 @@ This needs an owned role at the existing source boundary, not a global
 taxonomy for every render entity.
 
 Current [carry](../../../crates/ambition_portal2d_presentation/src/carry.rs)
-recognizes Sprite/Mesh2d/Text2d, capture cameras are Camera2d, and
+reads sprite frames, planar meshes, and 2D text. Capture cameras are Camera2d, and
 [`clip_material`](../../../crates/ambition_portal2d_presentation/src/clip_material.rs)
 implements Material2d. The portal cone renderer keeps each window by room,
 observer, and channel. P5/P6 own the remaining portal view boundaries.
-When a rig has no plane sprite, the plane cameras can draw its baked frame
-or composed atlas cell in the same place. The portal capture includes that
-draw with the body. At Medium, four Portal Lab frames of Scout and the flame
-match the saved frames with the plane sprite present.
+When a source has no plane sprite, a draw uses its prepared frame. A rig
+uses its baked frame or composed atlas cell. The draw uses the source's room
+layers, body order, and vessel slot. It joins the source's carry family.
+Carry calculates bounds from the current crop and pivot. At Medium, four
+Portal Lab frames of Scout and the flame match the saved frames with the
+plane sprite present. At ticks 64–68,
+the fireball has the same crop, pivot, and carry geometry with and without
+a sprite on its source. It crosses a portal that changes its scale and
+reflects its material. The same check passes with two side-on observers
+in that room.
 A 3D adapter needs its own capture/clip realization of the same admitted
 material partitions, path, art coverage and presentation order; a new mesh
 bundle does not inherit the 2D shader contract.

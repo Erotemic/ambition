@@ -165,23 +165,6 @@ pub fn animate_bosses(
         let animator = animator.into_inner();
         let state: BossAnimState = view.anim;
         let (row, frame) = drawn_cell(animator, view);
-        if let Some(mut drawn) = drawn {
-            // A layer content pins over the body's row, on its own clock.
-            let layer = view
-                .pinned
-                .as_ref()
-                .and_then(|pin| pin.layer.as_ref())
-                .and_then(|layer| animator.pinned_cell(layer.rows.iter().map(String::as_str), layer.elapsed, layer.looping));
-            // How hurt it is: its wounds show as much (eyes that go bloodshot).
-            let wounds = feature.filter(|f| f.hp_max > 0).map_or(0.0, |f| 1.0 - f.hp_current as f32 / f.hp_max as f32);
-            *drawn = sprites::BossDrawnCell {
-                row,
-                frame,
-                hurt_face: hurt_face(&animator.spec, view.hit_flash_secs),
-                layer,
-                wounds: (wounds.clamp(0.0, 1.0) * 255.0).round() as u8,
-            };
-        }
         // Match the facing convention authored by the sheet.
         let flip = ambition_sprite_sheet::art_is_mirrored(
             animator.spec.authored_faces_left,
@@ -216,6 +199,27 @@ pub fn animate_bosses(
             flip_y: sprite.flip_y,
             color,
         };
+        if let Some(mut drawn) = drawn {
+            let layer = view
+                .pinned
+                .as_ref()
+                .and_then(|pin| pin.layer.as_ref())
+                .and_then(|layer| animator.pinned_cell(layer.rows.iter().map(String::as_str), layer.elapsed, layer.looping));
+            let wounds = feature.filter(|f| f.hp_max > 0).map_or(0.0, |f| 1.0 - f.hp_current as f32 / f.hp_max as f32);
+            drawn.set_if_neq(sprites::BossDrawnCell {
+                row,
+                frame,
+                hurt_face: hurt_face(&animator.spec, view.hit_flash_secs),
+                layer,
+                wounds: (wounds.clamp(0.0, 1.0) * 255.0).round() as u8,
+                quad: Some(sprites::BossDrawnQuad {
+                    size: sample.size.unwrap_or(Vec2::ONE),
+                    anchor: sample.anchor.unwrap_or(Vec2::ZERO),
+                    flips: [sample.flip_x, sample.flip_y],
+                    opacity: view.opacity,
+                }),
+            });
+        }
         scene.prepare(entity, &sample, &sprite.image_mode);
         let writes = sample.bind(
             sprite.bypass_change_detection(),
@@ -353,9 +357,9 @@ pub fn bind_boss_part_animators(
 /// the old size reads the taller root as a stance squash and stretches the
 /// parts in height alone (Wolfenstein's serum, 2026-10-19).
 pub fn pose_boss_part_animators(
-    mut bosses: Query<(&BossAnimator, &sprites::BossDrawnCell, &mut CharacterAnimator, &Sprite), With<FeatureVisual>>,
+    mut bosses: Query<(&BossAnimator, &sprites::BossDrawnCell, &mut CharacterAnimator), With<FeatureVisual>>,
 ) {
-    for (boss, drawn, mut animator, sprite) in &mut bosses {
+    for (boss, drawn, mut animator) in &mut bosses {
         if let Some(basis) = boss.render_basis {
             if animator.render_basis.is_some_and(|parts| parts.render_size != basis.render_size) {
                 animator.render_basis = Some(basis);
@@ -377,7 +381,9 @@ pub fn pose_boss_part_animators(
             animator.expression = face.map(|(row, frame)| (row.to_owned(), frame));
         }
         // Its layer (a ward), over whatever row it is drawn in.
-        let layer = drawn.layer.and_then(|(row, frame)| Some((boss.record.rows.get(row)?.animation.as_str(), frame, sprite.flip_x)));
+        let layer = drawn.layer.and_then(|(row, frame)| {
+            Some((boss.record.rows.get(row)?.animation.as_str(), frame, drawn.quad?.flips[0]))
+        });
         let worn = animator.layer.as_ref().map(|(row, frame, mirrored)| (row.as_str(), *frame, *mirrored));
         if worn != layer {
             animator.layer = layer.map(|(row, frame, mirrored)| (row.to_owned(), frame, mirrored));

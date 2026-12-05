@@ -749,8 +749,8 @@ runtime regression; report which reason supports it.
 [HP1–HP5](engine/hosted-prediction-contract.md) defines the production guest's
 native continuation and supported partial simulation. Start with explicit
 guest world-commit permission (first slice landed 2026-12-04: a hosted
-guest's world values never settle locally, `WorldCommitAuthority`; the host's
-outcome is not yet imported) and one body profile corrected at a coherent
+guest's world values never settle locally, `WorldCommitAuthority`; since
+the same day the host's decision reaches the guest's writer, `WorldWriteDecided`) and one body profile corrected at a coherent
 cut; then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the

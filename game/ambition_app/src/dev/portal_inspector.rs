@@ -530,14 +530,14 @@ mod enabled {
                                 "recursion_depth",
                                 &mut config.recursion_depth,
                                 "capture levels",
-                                "Portal-window capture recursion. Zero makes capture cameras see only the world layer; positive values include other portal windows and preserve current one-frame-lag recursive feedback.",
+                                "Maximum number of nested captures along a window path. Zero shows the room beyond the first portal. Nested captures use the remaining capture budget.",
                             );
                             read_only_bool_row(
                                 ui,
-                                "recursion_includes_portal_windows",
+                                "nested_capture_enabled",
                                 config.recursion_depth > 0,
                                 "derived",
-                                "Derived runtime value from recursion_depth. False means capture cameras exclude the portal-window render layer; true means capture cameras include portal windows and can show one-frame-lag recursive feedback.",
+                                "Allow child captures within the depth and capture limits.",
                             );
                             f32_row(
                                 ui,

@@ -186,7 +186,6 @@ pub(super) fn isolate_cards(
     mut cards: Query<(Entity, &CardScope, &mut RenderLayers), OriginalCard>,
     mut memberships: Local<Vec<usize>>,
     #[cfg(feature = "portal_render")] captures: Option<Res<super::portal_windows::SpatialPortalCaptures>>,
-    #[cfg(feature = "portal_render")] windows: Query<(), With<ambition_portal2d_presentation::PortalConeMesh>>,
     #[cfg(feature = "portal_render")] mut clips: PortalMeshClips,
 ) {
     struct Route<'a> {
@@ -239,10 +238,6 @@ pub(super) fn isolate_cards(
         for route in &active {
             let shown = match scope {
                 CardScope::Source(source) => {
-                    #[cfg(feature = "portal_render")]
-                    if route.camera.is_none() && windows.contains(*source) {
-                        continue;
-                    }
                     if !sources.get(*source).is_ok_and(|layers| route.mask.intersects(layers.unwrap_or(&world))) {
                         continue;
                     }

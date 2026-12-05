@@ -232,13 +232,11 @@ per-eye copies and a whole-room AABB scan for every sampled ray. Retain sample
 time and geometry revisions so moving hosts/occluders invalidate the right
 result; topology identity alone is insufficient.
 
-True nested views expand these observer/path projections with a finite
-admitted depth/work bound. A child is captured from the parent's transported
-chart and clipped domain; dependencies are rendered before their consumers.
-Current positive `recursion_depth` adds other window layers to the capture;
-that feedback does not establish a new path-derived observer. Keep default
-depth zero until that path model exists. Do not make depth-one correctness
-depend on arbitrary recursion or describe texture feedback as depth two.
+Each nested view uses the mapped viewpoint and the visible polygon of its
+parent. The child mouth must intersect that polygon. Its capture draws before
+the parent. The parent capture is the only view that can draw the child
+window. The depth limit and the capture budget bound this work. The default
+depth is zero.
 
 ## One piece geometry, two image sources
 
@@ -304,11 +302,11 @@ The exit plane extends along depth. An oblique capture draws the mesh
 geometry on the visible side of that plane. It uses a clipped mesh when a
 draw crosses the plane. The private backdrop fills its mapped view.
 
-The 3D capture has depth one. A card-only room with nested windows enabled
-uses the plane capture. At Medium in Portal Lab, the side-on view shows a
-mesh beyond the smaller reflected exit in one 256 by 600 capture. The
-plane view uses zero 3D captures. P5/P6 still own nested capture
-dependencies. Keep complete family capture for PV4.
+The plane and card views use the same nested window paths. An oblique
+capture maps its view direction through each aperture on the path. At
+Medium in Portal Lab, the side-on view shows a mesh beyond the smaller
+reflected exit in one 256 by 600 capture. The plane view uses zero 3D
+captures. Keep complete family capture for PV4.
 [Portal Lab capture record](../../../dev/ambition_dev_measurements/summaries/spatial-portal-windows-20261205.md)
 [Oblique Portal Lab capture record](../../../dev/ambition_dev_measurements/summaries/oblique-portal-views-20261205.md)
 

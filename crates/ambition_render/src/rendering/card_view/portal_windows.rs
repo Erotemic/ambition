@@ -148,8 +148,7 @@ fn sync_captures(
                 .map(|(_, place)| rig.map_view_direction(place.rotation * Vec3::Z))
                 .filter(|ray| ray.is_finite() && ray.z > f32::EPSILON)
                 .map_or(Vec3::Z, Vec3::normalize);
-            let oblique_depth_one = ray != Vec3::Z && !rig.allows_nested_windows();
-            if !oblique_depth_one && !rooms.contains(&rig.room()) {
+            if ray == Vec3::Z && !rooms.contains(&rig.room()) {
                 continue;
             }
             admitted.insert(entity);

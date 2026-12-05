@@ -1119,49 +1119,6 @@ fn host_depth_limit_measures_merged_material_and_stops_at_gaps() {
     assert_eq!(host_depth_limit(&face, &[wall(700.0, 800.0)], 280.0), 280.0);
 }
 
-/// Capture cameras see every OTHER portal's window layer (true recursion)
-/// but never their own, and no window layers at all when recursion is off.
-#[test]
-fn capture_layers_exclude_the_rigs_own_window() {
-    let a = placed(
-        PortalChannelColor::Purple.channel(),
-        Vec2::new(500.0, 450.0),
-        Vec2::new(-1.0, 0.0),
-    );
-    let b = placed(
-        PortalChannelColor::Yellow.channel(),
-        Vec2::new(524.0, 450.0),
-        Vec2::new(1.0, 0.0),
-    );
-    let all = [a.clone(), b.clone()];
-    let own = portal_window_self_layer(a.channel);
-    let other = portal_window_self_layer(b.channel);
-    assert_ne!(own, other);
-    // `RenderLayers::layer` is a const constructor limited to the small
-    // built-in buffer; large per-portal layers need the growable `with`.
-    let probe = |n: usize| RenderLayers::none().with(n);
-
-    let layers = capture_render_layers(1, 0, &other_window_layers(&all, a.channel), None);
-    assert!(
-        layers.intersects(&probe(other)),
-        "recursion includes the partner's window layer",
-    );
-    assert!(
-        !layers.intersects(&probe(own)),
-        "a capture must never see its own window",
-    );
-    assert!(
-        !layers.intersects(&probe(PORTAL_WINDOW_RENDER_LAYER)),
-        "captures never use the shared main-camera window layer",
-    );
-
-    let flat = capture_render_layers(0, 0, &other_window_layers(&all, a.channel), None);
-    assert!(
-        !flat.intersects(&probe(other)),
-        "recursion depth 0 sees no window layers at all",
-    );
-}
-
 #[test]
 fn just_behind_doorway_still_contributes_to_half_plane() {
     let world = Vec2::new(1600.0, 900.0);

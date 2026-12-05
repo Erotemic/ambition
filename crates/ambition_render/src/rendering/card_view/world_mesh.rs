@@ -181,7 +181,7 @@ impl CardMaterialSource for ambition_portal2d_presentation::PortalClipMaterial {
     }
 
     fn with_spatial_window(&self, image: &Handle<Image>) -> Option<Self> {
-        Some(Self { color_texture: image.clone(), ..self.clone() })
+        Some(self.clone().with_spatial_capture(image.clone()))
     }
 }
 

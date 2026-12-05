@@ -1,7 +1,4 @@
-//! Publish the capture after its draw passes can fill the image.
-
-use std::collections::HashSet;
-use std::sync::{Arc, RwLock};
+//! Start each capture after its draw passes can fill the image.
 
 use bevy::asset::AssetId;
 use bevy::camera::RenderTarget;
@@ -22,33 +19,21 @@ use bevy::render::{Extract, ExtractSchedule, Render, RenderApp, RenderSystems};
 
 use super::SpatialPortalCamera;
 
-#[derive(Clone, Default, Resource)]
-pub(super) struct ReadyImages(Arc<RwLock<HashSet<AssetId<Image>>>>);
-
-impl ReadyImages {
-    pub(super) fn contains(&self, image: AssetId<Image>) -> bool {
-        self.0.read().unwrap().contains(&image)
-    }
-}
-
 #[derive(Default, Resource)]
 struct Targets {
     by_camera: MainEntityHashMap<AssetId<Image>>,
-    rendered: Vec<AssetId<Image>>,
+    validated: MainEntityHashMap<AssetId<Image>>,
 }
 
-pub(super) fn install(app: &mut App, ready: ReadyImages) {
+pub(super) fn install(app: &mut App) {
     if let Some(render) = app.get_sub_app_mut(RenderApp) {
         render
-            .insert_resource(ready)
             .init_resource::<Targets>()
             .add_systems(ExtractSchedule, extract)
             .add_systems(
                 Render,
-                (
-                    defer_first_capture.before(render_system),
-                    publish.after(render_system),
-                )
+                defer_first_capture
+                    .before(render_system)
                     .in_set(RenderSystems::Render),
             );
     }
@@ -58,15 +43,18 @@ fn extract(
     rigs: Extract<Query<(Entity, &RenderTarget), With<SpatialPortalCamera>>>,
     mut targets: ResMut<Targets>,
 ) {
-    targets.by_camera.clear();
-    targets
-        .by_camera
-        .extend(rigs.iter().filter_map(|(camera, target)| {
-            let RenderTarget::Image(target) = target else {
-                return None;
-            };
-            Some((camera.into(), target.handle.id()))
-        }));
+    let Targets {
+        by_camera,
+        validated,
+    } = &mut *targets;
+    by_camera.clear();
+    by_camera.extend(rigs.iter().filter_map(|(camera, target)| {
+        let RenderTarget::Image(target) = target else {
+            return None;
+        };
+        Some((camera.into(), target.handle.id()))
+    }));
+    validated.retain(|camera, image| by_camera.get(camera) == Some(image));
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -79,7 +67,6 @@ fn defer_first_capture(
         Option<&ViewTarget>,
     )>,
     mut targets: ResMut<Targets>,
-    ready: Res<ReadyImages>,
     opaque: Res<ViewBinnedRenderPhases<Opaque3d>>,
     masked: Res<ViewBinnedRenderPhases<AlphaMask3d>>,
     transparent: Res<ViewSortedRenderPhases<Transparent3d>>,
@@ -91,12 +78,11 @@ fn defer_first_capture(
 ) {
     let Targets {
         by_camera,
-        rendered,
+        validated,
     } = &mut *targets;
-    if by_camera.is_empty() {
+    if by_camera.len() == validated.len() {
         return;
     }
-    let ready = ready.0.read().unwrap();
     cameras.0.retain(|camera| {
         let Ok((main, view, visible, target)) = views.get(camera.entity) else {
             return true;
@@ -104,7 +90,7 @@ fn defer_first_capture(
         let Some(&image) = by_camera.get(main) else {
             return true;
         };
-        if ready.contains(&image) {
+        if validated.contains_key(main) {
             return true;
         }
         let key = &view.retained_view_entity;
@@ -148,7 +134,7 @@ fn defer_first_capture(
                 .and_then(|phases| phases.get(key))
                 .is_none_or(|phase| phase.items.values().all(|draw| draw_ready(draw.pipeline)));
         if prepared {
-            rendered.push(image);
+            validated.insert(*main, image);
         }
         bevy::log::trace!(
             target: "ambition_portal::spatial_capture",
@@ -171,14 +157,4 @@ fn bins_ready<Item: BinnedPhaseItem>(
         .chain(phase.unbatchable_meshes.keys().map(|(batch, _)| batch))
         .chain(phase.non_mesh_items.keys().map(|(batch, _)| batch))
         .all(|batch| draw_ready(pipeline(batch)))
-}
-
-fn publish(mut targets: ResMut<Targets>, ready: Res<ReadyImages>) {
-    let Targets {
-        by_camera,
-        rendered,
-    } = &mut *targets;
-    let mut ready = ready.0.write().unwrap();
-    ready.retain(|image| by_camera.values().any(|target| target == image));
-    ready.extend(rendered.drain(..));
 }

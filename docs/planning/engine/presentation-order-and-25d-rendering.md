@@ -1264,7 +1264,8 @@ shared value preparation are sufficient until source proves otherwise.
    Whole-group composition uses private plane cameras. An admitted
    oblique window uses a private 3D camera at capture depth one. The
    side-on view also draws native meshes with this camera. The window
-   uses its 2D capture until the 3D image is ready.
+   uses its 2D capture until the 3D image is ready. It can use the new
+   image in the frame in which the capture draws it.
 
    Blocks, lock walls, doors, and track trim select their rasters before
    the plane binding. Asset replacement and door openings use that same

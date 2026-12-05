@@ -42,7 +42,6 @@ struct Capture {
 #[derive(Resource, Default)]
 pub(in crate::rendering) struct SpatialPortalCaptures {
     by_rig: HashMap<Entity, Capture>,
-    ready: readiness::ReadyImages,
 }
 
 impl SpatialPortalCaptures {
@@ -57,13 +56,10 @@ impl SpatialPortalCaptures {
     }
 
     pub(super) fn image_for(&self, window: Entity) -> Option<&Handle<Image>> {
-        let capture = self
-            .by_rig
+        self.by_rig
             .values()
-            .find(|capture| capture.window == window)?;
-        self.ready
-            .contains(capture.image.id())
-            .then_some(&capture.image)
+            .find(|capture| capture.window == window)
+            .map(|capture| &capture.image)
     }
 
     pub(super) fn routes(&self) -> impl Iterator<Item = (Entity, usize)> + '_ {
@@ -86,9 +82,8 @@ impl SpatialPortalCaptures {
 }
 
 pub(super) fn install(app: &mut App) {
-    let captures = SpatialPortalCaptures::default();
-    readiness::install(app, captures.ready.clone());
-    app.insert_resource(captures).add_systems(
+    readiness::install(app);
+    app.init_resource::<SpatialPortalCaptures>().add_systems(
         PostUpdate,
         sync_captures
             .run_if(resource_exists::<Assets<Image>>)

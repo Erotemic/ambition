@@ -105,6 +105,8 @@ pub struct PublishedPart {
 pub struct PublishedClip {
     pub frame_duration_s: f32,
     #[serde(default)]
+    pub looping: Option<bool>,
+    #[serde(default)]
     pub tween: ClipTween,
     /// Schema 3: absent for a clip whose frames are opaque.
     #[serde(default)]

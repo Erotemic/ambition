@@ -48,6 +48,7 @@ pub type BakedBoxFrame = [Option<(f32, f32, f32, f32)>; BOX_TRACKS.len()];
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub struct BakedLandmarkClip {
     pub frame_duration_s: f32,
+    pub looping: Option<bool>,
     pub frames: Vec<BakedLandmarkFrame>,
 }
 

@@ -223,6 +223,11 @@ impl SheetRecord {
             {
                 return Err(format!("Mirror row `{}` and `{original}` must have the same frame count and duration", row.animation));
             }
+            if let (Some(base), Some(mirror)) = (base.looping, row.looping) {
+                if base != mirror {
+                    return Err(format!("Mirror row `{}` and `{original}` must have the same loop rule", row.animation));
+                }
+            }
             if slots[original_slot].replace(index).is_some() {
                 return Err(format!("More than one mirror row names `{original}`"));
             }
@@ -626,6 +631,9 @@ pub struct SheetRow {
     pub frame_count: u32,
     pub duration_ms: u32,
     pub duration_secs: f32,
+    /// Whether the row repeats on its own clock. An absent rule uses the legacy policy.
+    #[serde(default)]
+    pub looping: Option<bool>,
     /// Which page image (index into [`SheetRecord::images`]) this row's frames
     /// live in. `0` (the default) for single-page sheets and for the first
     /// page of a split sheet. The row's `rects` are in that page's own pixel

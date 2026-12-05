@@ -279,6 +279,7 @@ impl SpritePackCatalog {
                 frame_count: rects.len() as u32,
                 duration_ms,
                 duration_secs: duration_ms as f32 / 1000.0,
+                looping: None,
                 // Freely packed: each rect's `page` is authoritative; the row
                 // page is only the default.
                 page: rects.first().map(|r| r.page).unwrap_or(0),

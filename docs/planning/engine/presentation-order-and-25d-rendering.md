@@ -337,9 +337,10 @@ implements Material2d. The portal cone renderer keeps each window by room,
 observer, and channel. P5/P6 own the remaining portal view boundaries.
 When a source has no plane sprite, a draw uses its prepared frame. A rig
 uses its baked frame or composed atlas cell. The draw uses the source's room
-layers and joins its carry family. Carry calculates bounds from the current
-crop and pivot. At Medium, four Portal Lab frames of Scout and the flame
-match the saved frames with the plane sprite present. At ticks 64–68,
+layers, body order, and vessel slot. It joins the source's carry family.
+Carry calculates bounds from the current crop and pivot. At Medium, four
+Portal Lab frames of Scout and the flame match the saved frames with the
+plane sprite present. At ticks 64–68,
 the fireball has the same crop, pivot, and carry geometry with and without
 a sprite on its source. It crosses a portal that changes its scale and
 reflects its material. The same check passes with two side-on observers

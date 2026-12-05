@@ -11,11 +11,11 @@ use ambition_platformer2d_shared_tangle::lifecycle::PresentationOf;
 
 #[derive(Component)]
 #[relationship(relationship_target = PlaneRaster)]
-struct PlaneRasterOf(Entity);
+pub(in crate::rendering) struct PlaneRasterOf(Entity);
 
 #[derive(Component)]
 #[relationship_target(relationship = PlaneRasterOf, linked_spawn)]
-struct PlaneRaster(Entity);
+pub(in crate::rendering) struct PlaneRaster(Entity);
 
 #[cfg(test)]
 pub(super) fn raster_of(world: &World, root: Entity) -> Option<Entity> {

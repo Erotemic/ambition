@@ -10,6 +10,7 @@ use ambition_sim_view::OrderBlock;
 use bevy::camera::visibility::RenderLayers;
 use bevy::core_pipeline::core_2d::Transparent2d;
 use bevy::ecs::entity::EntityHashMap;
+use bevy::ecs::relationship::Relationship;
 use bevy::ecs::schedule::ScheduleCleanupPolicy;
 use bevy::math::FloatOrd;
 use bevy::prelude::{
@@ -19,6 +20,7 @@ use bevy::render::render_phase::{sort_phase_system, ViewSortedRenderPhases};
 use bevy::render::{Extract, ExtractSchedule, Render, RenderApp, RenderSystems};
 
 use super::actors::rigged::{LimbTwin, RiggedPartSlot, RiggedPresentationOf};
+use super::actors::rigged::plane_raster::PlaneRasterOf;
 use super::moving_platforms::{SeatedInVessel, VesselPanel, FRONT_LAYER_Z};
 use super::planar_mesh::{clear_mesh_depths, MeshPaint2d, TransparentMeshDepths2d};
 use super::posed_hand::HeldArtOf;
@@ -69,6 +71,13 @@ impl WorldDrawOrders {
     fn copy_body_order(&mut self, entity: Entity, root: Entity) {
         if let Some(&order) = self.bodies.get(&root) {
             self.bodies.insert(entity, order);
+        }
+    }
+
+    fn copy_order(&mut self, draw: Entity, source: Entity) {
+        self.copy_body_order(draw, source);
+        if let Some(order) = self.get(source) {
+            self.vessels.insert(draw, order);
         }
     }
 
@@ -125,6 +134,7 @@ pub(super) fn extract_world_orders(
         Attachment,
     >>,
     #[cfg(feature = "portal_render")] pieces: Extract<Query<(Entity, &PortalCarryOrder)>>,
+    plane_rasters: Extract<Query<(Entity, &PlaneRasterOf)>>,
     mut orders: ResMut<WorldDrawOrders>,
 ) {
     #[cfg(feature = "card_view")]
@@ -176,10 +186,7 @@ pub(super) fn extract_world_orders(
             continue;
         }
         if let Ok(root) = rig_owners.get(parent.parent()) {
-            orders.copy_body_order(entity, root.0);
-            if let Some(order) = orders.get(root.0) {
-                orders.vessels.insert(entity, order);
-            }
+            orders.copy_order(entity, root.0);
         }
     }
     for (entity, held, gear, subject, surface) in &attachments {
@@ -199,11 +206,12 @@ pub(super) fn extract_world_orders(
     for (entity, piece) in &pieces {
         // The local piece replaces its source. The exit piece draws at the exit.
         if let PortalCarryOrder::Entry(source) = *piece {
-            orders.copy_body_order(entity, source);
-            if let Some(order) = orders.get(source) {
-                orders.vessels.insert(entity, order);
-            }
+            orders.copy_order(entity, source);
         }
+    }
+    // A raster can replace a draw that gets its order from another source.
+    for (draw, source) in &plane_rasters {
+        orders.copy_order(draw, source.get());
     }
 }
 
@@ -236,6 +244,50 @@ fn sort_world_2d(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "portal_render")]
+    #[test]
+    fn a_prepared_plane_draw_keeps_the_order_of_the_picture_it_replaces() {
+        use ambition_portal2d_presentation::{PlacedPortal, PortalChannel, PortalChannelColor};
+        use bevy::ecs::relationship::RelationshipTarget;
+        use bevy::prelude::{Color, Transform, Vec2};
+        use bevy::render::MainWorld;
+        use bevy::transform::TransformPlugin;
+
+        use crate::rendering::actors::rigged::plane_raster::{self, PlaneRaster};
+        use crate::rendering::{BodySurfaceOverlay, PreparedSpriteFrame};
+
+        let mut app = App::new();
+        app.add_plugins(TransformPlugin);
+        plane_raster::install(&mut app);
+        let world = app.world_mut();
+        world.spawn(PlacedPortal::fixed(
+            PortalChannel::Authored(PortalChannelColor::Purple), Vec2::ZERO, Vec2::X, 32.0,
+        ).unwrap());
+        let frame = || PreparedSpriteFrame::colored(Color::WHITE, Vec2::splat(8.0));
+        let block = |body| OrderBlock { body: Some(body), seat: 0 };
+        let back = world.spawn((frame(), block(17), Transform::from_xyz(0.0, 0.0, 15.0))).id();
+        let flash = world.spawn((frame(), BodySurfaceOverlay::for_body(back), Transform::from_xyz(0.0, 0.0, 16.5))).id();
+        let front = world.spawn((frame().with_plane(), block(33), Transform::from_xyz(0.0, 0.0, 15.0))).id();
+        app.update();
+        let world = app.world_mut();
+        let [back_draw, flash_draw] = [back, flash].map(|source| {
+            *world.get::<PlaneRaster>(source).unwrap().collection()
+        });
+
+        let mut main = MainWorld::default();
+        std::mem::swap(&mut *main, world);
+        let mut render = App::new();
+        render.insert_resource(main).init_resource::<WorldDrawOrders>();
+        render.add_systems(ExtractSchedule, extract_world_orders);
+        render.world_mut().run_schedule(ExtractSchedule);
+        let orders = render.world().resource::<WorldDrawOrders>();
+        let source_key = |source, depth| orders.plane_key(source, FloatOrd(depth));
+        assert!(source_key(back_draw, 15.0) == source_key(back, 15.0));
+        assert!(source_key(flash_draw, 16.5) == source_key(flash, 16.5));
+        assert!(source_key(back_draw, 15.0) < source_key(flash_draw, 16.5));
+        assert!(source_key(flash_draw, 16.5) < source_key(front, 15.0));
+    }
 
     #[test]
     fn overlapping_bodies_keep_their_parts_and_flash_in_order() {

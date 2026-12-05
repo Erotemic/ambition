@@ -14740,6 +14740,60 @@
                     48,
                 ],
                 fields: (
+                    character_id: "squirrel",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_squirrel",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1072,
+                    352,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "raccoon",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_raccoon",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1200,
+                    352,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "beaver",
+                    prompt: "Inspect",
+                    dialogue_id: "hall_beaver",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1328,
+                    352,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
                     character_id: "warthog",
                     prompt: "Inspect",
                     dialogue_id: "hall_warthog",
@@ -14750,7 +14804,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1072,
+                    1456,
                     352,
                 ],
                 size: [
@@ -14768,7 +14822,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1200,
+                    1584,
                     352,
                 ],
                 size: [
@@ -14786,7 +14840,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1328,
+                    1712,
                     352,
                 ],
                 size: [
@@ -14804,7 +14858,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1456,
+                    1840,
                     352,
                 ],
                 size: [
@@ -14822,7 +14876,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1584,
+                    1968,
                     352,
                 ],
                 size: [
@@ -14840,8 +14894,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1712,
-                    352,
+                    48,
+                    160,
                 ],
                 size: [
                     32,
@@ -14858,8 +14912,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1840,
-                    352,
+                    176,
+                    160,
                 ],
                 size: [
                     32,
@@ -14876,8 +14930,8 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    1968,
-                    352,
+                    304,
+                    160,
                 ],
                 size: [
                     32,
@@ -14894,7 +14948,7 @@
             (
                 type: "NpcSpawn",
                 px: [
-                    48,
+                    432,
                     160,
                 ],
                 size: [

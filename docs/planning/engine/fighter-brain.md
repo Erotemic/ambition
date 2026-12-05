@@ -1095,6 +1095,10 @@ does not run constantly, the attack-kit-to-movement coupling
 (`no_shipped_fighter_changes_its_lift_availability_with_stance`), and the CPU
 does not spam the dash attack. Do not adopt a new story without an instrument.
 
+The 2026-12-05 Admiral mirror at rung 9 recorded zero jab starts. Two
+stationary ground decisions admitted jab and ranked another move higher.
+[Trace summary](../../../dev/ambition_dev_measurements/summaries/admiral-recovery-and-attack-menu-20261205.md)
+
 **Next instrument:** log the standing kit supplied to `generate_options`
 and the resulting choice. `power` divides worn damage by `kit_max_damage`
 over the current kit. A change in kit membership can therefore change

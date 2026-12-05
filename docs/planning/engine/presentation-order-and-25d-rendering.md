@@ -362,7 +362,8 @@ across a reflected, scaled pair in single and split views. The mesh
 family uses no carry texture.
 The oblique window uses the observer's view direction mapped through the
 pair. Its play-plane texels match the plane capture. The private camera
-draws the cards and native geometry together.
+draws the cards and native geometry together. A mesh draw that crosses the
+exit plane gets a clipped mesh for that capture.
 
 The first non-portal cart pilot can report portals unsupported. General
 coexistence cannot silently omit carried Mesh3d objects or reuse one room's

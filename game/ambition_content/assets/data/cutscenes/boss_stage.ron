@@ -67,7 +67,7 @@
                 text: "I'm taking five. Full Stack, leave the lights on.",
             ),
             Command(line: "actor.leave_through @boss boss_stage_green_door keeps_to_its_tasks"),
-            WaitFor(condition: "actor.gone @boss", seconds_at_most: 24.0),
+            WaitFor(condition: "actor.departed @boss", seconds_at_most: 24.0),
             CameraRelease(seconds: 0.8),
         ],
         seen_flag: None,

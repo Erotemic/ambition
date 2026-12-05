@@ -317,9 +317,21 @@ pub fn cross_on_errands(
             continue;
         }
         // Under a host that rewinds rooms alone, made only once the tick that
-        // decided it is confirmed (XR4).
-        if !super::crossing::departure_due(&mut commands, body, decided, &crossing.zone_id, tick.0, boundary.as_deref(), cuts.is_some())
-            || replay.is_some()
+        // decided it, for this destination, is confirmed (XR4).
+        let destination = match crossing.into {
+            CrossInto::Live(into) => super::crossing::CrossingDestination::Live(into),
+            CrossInto::Dormant => super::crossing::CrossingDestination::Dormant(crossing.into_id.clone()),
+        };
+        if !super::crossing::departure_due(
+            &mut commands,
+            body,
+            decided,
+            &crossing.zone_id,
+            &destination,
+            tick.0,
+            boundary.as_deref(),
+            cuts.is_some(),
+        ) || replay.is_some()
         {
             continue;
         }
@@ -332,8 +344,10 @@ pub fn cross_on_errands(
                 let Some(occurrences) = occurrences.as_deref_mut() else {
                     continue;
                 };
-                // The held item is not an edge of `moving` (XR1): asked apart.
-                if moving.len() != 1 || !cohort.held_by(&moving).is_empty() {
+                // The held item is not an edge of `moving` (XR1): asked apart,
+                // and put down at the arrival when it can be remembered there.
+                let held = cohort.held_by(&moving);
+                if moving.len() != 1 || !super::crossing::held_items_can_be_placed(&held, Some(occurrences)) {
                     errand.outcome = ErrandOutcome::Refused(ErrandRefusal::CannotLeaveWhole);
                     continue;
                 }
@@ -347,6 +361,8 @@ pub fn cross_on_errands(
                     continue;
                 };
                 if occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet) {
+                    let centre = ae::Vec2::new(feet.x, feet.y - size.y * 0.5);
+                    super::crossing::place_held_items_in_dormant(&mut commands, &held, &crossing.into_id, centre, occurrences);
                     commands.entity(body).despawn();
                     if let Some(cuts) = cuts.as_deref_mut() {
                         cuts.0.insert(body_room);

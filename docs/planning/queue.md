@@ -199,7 +199,9 @@ its owner and direction takes the body over from its life.) Then finish SS8's ex
 result follow-up: required scenes receive their operation's native failure,
 arrival or departure, rather than polling a current Visit or body absence.
 (First step landed 2026-12-01: `actor.walk_ended`/`actor.walk_failed` let a
-scene branch on a failed walk; the workshop's policy is Q191, departure open.)
+scene branch on a failed walk; the workshop's policy is Q191. The departure
+half landed 2026-12-04: `actor.departed` reads the accepted crossing, and the
+boss stage waits on it instead of `actor.gone`.)
 The first witnesses use native dismount, the dog's held direct visit, a
 directed scientist and the workshop/final-boss scene paths. These are
 source findings with native acceptance owed. Preserve the shared kernel,
@@ -746,7 +748,9 @@ runtime regression; report which reason supports it.
 **Prediction follow-up, source `34b4ab0b7f4f`:**
 [HP1–HP5](engine/hosted-prediction-contract.md) defines the production guest's
 native continuation and supported partial simulation. Start with explicit
-guest world-commit permission and one body profile corrected at a coherent
+guest world-commit permission (first slice landed 2026-12-04: a hosted
+guest's world values never settle locally, `WorldCommitAuthority`; the host's
+outcome is not yet imported) and one body profile corrected at a coherent
 cut; then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
@@ -817,8 +821,9 @@ The current participant implementation remains done. Keep the live NPC
 fast path and unrelated histories; do not route every NPC through the
 participant coordinator's single-operation slot. **Landed 2026-12-04:** a direct crossing
 under a room-rewinding host commits only once its deciding tick is
-confirmed (`DepartureDecided`, schema v568); left: bind the destination
-instance at the decision, keep the destination's history across an import.
+confirmed (`DepartureDecided`, schema v568), and a destination that changes
+while it waits is a new decision; left: keep the destination's history
+across an import.
 
 ### DOOR-LOCKS — lock a door until a condition or a key
 
@@ -1504,6 +1509,14 @@ print-only diagnostics whose questions are asserted elsewhere were deleted.
 No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
+
+**Inherited reds seen 2026-12-04 (focused runs, red at `8515afdd3`):**
+`a_dog_sent_to_a_place::a_passive_dog_asks_nothing_and_a_direct_visit_needs_no_traversal_build`
+(line 119: the 96 px roam leg from the dog's feet is no longer a `NavNext::Leg`) and
+`companion_dog::talking_to_the_dog_offers_a_pet_that_holds_both_still_until_it_ends`
+(line 664: the fixture's step from the dog misses its gap). Both are in the
+environment/quadruped navigation work (dog foot support, narrow-platform landings,
+`09aed2335`, `a7ac5ddb8`), which another agent owns; not diagnosed here.
 
 **Full-lane reds of 2026-12-02 (a whole `app_it` run, stopped at 961 of
 1847 when a `git pull` in the shared checkout changed the content under its

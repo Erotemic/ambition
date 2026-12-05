@@ -147,6 +147,41 @@ Remove the assumption that waking native gameplay makes the guest a world
 committer. Do not change every offline host to an artificial unconfirmed
 mode, or use the latest received tick as a substitute for an authority policy.
 
+### First slice landed (2026-12-04)
+
+The composition now selects which App settles the shared world, separately
+from which native work runs. The selection is `WorldCommitAuthority`
+(shared lifecycle, beside `SimulationIslands`): `Local` by default, and
+`Remote` on a hosted guest, whether sleeping or predicting.
+`HostedWorldPlugin` chooses it by role. The world-value owner reads it
+where it settles (`apply_confirmed_writes`). On a `Remote` App, a held write
+is never applied, and an absent confirmed boundary is no longer read as
+confirmation. The write is kept while a correction of its room can take it
+back (`ROOM_REWIND_HORIZON_TICKS`, under the existing 64-write cap). After
+that it is forgotten.
+
+Its writer keeps the `Admitted` reply (`world_value_held`). It hears no
+decision, neither applied nor refused, because the host's decision does not
+reach the guest yet. That is the stated limit of this slice: importing the
+host's outcome through the domain/result seam is the next one. The offline
+host and the hosted host stay `Local`, and their settlement is unchanged.
+
+Proof: `a_predicting_guest_settles_no_world_write_its_script_asks_for` in
+`a_guest_predicts_its_own_body.rs` composes `ISLAND_SOURCE`, and Bob walks
+across its line on the predicting guest. Results:
+- The host counts the crossing once and tells the writer `world_count_added`.
+- The guest has no `crossings` value and its writer is admitted with no code.
+- The guest keeps its three writes until its horizon, then holds none and
+  still has no value.
+
+The host control is
+`scripted_world_values::a_world_count_from_a_rewinding_room_applies_once_when_confirmed`.
+The plan's "correct the predicted crossing away" arm was not driven
+separately. The guest's replay retracts held writes through the existing
+`retract_held_writes`, and with no local settlement there is nothing else to
+undo. Other world owners (signals, the shared bag) are unchanged until a
+prediction customer uses them.
+
 ## HP2 — import a native continuation independent of live entities
 
 An accepted no-launch damaging hit can reset a spent air dodge and arm

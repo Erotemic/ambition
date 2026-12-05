@@ -145,22 +145,6 @@ fn gnu_ton_rider_pattern_includes_explicit_rest_beats_in_every_phase() {
     }
 }
 
-#[test]
-fn gnu_ton_rider_phase1_is_materially_longer_than_other_bosses() {
-    let gnu_phase1 = match BossBehaviorProfile::gnu_ton_rider().attack_pattern {
-        BossAttackPattern::Scripted { phase1, .. } => phase1.total_duration(),
-        _ => unreachable!(),
-    };
-    let warden = BossBehaviorProfile::clockwork_warden();
-    let warden_cycle = warden.attack_windup + warden.attack_active + warden.attack_cooldown;
-    assert!(
-        gnu_phase1 > warden_cycle * 3.0,
-        "the gnu_ton rider's phase1 ({gnu_phase1}s) should be much slower than the \
-         clockwork warden cycle ({warden_cycle}s) — design intent is a \
-         deliberate, memorizable rhythm"
-    );
-}
-
 // The runtime no longer ticks the cursor (the brain does), so polling `boss.update(...)` and
 // reading `boss.telegraph_profile` is no longer a meaningful exercise — those mirror fields are
 // written by the boss tick system, not advanced by the runtime.

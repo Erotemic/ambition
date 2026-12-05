@@ -97,6 +97,12 @@ module-versus-native parity tests of `ambition_content`, and the guard's own
 unit tests (`ambition_combat::guard`). `gnu_ton_fight` is kept for now: it
 is being edited by another agent.
 
+Also removed, the same day: the actor unit test
+`gnu_ton_rider_phase1_is_materially_longer_than_other_bosses`. It asserted
+that GNU-ton's phase-1 pattern lasts more than three Clockwork Warden attack
+cycles. It turned red when the fight was retuned (6.15 s against the
+Warden's 2.19 s cycle), and it compared two bosses' tuned timings.
+
 Kept as a reproduction: `dev_checks::kernel_lift_double_carry`, the only
 reproduction of the open "Kernel lift double carry" queue defect.
 

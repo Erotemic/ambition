@@ -180,6 +180,17 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
         Leaving::through(door.clone()),
     ));
 
+    // What a scene that sent it asks (TR4): it departed, though it lives on.
+    let ask = |sim: &mut ambition_app::Platformer2dSimHarness, question: &str| {
+        use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId};
+        let id = sim.world().get::<ambition_platformer2d::platformer::sim_id::SimId>(rider).cloned().expect("the pirate's id");
+        sim.world_mut().resource_scope::<ConditionCatalog, _>(|world, catalog| {
+            catalog
+                .evaluate(world, &ConditionId::new("actor", question), &[AuthoredArg::Reference(id)], &AuthoredAsk::new("probe", "a test"))
+                .is_satisfied()
+        })
+    };
+    assert!(!ask(&mut sim, "departed"), "the pirate has not left yet");
     let mut crossed = false;
     for _ in 0..10 {
         sim.step(base());
@@ -189,6 +200,9 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
         }
     }
     assert!(crossed, "the pirate never went through the door");
+    assert!(ask(&mut sim, "departed"), "the crossing into a live room is a departure");
+    assert!(!ask(&mut sim, "gone"), "and the pirate lives on next door, so it is not gone");
+    assert!(!ask(&mut sim, "departure_refused"));
     let left: Vec<Entity> =
         [mount].into_iter().chain(limbs.iter().copied()).filter(|body| room_of(&sim, *body) != Some(alices_room)).collect();
     assert!(left.is_empty(), "the pirate went through and {left:?} of its mount and limbs stayed behind");

@@ -52,6 +52,12 @@
 //! - `actor.arrived <character>`: every live body of the character stands
 //!   where it was sent (and at least one lives).
 //! - `actor.gone <character>`: no live body of the character.
+//! - `actor.departed <character>`: every live body of the character that a
+//!   scene sent out through a zone went through it (a bound body that retired,
+//!   as a crossing into a room nobody holds retires it, is departed; a fallen
+//!   one is not). A body that crossed into a live room lives on there, so
+//!   `gone` cannot say it left.
+//! - `actor.departure_refused <character>`: such a crossing was refused.
 //! - `actor.beaten <character>`: a live body of the character has been
 //!   beaten down to the health its character stops at (`beaten_at`).
 //! - `actor.count_is <character> <n>`: exactly `n` live bodies of the
@@ -95,6 +101,23 @@ pub struct Leaving {
     pub zone: String,
     /// The crossing was refused; the body stays where it is, whole (XR3).
     pub refused: Option<LeaveRefusal>,
+}
+
+/// A body a scene sent out through `zone` that went through it into a live
+/// room: the accepted crossing, which `actor.departed` reads. The body lives
+/// on in the room it went to, so its absence cannot say it left. Rollback
+/// state; the next direction command replaces it.
+#[derive(Component, Clone, Debug, PartialEq, Eq)]
+pub struct Departed {
+    pub zone: String,
+    pub from: LiveRoomInstance,
+}
+
+impl Departed {
+    /// One number for the rollback probe.
+    pub fn probe(&self) -> u64 {
+        ae::navigation::mix(ae::snapshot::checksum_bytes(self.zone.as_bytes()) ^ (u64::from(self.from.ordinal()) << 32))
+    }
 }
 
 /// Why a body sent out through a zone stays.
@@ -448,6 +471,22 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_condition(
         ConditionDescriptor {
+            id: ConditionId::new("actor", "departed"),
+            summary: "the body a scene sent out through a zone went through it: into a live room, where it lives on, or out of the live rooms",
+            params: &[CHARACTER],
+        },
+        departed,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("actor", "departure_refused"),
+            summary: "the body a scene sent out through a zone stays: it cannot leave whole, or does not fit where the zone puts it",
+            params: &[CHARACTER],
+        },
+        departure_refused,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
             id: ConditionId::new("actor", "count_is"),
             summary: "exactly this many bodies of the character are live",
             params: &[CHARACTER_KIND, COUNT],
@@ -704,7 +743,7 @@ fn send(
         point.x += spacing * index as f32;
         let mut entity = world.entity_mut(body);
         bind_direction(&mut entity);
-        entity.remove::<Errand>();
+        entity.remove::<(Errand, Departed)>();
         // A takeover: the body's life stops its plan and leaves this walk
         // alone (`life::yield_to_direction`), even where the life was going
         // to the same place.
@@ -822,7 +861,7 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
         Err(why) => return CommandOutcome::refused(why),
     };
     for (body, sim_id, at) in cast {
-        world.entity_mut(body).remove::<(Visit, Leaving, Posed, Errand)>();
+        world.entity_mut(body).remove::<(Visit, Leaving, Posed, Errand, Departed)>();
         world.write_message(BrainCommand::restore_default(LiveBodyId::new(sim_id, at)));
     }
     CommandOutcome::Done
@@ -1517,6 +1556,82 @@ fn group_arrived(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     arrived_in(world, character, Some(*room))
 }
 
+/// The leave of each live body `who` names: departed (`Some(true)`), still
+/// leaving or refused (`Some(false)`, with the refusal), never sent (`None`).
+/// A bound body that retired is departed: a crossing into a room nobody holds
+/// despawns it (a durable one is rebuilt there from its row), while a fall
+/// leaves a fallen body, which is not departed.
+fn departures(world: &World, who: &Who) -> Result<Vec<(Option<bool>, Option<LeaveRefusal>)>, ConditionOutcome> {
+    let leave = |body: Entity| -> (Option<bool>, Option<LeaveRefusal>) {
+        if world.get::<Departed>(body).is_some() {
+            return (Some(true), None);
+        }
+        match world.get::<Leaving>(body) {
+            Some(leaving) => (Some(false), leaving.refused),
+            None => (None, None),
+        }
+    };
+    match who {
+        Who::Body(id, room) => match carrying_in(world, id, *room).as_slice() {
+            [] => Ok(vec![(Some(true), None)]),
+            [(_, _, false)] => Ok(Vec::new()),
+            [(body, _, true)] => Ok(vec![leave(*body)]),
+            many => Err(ConditionOutcome::Unanswerable(format!("{} bodies are `{id}`", many.len()))),
+        },
+        Who::Character(character) => {
+            let Some(mut bodies) = world.try_query::<(Entity, &CharacterForm, Option<&ambition_characters::actor::BodyHealth>)>() else {
+                return Err(ConditionOutcome::Unanswerable("no body has a character in this composition".into()));
+            };
+            Ok(bodies
+                .iter(world)
+                .filter(|(_, worn, health)| worn.0.as_str() == *character && alive(*health))
+                .map(|(body, ..)| leave(body))
+                .collect())
+        }
+    }
+}
+
+fn departed(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(who) = Who::of(&args[0]) else {
+        return ConditionOutcome::Unanswerable("`actor.departed` takes a character".into());
+    };
+    let leaves = match departures(world, &who) {
+        Ok(leaves) => leaves,
+        Err(refusal) => return refusal,
+    };
+    let staying = leaves.iter().filter(|(departed, _)| *departed != Some(true)).count();
+    if !leaves.is_empty() && staying == 0 {
+        return ConditionOutcome::Satisfied;
+    }
+    let refused = leaves.iter().filter(|(_, refusal)| refusal.is_some()).count();
+    ConditionOutcome::NotSatisfied(WhyNot::new(
+        "actor.departed",
+        who.to_string(),
+        if leaves.is_empty() {
+            "no body of it lives".to_owned()
+        } else if refused > 0 {
+            format!("{staying} of {} still here, {refused} of them refused the crossing", leaves.len())
+        } else {
+            format!("{staying} of {} still here or never sent", leaves.len())
+        },
+    ))
+}
+
+fn departure_refused(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(who) = Who::of(&args[0]) else {
+        return ConditionOutcome::Unanswerable("`actor.departure_refused` takes a character".into());
+    };
+    match departures(world, &who) {
+        Err(refusal) => refusal,
+        Ok(leaves) if leaves.iter().any(|(_, refusal)| refusal.is_some()) => ConditionOutcome::Satisfied,
+        Ok(_) => ConditionOutcome::NotSatisfied(WhyNot::new(
+            "actor.departure_refused",
+            who.to_string(),
+            "no crossing a scene sent it on was refused".to_owned(),
+        )),
+    }
+}
+
 fn gone(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let character = match Who::of(&args[0]) {
         Some(Who::Character(character)) => character,
@@ -1612,10 +1727,39 @@ pub fn leave_through_zones(
             super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
+        // The selected ring route first, as the player's crossing reads it;
+        // only a zone with no route and no edge leaves the scene.
+        let routed = match network.as_deref().and_then(|network| network.route_from(&leaving.zone)) {
+            Some(link) => rooms.transition_into(from, &leaving.zone, &link.far_room, &link.far),
+            None => rooms.transition_through(from, &leaving.zone),
+        };
+        let live_into: Vec<LiveRoomInstance> = routed.as_ref().map_or_else(Vec::new, |transition| {
+            specs
+                .live_rooms()
+                .filter(|(_, definition)| definition.index() == transition.target_room)
+                .map(|(live, _)| live)
+                .collect()
+        });
+        let destination = match (&routed, live_into.as_slice()) {
+            (None, _) => super::crossing::CrossingDestination::Leaves,
+            (Some(_), [into]) => super::crossing::CrossingDestination::Live(*into),
+            (Some(transition), []) => {
+                super::crossing::CrossingDestination::Dormant(rooms.rooms[transition.target_room].id.clone())
+            },
+            (Some(_), [_, _, ..]) => super::crossing::CrossingDestination::Undetermined,
+        };
         // Under a host that rewinds rooms alone, made only once the tick that
-        // decided it is confirmed (XR4).
-        if !super::crossing::departure_due(&mut commands, body, decided, &leaving.zone, tick.0, boundary.as_deref(), cuts.is_some())
-            || replay.is_some()
+        // decided it, for this destination, is confirmed (XR4).
+        if !super::crossing::departure_due(
+            &mut commands,
+            body,
+            decided,
+            &leaving.zone,
+            &destination,
+            tick.0,
+            boundary.as_deref(),
+            cuts.is_some(),
+        ) || replay.is_some()
         {
             continue;
         }
@@ -1623,12 +1767,6 @@ pub fn leave_through_zones(
         let edges = edges.get_or_insert_with(|| cohort.edges());
         let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure([body], edges);
         let durable = ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts(&specs, config, origin);
-        // The selected ring route first, as the player's crossing reads it;
-        // only a zone with no route and no edge leaves the scene.
-        let routed = match network.as_deref().and_then(|network| network.route_from(&leaving.zone)) {
-            Some(link) => rooms.transition_into(from, &leaving.zone, &link.far_room, &link.far),
-            None => rooms.transition_through(from, &leaving.zone),
-        };
         let Some(transition) = routed else {
             super::crossing::settle_crossing(&mut commands, body, None, &moving);
             for gone in moving {
@@ -1637,11 +1775,6 @@ pub fn leave_through_zones(
             continue;
         };
         let into_id = rooms.rooms[transition.target_room].id.clone();
-        let live_into: Vec<LiveRoomInstance> = specs
-            .live_rooms()
-            .filter(|(_, definition)| definition.index() == transition.target_room)
-            .map(|(live, _)| live)
-            .collect();
         let size = cluster.kinematics.size();
         match live_into.as_slice() {
             [into] => {
@@ -1668,6 +1801,7 @@ pub fn leave_through_zones(
                         .insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(*into))
                         .remove::<(Leaving, Visit)>();
                 }
+                commands.entity(body).insert(Departed { zone: leaving.zone.clone(), from: body_room });
                 let held = cohort.held_by(&moving);
                 super::crossing::carry_held_items(&mut commands, &held, *into, &into_id, arrival, occurrences.as_deref_mut());
                 if let Some(cuts) = cuts.as_deref_mut() {
@@ -1688,10 +1822,14 @@ pub fn leave_through_zones(
             // in the zone, whole, until one instance remains.
             [_, _, ..] => {}
             // A durable body is rebuilt in the room it went to from its row.
-            // Its row says nothing of what goes with it, so it goes only
-            // alone and with an empty hand; otherwise it stays, whole, and
+            // Its row says nothing of what goes with it, so it goes alone;
+            // what it holds is put down at its arrival there, when every
+            // item can be remembered there. Otherwise it stays, whole, and
             // says why.
-            [] if durable && (moving.len() != 1 || !cohort.held_by(&moving).is_empty()) => {
+            [] if durable
+                && (moving.len() != 1
+                    || !super::crossing::held_items_can_be_placed(&cohort.held_by(&moving), occurrences.as_deref())) =>
+            {
                 leaving.refused = Some(LeaveRefusal::CannotLeaveWhole);
             }
             [] => {
@@ -1705,6 +1843,9 @@ pub fn leave_through_zones(
                     };
                     if let Some(occurrences) = occurrences.as_deref_mut() {
                         let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);
+                        let held = cohort.held_by(&moving);
+                        let centre = ae::Vec2::new(feet.x, feet.y - size.y * 0.5);
+                        super::crossing::place_held_items_in_dormant(&mut commands, &held, &into_id, centre, occurrences);
                     }
                 }
                 if let Some(cuts) = cuts.as_deref_mut() {

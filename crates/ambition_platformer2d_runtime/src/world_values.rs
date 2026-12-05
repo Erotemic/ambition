@@ -218,11 +218,22 @@ fn answer(world: &mut World, reply: Option<&ambition_platformer2d_shared_tangle:
 /// order they were written, and tell each writer the world's decision: the
 /// write applied, or the refusal it met now (a changed revision, a full
 /// store). Its writer was told only that it was admitted.
+///
+/// Where another App commits (`WorldCommitAuthority::Remote`), nothing is
+/// applied: the absent confirmed boundary is not this App's word, and the
+/// host settles the write from the input it executes. A held write is kept
+/// while a correction of its room can take it back, then forgotten, with its
+/// writer still admitted.
 fn apply_confirmed_writes(world: &mut World) {
     let boundary = world.get_resource::<ConfirmedFrameBoundary>().copied();
     let now = world.resource::<ambition_time::SimTick>().0;
+    let remote = world.get_resource::<WorldCommitAuthority>() == Some(&WorldCommitAuthority::Remote);
     let mut store = world.resource_mut::<HeldWorldWrites>();
     store.decided.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
+    if remote {
+        store.held.retain(|write| write.write.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
+        return;
+    }
     let held = std::mem::take(&mut store.held);
     let (ready, waiting): (Vec<Held>, Vec<Held>) = held.into_iter()
         .partition(|write| boundary.is_none_or(|boundary| boundary.is_confirmed(write.write.tick as i32)));

@@ -276,6 +276,12 @@ impl Plugin for HostedWorldPlugin {
         app.insert_resource(ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands(|world|
             world.contains_resource::<room_rollback::RewindsGuestRooms>()
                 || world.contains_resource::<prediction::PredictsOwnBody>()));
+        // The host settles the shared world from the inputs it executes; a
+        // guest, sleeping or predicting, settles nothing (HP1).
+        app.insert_resource(match self.role {
+            HostedRole::Host => ambition_platformer2d_shared_tangle::lifecycle::WorldCommitAuthority::Local,
+            HostedRole::Guest => ambition_platformer2d_shared_tangle::lifecycle::WorldCommitAuthority::Remote,
+        });
         app.replicate::<BodyRow>()
             .replicate::<LifeRow>()
             .replicate::<SpawnRow>()

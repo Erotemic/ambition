@@ -145,7 +145,7 @@ fn collect_pending(
 
 /// Rebuild pending work after a peer snapshot updates journals in place.
 /// Keep hidden receivers in the set so they can resume when they are enabled.
-pub fn rebuild_after_peer_restore(world: &mut World) {
+pub(crate) fn rebuild_after_peer_restore(world: &mut World) {
     use bevy::ecs::{entity_disabling::Disabled, query::Allow};
     if !world.contains_resource::<EventRoutes>() { return; }
     let pending = world.query_filtered::<(Entity, &EventMailbox), Allow<Disabled>>()

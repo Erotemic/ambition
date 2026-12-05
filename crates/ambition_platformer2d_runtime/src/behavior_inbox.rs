@@ -1,6 +1,6 @@
 //! One addressed delivery pass for typed outcomes, requests and native facts.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ambition_extension_host::{AdmittedExtensions, ExtensionInvocations, ExtensionSet,
     InvocationEvent, InvocationReceipt, InvocationScope};
 use ambition_extension_sdk::{ObjectRef, Port, action::{ActionResultPort, ActionTicket}, phases::ACTOR_THINK};
@@ -13,15 +13,56 @@ use crate::object_behaviors::{self, BehaviorInstance};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Lane { Outcome, Request, Fact }
 
-/// Collection is transient. The domain journals retain all delivery progress.
+/// The journals retain delivery progress. Collection adds the receivers for
+/// the current phase. Open calls also remain indexed between phases.
 #[derive(Resource, Default)]
-pub(crate) struct BehaviorInbox { sources: BTreeMap<ObjectRef, (Entity, Vec<Lane>)> }
+pub(crate) struct BehaviorInbox {
+    sources: BTreeMap<ObjectRef, (Entity, Vec<Lane>)>,
+    open_calls: BTreeSet<Entity>,
+}
 
 impl BehaviorInbox {
     pub(crate) fn include(&mut self, state: Entity, reference: ObjectRef, lane: Lane) {
         let (_, lanes) = self.sources.entry(reference).or_insert((state, Vec::new()));
         lanes.push(lane);
     }
+
+    pub(crate) fn set_open_call_work(&mut self, state: Entity, open: bool) {
+        if open {
+            self.open_calls.insert(state);
+        } else {
+            self.open_calls.remove(&state);
+        }
+    }
+}
+
+pub(crate) fn collect_open_calls(
+    scopes: Query<(&SessionScopedEntity, &ObjectOccurrence), With<BehaviorInstance>>,
+    mut inbox: ResMut<BehaviorInbox>,
+) {
+    let BehaviorInbox { sources, open_calls } = &mut *inbox;
+    for &state in open_calls.iter() {
+        if let Ok((session, occurrence)) = scopes.get(state) {
+            let (_, lanes) = sources.entry(occurrence.reference(session.0)).or_insert((state, Vec::new()));
+            lanes.push(Lane::Request);
+        }
+    }
+}
+
+/// Restore the work set after the peer backend updates journals in place.
+pub(crate) fn rebuild_open_call_work(world: &mut World) {
+    use bevy::ecs::{entity_disabling::Disabled, query::Allow};
+    if !world.contains_resource::<BehaviorInbox>() { return; }
+    let open_calls = world.query_filtered::<(Entity, &BehaviorInstance), Allow<Disabled>>()
+        .iter(world)
+        .filter_map(|(entity, instance)| instance.has_open_call().then_some(entity))
+        .collect();
+    world.resource_mut::<BehaviorInbox>().open_calls = open_calls;
+}
+
+#[cfg(test)]
+pub(crate) fn has_open_call_work(world: &World, state: Entity) -> bool {
+    world.resource::<BehaviorInbox>().open_calls.contains(&state)
 }
 
 pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
@@ -123,15 +164,18 @@ fn deliver(world: &mut World, mut reads: Local<Option<DeliveryReads>>) {
         if world.resource::<ambition_time::WorldTime>().sim_dt() <= 0.0 || pace.scale_of(subject) <= 0.0 { continue; }
         let policy = policies.of(subject).copied().unwrap_or_default();
         object_behaviors::maintain_watches(world, state, &objects, now);
-        if lanes.contains(&Lane::Request) { object_behaviors::maintain(world, state, &objects, now); }
+        let open_calls = lanes.contains(&Lane::Request);
+        if open_calls { object_behaviors::maintain(world, state, &objects, now); }
         let mut candidates = Vec::new();
         if let Some(mailbox) = world.get::<ActionMailbox>(state) {
             candidates.extend(mailbox.deliveries().map(|(sequence, written, path, ticket)| Candidate {
                 sequence, written, path: path.into(), origin: Some(ticket.clone()), event: None, lane: Lane::Outcome }));
         }
-        if let Some(instance) = world.get::<BehaviorInstance>(state) {
-            candidates.extend(instance.deliveries(world, state, &objects).map(|(sequence, written, path)| Candidate {
-                sequence, written, path: path.into(), origin: None, event: None, lane: Lane::Request }));
+        if open_calls {
+            if let Some(instance) = world.get::<BehaviorInstance>(state) {
+                candidates.extend(instance.deliveries(world, state, &objects).map(|(sequence, written, path)| Candidate {
+                    sequence, written, path: path.into(), origin: None, event: None, lane: Lane::Request }));
+            }
         }
         if let (Some(events), Some(instance)) = (world.get::<crate::behavior_events::EventMailbox>(state), world.get::<BehaviorInstance>(state)) {
             candidates.extend(events.deliveries(instance).map(|(sequence, written, path, event)| Candidate {

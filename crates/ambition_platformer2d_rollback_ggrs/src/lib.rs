@@ -174,7 +174,7 @@ impl Plugin for GgrsBackendPlugin {
             LoadWorld,
             (
                 ambition_platformer2d_runtime::ignition::clear_on_restore,
-                ambition_platformer2d_runtime::behavior_events::rebuild_after_peer_restore,
+                ambition_platformer2d_runtime::rollback::rebuild_addressed_work_after_peer_restore,
             )
                 .in_set(AmbitionLoadWorldSet::Reconcile),
         )

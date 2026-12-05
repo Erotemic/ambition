@@ -9,7 +9,8 @@ use ambition_platformer2d_shared_tangle::{action_results::{self, ActionReply, Ac
     lifecycle::*};
 use ambition_platformer2d_world::{creation::ObjectBehaviorLimits, governing_rules::RulesOf};
 use ambition_world_port::behavior::*;
-use bevy::{ecs::system::SystemState, prelude::*};
+use bevy::{ecs::{lifecycle::HookContext, system::SystemState, world::DeferredWorld}, prelude::*};
+use crate::behavior_inbox::{self, BehaviorInbox};
 
 #[derive(Clone, Debug, PartialEq)]
 struct CallAuthority { session: u64, room: Option<u32> }
@@ -41,6 +42,7 @@ ambition_extension_sdk::port_record! {
         progress: DeliveryProgress, terminal: bool, remaining: u32, max_attempts: u32 }
 }
 #[derive(Component, Clone, Debug, PartialEq)]
+#[component(on_insert = insert_open_call_work, on_remove = remove_open_call_work)]
 pub(crate) struct BehaviorInstance {
     key: String,
     methods: Vec<BehaviorMethod>,
@@ -60,6 +62,26 @@ impl SnapshotState for BehaviorInstance {
     }
     fn decode(reader: &mut Reader<'_>) -> Option<Self> {
         ambition_extension_sdk::wire::decode_all(reader.bytes()?, ambition_extension_sdk::structure::read).ok()
+    }
+}
+
+fn insert_open_call_work(mut world: DeferredWorld, context: HookContext) {
+    let open = world.get::<BehaviorInstance>(context.entity).unwrap().has_open_call();
+    if let Some(mut inbox) = world.get_resource_mut::<BehaviorInbox>() {
+        inbox.set_open_call_work(context.entity, open);
+    }
+}
+
+fn remove_open_call_work(mut world: DeferredWorld, context: HookContext) {
+    if let Some(mut inbox) = world.get_resource_mut::<BehaviorInbox>() {
+        inbox.set_open_call_work(context.entity, false);
+    }
+}
+
+fn refresh_open_call_work(world: &mut World, state: Entity) {
+    let open = world.get::<BehaviorInstance>(state).is_some_and(BehaviorInstance::has_open_call);
+    if let Some(mut inbox) = world.get_resource_mut::<BehaviorInbox>() {
+        inbox.set_open_call_work(state, open);
     }
 }
 
@@ -138,7 +160,7 @@ pub(crate) fn install(app: &mut App) {
     action_results::register_action_domain(app, "objects.complete_call", action_results::ActionCancellationPolicy::Unsupported);
     action_results::register_action_domain(app, "objects.call", action_results::ActionCancellationPolicy::Handler(cancel_call));
     app.install_extension_trigger::<ObjectCallPort, _>(ACTOR_THINK, "ambition_platformer2d_runtime",
-        crate::behavior_inbox::collect::<BehaviorInstance>(crate::behavior_inbox::Lane::Request, BehaviorInstance::has_open_call));
+        behavior_inbox::collect_open_calls);
     app.install_extension_submitted_request::<AttachBehaviorsPort, _>(ACTOR_THINK, "ambition_platformer2d_runtime", attach);
     app.install_extension_submitted_request::<CallObjectPort, _>(ACTOR_THINK, "ambition_platformer2d_runtime", call);
     app.install_extension_submitted_request::<CompleteObjectCallPort, _>(ACTOR_THINK, "ambition_platformer2d_runtime", complete);
@@ -406,6 +428,7 @@ fn call(world: &mut World) {
                 origin: CallOrigin {recipient: origin.recipient.reference(), ticket: origin.ticket.clone(),
                     authority}, entry,
                 written, progress: DeliveryProgress::default(), terminal: false, remaining: limits.max_active_wait_ticks, max_attempts: ActionDeliveryPolicy::default().max_attempts.get()});
+            world.resource_mut::<BehaviorInbox>().set_open_call_work(state, true);
             let mut caller = world.entity_mut(submitted.state_scope);
             caller.entry::<LocalCallWatches>().or_default().into_mut().rows.push(watch);
             Ok(())
@@ -463,6 +486,7 @@ fn complete(world: &mut World) {
             }
             world.get_mut::<BehaviorInstance>(submitted.state_scope).unwrap().calls.iter_mut()
                 .find(|row| row.call.sequence == request.sequence).unwrap().terminal = true;
+            refresh_open_call_work(world, submitted.state_scope);
             Ok((origin, data))
         })();
         let (stage, code) = match result {
@@ -489,6 +513,7 @@ fn cancel_call(world: &mut World, reply: &ActionReply) -> bool {
     if matches!(row.progress.status, ActionDelivery::Invoked | ActionDelivery::Acknowledged) { return false; }
     row.terminal = true;
     row.progress.retire("object_call_canceled");
+    refresh_open_call_work(world, entity);
     true
 }
 pub(crate) fn settle(world: &mut World, state: Entity, sequence: u64, event: InvocationEvent) {
@@ -499,6 +524,7 @@ pub(crate) fn settle(world: &mut World, state: Entity, sequence: u64, event: Inv
     if row.progress.status == ActionDelivery::Quarantined {
         row.terminal = true;
         let origin = row.origin.clone();
+        refresh_open_call_work(world, state);
         let objects = ObjectIndex::capture(world);
         publish(world, &objects, state, &origin, ActionStage::Failed, "object_handler_fault", None);
     }
@@ -521,19 +547,23 @@ pub(crate) fn maintain(world: &mut World, state: Entity, objects: &ObjectIndex, 
             .is_some_and(|mailbox| mailbox.is_pending(&row.origin.ticket))
     }).map(|row| row.call.sequence).collect();
     let mut expired = Vec::new();
+    let mut closed = false;
     let mut instance = world.get_mut::<BehaviorInstance>(state).unwrap();
     for row in instance.calls.iter_mut().filter(|row| !row.terminal) {
         if !live_origins.contains(&row.call.sequence) {
             row.terminal = true;
             row.progress.retire("object_caller_retired");
+            closed = true;
         } else if row.written < now {
             if row.remaining == 0 {
                 row.terminal = true;
                 row.progress.retire("object_call_expired");
                 expired.push(row.origin.clone());
+                closed = true;
             } else { row.remaining -= 1; }
         }
     }
+    if closed { refresh_open_call_work(world, state); }
     for origin in expired { publish(world, objects, state, &origin, ActionStage::Failed, "object_call_expired", None); }
 }
 impl BehaviorInstance {
@@ -635,6 +665,59 @@ mod local_authority_tests {
         publish(&mut world, &objects, state, &origin, ActionStage::Completed, "local", Some(ScriptValue::Unit));
         assert_eq!(world.get::<action_results::ActionMailbox>(caller).unwrap().history().entries.last().unwrap().result.code, "local");
         assert_eq!(target(&world, caller, receiver_ref), Ok(receiver));
+    }
+
+    #[test]
+    fn an_acknowledged_call_keeps_waiting_after_restore_until_it_expires() {
+        let mut world = World::new();
+        world.init_resource::<BehaviorInbox>();
+        world.insert_resource(ambition_time::SimTick(10));
+        let session = SessionScopeId(1);
+        let room = LiveRoomInstance::ACTIVATION;
+        world.spawn((RoomInstanceRoot, room, SessionScopedEntity(session)));
+        let caller = world.spawn((SessionScopedEntity(session), InRoomInstance(room), SimId::placement("caller"))).id();
+        let receiver = world.spawn((SessionScopedEntity(session), InRoomInstance(room), SimId::placement("receiver"))).id();
+        ensure_object_occurrence(&mut world, receiver).unwrap();
+        let dispatch = action_results::begin_action(&mut world, caller, "probe::local/start", "objects.call",
+            Some(&ReplyTo {request: 1, selector: "probe::local/done".into()}), 0);
+        let reply = dispatch.reply.unwrap();
+        let receiver_ref = object_reference(&world, receiver).unwrap();
+        let state = world.spawn((SessionScopedEntity(session), ObjectScopeOwner(receiver_ref), BehaviorInstance {
+            key: "logic".into(), methods: Vec::new(), params: ScriptValue::Unit, references: Vec::new(), next_sequence: 1,
+            calls: vec![CallRow {
+                call: ObjectCall {sequence: 0, caller: reply.recipient.reference(), method: "use".into(), data: ScriptValue::Unit},
+                origin: CallOrigin {recipient: reply.recipient.reference(), ticket: reply.ticket.clone(),
+                    authority: CallAuthority::of(&world, caller).unwrap()},
+                entry: "probe::local/use".into(), written: 10, progress: DeliveryProgress::default(),
+                terminal: false, remaining: 1, max_attempts: 2,
+            }],
+        })).id();
+
+        world.resource_mut::<ambition_time::SimTick>().0 = 11;
+        assert!(world.get_mut::<BehaviorInstance>(state).unwrap().queue_delivery(0, 11, true, 2).is_some());
+        settle(&mut world, state, 0, InvocationEvent::Started);
+        settle(&mut world, state, 0, InvocationEvent::Committed);
+        let objects = ObjectIndex::capture(&world);
+        maintain(&mut world, state, &objects, 11);
+        let waiting = encode_state(world.get::<BehaviorInstance>(state).unwrap());
+        let caller_mailbox = world.get::<action_results::ActionMailbox>(caller).unwrap().clone();
+        assert!(behavior_inbox::has_open_call_work(&world, state));
+        assert!(!cancel_call(&mut world, &reply), "an acknowledged call still owns its completion");
+
+        world.resource_mut::<ambition_time::SimTick>().0 = 12;
+        maintain(&mut world, state, &objects, 12);
+        assert!(!behavior_inbox::has_open_call_work(&world, state));
+        let history = world.get::<action_results::ActionMailbox>(caller).unwrap().history();
+        assert_eq!(history.entries.last().unwrap().result.code, "object_call_expired");
+
+        *world.get_mut::<BehaviorInstance>(state).unwrap() = decode_state(&waiting).unwrap();
+        world.entity_mut(caller).insert(caller_mailbox);
+        crate::rollback::rebuild_addressed_work_after_peer_restore(&mut world);
+        assert!(behavior_inbox::has_open_call_work(&world, state));
+        maintain(&mut world, state, &objects, 12);
+        assert!(!behavior_inbox::has_open_call_work(&world, state));
+        let history = world.get::<action_results::ActionMailbox>(caller).unwrap().history();
+        assert_eq!(history.entries.last().unwrap().result.code, "object_call_expired");
     }
 }
 

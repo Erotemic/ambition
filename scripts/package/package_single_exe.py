@@ -82,16 +82,6 @@ WINDOWS_LINKER = "x86_64-w64-mingw32-gcc"
 FOOTER_MAGIC = b"AMBNDL01"
 FOOTER = struct.Struct("<QQQ8s")
 
-# The smaller quality tiers. The game asks for a tier file first and for the
-# full-resolution file when the tier file is absent, so a tree without these
-# draws the same game at the highest quality.
-TIER_DIRECTORY = re.compile(r"(?:^|/)(?:[a-z_]+_(?:0_5x|0_25x|potato)|sprite_packs/(?:half|quarter|potato))/")
-
-
-def is_tier_file(rel: str) -> bool:
-    return TIER_DIRECTORY.search(rel) is not None
-
-
 PLATFORMS = {
     "linux": {"target": None, "built": BINARY, "name": "ambition-linux-x86_64"},
     "windows": {"target": WINDOWS_TARGET, "built": f"{BINARY}.exe", "name": "ambition-windows-x86_64.exe"},
@@ -161,31 +151,30 @@ def read_footer(path: Path) -> tuple[int, int, int] | None:
     return payload_start, index_start, index_len
 
 
-def unreachable_pack_pages(sources: dict[str, Path]) -> set[str]:
-    """The pages of the full-resolution sprite pack that no consumer can ask
-    for. The reach is the one `measure_pack_reachability.py` reports."""
+def unreachable_pack_pages(sources: dict[str, package_asset_guard.SourceFile]) -> set[str]:
+    """Find unused full-resolution pages within each catalog's library."""
     catalog_rel = "sprite_packs/full/ultrapack.json"
-    if catalog_rel not in sources:
+    catalogs = {
+        logical: item.source
+        for rel, item in sources.items()
+        if (logical := item.logical_path or rel) == catalog_rel or logical.endswith("/" + catalog_rel)
+    }
+    if not catalogs:
         return set()
     targets = measure_pack_reachability.opted_in_targets(measure_pack_reachability.read_prop_rows())
     if not targets:
         fail(1, "no prop sheet row (game/*/assets/data/prop_sheets.ron) asks for the pack; the reach rule read nothing")
-    catalog = json.loads(sources[catalog_rel].read_text())
-    used = measure_pack_reachability.pages_used_by(catalog, targets)
-    return {
-        f"sprite_packs/full/{Path(name).name}"
-        for index, name in enumerate(catalog["pages"])
-        if index not in used
-    }
-
-
-def select_assets(sources: dict[str, Path], assets: str) -> dict[str, Path]:
-    """The files of `sources` (package path to source file) that the `assets`
-    choice carries, in the order of their paths."""
-    if assets == "all":
-        return dict(sorted(sources.items()))
-    dropped = unreachable_pack_pages(sources)
-    return {rel: path for rel, path in sorted(sources.items()) if not is_tier_file(rel) and rel not in dropped}
+    unused = set()
+    for logical, source in catalogs.items():
+        catalog = json.loads(source.read_text())
+        used = measure_pack_reachability.pages_used_by(catalog, targets)
+        directory = logical.rsplit("/", 1)[0]
+        unused.update(
+            f"{directory}/{Path(name).name}"
+            for index, name in enumerate(catalog["pages"])
+            if index not in used
+        )
+    return unused
 
 
 def collect_assets(assets: str) -> dict[str, Path]:
@@ -194,9 +183,12 @@ def collect_assets(assets: str) -> dict[str, Path]:
     # it declares, and that scan is the job of the package audit, not of this
     # script: the bundle holds each file of the two roots, declared or not.
     try:
-        source_files = package_asset_guard.collect_source_files(REPO, ASSET_PROFILE)
-        keep = select_assets({rel: item.source for rel, item in source_files.items()}, assets)
-        packaged = package_asset_guard.package_sources({rel: source_files[rel] for rel in keep})
+        full_quality_only = assets == "full"
+        source_files = package_asset_guard.collect_source_files(REPO, ASSET_PROFILE, full_quality_only=full_quality_only)
+        if full_quality_only:
+            unused = unreachable_pack_pages(source_files)
+            source_files = {rel: item for rel, item in source_files.items() if (item.logical_path or rel) not in unused}
+        packaged = package_asset_guard.package_sources(source_files)
     except package_asset_guard.AssetContractError as error:
         fail(1, f"the asset tree cannot be packaged:\n{error}")
     return {rel: item.source for rel, item in sorted(packaged.items())}

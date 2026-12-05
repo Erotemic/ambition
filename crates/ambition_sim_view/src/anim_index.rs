@@ -7,6 +7,7 @@ use bevy::prelude::{Entity, Query, Res, ResMut, Resource, Time, With};
 use crate::live_room_rows::{LiveRoomRow, LiveRoomRows};
 
 use ambition_boss_encounter::anim::boss_anim_state_for;
+use ambition_character_sprites::{FighterClipFacts, GuardBreakBeat};
 use ambition_characters::actor::ai::ActorStatus;
 use ambition_combat::actor_tuning::ActorConfig;
 use ambition_combat::components::{ActorIdentity, FeatureId};
@@ -324,12 +325,23 @@ impl ClipRequest {
         Some(Self { candidates: vec![ClipCandidate::new(chain.iter().copied())?] })
     }
 
-    /// Carry the action clock only for the selected reaction beat.
-    pub fn from_body_state(
-        chain: &[&str],
+    /// Carry the clock of the body state selected for this frame.
+    pub(crate) fn from_body_state(
+        facts: &ae::BodyMotionFacts,
+        mut fighter: FighterClipFacts,
+        shield: Option<&ae::BodyShieldState>,
         struck_occurrence: u32,
         reaction_clock: Option<&BodyReactionClock>,
     ) -> Option<Self> {
+        let guard_break = shield.and_then(|shield| shield.break_clock())
+            .map(|clock| (GuardBreakBeat::from_phase(clock.phase()), clock));
+        fighter.guard_break = guard_break.map(|(beat, _)| beat);
+        fighter.parrying = shield.is_some_and(|shield| shield.parrying());
+        fighter.guard_stunned = shield.is_some_and(|shield| shield.stun_timer > 0.0);
+        let chain = ambition_character_sprites::body_state_clip(facts, fighter)?;
+        if let Some((beat, clock)) = guard_break.filter(|(beat, _)| beat.clip_chain() == chain) {
+            return Self::guard_break(chain, beat, clock);
+        }
         let mut request = Self::from_chain(chain)?;
         if let Some(beat) = ambition_character_sprites::reaction_beat_for_clip(chain) {
             let owner = request.head_mut();
@@ -343,6 +355,30 @@ impl ClipRequest {
             owner.beat = (beat == ReactionBeat::Recoil).then_some(CharacterAnim::Hit);
         }
         Some(request)
+    }
+
+    fn guard_break(
+        chain: &[&str],
+        beat: GuardBreakBeat,
+        clock: ae::body_clusters::ShieldBreakClock,
+    ) -> Option<Self> {
+        let timed = |rows: &[&str], age| {
+            let mut candidate = ClipCandidate::new(rows.iter().copied())?;
+            candidate.time = Some(ClipTime::ActionSeconds(age));
+            candidate.occurrence = Some(clock.occurrence);
+            Some(candidate)
+        };
+        let (row, mut fallback) = chain.split_first()?;
+        let age = (clock.elapsed_s - beat.start_phase() * clock.duration_s).max(0.0);
+        let mut candidates = vec![timed(std::slice::from_ref(row), age)?];
+        if beat == GuardBreakBeat::Launch {
+            // Hold the first fall pose if the sheet has no launch row.
+            let (fall, rest) = fallback.split_first()?;
+            candidates.push(timed(std::slice::from_ref(fall), 0.0)?);
+            fallback = rest;
+        }
+        candidates.push(timed(fallback, clock.elapsed_s)?);
+        Some(Self { candidates })
     }
 
     /// The landing's picture, on the seconds since the touchdown
@@ -761,23 +797,19 @@ pub(crate) fn rebuild_actor_anim_index(
                         !a.ground.on_ground,
                     )
                 });
-                let chain = ambition_character_sprites::body_state_clip(
+                ClipRequest::from_body_state(
                     a.motion_facts,
-                    ambition_character_sprites::FighterClipFacts {
+                    FighterClipFacts {
                         held: a.anim.is_some_and(|f| f.held),
                         holding: a.anim.is_some_and(|f| f.holding),
-                        guard_break: a
-                            .shield
-                            .break_phase()
-                            .map(ambition_character_sprites::GuardBreakBeat::from_phase),
-                        parrying: a.shield.parrying(),
-                        guard_stunned: a.shield.stun_timer > 0.0,
                         recoil,
                         ..Default::default()
                     }
                     .with_gestures(a.anim),
-                )?;
-                ClipRequest::from_body_state(chain, a.combat.struck_occurrence, a.reaction_clock)
+                    Some(a.shield),
+                    a.combat.struck_occurrence,
+                    a.reaction_clock,
+                )
             })
             // Below every body state: a body knocked down, held or recoiling
             // on landing draws that, not its landing.
@@ -824,6 +856,66 @@ pub(crate) fn spawn_pose_fixture(app: &mut bevy::prelude::App, id: &str) -> bevy
 mod tests {
     use super::*;
     use bevy::prelude::{App, FixedUpdate, IntoScheduleConfigs, Update};
+
+    #[test]
+    fn a_shield_break_keeps_the_clocks_of_its_beats_and_fallbacks() {
+        let sheet = |rows: &[&str]| {
+            let rows = rows.iter().enumerate().map(|(index, row)| {
+                format!("(animation: {row:?}, row_index: {index}, frame_count: 4, duration_ms: 80, duration_secs: 0.08)")
+            }).collect::<Vec<_>>().join(",");
+            ambition_sprite_sheet::character::sheets::spec_from_manifest_text(
+                "broken_guard", &format!("[(target: \"broken_guard\", image: \"broken_guard.png\", label_width: 0, frame_width: 16, frame_height: 16, rows: [{rows}])]"),
+            ).unwrap()
+        };
+        let all = sheet(&["idle", "shield_break_launch", "shield_break_fall", "shield_break_collapse", "shield_break_recover", "dizzy"]);
+        let fall_only = sheet(&["idle", "shield_break_fall", "dizzy"]);
+        let dizzy_only = sheet(&["idle", "dizzy"]);
+        let mut app = App::new();
+        app.init_resource::<Time>().init_resource::<ActorAnimIndex>()
+            .add_systems(FixedUpdate, advance_actor_anim_poses)
+            .add_systems(Update, rebuild_actor_anim_index);
+        let body = spawn_pose_fixture(&mut app, "guard");
+        let world = app.world_mut();
+        ae::body_clusters::break_shield(
+            &mut world.get_mut::<ae::BodyShieldState>(body).unwrap(),
+            ae::ShieldTuning::PLATFORM_FIGHTER,
+        );
+        let check = |request: &ClipRequest, spec: &ambition_sprite_sheet::character::sheets::CharacterSheetSpec, row: &str, seconds: f32| {
+            let (slot, owner) = request.bind_to(spec).unwrap();
+            assert_eq!(spec.row_name(slot), Some(row));
+            assert_eq!(owner.occurrence, Some(1));
+            let Some(ClipTime::ActionSeconds(age)) = owner.time else {
+                panic!("{row} needs its guard-break clock, got {:?}", owner.time);
+            };
+            assert!((age - seconds).abs() < 1e-5, "{row}: expected {seconds}, got {age}");
+        };
+        for (elapsed, row, local) in [
+            (0.125, "shield_break_launch", 0.125),
+            (0.375, "shield_break_fall", 0.135),
+            (0.875, "shield_break_collapse", 0.275),
+            (1.875, "shield_break_recover", 0.175),
+        ] {
+            {
+                let mut shield = world.get_mut::<ae::BodyShieldState>(body).unwrap();
+                shield.break_timer = 2.0 - elapsed;
+            }
+            world.run_schedule(FixedUpdate);
+            world.run_schedule(Update);
+            let request = world.resource::<ActorAnimIndex>().get("guard").unwrap().clip.as_ref().unwrap();
+            check(request, &all, row, local);
+            check(request, &dizzy_only, "dizzy", elapsed);
+            if elapsed <= 0.375_f32 {
+                check(request, &fall_only, "shield_break_fall", (elapsed - 0.24).max(0.0));
+            }
+        }
+        world.entity_mut(body).insert(ambition_characters::actor::BodyAnimFacts { held: true, ..Default::default() });
+        world.run_schedule(FixedUpdate);
+        world.run_schedule(Update);
+        let index = world.resource::<ActorAnimIndex>();
+        let held = index.get("guard").unwrap().clip.as_ref().unwrap();
+        assert_eq!(held.clip(), "grabbed");
+        assert_eq!(held.head().time, None);
+    }
 
     #[test]
     fn a_recoil_request_spends_only_the_released_body_time() {

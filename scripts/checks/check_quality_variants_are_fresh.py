@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / 'tools/ambition_sprite2d_renderer'))
 from ambition_sprite2d_renderer.products import Digests, conversion_status
 
 SPRITE_TIERS = ('sprites_0_5x', 'sprites_0_25x', 'sprites_potato')
-PARALLAX_TIERS = ('parallax_layers_0_5x', 'parallax_layers_0_25x', 'parallax_layers_potato')
+PARALLAX_TIERS = ('half', 'quarter', 'potato')
 
 
 def page_names(manifest: Path) -> set[str]:
@@ -36,7 +36,7 @@ def main() -> int:
     parser.add_argument('--require-evidence', action='store_true', help='fail if a conversion has no accepted receipt')
     parser.add_argument('--target', action='append', default=[], help='check only these sprite targets and their declared dependencies')
     args = parser.parse_args()
-    from ambition_sprite2d_renderer.content_library import runtime_root, quality_root, read
+    from ambition_sprite2d_renderer.content_library import parallax_dir, runtime_root, read
     if args.library:
         os.environ["AMBITION_CONTENT_LIBRARY"] = str((ROOT / args.library).resolve())
     override = args.asset_root is not None
@@ -86,14 +86,13 @@ def main() -> int:
         result = subprocess.call([sys.executable, str(ROOT / "scripts/regen/generate_library_content.py"), "--check", "variants", "--backgrounds-only"])
         if result:
             failures.append("Background quality publications are missing or stale")
-    for source, tier_names in (((args.asset_root / 'backgrounds/parallax_layers', PARALLAX_TIERS),) if 'backgrounds' in producers and override else ()):
+    for source, tier_names in (((args.asset_root / parallax_dir(), PARALLAX_TIERS),) if 'backgrounds' in producers and override else ()):
         manifests = list(source.rglob('*_spritesheet.ron'))
         metadata = manifests + list(source.rglob('*_parts.ron')) + list(source.rglob('*_portraits.ron'))
         claimed = {path.parent / name for path in metadata for name in page_names(path)}
         loose = [path for path in source.rglob('*.png') if path not in claimed and '_spritesheet' not in path.name and not path.name.endswith(('_portraits.png','_parts.png','_canonical.png','_canonical_transparent.png','_preview_labeled.png','_debug.png'))]
         for tier_name in tier_names:
-            suffix = tier_name.removeprefix("parallax_layers_")
-            tier = source.parent / tier_name if override else quality_root(suffix) / "backgrounds" / tier_name
+            tier = args.asset_root / parallax_dir(tier_name)
             if not tier.is_dir():
                 failures.append(f'Missing tier root: {tier}')
                 continue

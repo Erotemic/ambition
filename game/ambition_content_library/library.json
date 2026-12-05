@@ -24,8 +24,8 @@
       "required_outputs": [
         "backgrounds/default/sky.png",
         "backgrounds/default/manifest.txt",
-        "backgrounds/parallax_layers/hub_sky.png",
-        "backgrounds/parallax_layers/hub_clean_sky.png",
+        "backgrounds/parallax_layers/full/hub_sky.png",
+        "backgrounds/parallax_layers/full/hub_clean_sky.png",
         "backgrounds/sky_parts/mockingbird_moon.png",
         "room_dressing/lab_fill.png"
       ],
@@ -46,9 +46,9 @@
     "variants": {
       "tool": "ambition_sprite2d_renderer",
       "roots": [
-        "backgrounds/parallax_layers_0_5x",
-        "backgrounds/parallax_layers_0_25x",
-        "backgrounds/parallax_layers_potato"
+        "backgrounds/parallax_layers/half",
+        "backgrounds/parallax_layers/quarter",
+        "backgrounds/parallax_layers/potato"
       ]
     },
     "music": {

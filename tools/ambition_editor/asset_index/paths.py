@@ -40,7 +40,7 @@ def replace_generated_file(path: Path, data: bytes) -> None:
 @dataclass(frozen=True)
 class Root:
     """One scanned directory. `name` is the path the generators' records use
-    for it (`sprites`, `backgrounds/parallax_layers`); `tier` names the
+    for it (`sprites`, `backgrounds/parallax_layers/full`); `tier` names the
     quality tier of a reduced copy and `of` the root it is a copy of."""
 
     name: str
@@ -92,6 +92,8 @@ def provenance_root(repo: Path) -> Path | None:
 
 
 TIERS = {"_0_5x": "half", "_0_25x": "quarter", "_potato": "potato"}
+PARALLAX = "backgrounds/parallax_layers/"
+PARALLAX_FULL = PARALLAX + "full"
 
 
 _ROOTS: dict[tuple, list] = {}
@@ -141,18 +143,24 @@ def _read_roots(repo: Path) -> list[Root]:
     seen = set()
     for logical, physical in published.items():
         name, rel = logical.split("/", 1)
+        tier = next((TIERS[suffix] for suffix in TIERS if name == "sprites" + suffix), "full")
+        source = "sprites" if tier != "full" else None
+        if logical.startswith(PARALLAX):
+            tier, rel = logical.removeprefix(PARALLAX).split("/", 1)
+            name = PARALLAX + tier
+            source = PARALLAX_FULL if tier != "full" else None
         base = physical
         for _ in Path(rel).parts:
             base = base.parent
         if (name, base) in seen:
             continue
         seen.add((name, base))
-        suffix = next((suffix for suffix in TIERS if name == "sprites" + suffix), None)
-        out.append(Root(name, base, TIERS[suffix] if suffix else "full", "sprites" if suffix else None))
-    out.append(Root("backgrounds/parallax_layers", a / "backgrounds" / "parallax_layers"))
+        out.append(Root(name, base, tier, source))
+    out.append(Root(PARALLAX_FULL, a / PARALLAX_FULL))
+    declared = library(repo)["asset_roots"]
     out += [
-        Root(f"backgrounds/parallax_layers{suffix}", a / "backgrounds" / f"parallax_layers{suffix}", tier, "backgrounds/parallax_layers")
-        for suffix, tier in TIERS.items()
+        Root(PARALLAX + tier, library_path(repo).parent / declared[tier] / (PARALLAX + tier), tier, PARALLAX_FULL)
+        for tier in TIERS.values() if tier in declared
     ]
     out.append(Root("backgrounds/sky_parts", a / "backgrounds" / "sky_parts"))
     out.append(Root("room_dressing", a / "room_dressing"))

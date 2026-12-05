@@ -41,7 +41,7 @@ Art sources live under
 
 | Art | Source | Published asset family |
 | --- | --- | --- |
-| Parallax and foreground layers | `backgrounds/` | `backgrounds/parallax_layers/` |
+| Parallax and foreground layers | `backgrounds/` | `backgrounds/parallax_layers/{full,half,quarter,potato}/` |
 | Terrain skins, decorations, fixtures and doors | `terrain/` | `room_dressing/` |
 | Boss sky/space elements | `backgrounds/sky_parts.py` | `backgrounds/sky_parts/` |
 

@@ -21,6 +21,7 @@ from lib.content_libraries import selected_manifest, read_libraries, relative
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/ambition_sprite2d_renderer"))
 from ambition_sprite2d_renderer.build_selection import BuildMode
+from ambition_sprite2d_renderer.content_library import parallax_dir, quality_role
 from ambition_sprite2d_renderer.publication_store import Store, changed_members, copy_digest
 from ambition_sprite2d_renderer.products import Digests, generation
 
@@ -543,7 +544,7 @@ def option_values(arguments, option):
 
 def parallax_sources(selection):
     return {name: item for name, item in selection["files"].items()
-            if name.startswith("backgrounds/parallax_layers/") and name.endswith(".png")}
+            if name.startswith(parallax_dir() + "/") and name.endswith(".png")}
 
 
 def validate_variant_arguments(arguments):
@@ -567,18 +568,19 @@ def variant_plan(selection, arguments):
     from ambition_sprite2d_renderer.quality import resolve_tiers, selects
     selectors = option_values(arguments, "--target")
     tiers = resolve_tiers(option_values(arguments, "--tier"))
-    roles = {"0_5x": "half", "0_25x": "quarter", "potato": "potato"}
     plan = {}
     for logical, source in parallax_sources(selection).items():
-        name = Path(logical.removeprefix("backgrounds/parallax_layers/")).with_suffix("")
+        relative_name = logical.removeprefix(parallax_dir() + "/")
+        name = Path(relative_name).with_suffix("")
         if not (selects(name.as_posix(), selectors) or selects(name.name, selectors)):
             continue
         for tier in tiers:
-            output = logical.replace("backgrounds/parallax_layers/", f"backgrounds/parallax_layers_{tier.suffix}/", 1)
+            role = quality_role(tier.suffix)
+            output = f"{parallax_dir(role)}/{relative_name}"
             # The full-size producer replaces its native tiers with the source.
             if selection["files"].get(output, {}).get("unit") == source["unit"]:
                 continue
-            plan[f"producer:variants:{roles[tier.suffix]}:{output}"] = (logical, source, output)
+            plan[f"producer:variants:{role}:{output}"] = (logical, source, output)
     return plan
 
 

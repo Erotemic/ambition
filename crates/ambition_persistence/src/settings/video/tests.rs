@@ -208,7 +208,7 @@ fn texture_resolution_scale_owns_variant_folder_names() {
     );
     assert_eq!(
         TextureResolutionScale::Half.parallax_subdir(),
-        "backgrounds/parallax_layers_0_5x"
+        "backgrounds/parallax_layers/half"
     );
     assert_eq!(
         TextureResolutionScale::Full.asset_subdir("sprites"),
@@ -220,7 +220,7 @@ fn texture_resolution_scale_owns_variant_folder_names() {
     );
     assert_eq!(
         TextureResolutionScale::Potato.parallax_subdir(),
-        "backgrounds/parallax_layers_potato"
+        "backgrounds/parallax_layers/potato"
     );
     assert_eq!(
         TextureResolutionScale::Potato.asset_id_suffix(),

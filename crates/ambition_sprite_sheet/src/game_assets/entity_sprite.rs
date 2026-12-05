@@ -205,7 +205,7 @@ pub fn entity_sprite_asset_id(key: EntitySprite) -> AssetId {
 
 /// Stable [`AssetId`] for a parallax background layer:
 /// `background.parallax.<theme>.<layer>`, the dotted form of
-/// `backgrounds/parallax_layers/{theme}_{layer}.png`.
+/// `backgrounds/parallax_layers/full/{theme}_{layer}.png`.
 pub fn parallax_layer_asset_id(theme: ParallaxTheme, layer: ParallaxLayerAsset) -> AssetId {
     AssetId::new(format!(
         "background.parallax.{}.{}",

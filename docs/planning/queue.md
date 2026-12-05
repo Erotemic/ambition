@@ -3027,10 +3027,13 @@ LDtk atlas under `authoring/editor_art/`. The ultrapack ships the pack-plan
 groups a runtime reader loads (`runtime_groups`). The standalone package
 reads quality from the accepted publication and declared roots.
 
-**Checked 2026-12-05:** the sprite trial moved 30,471 members with identical
-digests. The LDtk edits changed paths across 23 worlds and kept their tile
-coordinates. The real library test resolved named rig and portrait pages for
-all reduced tiers.
+**Checked 2026-12-05:** the live sprite publication moved 30,471 members with
+identical digests. Both package profiles included the two images named by
+24 LDtk texture references. The real library test resolved rig and portrait
+pages for all reduced tiers. On the desktop offscreen adapter, the parts-only
+player kept the previous pages while textures uploaded and skipped a
+superseded tier. The full-to-potato-to-full round trip completed with all
+pages loaded and no orphaned character pages. Device comparison remains open.
 
 **Acceptance:** every tier is a named directory; the packager selects roots
 and has no new exclusion; the packaged ultrapack holds only reachable pages;

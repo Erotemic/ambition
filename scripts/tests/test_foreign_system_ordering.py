@@ -130,7 +130,11 @@ MEASURE = REPO / "scripts" / "measure/measure_foreign_system_ordering.py"
 #     (IR3's resting-pose cut);
 #   * `ambition_platformer2d_audio` -> `ambition_audio` x2;
 #   * `ambition_platformer2d_session` x4 and `ambition_sim_view` x1.
-CAPABILITY_ORDERING_CEILING = 22
+#
+# 22 -> 21 on 2026-12-06: the render crate's label mirror row left, and its two
+# new rows against the portal carry became `PortalCarrySet`, the shape every
+# row above is owed.
+CAPABILITY_ORDERING_CEILING = 21
 # ⭐⭐ 78 -> 75 BY THE FIRST CAPABILITY-OWNED PLUGIN (prerequisite C2).
 # `ambition_mount` now ships `MountPlugin` + `install_mount_simulation_systems`,
 # so the runtime adds a PLUGIN and says which schedule and which phase instead

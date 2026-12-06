@@ -760,7 +760,7 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
     app.add_systems(
         PostUpdate,
         target_dump::prepare_readback
-            .after(ambition_platformer2d::portal_presentation::carry_through_pairs)
+            .after(ambition_platformer2d::portal_presentation::PortalCarrySet)
             .before(bevy::asset::AssetEventSystems),
     );
     app.add_systems(Last, target_dump::dump_targets);

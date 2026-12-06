@@ -62,7 +62,7 @@ pub use limb_seams::{
     eased_between, lay_light_lines_on_limb_seams, laid_on, LightLineOnLimb, LimbSeam, LimbSeams, LAY_REACH, LAY_S, LIMB_LINE_MARGIN,
     OVER_LIMB_Z,
 };
-pub use plugin::{PortalPresentationPlugin, PortalPresentationSet};
+pub use plugin::{PortalCarrySet, PortalPresentationPlugin, PortalPresentationSet};
 #[cfg(feature = "effect_view_cones")]
 pub use view_cones::{
     debug_portal_view_zones, effective_portal_capture_budget, flush_portal_view_cone_debug_dump,

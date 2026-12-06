@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use ambition_platformer2d_core::{config::bevy_size_to_world, polygon::clip_half_plane};
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_portal2d_presentation::{
-    PortalSpatialCarries, PortalSpatialSource, PortalWorldFrame, carry_through_pairs,
+    PortalCarrySet, PortalSpatialCarries, PortalSpatialSource, PortalWorldFrame,
 };
 use bevy::camera::{primitives::MeshAabb, visibility::RenderLayers};
 use bevy::math::{DVec3, DVec4};
@@ -24,14 +24,14 @@ pub(super) fn install(app: &mut App) {
             .run_if(resource_exists::<Assets<Mesh>>)
             .run_if(resource_exists::<Assets<StandardMaterial>>)
             .after(crate::rendering::view_isolation::isolate_live_rooms)
-            .before(carry_through_pairs),
+            .before(PortalCarrySet),
     );
     app.add_systems(
         PostUpdate,
         draw_meshes
             .run_if(resource_exists::<Assets<Mesh>>)
             .in_set(CardWorldMeshSet)
-            .after(carry_through_pairs),
+            .after(PortalCarrySet),
     );
 }
 
@@ -443,7 +443,9 @@ mod tests {
             )
             .add_systems(
                 PostUpdate,
-                carry_through_pairs.before(TransformSystems::Propagate),
+                ambition_portal2d_presentation::carry_through_pairs
+                    .in_set(PortalCarrySet)
+                    .before(TransformSystems::Propagate),
             );
         install(&mut app);
 

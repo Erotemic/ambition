@@ -1223,7 +1223,7 @@ fn a_character_states_which_character_its_hands_are() {
     let mut classed = ambition_characters::prepared::PreparedCharacterRegistry::default();
     classed.insert_prepared(finalized.prepared.clone());
     assert_eq!(
-        ambition_platformer2d_construction::authored_actor_requests(&room, &[], Some(&classed), &ambition_boss_encounter::BossCatalog::default()).len(),
+        ambition_platformer2d_construction::authored_actor_requests(&room, &[], Some(&classed), &ambition_boss_encounter::test_boss_catalog()).len(),
         1,
         "a mount class does not give a body hands"
     );
@@ -1236,7 +1236,7 @@ fn a_character_states_which_character_its_hands_are() {
     let mut cast = ambition_characters::prepared::PreparedCharacterRegistry::default();
     cast.insert_prepared(handed);
 
-    let without_cast = ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, &ambition_boss_encounter::BossCatalog::default());
+    let without_cast = ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, &ambition_boss_encounter::test_boss_catalog());
     assert_eq!(
         without_cast.len(),
         1,
@@ -1244,7 +1244,7 @@ fn a_character_states_which_character_its_hands_are() {
          enemy — so three rows below cannot come from the roster"
     );
 
-    let requests = ambition_platformer2d_construction::authored_actor_requests(&room, &[], Some(&cast), &ambition_boss_encounter::BossCatalog::default());
+    let requests = ambition_platformer2d_construction::authored_actor_requests(&room, &[], Some(&cast), &ambition_boss_encounter::test_boss_catalog());
     assert_eq!(
         requests.len(),
         3,
@@ -1272,7 +1272,7 @@ fn a_character_states_which_character_its_hands_are() {
 #[test]
 fn a_giant_enemy_becomes_a_host_row_and_two_hand_rows() {
     let requests =
-        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::BossCatalog::default(),
+        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::test_boss_catalog(),
     );
 
     // One host + two hands.
@@ -1315,7 +1315,7 @@ fn a_giant_enemy_becomes_a_host_row_and_two_hand_rows() {
 #[test]
 fn the_giant_reconstruction_closure_is_the_whole_cluster() {
     let requests =
-        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::BossCatalog::default(),
+        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::test_boss_catalog(),
     );
     let plan = ActorConstructionPlan::prepare(
         dynamic_scope(),
@@ -2198,7 +2198,7 @@ fn a_practice_room_plans_its_bosses_as_practice_copies() {
                     script_id: "mockingbird".into(),
                 },
             ));
-        ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, &ambition_boss_encounter::BossCatalog::default())
+        ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, &ambition_boss_encounter::test_boss_catalog())
             .into_iter()
             .find_map(|request| match request.parameters {
                 ActorConstructionParams::AuthoredBoss { authored, practice, .. } if authored.id == "hall_copy" => Some(practice),
@@ -2258,7 +2258,7 @@ fn a_placement_is_planned_where_its_body_starts() {
         if rides {
             room.mount_links.push(("placed".to_string(), "its_mount".to_string()));
         }
-        let requests = ambition_platformer2d_construction::authored_actor_requests(&room, &[], cast, &ambition_boss_encounter::BossCatalog::default());
+        let requests = ambition_platformer2d_construction::authored_actor_requests(&room, &[], cast, &ambition_boss_encounter::test_boss_catalog());
         let [request] = requests.as_slice() else {
             panic!("one placement plans one row, not {}", requests.len());
         };

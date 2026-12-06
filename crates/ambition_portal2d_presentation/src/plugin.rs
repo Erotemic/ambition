@@ -23,6 +23,13 @@ use crate::{
 #[derive(SystemSet, Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub struct PortalPresentationSet;
 
+/// The carry through each pair ([`crate::carry_through_pairs`]), in
+/// `PostUpdate`. A system that prepares what the carry reads (a source's
+/// drawable, a bound raster) orders before this set; a system that reads what
+/// the carry drew orders after it. Neither names the carry's system.
+#[derive(SystemSet, Clone, Copy, Debug, Hash, PartialEq, Eq)]
+pub struct PortalCarrySet;
+
 /// Registers the default portal visuals. Each flag gates one independently
 /// registered public system, so a host can turn one visual off and register
 /// its own replacement in [`PortalPresentationSet`] — extend by subtraction,
@@ -128,6 +135,7 @@ impl Plugin for PortalPresentationPlugin {
             app.add_systems(
                 PostUpdate,
                 crate::carry::carry_through_pairs
+                    .in_set(PortalCarrySet)
                     .run_if(resource_exists::<Assets<Image>>)
                     .before(bevy::asset::AssetEventSystems)
                     .before(bevy::camera::CameraUpdateSystems)

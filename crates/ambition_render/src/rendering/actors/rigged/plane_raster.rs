@@ -28,7 +28,7 @@ pub(in crate::rendering) fn install(app: &mut App) {
         .before(TransformSystems::Propagate)
         .before(VisibilitySystems::CalculateBounds);
     #[cfg(feature = "portal_render")]
-    let bind = bind.before(ambition_portal2d_presentation::carry_through_pairs);
+    let bind = bind.before(ambition_portal2d_presentation::PortalCarrySet);
     app.add_systems(PostUpdate, bind);
 }
 

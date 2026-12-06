@@ -7,7 +7,7 @@ mod readiness;
 use std::collections::{HashMap, HashSet};
 
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
-use ambition_portal2d_presentation::{PortalSpatialSource, PortalViewRig, carry_through_pairs};
+use ambition_portal2d_presentation::{PortalCarrySet, PortalSpatialSource, PortalViewRig};
 use ambition_sim_view::PresentsView;
 use bevy::asset::AssetEventSystems;
 use bevy::camera::{
@@ -90,7 +90,7 @@ pub(super) fn install(app: &mut App) {
         PostUpdate,
         sync_captures
             .run_if(resource_exists::<Assets<Image>>)
-            .after(carry_through_pairs)
+            .after(PortalCarrySet)
             .before(CardWorldMeshSet)
             .before(CameraUpdateSystems)
             .before(TransformSystems::Propagate)

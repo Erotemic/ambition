@@ -21,13 +21,16 @@ use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use bevy::prelude::{App, Without};
 
 use crate::common::walk::{Keys, Press, Walker};
-use crate::common::world::{a_session_in, go, go_to};
+use crate::common::world::{a_session_in, go, go_to, stand_primary_at};
 
 const LAB: &str = "breakable_wall_lab";
 const SECRET: &str = "breakable_wall_lab_secret";
 const WALL: &str = "breakable_wall_lab_wall";
 const DEPOSIT: &str = "lab_silver_deposit";
 /// West of the wall's face (x 640), on the corridor's floor (y 224).
+/// On the mineral shelf, inside the deposit's right half: a swing to the left
+/// reaches the silver and stops short of the crystal beside it.
+const AT_THE_DEPOSIT: ae::Vec2 = ae::Vec2::new(98.0, 126.0);
 const BEFORE_THE_WALL: ae::Vec2 = ae::Vec2::new(600.0, 200.0);
 
 /// Whether the wall is broken, or `None` when no live room builds it.
@@ -72,7 +75,7 @@ fn a_lab_deposit_releases_each_share_through_native_pickup_collection() {
 fn harvest_lab_deposit(app: &mut App) -> Vec<(i32, ae::Vec2, ae::Vec2, i32)> {
     let before = wallet(app);
     assert_eq!(health(app, DEPOSIT), 3);
-    go_to(app, ae::Vec2::new(354.0, 200.0), "the edge of the silver deposit");
+    stand_on_the_shelf(app);
 
     let mut total = 0;
     let mut grants = std::collections::BTreeSet::new();
@@ -105,16 +108,22 @@ fn harvest_lab_deposit(app: &mut App) -> Vec<(i32, ae::Vec2, ae::Vec2, i32)> {
         }
         let in_flight = currency_from(app, DEPOSIT);
         assert!(in_flight[0].2.y < initial.y, "the coin travels up while locked");
-        go_to(app, ae::Vec2::new(296.0, 200.0), "the silver coins");
         for _ in 0..28 {
             app.update();
+        }
+        for _ in 0..4 {
+            let Some(coin) = currency_from(app, DEPOSIT).first().map(|coin| coin.2) else { break };
+            stand_primary_at(app, coin);
+            for _ in 0..10 {
+                app.update();
+            }
         }
         total += expected;
         assert_eq!(wallet(app), before + total);
         assert!(currency_from(app, DEPOSIT).is_empty());
         samples.push((hp, *initial, in_flight[0].2, total));
         if hp > 0 {
-            go_to(app, ae::Vec2::new(354.0, 200.0), "the rest of the silver deposit");
+            stand_on_the_shelf(app);
         }
     }
     assert_eq!(total, 5);
@@ -126,13 +135,21 @@ fn harvest_lab_deposit(app: &mut App) -> Vec<(i32, ae::Vec2, ae::Vec2, i32)> {
     samples
 }
 
+fn stand_on_the_shelf(app: &mut App) {
+    stand_primary_at(app, AT_THE_DEPOSIT);
+    for _ in 0..10 {
+        app.update();
+    }
+}
+
 #[cfg(feature = "rl_sim")]
 fn collect_first_share(sim: &mut ambition_app::Platformer2dSimHarness) -> i32 {
     use ambition_app::AgentAction;
 
     let old_hp = health(sim.app_mut(), DEPOSIT);
     let before = wallet(sim.app_mut());
-    sim.teleport_player((354.0, 200.0));
+    sim.teleport_player((AT_THE_DEPOSIT.x, AT_THE_DEPOSIT.y));
+    sim.step_n(AgentAction::default(), 10);
     sim.step(AgentAction { move_x: -1.0, ..AgentAction::default() });
     sim.step(AgentAction { attack: true, ..AgentAction::default() });
     for _ in 0..18 {
@@ -144,8 +161,12 @@ fn collect_first_share(sim: &mut ambition_app::Platformer2dSimHarness) -> i32 {
     let hp = health(sim.app_mut(), DEPOSIT);
     assert!(hp > 0 && hp < old_hp, "the hit leaves a partially harvested deposit");
     let share = 5 * (3 - hp) / 3;
-    sim.teleport_player((296.0, 200.0));
-    sim.step_n(AgentAction::default(), 40);
+    sim.step_n(AgentAction::default(), 30);
+    for _ in 0..4 {
+        let Some(coin) = currency_from(sim.app_mut(), DEPOSIT).first().map(|coin| coin.2) else { break };
+        sim.teleport_player((coin.x, coin.y));
+        sim.step_n(AgentAction::default(), 10);
+    }
     assert_eq!(wallet(sim.app_mut()), before + share);
     hp
 }

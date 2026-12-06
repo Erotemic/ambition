@@ -210,9 +210,15 @@ fn texture_resolution_scale_owns_variant_folder_names() {
         TextureResolutionScale::Half.parallax_subdir(),
         "backgrounds/parallax_layers/half"
     );
+    // Every tier has its own folder, the full one too: a runtime root is by
+    // tier.
     assert_eq!(
         TextureResolutionScale::Full.asset_subdir("sprites"),
-        "sprites"
+        "sprites/full"
+    );
+    assert_eq!(
+        TextureResolutionScale::Full.parallax_subdir(),
+        "backgrounds/parallax_layers/full"
     );
     assert_eq!(
         TextureResolutionScale::Potato.asset_subdir("sprites"),

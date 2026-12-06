@@ -648,6 +648,13 @@ impl AmbitionGameSaveData {
             .unwrap_or_default()
     }
 
+    /// Whether the boss placement `id` is recorded `Cleared`: the one
+    /// predicate for whoever builds a placement or opens a gate on it. A
+    /// cleared boss is built defeated.
+    pub fn boss_is_cleared(&self, id: &str) -> bool {
+        matches!(self.boss(id), PersistedEncounterState::Cleared)
+    }
+
     /// Set a boss's terminal state. `Untouched` removes the entry to
     /// keep the save file compact, mirroring `set_encounter`.
     pub fn set_boss(&mut self, id: impl Into<String>, state: PersistedEncounterState) {

@@ -428,7 +428,7 @@ impl PersistedFates {
         if self
             .save
             .as_ref()
-            .is_some_and(|save| ambition_boss_encounter::placement_is_cleared(save, placement_id))
+            .is_some_and(|save| save.boss_is_cleared(placement_id))
         {
             ambition_platformer2d_actor_spawn::RecordedFate::Dead
         } else {

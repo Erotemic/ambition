@@ -606,10 +606,7 @@ pub fn placement_is_cleared(
     save: &ambition_persistence::save_data::AmbitionGameSaveData,
     placement_id: &str,
 ) -> bool {
-    matches!(
-        save.boss(placement_id),
-        ambition_persistence::save_data::PersistedEncounterState::Cleared
-    )
+    save.boss_is_cleared(placement_id)
 }
 
 /// Which boss placements the save records Cleared, as a system parameter, so

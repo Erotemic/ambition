@@ -206,13 +206,34 @@ them. So the order is by column, not by row:
    recipes are the larger of these: a room is prepared from them, so they
    are a continuity input like the occurrence ledger and may belong below
    the item crate. Match activation is the session's own and stays.
-2. **Construction and publication.** `BossCatalog` and its session copy are
-   parameters of the planning functions, so a boss-free composition passes a
-   default catalog as a prerequisite. The planner for an authored placement
-   kind is the domain's; construction should ask the selected planners.
-   [Capability linking](capability-linking-and-prepared-facets.md) owns this
-   ("a new migrated capability does not add fields to every construction and
-   candidate context").
+2. **Construction and publication.** Read 2026-12-06 for bosses
+   (`--domain ambition_boss_encounter --sites`). The recipe registry is
+   already open: `ActorConstructionRegistry` maps a `RecipeId` to a function.
+   Three things beside it are closed and hold the boss crate's types:
+   - **The frozen catalog.** `ActorConstructionServices::boss_catalog`,
+     `GenerationMechanics::bosses`, `ActiveSessionBosses` and the
+     `boss_catalog: &BossCatalog` parameters of the publication's first-room
+     and stage functions. A boss-free composition passes a default catalog as
+     a prerequisite. The answer is one value frozen with the generation that
+     holds each selected domain's catalog by type, filled by the domain at
+     activation, as `lifecycle::PinnedDomainInputs` holds each domain's
+     restore inputs. [Capability linking](capability-linking-and-prepared-facets.md)
+     owns the acceptance ("a new migrated capability does not add fields to
+     every construction and candidate context").
+   - **The planning reads.** `planned_boss_profile`,
+     `preflight_encounter_scripts`, the boss arm of `mount_capabilities_of`
+     and `authored_actor_requests` read a boss's behaviour to plan its row.
+     They become the boss domain's preflight, registered beside its recipe.
+   - **The body assembly and the spawn kind.** `SpawnActorKind::Boss` holds
+     `BossOverrides`, and `spawn_boss_with_overrides_into` (about 300 lines
+     in the actor spawn crate) assembles the boss body. The assembly is the
+     boss domain's recipe; it moves once the two reads above no longer make
+     construction depend on the boss crate, because the boss crate will then
+     depend on construction.
+
+   Order: the cleared-placement predicate (it is the save row's, so
+   persistence owns it), the frozen catalog, the planning reads, then the
+   assembly.
 3. **The kernel.** It excludes bosses from the ordinary update, damage,
    perception and target-volume passes by filtering on `BossConfig`, and
    runs boss-only passes beside them. That is the unfinished half of the

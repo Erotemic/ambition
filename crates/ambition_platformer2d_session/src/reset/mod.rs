@@ -320,76 +320,20 @@ pub fn begin_fresh_run(world: &mut World) {
     }
 }
 
-/// On a New Game, despawn the transient world items **the room rebuild does not own** —
-/// placed portals + in-flight shots, a dropped weapon, a summoned puppy-slug ally — and strip
-/// the player's held state (`HeldItem`), re-deriving its repertoire for the
-/// emptied hand. (fresh-run reducer, `CheckpointDomainApply`)
+/// On a New Game, dismiss the summoned companions of the run that ended: they
+/// are session-scoped, so no room rebuild takes them back. (fresh-run
+/// reducer, `CheckpointDomainApply`)
 ///
-/// **AND NOTHING THAT IS ROOM-SCOPED, because the room is already rebuilt by
-/// the time this runs.** The commit runs `CheckpointDomainApply` after it
-/// publishes the start room, so every room-scoped ground item this query can
-/// see is a FRESHLY AUTHORED one. A blanket `With<GroundItem>` sweep despawned
-/// exactly those, and a reset taken in a room with an authored pickup rebuilt
-/// that room permanently one pickup short of itself. The room plan owns ROOM
-/// scope; this system owns the residue that outlives a room and has no other
-/// retirement — an enemy's dropped weapon is `spawn_session_scoped` and nothing
-/// else takes it back.
-///
-/// It runs after the custody restore, which has already emptied the hand of
-/// every authored occurrence (the fresh custody baseline holds nothing). What
-/// is left in a hand here is the item state custody does not record.
-#[allow(clippy::type_complexity)]
-pub fn clear_transient_on_sandbox_reset(
-    fresh: Option<Res<FreshRunRestore>>,
+/// Each other residue that outlives a room is swept by its owner's fresh-run
+/// reducer: loose ground items and the hand by the item domain, placed gun
+/// portals and shots in flight by the portal domain, a recall mark by the
+/// ability domain.
+pub fn dismiss_summoned_companions_on_fresh_run(
     mut commands: Commands,
-    #[cfg(feature = "portal")] transient: Query<
-        Entity,
-        (
-            Or<(
-                With<ambition_portal2d::PlacedPortal>,
-                With<ambition_portal2d::PortalShot>,
-                With<ambition_held_items::GroundItem>,
-                With<ambition_combat::components::SummonedCompanion>,
-            )>,
-            // the rebuilt room's own contents are NOT this system's business.
-            Without<RoomScopedEntity>,
-        ),
-    >,
-    #[cfg(not(feature = "portal"))] transient: Query<
-        Entity,
-        (
-            Or<(
-                With<ambition_held_items::GroundItem>,
-                With<ambition_combat::components::SummonedCompanion>,
-            )>,
-            // the rebuilt room's own contents are NOT this system's business.
-            Without<RoomScopedEntity>,
-        ),
-    >,
-    mut players: Query<
-        (Entity, ambition_combat::hand::RepertoireQuery),
-        With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
-    >,
+    companions: Query<Entity, (With<ambition_combat::components::SummonedCompanion>, Without<RoomScopedEntity>)>,
 ) {
-    if fresh.is_none() {
-        return;
-    }
-    for entity in &transient {
-        commands.entity(entity).despawn();
-    }
-    for (player, mut repertoire) in &mut players {
-        // The hand component goes below, so the hand this refolds for is empty.
-        repertoire.refold(ambition_characters::repertoire::Hand::Empty);
-        commands
-            .entity(player)
-            .remove::<ambition_combat::held_items::HeldItem>();
-        // A portal generator follows the hand: the portal adapter takes it
-        // from a body that holds no generator item.
-        // Clear any Mark/Recall mark too, so re-equipping after a reset can't
-        // recall to a position from before the room was rebuilt.
-        commands
-            .entity(player)
-            .remove::<ambition_abilities::traversal::mark_recall::PlayerMark>();
+    for companion in &companions {
+        commands.entity(companion).despawn();
     }
 }
 
@@ -402,14 +346,12 @@ impl Plugin for NewGameResetPlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<RoomReplayRequested>();
         app.add_plugins(ambition_platformer2d_shared_tangle::host_intents::HostIntentPlugin::<NewGameRequested>::default());
-        // After the item domain's restore, so the custody restore has emptied
-        // the hand of authored occurrences before the transient clear strips
-        // what is left.
         app.add_systems(
             ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
-            (begin_fresh_run, clear_transient_on_sandbox_reset)
-                .chain()
-                .after(ambition_platformer2d_items::pickup::minted_horizon::start_the_item_domain_fresh),
+            (
+                begin_fresh_run,
+                dismiss_summoned_companions_on_fresh_run.run_if(resource_exists::<FreshRunRestore>),
+            ),
         );
     }
 }

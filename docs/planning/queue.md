@@ -573,7 +573,7 @@ G1–G6 work.
     kernel's boss filters (the owner page has the order and why projectile
     travel is ruled core). **Next:** the session's remaining item names
     (the mint recipes in room preparation and the durable horizon, held
-    items at a leave, the sandbox reset's closed list),
+    items at a leave),
     then construction's catalog parameters, and
     the split of the encounter vocabulary crate into its switch half and
     its wave half. Read each domain's sites with

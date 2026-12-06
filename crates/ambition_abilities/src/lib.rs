@@ -74,6 +74,15 @@ impl Plugin for AbilitySimulationPlugin {
                 )),
         );
 
+        // A New Game forgets the recall mark of the run that ended, so a
+        // recall after it cannot go to a position from before the room was
+        // rebuilt.
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
+            forget_recall_marks_on_fresh_run
+                .run_if(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>),
+        );
+
         // Bombs and gravity grenades run after the held-item throw/physics group.
         app.add_systems(
             sim,
@@ -136,6 +145,22 @@ impl Plugin for AbilitySimulationPlugin {
 pub mod room_ceiling;
 
 pub mod equipment_ceiling;
+
+/// The recall mark's fresh-run reducer. (`CheckpointDomainApply`)
+fn forget_recall_marks_on_fresh_run(
+    mut commands: Commands,
+    marked: Query<
+        Entity,
+        (
+            With<traversal::mark_recall::PlayerMark>,
+            With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
+        ),
+    >,
+) {
+    for body in &marked {
+        commands.entity(body).remove::<traversal::mark_recall::PlayerMark>();
+    }
+}
 
 #[cfg(test)]
 mod schedule_tests;

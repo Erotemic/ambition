@@ -1095,7 +1095,6 @@ dependencies = [
 name = "ambition_platformer2d_session"
 version = "0.1.0"
 dependencies = [
- "ambition_abilities",
  "ambition_asset_manager",
  "ambition_audio",
  "ambition_body_seed",

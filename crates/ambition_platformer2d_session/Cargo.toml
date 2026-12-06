@@ -12,7 +12,7 @@ default = []
 # conversation a retired session leaves behind. A composition without
 # dialogue links neither crate.
 dialogue = ["dep:ambition_conversation", "ambition_platformer2d_actor/dialogue"]
-portal = ["dep:ambition_portal2d", "ambition_platformer2d_actor/portal"]
+portal = ["ambition_platformer2d_actor/portal"]
 
 [dependencies]
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
@@ -21,7 +21,6 @@ ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interacti
 ambition_platformer2d_assets = { path = "../ambition_platformer2d_assets" }
 ambition_mount = { path = "../ambition_mount" }
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
-ambition_abilities = { path = "../ambition_abilities" }
 ambition_asset_manager = { path = "../ambition_asset_manager" }
 ambition_audio = { path = "../ambition_audio" }
 ambition_body_seed = { path = "../ambition_body_seed" }
@@ -40,7 +39,6 @@ ambition_platformer2d_construction = { path = "../ambition_platformer2d_construc
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
-ambition_portal2d = { path = "../ambition_portal2d", optional = true }
 ambition_projectiles = { path = "../ambition_projectiles" }
 ambition_sfx = { path = "../ambition_sfx" }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }

@@ -1703,7 +1703,6 @@ dependencies = [
 name = "ambition_platformer2d_session"
 version = "0.1.0"
 dependencies = [
- "ambition_abilities",
  "ambition_asset_manager",
  "ambition_audio",
  "ambition_body_seed",
@@ -1730,7 +1729,6 @@ dependencies = [
  "ambition_platformer2d_items",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
- "ambition_portal2d",
  "ambition_projectiles",
  "ambition_resource_spec",
  "ambition_sfx",

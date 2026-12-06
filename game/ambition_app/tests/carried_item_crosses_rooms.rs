@@ -178,7 +178,7 @@ fn ledger_rows(sim: &Platformer2dSimHarness) -> Vec<String> {
 /// The reset this file's reset test is about is the New Game: a checkpoint
 /// restore to the fresh baseline at the start room. It rebuilds the start room
 /// from a ledger that remembers nothing, empties the hand through the custody
-/// restore, and runs `clear_transient_on_sandbox_reset` on the commit. The
+/// restore, and runs the item domain's `clear_item_residue_on_fresh_run` on the commit. The
 /// menu's road is a host intent, so this writes one and steps until the
 /// operation publishes its outcome.
 fn request_sandbox_reset(sim: &mut Platformer2dSimHarness) {

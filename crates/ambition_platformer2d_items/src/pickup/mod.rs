@@ -5,6 +5,8 @@
 
 pub mod minted_horizon;
 pub mod restore_pin;
+#[cfg(test)]
+mod fresh_run_tests;
 pub use minted_horizon::{
     BagChange, BagChangeRetention, BagChangesSinceCheckpoint, GrantSource, PickupGranted, RewardGrant, RewardGrantsSinceCheckpoint,
 };
@@ -416,3 +418,46 @@ pub fn restore_custody_to_checkpoint(
     }
 }
 
+
+/// A new run begins empty-handed and with nothing lying loose: despawn the
+/// ground items **no room owns** (a weapon an enemy dropped), and strip the
+/// player's held state (`HeldItem`), re-deriving its repertoire for the
+/// emptied hand. (fresh-run reducer, `CheckpointDomainApply`)
+///
+/// **AND NOTHING THAT IS ROOM-SCOPED, because the room is already rebuilt by
+/// the time this runs.** The commit runs `CheckpointDomainApply` after it
+/// publishes the start room, so every room-scoped ground item this query can
+/// see is a FRESHLY AUTHORED one. A blanket `With<GroundItem>` sweep despawned
+/// exactly those, and a reset taken in a room with an authored pickup rebuilt
+/// that room permanently one pickup short of itself. The room plan owns ROOM
+/// scope; this system owns the residue that outlives a room and has no other
+/// retirement.
+///
+/// It runs after the custody restore, which has already emptied the hand of
+/// every authored occurrence (the fresh custody baseline holds nothing). What
+/// is left in a hand here is the item state custody does not record. A
+/// portal generator follows the hand: the portal adapter takes it from a
+/// body that holds no generator item.
+pub fn clear_item_residue_on_fresh_run(
+    mut commands: Commands,
+    loose: Query<
+        Entity,
+        (
+            With<GroundItem>,
+            Without<ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity>,
+        ),
+    >,
+    mut players: Query<
+        (Entity, RepertoireQuery),
+        With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
+    >,
+) {
+    for item in &loose {
+        commands.entity(item).despawn();
+    }
+    for (player, mut repertoire) in &mut players {
+        // The hand component goes below, so the hand this refolds for is empty.
+        repertoire.refold(ambition_characters::repertoire::Hand::Empty);
+        commands.entity(player).remove::<ambition_combat::held_items::HeldItem>();
+    }
+}

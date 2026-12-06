@@ -89,6 +89,12 @@ impl Plugin for PortalSimulationPlugin {
         app.add_message::<PortalBodyEntered>();
         // `publish_portal_carves` writes here; the host bridge copies it into
         // the host collision overlay each frame.
+        // A New Game closes the gun portals of the run that ended.
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
+            close_loose_portals_on_fresh_run
+                .run_if(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>),
+        );
         app.init_resource::<PortalCarves>();
         app.init_resource::<crate::PortalHostDepthsByRoom>();
         app.init_resource::<PortalTuning>();
@@ -267,5 +273,24 @@ mod tests {
             .world()
             .contains_resource::<Messages<PortalFireIntent>>());
         assert!(app.world().contains_resource::<Messages<TogglePortalGenerator>>());
+    }
+}
+
+/// On a New Game, despawn the portals and shots in flight **no room owns**: a
+/// gun's pair is session-scoped, so no room rebuild takes it back. An
+/// authored portal is room-scoped, and the start room was already rebuilt
+/// with its own. (fresh-run reducer, `CheckpointDomainApply`)
+fn close_loose_portals_on_fresh_run(
+    mut commands: Commands,
+    loose: Query<
+        Entity,
+        (
+            Or<(With<crate::PlacedPortal>, With<crate::PortalShot>)>,
+            Without<ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity>,
+        ),
+    >,
+) {
+    for portal in &loose {
+        commands.entity(portal).despawn();
     }
 }

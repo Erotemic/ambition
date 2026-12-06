@@ -147,7 +147,7 @@ these answers:
 | It installs, through the domain's plugin, a system that is not the domain's (the banner drain, a switch's authored verb) | The system moves to its owner in the core first. The domain keeps only an ordering against the owner's set. |
 | The facade's room preparation asks the domain what a room will need (a wave's cast, a fight's music) | One function in the facade's preset that answers from the domain when it is selected and with nothing otherwise (`room_wave_encounter`) |
 | The session resets the domain's process-global state at a session edge | The plugin that installs the resource declares it: `lifecycle::reset_with_each_session::<T>(app)` beside its `init_resource`. An `Option<ResMut<…>>` member of the session's teardown bundle was the tell that the state belonged to a capability a composition may leave out. |
-| The session's New Game reducer wipes the domain's registry or live state | The domain's own reducer in `lifecycle::CheckpointDomainApply`, run while `FreshRunRestore` exists (the boss registry, the live wave encounters), as the item domain's already was |
+| The session's New Game reducer wipes the domain's registry or live state, or sweeps the domain's residue that outlives a room | The domain's own reducer in `lifecycle::CheckpointDomainApply`, run while `FreshRunRestore` exists: the boss registry, the live wave encounters, loose ground items and the hand (the item domain, at the end of its restore chain, so it follows the custody restore without the session ordering against it), a gun's placed portals, a recall mark. The session dismisses only summoned companions, which are combat's. |
 | A room commit reads a fact the domain keeps beside the save, or the save as the domain's restore consequence will leave it (the occurrences still gone, a boss defeat taken back) | The domain's part is a `construction::CommitFactSource`, asked for a `CommitMoment` (now, after a New Game, after this restore). `PersistedFates::of_world` and the restore's prospect run the registered sources and name no domain. The source applies, to a copy, the same function its consequence runs. The runtime registers a source beside the consequence it installs for a domain that has no plugin of its own yet. |
 | The session's checkpoint restore pins, applies or verifies the domain's inputs (the bag and mints a restore promises, the grants and spends it keeps) | The domain's inputs implement `lifecycle::DomainRestoreInputs` (a name, a checksum, a verification of the applied world). Its system in `lifecycle::CheckpointDomainPin` pins them at the acceptance, reading `RestoreUnderPin` and, for a checkpoint restore, `combat::events::ReplayUnderPin`. The accepted operation holds every pin (`PinnedDomainInputs`), installs each as its resource for `CheckpointDomainApply`, and asks each to verify. A domain that owns objects the restore keeps where they are corrects their rows in `RestoreUnderPin::lifecycle`. |
 | The session removes, at retirement, a resource whose presence means "a session runs" and whose type is the domain's (the frozen boss catalog) | Whoever installs it at activation declares `lifecycle::absent_outside_a_session::<T>(app)` |
@@ -201,8 +201,8 @@ them. So the order is by column, not by row:
    crates (`--domain ambition_platformer2d_items --sites`, and the same for
    `ambition_held_items`): the durable save horizon captures and restores
    the minted rows by type, room preparation reads the pinned and the
-   retained mint recipes, a participant's leave releases the items it holds,
-   and the sandbox reset clears ground items and a recall mark. The mint
+   retained mint recipes, and a participant's leave releases the items it
+   holds. The mint
    recipes are the larger of these: a room is prepared from them, so they
    are a continuity input like the occurrence ledger and may belong below
    the item crate. Match activation is the session's own and stays.

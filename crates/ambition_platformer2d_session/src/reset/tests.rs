@@ -3,7 +3,6 @@
 //! `session::checkpoint`'s tests cover them.
 
 use super::*;
-use ambition_platformer2d_core as ae;
 
 /// The run's save and registries are wiped only inside a fresh-run commit. The
 /// first run, without the marker, is a death's restore and is the control.
@@ -47,121 +46,19 @@ fn a_fresh_run_wipes_the_save_and_the_quest_registry() {
 /// The transient clear runs only inside a fresh-run commit. The same schedule
 /// run without the marker is a death's restore, and it clears nothing.
 #[test]
-fn sandbox_reset_clears_portals_held_items_and_summons() {
+fn a_fresh_run_dismisses_the_summoned_companions() {
     let mut app = App::new();
-    app.add_systems(Update, clear_transient_on_sandbox_reset);
+    app.add_systems(
+        Update,
+        dismiss_summoned_companions_on_fresh_run.run_if(resource_exists::<FreshRunRestore>),
+    );
+    let ally = app.world_mut().spawn(ambition_combat::components::SummonedCompanion).id();
 
-    let ground = app
-        .world_mut()
-        .spawn(ambition_held_items::GroundItem::at_rest(
-            ambition_held_items::axe_spec(),
-            ae::Vec2::ZERO,
-            ae::Vec2::splat(18.0),
-        ))
-        .id();
-    let ally = app
-        .world_mut()
-        .spawn(ambition_combat::components::SummonedCompanion)
-        .id();
-    let player =
-        app.world_mut()
-            .spawn((
-                ambition_platformer2d_shared_tangle::markers::PlayerEntity,
-                ambition_characters::brain::ActionSet::default(),
-                ambition_characters::brain::action_set::IdentityKit::default(),
-                ambition_combat::moveset::ActorMoveset::default(),
-                ambition_combat::held_items::HeldItem::new(ambition_held_items::axe_spec()),
-            ))
-            .id();
-
-    // No reset queued → nothing changes.
+    // A death's restore is the control: the companion stays.
     app.update();
-    assert!(app
-        .world()
-        .get::<ambition_held_items::GroundItem>(ground)
-        .is_some());
-    assert!(app
-        .world()
-        .get::<ambition_combat::held_items::HeldItem>(player)
-        .is_some());
-
-    // Committed → transient entities despawn + player held-state stripped.
-    app.insert_resource(FreshRunRestore);
-    app.update();
-    assert!(
-        app.world()
-            .get::<ambition_held_items::GroundItem>(ground)
-            .is_none(),
-        "ground item despawned on reset"
-    );
-    assert!(
-        app.world()
-            .get::<ambition_combat::components::SummonedCompanion>(ally)
-            .is_none(),
-        "summoned ally despawned on reset"
-    );
-    assert!(
-        app.world()
-            .get::<ambition_combat::held_items::HeldItem>(player)
-            .is_none(),
-        "held item removed from player"
-    );
-}
-
-/// THE ROOM IS ALREADY REBUILT WHEN THIS SYSTEM RUNS, SO IT MAY NOT SWEEP THE
-/// ROOM.
-///
-/// The commit runs `CheckpointDomainApply` after it publishes the start room,
-/// so every room-scoped ground item this system can see is one the rebuild
-/// AUTHORED from the room's own records. A blanket `With<GroundItem>` sweep
-/// despawned exactly those, and a reset taken in a room with an authored pickup
-/// rebuilt that room permanently one pickup short of itself. ROOM scope is the
-/// line because the room rebuild owns that side.
-#[test]
-fn the_transient_clear_spares_the_rebuilt_rooms_own_items() {
-    let mut app = App::new();
-    app.add_systems(Update, clear_transient_on_sandbox_reset);
-
-    // What the reset's room plan just authored: room-scoped, exactly as
-    // `spawn_ground_item_resolved_into` builds it (`insert_room_in_session`).
-    let authored = app
-        .world_mut()
-        .spawn((
-            RoomScopedEntity,
-            ambition_held_items::GroundItem::at_rest(
-                ambition_held_items::axe_spec(),
-                ae::Vec2::new(64.0, 0.0),
-                ae::Vec2::splat(18.0),
-            ),
-        ))
-        .id();
-    // Residue of the session that is being thrown away: a weapon dropped by a
-    // defeated body is `spawn_session_scoped`, so no room sweep will ever take
-    // it back — this system is its only retirement.
-    let dropped = app
-        .world_mut()
-        .spawn(ambition_held_items::GroundItem::at_rest(
-            ambition_held_items::axe_spec(),
-            ae::Vec2::new(-64.0, 0.0),
-            ae::Vec2::splat(18.0),
-        ))
-        .id();
+    assert!(app.world().get_entity(ally).is_ok());
 
     app.insert_resource(FreshRunRestore);
     app.update();
-
-    assert!(
-        app.world()
-            .get::<ambition_held_items::GroundItem>(authored)
-            .is_some(),
-        "the reset despawned the pickup it had just authored from the room's \
-         own records, so the rebuilt room came back short of itself"
-    );
-    assert!(
-        app.world()
-            .get::<ambition_held_items::GroundItem>(dropped)
-            .is_none(),
-        "a session-scoped dropped weapon survived the sandbox reset — nothing \
-         else retires one, so sparing it leaks the old attempt into the new game"
-    );
+    assert!(app.world().get_entity(ally).is_err(), "the summoned ally is dismissed");
 }

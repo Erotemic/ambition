@@ -1130,6 +1130,9 @@ impl Plugin for ItemCheckpointHorizonPlugin {
                 ambition_held_items::project_custody_onto_residency,
                 start_the_item_domain_fresh,
                 keep_the_bag_records_the_restore_keeps,
+                super::clear_item_residue_on_fresh_run.run_if(bevy::prelude::resource_exists::<
+                    ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore,
+                >),
             )
                 .chain(),
         );

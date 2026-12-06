@@ -298,7 +298,7 @@ where
     // included) is the only in-flight state it has.
 
     // The puppy-slug gun's ally marker is `actor.summoned_companion` now,
-    // registered by the combat domain beside `actor.summoned_to_the_fight`.
+    // registered by the combat domain beside `actor.knows_the_fight`.
 
     // Item checkpoint baselines declare their rewind/checksum obligations beside
     // the item horizon that owns capture, restore and durable adoption.

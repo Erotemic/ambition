@@ -466,7 +466,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 576 -> 577: Restore the facts an assembly grants a body once: that its
 // brain was assigned (`actor.assigned_brain`) and which of its moves drive
 // the limbs of a host it rides (`limb.routing`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 577;
+// 577 -> 578: `actor.summoned_to_the_fight` is `actor.knows_the_fight`: the
+// fact a summon into a fight and a match seat both state.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 578;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

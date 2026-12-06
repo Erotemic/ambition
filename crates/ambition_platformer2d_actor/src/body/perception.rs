@@ -40,14 +40,15 @@ pub const DEFAULT_VIEWPORT_HALF: ae::Vec2 = ae::Vec2::new(480.0, 320.0);
 /// A body's PERCEPTION policy: HOW it learns where its foe is.
 ///
 /// A value, not a component. [`perception_of`] derives it each tick from what
-/// the body is (seated in a match or not) and the session's one extent, so no
-/// system has to attach it and no body can carry a stale copy.
+/// the body states (whether it knows its fight) and the session's one extent,
+/// so no system has to attach it and no body can carry a stale copy.
 ///
 /// The two modes are a spectrum from primal to refined:
 /// - [`Omniscient`](Self::Omniscient): the body KNOWS the nearest hostile
 ///   ANYWHERE (the global [`ActorTarget`](ambition_combat::components::ActorTarget)
 ///   `select_actor_targets` maintains). No viewport, no line-of-sight, no
-///   forgetting. A seated match fighter has this. A boss decides in its own tick
+///   forgetting. A body that knows its fight has this (a match seat, a summon
+///   into a fight). A boss decides in its own tick
 ///   and reads `ActorTarget` directly, which is the same knowledge.
 /// - [`Sighted`](Self::Sighted): the body perceives only within `viewport_half`
 ///   and pursues a foe that left it from its
@@ -884,10 +885,12 @@ impl SenseExtent<'_> {
 /// Bounded senses are the rule for an actor: being juked, losing a foe and
 /// giving up are what a room full of enemies is for.
 ///
-/// ⭐ A FIGHTER SEATED IN A MATCH IS THE EXCEPTION and knows where every foe
-/// is. Both fighters are on screen for the whole match. `DEFAULT_VIEWPORT_HALF.x`
-/// is 480 and the smash platform is 480 wide, so two fighters that drifted
-/// apart went permanently blind to each other on the same stage. Over a
+/// ⭐ A BODY THAT KNOWS ITS FIGHT IS THE EXCEPTION
+/// ([`KnowsTheFight`](ambition_combat::components::KnowsTheFight)) and knows
+/// where every foe is. A match grants it to its seats, because both fighters
+/// are on screen for the whole match: `DEFAULT_VIEWPORT_HALF.x` is 480 and
+/// the smash platform is 480 wide, so two fighters that drifted apart went
+/// permanently blind to each other on the same stage. Over a
 /// sixteen-character mirror sweep, six characters' median gap sat between 491
 /// and 515 px, with nothing between 295 and 491, and three of them dealt no
 /// damage in a minute.
@@ -899,8 +902,8 @@ impl SenseExtent<'_> {
 /// must not invent a third mode either: a body that hunts differently because
 /// its session is between generations is a mechanic nobody authored. The room
 /// road refuses in the same state (`LiveGenerationMechanicsMissing`).
-pub fn perception_of(seated: bool, extent: Option<ae::Vec2>) -> Option<Perception> {
-    if seated {
+pub fn perception_of(knows_the_fight: bool, extent: Option<ae::Vec2>) -> Option<Perception> {
+    if knows_the_fight {
         return Some(Perception::Omniscient);
     }
     extent.map(|viewport_half| Perception::Sighted { viewport_half })

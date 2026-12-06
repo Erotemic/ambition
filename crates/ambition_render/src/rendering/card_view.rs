@@ -94,6 +94,7 @@ mod world_mesh;
 
 pub use world_mesh::{install_card_mesh_material, CardMaterialSource};
 pub(crate) use gameplay::PlaneCameraForCard;
+pub use gameplay::VisibleCardSources;
 
 use asset_cache::RecentAsset;
 use gameplay::CardScope;

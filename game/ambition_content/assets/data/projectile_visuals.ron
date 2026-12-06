@@ -125,6 +125,31 @@
         label: "manticore spine",
         expiry_vfx: None,
     ),
+    // Hailstones are individual rigid projectiles, with art scaled to the body.
+    "weather_hail_1": (
+        source: Sheet(target: "weather_hail_1", animation: "idle", animate: false),
+        size: Body(min: 4.0, scale: 1.25),
+        rotation: GravityUpright,
+        debug_tint: (0.68, 0.86, 0.94, 1.0),
+        label: "hailstone 1",
+        expiry_vfx: Some((fx: "glass_shatter", scale: 0.25)),
+    ),
+    "weather_hail_2": (
+        source: Sheet(target: "weather_hail_2", animation: "idle", animate: false),
+        size: Body(min: 4.0, scale: 1.25),
+        rotation: GravityUpright,
+        debug_tint: (0.68, 0.86, 0.94, 1.0),
+        label: "hailstone 2",
+        expiry_vfx: Some((fx: "glass_shatter", scale: 0.25)),
+    ),
+    "weather_hail_3": (
+        source: Sheet(target: "weather_hail_3", animation: "idle", animate: false),
+        size: Body(min: 4.0, scale: 1.25),
+        rotation: GravityUpright,
+        debug_tint: (0.68, 0.86, 0.94, 1.0),
+        label: "hailstone 3",
+        expiry_vfx: Some((fx: "glass_shatter", scale: 0.25)),
+    ),
     // The arrow of the plain ranged styles (`RangedStyle::default_visual`).
     "arrow": (
         source: Sheet(

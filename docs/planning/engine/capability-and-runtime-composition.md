@@ -214,12 +214,15 @@ them. So the order is by column, not by row:
      `GenerationMechanics::bosses`, `ActiveSessionBosses` and the
      `boss_catalog: &BossCatalog` parameters of the publication's first-room
      and stage functions. A boss-free composition passes a default catalog as
-     a prerequisite. The answer is one value frozen with the generation that
-     holds each selected domain's catalog by type, filled by the domain at
-     activation, as `lifecycle::PinnedDomainInputs` holds each domain's
-     restore inputs. [Capability linking](capability-linking-and-prepared-facets.md)
-     owns the acceptance ("a new migrated capability does not add fields to
-     every construction and candidate context").
+     a prerequisite. [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
+     owns the answer and rules out the short one: the owner contributes its
+     prepared candidate value to the selected generation and exposes a typed
+     view, in explicit typed fields of the selected native composition. The
+     generation inputs do not become a map of `Any` services, and the
+     coordinator does not gain a field for each capability. The catalog also
+     takes part in the mechanical fingerprint (`boss.catalog`) and in a
+     reload's pending claim (`candidate_bosses_for`), so the cut is a facet
+     with those three operations, not a moved field.
    - **The planning reads.** `planned_boss_profile`,
      `preflight_encounter_scripts`, the boss arm of `mount_capabilities_of`
      and `authored_actor_requests` read a boss's behaviour to plan its row.

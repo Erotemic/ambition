@@ -301,7 +301,8 @@ impl WorldTimeSchedule {
 
 /// The time each gone occurrence stays gone as of now, by (room definition
 /// id, authored id): the records whose return is not yet due. A room commit
-/// reads it (`PersistedFates::with_scheduled_returns`).
+/// reads it through this domain's commit fact source
+/// (`PersistedFates::set_scheduled_returns`).
 pub fn remaining_scheduled_returns(world: &World) -> BTreeMap<(String, String), f32> {
     session_world_component::<WorldTimeSchedule>(world)
         .map_or_else(BTreeMap::new, |schedule| remaining_in(schedule, world))
@@ -525,7 +526,7 @@ pub struct RespawnTimer(pub f32);
 mod lifecycle;
 pub use lifecycle::{
     disown_scheduled_returns_on_restore, forget_scheduled_returns_on_replay,
-    forget_scheduled_returns_on_restore,
+    forget_scheduled_returns_on_restore, remaining_after_restore,
 };
 
 #[cfg(test)]

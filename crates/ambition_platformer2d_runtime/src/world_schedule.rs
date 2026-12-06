@@ -407,6 +407,22 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 }
             },
         );
+        // A room is built without the occurrences still gone (OW5): at a
+        // restore, as its two consequences below will leave the schedule.
+        ambition_platformer2d_construction::register_commit_fact_source(
+            app,
+            "session_root.world_time_schedule",
+            |world, moment, facts| {
+                use ambition_platformer2d_construction::CommitMoment;
+                facts.set_scheduled_returns(match moment {
+                    CommitMoment::Now => ambition_world_returns::remaining_scheduled_returns(world),
+                    CommitMoment::AfterAFreshRun => Default::default(),
+                    CommitMoment::AfterTheRestore(replay) => {
+                        ambition_world_returns::remaining_after_restore(world, replay)
+                    }
+                });
+            },
+        );
         app.add_systems(
                 sim,
                 (

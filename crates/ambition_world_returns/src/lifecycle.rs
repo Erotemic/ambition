@@ -58,6 +58,35 @@ pub fn disown_scheduled_returns_on_restore(
     }
 }
 
+/// What [`remaining_scheduled_returns`] will answer once the consequences of
+/// checkpoint restore `replay` have run: [`forget_scheduled_returns_on_replay`]
+/// and [`disown_scheduled_returns_on_restore`], applied to a copy of the
+/// schedule. The room of a restore is built before they run, from this.
+pub fn remaining_after_restore(
+    world: &World,
+    replay: &ambition_combat::events::RoomReplayAdmitted,
+) -> BTreeMap<(String, String), f32> {
+    let Some(schedule) = session_world_component::<WorldTimeSchedule>(world) else {
+        return BTreeMap::new();
+    };
+    let mut schedule = schedule.clone();
+    let replayed = ambition_platformer2d_world::rooms::live_room_definition_in(
+        world,
+        replay.subject.as_ref().and_then(|subject| subject.room),
+    )
+    .and_then(|definition| {
+        session_world_component::<ambition_platformer2d_world::rooms::RoomSet>(world)
+            .map(|rooms| rooms.spec(definition).id.clone())
+    });
+    if let Some(room) = &replayed {
+        schedule.forget_room(room);
+    }
+    if replay.to_checkpoint {
+        schedule.keep_only_owners(&replay.spared_participants);
+    }
+    remaining_in(&schedule, world)
+}
+
 /// The commit of a checkpoint restore: a record of a room that is not live
 /// stays while it has an owner (see [`disown_scheduled_returns_on_restore`]),
 /// because nothing else remembers it. The records of the live rooms are

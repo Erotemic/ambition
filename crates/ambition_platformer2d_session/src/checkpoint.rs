@@ -1309,23 +1309,23 @@ impl AcceptedRestore {
 /// (`ambition_combat::events::RestoreConsequences`), so that a restore that
 /// ends without a commit changes nothing. Read off the live world, the room
 /// would be built with the boss the restore takes back still defeated, and
-/// with the timers of the replayed room still running. So the two consequences
-/// that construction reads are applied here to COPIES, by the same functions:
-/// - the boss defeats the retraction takes back
-///   (`ambition_boss_encounter::defeats_a_restore_retracts`, then
-///   `retract_defeat_records` on a copy of the save and of the quests);
-/// - the records `forget_scheduled_returns_on_replay` and
-///   `disown_scheduled_returns_on_restore` remove, on a copy of the schedule.
+/// with the timers of the replayed room still running. So each consequence
+/// that construction reads is applied to COPIES, by the domain that owns it
+/// (`ambition_platformer2d_construction::CommitFactSource`, asked for
+/// `CommitMoment::AfterTheRestore`). The session's own part is the flags and
+/// quest steps the restore puts back, and it goes first: a restore that pins
+/// them spares nobody, so a retraction that follows returns its records to
+/// the same checkpoint.
 ///
 /// A restore that begins a new run (`AcceptedRestore::fresh`, a New Game) has
-/// a third consequence that construction reads, and it is the largest: the
-/// fresh-run reducers wipe the save and forget each scheduled return
-/// (`reset::begin_fresh_run`, `forget_scheduled_returns_on_restore`). They run
-/// after the start room is built too. So the room of a fresh run is built from
-/// the save a fresh run begins with (`reset::fresh_run_save`) and from an
-/// empty schedule. Built from the live save, the first New Game left each
-/// recorded death in the start room (a killed person stayed dead) and only
-/// the second New Game, on the save the first had wiped, brought them back.
+/// a larger consequence that construction reads: the fresh-run reducers wipe
+/// the save and each domain forgets its records (`reset::begin_fresh_run`,
+/// `CommitMoment::AfterAFreshRun`). They run after the start room is built
+/// too. So the room of a fresh run is built from the save a fresh run begins
+/// with (`reset::fresh_run_save`). Built from the live save, the first New
+/// Game left each recorded death in the start room (a killed person stayed
+/// dead) and only the second New Game, on the save the first had wiped,
+/// brought them back.
 ///
 /// The live world is not changed. With no replay pinned, these are the facts
 /// at the commit.
@@ -1333,66 +1333,26 @@ pub fn prospective_commit_fates(
     world: &bevy::prelude::World,
     key: CheckpointOperationKey,
 ) -> ambition_platformer2d_construction::PersistedFates {
-    use ambition_world_returns::{WorldTimeSchedule, remaining_in, remaining_scheduled_returns};
-    let facts = ambition_platformer2d_construction::PersistedFates::of_world(world);
+    use ambition_platformer2d_construction::{CommitMoment, PersistedFates};
     let accepted = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<AcceptedCheckpointRestore,
     >(world)
         .and_then(|accepted| accepted.inputs_for_key(key));
     if accepted.is_some_and(|accepted| accepted.fresh) {
-        return facts
+        return PersistedFates::saved_in(world)
             .with_save_edited(|save| *save = crate::reset::fresh_run_save())
-            .with_scheduled_returns(Default::default());
+            .as_of(world, CommitMoment::AfterAFreshRun);
     }
-    let Some(replay) = accepted.and_then(|accepted| accepted.replay.clone()) else {
-        return facts.with_scheduled_returns(remaining_scheduled_returns(world));
+    let Some(replay) = accepted.and_then(|accepted| accepted.replay.as_ref()) else {
+        return PersistedFates::of_world(world);
     };
-    // The schedule as the two timer consequences will leave it.
-    let replayed_room = ambition_platformer2d_world::rooms::live_room_definition_in(
-        world,
-        replay.subject.as_ref().and_then(|subject| subject.room),
-    )
-    .and_then(|definition| {
-        ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<
-            ambition_platformer2d_world::rooms::RoomSet,
-        >(world)
-        .map(|rooms| rooms.spec(definition).id.clone())
-    });
-    let remaining = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<WorldTimeSchedule,
-    >(world)
-        .map(|schedule| {
-            let mut schedule = schedule.clone();
-            if let Some(room) = &replayed_room {
-                schedule.forget_room(room);
-            }
-            if replay.to_checkpoint {
-                schedule.keep_only_owners(&replay.spared_participants);
-            }
-            remaining_in(&schedule, world)
-        })
-        .unwrap_or_default();
-    // The save as the boss retraction will leave it.
-    let retracted = world
-        .get_resource::<ambition_boss_encounter::BossDefeatsSinceCheckpoint>()
-        .map(|since| ambition_boss_encounter::defeats_a_restore_retracts(since, &replay))
-        .unwrap_or_default();
-    let mut quests = world
-        .get_resource::<ambition_persistence::quest::QuestRegistry>()
-        .cloned()
-        .unwrap_or_default();
-    let restored_facts = accepted.and_then(|accepted| accepted.facts.clone());
-    facts
+    let restored_facts = accepted.and_then(|accepted| accepted.facts.as_ref());
+    PersistedFates::saved_in(world)
         .with_save_edited(|save| {
-            // The flags and quest steps the restore puts back. A restore that
-            // pins them spares nobody, so the boss retraction below returns
-            // its records to the same checkpoint.
-            if let Some(restored) = &restored_facts {
+            if let Some(restored) = restored_facts {
                 restored.0.restore_into(save);
             }
-            for placement in &retracted {
-                ambition_boss_encounter::retract_defeat_records(save, &mut quests, placement);
-            }
         })
-        .with_scheduled_returns(remaining)
+        .as_of(world, CommitMoment::AfterTheRestore(replay))
 }
 
 /// Run the consequences of checkpoint restore `key`, now that the publication

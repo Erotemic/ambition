@@ -636,6 +636,20 @@ impl Plugin for RoomReplaySchedulePlugin {
                 .in_set(ambition_boss_encounter::BossDefeatRetraction)
                 .in_set(ambition_platformer2d_shared_tangle::lifecycle::ContentRoomReplayResetSet),
         );
+        // The room of a checkpoint restore is built before that retraction
+        // runs, from the save it will leave: a boss it takes back is built
+        // alive. A New Game's save is wiped by the session.
+        ambition_platformer2d_construction::register_commit_fact_source(
+            app,
+            "resource.boss_defeats_since_checkpoint",
+            |world, moment, facts| {
+                if let ambition_platformer2d_construction::CommitMoment::AfterTheRestore(replay) = moment {
+                    facts.edit_save(|save| {
+                        ambition_boss_encounter::retract_in_a_copy_what_a_restore_retracts(world, replay, save);
+                    });
+                }
+            },
+        );
         // THE SAME TWO, FOR A CHECKPOINT RESTORE, run by its publication
         // (`ambition_combat::events::RestoreConsequences`). The schedule and its
         // order are declared here, beside the replay transaction they mirror.

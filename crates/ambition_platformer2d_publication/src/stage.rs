@@ -153,8 +153,7 @@ pub(crate) fn construct_room_candidate(
             // Read HERE, on the world this commit lands in — not with the
             // plan, which a replay commits again after the save has moved.
             crate::CommitFactsSource::TheWorldAtTheCommit => {
-                ambition_platformer2d_construction::PersistedFates::of_world(world).with_scheduled_returns(ambition_world_returns::remaining_scheduled_returns(world,
-                    ))
+                ambition_platformer2d_construction::PersistedFates::of_world(world)
             }
             // ⛔ NOT THE WORLD. The session of this room is not live yet, so
             // the save and the schedule in the world are another session's.

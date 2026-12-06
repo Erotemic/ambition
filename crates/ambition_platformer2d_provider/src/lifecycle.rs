@@ -89,6 +89,12 @@ impl Plugin for PlatformerProviderRuntimePlugin {
         // `SessionScopePlugin`, so `SessionScopeSet::Cleanup` and
         // `SessionScopeRetired` are available.
         app.add_plugins(ambition_platformer2d_session::SessionTeardownPlugin);
+        // The boss catalog an adoption installs beside `SessionMechanics`
+        // leaves with the session: `SessionBosses` reads its presence as "a
+        // session runs". The teardown above removes the two it can name.
+        ambition_platformer2d_shared_tangle::lifecycle::absent_outside_a_session::<
+            ambition_boss_encounter::ActiveSessionBosses,
+        >(app);
         // ⛔ THE ONE REGISTERED EVALUATOR, reused for every candidate's hold id —
         // `ShellActivationGates` maps a hold to an evaluator, and keeping the
         // answer in one place while the BLOCK stays transaction-specific is the

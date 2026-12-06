@@ -260,7 +260,7 @@ pub fn forget_boss_defeats_on_a_fresh_run(
 /// ⭐ ONE FUNCTION FOR TWO ROADS: the retraction below applies it to the live
 /// save, and the prospect of a checkpoint restore applies it to a copy, to
 /// build the restored room from the save the retraction will leave
-/// (`session::checkpoint::prospective_commit_fates`). Two copies of these
+/// ([`retract_in_a_copy_what_a_restore_retracts`]). Two copies of these
 /// edits could build one room and then leave another.
 pub fn retract_defeat_records(
     save: &mut ambition_persistence::save_data::AmbitionGameSaveData,
@@ -281,6 +281,31 @@ pub fn retract_defeat_records(
         if let Some(state) = quests.get(&quest) {
             save.set_quest(&quest, state.progression, state.step);
         }
+    }
+}
+
+/// Apply to `save`, a copy, what [`retract_boss_defeats_on_replay`] will write
+/// to the save for checkpoint restore `replay`: the room of a restore is built
+/// before that consequence runs, from the save it will leave. The world is
+/// not changed; the quest registry is edited in a copy too.
+pub fn retract_in_a_copy_what_a_restore_retracts(
+    world: &bevy::prelude::World,
+    replay: &ambition_combat::events::RoomReplayAdmitted,
+    save: &mut ambition_persistence::save_data::AmbitionGameSaveData,
+) {
+    let Some(since) = world.get_resource::<BossDefeatsSinceCheckpoint>() else {
+        return;
+    };
+    let retracted = defeats_a_restore_retracts(since, replay);
+    if retracted.is_empty() {
+        return;
+    }
+    let mut quests = world
+        .get_resource::<ambition_persistence::quest::QuestRegistry>()
+        .cloned()
+        .unwrap_or_default();
+    for placement in &retracted {
+        retract_defeat_records(save, &mut quests, placement);
     }
 }
 

@@ -5,7 +5,8 @@
 //! such a resource says so with [`reset_with_each_session`], beside its
 //! `init_resource`, so a composition without that plugin has neither the
 //! resource nor its reset, and the session lifecycle names no capability's
-//! state.
+//! state. A resource whose presence itself means "a session runs" is declared
+//! with [`absent_outside_a_session`] by whoever installs it.
 
 use bevy::ecs::component::Mutable;
 use bevy::prelude::*;
@@ -67,5 +68,24 @@ where
                 .run_if(the_live_session_retired)
                 .in_set(SessionScopeSet::Cleanup),
         ),
+    );
+}
+
+fn remove_with_the_session<T: Resource>(mut commands: Commands) {
+    commands.remove_resource::<T>();
+}
+
+/// Declare that `T` is present exactly while a session runs: its readers take
+/// its presence as "a session runs", so a default left behind would still
+/// answer for a session that is gone. It is removed in
+/// [`SessionScopeSet::Cleanup`] when the live session retires. Whoever
+/// installs `T` at a session's activation declares it.
+pub fn absent_outside_a_session<T: Resource>(app: &mut App) {
+    app.add_message::<SessionScopeRetired>();
+    app.add_systems(
+        Update,
+        remove_with_the_session::<T>
+            .run_if(the_live_session_retired)
+            .in_set(SessionScopeSet::Cleanup),
     );
 }

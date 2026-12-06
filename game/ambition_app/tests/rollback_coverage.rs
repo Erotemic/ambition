@@ -1096,6 +1096,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the room-write retractors (ISL-2d), registered when the app is built and only read when a room rewinds: composition, not simulation state; the records they retract are each registered with their own store",
     ),
     (
+        "ambition_platformer2d_construction::commit_facts::CommitFactSources",
+        "the sources of a room commit's facts, registered when the app is built and only read when a room is committed: composition, not simulation state; each source reads state that its own store rewinds",
+    ),
+    (
         "ambition_platformer2d_shared_tangle::lifecycle::room_writes::RoomReplayRefusals",
         "the states in which no room may replay alone, registered when the app is built and only read when a late input arrives: composition, not simulation state; each refusal reads state that its own store rewinds",
     ),

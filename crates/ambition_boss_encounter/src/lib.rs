@@ -101,7 +101,7 @@ pub use profile::{default_boss_profiles, BossProfile, BossRewardProfile};
 pub use pattern::profile::PRACTICE_CHEST_PURSE;
 pub use registry::BossEncounterRegistry;
 pub use retraction::{
-    defeats_a_restore_retracts, retract_defeat_records,
+    defeats_a_restore_retracts, retract_defeat_records, retract_in_a_copy_what_a_restore_retracts,
     forget_boss_defeats_at_checkpoint, forget_boss_defeats_on_a_fresh_run,
     retract_boss_defeats_on_replay, BossDefeatRetracted, BossDefeatRetraction, BossDefeatSinceCheckpoint,
     BossDefeatsSinceCheckpoint,

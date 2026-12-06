@@ -6,6 +6,8 @@
 
 /// The frozen construction values of one admitted content generation, which
 /// every construction road of a session reads.
+pub mod commit_facts;
+pub use commit_facts::{CommitFactSource, CommitFactSources, CommitMoment, register_commit_fact_source};
 pub mod mechanics;
 pub mod placements;
 pub mod whereabouts;
@@ -321,8 +323,9 @@ impl PersistedFates {
         Self::default()
     }
 
-    /// Read off the world the commit is about to be applied to.
-    pub fn of_world(world: &World) -> Self {
+    /// What the save in `world` says, before any domain's part
+    /// ([`Self::as_of`]).
+    pub fn saved_in(world: &World) -> Self {
         world
             .get_resource::<ambition_persistence::save::AmbitionGameSave>()
             .map_or_else(Self::unrecorded, |save| Self::from_save(save.data()))
@@ -335,21 +338,25 @@ impl PersistedFates {
         mut self,
         edit: impl FnOnce(&mut ambition_persistence::save_data::AmbitionGameSaveData),
     ) -> Self {
-        if let Some(save) = self.save.as_mut() {
-            edit(save);
-        }
+        self.edit_save(edit);
         self
     }
 
-    /// These facts, with the occurrences still gone as the commit is requested
-    /// (OW5). The caller supplies them: the world-time schedule and its clock
-    /// are the feature layer's, and construction does not name that layer.
-    pub fn with_scheduled_returns(
-        mut self,
-        remaining: std::collections::BTreeMap<(String, String), f32>,
-    ) -> Self {
+    /// [`Self::with_save_edited`], in place: what a
+    /// [`CommitFactSource`](crate::commit_facts::CommitFactSource) whose
+    /// restore consequence edits the save does to the copy.
+    pub fn edit_save(&mut self, edit: impl FnOnce(&mut ambition_persistence::save_data::AmbitionGameSaveData)) {
+        if let Some(save) = self.save.as_mut() {
+            edit(save);
+        }
+    }
+
+    /// State the occurrences still gone as the commit is requested (OW5). The
+    /// world-time schedule and its clock are the feature layer's, and
+    /// construction does not name that layer: its
+    /// [`CommitFactSource`](crate::commit_facts::CommitFactSource) calls this.
+    pub fn set_scheduled_returns(&mut self, remaining: std::collections::BTreeMap<(String, String), f32>) {
         self.scheduled_returns = remaining;
-        self
     }
 
     /// How long the occurrence `id` of room `room` stays gone, when its return

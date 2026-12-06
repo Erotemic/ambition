@@ -982,7 +982,6 @@ dependencies = [
  "ambition_sfx",
  "ambition_sprite_sheet",
  "ambition_time",
- "ambition_world_returns",
  "bevy",
  "ron 0.11.0",
  "serde",

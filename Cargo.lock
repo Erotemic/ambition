@@ -1949,7 +1949,6 @@ dependencies = [
  "bevy",
  "fontique",
  "image",
- "tiny-skia 0.12.0",
  "wgpu",
 ]
 

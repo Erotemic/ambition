@@ -19,7 +19,15 @@
 @group(#{MATERIAL_BIND_GROUP}) @binding(11) var flame_sampler: sampler;
 
 const STEPS: i32 = 18;
-const SHEET_CELLS: vec2<f32> = vec2<f32>(12.0, 3.0);
+// `flame_tongues.png`: 16 frames across, 3 shapes down.
+const SHEET_CELLS: vec2<f32> = vec2<f32>(16.0, 3.0);
+// Halvings that place the body's edge between two search steps.
+const REFINE: i32 = 4;
+// The flame's footing is averaged over this share of a tongue to each side.
+const HEIGHT_WINDOW: f32 = 0.3;
+// A neighbour that meets no body counts as this far, so a flame lowers toward
+// the end of its surface.
+const MISS: f32 = 1.3;
 
 fn flame_cell(point: vec2<f32>, cell: vec2<f32>) -> vec3<f32> {
     let texel = 0.5 / vec2<f32>(textureDimensions(flame_sprites));
@@ -52,6 +60,45 @@ fn body(point: vec2<f32>) -> f32 {
     return min(1.0, textureSampleLevel(body_texture, body_sampler, uv, 0.0).a / sampling.y);
 }
 
+// One texel of the body's frame, in frame units.
+fn body_texel() -> vec2<f32> {
+    return 1.0 / max((uv_rect.zw - uv_rect.xy) * vec2<f32>(textureDimensions(body_texture)), vec2<f32>(1.0));
+}
+
+// The body's alpha softened over about a texel. A sprite's edge is nearly
+// hard, so without this the edge falls on whole search steps and the flame's
+// outline steps with it.
+fn body_soft(point: vec2<f32>) -> f32 {
+    let h = body_texel() * 0.5;
+    return 0.25 * (body(point + vec2<f32>(h.x, h.y)) + body(point + vec2<f32>(-h.x, h.y))
+        + body(point + vec2<f32>(h.x, -h.y)) + body(point + vec2<f32>(-h.x, -h.y)));
+}
+
+// How far along `span` the body begins from `point`, 0 to 1, or 2 if it
+// does not within `span`: whole steps, then halvings to the edge.
+fn edge_along(point: vec2<f32>, span: vec2<f32>, steps: i32) -> f32 {
+    if (body(point) > 0.5) {
+        return 0.0;
+    }
+    for (var i = 1; i <= steps; i = i + 1) {
+        let k = f32(i) / f32(steps);
+        if (body(point + span * k) > 0.5) {
+            var lo = f32(i - 1) / f32(steps);
+            var hi = k;
+            for (var j = 0; j < REFINE; j = j + 1) {
+                let mid = 0.5 * (lo + hi);
+                if (body(point + span * mid) > 0.5) {
+                    hi = mid;
+                } else {
+                    lo = mid;
+                }
+            }
+            return 0.5 * (lo + hi);
+        }
+    }
+    return 2.0;
+}
+
 fn shade(in: MeshFragment) -> vec4<f32> {
     let t = flow.w;
     let down = flow.xy;
@@ -66,44 +113,100 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let reach = max(flow.z, 0.001);
     let on_body = body(s);
     var near = 2.0;
+    // How squarely the surface the flame stands on faces the way it rises:
+    // 1 on a top, 0 on a wall. A flame beside a leg stands on the hoof far
+    // below it, and without this it drew a streak up the leg.
+    var facing = 1.0;
     if (on_body < 0.5) {
         let steps = i32(clamp(sampling.x, 1.0, f32(STEPS)));
-        var previous_alpha = on_body;
         for (var i = 1; i <= steps; i = i + 1) {
             let k = f32(i) / f32(steps);
-            let under = s + wind * reach * k * sprite_units;
-            let alpha = body(under);
-            if (alpha > 0.5) {
-                let cross = clamp((0.5 - previous_alpha) / max(alpha - previous_alpha, 0.001), 0.0, 1.0);
-                near = (f32(i - 1) + cross) / f32(steps);
+            if (body(s + wind * reach * k * sprite_units) > 0.5) {
+                // The edge lies between this step and the last: halve to it.
+                var lo = f32(i - 1) / f32(steps);
+                var hi = k;
+                for (var j = 0; j < REFINE; j = j + 1) {
+                    let mid = 0.5 * (lo + hi);
+                    if (body_soft(s + wind * reach * mid * sprite_units) > 0.5) {
+                        hi = mid;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                near = 0.5 * (lo + hi);
+                let foot = s + wind * reach * near * sprite_units;
+                let d = body_texel() * 1.5;
+                // The alpha rises into the body; its gradient, in the square
+                // frame the wind is given in, points inward.
+                let inward = vec2<f32>(body(foot + vec2<f32>(d.x, 0.0)) - body(foot - vec2<f32>(d.x, 0.0)),
+                                       body(foot + vec2<f32>(0.0, d.y)) - body(foot - vec2<f32>(0.0, d.y)))
+                    * sprite_units / d;
+                if (length(inward) > 0.0001) {
+                    facing = dot(normalize(inward), normalize(wind));
+                }
                 break;
             }
-            previous_alpha = alpha;
         }
     }
-    if (near > 1.0 && on_body <= 0.0) {
+    // The flame stands on the silhouette averaged across part of a tongue.
+    // One column alone jumped wherever the silhouette steps (an ear before
+    // the head) and cut the tongue's picture with a straight edge, and a
+    // narrow peak drew a sliver. The average changes smoothly, so a step
+    // becomes a slope, a peak settles to its neighbours, and a flame lowers
+    // toward its surface's end. A column with no surface of its own carries
+    // none: beside a tail it borrowed a neighbour's and scattered flecks.
+    let width = max(reach * 0.74, 0.10);
+    let looks = min(i32(clamp(sampling.x, 1.0, f32(STEPS))), 8);
+    let span = wind * reach * sprite_units;
+    let beside = right * width * HEIGHT_WINDOW * sprite_units;
+    var height = min(near, MISS);
+    var footing = select(0.0, 1.0, near <= 1.0);
+    for (var i = 0; i < 4; i = i + 1) {
+        let offset = (f32(i) - 1.5) / 1.5;
+        let there = edge_along(s + beside * offset, span, looks);
+        height = height + min(there, MISS);
+        footing = footing + select(0.0, 1.0, there <= 1.0);
+    }
+    height = height / 5.0;
+    if ((near > 1.0 || height > 1.0) && on_body <= 0.0) {
         discard;
     }
+    // A surface narrower than the window (a tail's tip) showed only scraps of
+    // tongue tips: fade the flame by how much of its window stands on body.
+    let standing = smoothstep(0.08, 0.5, facing) * smoothstep(0.45, 0.85, footing / 5.0);
+    // Under an overhang (the belly over a hoof, the tail over a leg) the body
+    // shelters the flame: a tongue there rose into the body and was cut off
+    // at the column where the foot ended.
+    var sheltered = 0.0;
+    if (height <= 1.0) {
+        for (var i = 1; i <= looks; i = i + 1) {
+            let k = f32(i) / f32(looks);
+            if (body(s - wind * reach * k * sprite_units) > 0.5) {
+                sheltered = 1.0 - smoothstep(0.75, 1.0, k);
+                break;
+            }
+        }
+    }
+    let standing_free = standing * (1.0 - sheltered);
 
     // Follow the same slant as the alpha search. The base stays on the body.
-    let across = sq.x - edge.w * min(near, 1.0) * reach;
-    let width = max(reach * 0.74, 0.10);
-    let spire = tongue(across / width + 0.21, near, t, 0.0);
-    let lick = tongue(across / (width * 0.82) + 0.56, near * 1.39, t * 0.88, 1.0);
+    let across = sq.x - edge.w * min(height, 1.0) * reach;
+    let spire = tongue(across / width + 0.21, height, t, 0.0);
+    let lick = tongue(across / (width * 0.82) + 0.56, height * 1.39, t * 0.88, 1.0);
     let art = max(spire, lick);
     let outer = max(art.r, max(art.g, art.b));
     let hot = max(art.g, art.b);
-    let flame_coverage = outer * (1.0 - on_body);
+    let flame_coverage = outer * (1.0 - on_body) * standing_free;
     let flame = (edge.rgb * (outer - hot) + middle.rgb * (hot - art.b) + core.rgb * art.b)
-        * (1.0 - on_body);
+        * (1.0 - on_body) * standing_free;
     let rim = on_body * (1.0 - body(s - wind * 0.028 * sprite_units)) * middle.w * 0.26;
     let glow = on_body * core.w * 0.095;
     let slot = across / (width * 1.6);
     let age = fract(t * 1.45 + floor(slot) * 0.618);
     let ember_at = vec2<f32>(0.44 + sin(age * 5.8) * 0.1, 0.54 + age * 0.43);
-    let ember_dist = abs(vec2<f32>(fract(slot), near) - ember_at);
+    let ember_dist = abs(vec2<f32>(fract(slot), height) - ember_at);
     let ember = (1.0 - smoothstep(0.06, 0.13, ember_dist.x * 0.95 + ember_dist.y * 1.8))
-        * (1.0 - age) * (1.0 - on_body) * clamp(sampling.w, 0.0, 1.0);
+        * (1.0 - age) * (1.0 - on_body) * standing_free * clamp(sampling.w, 0.0, 1.0);
     let coverage = flame_coverage + rim + glow + ember;
     let colour = (flame + middle.rgb * rim + core.rgb * (glow + ember)) / max(coverage, 0.001);
     let alpha = clamp(coverage, 0.0, 1.0) * frame.y * smoothstep(0.0, 0.095, reach);

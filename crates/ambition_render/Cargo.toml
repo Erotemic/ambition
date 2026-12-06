@@ -31,7 +31,6 @@ ambition_platformer2d_physics_debris = { path = "../ambition_platformer2d_physic
 ambition_geometry_observation = { path = "../ambition_geometry_observation" }
 ambition_input = { path = "../ambition_input" }
 fontique = { version = "0.9", default-features = false }
-tiny-skia = { version = "0.12", default-features = false, features = ["std"] }
 # OPTIONAL, and the ratchets are why. `image` is a PNG ENCODER and it is
 # only ever used by the offscreen `capture` module — a development tool. Landing
 # it unconditionally widened the linked closure of every consumer of this crate,

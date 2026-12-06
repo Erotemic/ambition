@@ -43,7 +43,7 @@ pub(super) fn install(app: &mut App) {
     }
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     bevy::asset::embedded_asset!(app, "ignition.wgsl");
-    let atlas = app.world_mut().resource_mut::<Assets<Image>>().add(super::flame_atlas::image());
+    let atlas = flame_tongues(app);
     app.insert_resource(FlameAtlas(atlas));
     app.init_resource::<PlanarUnitQuad>()
         .add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
@@ -81,6 +81,27 @@ pub(super) fn install(app: &mut App) {
 
 #[derive(Resource)]
 struct FlameAtlas(Handle<Image>);
+
+/// The authored flame tongues (`targets/props/flame_tongues.py` in the sprite
+/// renderer): 16 frames x 3 shapes, the whole flame, its middle and its core
+/// in red, green and blue. The shader's `SHEET_CELLS` names that grid. It is
+/// data, so it is not read as sRGB, and it is filtered linearly. An app with
+/// no asset server (a headless test) gets an empty texture and draws no tongue.
+const FLAME_TONGUES: &str = "sprites/full/entities/flame_tongues.png";
+
+fn flame_tongues(app: &mut App) -> Handle<Image> {
+    use bevy::image::{ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
+    match app.world().get_resource::<AssetServer>() {
+        Some(server) => server
+            .load_builder()
+            .with_settings(|settings: &mut ImageLoaderSettings| {
+                settings.is_srgb = false;
+                settings.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor::linear());
+            })
+            .load(FLAME_TONGUES),
+        None => app.world_mut().resource_mut::<Assets<Image>>().add(Image::transparent()),
+    }
+}
 
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
 struct IgnitionMaterial {

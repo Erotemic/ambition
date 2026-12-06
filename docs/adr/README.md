@@ -53,3 +53,4 @@ Use an ADR when a decision:
 - [0037: Investigate causally isolated simulation islands](0037-causally-isolated-simulation-islands.md) — **Proposed research**
 - [0038: Persistent physical objects do not require a full physics backend](0038-persistent-objects-and-optional-physics.md) — **Proposed design**
 - [0039: Keep only crate boundaries with demonstrated architectural value](0039-evidence-based-crate-boundaries.md) — **Proposed governance**
+- [0040: Correctness by construction, permissive composition, and player-first execution](0040-correctness-by-construction-and-permissive-composition.md) — **Accepted direction; migration deferred**

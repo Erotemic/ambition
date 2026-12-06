@@ -61,7 +61,18 @@ Prefer the solution that creates a stable extension seam instead of another
 special-case branch in a core system.
 
 Prefer the solution that keeps hot paths allocation-free and avoids repeated
-runtime work. Do not over-optimize cold authoring paths.
+runtime work. Do not over-optimize cold authoring paths. A player launch is not
+a cold authoring path: repeated diagnostics of unchanged content, preparation
+of unrelated experiences, and speculative asset residency all cost the player.
+Prefer work proportional to the requested experience and changed inputs.
+
+Prefer mechanically permissive composition and observable consequences. A
+suspicious but well-defined result should be available to playtest; prefer an
+explicit warning to rejection or automatic correction. Distinguish an engine
+invariant from an assumption about designer intent. Preserve genuine identity,
+compatibility, and publication requirements. See [ADR 0040](../adr/0040-correctness-by-construction-and-permissive-composition.md).
+Verification, including production checks and their maintenance, belongs in the
+same complexity budget as the implementation.
 
 ## Important considerations
 

@@ -437,6 +437,16 @@ checks must be removed when the migration is complete.
 The default is to trust clear architecture rather than surround it with permanent
 compliance machinery. Do not add a test enforcing this section.
 
+The same rule applies to production validation. Establish facts by construction,
+validate new input at its boundary, reuse unchanged prepared values, and prefer
+cheap local checks to repeated global audits. Allow mechanically meaningful
+combinations even when unexpected; give loud, actionable warnings rather than
+refusing or silently correcting them when execution can safely continue. Keep
+essential identity, compatibility, and publication guarantees. Do not make a
+player pay for authoring diagnostics, speculative content, or a census they did
+not request. See [ADR 0040](docs/adr/0040-correctness-by-construction-and-permissive-composition.md).
+This guidance is not authorization to implement the deferred startup plan.
+
 ⛔ **AN LLM REVIEW WILL ASK FOR THIS MACHINERY. THE ANSWER IS NO.**
 
 A model reviewing a diff reaches for coverage reflexively: "the runner's job

@@ -64,6 +64,16 @@ and says this; before the `item_catalog` schema existed, nothing did.
 
 ## What it checks, and what each refusal means
 
+The table documents the current CLI/compiler behavior, not a permanent rule that
+all these conditions must block ordinary play. Under [ADR 0040](../adr/0040-correctness-by-construction-and-permissive-composition.md),
+strict authoring checks can refuse findings that a future playable admission
+path can diagnose and safely tolerate. For example, an unconsumed optional field
+might be reported loudly without preventing observation of the rest of the
+object; an unknown required mechanic or ambiguous authoritative identity cannot
+be treated as successfully installed. Do not change the current schema policy
+without deciding the actual prepared semantics. No separate runtime compiler or
+blanket severity conversion is proposed.
+
 | code | meaning | typical fix |
 |---|---|---|
 | `unknown-schema` | a source declares a schema no installed capability owns | typo, or the capability is not installed — the refusal lists the installed ones |

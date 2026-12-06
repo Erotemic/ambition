@@ -289,6 +289,19 @@ row-oriented content should still prefer data/generated sources when that
 improves iteration, but compile avoidance is an ergonomics consideration rather
 than the definition of declarative authoring.
 
+## 2026-12-06 amendment: declarative does not mean prescriptive
+
+[ADR 0040](0040-correctness-by-construction-and-permissive-composition.md)
+clarifies that typed facets and resolved references describe mechanical
+requirements, not an exhaustive list of intended combinations. A known optional
+absence or a representable but suspicious configuration may proceed with an
+honest diagnostic. Required missing support, ambiguous ownership and incompatible
+mechanical values still refuse the affected contribution/candidate. Do not
+silently discard an unknown facet and claim it took effect; when defined
+non-consumption is meaningful, report it explicitly and preserve the actual
+prepared disposition. Strict authoring diagnostics and playable admission can
+have different severity policy without parallel lowering paths.
+
 ## Current implications for agents
 
 - **Inside `define`, never mutate `App`.** Content accumulates into an inert

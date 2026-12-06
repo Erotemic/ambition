@@ -1,9 +1,9 @@
-# Prevalidated content artifacts and fast runtime admission
+# Player-first startup and prepared content
 
 **Priority:** Deferred; outside the execution queue.
-**Value test, after authorization:** A measured startup, reload, or content-loading cost justifies it, or a release/mod packaging customer needs a portable prepared artifact. A measurement alone does not authorize implementation.
-**Scope:** Content validation, preparation, and artifact admission. Do not change simulation authority or the asset residency model.
-**Source baseline:** Ambition snapshot `102cbf1`, 2026-10-16. Recheck paths and behavior against the implementation HEAD before work starts.
+**Value test, after authorization:** Remove demonstrably redundant work; measure player-facing cost before investing in new preparation, artifact, or scheduling machinery. A measurement alone does not authorize implementation.
+**Scope:** Player-facing startup, content diagnostics and preparation, initial asset demand and first-play latency. The [asset preparation and residency](asset-preparation-and-residency.md) plan owns asset lifecycle implementation; this plan names startup-specific outcomes, not a parallel residency architecture. Do not change simulation authority or create a separate admission path.
+**Source baseline:** `ddaf4c617e3f`, 2026-12-06; updates the 2026-10-16 proposal. Recheck the current implementation and recent consolidation work before starting. The startup trace below was from an earlier executable, not an execution of this snapshot.
 
 **Execution gate (maintainer ruling, 2026-10-16):** Do not implement, prototype, benchmark, add dependencies, add a crate, or schedule any work from this document unless one of these conditions is true:
 
@@ -14,11 +14,61 @@ Before case 2, check the current [`docs/planning/queue.md`](../queue.md) and its
 
 ## Goal and decision
 
-Compile authored content once, ahead of play when practical. Let a compatible runtime load the compiler's prepared result without repeating source parsing, semantic validation, reference resolution, and lowering. Keep one set of validators. Keep a small, explicit runtime admission step.
+The player should be able to launch and play without repeating authoring
+checks of unchanged data or preparing an unrelated world. [ADR
+0040](../../adr/0040-correctness-by-construction-and-permissive-composition.md)
+sets the durable policy: correctness by construction, permissive composition,
+advisory diagnostics when safe, local failure containment, and work proportional
+to demand. Remove unnecessary checks before preserving or caching their results.
 
-A validation *certificate* alone is not the target. A boolean or digest that says "valid" saves little if the runtime must parse and lower the same text again. Prefer a **portable prepared artifact** with provenance and evidence that the exact artifact passed the owning validators. The runtime checks the evidence and then hydrates that artifact into the existing prepared values.
+Compile authored content once, ahead of play where worthwhile. Load portable
+prepared values when measured beneficial. Reuse the existing compiler, immutable
+generations and publication lifecycle; a new certificate, general cache,
+streaming framework or plugin lifecycle is not the goal. Strict authoring and
+packaging checks remain available. Do not weaken genuine compatibility,
+mechanical identity, readiness or transactional guarantees.
 
-This is an optimization and packaging extension of the [extension model](extension-model.md), [immutable content contract](immutable-content-and-transactional-construction.md), and [content generation and reload contract](content-generation-and-reload.md). It is not a new compiler, source format, content registry, or publication protocol.
+This extends the [extension model](extension-model.md), [immutable content
+contract](immutable-content-and-transactional-construction.md), [content
+generation and reload contract](content-generation-and-reload.md), and existing
+[asset residency work](asset-preparation-and-residency.md).
+
+## December 6 evidence (one desktop run)
+
+Maintainer-supplied trace, `./run_game.sh --no-build`, release binary built
+2026-12-06 10:07:36 local time; first timestamp 15:21:12 UTC. Linux, i9-11900K,
+RTX 3090. This is a development-enabled launch of a release binary, not a clean
+shipping-profile benchmark. Profiling switches and cache warmth were not recorded.
+
+| Observation | Reported value / implication |
+| --- | --- |
+| Startup before first frame | 5,543.6 ms; not proven time to interactive title |
+| App construction to dev-tools plugin build | 4,045.3 ms (73% of reported total) |
+| Interval before presentation setup mark | 1,311.0 ms; remaining intervals total 187.3 ms |
+| Baked metadata | 3,300 portrait manifests; 9,644 sheet entries; 804 character catalog entries declared, 0 character entries decoded at startup per character-sprite log |
+| World merge | 19 secondary worlds, 344 secondary levels (primary excluded) |
+| Whole-world advisory findings | 58: 35 zones with no static target, 19 non-grid-aligned origins, 4 elevated edge entrances |
+| Schedule census | 4,480 visible-schedule registrations; earlier census reports 823 system conditions and 197 set conditions; not all systems run each frame |
+| Dialogue | 28 Yarn files compiled after the startup report |
+| Early image census | At diagnostic t=5 s: 192 images, 43.9 MP / 175.6 MB reported; 14 FX sheets, 28.5 MP |
+| Image census at diagnostic t=10 s | 546 images, 185.1 MP / 740.5 MB reported; 509 images (166.8 MP) not yet drawn |
+| First hub activation | Materialization t=5.972 s, publication t=6.401 s; initial GGRS schedule warning, 822.3 ms frame spike at t=7.313 s |
+| Hub neighbour prefetch | Four rooms selected, 40 skipped by budget; covered transitions are supported |
+| Hub to breakables basement | Construction preflight 0.057 ms, asset manifest 0.441 ms, asset wait 0 ms, commit enqueue 4.115 ms, commit-to-first-frame 4.331 ms, cover presentation 191.977 ms; prefetch hit |
+
+The startup profiler explicitly warns that unordered systems may run between
+marks: interval names are where time was billed, not attribution. The diagnostic
+clock is not process-launch time. A frame spike coinciding with GGRS schedule
+construction and image insertion does not identify the cause. Reported image
+bytes are pixel-data accounting, not measured total GPU/process residency;
+not-yet-drawn images may be useful prefetch. The room transition's very cheap
+preflight is not a priority for removal. Do not extrapolate precise savings or
+turn these historical figures into a regression gate.
+
+The graph warnings are examples of authoring observations, not a mandate to fix
+58 levels. Gate destinations can be assigned dynamically; jumping into an exit
+can be intended; grid alignment may be a convention or an actual representation
+requirement. Establish the semantics before changing severity or content.
 
 ## Starting point
 
@@ -26,8 +76,169 @@ This is an optimization and packaging extension of the [extension model](extensi
 - `PreparedContentPack` holds canonical content, required capabilities, schema versions, resolved references, source provenance, a semantic fingerprint, and schema-specific lowered values. The lowered map uses `Arc<dyn Any + Send + Sync>`. Do not serialize this map or use its Rust type identity as the portable format.
 - `ambition_content_pack::artifact::ContentArtifact` already provides an envelope with section versions and admission checks. Its current sections contain opaque text payloads. It is **not yet** a serialized, admitted `PreparedContentPack` and does not by itself prove validation.
 - `game/ambition_content/src/pack.rs` compiles the shipped content on first selection and shares the result within the process. `compile_pack` uses `AssetsUnchecked` so missing generated art can remain a visible fallback during development. A certified pack must not claim strict binary-asset validation from that mode.
-- `game/ambition_app/src/app/resources.rs` runs `validate_content_graph` and then creates a room set. `validate_content_graph` first calls `LdtkProject::validate` and then `to_room_parts`; `to_room_parts` validates again as part of conversion. `to_room_set` validates and converts again, this time against the composed vocabulary. Some work repeats, but the vocabulary difference can change the result. Do not remove a pass until the two contracts have one explicit shared input and result.
+- `game/ambition_content/src/world_preparation.rs::prepare_ambition_world` selects the pack, loads and converts LDtk with `to_room_set`, checks breakable placements, then calls `content_validation::validate_content_graph` and prints both errors and warnings as warnings. It does not refuse for that independent report. The graph checker validates LDtk and calls `to_room_parts`, which validates during conversion. On this successful path: three validations, two conversions. Both currently use the engine vocabulary; the older documented vocabulary difference is no longer present here. Preserve the selected manifest, vocabulary and necessary construction refusals.
+- `game/ambition_content/src/provider.rs::AmbitionExperiencePlugin::build` eagerly prepares the world, and `game/ambition_app/src/app/shell_host.rs` installs linked providers for the shell. The launcher label and description also read the selected pack; moving world preparation alone may leave other eager compilation.
+- `crates/ambition_sprite_sheet/src/portrait.rs::PortraitSheetRegistry::checked` first parses every manifest to collect errors, then on success invokes `from_baked_table`, which parses again. `baked_sheet_rons.rs::prepare_sheet_table` uses it. Reuse successful parsed values rather than independently verifying their parseability.
+- `crates/ambition_dev_tools/src/runtime_census.rs::RuntimeCensusPlugin::build` installs `report_schedule_conditions_census` unconditionally, before reading the existing `AMBITION_PROFILE_CENSUS` enabled state. `game/ambition_app/src/app/sim_resources.rs` also installs a schedule reporter; `crates/ambition_render/src/asset_census.rs` reports image activity. Inspect the actual switches before changing either. Preserve necessary clocks/shared diagnostics; not every census output is necessarily unconditional in every profile.
+- `crates/ambition_sprite_sheet/src/fx.rs::FxResidency` distinguishes `Core` (boot, process resident) and `OwnedByCharacter`; the log shows dimension-specific FX requested at boot. Six clearly content-specific sheets in the trace (math sign wave, noodle, dashi/seaweed, grain/pasta, rotelle, temple) sum to about 20.1 MP / 80.4 MB of rounded RGBA pixel accounting. Their actual use/ownership must be traced before changing demand.
+- `crates/ambition_platformer2d/src/world_flow/room_transition_assets.rs` owns `NEIGHBOR_PREFETCH_ROOM_BUDGET`; the hub budget warning explicitly describes a correct fallback. `crates/ambition_render/src/asset_census.rs` attributes live image insertion to a frame cost without independent causal timing. Neither successful budget enforcement nor dynamic loading is inherently a fault.
 - `docs/planning/engine/content-generation-and-reload.md` records roughly **15 ms** for a cross-content graph check on 2026-10-07. `docs/recipes/validating-a-content-pack.md` records roughly **17 ms** for an older 17-source pack. These are different workloads. Neither is a current full startup cost or proof of a useful cache speedup.
+
+## Work packages (deferred, not an autonomous work order)
+
+These are bounded opportunities, not additional tasks for the current engine
+consolidation. A package can be closed independently; recheck the named owners
+at promotion, since the current refactor may already remove a path. Do not
+reimplement an obsolete fix. Evidence is intentionally lightweight: use existing
+profiling, targeted tests or a representative playthrough, not a new ledger,
+permanent census, performance gate or exhaustive validation suite.
+
+### P1 — Remove known redundant startup work
+
+- **Portraits:** consolidate `checked` and `from_baked_table` around one parsing
+  and indexing operation. Return the registry plus parse diagnostics, or an
+  equivalent typed result. Preserve existing duplicate-target/alias/quality
+  semantics and the checked caller's candidate rejection until an explicit
+  advisory policy is chosen. At the recorded count, a successful 6,600-parse
+  path should become approximately 3,300 parses. Show one valid and one malformed
+  case using existing tests, and measure the preparation interval if worthwhile.
+- **Content graph:** remove the independent whole-world audit from ordinary
+  player launch (and examine reload separately). Keep it callable through the
+  existing authoring/test tooling; expose a development diagnostic option only
+  if useful. Ensure warnings that matter at actual construction/use remain loud.
+  The normal path must no longer invoke the audit, not merely suppress printing.
+- **LDtk:** the normal successful world preparation should validate/convert at
+  most once each, through a single owning lowering operation. When explicit
+  graph diagnostics are requested, consume the same prepared room/link result
+  and validation findings rather than calling validation and conversion again.
+  Check the equivalent reload path for its explicit validate-then-convert pair.
+  Keep required-reference, geometry and empty-world semantics; do not create a
+  bypass that treats unprepared input as prepared. A representative valid world
+  must construct identically, and required invalid input must still fail at its
+  owning boundary. No independent whole-world pass just to prove parity at run time.
+- **Census:** gate expensive schedule membership/condition enumeration and
+  detailed profiling reports on existing opt-in controls. Check the schedule
+  and image reporters' installation sites. Default launch should not traverse
+  schedules just to print their inventory. Keep the existing diagnostic clock
+  or live counters needed by other consumers. Explicit profiling still works.
+- **Severity:** make normal neighbour-prefetch budget enforcement informational
+  or debug. Change image wording to observed timing, not a claim that every live
+  decode caused a stall. Reclassify graph warnings by actual mechanical semantics
+  when touched, not by globally downgrading every compiler error. Preserve the
+  ability to observe suspicious authored behavior.
+
+**Observable result:** eliminated calls and passes, smaller default log, unchanged
+usable launch and content tooling. Compare release launches before/after using
+existing measurements; no promised millisecond saving. Small slices may land
+separately after authorization.
+
+### P2 — Correct eager asset demand (use the existing residency owner)
+
+Trace the concrete `Core` FX demand and ownership of the six dimension-specific
+sheets above. Extend the existing demand/retirement path for a real room,
+mechanic, item or emitted-effect owner where character ownership is inadequate;
+prefer reuse of existing demand records over a new category per dimension. Core
+should mean truly boot-critical/common resident art, not every non-character FX.
+An effect introduced dynamically must still work, with defined temporary
+presentation while preparation completes. Do not require enumerating every
+possible future use before play.
+
+Inspect whether room-preparation prefetch and visual prefetch have different
+frontiers, and whether background completion/texture uploads compete with live
+room work. Prefer the existing stage-pacing and residency mechanisms in
+[asset preparation](asset-preparation-and-residency.md) and [room transition
+loading](room-transition-loading.md). Bound speculative work and prioritize active
+room demand; do not simply preload all art before revealing gameplay. New CPU,
+GPU or memory budgeting machinery is conditional on a measured need.
+
+**Observable result:** title and unrelated Sanic entry do not request identified
+non-core noodle/math sheets; verify a real consumer still displays its effect
+on demand. Compare early requested/decoded pixels, frame spikes and room-entry
+latency on the same route. The ~80 MB trace subset is an opportunity size, not
+an assertion that all can be eliminated or a target for the entire memory pool.
+Do not use "never drawn" as a blanket removal criterion.
+
+### P3 — Attribute remaining latency
+
+A focused investigation, not an infrastructure project. Use existing
+`StartupProfiler` and Tracy `plugin build` zones; add temporary narrow spans
+only if attribution is missing. Record build/profile, options, selected
+experience, hardware and comparable content selection. Use a few repeated
+release launches (e.g. three) with filesystem cache state identified. Start on
+maintainer desktop; check a constrained target (Android/Steam Deck) before
+making portability or broad performance claims. Compare diagnostic-off runs
+with opt-in instrumented runs where the instrumentation affects cost.
+
+Measure process launch to interactive title, selection to first controllable
+frame, direct-entry time, and early-frame worst stalls. Do not confuse startup
+marks with these player-facing endpoints. Attribute library snapshot capture,
+sheet/portrait/rig parsing, pack compilation and LDtk conversion, plugin build,
+Yarn compilation, schedule initialization and asset/device materialization as
+separate costs. Preserve enough evidence to select work; a brief dated result
+in existing measurements is enough. If preparation is already cheap after P1,
+do not invest in serialization merely because it is architecturally possible.
+
+### P4 — Defer experience data preparation
+
+Start from `AmbitionExperiencePlugin::build` and shell provider declaration.
+Keep lightweight launcher metadata and capability installation separate from
+expensive data preparation. Use the existing prepared-session/activation path
+and immutable provider-owned generation; do not create another loader, alternate
+constructor, or requirement to dynamically uninstall Bevy systems. Identify
+what must be present for registration versus what only the selected route needs.
+Resolve content changes using the existing generation/reload contract; reuse
+unchanged prepared data on re-entry rather than recompiling on each activation.
+Optional prefetch must not starve the menu or selected experience.
+
+**Observable result:** title-only and Sanic selection do not convert Ambition's
+world or compile unrelated quest/world data. Ambition selection and direct
+entry prepare once and reach controllable play; a subsequent unchanged selection
+reuses the result. Compare total launch-to-play and selection latency, not just
+moving a wait behind a different screen. Broader dynamic system installation is
+an open design question, not a requirement of this package.
+
+### P5 — Portable prepared metadata pilot (conditional)
+
+After P1/P3, select one expensive, portable pure-data family. Sprite/portrait
+metadata is a candidate because of the manifest count; choose based on measured
+remaining cost. Consider prepared sheet/rig records rather than serializing
+Bevy handles, callbacks or App state. Yarn compilation is a possible later
+experiment only if its existing dependency supports reuse cleanly. Reuse the
+existing `ContentArtifact` or domain-owned format and one compiler; compare
+source preparation to a packaged artifact decode/hydrate in a fresh process.
+Preserve actual mechanical content identity, authored diagnostics and ordinary
+compatibility/resource bounds. Keep source-based development and changed/mod
+content on the same compiler road. No full-world byte hashing per ordinary
+launch solely to certify shipped content.
+
+**Decision/observable result:** lower real player-facing preparation time on
+comparable release launches, with same semantic results and reasonable artifact
+size/build cost. Stop after the pilot if the benefit does not justify complexity.
+The candidate representation/trust details below apply only if this slice is
+selected; not all metadata is mechanical content or needs the same identity policy.
+
+### P6 — Attribute and reduce the first simulation hitch
+
+The 822 ms first-play frame occurs near initial `GgrsSchedule` construction and
+asset completion; neither is a proven dominant cause. Trace first schedule
+initialization/analysis, rollback setup and first tick, session publication,
+asset inserts/uploads and any concurrent speculative work. Use existing Tracy
+and timing diagnostics; do not reduce system counts as an end in themselves.
+If duplicate schedule edges or repeated construction dominate, simplify that
+owner. If asset work dominates, reuse P2's demand/pacing work. If work is genuinely
+necessary, keep it off the interactive path where practical without changing
+simulation authority or merely hiding it behind a longer cover.
+
+**Observable result:** comparable entry runs identify the dominant cause and,
+for a selected remedy, reduce early long-frame latency without harming reveal,
+rollback or total launch-to-control time. If the hitch no longer reproduces,
+record that and stop rather than invent a fix.
+
+## Conditional prepared-artifact design
+
+The rest of this page retains the earlier artifact proposal as reference for P5
+and possible follow-on work. It is not a commitment to implement the complete
+protocol or to certify advisory diagnostics as admission invariants.
 
 ## The proposed path
 
@@ -91,70 +302,42 @@ The default candidate is **existing domain codecs + Serde/bincode + an existing 
 7. **One publication road.** Hydration yields an existing prepared candidate. Session activation, retained foreign registry entries, save compatibility, ready-state gates, cancellation, and rollback generation pinning still use the current content transaction.
 8. **No binary payload fiction.** A metadata certificate must not assert that ignored sprite, SFX, or music outputs exist or decode. Keep their strict packaging validation, source digests when relevant, and runtime residency/readiness checks on their existing roads.
 
-## Work slices (not scheduled)
+## Possible artifact follow-on (not scheduled)
 
-### V0 — Measure before changing data flow
+If the pilot justifies the cost, extend the portable representation to other
+measured families, using versioned domain-owned codecs and the same prepared
+candidate publication. Test a real cross-reference-heavy family before extending
+to the complete shipped pack. Release packaging may establish byte integrity at
+the package/build or installation boundary. Ordinary startup checks required
+format, resource bounds and compatibility and hydrates through normal admission;
+it need not independently rehash and audit the entire package. Preserve the
+active generation when a required candidate cannot be read or is incompatible.
+Do not equate an ignored asset with a validated binary payload.
 
-**This is not authorized until the execution gate opens.** Add narrowly scoped timing spans and a repeatable report for:
-
-- pack source I/O, manifest parsing, schema lookup, facet checks, reference resolution, aggregation, canonicalization, and lowering;
-- LDtk JSON load, each validation call, room conversion, cross-content graph checks, and any repeated conversion;
-- artifact decode, hydration, candidate readiness, and first visible use;
-- fresh process startup, warm filesystem-cache startup, and changed versus unchanged content reload.
-
-Report total wall time **and** per-stage time, target hardware, build profile, input sizes, source count, room count, selected provider, and HEAD. Take repeated release-profile measurements. Include at least one weak desktop/mobile-class target. Do not mix the older 15 ms graph figure with new measurements as though they came from one run. Attribute disk I/O, CPU work, and asset-device materialization separately. Store detailed evidence in the measurement area, not as a second live execution queue.
-
-**Decision gate:** If admission/validation is already a small part of startup and reload, defer disk-cache and serialization work. Prefer eliminating a proved duplicate pass first.
-
-### V1 — Share LDtk validation and conversion
-
-Introduce an owned prepared-world result that carries validated room parts and the data the cross-content judge requires. Apply the exact selected vocabulary and manifest to the shared result. Make the cross-content checker consume that result, not independently convert the same project. Check that invalid authored links, fields, and missing zones still fail on the same path.
-
-A local shared-result refactor is useful even if there is never an on-disk certificate. Measure it on the same fixture before considering it complete.
-
-### V2 — Compile portable prepared sections
-
-Pick one small, pure content family that already has a schema handler and lowered value. Add its portable section codec with an explicit section version. Round-trip through a separate process; compare the hydrated prepared value, canonical fingerprint, diagnostics, and downstream behavior with the normal compile result. Then extend to a cross-reference-heavy family, a room/world family, and finally the actual shipped pack.
-
-Do not make `PreparedContentPack` itself a serializable bag of trait objects. Evolve the domain-owned section protocol and keep unknown required sections as refusals.
-
-### V3 — Release fast path and trust check
-
-Build the artifact during packaging through the existing validator and strict
-package guard. Include expected digests and compiler/section requirements in
-the release manifest. Check full byte integrity at the explicit release or
-installation boundary. Record the trusted local selection. An ordinary startup
-can reuse that result without a second full-content audit. Check the required
-format and runtime compatibility, then hydrate through the normal admission
-path. If a required prepared section cannot be read or is incompatible with
-the running engine, keep the active generation and report the failure.
-This release-only policy must not refuse usable stale media or old development
-binaries. See the [asset-library lifecycle plan](asset-library-editor-and-delivery.md).
-
-Development can instead recompile from local authored source on a cache miss. On a reload failure, retain the active generation. Never publish part of a candidate because its cache entry was present.
-
-### V4 — Optional incremental cache and tooling
-
-Only if measurements justify it, cache prepared sections by exact dependency sets. Rebuild downstream sections when a referenced source, LDtk world, schema, external catalog, or compiler rule changes. Share dependency tracking with the content-generation protocol; do not build another invalidation graph. Expose a CLI report that says which sections were reused, why, and what was checked.
+Development can recompile from local authored source on a cache miss. Add
+incremental disk reuse only if measurements justify it; derive invalidation
+from existing content-generation dependencies rather than introducing a second
+graph. Do not publish partial candidates or create a general cache manager to
+avoid a cheap local check.
 
 ## Invalidation and admission examples
 
 | Change or condition | Required response |
 | --- | --- |
 | Source whitespace changes only | A source-byte cache key changes; recompilation may prove the same semantic fingerprint. Never assume byte equality from semantic equality. |
-| Authored value or reference changes | Recompile and revalidate the affected dependency closure before publication. |
+| Authored value or reference changes | Prepare the affected dependency closure before publication; retain required checks and advisory diagnostics according to their actual semantics. |
 | Schema/validator behavior changes without a format change | Invalidate results unless explicit semantic compatibility has been established. |
-| LDtk world, character catalog, or music registry changes | Invalidate any cross-content judgment that read it. |
+| LDtk world, character catalog, or music registry changes | Invalidate any relied-upon judgment that read it; advisory authoring reports need not be regenerated at ordinary launch. |
 | A required capability or section version is absent | Refuse hydration/activation, even if byte hashes match. |
 | Installed runtime services or save state change | Recheck runtime admission; a prior static certificate cannot authorize the new state. |
 | Generated image/audio changes or is missing | Check the proper asset policy and materialization/readiness; do not reuse an unchecked asset claim as a strict claim. |
 | A source watcher sees a partial write | Keep the active generation; accept only a complete validated candidate. |
 | Two different Apps select different providers | Resolve and hydrate per App; no process-global "validated" singleton for both. |
 
-## Acceptance evidence
+## Artifact-specific evidence (only if the pilot/follow-on proceeds)
 
 - **Parity:** A full source compile and a verified-artifact hydrate produce the same typed prepared facts and the same gameplay-relevant content identity. The tested domains include real references, not just an empty fixture.
-- **Refusals:** Corrupt bytes, altered dependency bytes, a changed validator, missing/unknown required sections, oversized payloads, missing capabilities, and a wrong artifact profile never reach publication.
+- **Admission:** Required incompatible sections, unsupported required capabilities, unsafe resource claims, or a candidate whose mechanical identity cannot be established must not reach publication. For a cache or package boundary, demonstrate appropriate changed-input/integrity handling; do not impose full rehashing on normal launch. Advisory diagnostics do not invalidate an otherwise usable prepared value.
 - **Asset policy:** `AssetsUnchecked` cannot become "strict" by serialization. A missing binary remains diagnosable and cannot be hidden by a cached metadata verdict.
 - **Lifecycle:** Rejected reloads leave the old generation active. A second App and a sequential provider switch cannot inherit a first App's hydrated handles or content.
 - **Replay:** The exact admitted mechanical identity is pinned with the generation used for replay and restore. A certificate does not authorize cross-generation migration.
@@ -169,4 +352,13 @@ Only if measurements justify it, cache prepared sections by exact dependency set
 - How should publisher trust work for optional third-party packs? No signing service is needed for the first local/release implementation.
 - When are cross-content dependencies captured: during pack compilation, world preparation, or the existing candidate gate? Preserve one owner for each rule.
 
-**Priority rule:** V0 through V4, **including the V1 duplicate-LDtk cleanup**, stay deferred. A measured cost, a release need, or a seemingly safe cleanup does not authorize work. Only an explicit maintainer request for this proposal or literal exhaustion of all other `docs/planning` queue work can authorize implementation. After authorization, require evidence before selecting later stages.
+**Priority rule:** P1 through P6 and the artifact follow-on, **including the
+portrait, LDtk, and diagnostic cleanup**, stay deferred under the original
+execution gate. A measured cost, a release need, or a seemingly safe cleanup
+does not authorize work. Only an explicit maintainer request for this proposal
+or literal exhaustion of all other `docs/planning` queue work can authorize
+implementation. This hold does not prohibit the current independent consolidation
+from eliminating checks made redundant by its own changes. Do not expand that
+campaign into this startup plan. After authorization, prefer P1 and the bounded
+P2/P3 investigations; select P4--P6 on current evidence. Do not make them a
+mandatory linear program, and do not add new guards to police this plan.

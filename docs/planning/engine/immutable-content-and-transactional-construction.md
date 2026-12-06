@@ -41,6 +41,15 @@ Use **prevalidated, verified publication** for this existing contract. Do not
 promise ACID-style atomicity or generic rollback. Finding F6 and packet A10 in the
 [frontier](actor-monolith-work-frontier.md) describe hardening and its limits.
 
+[ADR 0040](../../adr/0040-correctness-by-construction-and-permissive-composition.md)
+clarifies that the Verify row describes the current raw-Commands implementation,
+not a mandatory independent pass for every future typed executor. Preserve the
+publication guarantee, prefer making its violations structurally impossible,
+and retire a detector only when its actual guarantee is established elsewhere.
+Distinguish required unresolved references in the failure table below from
+advisory findings or defined optional absence; the latter may be admitted
+without pretending the absent contribution took effect.
+
 A supported construction failure must be contained by the current session's
 failure/admission policy. I3's repeated development reconstruction now provides
 the bounded stronger customer. A10 stages typed domain candidate data and checks

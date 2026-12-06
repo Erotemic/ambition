@@ -419,7 +419,8 @@ links to.
 - [`engine/tooling-layout-and-editor-consolidation.md`](engine/tooling-layout-and-editor-consolidation.md) — developer tool ownership and layout.
 - [`engine/headless-verification.md`](engine/headless-verification.md)
 - [`engine/prevalidated-content-artifacts.md`](engine/prevalidated-content-artifacts.md)
-  — content validated ahead of time for fast admission; deferred.
+  — player-first startup: remove repeated work and eager demand, attribute latency,
+  and pilot prepared content where measured useful; explicit execution hold remains.
 - [`engine/performance-and-iteration.md`](engine/performance-and-iteration.md)
 - [`engine/compiler-boundaries-and-build-products.md`](engine/compiler-boundaries-and-build-products.md)
   — typed adapters with shared implementations, executable dependency selection,

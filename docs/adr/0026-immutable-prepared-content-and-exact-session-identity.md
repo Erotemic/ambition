@@ -116,6 +116,18 @@ The immutable prepared-content and transactional publication invariants remain a
 
 For proposed multi-region simulations, distinguish prepared-definition identity, region membership, region authority, world/session epoch, and individual transfer transaction identity. Stable content identity can be shared, but a local room change is not intrinsically a full-world rollback epoch change. Cross-region handoff, peer state-transfer compatibility and independent prepared-content generations remain unimplemented design work under [ADR 0037](0037-causally-isolated-simulation-islands.md); do not relax current GGRS safety checks before that protocol is demonstrated.
 
+## 2026-12-06 amendment: admission and diagnostics are distinct
+
+[ADR 0040](0040-correctness-by-construction-and-permissive-composition.md)
+clarifies that a suspicious but mechanically constructible candidate can carry
+advisory diagnostics without failing admission. Validation rejects inputs that
+cannot be represented, resolved where required, or published coherently; a
+violated authoring convention does not by itself make a candidate invalid.
+Carry prepared facts forward instead of re-establishing them at every use.
+Exact identity of what was actually prepared, compatibility, and transactional
+publication are unchanged. This does not authorize a partial publication or a
+second permissive compiler.
+
 ## Current implications for agents
 
 - Build session behavior from `PreparedContent`; do not reintroduce mutable prepared definitions or process-global mirrors.

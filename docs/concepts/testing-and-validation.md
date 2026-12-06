@@ -17,6 +17,19 @@ Use the cheapest check that can reveal an important defect in the change.
 Use assembled-game or playable acceptance when integration or feel is the
 question; small implementation details often need no permanent test.
 
+## Production admission is not an authoring audit
+
+[ADR 0040](../adr/0040-correctness-by-construction-and-permissive-composition.md)
+separates mechanical invariants from designer expectations. Prefer a typed
+construction result and cheap local checks over independent repeated audits.
+Validate new inputs at their owner; reuse unchanged prepared results. Advisory
+findings should be visible and nonfatal where meaningful execution remains
+possible; strict authoring and packaging checks may reject those same findings
+without introducing a second compiler. Expected fallback and budget behavior
+are not inherently warnings. Preserve required compatibility and transactional
+checks. Remove redundant tests and detectors when their concerns are genuinely
+made impossible, not just because a future design is intended to do so.
+
 ## Canonical front door
 
 ```bash

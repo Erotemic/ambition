@@ -237,6 +237,18 @@ domain can grow into them.
 Rejected: the planned row already names the recipe, and storing it twice creates
 a state where the two disagree with nothing to say which wins.
 
+## 2026-12-06 amendment: guarantees outlive their detectors
+
+[ADR 0040](0040-correctness-by-construction-and-permissive-composition.md)
+clarifies the current raw-Commands enforcement requirements below. The durable
+contract is that published authoritative roots and relationships agree with the
+admitted construction, not that every future implementation must run a separate
+roster scan or relation verifier. If an authoritative typed construction path
+establishes a postcondition structurally, prefer deleting the redundant detector.
+Until then, preserve the existing enforcement backstop. Advisory gameplay
+expectations are not roster invariants, and warnings cannot authorize publishing
+a genuinely invalid authoritative relation or half-committed world.
+
 ## Current implications for agents
 
 - **Never recover a fact from a `SimId` string.** No `split`, `strip_prefix`,

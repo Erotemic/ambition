@@ -68,6 +68,18 @@ The implemented closed `InitialGameplayReadiness` gate still governs the *direct
 
 See [ADR 0035](0035-distributed-multiplayer-without-required-services.md) and [regional multiplayer planning](../planning/engine/architecture-reassessment-and-composable-multiplayer.md).
 
+## 2026-12-06 amendment: readiness is not comprehensive verification
+
+[ADR 0040](0040-correctness-by-construction-and-permissive-composition.md)
+limits the reveal gate to real dependencies of the selected presentation and
+activation. Unselected experiences, later-room art, optional audio with defined
+absence semantics, and authoring diagnostics are not intrinsically blockers.
+The historical manifest above describes the implemented path, not a permanent
+requirement to wait on every LDtk handle. Preserve coherent reveal for genuinely
+required assets and avoid shifting all load cost into a later cover. The
+[deferred startup plan](../planning/engine/prevalidated-content-artifacts.md)
+owns implementation investigation; no change is authorized here.
+
 ## Current implications for agents
 
 - Do not replace readiness with a fixed delay, frame count, or fake percentage.

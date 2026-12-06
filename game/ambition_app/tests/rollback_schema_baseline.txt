@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v577
+ggrs-rollback-schema-v578
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -52,6 +52,7 @@ actor.hold_claims	component-clone	HoldClaims	bevy_ggrs clone snapshot; value-pro
 actor.identity	component-clone	ActorIdentity	bevy_ggrs clone snapshot; not in the session checksum
 actor.identity_kit	component-clone	IdentityKit	bevy_ggrs clone snapshot; not in the session checksum
 actor.interaction	component-clone	ActorInteraction	bevy_ggrs clone snapshot; not in the session checksum
+actor.knows_the_fight	component-clone	KnowsTheFight	bevy_ggrs clone snapshot; not in the session checksum
 actor.leaving	component-clone	Leaving	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ledge	component-canonical	BodyLedgeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.life	component-clone	Life	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -86,7 +87,6 @@ actor.status	component-canonical	ActorStatus	bevy_ggrs canonical codec snapshot 
 actor.stored_move_charge	component-clone	StoredMoveCharge	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.strike_rank	component-canonical	StrikeRank	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.summoned_companion	component-clone	SummonedCompanion	bevy_ggrs clone snapshot; not in the session checksum
-actor.summoned_to_the_fight	component-clone	SummonedToTheFight	bevy_ggrs clone snapshot; not in the session checksum
 actor.surface_state	component-canonical	ActorSurfaceState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.talk_spacing	component-clone	TalkSpacing	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.target	component-clone-cursor	ActorTarget	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection

@@ -747,6 +747,9 @@ pub fn prepare_match(sprite_content: &ambition_sprite_sheet::SpriteContent,
         // A match seat is never a practice target: such a body is skipped by
         // targeting and nobody could fight it.
         body.practice_target = false;
+        // A seat attacks through its moves. Its character may be a hazard to
+        // touch in the game it comes from; in a match its touch costs nothing.
+        body.contact_damage = None;
         let mut seed = ambition_body_seed::ActorClusterSeed::new_character_in(&sprite_content,
             authored_sheets,
             body_id.clone(),

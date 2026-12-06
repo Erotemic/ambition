@@ -845,7 +845,7 @@ fn a_seated_charger_is_built_able_to_charge_and_a_verb_fighter_is_not() {
 /// give it a generic swipe, a generic humanoid jump, a generic dash."*
 ///
 /// what made it impossible until now: a seat was built from an enemy
-/// ARCHETYPE, so its top speed, its gait and its contact damage were whichever
+/// ARCHETYPE, so its top speed and its gait were whichever
 /// creature the CPU's brain key named. A crawler seated in a match ran at a
 /// duelist's speed because it was, physically, a duelist.
 ///
@@ -912,9 +912,13 @@ fn a_crawler_seated_as_a_fighter_keeps_its_own_locomotion() {
         crawler_clings,
         "the crawler lost its surface cling by being seated: {seats:?}"
     );
+    // Its touch is the one authored fact the match overrides: a seat attacks
+    // through its moves, so preparation builds it with no contact attack and
+    // the contact pass needs no rule about seats.
     assert_eq!(
-        crawler_damage, 2,
-        "the crawler's contact damage did not survive the seat: {seats:?}"
+        crawler_damage, 0,
+        "a seated body's touch still costs something; a match states that a \
+         seat has no contact attack where it prepares the body: {seats:?}"
     );
 
     assert!(

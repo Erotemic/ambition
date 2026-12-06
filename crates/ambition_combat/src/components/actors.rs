@@ -941,13 +941,18 @@ mod death_beat_tests {
     }
 }
 
-/// A body summoned INTO a fight (a boss's minion): it knows where the fight
-/// is. Its senses are a seated fighter's, not the perception window's, so a
-/// minion called from the far corners of a boss's hall comes for the player
-/// it was called against. A summon is told its quarry; it does not have to
-/// stumble on it (`perception::perception_of`).
+/// This body knows where every body in its fight is. Its senses are not the
+/// perception window's: it reads the global [`ActorTarget`] and never loses
+/// a foe to distance (`perception::perception_of`).
+///
+/// Whoever puts a body into a fight it must not lose track of grants this.
+/// A match grants it with the seat: both fighters are on screen for the whole
+/// match, and a stage is wider than a perception window. A summon into a
+/// fight carries it: a minion called from the far corner of a boss's hall
+/// comes for the body it was called against, and does not have to stumble on
+/// it.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SummonedToTheFight;
+pub struct KnowsTheFight;
 
 /// A body summoned as a COMPANION (`ambition_characters::summon::SummonCalling::Companion`): it
 /// wanders at its summoner's side rather than hunting. A summoner caps its

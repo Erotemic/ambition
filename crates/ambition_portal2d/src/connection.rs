@@ -419,6 +419,55 @@ mod tests {
             assert_eq!(convention(&app, a), MapConvention::Reflection);
         }
 
+        /// ⭐ One room, two pairs of different conventions (one explicit, one
+        /// automatic, of unequal openings): the links bodies cross by and the
+        /// links carry and the views read are the same links, each with its
+        /// own pair's convention; a chain composes their parities, and each
+        /// pair's two directions undo each other.
+        #[test]
+        fn mixed_conventions_in_one_room_agree_between_physics_and_presentation() {
+            use crate::PortalChannelColor;
+            let mut app = app();
+            app.init_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
+            app.add_systems(Update, crate::publish_portal_apertures.after(resolve_portal_connections));
+            // Facing walls, but stated reflecting.
+            let a = end(&mut app, BLUE, Vec2::new(0.0, 200.0), Vec2::X, Reflection);
+            let b = end(&mut app, ORANGE, Vec2::new(600.0, 200.0), Vec2::NEG_X, Automatic);
+            // Facing walls, automatic: rotating. Unequal openings: half scale.
+            let purple = PortalChannelColor::Purple.channel();
+            let c = app.world_mut().spawn((PlacedPortal::fixed(purple, Vec2::new(100.0, 600.0), Vec2::X, 40.0).unwrap(), Automatic)).id();
+            let d = app.world_mut().spawn((PlacedPortal::fixed(purple.partner(), Vec2::new(700.0, 600.0), Vec2::NEG_X, 20.0).unwrap(), Automatic)).id();
+            app.update();
+            assert_eq!([a, b].map(|e| convention(&app, e)), [MapConvention::Reflection; 2]);
+            assert_eq!([c, d].map(|e| convention(&app, e)), [MapConvention::Rotation; 2]);
+            let portals: Vec<PlacedPortal> = [a, b, c, d].map(|e| app.world().get::<PlacedPortal>(e).unwrap().clone()).into();
+            let physics = app.world().resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>()
+                .links_in(None).to_vec();
+            let mut presentation = crate::linked_pair_links(&portals);
+            assert_eq!(physics.len(), 4);
+            for link in &physics {
+                let shown = presentation.iter().position(|p| p.enter == link.enter && p.exit == link.exit)
+                    .expect("presentation has every link physics has");
+                assert_eq!(presentation.remove(shown).convention, link.convention, "one convention per link, read the same by both");
+                let owner = portals.iter().find(|p| p.aperture() == link.enter).unwrap();
+                assert_eq!(link.convention, owner.convention);
+            }
+            let through = |enter: &PlacedPortal| physics.iter().find(|link| link.enter == enter.aperture()).unwrap().map().unwrap();
+            let [pa, pb, pc, pd] = [&portals[0], &portals[1], &portals[2], &portals[3]];
+            // A chain through a reflecting pair and then a rotating one
+            // reflects; through two of either it does not.
+            assert!(through(pa).then(through(pc)).unwrap().reflected());
+            assert!(!through(pa).then(through(pb)).unwrap().reflected());
+            assert!(!through(pc).then(through(pd)).unwrap().reflected());
+            // Each pair's two directions undo each other, the unequal one too.
+            for (enter, exit) in [(pa, pb), (pc, pd)] {
+                let round = through(enter).then(through(exit)).unwrap();
+                let p = enter.pos + Vec2::new(-7.0, 11.0);
+                assert!((round.point(p).unwrap() - p).length() < 1.0e-3, "{:?}", enter.channel);
+            }
+            assert!((through(pc).scale() - 0.5).abs() < 1.0e-6);
+        }
+
         /// The dev override is a topology edit: every connection resolves
         /// again under it, and again under its policies when it is cleared.
         #[test]

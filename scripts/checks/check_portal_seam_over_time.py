@@ -22,7 +22,9 @@ tick a frame:
   is past the near line. Both halves of the crossing are in it, joined.
 
 Each frame, two bands of the view next to the far line are compared with
-the truth through that map, each at its best shift of up to `SEARCH` px:
+the truth through that map (any similarity: a pair that turns, reflects or
+scales draws its far side turned, mirrored or scaled, and the truth is
+sampled there), each at its best shift of up to `SEARCH` px of the truth:
 the band of the window (behind the line), and the carried part in the band
 in front of it (the pixels where the view differs from `bare`: the room in
 front of the far line is not the room past the near line). A case fails
@@ -101,7 +103,11 @@ TIERS = ("low", "potato")
 
 def film(case: Case, tier: str, folder: Path, side: str) -> tuple[int, Path]:
     out = folder / side
-    out.mkdir(parents=True, exist_ok=True)
+    # ⛔ A fresh folder: a shot or seam record left by an earlier, longer run
+    # would be read as this run's.
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
     cmd = [
         str(CAPTURE), case.room, f"{case.focus[0]},{case.focus[1]}", str(out / "f.png"), f"{SIZE[0]}x{SIZE[1]}",
         "--player-at", f"{case.player[0]},{case.player[1]}@1",
@@ -152,12 +158,55 @@ def bands(seam: dict):
     return norm(win), norm(car)
 
 
+def sample(image, xs, ys):
+    """Bilinear samples of `image` (rows, cols, channels) at pixel
+    coordinates `xs`, `ys` (pixel centres at integers), and whether each is
+    inside the image."""
+    import numpy as np
+
+    rows, cols = image.shape[:2]
+    inside = (xs >= 0) & (ys >= 0) & (xs <= cols - 1) & (ys <= rows - 1)
+    x = np.clip(xs, 0, cols - 1)
+    y = np.clip(ys, 0, rows - 1)
+    x0 = np.minimum(np.floor(x).astype(int), cols - 2)
+    y0 = np.minimum(np.floor(y).astype(int), rows - 2)
+    fx = (x - x0)[..., None]
+    fy = (y - y0)[..., None]
+    top = image[y0, x0] * (1 - fx) + image[y0, x0 + 1] * fx
+    bottom = image[y0 + 1, x0] * (1 - fx) + image[y0 + 1, x0 + 1] * fx
+    return top * (1 - fy) + bottom * fy, inside
+
+
+def best_shift(part, mask, truth, box, to_far):
+    """The shift (in truth pixels, up to `SEARCH`) at which the view's
+    `part` (the pixels of `box` under `mask`) best matches the truth sampled
+    through the affine `to_far`, and the error at no shift."""
+    import numpy as np
+
+    a, b, c, d, e, f = to_far
+    x0, y0, x1, y1 = box
+    xs, ys = np.meshgrid(np.arange(x0, x1, dtype=float), np.arange(y0, y1, dtype=float))
+    far_x, far_y = a * xs + b * ys + c, d * xs + e * ys + f
+    best, at_zero = None, None
+    for dy in range(-SEARCH, SEARCH + 1):
+        for dx in range(-SEARCH, SEARCH + 1):
+            seen, inside = sample(truth, far_x + dx, far_y + dy)
+            judged = mask & inside
+            if judged.sum() < mask.sum():
+                continue
+            err = float(np.abs(part - seen)[judged].mean())
+            if dx == 0 and dy == 0:
+                at_zero = err
+            if best is None or err < best[0]:
+                best = (err, dx, dy)
+    return best, at_zero
+
+
 def measure(case: Case, folder: Path) -> dict:
     import numpy as np
     from PIL import Image, ImageDraw
 
-    seam_files = sorted((folder / "view").glob("*.seam.json"))
-    if not seam_files:
+    if not any((folder / "view").glob("*.seam.json")):
         return {"ok": False, "why": "the view wrote no seam (did the window open?)"}
     view_shots, bare_shots, truth_shots = shots(folder / "view.log"), shots(folder / "bare.log"), shots(folder / "truth.log")
     ticks = sorted(set(view_shots) & set(bare_shots) & set(truth_shots))
@@ -165,10 +214,15 @@ def measure(case: Case, folder: Path) -> dict:
     for tick in ticks:
         vi, ti = view_shots[tick], truth_shots[tick]
         seam_path = folder / "view" / f"f.{vi:04d}.seam.json"
-        seam = json.loads((seam_path if seam_path.exists() else seam_files[0]).read_text())
-        a, b, c, d, e, f = seam["to_far"]
-        if max(abs(a - 1), abs(b), abs(d), abs(e - 1)) > 1e-2:
-            return {"ok": False, "why": f"the map to the truth shot is not a translation ({seam['to_far']}): not measured"}
+        # ⛔ Each shot's own record, or no measurement: another shot's window
+        # and map measure this shot against a window it did not draw.
+        if not seam_path.exists():
+            return {"ok": False, "why": f"shot {vi} (sim tick {tick}) wrote no seam record ({seam_path.name}): not measured"}
+        seam = json.loads(seam_path.read_text())
+        to_far = seam["to_far"]
+        a, b, _, d, e, _ = to_far
+        if abs(a * e - b * d) < 1e-6:
+            return {"ok": False, "why": f"shot {vi}: the map to the truth shot is degenerate ({to_far}): not measured"}
         load = lambda side, i: np.asarray(Image.open(folder / side / f"f.{i:04d}.png").convert("RGB")).astype(float)
         view, bare, truth = load("view", vi), load("bare", bare_shots[tick]), load("truth", ti)
         row = {"tick": tick}
@@ -181,7 +235,6 @@ def measure(case: Case, folder: Path) -> dict:
         for name, (x0, y0, x1, y1) in zip(("window", "carried"), bands(seam) if poly else ()):
             if name == "window" and not open_window:
                 continue
-            ox, oy = int(round(c)), int(round(f))
             part = view[y0:y1, x0:x1]
             if name == "carried":
                 mask = np.abs(part - bare[y0:y1, x0:x1]).max(axis=2) > CARRIED_DIFFERS
@@ -198,16 +251,11 @@ def measure(case: Case, folder: Path) -> dict:
                 # glow: judged, it read as a shift. Four rows at least.
                 if mask.sum() < WINDOW_ROWS * (x1 - x0):
                     continue
-            best = None
-            for dy in range(-SEARCH, SEARCH + 1):
-                for dx in range(-SEARCH, SEARCH + 1):
-                    t = truth[y0 + oy + dy:y1 + oy + dy, x0 + ox + dx:x1 + ox + dx]
-                    if t.shape != part.shape:
-                        continue
-                    err = float(np.abs(part - t)[mask].mean())
-                    if best is None or err < best[0]:
-                        best = (err, dx, dy)
-            at_zero = float(np.abs(part - truth[y0 + oy:y1 + oy, x0 + ox:x1 + ox])[mask].mean())
+            best, at_zero = best_shift(part, mask, truth, (x0, y0, x1, y1), to_far)
+            if best is None or at_zero is None:
+                # The band maps off the truth shot: compared with nothing.
+                row[f"{name}_off_truth"] = True
+                continue
             row[name] = {"shift": best[1:], "error": round(at_zero, 2), "pixels": int(mask.sum())}
         frames.append(row)
     bad = [

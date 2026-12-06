@@ -4031,10 +4031,13 @@ fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe, shot: usize
         area: ortho.area,
         size: near.size,
     };
-    // The map is affine: three pixels fix it.
+    // The map is affine: three pixels fix it. The pair's own similarity,
+    // its scale included (a pair of unequal openings scales what crosses).
+    let map = ambition_platformer2d::engine_core::frame::Sim2::through(&enter, &exit, convention)
+        .map_err(|fault| format!("portal {} has no map: {fault:?}", portal.channel.name()))?;
     let to_far = |pixel: Vec2| {
         let world = render_to_world(room, near.render(pixel));
-        let image = ambition_platformer2d::portal::pieces::map_point(world, &enter.frame, &exit.frame, convention);
+        let image = map.point(world).unwrap_or(world);
         far.pixel(world_to_render(room, image))
     };
     let (o, ex, ey) = (to_far(Vec2::ZERO), to_far(Vec2::X), to_far(Vec2::Y));

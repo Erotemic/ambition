@@ -566,6 +566,9 @@ two-owner publication proof or add another admission registry.
 
 ### L3 — Make one installed service an honest optional contribution
 
+**State:** the service is a selected contribution since 2026-12-06 (receipt
+below). Open: the admission proof, and three reads of live playback state.
+
 Use cutscene playback as the bounded candidate: it is already omittable, has
 authored scripts, a native stepper, rollback state and session retirement.
 Collect its current owner operations under explicit selection and let a
@@ -586,6 +589,34 @@ feature or a separate package only when the isolated consumer proves it useful.
 For that consumer, establish that ECS and rollback dependencies are absent from
 the resolved normal graph. This does not by itself remove them from the
 all-schema CLI through other paths.
+
+**Receipt, 2026-12-06.** Playback is `ambition_cutscene_playback`, above
+the core. Its plugin brings the whole contract: playback state and its
+session retirement, the systems in the core's cutscene phase, the cutscene
+input context (declared in the set every in-session surface declares in),
+the `play_cutscene` script port with its unanswered asks, the room-write
+log and retractor, and its rollback rows (`register_rollback_state`, which
+includes the value contract's). The facade's engine group adds it under the
+feature named after the crate unless the composition leaves
+`Capability::Cutscenes` out, and declares its rows with both registrars only
+then. The core group no longer carries it: a composition without the facade
+adds the plugin beside the core group. The capability check reads
+`InstalledCapabilities`, which the plugin declares.
+
+What the core still reads of live playback (`ambition_cutscene::ActiveCutscene`,
+each as an `Option`, so absence is no cutscene): the story tick's `busy`
+flag for a room, the camera's cutscene directive, and the dialogue view's
+cutscene lines. These are reads of the value contract. Each becomes a fact
+in the reader's own vocabulary that playback publishes when the reader
+should stop linking the contract's ECS half; the story tick's is the one
+with an order to settle first (it reads at `actor_think`, and playback
+changes in the cutscene phase).
+
+Still owed from the paragraph above: a composition without playback must
+refuse an authored requirement at host admission from the selected native
+offers. The port half holds by construction (no playback, no
+`play_cutscene` port to bind). A room's `entry_cutscene` and a cutscene
+volume in such a composition are not yet refused.
 
 After the pilot, select the next service from actual consumer pressure.
 Ordinary character construction should stop requiring boss orchestration inputs

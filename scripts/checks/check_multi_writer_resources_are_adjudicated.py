@@ -315,7 +315,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_actor/src/body/life.rs",
         "crates/ambition_platformer2d_items/src/encounter_rewards.rs",
         "crates/ambition_platformer2d_items/src/persist.rs",
-        "crates/ambition_platformer2d_runtime/src/cutscene.rs",
+        "crates/ambition_cutscene_playback/src/lib.rs",
         "crates/ambition_platformer2d_runtime/src/effect_bus.rs",
         "crates/ambition_platformer2d_runtime/src/module_save_road.rs",
         "crates/ambition_platformer2d_runtime/src/world_values.rs",
@@ -725,9 +725,8 @@ BASELINE: dict[str, tuple[str, ...]] = {
     ),
     "CutsceneTriggerQueue": (
         "crates/ambition_boss_encounter/src/systems.rs",
-        "crates/ambition_platformer2d_runtime/src/cutscene.rs",
-        "crates/ambition_platformer2d_runtime/src/story_script.rs",
-        "crates/ambition_platformer2d_session/src/teardown.rs",
+        "crates/ambition_cutscene_playback/src/lib.rs",
+        "crates/ambition_cutscene_playback/src/script_port.rs",
         "game/ambition_content/src/intro/workshop.rs",
         "game/ambition_demo_mary_o/src/castle_end.rs",
     ),
@@ -788,10 +787,6 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_dev_tools/src/hot_reload.rs",
         "game/ambition_app/src/app/dev_runtime.rs",
         "game/ambition_app/src/menu/kaleidoscope_app.rs",
-    ),
-    "ActiveCutscene": (
-        "crates/ambition_platformer2d_session/src/teardown.rs",
-        "crates/ambition_platformer2d_runtime/src/cutscene.rs",
     ),
     "ActiveGameplaySession": (
         "crates/ambition_game_shell/src/session.rs",
@@ -2610,19 +2605,6 @@ ADJUDICATED: dict[str, str] = {
         "ids for the same shots. That is the `RollbackOrdered` defect class. The third "
         "writer file is `SESSION_SCOPE_RESET`."
     ),
-    "ActiveCutscene": (
-        "CORRECT — AN OPENER AND AN ADVANCER WITH DISJOINT PRECONDITIONS AND AN "
-        "EXPLICIT CHAIN. Per SYSTEM, not per file: `drain_cutscene_triggers` starts a "
-        "cutscene and returns early on `active.is_playing()`; `tick_active_cutscene` "
-        "advances one and does nothing when none is playing. Both are in "
-        "`(auto_trigger_room_cutscenes, drain_cutscene_triggers, tick_active_cutscene)"
-        "`.chain()` in the `Cutscene` phase (`cutscene.rs`), so the tick a freshly "
-        "started cutscene first advances on is stated rather than left to set order. "
-        "The other writer file is `SESSION_SCOPE_RESET`. ⚠ Owed a poison: no arm has "
-        "been shown to fail on removing either write, and "
-        "`ending_a_cutscene_records_that_it_was_seen` exists because deleting a "
-        "different cutscene write left every cutscene test green."
-    ),
     "AmbitionGameSave": (
         "OPEN — AND THE REASON IT IS OPEN CHANGED, 2026-09-18. The verdict here "
         "used to be \"the save mirrors disagree with their own rollback replay\", "
@@ -3029,7 +3011,7 @@ ADJUDICATED: dict[str, str] = {
         "producer happens to sit inside the sim schedule, so a replay "
         "re-produces what a rewind dropped. The invariant is ratcheted by "
         "`check_sim_consumed_request_writers.py`, not by this baseline."
-        "`story_script.rs::lower_cutscenes` (a module's `PlayCutscenePort` request) "
+        "`script_port.rs::lower_cutscenes` (a module's `PlayCutscenePort` request) "
         "joins the producers; it runs in the sim schedule and is in "
         "`check_sim_consumed_request_writers.py`'s table (read 2026-11-20)."
         " ⭐ 2026-11-28: the workshop's case scene (`game/ambition_content/src/intro/workshop.rs`) requests the case scene through `request_in`, from the sim schedule."
@@ -4234,7 +4216,6 @@ SESSION_WORLD_BASELINE: dict[str, tuple[str, ...]] = {
     "WorldTimeSchedule": (
         "crates/ambition_breakables/src/returns.rs",
         "crates/ambition_platformer2d_items/src/regrowth.rs",
-        "crates/ambition_platformer2d_runtime/src/world_schedule.rs",
         "crates/ambition_world_returns/src/lib.rs",
         "crates/ambition_world_returns/src/lifecycle.rs",
     ),
@@ -4245,8 +4226,11 @@ SESSION_WORLD_BASELINE: dict[str, tuple[str, ...]] = {
     "EncounterMusicRequest": (
         "crates/ambition_boss_encounter/src/encounter_script.rs",
         "crates/ambition_boss_encounter/src/music.rs",
+        # The New Game reducer for the wave tier (2026-12-06: each capability
+        # resets its own session state; the session's reducer named this
+        # component before).
+        "crates/ambition_encounter_features/src/lib.rs",
         "crates/ambition_encounter_features/src/music.rs",
-        "crates/ambition_platformer2d_session/src/reset/mod.rs",
         # The theme of the cosmic form: a claim of the priority tier, as her
         # death and her flag make (2026-10-11).
         "game/ambition_demo_mary_o/src/cosmic.rs",
@@ -4334,8 +4318,9 @@ SESSION_WORLD_ADJUDICATED: dict[str, str] = {
         "replay and checkpoint horizon transitions. Runtime keeps these "
         "operations in their existing interaction and restore slots. The ledger "
         "is rollback state; its records carry deadlines and participant owners."
-        " ⭐ 2026-11-10 (ISL-2d): the fourth file is the room-write retractor "
-        "`ambition_platformer2d_runtime/src/world_schedule.rs` registers. It "
+        " ⭐ 2026-11-10 (ISL-2d): the room-write retractor (registered by "
+        "`WorldReturnsPlugin` in `ambition_world_returns/src/lib.rs` since "
+        "2026-12-06, when the domain began installing itself) "
         "calls `retract_room`, which puts back what the two mirrors' "
         "`record_from`/`forget_from` replaced from a live room after the saved "
         "tick, newest first: the undo of those writers, not a new source of "

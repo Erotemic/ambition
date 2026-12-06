@@ -573,7 +573,10 @@ G1–G6 work.
     vocabulary is the interaction crate's (`switches::SwitchPlugin`), so
     the kernel, the session, the spawn crate and the read models no
     longer link the encounter crate (a fight's zoom is a
-    `camera_ease::RoomZoomRequests` publication). The
+    `camera_ease::RoomZoomRequests` publication). Cutscene playback is a
+    selected domain (`ambition_cutscene_playback`, L3 of capability
+    linking): the runtime's adapter, its script port and its input context
+    left with it. The
     remaining rows are one cluster that leaves by column: the session's
     checkpoint restore, then construction's catalog parameters, then the
     kernel's boss filters (the owner page has the order and why projectile

@@ -146,6 +146,7 @@ these answers:
 | It asks whether the domain is installed (a profile check) | The domain's plugin declares itself in `capability::InstalledCapabilities`; the check reads that and names no crate |
 | It installs, through the domain's plugin, a system that is not the domain's (the banner drain, a switch's authored verb) | The system moves to its owner in the core first. The domain keeps only an ordering against the owner's set. |
 | A read model in the core reads the domain's presentation state (the camera read `EncounterView` for a fight's zoom) | The request is the core's, in the reader's own vocabulary, and the domain publishes to it under its own name (`camera_ease::RoomZoomRequests`) |
+| It installs a native service whole (cutscene playback: state, systems, an input context, a script port, rollback rows) | The service is a crate above the core with one plugin for all of it. The facade's group adds the plugin unless the composition omits the capability, and declares its rows only then. A core system that declared two surfaces' input contexts is split, and each surface declares its own in the shared set |
 | A core function takes a request type the domain owns (`spawn_encounter_mob` took the encounter crate's mob seed) | The request type sits beside the function. The domain is above the function and already names it |
 | The facade's room preparation asks the domain what a room will need (a wave's cast, a fight's music) | One function in the facade's preset that answers from the domain when it is selected and with nothing otherwise (`room_wave_encounter`) |
 | The session resets the domain's process-global state at a session edge | The plugin that installs the resource declares it: `lifecycle::reset_with_each_session::<T>(app)` beside its `init_resource`. An `Option<ResMut<…>>` member of the session's teardown bundle was the tell that the state belonged to a capability a composition may leave out. |
@@ -269,9 +270,16 @@ its own name, and a view reads the largest for the room it frames), so the
 camera names no encounter. Two remain (`--domain ambition_encounter --sites`):
 `EncounterScriptError` in construction's preflight, which leaves with the
 boss planning reads below, and the runtime's installation, release
-quarantine and music request. Cutscenes are
-a value contract with a native adapter in the runtime; making that adapter a
-selected contribution is L3 of capability linking.
+quarantine and music request.
+
+Cutscene playback left the runtime 2026-12-06
+([L3 of capability linking](capability-linking-and-prepared-facets.md#l3--make-one-installed-service-an-honest-optional-contribution)
+has the receipt). `ambition_cutscene_playback` is a selected domain like
+wave encounters, and the first with the whole native contract: systems,
+input context, script port, session retirement and rollback rows arrive
+with one plugin. The runtime names the value contract once (the story
+tick's `busy` flag) and the read models twice (the camera's directive, the
+dialogue view's lines).
 
 ### SC1 — select rule subjects inside the work gate
 

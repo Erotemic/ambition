@@ -180,7 +180,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(options).expect("the workshop boots");
     sim.step_n(base(), 30);
     assert!(matches!(cases(sim.world_mut()).as_slice(), [(ItemCustody::InWorld, at)] if at.x > 1000.0 && at.y < 320.0), "one case rests on the bench before the raid");
-    let refusals = sim.world().resource::<ambition_platformer2d::runtime::cutscene::CutsceneLineRefusals>().0.clone();
+    let refusals = sim.world().resource::<ambition_platformer2d::cutscene_playback::CutsceneLineRefusals>().0.clone();
     assert!(refusals.is_empty(), "every shipped cutscene line prepares: {refusals:?}");
     let mut pad = Pad::new(&mut sim);
     // The Creator's health as the bomb leaves the brute's hand, and the

@@ -261,9 +261,10 @@ impl Plugin for HostInputBindingsPlugin {
                     ambition_input::publish_seat_bindings
                         .in_set(ambition_input::InputSet::ResolveActions),
                     declare_gameplay_input_context.in_set(ambition_input::InputSet::ResolveContext),
-                    // The in-session surfaces (dialogue, cutscene) declare in the
-                    // same set as the session itself, so one resolver sees every
-                    // claim before any router reads the answer.
+                    // The in-session surfaces declare in the same set as the
+                    // session itself, so one resolver sees every claim before
+                    // any router reads the answer. Dialogue is declared here; a
+                    // selected surface (cutscene playback) declares its own.
                     declare_in_session_input_contexts
                         .in_set(ambition_input::InputSet::ResolveContext),
                     ambition_input::resolve_active_input_context

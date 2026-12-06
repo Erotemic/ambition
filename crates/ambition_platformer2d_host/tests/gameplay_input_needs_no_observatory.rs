@@ -53,9 +53,9 @@ fn a_frame_stepped_host_still_installs_no_latch_because_it_has_nothing_to_bridge
 // Splitting the two across the arms is exactly the half-move that caused this.
 //
 // It does not belong in this file. Stepping the plugin's `Update` needs session
-// state the host group does not own (`declare_in_session_input_contexts` wants
-// `ActiveCutscene`), and hand-feeding those resources builds a fixture that
-// models nothing — the composition it would prove is one nobody ships. The real
+// state the host group does not own, and hand-feeding those resources builds a
+// fixture that models nothing — the composition it would prove is one nobody
+// ships. The real
 // web composition already boots natively in `ambition_app`'s `web_persona_boot`
 // example, which asserts the latch has been FED after startup, under the
 // browser's Cargo features and with no dev tooling anywhere. That is the same

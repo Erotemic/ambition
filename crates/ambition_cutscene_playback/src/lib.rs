@@ -1,16 +1,30 @@
-//! Cutscene playback runtime (the systems that drive the scripts).
+//! Cutscene playback: the native service that plays authored scripts.
 //!
-//! The cutscene SCRIPT format + stepper + live playback-state resources live in
-//! the foundation crate [`ambition_cutscene`] (pure data + ECS resources, no
-//! renderer). This module is the gameplay-side *player*: it reads triggers from
-//! [`ambition_cutscene::CutsceneTriggerQueue`], starts/advances the active
-//! cutscene, and applies its side effects (save-flag writes via
-//! [`ambition_persistence::save::AmbitionGameSave`]). The HUD/overlay presentation
-//! reads `ActiveCutscene` from the render crate.
+//! The cutscene script format, its stepper and the live playback resources
+//! are the value contract ([`ambition_cutscene`]: pure data and ECS
+//! resources, no renderer). This crate is the player. It reads triggers from
+//! [`ambition_cutscene::CutsceneTriggerQueue`], starts and advances the
+//! active cutscene, holds the room it plays in, and applies its side effects
+//! (save-flag writes via [`ambition_persistence::save::AmbitionGameSave`]).
 //!
-//! These systems are gameplay-coupled (rooms, save, schedule) so they live in
-//! the runtime that installs them rather than in `ambition_cutscene`, which
-//! sits below it and must stay content- and gameplay-free.
+//! A selected contribution: the simulation core names neither this crate nor
+//! the value contract's playback systems. [`CutsceneSchedulePlugin`] brings
+//! everything playback needs with it: its state, its systems in the core's
+//! cutscene phase, its input context, the script port a module asks through,
+//! its session retirement, and (through [`register_rollback_state`]) its
+//! rollback rows. A composition that leaves it out plays no cutscene and
+//! offers no `play_cutscene` port.
+
+#[cfg(test)]
+#[path = "../../ambition_input/tests/support/catalog.rs"]
+mod fixture_catalog;
+mod input_context;
+mod rollback_registration;
+mod script_port;
+
+pub use input_context::declare_cutscene_input_context;
+pub use rollback_registration::register_rollback_state;
+pub use script_port::{CutsceneAsk, CutsceneAsks, MAX_CUTSCENE_ASKS};
 
 use bevy::prelude::*;
 
@@ -941,6 +955,17 @@ fn forget_playback_with_each_session(app: &mut bevy::prelude::App) {
 impl Plugin for CutsceneSchedulePlugin {
     fn build(&self, app: &mut App) {
         let sim = app.sim_schedule();
+        ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::declare(
+            app,
+            ambition_platformer2d_shared_tangle::capability::Capability::Cutscenes,
+        );
+        script_port::install(app);
+        // With the other in-session surfaces, outside the tick: input contexts
+        // are resolved per frame.
+        app.add_systems(
+            bevy::prelude::Update,
+            declare_cutscene_input_context.in_set(ambition_input::InputSet::ResolveContext),
+        );
         // The cutscene state channels + an empty library (anti-god rule 5:
         // the domain plugin owns its init). Content POPULATES the library; a
         // game that pre-inserts it wins (init never clobbers). Which room

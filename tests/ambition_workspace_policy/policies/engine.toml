@@ -3173,6 +3173,21 @@ roots = ["crates/ambition_match/src"]
 # a substring of `ambition_content_pack` (the `match_rules` schema is defined
 # through it). The convention of `engine.persistence-crate-source-purity`.
 forbid = ["ambition_platformer2d_actor", "ambition_render", "ambition_menu", "ambition_app", "ambition_content::", "ambition_content;", "ambition_dev_tools"]
+# ── cutscene playback is a selected domain (2026-12-06) ───────────────────────
+
+[[policy]]
+id = "engine.core-does-not-name-cutscene-playback"
+scope = "engine"
+kind = "forbidden-source-reference"
+owners = ["ambition_cutscene_playback"]
+watch_paths = ["crates/ambition_platformer2d_actor_spawn/src", "crates/ambition_platformer2d_construction/src", "crates/ambition_platformer2d_actor/src", "crates/ambition_platformer2d_session/src", "crates/ambition_platformer2d_publication/src", "crates/ambition_sim_view/src", "crates/ambition_platformer2d_runtime/src", "crates/ambition_platformer2d_host/src", "crates/ambition_platformer2d_provider/src"]
+rationale = "THE EDGE THIS CUT REMOVED. Cutscene playback ran inside the runtime, which installed it in every composition. It is a crate above the core now: one plugin brings its state, systems, input context, script port, session retirement and rollback rows, and the facade's engine group adds it under its feature unless the composition omits the capability. A core crate that names it again puts playback back in every game's closure. A core reader that needs a fact about playback gets it in its own vocabulary, published by playback"
+source_doc = "docs/planning/engine/capability-linking-and-prepared-facets.md"
+severity = "error"
+roots = ["crates/ambition_platformer2d_actor_spawn/src", "crates/ambition_platformer2d_construction/src", "crates/ambition_platformer2d_actor/src", "crates/ambition_platformer2d_session/src", "crates/ambition_platformer2d_publication/src", "crates/ambition_sim_view/src", "crates/ambition_platformer2d_runtime/src", "crates/ambition_platformer2d_host/src", "crates/ambition_platformer2d_provider/src"]
+whole_ident = true
+forbid = ["ambition_cutscene_playback"]
+
 # ── the encounter room-feature carve (2026-09-03) ─────────────────────────────
 
 [[policy]]

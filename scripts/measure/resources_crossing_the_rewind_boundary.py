@@ -168,8 +168,6 @@ CROSSING_IS_HARMLESS: dict[str, str] = {
     "RelativityClockView2d": "derived presentation view",
     "RelativitySignalView2d": "derived presentation view",
     "WorldlineHistoryView2d": "derived presentation view",
-    # Already adjudicated by CUTSCENE-ROLLBACK-DECISION in docs/planning/queue.md.
-    "BossEncounterRegistry": "authored read-only catalog behind a specs_loaded latch",
     # Capture binaries, not the game: `game/*/src/bin/capture_*.rs` drive a
     # scripted run to take screenshots.
     "Warmup": "capture-binary shutter countdown (src/bin/capture_*.rs)",
@@ -262,6 +260,11 @@ CROSSING_IS_HARMLESS: dict[str, str] = {
 SESSION_EDGE_WRITERS = frozenset({
     "reset_session_scoped_resources_on_activation",
     "reset_session_scoped_resources_on_retire",
+    # `ambition_platformer2d_runtime/src/ignition.rs`: clears the ignition
+    # leases in `SessionScopeSet::Activate`, and runs only on a
+    # `SessionScopeActivated` message. The same edge as the two above, owned
+    # by the leases' installer (read 2026-12-06).
+    "clear_on_restore",
 })
 
 # ⛔ FILED, NOT UNEXAMINED. A row here crosses the boundary in the defect's own

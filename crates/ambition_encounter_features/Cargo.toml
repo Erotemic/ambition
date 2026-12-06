@@ -32,7 +32,6 @@ bevy = { version = "0.19.1", default-features = false }
 
 [dev-dependencies]
 ambition_characters = { path = "../ambition_characters", features = ["test-support"] }
-serde_json = "1"
 ambition_world_items = { path = "../ambition_world_items" }
 # Test-only: the ONLY `ron::` uses in this crate are `src/tests.rs` and the
 # `ENCOUNTER_WAVE_BOOK_FIXTURE` static, which carries `#[cfg(test)]` and whose

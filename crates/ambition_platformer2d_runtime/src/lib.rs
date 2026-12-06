@@ -47,9 +47,6 @@ mod view_schedule_tests;
 #[cfg(all(test, feature = "dialogue"))]
 mod feature_interaction_order_tests;
 pub mod content_identity;
-/// The cutscene player: triggers, playback and its save effects (the
-/// `Cutscenes` capability; a profile without it leaves the plugin out).
-pub mod cutscene;
 pub mod death_fee;
 pub mod death_look;
 pub mod durable_save_horizon;
@@ -547,7 +544,6 @@ impl PluginGroup for PlatformerEnginePlugins {
             // walls and the scripted doors.
             .add(crate::world_gating::WorldGatingSchedulePlugin)
             .add(crate::authored_verdict_timeline::AuthoredVerdictTimelinePlugin)
-            .add(crate::cutscene::CutsceneSchedulePlugin)
             // Gameplay effects + feature view-sync schedules.
             .add(crate::GameplayEffectsSchedulePlugin)
             // Reward chests react to the encounter domain's published cleared

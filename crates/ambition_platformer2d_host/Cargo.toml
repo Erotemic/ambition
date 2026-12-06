@@ -107,6 +107,8 @@ portal_render = [
 ]
 
 [dev-dependencies]
+# The profile witnesses add the selected playback domain beside the core group.
+ambition_cutscene_playback = { path = "../ambition_cutscene_playback" }
 # The direct-entry fixture assembles the session and construction owners.
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session" }
 ambition_platformer2d_construction = { path = "../ambition_platformer2d_construction" }

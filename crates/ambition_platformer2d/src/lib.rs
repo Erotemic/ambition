@@ -972,6 +972,10 @@ pub use ambition_encounter as encounter;
 /// condition and the save and quest projection.
 #[cfg(feature = "ambition_encounter_features")]
 pub use ambition_encounter_features as encounter_features;
+/// Cutscene playback: the player of `cutscene` scripts, its script port and
+/// its input context.
+#[cfg(feature = "ambition_cutscene_playback")]
+pub use ambition_cutscene_playback as cutscene_playback;
 pub use ambition_entity_catalog as entity_catalog;
 pub use ambition_game_shell as game_shell;
 pub use ambition_geometry_observation as geometry_observation;

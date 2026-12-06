@@ -49,9 +49,10 @@ pub trait CapabilityComposition {
 impl CapabilityComposition for Capability {
     fn omit(self, group: PluginGroupBuilder) -> PluginGroupBuilder {
         match self {
-            Capability::Cutscenes => {
-                group.disable::<crate::cutscene::CutsceneSchedulePlugin>()
-            }
+            // Not a unit of this group: playback is selected above it (the
+            // facade's engine group adds it under its feature, unless the
+            // composition leaves it out).
+            Capability::Cutscenes => group,
             #[cfg(feature = "dialogue")]
             Capability::Dialogue => group
                 .disable::<ambition_dialog::DialogSimStatePlugin>()
@@ -99,9 +100,10 @@ impl CapabilityComposition for Capability {
     fn is_installed(self, app: &App) -> bool {
         let world: &World = app.world();
         match self {
-            Capability::Cutscenes => {
-                app.is_plugin_added::<crate::cutscene::CutsceneSchedulePlugin>()
-                    || world.contains_resource::<ambition_cutscene::ActiveCutscene>()
+            // Selected domains, not members of this group: each plugin
+            // declares itself.
+            Capability::Cutscenes | Capability::Encounters => {
+                ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::in_app(app, self)
             }
             #[cfg(feature = "dialogue")]
             Capability::Dialogue => {
@@ -134,11 +136,6 @@ impl CapabilityComposition for Capability {
                 return false;
             }
             Capability::Mounts => app.is_plugin_added::<ambition_mount::MountPlugin>(),
-            // A selected domain, not a member of this group: its plugin
-            // declares itself.
-            Capability::Encounters => {
-                ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::in_app(app, self)
-            }
             Capability::Captures => app.is_plugin_added::<crate::CombatSchedulePlugin>(),
             Capability::Trails => {
                 app.is_plugin_added::<ambition_platformer2d_actor::avatar::trail::PlayerTrailPlugin>()

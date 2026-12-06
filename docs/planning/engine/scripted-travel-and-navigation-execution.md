@@ -481,7 +481,7 @@ ignored. Not run: the full app suite.
 
 Visit already distinguishes Pending, Arrived, NoRoute and ExecutionFailed.
 `direction::arrived` reduces both failures to “not there yet.”
-[answer_cutscene_wait](../../../crates/ambition_platformer2d_runtime/src/cutscene.rs)
+[answer_cutscene_wait](../../../crates/ambition_cutscene_playback/src/lib.rs)
 then stores only whether the condition was satisfied; an unanswerable
 binding is false too.
 

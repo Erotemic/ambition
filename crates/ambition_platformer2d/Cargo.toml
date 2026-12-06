@@ -94,6 +94,7 @@ all_capabilities = [
     "ambition_settings_menu",
     "ambition_shrine",
     "ambition_encounter_features",
+    "ambition_cutscene_playback",
     "ambition_touch_input",
     "dialogue",
 ]
@@ -106,6 +107,8 @@ dialogue = [
     "ambition_platformer2d_runtime/dialogue",
     "ambition_platformer2d_host/dialogue",
     "ambition_platformer2d_actor/dialogue",
+    # The dialogue box a cutscene's line types into, where playback is selected.
+    "ambition_cutscene_playback?/dialogue",
 ]
 rollback = ["dep:ambition_platformer2d_rollback_ggrs"]
 # ⭐ SPELLED OUT rather than left as the optional dependency's implicit feature,
@@ -269,6 +272,7 @@ ambition_dev_tools = { path = "../ambition_dev_tools" }
 ambition_dialog = { path = "../ambition_dialog", features = ["input"], optional = true }
 ambition_encounter = { path = "../ambition_encounter" }
 ambition_encounter_features = { path = "../ambition_encounter_features", optional = true }
+ambition_cutscene_playback = { path = "../ambition_cutscene_playback", optional = true }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 ambition_resource_spec = { path = "../ambition_resource_spec" }

@@ -103,7 +103,6 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     // Portal rollback state exists only when the portal capability is enabled.
     #[cfg(feature = "portal")]
     ambition_portal2d::register_rollback_state(registrar);
-    ambition_cutscene::register_rollback_state(registrar);
     ambition_persistence::register_rollback_state(registrar);
     ambition_projectiles::register_rollback_state(registrar);
     ambition_platformer2d_items::register_rollback_state(registrar);
@@ -169,19 +168,6 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
         "derived.input_stream_recorder",
         "tick-addressed recording: a resimulation rewrites its own tail, so the \
          stream needs no restore — and snapshotting it made frame N cost N",
-    );
-
-    // A cutscene's `WaitFor` answer is asked fresh each tick before the
-    // playback reads it, and the refusals are the library's load-time check.
-    registrar.declare_rollback_derived_resource::<crate::cutscene::CutsceneWaitAnswer>(
-        ENGINE,
-        "derived.cutscene_wait_answer",
-        "the waiting beat's condition, asked again each tick before the playback ticks",
-    );
-    registrar.declare_rollback_derived_resource::<crate::cutscene::CutsceneLineRefusals>(
-        ENGINE,
-        "derived.cutscene_line_refusals",
-        "the cutscene library's lines checked against the catalogs when the library changes; read by no tick",
     );
 
     // ⭐ CORE BODY STATE IS NOT HERE ANY MORE — fifteen body-cluster components,

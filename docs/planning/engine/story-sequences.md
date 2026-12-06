@@ -275,7 +275,7 @@ request is currently answered from the presence of its script id and room,
 not from the run admitted for that request. This is a source-derived failure
 sequence; no new game run or timing measurement was made in this review.
 
-[`lower_cutscenes`](../../../crates/ambition_platformer2d_runtime/src/story_script.rs)
+[`lower_cutscenes`](../../../crates/ambition_cutscene_playback/src/script_port.rs)
 queues a trigger and separately stores `CutsceneAsk { id, room, ticket,
 began }`. `answer_cutscene_asks` scans active and queued definitions. Presence
 means started; absence after `began` means ended. The

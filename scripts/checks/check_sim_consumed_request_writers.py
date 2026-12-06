@@ -126,16 +126,16 @@ SUBJECTS: dict[str, tuple[str, dict[str, str]]] = {
         "`LastCutsceneRoom` rewind around it — so a writer outside the rewinding "
         "schedule loses its trigger on every rewind",
         {
-            "crates/ambition_platformer2d_runtime/src/cutscene.rs::auto_trigger_room_cutscenes": (
+            "crates/ambition_cutscene_playback/src/lib.rs::auto_trigger_room_cutscenes": (
                 "PRODUCER, in `Platformer2dSimulationPhase::Cutscene` — in the "
                 "sim schedule, so a replay re-produces it (read 2026-09-17)"
             ),
-            "crates/ambition_platformer2d_runtime/src/cutscene.rs::trigger_cutscenes_in_volumes": (
+            "crates/ambition_cutscene_playback/src/lib.rs::trigger_cutscenes_in_volumes": (
                 "PRODUCER, chained after `auto_trigger_room_cutscenes` in the same "
                 "`Platformer2dSimulationPhase::Cutscene` registration — in the sim "
                 "schedule, so a replay re-produces it (read 2026-11-13)"
             ),
-            "crates/ambition_platformer2d_runtime/src/cutscene.rs::drain_cutscene_triggers": (
+            "crates/ambition_cutscene_playback/src/lib.rs::drain_cutscene_triggers": (
                 "CONSUMER — the `std::mem::take`, in the sim schedule (read 2026-09-17)"
             ),
             "crates/ambition_boss_encounter/src/systems.rs::update_boss_encounters": (
@@ -146,17 +146,13 @@ SUBJECTS: dict[str, tuple[str, dict[str, str]]] = {
                 "PRODUCER, a helper `update_boss_encounters` calls, so it inherits that "
                 "system's schedule and has no registration of its own (read 2026-09-17)"
             ),
-            "crates/ambition_platformer2d_session/src/teardown.rs::struct SessionScopedResources": (
-                "SESSION EDGE, not a per-frame producer: teardown CLEARS the queue so "
-                "one session's trigger cannot start in the next. A different boundary "
-                "from the rollback one (read 2026-09-17)"
-            ),
-            "crates/ambition_platformer2d_runtime/src/story_script.rs::lower_cutscenes": (
+            "crates/ambition_cutscene_playback/src/script_port.rs::lower_cutscenes": (
                 "PRODUCER, a module's `PlayCutscenePort` request lowered in "
                 "`ExtensionSet::LowerSubmitted(ACTOR_THINK)`, which the runtime's "
                 "`ExtensionHostPlugin::new(sim)` places in the sim schedule; the "
                 "request is submitted by `run_phase` the same tick, so a replay "
-                "re-produces it (read 2026-11-20)"
+                "re-produces it (read 2026-11-20; moved with playback 2026-12-06, "
+                "installed by `script_port::install` with the same call)"
             ),
             "game/ambition_content/src/intro/workshop.rs::observe_workshop": (
                 "PRODUCER, in `Platformer2dSimulationPhase::Cutscene` of the sim "

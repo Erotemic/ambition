@@ -32,21 +32,28 @@ use ambition_platformer2d_runtime::SimulationHost;
 #[derive(Default)]
 pub struct PlatformerEnginePlugins {
     core: ambition_platformer2d_runtime::PlatformerEnginePlugins,
+    /// The capabilities this composition leaves out. The core group drops its
+    /// own; a selected domain whose capability is here is not added.
+    omitted: Vec<Capability>,
 }
 
 impl PlatformerEnginePlugins {
     pub fn new(host: SimulationHost) -> Self {
-        Self { core: ambition_platformer2d_runtime::PlatformerEnginePlugins::new(host) }
+        Self { core: ambition_platformer2d_runtime::PlatformerEnginePlugins::new(host), omitted: Vec::new() }
     }
 
-    /// Leave a core capability out of the group.
-    pub fn without(self, capability: Capability) -> Self {
-        Self { core: self.core.without(capability) }
+    /// Leave a capability out of the group.
+    pub fn without(mut self, capability: Capability) -> Self {
+        self.omitted.push(capability);
+        Self { core: self.core.without(capability), omitted: self.omitted }
     }
 
     /// The group a supported profile names.
     pub fn for_profile(host: SimulationHost, profile: &EngineProfile) -> Self {
-        Self { core: ambition_platformer2d_runtime::PlatformerEnginePlugins::for_profile(host, profile) }
+        Self {
+            core: ambition_platformer2d_runtime::PlatformerEnginePlugins::for_profile(host, profile),
+            omitted: profile.omits.to_vec(),
+        }
     }
 
     /// The group on the fixed 60 Hz tick.
@@ -67,7 +74,15 @@ impl PluginGroup for PlatformerEnginePlugins {
         // Wave encounters: arena lockdowns with mob waves.
         #[cfg(feature = "ambition_encounter_features")]
         let builder = builder.add_group(ambition_encounter_features::WaveEncounterPlugins);
-        builder.add(SelectedDomainRollbackRows)
+        // Cutscene playback, unless this composition plays none.
+        let plays_cutscenes = !self.omitted.contains(&Capability::Cutscenes);
+        #[cfg(feature = "ambition_cutscene_playback")]
+        let builder = if plays_cutscenes {
+            builder.add(ambition_cutscene_playback::CutsceneSchedulePlugin)
+        } else {
+            builder
+        };
+        builder.add(SelectedDomainRollbackRows { plays_cutscenes })
     }
 }
 
@@ -88,25 +103,35 @@ pub(crate) fn room_wave_encounter(
 
 /// The rollback rows of the selected domains, with any registrar.
 #[allow(unused_variables)]
-fn register_selected_domain_rollback_state(registrar: &mut impl RollbackRegistrar) {
+fn register_selected_domain_rollback_state(registrar: &mut impl RollbackRegistrar, plays_cutscenes: bool) {
     #[cfg(feature = "ambition_encounter_features")]
     ambition_encounter_features::register_rollback_state(registrar);
+    #[cfg(feature = "ambition_cutscene_playback")]
+    if plays_cutscenes {
+        ambition_cutscene_playback::register_rollback_state(registrar);
+    }
 }
 
 /// Declares the selected domains' rollback rows with the schema recorder,
 /// and under a rollback host with its backend. The core group's own rows are
 /// declared the same two ways by the core.
-struct SelectedDomainRollbackRows;
+struct SelectedDomainRollbackRows {
+    /// Whether the composition kept cutscene playback: a row is declared for
+    /// a domain that is installed.
+    plays_cutscenes: bool,
+}
 
 impl Plugin for SelectedDomainRollbackRows {
     fn build(&self, app: &mut App) {
         register_selected_domain_rollback_state(
             &mut ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app),
+            self.plays_cutscenes,
         );
         #[cfg(feature = "rollback")]
         if app.world().get_resource::<SimulationHost>().is_some_and(|host| host.is_rollback()) {
             register_selected_domain_rollback_state(
                 &mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app),
+                self.plays_cutscenes,
             );
         }
     }

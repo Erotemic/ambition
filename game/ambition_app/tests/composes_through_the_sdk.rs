@@ -277,7 +277,7 @@ fn a_two_demo_host_publishes_exactly_the_cast_its_demos_register() {
 /// engine still forms a coherent system when they do.
 ///
 /// ⚠ WHAT THIS DOES AND DOES NOT PROVE. It proves the app builds its schedules
-/// and steps eight frames with `CutsceneSchedulePlugin` absent — no panic from a
+/// and steps eight frames with cutscene playback left out — no panic from a
 /// missing resource, no system parameter that fails validation. It does NOT
 /// prove that a cutscene-free composition is USEFUL, that content which triggers
 /// a cutscene degrades gracefully, or that any other capability can be omitted.
@@ -289,7 +289,6 @@ fn a_two_demo_host_publishes_exactly_the_cast_its_demos_register() {
 /// without boss encounters, simulation without the renderer).
 #[test]
 fn a_host_that_omits_cutscenes_still_builds_and_steps() {
-    use bevy::app::PluginGroup;
 
     // ⚠ THE CONTROL ARM IS NOT OPTIONAL HERE, and it earned its place twice: the
     // first two runs of this probe failed in the CONTROL, for reasons that had
@@ -307,14 +306,19 @@ fn a_host_that_omits_cutscenes_still_builds_and_steps() {
         // `NextState<GameMode>`. ⇒ The engine's prerequisites are DECLARED; they
         // just are not what `MinimalPlugins` gives you.
         ambition_platformer2d::engine::add_headless_foundation(&mut app);
-        let group = ambition_platformer2d::engine::PlatformerEnginePlugins::fixed_tick().build();
-        if disable_cutscenes {
-            app.add_plugins(
-                group.disable::<ambition_platformer2d::runtime::cutscene::CutsceneSchedulePlugin>(),
-            );
+        let group = ambition_platformer2d::engine::PlatformerEnginePlugins::fixed_tick();
+        // Playback is a selected domain: the group adds it unless the
+        // composition leaves the capability out.
+        app.add_plugins(if disable_cutscenes {
+            group.without(ambition_platformer2d::platformer::capability::Capability::Cutscenes)
         } else {
-            app.add_plugins(group);
-        }
+            group
+        });
+        assert_eq!(
+            app.is_plugin_added::<ambition_platformer2d::cutscene_playback::CutsceneSchedulePlugin>(),
+            !disable_cutscenes,
+            "the group adds playback exactly when the composition keeps it"
+        );
         step_the_fixed_schedule(&mut app, 8);
     };
 

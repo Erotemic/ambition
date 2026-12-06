@@ -1,0 +1,39 @@
+[package]
+name = "ambition_cutscene_playback"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Cutscene PLAYBACK: the native service that plays `ambition_cutscene` scripts
+# in a live room. A selected contribution: the facade's engine group adds its
+# plugin under the feature named after this crate, and the simulation core
+# does not name it.
+[features]
+# The dialogue box a `Dialogue` beat types into. Without it a line is timed
+# by its text alone.
+dialogue = ["dep:ambition_dialog"]
+
+[dependencies]
+ambition_cutscene = { path = "../ambition_cutscene" }
+ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
+ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
+# A staged body's pending visit or errand keeps moving while its scene plays.
+ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false }
+ambition_characters = { path = "../ambition_characters" }
+ambition_combat = { path = "../ambition_combat" }
+ambition_persistence = { path = "../ambition_persistence" }
+ambition_sfx = { path = "../ambition_sfx" }
+ambition_time = { path = "../ambition_time" }
+ambition_input = { path = "../ambition_input" }
+ambition_dialog = { path = "../ambition_dialog", features = ["input"], optional = true }
+# The script port a module asks for a cutscene through.
+ambition_extension_host = { path = "../ambition_extension_host" }
+ambition_extension_sdk = { path = "../ambition_extension_sdk" }
+ambition_world_port = { path = "../ambition_world_port" }
+bevy = { version = "0.19.1", default-features = false }
+
+[dev-dependencies]
+ambition_platformer2d_world = { path = "../ambition_platformer2d_world", features = ["test-support"] }
+# The shared input-catalog fixture the context test installs.
+ambition_input = { path = "../ambition_input", features = ["input"] }

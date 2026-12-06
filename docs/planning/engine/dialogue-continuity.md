@@ -164,7 +164,7 @@ behaviors must be expressible, and this page sets the default.
 - A final conversation line closes on its confirm. Runner completion keeps
   text visible only when that text has not received a confirm.
 - **A cutscene has one ending.** Skip and completion both call `end_cutscene`
-  (`crates/ambition_platformer2d_runtime/src/cutscene.rs`), which sets
+  (`crates/ambition_cutscene_playback/src/lib.rs`), which sets
   the script's `seen_flag` and clears the runtime and presentation. If the flag
   is not set, `should_play` runs the cutscene again on each visit. A script with
   no `seen_flag` writes nothing. Tests guard both cases.

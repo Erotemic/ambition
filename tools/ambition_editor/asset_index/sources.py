@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from .paths import asset_root, publication_file, replace_generated_file, roots
@@ -168,10 +169,14 @@ def _content(repo: Path, profile: str, out: Path, binary: Path | None = None) ->
     if not binary.is_file():
         return {"state": "unavailable", "characters": [], "sheets": {}, "assets": [],
                 "warnings": [f"Content inspection binary not found: {binary}. Build it: {BUILD_BINARY} (the served inspector does this itself)."]}
-    command = [str(binary), str(pack), "--inspect-art", "--no-asset-check"]
-    for root in sheet_roots:
-        command += ["--sheet-root", str(root)]
-    result = subprocess.run(command, capture_output=True, text=True, cwd=repo)
+    # One root per published bundle: thousands, more than argv can carry.
+    with tempfile.NamedTemporaryFile("w", suffix=".sheet-roots", delete=False) as listed:
+        listed.write("".join(f"{root}\n" for root in sheet_roots))
+    command = [str(binary), str(pack), "--inspect-art", "--no-asset-check", "--sheet-roots-file", listed.name]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, cwd=repo)
+    finally:
+        os.unlink(listed.name)
     try:
         if result.returncode:
             raise ValueError(result.stderr[-1800:])

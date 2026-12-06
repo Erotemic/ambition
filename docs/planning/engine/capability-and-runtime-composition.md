@@ -280,20 +280,31 @@ them. So the order is by column, not by row:
    room) and reads back only through its own typed view meets that page's
    text; a by-type bag or a lookup at tick time does not.
 
-   **A candidate answer, not yet tried.** The frozen catalog already has
-   one owner for a live session (`ActiveSessionBosses`, the boss crate's
-   resource). Three steps this campaign cut were the same shape: a core
-   transaction step that domains contribute to became a schedule the core
-   runs with its context installed for the call (`CheckpointDomainApply`,
-   `CheckpointDomainPin`, `RoomRetirement`). Room planning could be a
-   fourth: the planner installs the room under plan and the generation it
-   plans for, and the boss domain's system adds its rows, reading its own
-   store for that generation. What that needs first is a reading of how
-   planning holds its inputs: `publication/src/stage.rs` and
-   `first_room.rs` take the catalog as a borrowed parameter through
-   several pure functions, and a schedule needs the world. For a candidate
-   generation the owner also needs its own store keyed by the candidate,
-   where the provider holds the frozen catalog in its pending struct today.
+   **Two more facts that bound the answer, read 2026-12-06.**
+   - *An owner's closure is already how a room's contents are contributed.*
+     `RoomFeatureConstructionPlan::prepare` is a pure function, and beside
+     the placement lowering registry it takes `RoomContentStagingRegistry`:
+     closures an owner registered, run every time a room is staged
+     (activation, transition, reset, reload, restore), each under an owner,
+     source and schema identity that reaches the fingerprint. A closure can
+     hold the value its owner froze. So the boss domain's planning needs no
+     new step and no world access: it is a registered contribution of that
+     kind, holding its catalog. What the existing registry lacks for it is
+     the row form (a stager returns `SpawnActorRequest`, whose boss kind is
+     the boss crate's type) and a registration per generation (stagers are
+     registered once per App, and a candidate must plan with its own
+     catalog).
+   - *The recipe is not the domain's to supply.*
+     [Construction](construction-and-reconstitution.md) rules out
+     independent plugin spawn callbacks and a second body builder: one body
+     uses one coordinated construction path, and a domain facet contributes
+     typed work to it. The boss assembly already builds on the common seed
+     (`ActorClusterSeed::new_character_in`, `initialize_prepared_character_with`);
+     what is its own is the sizing scratch and the role's components. So
+     the end state is the common character row plus a boss role the row
+     carries resolved, not an opaque row with a boss constructor. That puts
+     the kernel's half (item 3) before this one: while the kernel filters
+     on `BossConfig`, the role cannot be an ordinary grant.
 
    **A staged request is a second door.** `SpawnActorKind::Boss` carries
    `BossOverrides`, and `spawn_staged_actor_into` calls the same assembly

@@ -484,7 +484,10 @@ pub fn activate_the_prepared_match(sprite_content: bevy::prelude::Res<ambition_s
             prepared.cast_generation(),
         );
         let mut seated = commands.entity(body);
-        seated.insert(MatchSeat(seat.seat));
+        // The seat, and with it the brain: the match's policy chose it (a CPU
+        // fighter, or a human seat's placeholder), so no kit derivation may
+        // replace it for the rest of the bout.
+        seated.insert((MatchSeat(seat.seat), ambition_characters::brain::AssignedBrain));
         if let Some(team) = seat.team.clone() {
             seated.insert(team);
         }

@@ -105,6 +105,13 @@ where
     registrar
         .rollback_component_clone::<crate::actor::limb::LimbRouteState>(OWNER, "limb.route_state");
     registrar.rollback_component_clone::<crate::actor::limb::LimbIntents>(OWNER, "limb.intents");
+    // Authored per rider and granted once at assembly: a rider restored after
+    // its despawn must still say which of its moves drive its host's hands.
+    registrar.rollback_component_clone_probed::<crate::actor::limb::LimbRouting>(
+        OWNER,
+        "limb.routing",
+        crate::actor::limb::LimbRouting::probe_key,
+    );
     registrar.rollback_component_canonical::<crate::control::brain_binding::BrainBinding>(
         OWNER,
         "actor.brain_binding",
@@ -156,6 +163,9 @@ where
         OWNER,
         "actor.charges_projectiles",
     );
+    // Granted once where the brain's owner assembles the body, so a restored
+    // body must carry it or the next dismount replaces the brain it was given.
+    registrar.rollback_component_clone::<crate::brain::AssignedBrain>(OWNER, "actor.assigned_brain");
     registrar.rollback_component_clone::<crate::brain::ActionSet>(OWNER, "actor.action_set");
     registrar.rollback_component_clone::<crate::brain::action_set::IdentityKit>(
         OWNER,

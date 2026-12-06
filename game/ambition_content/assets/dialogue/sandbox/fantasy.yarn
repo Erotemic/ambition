@@ -230,3 +230,20 @@ title: fantasy_alder_faerie
 Faerie: The cottage keeps the wind off the lower lane. This ledge gives the wind back to you all at once.
 Faerie: You can take the stairs down through the inn. I only do that when I'm carrying soup.
 ===
+
+title: fantasy_dragon_cave
+---
+<<present_speaker "dragon">>
+Dragon: You came down the drove to look at me. Most people only know me from the warm patch of hill above.
+Dragon: I live here. The village is over my head and the rock is under my feet. That is the whole of my plan.
+-> Why live under a village?
+    Dragon: The hill holds its heat. In winter it is a stove, and in summer it is a cellar. I did not build it. I only moved in, and the village grew polite about it.
+-> Will you eat me?
+    Dragon: No. I am old and I am full, and I have no reason to start. The sheep on the alder road are thin, but they are not mine to take.
+-> What is in the chest?
+    Dragon: Things that were dropped, and things I found. A spoon, a lamp, four coins, one good knife. Take the coins. I have no use for them.
+-> What do you make of Brackenford?
+    Dragon: Loud, and mostly kind. The minotaur rolls his barrels too near my mouth, and I do not mind it. The inn at night is the best sound in the hill.
+-> I should go back up.
+    Dragon: Mind the step by the door. It is older than the village, and it does not care about you.
+===

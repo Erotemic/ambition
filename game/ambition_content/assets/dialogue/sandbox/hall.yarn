@@ -235,11 +235,17 @@ Salt Annet: Smell rain, do ye? I don't. Still too early to furl the sails.
 
 title: hall_npc_burning_flying_shark
 ---
-Burning Flying Shark: DO NOT PAT THE SHARK.
+Flying Shark: DO NOT PAT THE SHARK.
+-> Flame on.
+    <<transform "npc_burning_flying_shark">>
+    Flying Shark: NOW YOU CAN SEE THE FIRE.
+-> Flame off.
+    <<transform "npc_flying_shark">>
+    Flying Shark: YOU STILL CANNOT PAT THE SHARK.
 -> How is any of that possible?
-    Burning Flying Shark: I FLEW FIRST. FIRE HAPPENED LATER. LONG STORY.
+    Flying Shark: I FLEW FIRST. FIRE HAPPENED LATER. LONG STORY.
 -> Aren't you worried about the fire?
-    Burning Flying Shark: MY RIDER WEARS BOOTS. YOU SHOULD SEE HIS OLD BOOTS.
+    Flying Shark: MY RIDER WEARS BOOTS. YOU SHOULD SEE HIS OLD BOOTS.
 ===
 
 title: hall_npc_puppy_slug

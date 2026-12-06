@@ -11,9 +11,12 @@ can request four new composed frames at a time. Additional bodies can use
 a part or a frame another effect already composed. To compare presets during
 the preview, open **System → Video** and apply the new **Quality Profile**.
 
-Start with the wooden crate in the Sandbox breakables lab. Select an actor
-to see the same effect follow its animation. Enter the Mockingbird fight to
-check its two fire phases. Its conductor selects the story appearance.
+Take the Flame Lab door in the Sandbox hub basement. Compare the three crates
+in still air. Select Scout and enable **Preview fire**. Run left and right
+in the crosswind room. Pick up the portal gun to check the flame during a
+portal transfer. The shark's **Flame on** and **Flame off** choices also work in the
+Hall of Characters. Enable **Preview lightning aura** on an actor to compare
+the two effects on the same body.
 
 These commands use the game renderer at the Medium preset. Build the capture
 tool once. Each subsequent command runs the live scene.
@@ -54,10 +57,16 @@ invalid change reports the source and leaves the previous generation in use.
 | `palette` | Orange | `edge`, `middle`, and `core` in linear RGB, each channel 0 to 1 |
 | `direction` | `GravityUp` | `GravityUp`, `WorldUp`, or `BodyUp` |
 | `reach` | 0.42 | 0.05 to 0.6 body heights at intensity 1 |
-| `lean` | −0.85 | −1.5 to 1.5 units sideways per unit of rise |
+| `lean` | 0 | −1.5 to 1.5 units sideways per unit of rise, before the effect of air speed |
 | `flow_speed` | 1 | 0 to 4 times the usual animation speed |
 | `rim_strength`, `body_glow` | 1 each | 0 to 2 times the usual strength |
 | `rise_s`, `fade_s` | 0.625 each | 0 to 2 presentation seconds for an intensity change of 1 |
+
+Use `prop_placements` to apply a binding to one prop placement ID. This
+binding has priority over the binding for its prop kind. Set `air_velocity`
+for all rooms in the pack or `room_air_velocity` for a named room. Give each
+vector in room axes, in world units per second. A stationary body in still
+air has zero wind.
 
 A character binding can set `regions: AuthoredOnly` to keep its existing
 flame art. Use intensity 0 if the binding only selects regions. A rig can

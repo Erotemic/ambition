@@ -374,10 +374,9 @@ fn lay_out_lines(
                 (LineLook::Lightning(look), Shape::Line { .. }) => {
                     strands::bolt(&mut v.rng, ax.length(), look.jag, detail.forks(&look))
                 }
-                (LineLook::Lightning(look), Shape::Aura { .. }) if detail.rich => {
+                (LineLook::Lightning(look), Shape::Aura { .. }) => {
                     strands::aura(&mut v.rng, look.jag, detail.forks(&look).max(1))
                 }
-                (LineLook::Lightning(_), Shape::Aura { .. }) => Vec::new(),
             };
             v.intensity = v.rng.range(0.7, 1.0);
         }

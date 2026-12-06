@@ -4,14 +4,16 @@
 use ambition_platformer2d::render::rendering::card_view::VisibleCardSources;
 use ambition_platformer2d::{
     dev_tools::dev_tools::inspector_visible,
-    platformer::lifecycle::PresentationOf,
+    platformer::lifecycle::{LiveRooms, PresentationOf},
     render::rendering::{
         FeatureVisual, IgnitionDraw, IgnitionProjection, IgnitionProjectionSet, PlayerVisual,
         PropVisual, WithBodyImageSource,
     },
-    vfx::ignition::{
-        IgnitionIntent, IgnitionLook, IgnitionLooks, IgnitionSource, IgnitionSources, COLD_LOOK,
-        DEFAULT_LOOK, MAX_INTENSITY,
+    sim_view::{BodyPoseView, FeatureViewIndex},
+    vfx::{
+        ignition::{IgnitionIntent, IgnitionLook, IgnitionLooks, IgnitionSource, IgnitionSources, COLD_LOOK,
+            DEFAULT_LOOK, MAX_INTENSITY},
+        vfx::{VfxMessage, VfxWriter}, LightningKey, LightningLook,
     },
     world::governing_rules::RulesOf,
 };
@@ -24,6 +26,7 @@ use bevy_inspector_egui::bevy_egui::{
 struct Preview {
     subject: Option<Entity>,
     enabled: bool,
+    aura: bool,
     look: String,
     intensity: f32,
 }
@@ -33,6 +36,7 @@ impl Default for Preview {
         Self {
             subject: None,
             enabled: false,
+            aura: false,
             look: DEFAULT_LOOK.into(),
             intensity: 1.0,
         }
@@ -43,6 +47,7 @@ pub(super) fn install(app: &mut App) {
     app.init_resource::<Preview>();
     app.add_systems(EguiPrimaryContextPass, controls.run_if(inspector_visible));
     app.add_systems(Update, apply.before(IgnitionProjectionSet));
+    app.add_systems(Update, apply_aura);
 }
 
 type Subject = (
@@ -125,6 +130,7 @@ fn controls(
                     }
                 });
             ui.checkbox(&mut preview.enabled, "Preview fire");
+            ui.checkbox(&mut preview.aura, "Preview lightning aura");
             let selected = preview.subject.and_then(|body| rules.of(body));
             let mut names = vec![DEFAULT_LOOK, COLD_LOOK];
             if let Some(looks) = selected {
@@ -167,6 +173,29 @@ fn controls(
                 }
             }
         });
+}
+
+fn apply_aura(
+    preview: Res<Preview>,
+    features: Option<Res<FeatureViewIndex>>,
+    visuals: Query<Option<&FeatureVisual>, Subject>,
+    poses: Query<&BodyPoseView>,
+    rooms: LiveRooms,
+    mut vfx: VfxWriter,
+) {
+    let Some(visual) = preview.subject.filter(|_| preview.aura) else { return };
+    let Ok(feature) = visuals.get(visual) else { return };
+    let room = rooms.of(visual);
+    let owner = feature.and_then(|feature| features.as_ref()?.source_in(&feature.id, room)).unwrap_or(visual);
+    let Ok(pose) = poses.get(owner) else { return };
+    vfx.write_in(room, VfxMessage::LightningAura {
+        key: LightningKey::scoped(Some(owner), &format!("dev.preview.aura.{room:?}")),
+        owner,
+        center: Default::default(),
+        half: pose.size * 0.72,
+        look: LightningLook::AURA,
+        hold: 0.15,
+    });
 }
 
 fn names_available(looks: Option<&IgnitionLooks>, name: &str) -> bool {

@@ -68,7 +68,7 @@ impl IgnitionLook {
         palette: FlamePalette::WARM,
         direction: FlameDirection::GravityUp,
         reach: 0.42,
-        lean: -0.85,
+        lean: 0.0,
         flow_speed: 1.0,
         rim_strength: 1.0,
         body_glow: 1.0,
@@ -113,12 +113,17 @@ impl Default for IgnitionLook {
 #[serde(default, deny_unknown_fields)]
 pub struct IgnitionLooks {
     pub default: Option<String>,
+    pub air_velocity: [f32; 2],
+    #[serde(deserialize_with = "unique_map")]
+    pub room_air_velocity: BTreeMap<String, [f32; 2]>,
     #[serde(deserialize_with = "unique_map")]
     pub looks: BTreeMap<String, IgnitionLook>,
     #[serde(deserialize_with = "unique_map")]
     pub characters: BTreeMap<String, IgnitionBinding>,
     #[serde(deserialize_with = "unique_map")]
     pub props: BTreeMap<String, IgnitionBinding>,
+    #[serde(deserialize_with = "unique_map")]
+    pub prop_placements: BTreeMap<String, IgnitionBinding>,
 }
 
 impl IgnitionLooks {
@@ -203,6 +208,13 @@ pub fn valid_intensity(value: f32) -> bool {
 
 pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
     let mut problems = Vec::new();
+    for (scope, velocity) in std::iter::once(("default", &looks.air_velocity))
+        .chain(looks.room_air_velocity.iter().map(|(room, velocity)| (room.as_str(), velocity)))
+    {
+        if !velocity.iter().all(|value| (-1200.0..=1200.0).contains(value)) {
+            problems.push(format!("Ignition air velocity for '{scope}' must be between -1200 and 1200 on each axis."));
+        }
+    }
     for (name, look) in &looks.looks {
         if !valid_key(name) {
             problems.push(format!("Invalid ignition look ID '{name}'."));
@@ -218,7 +230,7 @@ pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
             problems.push(format!("Unknown default ignition look '{name}'."));
         }
     }
-    for (subject, binding) in looks.characters.iter().chain(&looks.props) {
+    for (subject, binding) in looks.characters.iter().chain(&looks.props).chain(&looks.prop_placements) {
         if !valid_intensity(binding.intensity) {
             problems.push(format!("Invalid 'intensity' for ignition on '{subject}'."));
         }
@@ -235,7 +247,7 @@ pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
             ));
         }
     }
-    for (prop, binding) in &looks.props {
+    for (prop, binding) in looks.props.iter().chain(&looks.prop_placements) {
         if matches!(binding.regions, IgnitionRegions::Mixed { .. }) {
             problems.push(format!(
                 "Prop '{prop}' has no rig tracks for mixed ignition."

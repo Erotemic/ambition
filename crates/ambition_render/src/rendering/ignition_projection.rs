@@ -3,6 +3,7 @@
 use ambition_characters::actor::CharacterForm;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, PlayerVisual};
 use ambition_platformer2d_world::governing_rules::RulesOf;
+use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_sim_view::{BodyPoseView, FeatureViewIndex};
 use ambition_vfx::{
     ignition::{
@@ -22,6 +23,7 @@ pub struct DesiredIgnition {
     pub intent: IgnitionIntent,
     pub regions: IgnitionRegions,
     pub(super) gravity: Option<Vec2>,
+    pub(super) relative_air: Vec2,
 }
 
 #[derive(Resource, Default)]
@@ -58,6 +60,7 @@ impl IgnitionProjection {
                 intent,
                 regions: IgnitionRegions::Generic,
                 gravity: None,
+                relative_air: Vec2::ZERO,
             },
         );
     }
@@ -108,6 +111,7 @@ pub(super) fn project(
     features: Option<Res<FeatureViewIndex>>,
     rules: RulesOf<IgnitionLooks>,
     rooms: LiveRooms,
+    specs: LiveRoomSpecs,
 ) {
     projected.0.clear();
     let authored_body = rules.any_live_declaration_matching(|look| {
@@ -117,17 +121,18 @@ pub(super) fn project(
     });
     let mut needs_body = authored_body || leases.as_ref().is_some_and(|leases| !leases.is_empty());
     for (entity, sources) in &native {
+        needs_body |= !sources.is_empty();
         if images.contains(entity) {
             if let Some((source, name, intent)) = sources.named_winner() {
                 projected.consider(entity, source, name, intent);
             }
-        } else {
-            needs_body |= !sources.is_empty();
         }
     }
     let needs_character_regions = !projected.0.is_empty()
         && rules.any_live_declaration_matching(|look| !look.characters.is_empty());
-    let needs_props = rules.any_live_declaration_matching(|look| !look.props.is_empty());
+    let needs_props = rules.any_live_declaration_matching(|look| {
+        !look.props.is_empty() || !look.prop_placements.is_empty()
+    });
     if !needs_body && !needs_character_regions && !needs_props {
         return;
     }
@@ -164,7 +169,10 @@ pub(super) fn project(
                 projected.apply_binding(visual, &authored_source, looks, binding);
             }
             if let Some(wanted) = projected.0.get_mut(&visual) {
-                wanted.gravity = poses.get(subject).ok().map(|pose| pose.gravity_dir);
+                if let Ok(pose) = poses.get(subject) {
+                    wanted.gravity = Some(pose.gravity_dir);
+                    wanted.relative_air = -Vec2::from(pose.vel);
+                }
             }
         }
     }
@@ -176,10 +184,21 @@ pub(super) fn project(
         for (visual, prop) in &props {
             let binding = rules
                 .of(visual)
-                .and_then(|looks| Some((looks, looks.props.get(&prop.kind)?)));
+                .and_then(|looks| {
+                    let binding = looks.prop_placements.get(&prop.id).or_else(|| looks.props.get(&prop.kind))?;
+                    Some((looks, binding))
+                });
             if let Some((looks, binding)) = binding {
                 projected.apply_binding(visual, &source, looks, binding);
             }
+        }
+    }
+    for (visual, wanted) in &mut projected.0 {
+        if let Some(looks) = rules.of(*visual) {
+            let air = specs.spec_of(*visual)
+                .and_then(|room| looks.room_air_velocity.get(&room.id))
+                .copied().unwrap_or(looks.air_velocity);
+            wanted.relative_air += Vec2::from_array(air);
         }
     }
 }
@@ -196,6 +215,9 @@ mod tests {
         let mut looks = IgnitionLooks::default();
         looks.characters.insert("scout".into(), IgnitionBinding::default());
         looks.props.insert("crate".into(), IgnitionBinding { intensity: 0.5, ..default() });
+        looks.prop_placements.insert("crate_b".into(), IgnitionBinding {
+            look: Some("cold_fire".into()), ..default()
+        });
         let mut rules = DeclaredRules::default();
         rules.declare(RulesScope::EveryRoom, looks);
         let mut app = App::new();
@@ -214,6 +236,9 @@ mod tests {
             id: "crate_a".into(), kind: "crate".into(), name: "Crate A".into(),
             draw: Default::default(), size: Vec2::splat(8.0), flip_y: false,
         })).id();
+        let mut cold_crate = world.get::<PropVisual>(prop).unwrap().clone();
+        cold_crate.id = "crate_b".into();
+        let cold_prop = world.spawn((frame(), cold_crate)).id();
         app.update();
 
         let projected = app.world().resource::<IgnitionProjection>();
@@ -223,5 +248,6 @@ mod tests {
         assert_eq!(explicit.intent.intensity, 0.75);
         assert_eq!(projected.get(actor).unwrap().intent.intensity, 1.0);
         assert_eq!(projected.get(prop).unwrap().intent.intensity, 0.5);
+        assert_eq!(projected.get(cold_prop).unwrap().name, "cold_fire");
     }
 }

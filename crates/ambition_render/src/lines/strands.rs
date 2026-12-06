@@ -146,8 +146,8 @@ pub fn straight(length: f32) -> Vec<Strand> {
 pub fn aura(rng: &mut Rng, jag: f32, arcs: usize) -> Vec<Strand> {
     let mut strands = Vec::with_capacity(arcs);
     let on_ring = |angle: f32, r: f32| Vec2::from_angle(angle) * r;
-    for _ in 0..arcs {
-        if rng.unit() < 0.2 {
+    for index in 0..arcs {
+        if rng.unit() < 0.2 && index > 0 {
             continue;
         }
         let kind = rng.unit();

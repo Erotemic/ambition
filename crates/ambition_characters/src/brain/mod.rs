@@ -513,6 +513,25 @@ impl ActorActionMessage {
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct ChargesProjectiles;
 
+/// This body's brain was chosen for it, and is not a derivation from its kit.
+///
+/// Whoever assembles a body around a brain of its own choosing grants this:
+/// an authored fight gives its boss a scripted pattern, a match gives a seat
+/// the brain its policy picked (a CPU fighter, or the placeholder a human
+/// seat holds). A game's own scripted actor is the same case.
+///
+/// The kernel has policies that replace a brain with one derived from what
+/// the body is and holds. A rider whose mount dies "falls off and fights":
+/// it gets a skirmisher or a brute built from its config and held item. Those
+/// policies skip a body carrying this, because a derived brain is not a worse
+/// version of the assigned one; it is a different character.
+///
+/// It says nothing about who drives the body this tick. A participant can
+/// drive a body whose brain is assigned, and the brain is there when the
+/// participant lets go.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AssignedBrain;
+
 /// Resource: per-frame counter of `ActorActionMessage`s observed.
 /// EFFECTS consumers uses this to confirm the resolver is
 /// actually firing during gameplay before wiring real consumers.

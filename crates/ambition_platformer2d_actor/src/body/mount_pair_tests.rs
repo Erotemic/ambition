@@ -6,7 +6,6 @@
 //! through this crate's construction road — `ActorClusterSeed`,
 //! `ActorDisposition`, the boss systems — which is exactly what a mount crate
 //! does not have and should not grow.
-use ambition_boss_encounter::behavior::BossBehaviorProfileExt;
 use ambition_characters::actor::limb::LimbSlot;
 use ambition_characters::control::DrivingParticipant;
 use ambition_mount::*;
@@ -362,11 +361,11 @@ fn a_revived_mount_re_arms_both_halves_of_the_ride() {
     );
 }
 
-/// Q19b (ADR 0020): a rider whose identity is AUTHORED — it carries
-/// `BossConfig` — keeps its `Brain` untouched on dismount (its behavior is not
-/// derived from a kit, so re-deriving it would be wrong). It still re-grounds
-/// (no longer held, `Mounted` removed) and emits `MountDied`, but lands on foot
-/// still running its authored brain — gnuton stepping off his dead giant.
+/// Q19b (ADR 0020): a rider whose brain is ASSIGNED keeps it untouched on
+/// dismount (its behavior is not derived from a kit, so re-deriving it would be
+/// wrong). It still re-grounds (no longer held, `Mounted` removed) and emits
+/// `MountDied`, but lands on foot still running its own brain: gnuton stepping
+/// off his dead giant.
 #[test]
 fn boss_rider_keeps_its_brain_and_emits_mount_died_on_dismount() {
     use ambition_characters::brain::Brain;
@@ -384,9 +383,9 @@ fn boss_rider_keeps_its_brain_and_emits_mount_died_on_dismount() {
 
     let mut app = build_app();
     app.init_resource::<MountDiedLog>();
-    // ⛔ THE REACTOR MUST BE REGISTERED FOR THIS REFUSAL TO MEAN ANYTHING.
-    // Without it nothing rebuilds any rider's brain, boss or not, and the
-    // assertion below would pass on a world where the rule does not exist.
+    // The reactor must be registered for this refusal to mean anything.
+    // Without it nothing rebuilds any rider's brain, and the assertion below
+    // would pass on a world where the rule does not exist.
     app.add_systems(
         Update,
         (
@@ -399,27 +398,12 @@ fn boss_rider_keeps_its_brain_and_emits_mount_died_on_dismount() {
 
     // A dead mount + a live mounted rider (default `Dismount` impact).
     let (mount, rider) = spawn_dead_mount_with_impact(&mut app, MountDeathImpact::Dismount);
-    // Make the rider a BOSS: an authored `BossConfig` marker + a distinctive
-    // authored brain. The dismount rebuild derives a solo melee policy from the
+    // The rider's brain is assigned, as the boss assembly grants it, and
+    // distinctive: the dismount rebuild derives a solo melee policy from the
     // rider's kit, so a surviving hand-authored PATROL LANE (a number nothing
-    // derives) proves the brain is untouched — no new flag, the component IS the
-    // marker (Q19b).
-    //
-    // With the variant gone, the marker has to be a VALUE nothing else would produce.
+    // derives) proves the brain is untouched.
     app.world_mut().entity_mut(rider).insert((
-        ambition_boss_encounter::BossConfig {
-            id: "boss_rider".into(),
-            name: "Boss Rider".into(),
-            spawn: ae::Vec2::ZERO,
-            practice: false,
-            wakes_after: None,
-            brain: ambition_entity_catalog::placements::BossBrain::Dormant,
-            behavior: ambition_boss_encounter::pattern::profile::BossBehaviorProfile::generic(
-                ambition_boss_encounter::test_boss_catalog(),
-                "boss_rider",
-            ),
-            seed: ambition_boss_encounter::BossSeed::resolved(ambition_boss_encounter::test_boss_catalog(), "boss_rider", "Boss Rider", 18),
-        },
+        ambition_characters::brain::AssignedBrain,
         Brain::npc_patrol(AUTHORED_BOSS_LANE_X, 17.0),
     ));
 
@@ -433,7 +417,7 @@ fn boss_rider_keeps_its_brain_and_emits_mount_died_on_dismount() {
             Brain::StateMachine(ambition_characters::brain::StateMachineCfg::Patrol { cfg, .. })
                 if cfg.lane.center_x == AUTHORED_BOSS_LANE_X
         ),
-        "a BossConfig rider must keep its authored Brain on dismount",
+        "a rider whose brain is assigned must keep it on dismount",
     );
     // Re-grounding still happens: the hold ends, Mounted marker cleared.
     assert!(
@@ -938,7 +922,7 @@ fn a_dead_rider_frees_the_saddle_and_its_revival_takes_it_back() {
 /// states the routing here instead of borrowing it from content that stopped
 /// saying it.
 fn limb_routed_rider() -> ambition_boss_encounter::BossProfile {
-    use ambition_boss_encounter::pattern::profile::{LimbMotion, LimbRoute};
+    use ambition_characters::actor::limb::{LimbMotion, LimbRoute};
     use ambition_characters::actor::limb::LimbSlot;
     use ambition_characters::brain::BossAttackProfile;
     let mut profile = ambition_boss_encounter::BossProfile::from_id(
@@ -964,7 +948,7 @@ fn limb_routed_rider() -> ambition_boss_encounter::BossProfile {
 ///   * `npc_giant_gnu` resolves a character sprite (the mount renders via the
 ///     character-sprite path, not the boss split-overlay), and
 ///   * linking the pair and killing the mount drives the Q19 bridge: the boss
-///     dismounts KEEPING its Brain (the BossConfig rule), the hold ends, and
+///     dismounts KEEPING its Brain (the assigned-brain rule), the hold ends, and
 ///     a `mount_died` External trigger advances its phase.
 ///
 /// ⚠ The trigger is stated HERE. The shipped GNU-ton's giant cannot die (the
@@ -1045,7 +1029,7 @@ fn giant_gnu_mount_and_gnu_ton_rider_dismount_bridge_end_to_end() {
 
     // The gnu_ton_rider BOSS — a live mounted rider carrying the authored
     // encounter phase state (at Phase1) + a distinctive authored patrol lane
-    // so a surviving marker proves the BossConfig brain-keep rule. The dismount
+    // so a surviving marker proves the assigned-brain rule. The dismount
     // rebuild would produce a `Brain::StateMachine`, so `Player` surviving is
     // load-bearing.
     let rider_pos = ae::Vec2::new(0.0, -140.0);
@@ -1076,6 +1060,8 @@ fn giant_gnu_mount_and_gnu_ton_rider_dismount_bridge_end_to_end() {
             CenteredAabb::from_center_size(rider_pos, rider_size),
             boss_encounter,
             boss_config,
+            // What the boss assembly grants beside the config.
+            ambition_characters::brain::AssignedBrain,
             Brain::npc_patrol(AUTHORED_BOSS_LANE_X, 17.0),
             CanPilot {
                 classes: vec![MountClass("giant".into())],
@@ -1090,7 +1076,7 @@ fn giant_gnu_mount_and_gnu_ton_rider_dismount_bridge_end_to_end() {
 
     app.update();
 
-    // The boss kept its authored Brain (BossConfig rule, Q19b) — not a rebuilt
+    // The boss kept its authored Brain (assigned-brain rule, Q19b) — not a rebuilt
     // solo StateMachine.
     assert!(
         matches!(
@@ -1144,7 +1130,6 @@ fn giant_gnu_mount_and_gnu_ton_rider_dismount_bridge_end_to_end() {
 #[test]
 fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge() {
     use crate::body::route_boss_strikes_to_limbs;
-    use ambition_boss_encounter::BossConfig;
     use ambition_characters::actor::control::ActorControlFrame;
     use ambition_characters::actor::limb::{
         fan_out_limb_intents, Limb, LimbIntents, LimbRig, LimbRouteState,
@@ -1213,8 +1198,10 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
         .collect(),
     });
 
-    // The RIDER boss carries the authored behavior (with limb_routing) and is driven
-    // into a hand_slam ACTIVE window (the sim-owned BossAttackState projection).
+    // The RIDER carries its routing in limb vocabulary (what a boss's
+    // behaviour grants it) and is driven into a hand_slam ACTIVE window (the
+    // sim-owned BossAttackState projection). The router reads nothing else of
+    // it, so the fixture states no boss.
     let mut attack = BossAttackState::default();
     attack.active_profile = Some(BossAttackProfile::Strike("hand_slam".into()));
     attack.active_elapsed = 1.7;
@@ -1223,19 +1210,7 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
         .world_mut()
         .spawn((
             attack,
-            BossConfig {
-                id: "gnu_ton_rider".into(),
-                name: profile.display_name.clone(),
-                spawn: ae::Vec2::ZERO,
-                practice: false,
-                wakes_after: None,
-                brain: ambition_entity_catalog::placements::BossBrain::Dormant,
-                behavior: profile.behavior.clone(),
-                seed: ambition_boss_encounter::BossSeed {
-                    encounter: profile.encounter.clone(),
-                    reward: profile.reward.clone(),
-                },
-            },
+            ambition_characters::actor::limb::LimbRouting(profile.behavior.limb_routing.clone()),
             RidingOn { mount: giant },
         ))
         .id();
@@ -1435,6 +1410,9 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
         .spawn((
             rider_actor,
             boss_encounter,
+            // What the assembly grants beside the config: the routing the
+            // limb router reads.
+            ambition_characters::actor::limb::LimbRouting(profile.behavior.limb_routing.clone()),
             ambition_boss_encounter::BossConfig {
                 id: "gnu_ton_rider".into(),
                 name: profile.display_name.clone(),

@@ -11,7 +11,8 @@ possessed-verb driving all landed (G-track, archived 07-05 review).
 Author mounts as TWO linked actors (`Mountable{class}` + `CanPilot{classes}`,
 two HP pools, `ControlGrant(Total)` defer, no-shield hurtboxes); LDtk authors
 the pair as two linked entities (`mounted_on`). Never mint fused rider+mount
-archetype rows. Dismount rule: a rider carrying `BossConfig` keeps its Brain.
+archetype rows. Dismount rule: a rider whose brain is assigned (`AssignedBrain`,
+granted by the boss assembly and by a match seating a body) keeps its Brain.
 
 **Decided and designed by:** Jon Crall (2026-07-05). This is the *lead design
 decision* for the mount/vehicle subsystem. The model below is Jon's, captured

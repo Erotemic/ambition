@@ -1,18 +1,20 @@
-//! Translate a rider-boss strike into per-limb intents on its mount.
+//! Translate a rider's strike into per-limb intents on its mount.
 //!
 //! Limb vocabulary and fan-out live in `ambition_characters::actor::limb`; this
-//! module owns the mount-specific routing that reads mount kinematics and rider
-//! attack state. It runs after host brain/mount steering and before body integration.
+//! module owns the mount-specific routing that reads mount kinematics, the
+//! rider's attack state and the rider's `LimbRouting`. It names no kind of
+//! rider: whoever conducts a limbed host carries the routing. It runs after
+//! host brain/mount steering and before body integration.
 
 use ambition_characters::actor::control::ActorControlFrame;
-use ambition_characters::actor::limb::{Limb, LimbIntents, LimbRig, LimbRouteState, LimbSlot};
+use ambition_characters::actor::limb::{
+    Limb, LimbIntents, LimbMotion, LimbRig, LimbRouteState, LimbRouting, LimbSlot,
+};
 use ambition_characters::brain::BossAttackState;
 use ambition_platformer2d_core as ae;
 use bevy::prelude::Query;
 
 use ambition_mount::MountSlot;
-use ambition_boss_encounter::BossConfig;
-use ambition_boss_encounter::{LimbMotion, LimbRoute};
 use ambition_platformer2d_core::body_clusters::BodyKinematics;
 use ambition_platformer2d_core::body_clusters::ActorSurfaceState;
 
@@ -36,7 +38,7 @@ enum LimbPhase {
 }
 
 /// The rider's live routed strike, resolved once per mount from the rider's
-/// `BossAttackState` + its profile's `limb_routing`.
+/// `BossAttackState` + its `LimbRouting`.
 struct ActiveLimbRoute {
     move_id: String,
     motion: LimbMotion,
@@ -69,9 +71,9 @@ fn facing_side_slot(facing: f32) -> LimbSlot {
 }
 
 /// Resolve the rider's ACTIVE routed strike (Active takes priority over the
-/// telegraph Startup), or `None` when the rider isn't striking anything the
-/// profile routes to limbs.
-fn resolve_active_route(state: &BossAttackState, cfg: &BossConfig) -> Option<ActiveLimbRoute> {
+/// telegraph Startup), or `None` when the rider isn't striking anything it
+/// routes to limbs.
+fn resolve_active_route(state: &BossAttackState, routing: &LimbRouting) -> Option<ActiveLimbRoute> {
     let (profile, phase) = if let Some(p) = &state.active_profile {
         (p, LimbPhase::Active)
     } else if let Some(p) = &state.telegraph_profile {
@@ -80,12 +82,7 @@ fn resolve_active_route(state: &BossAttackState, cfg: &BossConfig) -> Option<Act
         return None;
     };
     let move_id = profile.move_id();
-    let route: &LimbRoute = cfg
-        .behavior
-        .limb_routing
-        .iter()
-        .find(|(key, _)| key == &move_id)
-        .map(|(_, route)| route)?;
+    let route = routing.of_move(&move_id)?;
     Some(ActiveLimbRoute {
         move_id,
         motion: route.motion,
@@ -145,8 +142,8 @@ fn station_frame(
 /// Q18 (G3): TRANSLATE a rider-boss's live strike into per-limb intents on its
 /// linked mount. For each mount carrying a [`LimbRig`], bridge across
 /// `MountSlot.rider` to read the RIDER's [`BossAttackState`] (the sim-owned
-/// projection) + its profile's `limb_routing`, turn the ACTIVE strike's
-/// [`LimbRoute`] into per-limb `velocity_target` arcs (+ a `melee_pressed` edge at
+/// projection) + its [`LimbRouting`], turn the ACTIVE strike's
+/// route into per-limb `velocity_target` arcs (+ a `melee_pressed` edge at
 /// Active onset), and write them onto the mount's [`LimbIntents`].
 /// [`fan_out_limb_intents`](ambition_characters::actor::fan_out_limb_intents) then copies each slot's frame onto its limb body.
 ///
@@ -167,7 +164,7 @@ pub fn route_boss_strikes_to_limbs(
         &mut LimbIntents,
         &mut LimbRouteState,
     )>,
-    riders: Query<(&BossAttackState, &BossConfig)>,
+    riders: Query<(&BossAttackState, &LimbRouting)>,
     limbs: Query<(&Limb, &BodyKinematics)>,
 ) {
     for (rig, host_kin, surface, slot, mut intents, mut route_state) in &mut mounts {
@@ -181,11 +178,13 @@ pub fn route_boss_strikes_to_limbs(
             ae::Vec2::new(0.0, 1.0)
         };
 
-        // Bridge to the rider (Q18 split): its BossAttackState + limb_routing.
+        // Bridge to the rider (Q18 split): its BossAttackState + LimbRouting.
+        // A rider with no routing drives no limb, and its host's limbs hold
+        // station.
         let active = slot
             .rider
             .and_then(|rider| riders.get(rider).ok())
-            .and_then(|(state, cfg)| resolve_active_route(state, cfg));
+            .and_then(|(state, routing)| resolve_active_route(state, routing));
 
         // A routed STRIKE (Active phase) whose move id differs from last tick's is
         // an onset → one `melee_pressed` edge. Startup / no-strike clears the memo.

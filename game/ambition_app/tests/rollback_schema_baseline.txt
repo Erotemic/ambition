@@ -48,6 +48,7 @@ actor.faction	component-clone	ActorFaction	bevy_ggrs clone snapshot; not in the 
 actor.flight_stated_by_role	component-clone	FlightStatedByRole	bevy_ggrs clone snapshot; not in the session checksum
 actor.held_control_frame	component-clone	HeldControlFrame	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.held_item	component-clone	HeldItem	bevy_ggrs clone snapshot; not in the session checksum
+actor.hits_heavy	component-clone	HitsHeavy	bevy_ggrs clone snapshot; not in the session checksum
 actor.hold_claims	component-clone	HoldClaims	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.identity	component-clone	ActorIdentity	bevy_ggrs clone snapshot; not in the session checksum
 actor.identity_kit	component-clone	IdentityKit	bevy_ggrs clone snapshot; not in the session checksum

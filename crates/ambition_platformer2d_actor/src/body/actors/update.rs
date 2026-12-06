@@ -1847,7 +1847,6 @@ pub struct ActorContactAttacks<'w, 's> {
             Option<&'static ambition_combat::actor_tuning::ContactThreatWithdrawn>,
             Option<&'static ambition_mount::MountSlot>,
             Option<&'static ambition_mount::RidingOn>,
-            Option<&'static ambition_boss_encounter::BossEncounter>,
         ),
         (With<FeatureSimEntity>, Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>),
     >,
@@ -1863,17 +1862,13 @@ pub struct ActorContactAttacks<'w, 's> {
 
 impl ActorContactAttacks<'_, '_> {
     fn read(&self) -> impl Iterator<Item = (Entity, Entity, ae::Aabb, crate::body::movement::ContactAttack)> + '_ {
-        self.attackers.iter().filter_map(|(attacker, target, driver, kin, health, surface, config, withdrawn, saddle, riding, encounter)| {
-            // A driven body has no automatic contact attack. A sleeping boss
-            // and its intro are not contact hazards. A body whose owner says
+        self.attackers.iter().filter_map(|(attacker, target, driver, kin, health, surface, config, withdrawn, saddle, riding)| {
+            // A driven body has no automatic contact attack. A body whose
+            // owner withdrew its touch this tick (a fading body between
+            // swings, a sleeping boss) is no hazard. A body whose owner says
             // it attacks through moves alone (a match seat) carries no contact
             // attack in its tuning, and `ContactAttack::from_body` refuses it.
-            let fighting = encounter.is_none_or(|encounter| {
-                !matches!(encounter.encounter_phase(),
-                    ambition_boss_encounter::BossEncounterPhase::Dormant | ambition_boss_encounter::BossEncounterPhase::Intro)
-            });
-            if driver.is_some() || !health.alive()
-                || withdrawn.is_some_and(|withdrawn| withdrawn.0) || !fighting {
+            if driver.is_some() || !health.alive() || withdrawn.is_some_and(|withdrawn| withdrawn.0) {
                 return None;
             }
             let target = target.entity?;

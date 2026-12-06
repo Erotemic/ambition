@@ -1311,7 +1311,7 @@ pub fn apply_player_hit_events(
         Query<&ambition_sfx::BodyPresentationSource>,
         // Which bodies hit HEAVY. Filter-only, so it reads no components and
         // conflicts with nothing; bundled for the same ceiling reason.
-        Query<(), bevy::prelude::With<ambition_boss_encounter::BossConfig>>,
+        Query<(), bevy::prelude::With<ambition_combat::components::HitsHeavy>>,
         // The live room of each damaged body.
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
         // A room replay resolves only its own room's victims.

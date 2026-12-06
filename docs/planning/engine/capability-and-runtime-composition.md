@@ -351,6 +351,45 @@ them. So the order is by column, not by row:
    that takes one authored fact from the config is a grant in that fact's
    vocabulary; a site that asks "is this a boss" is the filter above.
 
+   Two of those went 2026-12-06. Which attackers hit heavy was asked as
+   "is the attacker a boss" by the actor damage pass and by the player's
+   (`ambition_damage`); it is `ambition_combat::components::HitsHeavy`,
+   granted by the boss assembly, and `ambition_damage` no longer links the
+   boss crate. The contact pass skipped a boss whose encounter was `Dormant`
+   or `Intro`; the encounter now derives the boss's
+   `ContactThreatWithdrawn` from its phase every tick before the contact pass
+   (`withdraw_contact_outside_the_fight`, required by `BossEncounter`), as
+   a fading body's tactics derive theirs, so the contact pass names no kind
+   of body.
+
+   **The filter, read 2026-12-06.** The boss body is the common seed's
+   (`ActorClusterSeed::new_character_in`), so it has an actor cluster; the
+   comment in `tick_actor_brains` that says otherwise is stale. What keeps it
+   out of the ordinary passes is what each pass would do to it:
+   - *Damage.* The strike resolver offers a hit to "complete combat bodies"
+     (`BodyMotionFacts`, `BodyShieldState`, `BodyCombat`); a boss is not one
+     and takes the volume broadcast instead (`HitTarget::UnresolvedFeatures`,
+     `apply_boss_hit`). The boss arm's policies have common names already:
+     phase invulnerability is `BodyHealth`'s `invulnerable`, the conductor's
+     health floor is `SceneDamageFloor`, a guarded hull is a `Protected`
+     reception, a blow without launch or freeze is the reaction of an
+     unflinching body. Defeat drops, the defeat banner and the phase kill are
+     consequences the encounter already resolves (`update_boss_encounters`)
+     and belong there.
+   - *Hurt volumes.* A boss without authored hurtboxes publishes its parts
+     sampled from its animation (`refresh_boss_damageable_volumes`); the
+     ordinary pass publishes authored hurtboxes or the body box. A sampled
+     silhouette is a hurtbox source the boss domain can publish into the
+     common component.
+   - *Brain.* The pattern is already a `Brain` arm (`StateMachineCfg::BossPattern`);
+     the boss tick builds a richer context (its encounter phase, its live
+     move, its front-wall clearance, its target's body) and publishes a
+     profile intent. Those are facts a common snapshot can carry, and the
+     intent is the boss domain's projection after the common tick.
+   - *Populations.* Crowd observation and perception exclude bosses; a boss
+     knows the fight (`KnowsTheFight`) and a crowd should count it or not by
+     a crowd rule, not by its kind.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

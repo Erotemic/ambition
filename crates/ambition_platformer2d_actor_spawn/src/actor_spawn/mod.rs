@@ -1243,7 +1243,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     }
     // The fight scripted this brain. A kernel policy that derives a brain
     // from a kit (a dismount) leaves it alone.
-    scope.insert(ambition_characters::brain::AssignedBrain);
+    scope.insert((ambition_characters::brain::AssignedBrain, ambition_combat::components::HitsHeavy));
     // The moves that drive the limbs of a host it rides, in limb vocabulary:
     // the limb router reads this from the rider and names no kind of rider.
     if !boss_attack_behavior.limb_routing.is_empty() {

@@ -4,7 +4,6 @@
 use super::super::death_effects::{spawn_death_explosion,
     spawn_split_offspring};
 use super::*;
-use ambition_boss_encounter::behavior::BossBehaviorProfileExt;
 use ambition_characters::actor::BodyHealth;
 use ambition_combat::events::{HitMode, HitTarget};
 use ambition_platformer2d_actor_spawn::conversion::enemy_component_snapshot;
@@ -2346,20 +2345,7 @@ fn a_heavy_attacker_is_read_off_the_attacker_not_the_hit_source() {
         let victim = spawn_hostile_actor(&mut app);
         let attacker = if heavy {
             app.world_mut()
-                .spawn(ambition_boss_encounter::BossConfig {
-                    id: "heavy".into(),
-                    name: "Heavy".into(),
-                    spawn: ae::Vec2::ZERO,
-                    practice: false,
-                    wakes_after: None,
-                    brain: ambition_entity_catalog::placements::BossBrain::Dormant,
-                    behavior: ambition_boss_encounter::pattern::profile::BossBehaviorProfile::generic(
-                        ambition_boss_encounter::test_boss_catalog(),
-                        "heavy",
-                    ),
-                    seed: ambition_boss_encounter::BossSeed::resolved(ambition_boss_encounter::test_boss_catalog(), "heavy", "Heavy", 18,
-                    ),
-                })
+                .spawn(ambition_combat::components::HitsHeavy)
                 .id()
         } else {
             app.world_mut().spawn_empty().id()

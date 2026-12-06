@@ -234,6 +234,13 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         // on its first tick; the capability's own plugin registers it now.
         app.add_systems(
             sim,
+            crate::clusters::withdraw_contact_outside_the_fight
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::AfterIntegrate)
+                .before(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::ContactDamage)
+                .in_set(boss_capability),
+        );
+        app.add_systems(
+            sim,
             populate_boss_encounter_registry
                 .run_if(|registry: bevy::prelude::Res<BossEncounterRegistry>| !registry.specs_loaded)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Progression)

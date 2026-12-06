@@ -370,6 +370,8 @@ where
         OWNER,
         "actor.knows_the_fight",
     );
+    // Granted once by an assembly (a boss's) and constant after: presence.
+    registrar.rollback_component_clone::<crate::components::HitsHeavy>(OWNER, "actor.hits_heavy");
     // A MARKER, and presence is the whole of it: a summoner's companion cap
     // counts these, so a rewind that dropped one would let one more through.
     registrar.rollback_component_clone::<crate::components::SummonedCompanion>(

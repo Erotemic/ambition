@@ -3857,8 +3857,8 @@ fn apply_capture_snapshot(
     // The far side of a seam check: the camera is where the view through the
     // portal is. Only the camera moves; the views the windows read keep the
     // eye's own camera.
-    let (x, y, rotation) = match config.seam.as_ref().filter(|seam| seam.far && !config.fit_room) {
-        None => (x, y, snapshot.rotation_radians),
+    let (x, y, rotation, scale) = match config.seam.as_ref().filter(|seam| seam.far && !config.fit_room) {
+        None => (x, y, snapshot.rotation_radians, 1.0),
         Some(seam) => {
             let portals: Vec<_> = portals.iter().cloned().collect();
             let Some(through) = seam.pick(&portals).ok().and_then(|portal| {
@@ -3873,14 +3873,14 @@ fn apply_capture_snapshot(
                 return;
             };
             let render = world_to_render(world.0.size, through.center);
-            (render.x, render.y, through.rotation)
+            (render.x, render.y, through.rotation, through.scale)
         }
     };
     for (view, ..) in &view_states {
         if let Some(frame) = presented.of_mut(view) {
             frame.plane_center = Vec2::new(x, y);
             frame.roll_radians = rotation;
-            frame.orthographic_scale = snapshot.orthographic_scale;
+            frame.orthographic_scale = snapshot.orthographic_scale * scale;
         }
     }
 }
@@ -3931,6 +3931,7 @@ impl SeamCheck {
 struct CameraPlace {
     center: Vec2,
     rotation: f32,
+    scale: f32,
 }
 
 /// The image through `portal` of a camera at `center` turned by
@@ -3945,15 +3946,16 @@ fn camera_through(
     center: Vec2,
     rotation: f32,
 ) -> Option<CameraPlace> {
-    use ambition_platformer2d::portal::pieces::{map_point, portal_map_vec};
+    use ambition_platformer2d::portal::pieces::{map_through, portal_map_vec, scale_through};
     let partner = ambition_platformer2d::portal::find_portal(portals, portal.channel.partner())?;
     let (enter, exit) = (portal.aperture(), partner.aperture());
     // The camera's `+x` in the world (y down).
     let x_axis = Vec2::new(rotation.cos(), -rotation.sin());
     let axis = portal_map_vec(x_axis, enter.frame.normal, exit.frame.normal, convention).normalize_or(Vec2::X);
     Some(CameraPlace {
-        center: map_point(center, &enter.frame, &exit.frame, convention),
+        center: map_through(center, &enter, &exit, convention),
         rotation: f32::atan2(-axis.y, axis.x),
+        scale: scale_through(&enter, &exit),
     })
 }
 
@@ -4075,7 +4077,7 @@ fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe, shot: usize
     let far = ShotFrame {
         center: world_to_render(room, through.center),
         rotation: through.rotation,
-        area: ortho.area,
+        area: bevy::math::Rect::from_corners(ortho.area.min * through.scale, ortho.area.max * through.scale),
         size: near.size,
     };
     // The map is affine: three pixels fix it. The pair's own similarity,
@@ -4113,14 +4115,14 @@ fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe, shot: usize
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// A seam check hides the parallax layer in front of the play on both sides:
-/// it is between the eye and the portal, and the window does not show it.
+/// Remove foreground art from a seam check so it cannot cover the window.
 fn hide_the_front_parallax(
-    mut layers: Query<(&ambition_platformer2d::render::rendering::ParallaxLayerVisual, &mut Visibility)>,
+    mut commands: Commands,
+    layers: Query<(Entity, &ambition_platformer2d::render::rendering::ParallaxLayerVisual)>,
 ) {
-    for (layer, mut visibility) in &mut layers {
+    for (entity, layer) in &layers {
         if layer.z >= ambition_platformer2d::render::rendering::FOREGROUND_PARALLAX_Z {
-            visibility.set_if_neq(Visibility::Hidden);
+            commands.entity(entity).try_despawn();
         }
     }
 }

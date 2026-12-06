@@ -182,17 +182,21 @@ mod tests;
 
 mod rollback_registration;
 pub mod room_writes;
-pub use rollback_registration::register_rollback_state;
 
 pub mod spawn_service;
 
 pub use spawn_service::EncounterSpawnServicePlugin;
 
 /// Wave encounters as the unit a composition selects: the driver and its
-/// schedule, the spawn service and the `encounter.cleared` condition. The
-/// domain's rollback rows are [`register_rollback_state`], declared with each
-/// registrar the composition has.
+/// schedule, the spawn service and the `encounter.cleared` condition, and the
+/// rollback rows the composition declares with them (`RollbackRows`).
 pub struct WaveEncounterPlugins;
+
+impl ambition_platformer2d_core::snapshot::RollbackRows for WaveEncounterPlugins {
+    fn register_rollback_state<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        rollback_registration::register_rollback_state(registrar);
+    }
+}
 
 impl bevy::app::PluginGroup for WaveEncounterPlugins {
     fn build(self) -> bevy::app::PluginGroupBuilder {

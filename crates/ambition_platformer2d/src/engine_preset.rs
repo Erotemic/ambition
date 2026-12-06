@@ -10,16 +10,16 @@
 //! A domain's rollback rows are the one thing its own plugin cannot install:
 //! a row is declared once per registrar (the schema recorder, and the backend
 //! a rollback host selected), and the backend's registrar is a type no domain
-//! names. This module is where both are in scope, so
-//! [`SelectedDomainRollbackRows`] declares the selected domains' rows with
-//! each, from one list.
+//! names. So a domain's plugin states its rows (`RollbackRows`), and this
+//! module, where both registrars are in scope, installs a domain only through
+//! [`add_domain`]: the plugin and its rows, in one statement.
 //!
 //! A composition that leaves the facade out adds the core group and the
 //! domain plugins it wants directly.
 
 use bevy::app::{App, Plugin, PluginGroup, PluginGroupBuilder};
 
-use ambition_platformer2d_core::snapshot::RollbackRegistrar;
+use ambition_platformer2d_core::snapshot::RollbackRows;
 use ambition_platformer2d_runtime::profile::{Capability, EngineProfile};
 use ambition_platformer2d_runtime::SimulationHost;
 
@@ -73,17 +73,31 @@ impl PluginGroup for PlatformerEnginePlugins {
         let builder = builder.add(ambition_platformer2d_trace::TraceSchedulePlugin);
         // Wave encounters: arena lockdowns with mob waves.
         #[cfg(feature = "ambition_encounter_features")]
-        let builder = builder.add_group(ambition_encounter_features::WaveEncounterPlugins);
+        let builder = add_domain_group(builder, ambition_encounter_features::WaveEncounterPlugins);
         // Cutscene playback, unless this composition plays none.
-        let plays_cutscenes = offers(Capability::Cutscenes, &self.omitted);
         #[cfg(feature = "ambition_cutscene_playback")]
-        let builder = if plays_cutscenes {
-            builder.add(ambition_cutscene_playback::CutsceneSchedulePlugin)
+        let builder = if offers(Capability::Cutscenes, &self.omitted) {
+            add_domain(builder, ambition_cutscene_playback::CutsceneSchedulePlugin)
         } else {
             builder
         };
-        builder.add(SelectedDomainRollbackRows { plays_cutscenes })
+        builder
     }
+}
+
+/// Install a selected domain: its plugin and its rollback rows.
+///
+/// Unused in a build that selects no such domain.
+#[allow(dead_code)]
+fn add_domain<D: Plugin + RollbackRows>(builder: PluginGroupBuilder, domain: D) -> PluginGroupBuilder {
+    builder.add(domain).add(DomainRollbackRows::<D>(std::marker::PhantomData))
+}
+
+/// Install a selected domain that is a plugin group: its plugins and its
+/// rollback rows. Unused in a build that selects no such domain.
+#[allow(dead_code)]
+fn add_domain_group<D: PluginGroup + RollbackRows + 'static>(builder: PluginGroupBuilder, domain: D) -> PluginGroupBuilder {
+    builder.add_group(domain).add(DomainRollbackRows::<D>(std::marker::PhantomData))
 }
 
 /// Whether the group this build composes installs `capability`, for a
@@ -134,38 +148,17 @@ pub(crate) fn room_wave_encounter(
     None
 }
 
-/// The rollback rows of the selected domains, with any registrar.
-#[allow(unused_variables)]
-fn register_selected_domain_rollback_state(registrar: &mut impl RollbackRegistrar, plays_cutscenes: bool) {
-    #[cfg(feature = "ambition_encounter_features")]
-    ambition_encounter_features::register_rollback_state(registrar);
-    #[cfg(feature = "ambition_cutscene_playback")]
-    if plays_cutscenes {
-        ambition_cutscene_playback::register_rollback_state(registrar);
-    }
-}
+/// Declares domain `D`'s rollback rows with the schema recorder, and under a
+/// rollback host with its backend. The core group's own rows are declared the
+/// same two ways by the core.
+struct DomainRollbackRows<D>(std::marker::PhantomData<fn() -> D>);
 
-/// Declares the selected domains' rollback rows with the schema recorder,
-/// and under a rollback host with its backend. The core group's own rows are
-/// declared the same two ways by the core.
-struct SelectedDomainRollbackRows {
-    /// Whether the composition kept cutscene playback: a row is declared for
-    /// a domain that is installed.
-    plays_cutscenes: bool,
-}
-
-impl Plugin for SelectedDomainRollbackRows {
+impl<D: RollbackRows + 'static> Plugin for DomainRollbackRows<D> {
     fn build(&self, app: &mut App) {
-        register_selected_domain_rollback_state(
-            &mut ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app),
-            self.plays_cutscenes,
-        );
+        D::register_rollback_state(&mut ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app));
         #[cfg(feature = "rollback")]
         if app.world().get_resource::<SimulationHost>().is_some_and(|host| host.is_rollback()) {
-            register_selected_domain_rollback_state(
-                &mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app),
-                self.plays_cutscenes,
-            );
+            D::register_rollback_state(&mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app));
         }
     }
 }

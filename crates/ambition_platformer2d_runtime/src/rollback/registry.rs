@@ -468,6 +468,12 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // the limbs of a host it rides (`limb.routing`).
 // 577 -> 578: `actor.summoned_to_the_fight` is `actor.knows_the_fight`: the
 // fact a summon into a fight and a match seat both state.
+//
+// From 578 the version moves only for what the rows cannot show: encoded bytes
+// (`scripts/measure/rollback_codec_shape.py`) and a custom checksum's
+// projection under an unchanged row. A row added, removed or renamed moves the
+// fingerprint by itself (`mechanical_dump`); record it with
+// `python3 scripts/regen/rollback_schema.py`.
 pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 578;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;

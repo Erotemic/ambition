@@ -2213,36 +2213,54 @@ def input_payload_violations(root: Path) -> list[str]:
     )
 
 
-def peer_checksum_schema_violations(root: Path) -> list[str]:
-    """Breaches of: the peer-visible schema may not move without the version.
+def _row_key(row: str) -> tuple[str, ...]:
+    """A peer-slice row's identity: its name, kind and type, without `detail`."""
+    return tuple(row.split("\t")[:3])
 
-    ⭐ THE REPOSITORY ALREADY OBEYED THIS AND NEVER SAID SO. Across every commit
-    that touched the dump, 14 changed the checksum-feeding row set and all 14
-    moved the version; two changed the wider row set and held the version, and
-    both added a single row of a kind that feeds no checksum
-    (`derived.attacker_move_instance`, `smash.body_mark`) — which
-    `ambition_mount`'s own registration documents as the deliberate case. So
-    this is not a new rule, it is the rule the repo has been following written
-    down where it can fail.
+
+def peer_checksum_schema_violations(root: Path) -> tuple[list[str], list[str]]:
+    """`moves, stale` for: the peer-visible schema may not move without the version.
+
+    The peer fingerprint hashes every row's name, kind, type and mechanism token
+    (`RollbackRegistry::mechanical_dump`), so a row that enters, leaves or is
+    renamed moves the identity by itself and needs no version. What the
+    fingerprint cannot see is a projection that changed under an unchanged row:
+    a custom checksum's `detail` maps to the one token `described` (Q122 keeps
+    prose out of the fingerprint), so narrowing what its `fn(&T) -> u64` covers
+    moves nothing a peer compares. That is a MOVE, and it needs the version.
+
+    STALE is the frozen prior disagreeing with the live slice in any other way.
+    It is not a wire question, only an unrecorded baseline:
+    `python3 scripts/regen/rollback_schema.py` re-freezes it, and refuses while
+    a move is unversioned, so a regeneration cannot launder one.
 
     ⚠ WHY THIS NEEDS A FROZEN PRIOR AT ALL, when the dump is already checked in
     and guarded: the dump has no memory of its previous self. "Did the version
-    move WHEN the peer-visible set moved" is the one question about it that the
-    tree cannot answer alone, which is exactly why this baseline earns its
-    place and a second copy of the name column did not.
+    move WHEN a projection moved" is the one question about it that the tree
+    cannot answer alone.
     """
     baseline = json.loads((root / ROLLBACK_SCHEMA_BASELINE).read_text())
     frozen = baseline["peer_checksum_schema"]
     version, rows = peer_checksum_schema(root)
-    breaches: list[str] = []
-    if sorted(frozen["rows"]) != rows and frozen["version"] == version:
+    moves: list[str] = []
+    stale: list[str] = []
+    if frozen["version"] == version:
+        before = {_row_key(row): row for row in frozen["rows"]}
+        for row in rows:
+            prior = before.get(_row_key(row))
+            if prior is None or prior == row:
+                continue
+            prior_detail, detail = prior.split("\t")[3:], row.split("\t")[3:]
+            if prior_detail and detail and prior_detail != detail:
+                moves.append(f"PROJECTION MOVED at {version}: {prior}  ->  {row}")
+    if sorted(frozen["rows"]) != rows or frozen["version"] != version:
         added = sorted(set(rows) - set(frozen["rows"]))
         removed = sorted(set(frozen["rows"]) - set(rows))
-        for row in added:
-            breaches.append(f"ENTERED the peer checksum at {version}: {row}")
-        for row in removed:
-            breaches.append(f"LEFT the peer checksum at {version}: {row}")
-    return breaches
+        stale.extend(f"+ {row}" for row in added)
+        stale.extend(f"- {row}" for row in removed)
+        if frozen["version"] != version:
+            stale.append(f"version {frozen['version']} -> {version}")
+    return moves, stale
 
 
 def rollback_schema_violations(root: Path) -> tuple[list[str], list[str]]:
@@ -2801,10 +2819,11 @@ def main() -> int:
         print(
             "       Every type in the rollback wire format, wherever it is "
             "encoded. THE SET MAY GROW — what it may not do is drift "
-            "unacknowledged. A new entry is a wire-format change: peers whose "
-            "schemas differ cannot agree about a snapshot, so adding one means "
-            "updating this baseline AND bumping "
-            "GGRS_ROLLBACK_SCHEMA_VERSION in the SAME commit, and saying why."
+            "unacknowledged. A new encoded type arrives with the row that "
+            "registers it, and that row moves the peer fingerprint by itself; "
+            "record both with `python3 scripts/regen/rollback_schema.py` in the "
+            "SAME commit, and say why. An existing type whose encoded bytes "
+            "change is `rollback_codec_shape.py`'s, and needs the version."
         )
         print(
             "       ⚠ this rule was 'the set may only shrink' until 2026-08-23, "
@@ -2820,7 +2839,13 @@ def main() -> int:
         for item in new:
             print(
                 f"       NEW    {item} entered the rollback wire format — "
-                "declare it (baseline + schema version) or drop it"
+                "record it (`python3 scripts/regen/rollback_schema.py`) or drop it"
+            )
+        for item in stale:
+            print(
+                f"       STALE  {item} left the rollback wire format but is "
+                "still in the baseline — record it "
+                "(`python3 scripts/regen/rollback_schema.py`)"
             )
 
     input_moves = input_payload_violations(root)
@@ -2851,9 +2876,9 @@ def main() -> int:
         for item in input_moves:
             print(f"       {item}")
 
-    peer_moves = peer_checksum_schema_violations(root)
+    peer_moves, peer_stale = peer_checksum_schema_violations(root)
     version, feeding_rows = peer_checksum_schema(root)
-    if not peer_moves:
+    if not peer_moves and not peer_stale:
         print(
             f"  ok   the-peer-visible-schema-may-not-move-without-the-version  "
             f"({len(feeding_rows)} rows feed the peer checksum at {version})"
@@ -2861,33 +2886,30 @@ def main() -> int:
     else:
         broken += 1
         print("  RED  the-peer-visible-schema-may-not-move-without-the-version")
-        print(
-            "       The set of registrations that FEED THE PEER CHECKSUM "
-            "changed while the schema version held.\n"
-            "       These are the only rows two peers compare, so a peer on the "
-            "old build and a peer on the new one\n"
-            "       now checksum different state under the SAME advertised "
-            "identity — they will not refuse each\n"
-            "       other before play, they will diverge during it."
-        )
-        print(
-            "       ⇒ Bump GGRS_ROLLBACK_SCHEMA_VERSION in "
-            "crates/ambition_platformer2d_runtime/src/rollback/registry.rs, "
-            "re-dump\n"
-            "         game/ambition_app/tests/rollback_schema_baseline.txt, and "
-            "re-freeze this baseline — all in ONE commit.\n"
-            "       ⚠ A row of a kind that feeds NO checksum may land without a "
-            "bump, and this invariant lets it:\n"
-            "         two such additions are in the history and "
-            "`ambition_mount`'s registration documents why."
-        )
-        for item in peer_moves:
-            print(f"       {item}")
-        for item in stale:
+        if peer_moves:
             print(
-                f"       STALE  {item} left the rollback registration but is "
-                f"still in the baseline — PRUNE it in this commit"
+                "       A custom checksum's projection changed under an unchanged "
+                "row while the schema version held.\n"
+                "       The fingerprint hashes a projection's mechanism token, not "
+                "its description (Q122), so two peers on\n"
+                "       the two builds would advertise one identity and checksum "
+                "different state: they would diverge in play.\n"
+                "       ⇒ Bump GGRS_ROLLBACK_SCHEMA_VERSION in "
+                "crates/ambition_platformer2d_runtime/src/rollback/registry.rs "
+                "with a version-log line,\n"
+                "         then run `python3 scripts/regen/rollback_schema.py`."
             )
+            for item in peer_moves:
+                print(f"       {item}")
+        if peer_stale:
+            print(
+                "       The frozen peer slice is not the recorded dump's. A row "
+                "that enters, leaves or is renamed moves the\n"
+                "       fingerprint by itself and needs no version; record it with "
+                "`python3 scripts/regen/rollback_schema.py`."
+            )
+            for item in peer_stale:
+                print(f"       {item}")
 
     total = (
         len(ABSENCE_CONTRACTS)

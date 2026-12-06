@@ -3,6 +3,15 @@
 //! encoding/projection changes are wire-format changes and require an explicit schema-version bump.
 //! The readable baseline omits registration-owner labels because ownership is organizational,
 //! not part of the snapshot schema.
+//!
+//! The baseline is written, not edited: `python3 scripts/regen/rollback_schema.py`
+//! runs the first test below with `AMBITION_BLESS=1`, which records the live dump,
+//! and then re-freezes the guards' baselines from it. A row added, removed or
+//! renamed needs no version bump: the peer fingerprint hashes every row
+//! (`RollbackRegistry::mechanical_dump`). The version moves only for what the
+//! rows cannot show: encoded bytes (`scripts/measure/rollback_codec_shape.py`)
+//! and a custom checksum's projection under an unchanged row
+//! (`the-peer-visible-schema-may-not-move-without-the-version`).
 
 use ambition_app::{AmbitionSim, Platformer2dSimHarness, TimestepMode};
 
@@ -40,6 +49,12 @@ fn the_rollback_schema_matches_its_recorded_baseline() {
     // `the_mechanism_tokens_are_recorded`, so this baseline and that list
     // together fix the fingerprint's input.
 
+    if std::env::var_os("AMBITION_BLESS").is_some() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/rollback_schema_baseline.txt");
+        std::fs::write(path, format!("{}\n", dump.trim())).expect("the baseline is writable");
+        return;
+    }
+
     if dump.trim() != BASELINE.trim() {
         let recorded: Vec<&str> = BASELINE.trim().lines().collect();
         let live: Vec<&str> = dump.trim().lines().collect();
@@ -55,8 +70,8 @@ fn the_rollback_schema_matches_its_recorded_baseline() {
              registered or what it projects.\n\
              \n\
              {} added:\n{}\n\n{} removed:\n{}\n\n\
-             If the change is deliberate, rewrite tests/rollback_schema_baseline.txt\n\
-             with the live dump and say why in the commit.",
+             If the change is deliberate, record it with\n\
+             `python3 scripts/regen/rollback_schema.py` and say why in the commit.",
             added.len(),
             added
                 .iter()

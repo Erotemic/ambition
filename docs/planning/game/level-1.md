@@ -6,7 +6,8 @@ are part of the opening valley. The Barrows extend east of the fell. The
 High Road starts above the workshop and crosses west to Brackenford. A new
 game starts in the sandbox hub (D3). Queue row
 [LEVEL-1](../queue.md#level-1--the-lab-raid-and-the-first-level-after-it)
-holds what remains.
+holds what remains. The workshop raid's simulation and staging plan is
+[workshop raid](workshop-raid-simulation-and-staging.md).
 
 Jon, 2026-11-14, first: "redesign the entire thing so it feels like a real
 game", "really making the lab raid work is included", and "we are basically

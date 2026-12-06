@@ -4304,6 +4304,22 @@
         ),
         hall_dialogue_id: Some("hall_npc_oiler"),
         ),
+        // Oiler's max-power form; the actual transition is authored separately.
+        "npc_oiler_buff": (
+            display_name: "Oiler (Max Power)",
+            manifest: "sprites/full/oiler_buff_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(88.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "striker_swipe",
+            attack_vfx: Some("oiler_strike_fx"),
+            locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
+            form_of: Some("npc_oiler"),
+            tags: ["story", "mechanic", "variant"],
+        ),
         // Fia Knoss, the town mechanic who works under Oiler
         // (docs/storylines/cannon.md). Drawn by chargen with a hand-drawn
         // overlay (sprite renderer `targets/characters/fia.py`). No goggles.

@@ -601,10 +601,11 @@ def test_the_rollback_ratchet_catches_an_unpruned_baseline(tmp_path, monkeypatch
 # ── The peer-visible schema may not move without the version ────────────────
 #
 # The rows two peers actually compare are the ones whose kind answers
-# `RollbackEntryKind::feeds_peer_checksum()`. If that set changes and
-# `GGRS_ROLLBACK_SCHEMA_VERSION` does not, both builds advertise the same
-# mechanical identity while checksumming different state: they will not refuse
-# each other before play, they will diverge during it.
+# `RollbackEntryKind::feeds_peer_checksum()`. A row entering or leaving moves
+# the fingerprint by itself (it hashes every row). A custom checksum's
+# projection changing under an unchanged row does not (its `detail` maps to the
+# one token `described`), so that change needs the version: without it both
+# builds advertise one identity while checksumming different state.
 
 
 def _fake_tree(tmp_path, version, rows):
@@ -618,7 +619,7 @@ def test_the_peer_visible_schema_ratchet_holds_against_the_live_tree():
     from scripts.checks import check_absence_contracts as contracts
 
     root = Path(__file__).resolve().parents[2]
-    assert contracts.peer_checksum_schema_violations(root) == []
+    assert contracts.peer_checksum_schema_violations(root) == ([], [])
 
 
 def test_the_frozen_prior_is_at_the_live_version_or_this_ratchet_compares_nothing():
@@ -657,16 +658,25 @@ def test_the_frozen_prior_is_at_the_live_version_or_this_ratchet_compares_nothin
     )
 
 
-def test_a_checksum_feeding_row_that_lands_without_a_version_bump_is_caught(
+def _narrowed(rows):
+    """`rows` with the first described projection reworded, and that row."""
+    at = next(i for i, row in enumerate(rows) if row.count("\t") == 3)
+    narrowed = rows[at] + " (narrowed)"
+    return rows[:at] + [narrowed] + rows[at + 1 :], rows[at], narrowed
+
+
+def test_a_projection_that_moves_without_a_version_bump_is_caught(
     tmp_path, monkeypatch
 ):
-    """⛔ The failure this invariant exists for."""
+    """⛔ The failure this invariant exists for, and a row that only entered is
+    stale, not a move: the fingerprint already sees it."""
     from scripts.checks import check_absence_contracts as contracts
 
     root = Path(__file__).resolve().parents[2]
     version, rows = contracts.peer_checksum_schema(root)
+    live, prior, narrowed = _narrowed(rows)
     dump = _fake_tree(
-        tmp_path, version, rows + ["poison.new_canonical\tcomponent-canonical\tPoison"]
+        tmp_path, version, live + ["poison.new_canonical\tcomponent-canonical\tPoison"]
     )
     baseline = tmp_path / "baseline.json"
     baseline.write_text(
@@ -676,14 +686,12 @@ def test_a_checksum_feeding_row_that_lands_without_a_version_bump_is_caught(
     monkeypatch.setattr(contracts, "ROLLBACK_SCHEMA_BASELINE", baseline.name)
     kinds = contracts.checksum_feeding_kinds(root)
     monkeypatch.setattr(contracts, "checksum_feeding_kinds", lambda _root: kinds)
-    breaches = contracts.peer_checksum_schema_violations(tmp_path)
-    assert breaches == [
-        f"ENTERED the peer checksum at {version}: "
-        "poison.new_canonical\tcomponent-canonical\tPoison"
-    ], breaches
+    moves, stale = contracts.peer_checksum_schema_violations(tmp_path)
+    assert moves == [f"PROJECTION MOVED at {version}: {prior}  ->  {narrowed}"], moves
+    assert "+ poison.new_canonical\tcomponent-canonical\tPoison" in stale, stale
 
 
-def test_the_same_row_with_the_version_moved_is_allowed(tmp_path, monkeypatch):
+def test_the_same_projection_move_with_the_version_moved_is_allowed(tmp_path, monkeypatch):
     """⭐ THE POSITIVE CONTROL FOR THE LEGITIMATE ROAD.
 
     Without this the invariant could be satisfied by forbidding all change, which
@@ -694,11 +702,8 @@ def test_the_same_row_with_the_version_moved_is_allowed(tmp_path, monkeypatch):
 
     root = Path(__file__).resolve().parents[2]
     version, rows = contracts.peer_checksum_schema(root)
-    dump = _fake_tree(
-        tmp_path,
-        "ggrs-rollback-schema-v999",
-        rows + ["poison.new_canonical\tcomponent-canonical\tPoison"],
-    )
+    live, _prior, _narrowed_row = _narrowed(rows)
+    dump = _fake_tree(tmp_path, "ggrs-rollback-schema-v999", live)
     baseline = tmp_path / "baseline.json"
     baseline.write_text(
         json.dumps({"peer_checksum_schema": {"version": version, "rows": rows}})
@@ -707,7 +712,8 @@ def test_the_same_row_with_the_version_moved_is_allowed(tmp_path, monkeypatch):
     monkeypatch.setattr(contracts, "ROLLBACK_SCHEMA_BASELINE", baseline.name)
     kinds = contracts.checksum_feeding_kinds(root)
     monkeypatch.setattr(contracts, "checksum_feeding_kinds", lambda _root: kinds)
-    assert contracts.peer_checksum_schema_violations(tmp_path) == []
+    moves, _stale = contracts.peer_checksum_schema_violations(tmp_path)
+    assert moves == [], moves
 
 
 def test_a_row_feeding_no_checksum_may_land_without_a_version_bump(
@@ -737,7 +743,7 @@ def test_a_row_feeding_no_checksum_may_land_without_a_version_bump(
     monkeypatch.setattr(contracts, "ROLLBACK_SCHEMA_BASELINE", baseline.name)
     kinds = contracts.checksum_feeding_kinds(root)
     monkeypatch.setattr(contracts, "checksum_feeding_kinds", lambda _root: kinds)
-    assert contracts.peer_checksum_schema_violations(tmp_path) == []
+    assert contracts.peer_checksum_schema_violations(tmp_path) == ([], [])
 
 
 def test_a_narrowed_projection_moves_the_slice_and_a_reworded_kind_does_not():

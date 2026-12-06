@@ -204,11 +204,15 @@ Transport between processes and its wire adapter remain open.
 source scan cannot own it, because a registration is a runtime call with no
 closed set of spellings.
 
-- `the-peer-visible-schema-may-not-move-without-the-version`: if the set of rows
-  whose kind answers `feeds_peer_checksum()` changes, the version on the dump's
-  first line changes in the same commit. `detail` is kept where it
-  distinguishes rows of the same kind and dropped where the kind already implies
-  it.
+- The peer fingerprint hashes every row's name, kind, type and mechanism
+  token (`mechanical_dump()`), so a row that enters, leaves or is renamed moves
+  the identity by itself. `python3 scripts/regen/rollback_schema.py` records
+  the dump and the guards' frozen slice; neither is edited by hand.
+- `the-peer-visible-schema-may-not-move-without-the-version`: a custom
+  checksum's projection that changes under an unchanged row (its `detail`
+  maps to the one token `described`, so the fingerprint cannot see it) moves
+  the version on the dump's first line in the same commit. Encoded bytes are
+  the other such change (`rollback_codec_shape.py`).
 - `the_shipped_app_registers_the_same_schema_as_the_sandbox`: the baseline is
   recorded from `Platformer2dSimHarness`, and the shipped `build_visible_app`
   registers the same dump (with an anti-vacuity floor).

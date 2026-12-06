@@ -50,6 +50,23 @@
       "build": "No Cargo build. Uses the system Python with PyYAML.",
       "status": "active",
       "cwd": "repository root"
+    },
+    {
+      "id": "rollback_schema",
+      "title": "Record the rollback schema baselines",
+      "owner": "scripts/regen",
+      "command": "python3 scripts/regen/rollback_schema.py",
+      "help": "python3 scripts/regen/rollback_schema.py --help",
+      "requires": [
+        "scripts/regen/rollback_schema.py"
+      ],
+      "docs": "scripts/regen/README.md",
+      "inputs": "The live rollback registry (app_it under AMBITION_BLESS=1) and the source's encoded types.",
+      "outputs": "game/ambition_app/tests/rollback_schema_baseline.txt and scripts/baselines/rollback-schema-baseline.json.",
+      "mutation": "Rewrites both baselines. Refuses while a custom checksum projection moved under an unchanged schema version. --no-cargo keeps the recorded dump.",
+      "build": "Cargo test build of app_it (rl_sim) unless --no-cargo.",
+      "status": "active",
+      "cwd": "repository root"
     }
   ]
 }

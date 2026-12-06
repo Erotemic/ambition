@@ -5,6 +5,17 @@ all independently runnable and take `--help`. The asset umbrella prepares
 current runtime products. Lineage previews are a separate, explicit operation
 and use maintained current sources.
 
+## Rollback schema baselines
+
+`python3 scripts/regen/rollback_schema.py` records the rollback schema after a
+rollback row is added, removed or renamed: the readable dump
+(`game/ambition_app/tests/rollback_schema_baseline.txt`, from the live registry)
+and the guards' frozen slice (`scripts/baselines/rollback-schema-baseline.json`).
+A row change needs no schema version bump; the peer fingerprint hashes every
+row. Bump `GGRS_ROLLBACK_SCHEMA_VERSION` only when encoded bytes change
+(`scripts/measure/rollback_codec_shape.py`) or when the script refuses because a
+custom checksum's projection changed under an unchanged row.
+
 ## Maintained lineage variants
 
 Use `./scripts/regen/lineages.sh --all` to draw maintained character variants

@@ -105,6 +105,10 @@
     // numbers are the art module's (`targets/props/orbital_station.py`:
     // `TRAM_FLOOR_SPAN`, `TRAM_FLOOR_Y`, `MARGIN` 6, `PX` 2).
     "orbital_tram": (row: "idle", frame_px: (472.0, 248.0), span_px: (44.0, 428.0), top_px: 188.0),
+    // Moving infrastructure lift cars: actual walked deck and optional near rail.
+    "infra_lift_steel": (row: "idle", frame_px: (192.0, 124.0), span_px: (16.0, 176.0), top_px: 92.0, front_row: Some("front"), rim_px: Some(19.0)),
+    "infra_lift_mine": (row: "idle", frame_px: (192.0, 124.0), span_px: (16.0, 176.0), top_px: 92.0, front_row: Some("front"), rim_px: Some(19.0)),
+    "infra_lift_automaton": (row: "idle", frame_px: (192.0, 124.0), span_px: (16.0, 176.0), top_px: 92.0),
     // The Eureka tether's car: its floor is the platform. Px 2 of the art's
     // `CAR_FRAME` (-24, -150)..(152, 40) and `CAR_SPAN` 0..128 at y 0
     // (`targets/props/eureka_tether_props.py`).

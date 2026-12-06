@@ -93,6 +93,8 @@ pub enum ArgError {
     MissingPackRoot,
     MissingValue(String),
     Unknown(String),
+    /// A file an option names could not be read: the option, then why.
+    Unreadable(String, String),
 }
 
 impl std::fmt::Display for ArgError {
@@ -101,6 +103,7 @@ impl std::fmt::Display for ArgError {
             Self::MissingPackRoot => f.write_str("no pack directory given"),
             Self::MissingValue(flag) => write!(f, "{flag} needs a value"),
             Self::Unknown(flag) => write!(f, "unknown option {flag}"),
+            Self::Unreadable(path, why) => write!(f, "cannot read {path}: {why}"),
         }
     }
 }
@@ -141,6 +144,10 @@ OPTIONS:
     --inspect-art         Export prepared art identities and dependencies as JSON.
                           Report missing music track references as warnings.
     --sheet-root <dir>    Inspect published RON sheets through their runtime owner.
+    --sheet-roots-file <file>
+                          Read --sheet-root directories from <file>, one per
+                          line. A publication of thousands of bundles names
+                          more roots than a command line can carry.
     -h, --help            This text.
 
 EXIT CODE:
@@ -188,6 +195,11 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Invocation, 
             "--inspect-art" => inspect_art = true,
             "--inspect-music" => inspect_music = true,
             "--sheet-root" => sheet_roots.push(PathBuf::from(args.next().ok_or_else(|| ArgError::MissingValue("--sheet-root".into()))?)),
+            "--sheet-roots-file" => {
+                let file = args.next().ok_or_else(|| ArgError::MissingValue("--sheet-roots-file".into()))?;
+                let text = std::fs::read_to_string(&file).map_err(|error| ArgError::Unreadable(file.clone(), error.to_string()))?;
+                sheet_roots.extend(text.lines().map(str::trim).filter(|line| !line.is_empty()).map(PathBuf::from));
+            }
             other if other.starts_with('-') => return Err(ArgError::Unknown(other.to_string())),
             other => pack_root = Some(PathBuf::from(other)),
         }
@@ -439,5 +451,36 @@ mod tests {
             parse_args(args(&["pack", "--verify-everything"])).unwrap_err(),
             ArgError::Unknown("--verify-everything".into())
         );
+        assert!(matches!(
+            parse_args(args(&["pack", "--sheet-roots-file", "/no/such/roots.txt"])).unwrap_err(),
+            ArgError::Unreadable(..)
+        ));
+    }
+
+    /// The roots a file names join the ones the command line names, so a
+    /// publication too large for argv still reaches the art inspection.
+    #[test]
+    fn sheet_roots_can_come_from_a_file() {
+        let dir = std::env::temp_dir().join(format!("sheet_roots_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("roots.txt");
+        std::fs::write(&file, "bundles/a/sprites/full\n\n  bundles/b/sprites/full  \n").unwrap();
+        let invocation = parse_args(args(&[
+            "--inspect-art",
+            "--sheet-root",
+            "loose",
+            "--sheet-roots-file",
+            file.to_str().unwrap(),
+        ]))
+        .expect("parses without a pack: the roots are enough to inspect art");
+        assert_eq!(
+            invocation.sheet_roots,
+            vec![
+                PathBuf::from("loose"),
+                PathBuf::from("bundles/a/sprites/full"),
+                PathBuf::from("bundles/b/sprites/full"),
+            ]
+        );
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

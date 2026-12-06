@@ -1618,6 +1618,7 @@ mod tests {
                 ("damage", Value::Number(3.into())),
                 ("name", Value::String("Spike Run".into())),
                 ("path_id", Value::String("spike_run".into())),
+                ("look", Value::String(" fixture_hazard ".into())),
             ],
         )]);
         let room_set = project
@@ -1641,6 +1642,7 @@ mod tests {
         assert_eq!(spec.kind, DamageKind::Hazard);
         assert_eq!(spec.team, DamageTeam::Environment);
         assert_eq!(spec.path_id.as_deref(), Some("spike_run"));
+        assert_eq!(spec.look.as_deref(), Some("fixture_hazard"));
     }
 
     /// A `PickupSpawn` can author an optional animated sprite sheet. The reward stays
@@ -1728,6 +1730,7 @@ mod tests {
         let PlacementSchema::Hazard(spec) = &room.placements[0].schema else {
             panic!("expected a hazard placement schema");
         };
+        assert!(spec.look.is_none(), "hazards without a look retain the default art");
         let path_id = spec
             .path_id
             .as_deref()

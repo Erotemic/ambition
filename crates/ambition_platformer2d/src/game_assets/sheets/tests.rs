@@ -419,3 +419,26 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     assert!(!props.contains_key("foreign_scenery"));
     assert!(props.contains_key("pickup_art"));
 }
+
+/// A hazard's custom art must join the same room residency/reveal barrier as
+/// chests and pickups; otherwise its art can be absent when the room appears.
+#[test]
+fn room_prop_kinds_includes_authored_hazard_looks() {
+    use ambition_platformer2d_core as ae;
+    use ambition_entity_catalog::placements::{DamageKind, DamageTeam, HazardRespawn, HazardSpec, PlacementSchema};
+    use ambition_platformer2d_world::{placements::PlacementRecord, rooms::RoomSpec};
+    let mut room = RoomSpec::new("hazards", ae::World::new("hazards", ae::Vec2::splat(128.0), ae::Vec2::ZERO, vec![]));
+    for (id, look) in [("default", None), ("custom", Some("fixture_hazard"))] {
+        room.placements.push(PlacementRecord::new(
+            id,
+            PlacementSchema::Hazard(HazardSpec {
+                damage: 1, knockback: [0.0, 0.0], kind: DamageKind::Hazard,
+                team: DamageTeam::Environment, hitstop_seconds: 0.0,
+                respawn: HazardRespawn::Never, path_id: None,
+                look: look.map(str::to_owned),
+            }),
+            ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::ONE),
+        ));
+    }
+    assert_eq!(room_prop_kinds(&room).collect::<Vec<_>>(), vec!["fixture_hazard"]);
+}

@@ -98,6 +98,10 @@ pub struct HazardSpec {
     pub respawn: HazardRespawn,
     /// Reference to a room-level `KinematicPath` (moving hazards).
     pub path_id: Option<String>,
+    /// Optional prop sheet that fills this hazard's authored box. Purely
+    /// presentation: the damage rule and motion path do not read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<String>,
 }
 
 /// Authored interaction data lowered to runtime components when the room loads.

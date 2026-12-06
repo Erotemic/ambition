@@ -242,6 +242,7 @@ fn hazard_placement(id: &str, path_id: Option<&str>) -> PlacementRecord {
             hitstop_seconds: 0.0,
             respawn: HazardRespawn::Never,
             path_id: path_id.map(str::to_owned),
+            look: None,
         }),
         aabb(0.0, 0.0),
     )

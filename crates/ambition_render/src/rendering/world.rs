@@ -209,6 +209,14 @@ pub fn spawn_room_visuals(
     for record in &spec.placements {
         if let ambition_entity_catalog::placements::PlacementSchema::Hazard(hazard) = &record.schema
         {
+            if let Some(look) = hazard.look.as_deref() {
+                spawn_feature_look(
+                    commands, session_scope, world, record.id.as_str(), &record.name,
+                    record.aabb, FeatureVisualKind::Hazard, look,
+                    game_assets::EntitySprite::HazardSpikes, assets,
+                );
+                continue;
+            }
             let authored = ambition_platformer2d_world::rooms::Authored {
                 id: record.id.as_str().to_string(),
                 name: record.name.clone(),
@@ -1675,7 +1683,7 @@ fn spawn_authored_basic(
     }
 }
 
-/// Spawn a breakable or a chest that names a look: the prop sheet `look`
+/// Spawn a breakable, chest or hazard that names a look: the prop sheet `look`
 /// fills its box, as a lock wall's look does. It is a [`FeatureVisual`], so
 /// `sync_visuals` places it, hides it when it breaks and tints it
 /// ([`PropTint`]) as it takes hits (a chest has no health, so it stays

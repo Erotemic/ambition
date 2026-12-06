@@ -71,6 +71,10 @@ green door. Each key but the last opens a second door with a reward behind it
 - The sheets are targets of the sprite renderer
   (`targets/props/_temple_kit.py`), and `ambition_content::noodly_temple`
   registers them.
+- A `DamageVolume` may name a prop sheet with `look`. The belfry meatballs
+  and reliquary sauce trays use the two `noodly_hazard_*` sheets; without
+  a look the generic spikes remain the fallback. Their authored damage,
+  box and kinematic path are independent of the artwork.
 
 ## The noodly biome
 
@@ -141,7 +145,5 @@ the order the check prints, and no step moves the body or writes health.
 - A door that the player can not open says nothing when he touches it. The
   writing by each door says what it wants.
 - The keys the player has are not shown on the screen.
-- The meatballs of the belfry are drawn as the spike ball of each
-  `DamageVolume`.
 - The key of a fight is in the room past its grille. The chest that the
   engine gives at the end of each fight has two hearts in it.

@@ -185,6 +185,9 @@ pub(super) fn convert_damage_volume(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmiss
             hitstop_seconds: volume.hitstop_seconds,
             respawn: volume.respawn,
             path_id,
+            look: field_string(entity, "look")
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty()),
         }),
         aabb,
     );

@@ -57,6 +57,7 @@ pub(crate) fn room_prop_kinds(room: &ambition_platformer2d_world::rooms::RoomSpe
         .chain(room.placements.iter().filter_map(|placement| match &placement.schema {
             PlacementSchema::Pickup(pickup) => pickup.sprite.as_deref(),
             PlacementSchema::Chest(chest) => chest.look.as_deref(),
+            PlacementSchema::Hazard(hazard) => hazard.look.as_deref(),
             PlacementSchema::Breakable(breakable) => breakable.look(),
             _ => None,
         }))

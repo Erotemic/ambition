@@ -69,11 +69,11 @@
 //!
 //! A room's backdrop uses the same world-space surfaces in gameplay and portal views.
 //!
-//! //! # Portals
+//! # Portals
 //!
 //! Both views use the portal glow shader and the portal's channel label.
-//! The card view also uses the 2D view's portal capture texture. A body
-//! split across an opening still needs its own presentation.
+//! The spatial capture uses the observer's projection and the portal's
+//! transport map. It uses the 2D capture until the spatial image is ready.
 
 mod asset_cache;
 mod backdrop;

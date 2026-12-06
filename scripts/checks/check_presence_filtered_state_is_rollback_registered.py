@@ -228,10 +228,6 @@ WAIVERS = {
         "`AmbitionDialogUiPlugin`; it filters a `Query<&mut ImageNode>` — the "
         "portrait's texture, not a simulated fact"
     ),
-    "PuppySlugDeepDreamOverlay": (
-        "one site, `sync_puppy_slug_deep_dream_overlays`, registered in `Update` "
-        "in `ActorOverlaySet`; the marker says a shader overlay child exists"
-    ),
     "PuppySlugDeepDreamSource": (
         "two sites, `attach_…` and `cleanup_puppy_slug_deep_dream_overlays`, both "
         "`Update` in `ActorOverlaySet`; the `Without<…>` is the attach pass's own "
@@ -246,15 +242,11 @@ WAIVERS = {
         "`Without<…>` idempotence and `cleanup_sauce_overlays`, both `Update` in "
         "`ActorOverlaySet`"
     ),
-    "FlameOverlay": (
-        "the Mockingbird's flame quad (`presentation/mockingbird_sky.rs`); "
-        "filtered by `sync_flames` and `cleanup_flames`, both `Update` in "
-        "`BossOverlaySet`; its two eases are a look on the presentation clock"
-    ),
-    "FlameSource": (
-        "the flame quad's back-pointer on the boss sprite; `attach_flames`'s "
-        "`Without<…>` idempotence and `cleanup_flames`, both `Update` in "
-        "`BossOverlaySet`"
+    "GnuExhibitionFrame": (
+        "which giants the camera frames during an exhibition "
+        "(`bosses/gnu_ton/conductor.rs`); one site, `frame_exhibition`, in "
+        "`Update` before `CameraObservationSet`, which reconciles the marker "
+        "each frame from the conductor's record (that record rewinds)"
     ),
     "SpaceSky": (
         "the root of the Mockingbird's space parts, one for each live room; "

@@ -381,6 +381,21 @@ ADJUDICATED: dict[str, str] = {
         "presentation.rs`, read 2026-11-28)"
     ),
     # ── per-instance and idempotent ─────────────────────────────────────────
+    "resolve_portal_connections": (
+        "A CHANGE GATE. `last_override` is the `PortalTuning::convention_override` "
+        "the connections were last resolved under. The tuning is forward-only and "
+        "moves only through the mechanical-edit chain (`MechanicalEditSet`), which "
+        "admits an edit only where there is no timeline or the local one is "
+        "rebased (`mechanical_mutation_boundary`), so no rewind crosses the tick "
+        "whose gate an edit opens (read 2026-12-06)"
+    ),
+    "reconcile": (
+        "NOT ROLLBACK STATE. `generation` (`runtime/src/ignition.rs`) is the "
+        "admitted-module set the ignition leases were last cleared for. "
+        "`IgnitionLeases` is presentation state that every restore clears "
+        "(`clear_on_restore`), so nothing this gate decides is compared "
+        "(read 2026-12-06)"
+    ),
     "stamp_causal_frame": (
         "PER-INSTANCE AND IDEMPOTENT, adjudicated the same day in "
         "`resources_crossing_the_rewind_boundary.py`: the function is registered "

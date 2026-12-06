@@ -67,7 +67,7 @@ impl Preview {
     }
 }
 
-pub(super) fn publish(
+pub(super) fn emit_fracture_cues(
     config: Res<super::SceneCaptureConfig>,
     tick: Res<ambition_platformer2d::time::SimTick>,
     rooms: LiveRooms,

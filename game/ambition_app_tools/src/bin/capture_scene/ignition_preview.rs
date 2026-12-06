@@ -38,7 +38,7 @@ impl Cue {
     }
 }
 
-pub(super) fn publish(
+pub(super) fn apply_ignition_cues(
     mut commands: Commands,
     config: Res<super::SceneCaptureConfig>,
     tick: Res<ambition_platformer2d::time::SimTick>,

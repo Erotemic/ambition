@@ -1927,10 +1927,10 @@ fn install_room_capture(app: &mut App) {
     let measure_fractures = preview_fractures || capture.rigid_fracture || capture.measure_from.is_some();
     if preview_ignition {
         use ambition_platformer2d::render::rendering::{BossOverlaySet, IgnitionProjectionSet};
-        app.add_systems(Update, ignition_preview::publish.after(BossOverlaySet).before(IgnitionProjectionSet));
+        app.add_systems(Update, ignition_preview::apply_ignition_cues.after(BossOverlaySet).before(IgnitionProjectionSet));
     }
     if preview_fractures {
-        app.add_systems(sim, fracture_preview::publish
+        app.add_systems(sim, fracture_preview::emit_fracture_cues
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::CoreSimulation));
     }
     if measure_fractures {

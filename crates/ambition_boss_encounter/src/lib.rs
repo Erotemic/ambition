@@ -66,7 +66,7 @@ pub use ambition_characters::boss_encounter::{
     ActorPhaseState, BossEncounterPhase, BossEncounterSpec, BossNameCardCue, BossPhaseEvent, PhaseTrigger, SuccessorWake,
     PhaseTriggerCondition,
 };
-pub use behavior::{BossBehaviorProfileExt, BossProfileRegistry, LimbMotion, LimbRoute};
+pub use behavior::{BossBehaviorProfileExt, BossProfileRegistry};
 // The boss data model — the authoritative components + the borrow views the per-tick systems
 // mutate/read.
 #[cfg(any(test, feature = "test-support"))]

@@ -1,7 +1,7 @@
 //! Serde authoring vocabulary for `boss_profiles.ron`.
 //! Runtime lookups and actor-specific extensions live outside this schema module.
 
-use ambition_characters::actor::limb::LimbSlot;
+use ambition_characters::actor::limb::LimbRoute;
 use ambition_characters::brain::boss_pattern::{
     BossAttackPattern, BossAttackProfile, BossMovementProfile,
 };
@@ -133,6 +133,7 @@ pub struct BossBehaviorProfile {
     #[serde(default)]
     pub pilotable_mount_classes: Vec<String>,
     /// Move id to limb route. Missing moves remain host-body strikes with no limb intent.
+    /// Granted to the body as `ambition_characters::actor::limb::LimbRouting`.
     #[serde(default)]
     pub limb_routing: Vec<(String, LimbRoute)>,
     /// Controller verb to boss move key while possessed. Directional verbs use the
@@ -144,30 +145,6 @@ pub struct BossBehaviorProfile {
     /// `ambition_encounter::EncounterScript`.
     #[serde(default)]
     pub encounter_script: Vec<ambition_encounter::EncounterBeat>,
-}
-
-/// Closed motion vocabulary used by the limb router during strike Startup/Active.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
-pub enum LimbMotion {
-    /// Lift the limb toward `-gravity` (wind up / hold high).
-    Raise,
-    /// Sweep the limb laterally along the host's facing.
-    SweepAcross,
-    /// Arc the limb down along `+gravity` to a strike depth (an overhead slam).
-    SlamDown,
-    /// Station-keep — the limb holds its home pose while others strike.
-    Hold,
-}
-
-/// Limb slots and motion driven by a strike, keyed by move id in
-/// [`BossBehaviorProfile::limb_routing`].
-#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct LimbRoute {
-    /// The slots the strike drives. Slots absent from the host rig are inert.
-    pub slots: Vec<LimbSlot>,
-    /// How each named slot moves during the strike.
-    pub motion: LimbMotion,
 }
 
 /// Authored speech-bubble anchor for a boss (see

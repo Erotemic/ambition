@@ -319,6 +319,18 @@ them. So the order is by column, not by row:
    kernel for real integration (a rider's pose, a carried item crossing a
    room) and need their own seams.
 
+   Not every kernel name is a filter. Some read a boss's config for a fact
+   that belongs to another vocabulary, and those leave one at a time. The
+   limb router was the first (2026-12-06): it read a riding boss's
+   `BossConfig` for which of its moves drive its host's hands. The route
+   types and the rider's table are limb vocabulary now
+   (`ambition_characters::actor::limb::{LimbMotion, LimbRoute, LimbRouting}`),
+   the boss assembly grants `LimbRouting` beside the pilot role, and the
+   router names no kind of rider. Read the rest the same way
+   (`--domain ambition_boss_encounter --sites`, the `actor` rows): a site
+   that takes one authored fact from the config is a grant in that fact's
+   vocabulary; a site that asks "is this a boss" is the filter above.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

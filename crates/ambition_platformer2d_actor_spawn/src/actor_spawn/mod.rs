@@ -1241,6 +1241,13 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
                 .collect(),
         });
     }
+    // The moves that drive the limbs of a host it rides, in limb vocabulary:
+    // the limb router reads this from the rider and names no kind of rider.
+    if !boss_attack_behavior.limb_routing.is_empty() {
+        scope.insert(ambition_characters::actor::limb::LimbRouting(
+            boss_attack_behavior.limb_routing.clone(),
+        ));
+    }
     // The state the boss's provider keeps on it (a content conductor's
     // memory) goes on in this batch too, so no tick sees the boss without it.
     if let Some(kit) = boss_catalog.birth_kit(&encounter_id) {

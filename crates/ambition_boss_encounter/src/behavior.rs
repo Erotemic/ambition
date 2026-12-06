@@ -17,8 +17,7 @@
 //! table.
 
 pub use crate::pattern::profile::{
-    BarkAnchorSpec, BossBehaviorProfile, BossProfileRegistry, BossRewardProfile, LimbMotion,
-    LimbRoute, StrikeRect,
+    BarkAnchorSpec, BossBehaviorProfile, BossProfileRegistry, BossRewardProfile, StrikeRect,
 };
 
 /// The `BossCatalog` lookups for a [`BossBehaviorProfile`].

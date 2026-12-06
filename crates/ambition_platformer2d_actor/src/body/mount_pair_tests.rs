@@ -938,7 +938,7 @@ fn a_dead_rider_frees_the_saddle_and_its_revival_takes_it_back() {
 /// states the routing here instead of borrowing it from content that stopped
 /// saying it.
 fn limb_routed_rider() -> ambition_boss_encounter::BossProfile {
-    use ambition_boss_encounter::pattern::profile::{LimbMotion, LimbRoute};
+    use ambition_characters::actor::limb::{LimbMotion, LimbRoute};
     use ambition_characters::actor::limb::LimbSlot;
     use ambition_characters::brain::BossAttackProfile;
     let mut profile = ambition_boss_encounter::BossProfile::from_id(
@@ -1144,7 +1144,6 @@ fn giant_gnu_mount_and_gnu_ton_rider_dismount_bridge_end_to_end() {
 #[test]
 fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge() {
     use crate::body::route_boss_strikes_to_limbs;
-    use ambition_boss_encounter::BossConfig;
     use ambition_characters::actor::control::ActorControlFrame;
     use ambition_characters::actor::limb::{
         fan_out_limb_intents, Limb, LimbIntents, LimbRig, LimbRouteState,
@@ -1213,8 +1212,10 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
         .collect(),
     });
 
-    // The RIDER boss carries the authored behavior (with limb_routing) and is driven
-    // into a hand_slam ACTIVE window (the sim-owned BossAttackState projection).
+    // The RIDER carries its routing in limb vocabulary (what a boss's
+    // behaviour grants it) and is driven into a hand_slam ACTIVE window (the
+    // sim-owned BossAttackState projection). The router reads nothing else of
+    // it, so the fixture states no boss.
     let mut attack = BossAttackState::default();
     attack.active_profile = Some(BossAttackProfile::Strike("hand_slam".into()));
     attack.active_elapsed = 1.7;
@@ -1223,19 +1224,7 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
         .world_mut()
         .spawn((
             attack,
-            BossConfig {
-                id: "gnu_ton_rider".into(),
-                name: profile.display_name.clone(),
-                spawn: ae::Vec2::ZERO,
-                practice: false,
-                wakes_after: None,
-                brain: ambition_entity_catalog::placements::BossBrain::Dormant,
-                behavior: profile.behavior.clone(),
-                seed: ambition_boss_encounter::BossSeed {
-                    encounter: profile.encounter.clone(),
-                    reward: profile.reward.clone(),
-                },
-            },
+            ambition_characters::actor::limb::LimbRouting(profile.behavior.limb_routing.clone()),
             RidingOn { mount: giant },
         ))
         .id();
@@ -1435,6 +1424,9 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
         .spawn((
             rider_actor,
             boss_encounter,
+            // What the assembly grants beside the config: the routing the
+            // limb router reads.
+            ambition_characters::actor::limb::LimbRouting(profile.behavior.limb_routing.clone()),
             ambition_boss_encounter::BossConfig {
                 id: "gnu_ton_rider".into(),
                 name: profile.display_name.clone(),

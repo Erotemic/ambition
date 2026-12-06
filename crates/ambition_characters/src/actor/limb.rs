@@ -203,6 +203,45 @@ pub struct Limb {
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct LimbBondStart(pub Option<ae::Vec2>);
 
+/// Closed motion vocabulary used by the limb router during strike Startup/Active.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub enum LimbMotion {
+    /// Lift the limb toward `-gravity` (wind up / hold high).
+    Raise,
+    /// Sweep the limb laterally along the host's facing.
+    SweepAcross,
+    /// Arc the limb down along `+gravity` to a strike depth (an overhead slam).
+    SlamDown,
+    /// Station-keep — the limb holds its home pose while others strike.
+    Hold,
+}
+
+/// Limb slots and motion driven by a strike.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimbRoute {
+    /// The slots the strike drives. Slots absent from the host rig are inert.
+    pub slots: Vec<LimbSlot>,
+    /// How each named slot moves during the strike.
+    pub motion: LimbMotion,
+}
+
+/// The moves of a body that drive the limbs of the host it rides, by move id.
+/// A move with no entry stays a strike of the body itself.
+///
+/// On the rider, granted where its behaviour is: the limb router reads it
+/// across the mount link, so whoever conducts a limbed host states its
+/// routing in limb vocabulary and the router names no conductor's kind.
+#[derive(Component, Clone, Debug, Default, PartialEq)]
+pub struct LimbRouting(pub Vec<(String, LimbRoute)>);
+
+impl LimbRouting {
+    /// How `move_id` drives the host's limbs, if it does.
+    pub fn of_move(&self, move_id: &str) -> Option<&LimbRoute> {
+        self.0.iter().find(|(key, _)| key == move_id).map(|(_, route)| route)
+    }
+}
+
 /// Remembers the move currently driving limbs so `melee_pressed` fires only on
 /// the active-window onset.
 #[derive(Component, Clone, Default, Debug)]

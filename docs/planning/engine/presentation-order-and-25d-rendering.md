@@ -33,6 +33,9 @@ surfaces in gameplay cameras and portal captures. The 2D presentation uses
 the same artwork with its own parallax placement. Use `SpatialSceneryDepth`
 on a world sprite to give it a distance from the play plane.
 
+The [desktop measurements](../../../dev/ambition_dev_measurements/summaries/spatial-renderer-desktop-20261206.md)
+compare the plane and card outputs on a software adapter.
+
 The immediate cart repair belongs in the current renderer. It must not wait
 for the 3D path. A change of renderer cannot change combat depth, support,
 control, collision, pose clocks, portal passage or rollback outcomes.
@@ -346,12 +349,12 @@ orbits that view's camera. The offset lives on the view as `CardViewOrbit`,
 so each split-screen view has its own. A double middle click resets it.
 `card_camera_transform` composes the orbit about the view's gravity-relative
 axes, after the settings' turn and tilt. A zero orbit is the settings camera
-exactly. Portal captures, coverage, the backdrop and the paint order all
-place from that transform or from the camera's pose. The orbit cannot turn
-the play plane edge-on or away. It does not start while egui holds the
-pointer (`CardOrbitPointerCaptured`) or over a hovered UI node. `SideOn`
-ignores it and stays the exact 2D reference. `capture_scene --card-orbit
-YAW,PITCH` films an orbited view. Guards: `card_view::orbit::tests`.
+exactly. Portal captures and coverage use that camera pose. The backdrop
+stays in room coordinates. The orbit cannot turn the play plane edge-on or
+away. It does not start while egui holds the pointer
+(`CardOrbitPointerCaptured`) or over a hovered UI node. The side-on view
+can orbit with either lens. `capture_scene --card-orbit YAW,PITCH` films an
+orbited view. Guards: `card_view::orbit::tests`.
 
 The existing cube menu already composes 3D and 2D cameras. Preserve its
 target format, MSAA, clear/order and color-composition lessons. Prove the
@@ -849,7 +852,7 @@ shared value preparation are sufficient until source proves otherwise.
    windmills and the triangle gate behind the shepherd, the sheep and
    Scout, where before it was black.
 
-   **Desktop rollout.** `./run_game.sh --card-view` starts in side-on 2.5D.
+   **Desktop rollout.** `./run_game.sh` starts desktop in side-on orthographic 2.5D.
    A build with `card_view` can switch outputs during a session. The card
    camera uses the target, viewport, and sample count of the gameplay
    camera for its view. The comparison inset fits inside that viewport.

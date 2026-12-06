@@ -560,7 +560,7 @@ pub fn register_damage_facing_volume_publication(app: &mut bevy::prelude::App) {
         (
             // Only named bosses state their parts, before the publication
             // reads them.
-            ambition_boss_encounter::ecs::state_boss_hurt_silhouettes
+            ambition_boss_encounter::ecs::state_boss_reception_facts
                 .run_if(any_with_component::<ambition_characters::brain::BossAttackState>)
                 .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
             refresh_body_damageable_volumes,
@@ -734,7 +734,7 @@ impl Plugin for WorldPrepSchedulePlugin {
         app.add_systems(
             sim,
             (
-                ambition_boss_encounter::ecs::state_boss_hurt_silhouettes
+                ambition_boss_encounter::ecs::state_boss_reception_facts
                     .run_if(any_with_component::<ambition_characters::brain::BossAttackState>)
                     .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
                 refresh_body_damageable_volumes,
@@ -776,7 +776,7 @@ impl Plugin for WorldPrepSchedulePlugin {
                 .after(project_boss_attack_state_from_move)
                 // ⛔ IT WRITES AN INPUT OF THE DAMAGE-FACING PUBLICATION. The
                 // frame sample decides which hurtbox row a boss exposes, and
-                // `state_boss_hurt_silhouettes` reads it in `Combat`; an
+                // `state_boss_reception_facts` reads it in `Combat`; an
                 // `.after` on the projection alone leaves this free to run after
                 // the publication and hand it last frame's row.
                 .before(ambition_combat::components::DamageFacingVolumesPublished)

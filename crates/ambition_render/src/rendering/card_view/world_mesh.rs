@@ -43,6 +43,7 @@ use crate::rendering::body_image::BodyPartSurface;
 use crate::rendering::planar_mesh::PreparedPlanarMesh;
 use crate::rendering::chain_skin::ChainEarth;
 use crate::rendering::terrain_skin::TerrainSkinMesh;
+use crate::rendering::world::RoomGrid;
 
 #[derive(Component)]
 pub(super) struct CardWorldMesh;
@@ -377,6 +378,7 @@ fn realize_color_meshes(
             Has<ChainEarth>,
             Has<TerrainSkinMesh>,
             Has<NoFrustumCulling>,
+            Has<RoomGrid>,
         ),
         Without<CardWorldMesh>,
     >,
@@ -403,7 +405,7 @@ fn realize_color_meshes(
         })
     });
     used.clear();
-    for (source, draw, local, global, visible, earth, terrain, skip_culling) in &sources {
+    for (source, draw, local, global, visible, earth, terrain, skip_culling, room_grid) in &sources {
         let Some(color) = colors.get(&draw.material).filter(|_| visible.get()) else {
             continue;
         };
@@ -431,7 +433,10 @@ fn realize_color_meshes(
                 *material = make();
             }
         }
-        let depth = if terrain {
+        let depth = if room_grid {
+            // The grid fills a room when it has no backdrop.
+            CardDepth::on_plane(-2000.0)
+        } else if terrain {
             CardDepth::on_plane(TERRAIN_DEPTH + local.translation.z)
         } else if earth && local.translation.z < WORLD_Z_BLOCK {
             CardDepth::on_plane(TERRAIN_DEPTH - EARTH_BEHIND_SKIN)
@@ -643,7 +648,7 @@ mod tests {
                 .iter(world)
                 .filter_map(|(scope, mesh, place)| match scope {
                     CardScope::Source(source) => Some((*source, (mesh.0.clone(), place.translation))),
-                    CardScope::Camera(_) => None,
+                    CardScope::Backdrop(_) => None,
                 })
                 .collect::<HashMap<_, _>>()
         };
@@ -889,7 +894,7 @@ mod tests {
                 .iter(world)
                 .filter_map(|(scope, place, paint)| match scope {
                     CardScope::Source(source) => Some((*source, paint.0, *place)),
-                    CardScope::Camera(_) => None,
+                    CardScope::Backdrop(_) => None,
                 })
                 .collect::<Vec<_>>()
         };

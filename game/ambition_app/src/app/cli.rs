@@ -160,19 +160,34 @@ pub fn run_visible() {
     // later -- as the profiler resource's own creation used to -- hides plugin
     // construction, which is the larger half of startup.
     ambition_platformer2d::dev_tools::profiling::note_process_start();
-    let card_view = std::env::args().any(|arg| arg == "--card-view")
-        || std::env::var("AMBITION_CARD_VIEW").as_deref() == Ok("1");
+    let mut args = std::env::args();
+    let renderer = args.find_map(|arg| {
+        if arg == "--renderer" {
+            Some(String::new())
+        } else if arg == "--card-view" {
+            Some("side-on".into())
+        } else {
+            arg.strip_prefix("--renderer=").map(str::to_owned)
+        }
+    }).map(|name| if name.is_empty() { args.next().unwrap_or_default() } else { name });
+    let renderer = renderer.or_else(|| match std::env::var("AMBITION_CARD_VIEW").as_deref() {
+        Ok("1") => Some("side-on".into()),
+        Ok("0") => Some("plane".into()),
+        _ => None,
+    });
     let headless = cli_force_headless()
         || cli_headless_acceptance_cycle()
         || cli_headless_ticks_requested()
         || no_display_server_available();
-    if card_view && (headless || !cfg!(feature = "card_view")) {
+    if renderer.as_deref().is_some_and(|renderer| !matches!(renderer, "plane" | "2d"))
+        && (headless || !cfg!(feature = "card_view"))
+    {
         let reason = if headless {
             "the 2.5D view needs a window"
         } else {
             "this build needs the card_view Cargo feature"
         };
-        eprintln!("ambition_app: side-on 2.5D: {reason}");
+        eprintln!("ambition_app: spatial 2.5D: {reason}");
         std::process::exit(2);
     }
     if headless {
@@ -215,7 +230,7 @@ pub fn run_visible() {
     let shell_hosted = !cli_direct_entry();
     let mut app = build_visible_app_with(VisibleRenderMode::Windowed, shell_hosted, |_app| {
         #[cfg(feature = "card_view")]
-        install_card_view(_app, card_view);
+        install_card_view(_app, renderer.as_deref());
     });
     // The production windowed host opens on the "Powered by Ambition" card, then
     // hands off to the launcher. Direct entry and the headless ownership tests
@@ -228,13 +243,22 @@ pub fn run_visible() {
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "card_view"))]
-fn install_card_view(app: &mut App, start_in_card_view: bool) {
-    use ambition_platformer2d::render::rendering::card_view::{CardViewMode, CardViewPlugin, CardViewSettings};
-    let mode = if start_in_card_view { CardViewMode::SideOn } else { CardViewMode::Plane };
-    if start_in_card_view {
-        eprintln!("[renderer] gameplay=side-on");
-    }
-    app.insert_resource(CardViewSettings::for_game(mode));
+fn install_card_view(app: &mut App, renderer: Option<&str>) {
+    use ambition_platformer2d::render::rendering::card_view::{CardViewPlugin, CardViewSettings};
+    let default = if cfg!(any(target_os = "android", target_os = "ios"))
+        || std::env::var("SteamDeck").as_deref() == Ok("1")
+    {
+        "plane"
+    } else {
+        "orthographic"
+    };
+    let renderer = renderer.unwrap_or(default);
+    let Some(settings) = CardViewSettings::renderer(renderer) else {
+        eprintln!("ambition_app: unknown renderer '{renderer}'. Use plane, orthographic, or perspective.");
+        std::process::exit(2);
+    };
+    eprintln!("[renderer] gameplay={renderer}");
+    app.insert_resource(settings);
     app.add_plugins(CardViewPlugin);
     app.add_systems(PreUpdate, card_view_shortcuts.after(bevy::input::InputSystems));
 }
@@ -250,8 +274,14 @@ fn card_view_shortcuts(
     let control = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
     let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
     if control != shift && keys.just_pressed(KeyCode::F5) {
-        settings.mode = settings.mode.next();
-        info!("Gameplay renderer: {:?}", settings.mode);
+        use ambition_platformer2d::render::rendering::card_view::{CardProjection, CardViewMode};
+        if settings.mode == CardViewMode::SideOn && settings.projection == CardProjection::Orthographic {
+            settings.projection = CardProjection::Perspective;
+        } else {
+            settings.mode = settings.mode.next();
+            settings.projection = CardProjection::Orthographic;
+        }
+        info!("Gameplay renderer: {:?} {:?}", settings.mode, settings.projection);
     }
     if !control {
         return;

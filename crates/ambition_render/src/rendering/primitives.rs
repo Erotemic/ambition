@@ -143,6 +143,10 @@ pub struct PropVisual {
     pub flip_y: bool,
 }
 
+/// Distance from the play plane for a world sprite. Positive is toward the camera.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct SpatialSceneryDepth(pub f32);
+
 /// Tag on the portal and gate-ring visuals so `animate_characters` and
 /// `animate_props` skip them. Otherwise the generic animator sets `Idle`
 /// every frame and overrides the row the gate-portal systems request from

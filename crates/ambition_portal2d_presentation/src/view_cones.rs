@@ -13,6 +13,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{ImageRenderTarget, RenderTarget, ScalingMode};
 use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::math::Affine3A;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages};
 use std::collections::HashSet;
@@ -590,7 +591,7 @@ pub struct PortalViewRig {
     /// room has the eyes of more than one observer.
     drawn_for: Option<Entity>,
     channel: PortalChannel,
-    view_basis: Mat2,
+    view_map: Affine3A,
     exit_plane: Vec4,
     nested_seed: Option<nested::Seed>,
     backdrop_slot: usize,
@@ -650,9 +651,14 @@ impl PortalViewRig {
         self.cone
     }
 
-    /// Map a render-space view direction through the aperture pair.
+    /// Map a render-space view ray through the aperture path.
     pub fn map_view_direction(&self, direction: Vec3) -> Vec3 {
-        (self.view_basis * direction.truncate()).extend(direction.z)
+        self.view_map.transform_vector3(direction)
+    }
+
+    /// Map the eye through the same path as the points on the window.
+    pub fn map_view_eye(&self, eye: Vec3) -> Vec3 {
+        self.view_map.transform_point3(eye)
     }
 
     /// The exit point and inward normal in render space.
@@ -894,18 +900,24 @@ fn mapped_camera_frame(
     Some(geometry::CaptureCameraFrame { center, size, axis, shown: view.size })
 }
 
-fn render_view_basis(
+fn render_view_map(
+    frame: &crate::PortalWorldFrame,
     enter: &PortalAperture,
     exit: &PortalAperture,
     convention: ambition_portal2d::pieces::MapConvention,
-) -> Mat2 {
+) -> Affine3A {
     let render_y = Vec2::new(1.0, -1.0);
     let map = |axis| {
         ambition_portal2d::pieces::portal_map_vec(
             axis * render_y, enter.frame.normal, exit.frame.normal, convention,
         ) * render_y
     };
-    Mat2::from_cols(map(Vec2::X), map(Vec2::Y))
+    let scale = ambition_portal2d::pieces::scale_through(enter, exit);
+    let origin = ambition_portal2d::pieces::map_through(frame.size * 0.5, enter, exit, convention);
+    Affine3A::from_mat3_translation(
+        Mat3::from_cols(map(Vec2::X).extend(0.0), map(Vec2::Y).extend(0.0), Vec3::Z) * scale,
+        frame.to_render(origin, 0.0),
+    )
 }
 
 pub(super) mod first_capture;
@@ -1138,7 +1150,7 @@ pub fn sync_portal_view_cones(
         let (enter, exit) = (portal.aperture(), partner.aperture());
         // The map of this pair's connection: the one bodies cross by.
         let convention = portal.convention;
-        rig.view_basis = render_view_basis(&enter, &exit, convention);
+        rig.view_map = render_view_map(&frame, &enter, &exit, convention);
         let mapped_view = mapped_camera_frame(mapped_from, &enter, &exit, convention);
         let capture_frame = mapped_view.filter(|_| {
             config.capture_camera_mode == PortalCaptureCameraMode::MappedCameraSnapshot
@@ -1575,7 +1587,7 @@ pub fn sync_portal_view_cones(
                 observer,
                 drawn_for,
                 channel: portal.channel,
-                view_basis: render_view_basis(&portal.aperture(), &partner.aperture(), portal.convention),
+                view_map: render_view_map(&frame, &portal.aperture(), &partner.aperture(), portal.convention),
                 exit_plane: crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal),
                 nested_seed: render.as_ref().and_then(|r| nested::Seed::from_render(effective.recursion_depth, r, mapped_view, exit)),
                 backdrop_slot,

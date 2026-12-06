@@ -156,6 +156,10 @@ impl Invulnerability {
     /// one already in flight (a projectile, a hazard) from landing on a body
     /// that cannot answer it.
     pub const CUTSCENE: u32 = 1 << 6;
+    /// The body's encounter holds it between beats: its intro, a transition
+    /// between phases, the tell before one, an escort. Re-derived every tick
+    /// by the encounter that owns those beats.
+    pub const ENCOUNTER: u32 = 1 << 7;
 
     /// Nothing is holding it.
     pub const fn none() -> Self {

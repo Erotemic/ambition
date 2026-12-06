@@ -99,6 +99,39 @@ pub struct CombatCapabilities {
 #[derive(bevy::prelude::Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneDamageFloor(pub i32);
 
+/// The least health a hit can leave this body, held by the body's owner (a
+/// boss's conductor staging its finish holds it at `1`). `0`: no floor. A hit
+/// meets the higher of this and the scene's floor.
+///
+/// Re-derived every tick by its owner before any hit reads it.
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HealthFloor(pub i32);
+
+/// How this body takes a melee or projectile blow that reaches it.
+///
+/// A body that turns blows gives an honest strike (its clang, its spark) and
+/// takes no harm: a puzzle boss whose only kill is its trap, a guarded hull.
+/// Re-derived every tick by its owner before any hit reads it.
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TurnsBlows {
+    /// Blows land.
+    #[default]
+    Never,
+    /// Blows clang off, and the body flashes as struck.
+    Visibly,
+    /// Blows clang off, and the body does not flash: a flash reads as a blow
+    /// that landed (Jon, 2026-10-21, of Wolfenstein's serum: "He should also
+    /// be invulnerable").
+    Unmarked,
+}
+
+impl TurnsBlows {
+    /// Whether a blow of this cause is turned.
+    pub fn turns(self, source: &crate::events::HitSource) -> bool {
+        self != Self::Never && matches!(source, crate::events::HitSource::Melee | crate::events::HitSource::Projectile)
+    }
+}
+
 impl CombatCapabilities {
     /// Whether this body's death row leads into what it becomes (its blast,
     /// its two halves), which comes at the row's end and not at the kill.

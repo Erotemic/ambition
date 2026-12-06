@@ -334,8 +334,19 @@ them. So the order is by column, not by row:
    seating grant it, the rule names neither owner, and a game's own scripted
    rider can state it. A granted fact is rollback state like the config it
    came from: both have a row, and a row that holds a value has a value
-   probe (`rollback_exit_oracle` refuses a presence-only one). Read the rest
-   the same way
+   probe (`rollback_exit_oracle` refuses a presence-only one).
+
+   The kernel read a match seat the same way, and a seat turned out to be
+   statements about a body in the body's own vocabularies. Its brain is
+   assigned (above). It knows where its opponents are:
+   `ambition_combat::components::KnowsTheFight`, the fact a summon into a
+   fight already stated under a summon's name, which the match now grants
+   with the seat. And its touch is not an attack: the match's preparation
+   builds the seat's body with no contact damage, as a summoner declines the
+   hazard for a mount, so the contact pass has no rule about seats. Two
+   reads remain (`--domain ambition_match --sites`, the `actor` rows): the
+   terms a match puts on the kit a seat wears, and the match as the context
+   of the bark draw. Read the rest of the boss rows the same way
    (`--domain ambition_boss_encounter --sites`, the `actor` rows): a site
    that takes one authored fact from the config is a grant in that fact's
    vocabulary; a site that asks "is this a boss" is the filter above.

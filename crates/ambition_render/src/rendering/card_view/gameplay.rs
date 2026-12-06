@@ -1,11 +1,12 @@
-use std::collections::HashSet;
+use std::{any::TypeId, collections::HashSet};
 
 use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, PrivateCameraLayer};
 use ambition_sim_view::{LocalView, LocalViewId, PresentsView, ViewsOnHand};
-use bevy::camera::visibility::RenderLayers;
+use bevy::camera::visibility::{RenderLayers, VisibleEntities};
 use bevy::camera::{CameraMainTextureUsages, ClearColorConfig, CompositingSpace, MsaaWriteback, RenderTarget, Viewport};
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::{
-    Camera, Camera2d, Commands, Component, Entity, Has, Local, Query, Res, UVec2, With, Without,
+    Camera, Camera2d, Commands, Component, Entity, Has, Local, Mesh3d, Query, Res, UVec2, With, Without,
 };
 use bevy::render::view::Msaa;
 
@@ -19,6 +20,26 @@ use crate::screen_effects::{ScreenEffectCamera, ScreenEffectSettings};
 pub(super) enum CardScope {
     Source(Entity),
     Camera(Entity),
+}
+
+/// Read the sources of cards that the gameplay cameras show.
+#[derive(SystemParam)]
+pub struct VisibleCardSources<'w, 's> {
+    outputs: Query<'w, 's, (&'static Camera, &'static VisibleEntities), With<CardViewCamera>>,
+    scopes: Query<'w, 's, &'static CardScope>,
+}
+
+impl VisibleCardSources<'_, '_> {
+    /// Get one source for each visible card in each active gameplay output.
+    pub fn iter(&self) -> impl Iterator<Item = Entity> + '_ {
+        self.outputs.iter()
+            .filter(|(camera, _)| camera.is_active)
+            .flat_map(|(_, visible)| visible.iter(TypeId::of::<Mesh3d>()))
+            .filter_map(|card| match self.scopes.get(*card).ok()? {
+                CardScope::Source(source) => Some(*source),
+                CardScope::Camera(_) => None,
+            })
+    }
 }
 
 #[derive(Component, PartialEq, Eq)]

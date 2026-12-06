@@ -794,7 +794,7 @@ fn a_companion_summon_is_built_passive_marked_and_named_under_its_identity() {
         &ambition_combat::components::FeatureId,
         &ambition_combat::components::ActorAggression,
         &ambition_characters::actor::ActorFaction,
-        bevy::prelude::Has<ambition_combat::components::SummonedToTheFight>,
+        bevy::prelude::Has<ambition_combat::components::KnowsTheFight>,
     ), bevy::prelude::With<ambition_combat::components::SummonedCompanion>>();
     let built: Vec<_> = companions
         .iter(&world)

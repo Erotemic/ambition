@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v576
+ggrs-rollback-schema-v578
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -13,6 +13,7 @@ actor.active_combatant	component-canonical	ActiveCombatant	bevy_ggrs canonical c
 actor.aggression	component-clone-cursor	ActorAggression	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 actor.anim_override	component-clone	ActorAnimOverride	bevy_ggrs clone snapshot; not in the session checksum
 actor.animation_facts	component-clone	BodyAnimFacts	bevy_ggrs clone snapshot; not in the session checksum
+actor.assigned_brain	component-clone	AssignedBrain	bevy_ggrs clone snapshot; not in the session checksum
 actor.attack_gesture_state	component-canonical	AttackGestureState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.attack_gesture_tuning	component-canonical	AttackGestureTuning	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.attacker_move_instance	component-canonical	AttackerMoveInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -51,6 +52,7 @@ actor.hold_claims	component-clone	HoldClaims	bevy_ggrs clone snapshot; value-pro
 actor.identity	component-clone	ActorIdentity	bevy_ggrs clone snapshot; not in the session checksum
 actor.identity_kit	component-clone	IdentityKit	bevy_ggrs clone snapshot; not in the session checksum
 actor.interaction	component-clone	ActorInteraction	bevy_ggrs clone snapshot; not in the session checksum
+actor.knows_the_fight	component-clone	KnowsTheFight	bevy_ggrs clone snapshot; not in the session checksum
 actor.leaving	component-clone	Leaving	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ledge	component-canonical	BodyLedgeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.life	component-clone	Life	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -85,7 +87,6 @@ actor.status	component-canonical	ActorStatus	bevy_ggrs canonical codec snapshot 
 actor.stored_move_charge	component-clone	StoredMoveCharge	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.strike_rank	component-canonical	StrikeRank	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.summoned_companion	component-clone	SummonedCompanion	bevy_ggrs clone snapshot; not in the session checksum
-actor.summoned_to_the_fight	component-clone	SummonedToTheFight	bevy_ggrs clone snapshot; not in the session checksum
 actor.surface_state	component-canonical	ActorSurfaceState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.talk_spacing	component-clone	TalkSpacing	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.target	component-clone-cursor	ActorTarget	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
@@ -227,7 +228,6 @@ derived.cutscene_line_refusals	derived	CutsceneLineRefusals	the cutscene library
 derived.cutscene_wait_answer	derived	CutsceneWaitAnswer	the waiting beat's condition, asked again each tick before the playback ticks
 derived.encounter_progress	derived	EncounterProgress	recomputed from lifecycle and participant health every tick
 derived.encounter_switch_index	derived	EncounterSwitchIndex	rebuilt from SwitchFeature and the save's switch map each frame
-derived.encounter_view	derived	EncounterView	presentation-intent read model republished each tick
 derived.feature_ecs_world_overlay	derived	FeatureEcsWorldOverlay	collision contributions rebuilt from ECS feature state every tick
 derived.force_zones	derived	ForceZones	per-tick zone snapshot rebuilt by collect_force_zones
 derived.gate_ring_positions	derived	GateRingPositions	flat-map positions projected from the admitted gate catalog and world files
@@ -264,6 +264,7 @@ derived.resolved_switch_activations	derived	ResolvedSwitchActivations	this tick'
 derived.resolved_technique_edges	derived	ResolvedTechniqueEdges	cleared and republished from current input every frame
 derived.room_combat_tuning	derived	RoomCombatTuning	refolded on each live room root from that room's CombatRules over the world baseline every WorldPrep
 derived.room_navigation	derived	RoomNavigation	a cache of surface graphs, each a pure function of a room's authored geometry and a body's tuning
+derived.room_zoom_requests	derived	RoomZoomRequests	the zoom each live room's gameplay asks for, republished each tick
 derived.settled_motion	derived	SettledMotion	the kernel checks the restored inputs before it reuses the result
 derived.sim_step_period	derived	SimStepPeriod	fixed period derived from the host tick rate at installation; immutable within a timeline
 derived.slot_controls	derived	SlotControls	republished from GGRS PlayerInputs at the head of every frame
@@ -371,6 +372,7 @@ limb.intents	component-clone	LimbIntents	bevy_ggrs clone snapshot; not in the se
 limb.member	component-clone	Limb	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
 limb.rig	component-clone	LimbRig	bevy_ggrs clone snapshot; keyed entity MAP remapped, probed with each key folded against its target's stable sim identity
 limb.route_state	component-clone	LimbRouteState	bevy_ggrs clone snapshot; not in the session checksum
+limb.routing	component-clone	LimbRouting	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 map.actor_aggression	entity-mapping	ActorAggression	bevy_ggrs LoadWorld entity-reference remapping
 map.actor_target	entity-mapping	ActorTarget	bevy_ggrs LoadWorld entity-reference remapping
 map.boss.limb_strike_box	entity-mapping	LimbStrikeBox	bevy_ggrs LoadWorld entity-reference remapping
@@ -530,7 +532,7 @@ player.projectile_state	component-canonical	PlayerProjectileState	bevy_ggrs cano
 player.safety_state	component-canonical	PlayerSafetyState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 portal.backside	component-clone	PortalBackside	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 portal.connection	component-clone	PortalConnection	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
-portal.convention_policy	component-clone	PortalConventionPolicy	bevy_ggrs clone snapshot; not in the session checksum
+portal.convention_policy	component-clone	PortalConventionPolicy	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 portal.crossed_travel	derived	CrossedTravel	the tick's travel up to a root crossing, cleared and rewritten by every tick's transit before any contact reads it
 portal.emission	component-clone	PortalEmission	bevy_ggrs clone snapshot; not in the session checksum
 portal.generator	component-clone	PortalGenerator	bevy_ggrs clone snapshot; not in the session checksum

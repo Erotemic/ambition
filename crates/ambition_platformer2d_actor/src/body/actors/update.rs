@@ -414,8 +414,7 @@ pub fn tick_actor_brains(
             Option<&ambition_characters::actor::ActorFaction>,
             Option<&mut ambition_characters::perception::PerceptionMemory>,
             Option<&mut ambition_characters::perception::ModuleObservation>,
-            Has<ambition_match::MatchSeat>,
-            Has<ambition_combat::components::SummonedToTheFight>,
+            Has<ambition_combat::components::KnowsTheFight>,
             Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         ),
         // Exclude BOSSES too: they carry the shared actor read-models
@@ -477,7 +476,7 @@ pub fn tick_actor_brains(
         if !policy.0.shares_sightings {
             continue;
         }
-        let Ok((_, _, _, _, _, _, _, _, faction, Some(memory), _, seated, summoned, stamp)) =
+        let Ok((_, _, _, _, _, _, _, _, faction, Some(memory), _, knows_the_fight, stamp)) =
             actors.get(entity)
         else {
             continue;
@@ -485,7 +484,7 @@ pub fn tick_actor_brains(
         let Ok(body) = clusters.get(entity) else {
             continue;
         };
-        let Some(perception) = crate::body::perception::perception_of(seated || summoned, extent)
+        let Some(perception) = crate::body::perception::perception_of(knows_the_fight, extent)
         else {
             continue;
         };
@@ -522,15 +521,14 @@ pub fn tick_actor_brains(
         faction,
         mut perception_memory,
         mut module_observation,
-        seated,
-        summoned,
+        knows_the_fight,
         stamp,
     ) in &mut actors
     {
         // A body whose senses this session cannot decide does not decide. It
         // still integrates and still takes hits; see `perception::perception_of`.
         let Some(perception_policy) =
-            crate::body::perception::perception_of(seated || summoned, extent)
+            crate::body::perception::perception_of(knows_the_fight, extent)
         else {
             continue;
         };
@@ -1842,7 +1840,6 @@ pub struct ActorContactAttacks<'w, 's> {
             Entity,
             &'static ambition_combat::components::ActorTarget,
             Option<&'static ambition_characters::control::DrivingParticipant>,
-            Has<ambition_match::MatchSeat>,
             &'static ae::BodyKinematics,
             &'static ambition_characters::actor::BodyHealth,
             &'static ae::body_clusters::ActorSurfaceState,
@@ -1866,14 +1863,16 @@ pub struct ActorContactAttacks<'w, 's> {
 
 impl ActorContactAttacks<'_, '_> {
     fn read(&self) -> impl Iterator<Item = (Entity, Entity, ae::Aabb, crate::body::movement::ContactAttack)> + '_ {
-        self.attackers.iter().filter_map(|(attacker, target, driver, seated, kin, health, surface, config, withdrawn, saddle, riding, encounter)| {
-            // A match seat attacks through moves. A driven body has no automatic
-            // contact attack. A sleeping boss and its intro are not contact hazards.
+        self.attackers.iter().filter_map(|(attacker, target, driver, kin, health, surface, config, withdrawn, saddle, riding, encounter)| {
+            // A driven body has no automatic contact attack. A sleeping boss
+            // and its intro are not contact hazards. A body whose owner says
+            // it attacks through moves alone (a match seat) carries no contact
+            // attack in its tuning, and `ContactAttack::from_body` refuses it.
             let fighting = encounter.is_none_or(|encounter| {
                 !matches!(encounter.encounter_phase(),
                     ambition_boss_encounter::BossEncounterPhase::Dormant | ambition_boss_encounter::BossEncounterPhase::Intro)
             });
-            if driver.is_some() || seated || !health.alive()
+            if driver.is_some() || !health.alive()
                 || withdrawn.is_some_and(|withdrawn| withdrawn.0) || !fighting {
                 return None;
             }

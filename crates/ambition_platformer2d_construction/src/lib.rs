@@ -892,7 +892,7 @@ fn construct_summoned_minion(
     match minion.calling {
         // Called into the fight: it knows where its quarry is.
         ambition_characters::summon::SummonCalling::Fight => {
-            ctx.root_scope().insert(ambition_combat::components::SummonedToTheFight);
+            ctx.root_scope().insert(ambition_combat::components::KnowsTheFight);
         }
         ambition_characters::summon::SummonCalling::Companion => {
             ctx.root_scope().insert(ambition_combat::components::SummonedCompanion);

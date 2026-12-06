@@ -364,10 +364,11 @@ where
     registrar.rollback_component_clone::<crate::components::FeatureId>(OWNER, "feature.id");
     // The dormancy rule reads this marker: an encounter mob never sleeps. A
     // restored mob must keep it, or the rule would put it to sleep.
-    // Granted at a summon's construction and constant after: presence.
-    registrar.rollback_component_clone::<crate::components::SummonedToTheFight>(
+    // Granted where a body is put into its fight (a summon's construction, a
+    // match's seating) and constant after: presence.
+    registrar.rollback_component_clone::<crate::components::KnowsTheFight>(
         OWNER,
-        "actor.summoned_to_the_fight",
+        "actor.knows_the_fight",
     );
     // A MARKER, and presence is the whole of it: a summoner's companion cap
     // counts these, so a rewind that dropped one would let one more through.

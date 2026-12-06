@@ -1,11 +1,13 @@
 //! Preview an ignition source on a visible body or prop.
 
+#[cfg(feature = "card_view")]
+use ambition_platformer2d::render::rendering::card_view::VisibleCardSources;
 use ambition_platformer2d::{
     dev_tools::dev_tools::inspector_visible,
     platformer::lifecycle::PresentationOf,
     render::rendering::{
         FeatureVisual, IgnitionDraw, IgnitionProjection, IgnitionProjectionSet, PlayerVisual,
-        PropVisual,
+        PropVisual, WithBodyImageSource,
     },
     vfx::ignition::{
         IgnitionIntent, IgnitionLook, IgnitionLooks, IgnitionSource, IgnitionSources, COLD_LOOK,
@@ -43,21 +45,25 @@ pub(super) fn install(app: &mut App) {
     app.add_systems(Update, apply.before(IgnitionProjectionSet));
 }
 
-type Subject = Or<(With<PlayerVisual>, With<FeatureVisual>, With<PropVisual>)>;
+type Subject = (
+    Or<(With<PlayerVisual>, With<FeatureVisual>, With<PropVisual>)>,
+    WithBodyImageSource,
+);
 
 fn controls(
     mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>,
     mut preview: ResMut<Preview>,
-    visible: Query<
+    subjects: Query<
         (
             Entity,
             Option<&Name>,
             Option<&FeatureVisual>,
             Option<&PropVisual>,
-            &ViewVisibility,
+            Option<&ViewVisibility>,
         ),
-        (Subject, With<Sprite>),
+        Subject,
     >,
+    #[cfg(feature = "card_view")] cards: VisibleCardSources,
     rules: RulesOf<IgnitionLooks>,
     projected: Option<Res<IgnitionProjection>>,
     draws: Query<(&PresentationOf, &IgnitionDraw, &Visibility)>,
@@ -86,10 +92,17 @@ fn controls(
                     name.map_or_else(|| entity.to_string(), |name| name.as_str().to_owned())
                 }
             };
-            let mut options: Vec<_> = visible
+            #[cfg(feature = "card_view")]
+            let card_subjects: bevy::ecs::entity::EntityHashSet = cards.iter().collect();
+            let mut options: Vec<_> = subjects
                 .iter()
                 .filter(|(entity, _, _, _, visibility)| {
-                    visibility.get() || preview.subject == Some(*entity)
+                    #[cfg(feature = "card_view")]
+                    if card_subjects.contains(entity) {
+                        return true;
+                    }
+                    visibility.is_some_and(|visibility| visibility.get())
+                        || preview.subject == Some(*entity)
                 })
                 .map(|(entity, name, feature, prop, _)| {
                     (label(entity, name, feature, prop), entity)
@@ -98,7 +111,7 @@ fn controls(
             options.sort_unstable();
             let current = preview
                 .subject
-                .and_then(|entity| visible.get(entity).ok())
+                .and_then(|entity| subjects.get(entity).ok())
                 .map_or_else(
                     || "Choose a subject".to_owned(),
                     |(entity, name, feature, prop, _)| label(entity, name, feature, prop),
@@ -166,12 +179,13 @@ fn apply(
     preview: Res<Preview>,
     mut previous: Local<Option<Entity>>,
     rules: RulesOf<IgnitionLooks>,
-    mut sources: Query<Option<&mut IgnitionSources>, (Subject, With<Sprite>)>,
+    subjects: Query<(), Subject>,
+    mut sources: Query<Option<&mut IgnitionSources>>,
 ) {
     let fallback = IgnitionLooks::default();
     let current = preview
         .subject
-        .filter(|body| preview.enabled && preview.intensity > 0.0 && sources.contains(*body))
+        .filter(|body| preview.enabled && preview.intensity > 0.0 && subjects.contains(*body))
         .and_then(|body| {
             rules
                 .of(body)

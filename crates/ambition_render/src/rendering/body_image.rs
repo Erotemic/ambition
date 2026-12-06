@@ -187,7 +187,8 @@ pub(super) struct BodyImageSource {
     pub rig: Option<&'static RiggedPresentedBy>,
 }
 
-pub(super) type WithBodyImageSource = Or<(
+/// Match entities that supply a body image.
+pub type WithBodyImageSource = Or<(
     With<PreparedSpriteFrame>,
     With<Sprite>,
     With<RiggedPresentedBy>,

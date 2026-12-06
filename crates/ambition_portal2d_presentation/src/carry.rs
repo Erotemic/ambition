@@ -309,6 +309,137 @@ fn on_the_world(layers: Option<&RenderLayers>) -> bool {
     })
 }
 
+/// How far past the region a mouth cuts a picture's box may be and still be
+/// partitioned ([`could_be_cut`]).
+const MOUTH_SLACK: f32 = 2.0;
+
+/// The conservative broad phase before a picture is partitioned: can any
+/// mouth of `links` carry part of the box `min..max`? A carried piece is
+/// behind its mouth's line. A cut from a centre carries only what is behind
+/// the mouth within its span (the half-strip behind the opening, at any
+/// depth), so a box that misses it is not partitioned. A reaching cut carries
+/// what the wedge from its root through the mouth holds, which can open wider
+/// than the span, so only a box wholly in front of the mouth's line is
+/// rejected.
+fn could_be_cut(min: Vec2, max: Vec2, links: &[PortalLink], reaching: bool) -> bool {
+    let corners = [min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
+    links.iter().any(|link| {
+        let frame = link.enter.frame;
+        let normal = frame.normal.normalize_or_zero();
+        let along = Vec2::new(-normal.y, normal.x);
+        // The box in the mouth's chart: (along, out).
+        let chart: Vec<Vec2> = corners.iter()
+            .map(|corner| { let d = *corner - frame.origin; Vec2::new(d.dot(along), d.dot(normal)) })
+            .collect();
+        if reaching {
+            return chart.iter().any(|p| p.y < MOUTH_SLACK);
+        }
+        let span = link.enter.half_length + MOUTH_SLACK;
+        // Clip the box to the half-strip: out < slack, |along| < span.
+        let mut polygon = chart;
+        for (axis, sign, bound) in [(1, 1.0, MOUTH_SLACK), (0, 1.0, span), (0, -1.0, span)] {
+            let inside = |p: &Vec2| sign * p[axis] <= bound;
+            let mut clipped = Vec::with_capacity(polygon.len() + 2);
+            for (index, p) in polygon.iter().enumerate() {
+                let q = polygon[(index + 1) % polygon.len()];
+                if inside(p) { clipped.push(*p); }
+                if inside(p) != inside(&q) {
+                    let t = (bound - sign * p[axis]) / (sign * (q[axis] - p[axis]));
+                    clipped.push(*p + (q - *p) * t);
+                }
+            }
+            polygon = clipped;
+            if polygon.is_empty() { return false; }
+        }
+        true
+    })
+}
+
+/// The link a picture `min..max` goes in by, cut from `root` (by the wedge
+/// from there when it is `reaching`): the mouth its first carried piece
+/// passed. A cut the pairs refuse is carried too, by the mouth the refusal
+/// names, so its picture is clipped to that mouth's front rather than drawn
+/// through the host. `None` when nothing of it is past a mouth. The one
+/// admission of every picture, a body's family or a free drawable.
+fn picture_link(min: Vec2, max: Vec2, root: Vec2, links: &[PortalLink], reaching: bool, budget: PieceBudget) -> Option<u32> {
+    if !could_be_cut(min, max, links, reaching) {
+        return None;
+    }
+    let corners = vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
+    let volume = ae::CombatVolume::convex(corners);
+    let picture = ae::frame::thread::MaterialPrimitive::world(&volume);
+    let cut = if reaching {
+        partition_reaching(picture, root, links, None, budget)
+    } else {
+        partition(picture, root, links, None, budget)
+    };
+    match cut {
+        Ok(cut) => cut.iter().find(|piece| piece.is_carried()).map(|piece| piece.path[0]),
+        Err(refusal) => refusal.path.first().copied().or(refusal.link),
+    }
+}
+
+/// A drawable and everything drawn with it: its children, what is attached
+/// to it, theirs, and so on.
+struct Family {
+    members: Vec<Entity>,
+    spatial: Vec<Entity>,
+    /// The bounds of the whole family, from the root's `min..max`: an
+    /// attachment can extend past the root's picture.
+    min: Vec2,
+    max: Vec2,
+    raster: bool,
+}
+
+/// The family of `root`, whose own picture is `min..max`, gathered before it
+/// is admitted: what it draws past its root's picture (a weapon, an
+/// attachment) can be what reaches a mouth.
+#[allow(clippy::too_many_arguments)]
+fn gather_family(
+    root: Entity, frame: &PortalWorldFrame, (min, max): (Vec2, Vec2), has_spatial: bool,
+    families: &CarryFamilies, attached_to: &HashMap<Entity, Vec<Entity>>,
+    images: &Assets<Image>, atlases: Option<&Assets<TextureAtlasLayout>>,
+) -> Family {
+    let mut family = Family { members: Vec::new(), spatial: Vec::new(), min, max, raster: false };
+    let mut has_raster = false;
+    let mut pending = vec![root];
+    while let Some(entity) = pending.pop() {
+        if family.members.contains(&entity) {
+            continue;
+        }
+        family.members.push(entity);
+        if let Ok(children) = families.children.get(entity) {
+            pending.extend(children.iter());
+        }
+        if let Some(attached) = attached_to.get(&entity) {
+            pending.extend(attached.iter().copied());
+        }
+        let on_world = on_the_world(families.layers.get(entity).ok());
+        if on_world && has_spatial {
+            has_raster |= families.raster.contains(entity);
+            if let Ok((source, shown)) = families.spatial.get(entity) {
+                if *shown != Visibility::Hidden {
+                    family.spatial.push(entity);
+                    let (min, max) = spatial_bounds(frame, source);
+                    family.min = family.min.min(min);
+                    family.max = family.max.max(max);
+                }
+            }
+        }
+        if let Ok((at, shown, aabb, sprite, prepared)) = families.attachments.get(entity) {
+            if *shown != Visibility::Hidden && on_world {
+                if let Some(aabb) = current_bounds(sprite, prepared, aabb, images, atlases) {
+                    let (min, max) = engine_bounds(frame, &aabb, at);
+                    family.min = family.min.min(min);
+                    family.max = family.max.max(max);
+                }
+            }
+        }
+    }
+    family.raster = family.spatial.is_empty() || has_raster;
+    family
+}
+
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct CarryAssets<'w> {
     images: Option<ResMut<'w, Assets<Image>>>,
@@ -475,6 +606,13 @@ pub fn carry_through_pairs(
     }
 
     let mut carries: Vec<Carry> = Vec::new();
+    // What is drawn with what, for gathering each family before it is admitted.
+    let mut attached_to = HashMap::<Entity, Vec<Entity>>::new();
+    if any_portal && !atlas.slots.is_empty() {
+        for (entity, with) in &families.drawn_with {
+            attached_to.entry(with.0).or_default().push(entity);
+        }
+    }
     if any_portal && !atlas.slots.is_empty() {
         // Bodies follow physical occupancy before and during centre transit.
         for (visual, view, transit, reach) in &bodies {
@@ -526,23 +664,23 @@ pub fn carry_through_pairs(
                     engine_bounds(&placement.frame, &aabb, at)
                 })
             };
+            // The whole family's picture, gathered before it is admitted: a
+            // weapon drawn on its own can reach a mouth that the body and its
+            // own picture do not.
+            let family = gather_family(visual, &placement.frame, (min, max), has_spatial, &families, &attached_to,
+                images, assets.atlases.as_deref());
             // ⛔ A PICTURE PAST ITS BODY GOES THROUGH TOO. A body whose
             // material is in no opening can still draw into one: Scout's
             // blade and the head of his lunge reached a wall pair's entry
             // while his box stood outside, and drew behind the entry, about
             // 210 px a frame (`check_portal_carry.py` slash, 2026-12-05). Its
-            // picture goes through by the rule of every other drawable, from
-            // the body's centre.
+            // family's picture goes through by the rule of every other
+            // drawable, from the body's centre.
             let active_key = active_key.or_else(|| {
                 if reach.is_some() {
                     return None;
                 }
-                let corners = vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
-                let cut = partition(
-                    ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)),
-                    view.pos, links, None, budget,
-                ).ok()?;
-                cut.iter().find(|piece| piece.is_carried()).map(|piece| piece.path[0])
+                picture_link(family.min, family.max, view.pos, links, false, budget)
             });
             let Some(link) = links.iter().find(|link| Some(link.key) == active_key) else { continue; };
             let Some(straddled) = all.iter().find(|portal| portal.aperture() == link.enter) else { continue; };
@@ -555,11 +693,11 @@ pub fn carry_through_pairs(
                 budget,
                 reach,
                 drawable: visual,
-                members: Vec::new(),
-                spatial: Vec::new(),
-                raster: true,
-                min,
-                max,
+                members: family.members,
+                spatial: family.spatial,
+                raster: family.raster,
+                min: family.min,
+                max: family.max,
                 z: at.translation.z,
                 traced: vec![(view.body, view.pos, straddled.channel)],
             });
@@ -601,22 +739,12 @@ pub fn carry_through_pairs(
             let budget = passages
                 .as_deref()
                 .map_or(PieceBudget::SINGLE_HOP, |passages| passages.budget_for(owner.map(|owner| owner.0), Some(placement.room)));
-            let corners = vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
-            let cut = match reaches_from {
-                Some(_) => partition_reaching(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)), root, &links, None, budget),
-                None => partition(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)), root, &links, None, budget),
-            };
-            // The mouth it reaches first. A cut the pairs refuse is carried
-            // too, so it is drawn only in front of that mouth (below).
-            let link = match cut {
-                Ok(cut) => match cut.iter().find(|piece| piece.is_carried()) {
-                    Some(through) => through.path[0],
-                    None => continue,
-                },
-                Err(refusal) => match refusal.path.first().copied().or(refusal.link) {
-                    Some(key) => key,
-                    None => continue,
-                },
+            let family = gather_family(drawable, &placement.frame, (min, max), has_spatial, &families, &attached_to,
+                images, assets.atlases.as_deref());
+            // The mouth it reaches first (a refused cut is carried by the
+            // mouth the refusal names, so it is clipped there).
+            let Some(link) = picture_link(family.min, family.max, root, links, reaches_from.is_some(), budget) else {
+                continue;
             };
             let z = at.translation.z;
             carries.push(Carry {
@@ -628,61 +756,14 @@ pub fn carry_through_pairs(
                 budget,
                 reach: None,
                 drawable,
-                members: Vec::new(),
-                spatial: Vec::new(),
-                raster: true,
-                min,
-                max,
+                members: family.members,
+                spatial: family.spatial,
+                raster: family.raster,
+                min: family.min,
+                max: family.max,
                 z,
                 traced: Vec::new(),
             });
-        }
-    }
-
-    if !carries.is_empty() {
-        let mut attached_to = HashMap::<Entity, Vec<Entity>>::new();
-        for (entity, with) in &families.drawn_with {
-            attached_to.entry(with.0).or_default().push(entity);
-        }
-        for carry in &mut carries {
-            let mut has_raster = false;
-            let mut pending = vec![carry.drawable];
-            while let Some(entity) = pending.pop() {
-                if carry.members.contains(&entity) {
-                    continue;
-                }
-                carry.members.push(entity);
-                if let Ok(children) = families.children.get(entity) {
-                    pending.extend(children.iter());
-                }
-                if let Some(attached) = attached_to.get(&entity) {
-                    pending.extend(attached.iter().copied());
-                }
-                let on_world = on_the_world(families.layers.get(entity).ok());
-                if on_world && has_spatial {
-                    has_raster |= families.raster.contains(entity);
-                    if let Ok((source, shown)) = families.spatial.get(entity) {
-                        if *shown != Visibility::Hidden {
-                            carry.spatial.push(entity);
-                            let (min, max) = spatial_bounds(&carry.frame, source);
-                            carry.min = carry.min.min(min);
-                            carry.max = carry.max.max(max);
-                        }
-                    }
-                }
-                // An attachment can extend past the body's picture. Include
-                // its bounds in the capture and use the body's cut.
-                if let Ok((at, shown, aabb, sprite, prepared)) = families.attachments.get(entity) {
-                    if *shown != Visibility::Hidden && on_world {
-                        if let Some(aabb) = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref()) {
-                            let (min, max) = engine_bounds(&carry.frame, &aabb, at);
-                            carry.min = carry.min.min(min);
-                            carry.max = carry.max.max(max);
-                        }
-                    }
-                }
-            }
-            carry.raster = carry.spatial.is_empty() || has_raster;
         }
     }
 

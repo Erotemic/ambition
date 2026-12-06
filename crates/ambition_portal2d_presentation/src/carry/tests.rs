@@ -738,3 +738,153 @@ fn a_body_straddling_a_moving_opening_is_cut_where_the_opening_is_drawn() {
     let stale = drawn(1.0, shift * 0.5);
     assert!(!close(&moved(&stale, Vec3::ZERO), &expected), "control: the opening at the tick's end cuts elsewhere");
 }
+
+/// A body standing clear of a mouth, whose own picture is clear of it too.
+fn body_clear_of_the_mouth(app: &mut App, budget: PieceBudget) -> Entity {
+    let pos = Vec2::new(420.0, 300.0);
+    let size = Vec2::splat(48.0);
+    let body = app.world_mut().spawn((MaterialBudget(budget), ae::BodyKinematics {
+        pos, canonical_size: size, ..Default::default()
+    })).id();
+    app.world_mut().spawn((
+        PortalSceneBody,
+        crate::PortalBodyView { body, pos, canonical_size: size, material: Default::default(), size, facing: 1.0 },
+        Sprite::from_color(Color::WHITE, size),
+        Transform::from_translation(PortalWorldFrame { size: WORLD }.to_render(pos, 20.0)),
+    )).id()
+}
+
+/// A weapon drawn on its own, with the body, reaching from x 440 to 520
+/// across the mouth at x 500.
+fn weapon_across_the_mouth(app: &mut App, visual: Entity) -> Entity {
+    app.world_mut().spawn((
+        Sprite::from_color(Color::WHITE, Vec2::new(80.0, 10.0)),
+        Transform::from_translation(PortalWorldFrame { size: WORLD }.to_render(Vec2::new(480.0, 300.0), 20.1)),
+        Visibility::Visible,
+        PortalDrawnWith(visual),
+    )).id()
+}
+
+/// ⭐ What a body draws on its own can be what reaches a mouth: a weapon
+/// through the opening while the body and its own picture stand clear is
+/// carried with the body's family, not drawn through the host.
+#[test]
+fn a_weapon_reaching_through_a_mouth_carries_its_body_family_while_the_body_stands_clear() {
+    let mut app = test_app();
+    add_pair(&mut app, authored_entry(), 500.0, 800.0);
+    app.update();
+    let visual = body_clear_of_the_mouth(&mut app, PieceBudget::SINGLE_HOP);
+    let weapon = weapon_across_the_mouth(&mut app, visual);
+    for _ in 0..3 { app.update(); }
+    assert_eq!(app.world().resource::<PortalCarryAtlas>().load.families, 1, "the family is carried");
+    let family = outcome(&mut app, visual);
+    assert!(family.active_capture && !family.on_world);
+    assert_eq!(family, outcome(&mut app, weapon), "the weapon is drawn with its body's cut");
+    assert!(!family.pieces.is_empty());
+
+    // Without the weapon, nothing of the body reaches the mouth.
+    app.world_mut().despawn(weapon);
+    for _ in 0..3 { app.update(); }
+    assert_eq!(app.world().resource::<PortalCarryAtlas>().load.families, 0);
+}
+
+/// A family whose picture the pairs refuse to cut (here: more pieces than
+/// its budget) is still carried by the mouth the refusal names, so it is
+/// clipped to that mouth's front instead of drawn through the host.
+#[test]
+fn a_refused_picture_cut_is_carried_by_its_mouth_and_clipped() {
+    let mut app = test_app();
+    add_pair(&mut app, authored_entry(), 500.0, 800.0);
+    app.update();
+    let one_piece = PieceBudget { max_pieces: 1, ..PieceBudget::SINGLE_HOP };
+    let visual = body_clear_of_the_mouth(&mut app, one_piece);
+    let weapon = weapon_across_the_mouth(&mut app, visual);
+    for _ in 0..3 { app.update(); }
+    assert_eq!(app.world().resource::<PortalCarryAtlas>().load.families, 1, "a refused cut is carried");
+    let family = outcome(&mut app, visual);
+    assert!(family.active_capture && !family.on_world, "not drawn through the host");
+    assert_eq!(family, outcome(&mut app, weapon));
+    // Clipped in front of the mouth: nothing of it is drawn past x 500.
+    let frame = PortalWorldFrame { size: WORLD };
+    for piece in &family.pieces {
+        let pose = Transform { translation: piece.at, scale: piece.scale, rotation: piece.rotation };
+        for point in &piece.positions {
+            let world = ae::config::bevy_size_to_world(frame.size, pose.transform_point(Vec3::from_array(*point)).truncate());
+            assert!(world.x <= 500.0 + 0.01, "a piece is drawn past the mouth: {world}");
+        }
+    }
+}
+
+/// The broad phase rejects only boxes that cannot be cut: every box the
+/// partition carries, from its centre or reaching, passes it.
+#[test]
+fn the_picture_broad_phase_rejects_only_what_no_mouth_cuts() {
+    let channel = authored_entry();
+    let portals = [
+        PlacedPortal::fixed(channel, Vec2::new(500.0, 300.0), Vec2::NEG_X, 100.0).unwrap(),
+        PlacedPortal::fixed(channel.partner(), Vec2::new(800.0, 300.0), Vec2::new(0.6, -0.8), 60.0).unwrap(),
+    ];
+    let links = ambition_portal2d::linked_pair_links(&portals);
+    let mut cut = 0;
+    for ix in 0..60 {
+        for iy in 0..40 {
+            let center = Vec2::new(ix as f32 * 16.0, iy as f32 * 16.0);
+            for half in [Vec2::new(4.0, 30.0), Vec2::new(40.0, 6.0), Vec2::splat(20.0)] {
+                let (min, max) = (center - half, center + half);
+                let corners = vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
+                let volume = ae::CombatVolume::convex(corners);
+                let picture = ae::frame::thread::MaterialPrimitive::world(&volume);
+                // From its centre, and reaching from a root off to one side.
+                for (reaching, root) in [(false, center), (true, center - half * 0.9)] {
+                    let full = if reaching {
+                        partition_reaching(picture, root, &links, None, PieceBudget::COMPOSED)
+                    } else {
+                        partition(picture, root, &links, None, PieceBudget::COMPOSED)
+                    };
+                    let carried = full.map_or(true, |pieces| pieces.iter().any(|piece| piece.is_carried()));
+                    if carried {
+                        cut += 1;
+                        assert!(could_be_cut(min, max, &links, reaching),
+                            "the broad phase rejected a box the partition cuts: {min}..{max}, reaching {reaching}");
+                    }
+                }
+            }
+        }
+    }
+    assert!(cut > 0, "the sweep reached the mouths");
+}
+
+/// The broad phase's cost against the partition it saves (measured, not
+/// asserted): `cargo test --release -p ambition_portal2d_presentation
+/// picture_broad_phase_cost -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn picture_broad_phase_cost() {
+    let channel = authored_entry();
+    let portals = [
+        PlacedPortal::fixed(channel, Vec2::new(500.0, 300.0), Vec2::NEG_X, 100.0).unwrap(),
+        PlacedPortal::fixed(channel.partner(), Vec2::new(800.0, 300.0), Vec2::X, 100.0).unwrap(),
+    ];
+    let links = ambition_portal2d::linked_pair_links(&portals);
+    let boxes: Vec<(Vec2, Vec2)> = (0..10_000).map(|i| {
+        let center = Vec2::new((i * 37 % 1000) as f32, (i * 53 % 600) as f32);
+        (center - Vec2::splat(24.0), center + Vec2::splat(24.0))
+    }).collect();
+    let time = |f: &dyn Fn(Vec2, Vec2) -> bool| {
+        let start = std::time::Instant::now();
+        let hits = boxes.iter().filter(|(min, max)| f(*min, *max)).count();
+        (start.elapsed(), hits)
+    };
+    let partitioned = |min: Vec2, max: Vec2| {
+        let corners = vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
+        let volume = ae::CombatVolume::convex(corners);
+        partition(ae::frame::thread::MaterialPrimitive::world(&volume), (min + max) * 0.5, &links, None, PieceBudget::COMPOSED)
+            .map_or(true, |pieces| pieces.iter().any(|piece| piece.is_carried()))
+    };
+    let (broad, near) = time(&|min, max| could_be_cut(min, max, &links, false));
+    let (full, carried) = time(&partitioned);
+    let (both, admitted) = time(&|min, max| picture_link(min, max, (min + max) * 0.5, &links, false, PieceBudget::COMPOSED).is_some());
+    println!("10000 boxes: broad phase {broad:?} ({near} near a mouth); partition alone {full:?} ({carried} carried); \
+              broad phase then partition {both:?} ({admitted} admitted)");
+    assert_eq!(carried, admitted);
+}

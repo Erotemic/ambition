@@ -243,6 +243,48 @@ them. So the order is by column, not by row:
    Order: the cleared-placement predicate (it is the save row's, so
    persistence owns it), the frozen catalog, the planning reads, then the
    assembly.
+
+   **What construction already has, read 2026-12-06.** Two mechanisms carry
+   work a core enum does not name, and neither fits a boss as it stands:
+   - *Capability lanes* (`publication/src/construction/capability_lanes.rs`):
+     a second `ConstructionDomain` beside the actor lane, as gravity zones
+     are. A lane is a named field of the room plan and takes no services.
+     A boss cannot be a lane: relations are closed inside one plan, and a
+     boss is the pilot end of a mount link, which the actor lane checks
+     from the row (`mount_capabilities_of`).
+   - *The placement row* (`ActorConstructionParams::Placement`): a generic
+     authored record beside the lowering function its owner registered,
+     frozen at preparation. It is in the actor lane, so its body can join
+     the same relations. This is the shape a boss row can take. Two things
+     are missing. A placement row answers no mount capability today (a
+     link names enemy and boss ids only), so that arm has to read the row.
+     And the row has no access to the boss domain's frozen value: a
+     lowering function is a plain function, and `ActorPlacementContext`
+     holds the cast, sheets and brain profiles, with no place for a
+     domain's catalog.
+
+   **So the catalog question is narrower than "where does the field go".**
+   The assembly reads the catalog at three points
+   (`size_from_character`, `sheet_for_behavior`, `birth_kit`) and the
+   planner at one (`authored_boss_behavior`). Each is a lookup by the
+   placement's own keys. If the boss domain resolves them when the row is
+   planned and the row carries the result, the recipe needs no catalog, the
+   plan's identity covers the resolved values through its payload bytes,
+   and `ActorConstructionServices::boss_catalog` goes. The catalog is then
+   an input of planning only, and the one thing left to decide is how the
+   boss domain's planner is handed the catalog frozen for the generation
+   being planned (active or candidate) without the coordinator holding a
+   field for it. [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
+   rules on that. A value the owner contributes to the generation with its
+   own operations (its fingerprint part, its reload claim, its rows for a
+   room) and reads back only through its own typed view meets that page's
+   text; a by-type bag or a lookup at tick time does not.
+
+   **A staged request is a second door.** `SpawnActorKind::Boss` carries
+   `BossOverrides`, and `spawn_staged_actor_into` calls the same assembly
+   with the catalog. Whatever the authored row becomes, the staged road
+   takes the same resolved form, or the catalog stays in the services for
+   it alone.
 3. **The kernel.** It excludes bosses from the ordinary update, damage,
    perception and target-volume passes by filtering on `BossConfig`, and
    runs boss-only passes beside them. That is the unfinished half of the

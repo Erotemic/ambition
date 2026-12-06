@@ -103,7 +103,6 @@ pub(crate) fn observe_actor_decision_inputs(
             With<BodyCombat>,
             With<ambition_platformer2d_core::movement::MotionModel>,
             Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
-            Without<ambition_boss_encounter::BossConfig>,
             Without<crate::body::dormancy::Dormant>,
         ),
     >,
@@ -356,7 +355,7 @@ pub fn tick_actor_brains(
     coverage_source: AuthoredCoverageSource,
     mut decisions: ResMut<ActorDecisionFrames>,
     // Body state for a decision that reads the world or shares a sighting.
-    (bodies, clusters, decision_inputs, crew_policies, mounts, reservations, withheld): (
+    (bodies, clusters, decision_inputs, crew_policies, mounts, reservations, withheld, pattern_situations): (
         Query<(
             &ae::BodyKinematics,
             bevy::prelude::Has<ae::Unmirrored>,
@@ -397,6 +396,9 @@ pub fn tick_actor_brains(
                 With<ambition_characters::control::CommandedMove>,
             )>,
         >,
+        // What a pattern brain reads beyond the snapshot, as the body's
+        // encounter stated it before this phase.
+        Query<&ambition_characters::brain::boss_pattern::PatternSituation>,
     ),
     // ACT1: what the move admission reads that the actor cluster does not
     // carry, so the kit is offered by the trigger's own rule.
@@ -417,10 +419,6 @@ pub fn tick_actor_brains(
             Has<ambition_combat::components::KnowsTheFight>,
             Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         ),
-        // Exclude BOSSES too: they carry the shared actor read-models
-        // (`ActorIdentity`/`ActorDisposition`/… written at construction) but have NO
-        // actor cluster, so without this they'd match here (cluster = `None`) and get ticked by the
-        // actor loop ON TOP of their own `tick_boss_brains_system` — a double brain tick.
         (
             With<FeatureSimEntity>,
             // Removing mutable access must not broaden the phase population.
@@ -431,7 +429,6 @@ pub fn tick_actor_brains(
             With<ActorDisposition>,
             With<BodyCombat>,
             Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
-            Without<ambition_boss_encounter::BossConfig>,
             // A DORMANT ACTOR DOES NOT DECIDE. Only the brain sleeps: the
             // body still integrates, so a dormant actor mid-fall keeps falling
             // and simply stops choosing. Absent in a room whose game states no
@@ -772,6 +769,7 @@ pub fn tick_actor_brains(
                         .or_else(|| decision_facts.side_contacts.get(&this_actor_entity).copied());
                     snapshot.navigation = navigation.of(this_actor_entity);
                     snapshot.execution_withheld = withheld.contains(this_actor_entity);
+                    snapshot.pattern = pattern_situations.get(this_actor_entity).ok().cloned();
                     // ONE AUTHORITY FOR WHERE A MOVE HITS. The kit's regions
                     // came from the RON boxes; the strike spawn places a
                     // sprite-sourced volume by the sprite's authored hit polygon
@@ -2753,10 +2751,8 @@ fn build_enemy_brain_snapshot(
         attack_active_remaining: swing.as_ref().map_or(0.0, |swing| swing.active_remaining()),
         attack_recover_remaining: 0.0,
         stun_remaining: 0.0,
-        // BossPattern-only inputs — inert for actor bodies.
-        boss_encounter_phase: None,
-        world_size: ae::Vec2::ZERO,
-        front_wall_clearance: None,
+        // Stated by the body's encounter, read by the tick below.
+        pattern: None,
         player_input: None,
         // The body's own move and what it touched, from the one record of
         // it: a brain learns from this whether its own attack hit.

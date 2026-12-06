@@ -673,11 +673,11 @@ fn emit_desired_vel(
 
 // ===== BossPattern =====
 //
-// The boss tick fills the BossPattern fields the pattern needs
-// (`boss_encounter_phase` / `world_size` / `front_wall_clearance`) onto the shared
-// snapshot, so a `BossPattern` brain ticks through the universal `Brain::tick`
-// path as every other body. A snapshot without those fields (a non-boss
-// caller that holds a BossPattern brain) ticks under a Dormant phase, which
+// A `BossPattern` brain ticks through the common brain dispatch like every
+// other brain. What it reads beyond the shared snapshot its encounter states
+// on the body (`PatternSituation`) before brains decide, and the common tick
+// copies it onto the snapshot. A snapshot without one (a body that holds a
+// BossPattern brain and no encounter) ticks under a Dormant phase, which
 // emits only the idle sway, never a strike.
 pub fn tick_boss_pattern_via_state_machine(
     cfg: &ambition_characters::brain::boss_pattern::BossPatternCfg,
@@ -685,28 +685,20 @@ pub fn tick_boss_pattern_via_state_machine(
     snapshot: &ambition_characters::brain::BrainSnapshot,
     out: &mut ambition_characters::actor::control::ActorControlFrame,
 ) {
+    let situation = snapshot.pattern.clone().unwrap_or_default();
     let ctx = ambition_characters::brain::boss_pattern::BossPatternContext {
-        encounter_phase: snapshot.boss_encounter_phase.unwrap_or_default(),
+        encounter_phase: situation.encounter_phase,
         actor_pos: snapshot.actor_pos,
         target_pos: snapshot.target_pos,
-        // A point target: the shared snapshot has no body box. This path
-        // ticks Dormant (see above), so it never reaches contact reasoning.
-        // The ECS boss tick passes the real body.
-        target_body_size: ae::Vec2::ZERO,
-        world_size: snapshot.world_size,
-        front_wall_clearance: snapshot.front_wall_clearance,
+        target_body_size: situation.target_body_size,
+        world_size: situation.world_size,
+        front_wall_clearance: situation.front_wall_clearance,
         dt: snapshot.dt,
-        // Situation buckets. The snapshot has a health fraction, not a pool,
-        // so hp is on a 0..100 scale here: `HpBelow` reads the ratio, and
-        // `OnHitTaken`'s min_damage is percent-of-max on this path. The ECS
-        // boss tick passes the real pool.
         actor_facing: snapshot.actor_facing,
         actor_half_width: snapshot.actor_half_width,
-        hp_current: (snapshot.health_fraction.clamp(0.0, 1.0) * 100.0).round() as i32,
-        hp_max: 100,
-        // This path ticks under a Dormant phase (see above) and never reaches
-        // the attack patterns, so there is no live move to observe.
-        live_attack: None,
+        hp_current: situation.hp_current,
+        hp_max: situation.hp_max,
+        live_attack: situation.live_attack,
     };
     // The universal brain API has one generic control-frame output. Keep the
     // boss-specific profile request as a transient cache on the pattern state so

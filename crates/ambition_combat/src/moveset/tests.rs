@@ -7440,7 +7440,6 @@ fn a_fighter_brain_charges_a_smash_through_the_real_chain() {
     snapshot.target_pos = ae::Vec2::new(340.0, 300.0);
     snapshot.target_alive = true;
     snapshot.alive = true;
-    snapshot.world_size = ae::Vec2::new(800.0, 600.0);
 
     // ── the body half: the SAME frames the brain emits, into the real chain ──
     let (mut app, body) = smash_charge_app();

@@ -59,6 +59,11 @@ where
         OWNER,
         "boss.attack_state",
     );
+    registrar.declare_rollback_derived_component::<crate::brain::boss_pattern::PatternSituation>(
+        OWNER,
+        "derived.pattern_situation",
+        "re-derived every tick by the body's encounter, before brains decide",
+    );
     registrar.rollback_component_canonical::<crate::brain::boss_pattern::BossAttackIntent>(
         OWNER,
         "boss.attack_intent",

@@ -1023,7 +1023,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     // authored behavior profile's pattern + movement at spawn
     // time, plus the per-boss spawn anchor and combat collision
     // size the movement / dodge math reads. The brain's
-    // `tick_boss_pattern` (driven by `tick_boss_brains_system`)
+    // `tick_boss_pattern` (ticked by the common brain tick)
     // is the single intent producer; `BossRuntime::integrate_body`
     // only consumes the resulting `desired_vel`.
     // Canonical encounter id from the boss runtime's behavior

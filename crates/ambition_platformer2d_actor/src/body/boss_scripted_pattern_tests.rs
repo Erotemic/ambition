@@ -569,9 +569,8 @@ fn boss_motion_respects_world_collision_against_a_wall() {
     // Build the brain cfg + state directly — the runtime no
     // longer ticks scripted attacks, so we drive
     // `tick_boss_pattern` ourselves and hand the resulting
-    // `desired_vel` to `integrate_body`. This mirrors what
-    // `tick_boss_brains_system` + `update_ecs_bosses` do in the
-    // real schedule.
+    // `desired_vel` to `integrate_body`. This mirrors what the common
+    // brain tick + `update_ecs_bosses` do in the real schedule.
     use ambition_characters::brain::{
         BossAttackIntent, BossPatternCfg, BossPatternContext, BossPatternState,
     };

@@ -253,6 +253,7 @@ derived.navigation_advice	derived	NavigationAdvice	rebuilt in the Observe phase 
 derived.nearest_interactable	derived	NearestInteractable	proximity read model recomputed per frame
 derived.participant_friendly_fire	derived	ParticipantFriendlyFire	immutable session rule covered by prepared content identity
 derived.participant_recovery	derived	ParticipantRecovery	immutable session rule covered by prepared content identity
+derived.pattern_situation	derived	PatternSituation	re-derived every tick by the body's encounter, before brains decide
 derived.perception_peers	derived	PerceptionPeers	perception snapshot rebuilt every tick before brains read it
 derived.perception_projectiles	derived	PerceptionProjectiles	perception snapshot rebuilt every tick before brains read it
 derived.player_body_frame_output	derived	BodyFrameOutput	republished by body integration every simulation frame

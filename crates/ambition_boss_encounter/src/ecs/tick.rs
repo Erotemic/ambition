@@ -1,5 +1,5 @@
-//! The per-frame boss tick: encounter-phase sync + brain ticking + the main
-//! ECS boss update (`update_ecs_bosses`).
+//! The per-frame boss tick: the pattern's situation before brains decide, the
+//! fire intent after, and the main ECS boss update (`update_ecs_bosses`).
 
 // Named imports, not a glob, so the dependencies are visible to grep.
 use ambition_combat::components::BossPhase;
@@ -94,14 +94,14 @@ fn possessed_special(
 
 /// The Attack and Special actions a possessed boss owns, for its action scheme.
 ///
-/// `possessed_attack_choice` reads the raw press in the boss tick, which runs
-/// before the control gate. The boss's `ActionSet` and its profile-keyed moveset
+/// `possessed_attack_choice` reads the raw press in `publish_boss_attack_intents`,
+/// which runs before the control gate. The boss's `ActionSet` and its profile-keyed moveset
 /// declare no `attack` or `special` verb, so without these the scheme has no
 /// Attack or Special slot: the prompt shows neither, and the gate treats the
 /// press as a verb the body does not own.
 ///
 /// Each action is a `Technique` gate, so the gate clears the raw press after the
-/// boss tick has read it. A `Move` gate would keep the press alive for
+/// intent has read it. A `Move` gate would keep the press alive for
 /// `trigger_moveset_moves`, which would start a second move for one press. Each
 /// id is the move that the neutral press resolves to (`attack` or slot 0, and
 /// the Special resolution above), so the prompt names what the button does.
@@ -446,241 +446,120 @@ pub fn drive_boss_animators(
     }
 }
 
-/// Tick every boss's `BossPattern` brain: advance the cursor, emit
-/// `ActorControlFrame` intent (movement and melee/special edges), and publish
-/// the per-frame attack intent (`BossAttackIntent`) the moveset trigger reads.
-/// This tick does not write `BossAttackState`; that read-model is projected
-/// only from the live `MovePlayback` by `project_boss_attack_state_from_move`.
+/// State what each boss's `BossPattern` brain reads beyond the shared
+/// snapshot ([`PatternSituation`]), before brains decide.
 ///
-/// The autonomous arm builds `BossPatternContext` directly from its selected
-/// target. Player-possessed bosses use the generic player-brain snapshot,
-/// because controller input is the point of that path.
-pub fn tick_boss_brains_system(
-    world_time: Res<WorldTime>,
-    // The composed collision read-API rather than its three ingredients.
+/// The brain itself is ticked by the common brain tick, as every body's is:
+/// it reads the body's `ActorTarget` (a boss knows the fight, so its target is
+/// the global one `select_actor_targets` keeps), and a possessed boss is driven
+/// from its seat by the participant input like any driven body.
+///
+/// [`PatternSituation`]: ambition_characters::brain::boss_pattern::PatternSituation
+pub fn state_boss_pattern_situations(
+    // The composed collision read-API: a boss's walls are its live room's.
     collision: ambition_platformer2d_world::collision::CollisionWorld,
-    // A possessed boss carries `DrivingParticipant(slot)` and reads its
-    // controller frame from here, through the same control path as every
-    // driven body. Which bosses are possessable is decided by the possession
-    // target filter, not in this tick.
-    slot_controls: Res<ambition_characters::control::SlotControls>,
     mut bosses: Query<
         (
-            bevy::ecs::entity::Entity,
             crate::BossClusterRef,
-            // The boss's HP authority (§A1) — liveness is `health.alive()`.
             &ambition_characters::actor::BodyHealth,
-            &mut Brain,
-            // Possession keys on driver authority; the boss brain stays
-            // attached and stops deciding while a participant drives.
-            Option<&ambition_characters::control::DrivingParticipant>,
-            &mut ActorControl,
-            // The per-frame attack intent: the driver (pattern or possession)
-            // writes the profile it wants to fire; `trigger_boss_attack_moves`
-            // reads it.
-            &mut ambition_characters::brain::BossAttackIntent,
+            &Brain,
             &ambition_combat::components::ActorTarget,
-            // The boss's authored special repertoire (body capability, kept
-            // across a brain swap). Read only by the possession arm. `Option`
-            // for test fixtures that spawn a boss without it.
-            Option<&ambition_characters::brain::BossCapability>,
-            // The projected live-move read-model (last frame's; the
-            // projection runs after this tick). The pattern observes its own
-            // playing move through it: cycle mode sustains its request through
-            // the windup and rests when the move ends. Read-only.
+            // The projected live-move read-model (last frame's; the projection
+            // runs after the brain). The pattern observes its own playing move
+            // through it.
             Option<&BossAttackState>,
-            // A rider's mount takes its facing (`ambition_mount`), so a boss
-            // riding a mount that mirrors turns by the mount's width.
-            Option<&ambition_mount::RidingOn>,
-            // The live room the boss is in. Its walls are the walls of that
-            // room, and the room's size bounds its pattern.
             Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+            &mut ambition_characters::brain::boss_pattern::PatternSituation,
         ),
         With<FeatureSimEntity>,
     >,
-    // Any body a boss may aim at or ride: its collision extent, read-only. Not
-    // `CenteredAabb`, which for a boss comes from its `BodyEnvelope` render
-    // envelope. `BodyKinematics::size` is the collision box that movement sweeps.
-    //
-    // With whether it mirrors: a mount that does not cannot be spun by its rider.
-    target_bodies: Query<(
-        &ambition_platformer2d_core::BodyKinematics,
-        Has<ambition_platformer2d_core::Unmirrored>,
-    )>,
+    // A target's collision extent (`BodyKinematics::size`), not its
+    // `CenteredAabb`: a contact chase asks whether two bodies touch.
+    target_bodies: Query<&ambition_platformer2d_core::BodyKinematics>,
 ) {
-    let dt = world_time.sim_dt();
-    for (
-        _entity,
-        feature,
-        health,
-        mut brain,
-        driver,
-        mut control,
-        mut intent,
-        target,
-        capability,
-        attack_state,
-        riding,
-        room,
-    ) in &mut bosses
-    {
+    for (feature, health, brain, target, attack_state, room, mut situation) in &mut bosses {
+        let boss = feature.as_boss_ref();
+        let Brain::StateMachine(StateMachineCfg::BossPattern { cfg, .. }) = brain else {
+            continue;
+        };
+        let feature_world = collision.room(room).and_then(|room| room.solids());
+        let next = ambition_characters::brain::boss_pattern::PatternSituation {
+            encounter_phase: boss.status.encounter_phase(),
+            target_body_size: target
+                .entity
+                .and_then(|entity| target_bodies.get(entity).ok())
+                .map_or(ae::Vec2::ZERO, |kin| kin.size()),
+            world_size: feature_world.as_ref().map_or(ae::Vec2::ZERO, |world| world.size),
+            front_wall_clearance: feature_world.as_ref().and_then(|world| {
+                boss_front_wall_clearance(world, &boss, target.pos, cfg.macro_tuning.front_wall_standoff)
+            }),
+            hp_current: health.current(),
+            hp_max: health.max(),
+            // Telegraphing is `striking: false`, striking is `striking: true`,
+            // no move is `None`.
+            live_attack: attack_state.and_then(|s| {
+                if let Some(profile) = &s.active_profile {
+                    Some(ambition_characters::brain::LiveBossAttack { profile: profile.clone(), striking: true })
+                } else {
+                    s.telegraph_profile.as_ref().map(|profile| ambition_characters::brain::LiveBossAttack {
+                        profile: profile.clone(),
+                        striking: false,
+                    })
+                }
+            }),
+        };
+        if *situation != next {
+            *situation = next;
+        }
+    }
+}
+
+/// Publish each boss's fire intent (`BossAttackIntent`), which the move
+/// trigger reads, after brains decide and control is published.
+///
+/// An autonomous boss fires the profile its pattern requested this tick
+/// (kept on the pattern state, so the common control frame stays
+/// boss-agnostic). A possessed boss maps its seat's control frame onto its
+/// authored repertoire (`possessed_attack_choice`): a live `MovePlayback`
+/// blocks re-trigger, so the move's duration is the fire-rate gate. A dead
+/// boss, or one whose brain is not a pattern, fires nothing.
+pub fn publish_boss_attack_intents(
+    mut bosses: Query<
+        (
+            crate::BossClusterRef,
+            &ambition_characters::actor::BodyHealth,
+            &Brain,
+            Option<&ambition_characters::control::DrivingParticipant>,
+            &ActorControl,
+            &mut BossAttackIntent,
+            Option<&ambition_characters::brain::BossCapability>,
+        ),
+        With<FeatureSimEntity>,
+    >,
+) {
+    for (feature, health, brain, driver, control, mut intent, capability) in &mut bosses {
         let boss = feature.as_boss_ref();
         if !health.alive() {
-            // Dead boss: clear the control frame and fire intent so the trigger
-            // starts nothing; the projection clears `BossAttackState`.
-            control.0 = ambition_characters::actor::control::ActorControlFrame::neutral();
             intent.clear();
             continue;
         }
-
-        // Possessed boss: driven from slot input through the player brain,
-        // like every controlled body. It steers by `velocity_target` at the
-        // shared body run capability and commands its own authored specials
-        // through an input→special mapping over `BossCapability`.
-        //
-        // The scripted pattern is not asked. Its `Brain` stays on the body
-        // unchanged, and when the seat leaves, the pattern resumes from the
-        // same state.
-        if let Some(slot) = driver.map(|driver| driver.0) {
-            let mut snapshot = ambition_characters::brain::BrainSnapshot::idle();
-            snapshot.actor_pos = boss.kin.pos;
-            snapshot.actor_vel = boss.kin.vel;
-            snapshot.actor_facing = boss.kin.material.project_facing(boss.kin.facing, ae::Vec2::X);
-            snapshot.actor_aerial = true;
-            snapshot.max_run_speed = ae::MAX_RUN_SPEED;
-            snapshot.dt = dt;
-            snapshot.player_input = Some(slot_controls.get(slot));
-            let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-            ambition_characters::brain::tick_player_brain(slot, &snapshot, &mut frame);
-            control.0 = frame;
-
-            // Map controller input onto the boss's repertoire and publish it
-            // as this frame's fire intent. `trigger_boss_attack_moves` starts
-            // the matching move; a live `MovePlayback` blocks re-trigger, so
-            // the move's duration is the fire-rate gate. A possessed strike is
-            // a real strike (the hitbox carries the possessor's effective
-            // faction). When this boss rides a limb-rigged mount, the
-            // projected `BossAttackState` drives `route_boss_strikes_to_limbs`
-            // as for the pattern: down+attack aboard the giant slams both
-            // hands.
-            //
-            // The mapping is `possessed_attack_choice`.
+        if driver.is_some() {
             intent.clear();
             if let Some(profile) =
-                possessed_attack_choice(&frame, &boss.config.behavior, capability, boss.kin.facing)
+                possessed_attack_choice(&control.0, &boss.config.behavior, capability, boss.kin.facing)
             {
                 intent.active_profile = Some(profile);
             }
             continue;
         }
-
-        // Non-BossPattern brains on a boss (test fixtures) emit no fire
-        // intent. The projection clears their `BossAttackState`.
-        if !matches!(
-            &*brain,
-            Brain::StateMachine(StateMachineCfg::BossPattern { .. })
-        ) {
-            control.0 = ambition_characters::actor::control::ActorControlFrame::neutral();
-            intent.clear();
-            continue;
+        match brain {
+            Brain::StateMachine(StateMachineCfg::BossPattern { state, .. }) => {
+                if *intent != state.attack_intent {
+                    intent.clone_from(&state.attack_intent);
+                }
+            }
+            _ => intent.clear(),
         }
-
-        // Boss perception is omniscient (`Perception::default()`): a boss
-        // knows where its foe is anywhere in its arena, so it reads the global
-        // `ActorTarget` that `select_actor_targets` maintains. This is a
-        // documented policy: a boss carries no `Perception` component. A boss
-        // with bounded senses would carry `Perception::Sighted` and branch
-        // here as `tick_actor_brains` does; none do today.
-        // A boss with no live room has no walls to read, so its pattern does
-        // not tick. This is not "the" room: another live room's walls would
-        // put walls in a place the boss is not.
-        let Some(feature_world) = collision.room(room).and_then(|room| room.solids()) else {
-            continue;
-        };
-        let target_pos = target.pos;
-        // The target's body, not only its position: a contact chase asks
-        // whether two bodies touch (see `lateral_body_gap`). Every body has
-        // `BodyKinematics`. A target without a body reads as a point.
-        let target_body_size = target
-            .entity
-            .and_then(|entity| target_bodies.get(entity).ok())
-            .map_or(ae::Vec2::ZERO, |(kin, _)| kin.size());
-
-        // The front-wall standoff the pattern probes with — read before the brain
-        // borrow that `brain.tick` needs.
-        let front_wall_standoff = match &*brain {
-            Brain::StateMachine(StateMachineCfg::BossPattern { cfg, .. }) => {
-                cfg.macro_tuning.front_wall_standoff
-            }
-            _ => 0.0,
-        };
-        let front_wall_clearance =
-            boss_front_wall_clearance(&feature_world, &boss, target_pos, front_wall_standoff);
-
-        let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        let attack_request = match &mut *brain {
-            Brain::StateMachine(StateMachineCfg::BossPattern { cfg, state }) => {
-                let ctx = ambition_characters::brain::BossPatternContext {
-                    encounter_phase: boss.status.encounter_phase(),
-                    actor_pos: boss.kin.pos,
-                    target_pos,
-                    target_body_size,
-                    world_size: feature_world.size,
-                    front_wall_clearance,
-                    dt,
-                    // Situation buckets and `OnHitTaken`. The brain remembers
-                    // its own last HP, so a hit is a drop in this pool; there
-                    // is no per-tick damage channel.
-                    actor_facing: boss.kin.material.project_facing(boss.kin.facing, ae::Vec2::X),
-                    // The body that turns: its own box, or its mount's when the
-                    // turn MIRRORS the mount. A scholar that turned by his own
-                    // 68 px spun a mirroring 440 px mount under him whenever
-                    // the player crossed his centre line. An `Unmirrored` mount
-                    // (the gnu) shows no turn, so he turns by his own box and
-                    // watches a player standing under him.
-                    actor_half_width: riding
-                        .and_then(|riding| target_bodies.get(riding.mount).ok())
-                        .filter(|(_, unmirrored)| !unmirrored)
-                        .map_or(boss.kin.size().x, |(mount, _)| mount.size().x.max(boss.kin.size().x))
-                        * 0.5,
-                    hp_current: health.current(),
-                    hp_max: health.max(),
-                    // The brain's observation of its own live move, from the
-                    // projected read-model (one frame stale): telegraphing is
-                    // `striking: false`, striking is `striking: true`, no move
-                    // is `None`.
-                    live_attack: attack_state.and_then(|s| {
-                        if let Some(profile) = &s.active_profile {
-                            Some(ambition_characters::brain::LiveBossAttack {
-                                profile: profile.clone(),
-                                striking: true,
-                            })
-                        } else {
-                            s.telegraph_profile.as_ref().map(|profile| {
-                                ambition_characters::brain::LiveBossAttack {
-                                    profile: profile.clone(),
-                                    striking: false,
-                                }
-                            })
-                        }
-                    }),
-                };
-                let mut attack_intent = core::mem::take(&mut state.attack_intent);
-                crate::pattern::tick_boss_pattern(cfg, state, &ctx, &mut frame, &mut attack_intent);
-                state.attack_intent = attack_intent;
-                &state.attack_intent
-            }
-            _ => unreachable!("non-BossPattern brains returned above"),
-        };
-        control.0 = frame;
-        // Publish the brain's transient profile request. This component is the
-        // move trigger's input; `BossAttackState` remains a separate read-model
-        // projected solely from the move that this request starts.
-        intent.clone_from(attack_request);
-
-        // Geometry strikes and content-technique specials share this path:
-        // the profile request starts one authored move, whose active windows
-        // own hit volumes or sustained `Effect{key}` emission.
     }
 }
 

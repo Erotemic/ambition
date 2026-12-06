@@ -2228,8 +2228,8 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          live; a composition with a direct session root records the bag it was \
          built with at `Startup`. Nothing writes it while a session plays (no \
          `ResMut` of it exists; a test stands in another with `StartingBag::of`). \
-         Its reader in a session is a New Game's acceptance \
-         (`resume_at_checkpoint_on_reset`), which reads it to pin the bag. A \
+         Its reader in a session is the item domain's pin of a New Game \
+         (`pin_item_restore_inputs`), which reads it to pin the bag. A \
          rewind cannot cross the adoption of its own session, so every frame of \
          the window holds the same value",
     ),

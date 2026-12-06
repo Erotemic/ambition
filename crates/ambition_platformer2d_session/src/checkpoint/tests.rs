@@ -823,11 +823,22 @@ fn domain_restoration_is_registered_in_the_commit_schedule_and_not_in_the_simula
         })
         .count();
     assert_eq!(
-        in_simulation, 2,
-        "`CheckpointRestore` must hold the session's admission and its retirement \
-         and NOTHING ELSE. A domain reducer registered here runs on speculative \
-         frames, which is how an unconfirmed reset destructively restored ledgers \
-         and despawned objects a rewind then had to invent again"
+        in_simulation, 3,
+        "`CheckpointRestore` must hold the session's admission, the pin step \
+         that follows it and its retirement, and NOTHING ELSE. A domain reducer \
+         registered here runs on speculative frames, which is how an unconfirmed \
+         reset destructively restored ledgers and despawned objects a rewind \
+         then had to invent again"
+    );
+    let pin_graph = schedules
+        .get(ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainPin)
+        .expect("the item offer contributes its pin")
+        .graph();
+    assert_eq!(
+        pin_graph.systems.iter().count(),
+        1,
+        "the item domain pins its bag and mints; the pin step runs this \
+         schedule once at the acceptance, and a pin writes nothing but its pin"
     );
 
     let apply_graph = schedules
@@ -914,13 +925,15 @@ fn the_commit_applies_the_operation_it_was_opened_for_and_always_removes_its_inp
                 custody: Default::default(),
                 spared: Vec::new(),
             }),
-            item: Some(ItemCheckpointRestoreInputs {
-                minted: Default::default(),
-                owned: Default::default(),
-                grants: Default::default(),
-                spends: Default::default(),
-                changes: Default::default(),
-            }),
+            domains: ambition_platformer2d_shared_tangle::lifecycle::PinnedDomainInputs::default().with(
+                ItemCheckpointRestoreInputs {
+                    minted: Default::default(),
+                    owned: Default::default(),
+                    grants: Default::default(),
+                    spends: Default::default(),
+                    changes: Default::default(),
+                },
+            ),
             facts: None,
             fresh: false,
             replay: None,
@@ -987,7 +1000,7 @@ fn a_key_from_a_retired_session_matches_nothing_in_the_next_one() {
             custody: Default::default(),
             spared: Vec::new(),
         }),
-        item: None,
+        domains: Default::default(),
         facts: None,
         fresh: false,
         replay: None,
@@ -1256,13 +1269,15 @@ fn the_accepted_restores_checksum_separates_every_field_that_changes_what_it_bui
                 custody: Default::default(),
                 spared: Vec::new(),
             }),
-            item: Some(ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs {
-                minted: MintedItemBaseline::default(),
-                owned: Default::default(),
-                grants: Default::default(),
-                spends: Default::default(),
-                changes: Default::default(),
-            }),
+            domains: ambition_platformer2d_shared_tangle::lifecycle::PinnedDomainInputs::default().with(
+                ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs {
+                    minted: MintedItemBaseline::default(),
+                    owned: Default::default(),
+                    grants: Default::default(),
+                    spends: Default::default(),
+                    changes: Default::default(),
+                },
+            ),
             facts: None,
             fresh: false,
             replay: None,
@@ -1376,7 +1391,7 @@ fn the_accepted_restores_checksum_separates_every_field_that_changes_what_it_bui
              composition without the item domain is not a checkpoint that saw \
              no mints",
             AcceptedRestore {
-                item: None,
+                domains: Default::default(),
                 ..base()
             },
         ),
@@ -1461,7 +1476,7 @@ fn with_two_live_rooms_a_restore_is_verified_against_the_room_it_names() {
                     target_room: target.into(),
                 }),
                 lifecycle: None,
-                item: None,
+                domains: Default::default(),
                 facts: None,
                 fresh: false,
                 replay: None,
@@ -1543,7 +1558,7 @@ fn a_restore_that_fails_verification_blocks_gameplay_and_publishes_one_failure()
                 custody,
                 spared: Vec::new(),
             }),
-            item: None,
+            domains: Default::default(),
             facts: None,
             fresh: false,
             replay: None,
@@ -1928,7 +1943,7 @@ fn custody_verification_names_the_custodian_and_refuses_a_duplicate() {
                     custody,
                     spared: Vec::new(),
                 }),
-                item: None,
+                domains: Default::default(),
                 facts: None,
                 fresh: false,
                 replay: None,
@@ -2099,7 +2114,7 @@ fn verification_requires_the_rebuilt_room_to_contain_what_the_checkpoint_puts_in
                     custody: Default::default(),
                     spared: Vec::new(),
                 }),
-                item: None,
+                domains: Default::default(),
                 facts: None,
                 fresh: false,
                 replay: None,
@@ -2448,7 +2463,7 @@ fn an_operation_at(
             custody: Default::default(),
             spared: Vec::new(),
         }),
-        item: None,
+        domains: Default::default(),
         facts: None,
         fresh: false,
         replay: None,

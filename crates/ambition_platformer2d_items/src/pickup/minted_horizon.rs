@@ -512,7 +512,7 @@ pub fn restore_owned_items_to_checkpoint(
     };
     // The bag and the purse the restore was accepted with: the checkpoint's,
     // and what the grants it keeps gave (Q151; pinned by
-    // `resume_at_checkpoint_on_reset` with `kept_by_restore`), so the
+    // `restore_pin::pin_item_restore_inputs` with `kept_by_restore`), so the
     // verification of the bag reads the same value.
     reduce_owned_items_to_baseline(inputs.owned.remembered(), &mut owned);
     if let Ok(mut wallet) = wallets.single_mut() {
@@ -887,7 +887,7 @@ pub fn forget_bag_records_at_checkpoint(
 }
 
 /// A checkpoint restore keeps recorded the grants and the bag spends that it
-/// keeps (pinned by `resume_at_checkpoint_on_reset`), and forgets the others:
+/// keeps (pinned by `restore_pin::pin_item_restore_inputs`), and forgets the others:
 /// the restore put their quantities back. A fresh run keeps none.
 /// (checkpoint reducer, in `CheckpointDomainApply`)
 pub fn keep_the_bag_records_the_restore_keeps(
@@ -1091,6 +1091,11 @@ impl Plugin for ItemCheckpointHorizonPlugin {
             retract_mints_of_retracted_boss_defeats
                 .in_set(ambition_combat::events::RestoreConsequenceSet::ReplayContent)
                 .after(ambition_boss_encounter::BossDefeatRetraction),
+        )
+        // What a restore will put back is pinned when it is accepted.
+        .add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainPin,
+            super::restore_pin::pin_item_restore_inputs,
         )
         .init_resource::<RewardGrantsSinceCheckpoint>()
         .init_resource::<ambition_held_items::BagSpendsSinceCheckpoint>()

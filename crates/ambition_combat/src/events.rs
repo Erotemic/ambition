@@ -350,6 +350,16 @@ pub struct RoomReplayAdmitted {
 #[derive(Resource, Clone, Debug, PartialEq, Eq)]
 pub struct CommittedRestoreReplay(pub RoomReplayAdmitted);
 
+/// The replay of the checkpoint restore being pinned
+/// (`lifecycle::CheckpointDomainPin`): who it is for and who it spares. A
+/// domain's pin reads it to decide what the restore keeps. Absent for a
+/// restore with no replay (the session-start resume).
+///
+/// Present only while that schedule runs. It is not an announcement either:
+/// a pin system writes its pin and nothing else.
+#[derive(Resource, Clone, Debug, PartialEq, Eq)]
+pub struct ReplayUnderPin(pub RoomReplayAdmitted);
+
 /// The consequences of a checkpoint restore whose room publication was
 /// accepted: the same systems that answer an admitted [`RoomReplayAdmitted`],
 /// run one time with [`CommittedRestoreReplay`] as their replay. Run by the

@@ -213,7 +213,10 @@ fn select_continuity(
         })
     };
     let minted = match restore {
-        Some(accepted) => accepted.item.as_ref().map(|item| item.minted.clone()),
+        Some(accepted) => accepted
+            .domains
+            .get::<ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs>()
+            .map(|item| item.minted.clone()),
         None => retained.map(|retained| retained.recipes().clone()),
     };
     Ok(RoomContinuityInputs {

@@ -17,8 +17,11 @@ verification and the host published the resulting baseline.
 
 Session lifecycle owns the operation from request to terminal outcome. A shrine
 owns interaction, healing and the capture request only. Occurrence and item
-owners own their snapshot data and reducers. Runtime composition orders domain
-application; it does not implement it.
+owners own their snapshot data, their pins and their reducers. Runtime
+composition orders domain application; it does not implement it. The session
+names no domain but the lifecycle one: a domain takes part by implementing
+`lifecycle::DomainRestoreInputs` for its inputs and adding a system to
+`CheckpointDomainPin` (2026-12-06).
 
 ## Current shape
 
@@ -29,10 +32,11 @@ unless stated otherwise.
 | --- | --- |
 | `OutstandingCheckpointRequest` | the owed request; a reset asked while another intent owns the slot is re-asked until it is admitted |
 | `CheckpointOperationKey` | session ownership stamp + a sequence minted by `SessionCheckpointOperations` that advances only on admission; rollback state; not reset at a rebase; refuses overflow before the slot is taken |
-| `AcceptedCheckpointRestore` | the accepted operation: its room intent, subject and the occurrence, minted, custody and owned-item snapshots pinned at admission; outlives its frame; retired when the slot gives up the intent |
-| `CheckpointDomainApply` | a schedule only a commit executor runs; the three domain reducers live here |
-| `CheckpointRestoreInputs` / `ItemCheckpointRestoreInputs` | inputs installed for the duration of the apply and removed on every path; a reducer without them does nothing |
-| `SessionCheckpointOutcomes` | exactly one terminal outcome per key; `RestoreFailure` is a closed set |
+| `AcceptedCheckpointRestore` | the accepted operation: its room intent, subject, the lifecycle inputs (occurrences and custody) and each domain's pin (`PinnedDomainInputs`; the item domain's holds the mints and the owned items), all pinned at admission; outlives its frame; retired when the slot gives up the intent, and every pin goes with it |
+| `CheckpointDomainPin` | a schedule the session runs once at the acceptance, on the same tick (`pin_the_accepted_restore`), with `RestoreUnderPin` installed and, for a restore that has a replay, `combat::events::ReplayUnderPin`. Each domain's system pins a `DomainRestoreInputs` value and writes nothing else. The item domain also corrects the lifecycle inputs for the objects a spared room keeps (`pickup::restore_pin::pin_item_restore_inputs`). |
+| `CheckpointDomainApply` | a schedule only a commit executor runs; the domain reducers live here |
+| `CheckpointRestoreInputs` / each `DomainRestoreInputs` (`ItemCheckpointRestoreInputs`) | inputs installed as resources for the duration of the apply and removed on every path; a reducer without them does nothing |
+| `SessionCheckpointOutcomes` | exactly one terminal outcome per key; `RestoreFailure` is a closed set, with `Domain(name)` for a domain whose pin the applied world does not hold (`DomainRestoreInputs::verify`) |
 | `SessionStartupResume` | startup state machine: `Routed(key)` becomes `Satisfied` only when that operation publishes its outcome |
 
 - The lifecycle slot (`session/lifecycle_commit.rs`) is the only admission

@@ -660,7 +660,7 @@ pub fn pocket_objects(
 /// pickup consumed after the checkpoint, and a room that is not live has no
 /// pickup to write the row again. So the restore's acceptance pins the rows
 /// that a spared participant owns into the ledger it restores
-/// (`resume_at_checkpoint_on_reset`), and its admission takes the dying
+/// (`pickup::restore_pin::pin_item_restore_inputs`), and its admission takes the dying
 /// participant out of each record's owners
 /// ([`disown_consumed_pickups_on_restore`]). A record with no owner left goes
 /// back, so its room builds the pickup again.

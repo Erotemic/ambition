@@ -566,12 +566,15 @@ G1–G6 work.
     closure. Session teardown, the New Game reducer and the restore's
     prospect name no capability's state (2026-12-06: each installer
     declares its own with `reset_with_each_session`; a room commit's facts
-    come from registered `CommitFactSource`s). The
+    come from registered `CommitFactSource`s; a checkpoint restore's
+    inputs are pinned by each domain in `CheckpointDomainPin`). The
     remaining rows are one cluster that leaves by column: the session's
     checkpoint restore, then construction's catalog parameters, then the
     kernel's boss filters (the owner page has the order and why projectile
-    travel is ruled core). **Next:** the pin step of the checkpoint restore
-    (a schedule the domains pin their own inputs in), and
+    travel is ruled core). **Next:** the session's remaining item names
+    (the mint recipes in room preparation and the durable horizon, held
+    items at a leave, the sandbox reset's closed list),
+    then construction's catalog parameters, and
     the split of the encounter vocabulary crate into its switch half and
     its wave half. Read each domain's sites with
     `python3 scripts/measure/measure_core_domain_edges.py --domain <crate> --sites`

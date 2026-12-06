@@ -78,7 +78,15 @@ where
         |connection| connection.partner,
     );
     registrar.rollback_map_entities::<crate::PortalConnection>(OWNER, "map.portal.connection");
-    registrar.rollback_component_clone::<crate::PortalConventionPolicy>(OWNER, "portal.convention_policy");
+    registrar.rollback_component_clone_probed::<crate::PortalConventionPolicy>(
+        OWNER,
+        "portal.convention_policy",
+        |policy| match policy {
+            crate::PortalConventionPolicy::Rotation => 0,
+            crate::PortalConventionPolicy::Reflection => 1,
+            crate::PortalConventionPolicy::Automatic => 2,
+        },
+    );
     // The pairs a module holds, and on each end the body that holds it: a
     // rewind that lost them would spawn the pair again on the replay.
     registrar

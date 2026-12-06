@@ -2052,7 +2052,7 @@ mod checkpoint_failure_tests {
                     custody: Default::default(),
                     spared: Vec::new(),
                 }),
-                item: None,
+                domains: Default::default(),
                 facts: None,
                 fresh: false,
                 replay: None,

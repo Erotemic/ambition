@@ -149,6 +149,7 @@ these answers:
 | The session resets the domain's process-global state at a session edge | The plugin that installs the resource declares it: `lifecycle::reset_with_each_session::<T>(app)` beside its `init_resource`. An `Option<ResMut<…>>` member of the session's teardown bundle was the tell that the state belonged to a capability a composition may leave out. |
 | The session's New Game reducer wipes the domain's registry or live state | The domain's own reducer in `lifecycle::CheckpointDomainApply`, run while `FreshRunRestore` exists (the boss registry, the live wave encounters), as the item domain's already was |
 | A room commit reads a fact the domain keeps beside the save, or the save as the domain's restore consequence will leave it (the occurrences still gone, a boss defeat taken back) | The domain's part is a `construction::CommitFactSource`, asked for a `CommitMoment` (now, after a New Game, after this restore). `PersistedFates::of_world` and the restore's prospect run the registered sources and name no domain. The source applies, to a copy, the same function its consequence runs. The runtime registers a source beside the consequence it installs for a domain that has no plugin of its own yet. |
+| The session's checkpoint restore pins, applies or verifies the domain's inputs (the bag and mints a restore promises, the grants and spends it keeps) | The domain's inputs implement `lifecycle::DomainRestoreInputs` (a name, a checksum, a verification of the applied world). Its system in `lifecycle::CheckpointDomainPin` pins them at the acceptance, reading `RestoreUnderPin` and, for a checkpoint restore, `combat::events::ReplayUnderPin`. The accepted operation holds every pin (`PinnedDomainInputs`), installs each as its resource for `CheckpointDomainApply`, and asks each to verify. A domain that owns objects the restore keeps where they are corrects their rows in `RestoreUnderPin::lifecycle`. |
 | The session removes, at retirement, a resource whose presence means "a session runs" and whose type is the domain's (the frozen boss catalog) | Whoever installs it at activation declares `lifecycle::absent_outside_a_session::<T>(app)` |
 | It calls the domain to finish something the core started (retiring a room's physics bodies) | The core states the fact on the entity and the domain reacts. A resident that is `lifecycle::RetiredByOwner` is marked `RoomRetired` instead of despawned; the debris crate observes the mark. |
 | It is real integration between two domains (a hit breaking a wall) | The upper domain, or the one adapter that already depends on both. Not a callback the core holds. |
@@ -188,21 +189,23 @@ through another row as well as through the core
 no one of them leaves the closure alone, and the actor kernel names seven of
 them. So the order is by column, not by row:
 
-1. **Session.** Teardown, the New Game reducer and the restore's prospect
-   (`prospective_commit_fates`, now the registered commit fact sources) no
-   longer name a capability's state (the rows above). What is left is the
-   acceptance of a checkpoint restore, which decides in one function which
-   boss defeats, reward grants, bag spends and custody rows a restore keeps;
-   Q151 ties the grants to the defeats. Its apply step and its verification
-   name the item inputs too. That needs a pin step the domains contribute to
-   in dependency order, as they already do for the apply step
-   (`lifecycle::CheckpointDomainApply`) and the consequences
-   (`combat::events::RestoreConsequences`): a schedule that runs at the
-   acceptance, in which each domain pins its own inputs into the accepted
-   operation, and may adjust the lifecycle inputs the session pinned (the
-   item domain keeps the objects of a spared room). The accepted operation
-   stays the one store, so a cancelled or retired restore drops every
-   domain's pin with it. Match activation is the session's own and stays.
+1. **Session.** Done for bosses and world returns (2026-12-06): teardown,
+   the New Game reducer, the restore's prospect and the restore's pin, apply
+   and verification name no capability's state (the rows above). The pin was
+   the last central copy: one function decided which boss defeats, reward
+   grants, bag spends and custody rows a restore keeps (Q151 ties the grants
+   to the defeats). It is now a step the domains contribute to, as they
+   already did for the apply step and the consequences. The accepted
+   operation stays the one store, so a cancelled or retired restore drops
+   every domain's pin with it. What the session still names of the item
+   crates (`--domain ambition_platformer2d_items --sites`, and the same for
+   `ambition_held_items`): the durable save horizon captures and restores
+   the minted rows by type, room preparation reads the pinned and the
+   retained mint recipes, a participant's leave releases the items it holds,
+   and the sandbox reset clears ground items and a recall mark. The mint
+   recipes are the larger of these: a room is prepared from them, so they
+   are a continuity input like the occurrence ledger and may belong below
+   the item crate. Match activation is the session's own and stays.
 2. **Construction and publication.** `BossCatalog` and its session copy are
    parameters of the planning functions, so a boss-free composition passes a
    default catalog as a prerequisite. The planner for an authored placement

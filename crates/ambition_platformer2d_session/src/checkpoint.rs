@@ -167,12 +167,6 @@ pub fn restore_checkpoint_on_session_start(
         Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::CustodyBaseline,
             >,
         >,
-        Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline,
-            >,
-        >,
-        Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_items::pickup::minted_horizon::OwnedItemsBaseline,
-            >,
-        >,
     ),
 ) {
     let Some(room_set) = room_set.as_ref() else {
@@ -298,22 +292,16 @@ pub fn restore_checkpoint_on_session_start(
         // same inputs the reset road does. Before this it recorded a bare
         // transition and the destination was prepared from whatever the LIVE
         // ledger happened to hold — correct at session start only because the
-        // load had just written the file's ledger into it.
-        let (occurrences, custody, minted, owned) = baselines;
-        accepted.accept(AcceptedRestore {
+        // load had just written the file's ledger into it. The domains pin
+        // their halves next ([`pin_the_accepted_restore`]); with no replay,
+        // each pins its baseline as it stands.
+        let (occurrences, custody) = baselines;
+        accepted.accept_unpinned(AcceptedRestore {
             key,
             frame,
             intent,
             lifecycle: pin_lifecycle_inputs(occurrences, custody),
-            item: minted.zip(owned).map(|(minted, owned)| {
-                ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs {
-                    minted: (**minted).clone(),
-                    owned: (**owned).clone(),
-                    grants: Default::default(),
-                    spends: Default::default(),
-                    changes: Default::default(),
-                }
-            }),
+            domains: Default::default(),
             // The load has just applied the file's facts.
             facts: None,
             fresh: false,
@@ -462,8 +450,10 @@ pub fn resume_at_checkpoint_on_reset(
     // WHOSE operation. Absent only in an explicit standalone profile, which has
     // one declared lifetime and cannot retain operations across destruction.
     scope: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>>,
-    // The pinned inputs, read ONCE on acceptance. `Option` because a composition
-    // can install the session offer without the lifecycle or item ones.
+    // The lifecycle and fact baselines, read ONCE on acceptance. `Option`
+    // because a composition can install the session offer without them. Each
+    // other domain pins its own inputs in the step that follows
+    // ([`pin_the_accepted_restore`]).
     baselines: (
         Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::OccurrenceBaseline,
             >,
@@ -471,46 +461,8 @@ pub fn resume_at_checkpoint_on_reset(
         Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::CustodyBaseline,
             >,
         >,
-        Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline,
-            >,
-        >,
-        Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_items::pickup::minted_horizon::OwnedItemsBaseline,
-            >,
-        >,
-        // What a new game's starter bag is made of (which items stack).
-        ambition_items::ItemCatalogRead<'_>,
-        // The one-time pickups consumed since the checkpoint, with their owners.
-        Option<Res<ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>>,
-        // What the rewards since the checkpoint gave, and the defeats they
-        // came from: the restore keeps those of a defeat it keeps (Q151).
-        Option<Res<ambition_platformer2d_items::pickup::RewardGrantsSinceCheckpoint>>,
-        Option<Res<ambition_boss_encounter::BossDefeatsSinceCheckpoint>>,
-        // The bag this composition begins with: what a New Game gives.
-        Option<Res<ambition_platformer2d_items::starting_bag::StartingBag>>,
         // The flags and quest steps of the checkpoint (Q164).
         Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<crate::fact_horizon::FactsBaseline>>,
-    ),
-    // The quantities that throws made into objects since the checkpoint, the
-    // objects, the bodies that hold them and their rooms, and the live ledger:
-    // the restore keeps each object in a room it spares, and the spend that
-    // made it (review 2026-10-05, P3).
-    thrown: (
-        Option<Res<ambition_held_items::BagSpendsSinceCheckpoint>>,
-        Query<(
-            &ambition_platformer2d_shared_tangle::sim_id::SimId,
-            &ambition_held_items::ItemCustody,
-            Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-            Option<&ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-        )>,
-        Query<(
-            Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
-            Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-            Option<&ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-        )>,
-        Option<Res<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
-        // What conversations gave and took since the checkpoint: kept with
-        // the facts (Q164).
-        Option<Res<ambition_platformer2d_items::pickup::BagChangesSinceCheckpoint>>,
     ),
 ) {
     // ⭐ THE CHANNEL IS DRAINED EVERY FRAME AND THE REQUEST IS REMEMBERED, which
@@ -672,7 +624,7 @@ pub fn resume_at_checkpoint_on_reset(
         return;
     };
     outstanding.0.take();
-    let (occurrences, custody, minted, owned, items, consumed, grants, defeats, starting, facts_baseline) = baselines;
+    let (occurrences, custody, facts_baseline) = baselines;
     let fresh = restore_to == RestoreTo::NewGame;
     // ⭐ A DEATH IS LOCAL TO ITS PARTICIPANT AND ROOM (Q151). The rooms other
     // participants hold keep what was won in them since the checkpoint. A New
@@ -709,241 +661,22 @@ pub fn resume_at_checkpoint_on_reset(
             .collect()
     };
     let spared_participants_are_none = spared_participants.is_empty();
-    let (lifecycle, item) = if fresh {
-        // The fresh baseline, pinned in the same shape as a checkpoint's. A
-        // domain that is not installed still pins `None`: absent is not empty.
-        (
-            pin_lifecycle_inputs(occurrences, custody).map(|_| {
-                ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
-                    occurrences: Default::default(),
-                    custody: Default::default(),
-                    spared: Vec::new(),
-                }
-            }),
-            minted.zip(owned).map(|_| {
-                let mut owned = ambition_platformer2d_items::pickup::minted_horizon::OwnedItemsBaseline::default();
-                // A new game begins with the bag this composition began with
-                // (`StartingBag`). It was the Ambition starter set, which a
-                // composition that begins with an empty bag does not have. A
-                // composition with no starting bag has an empty one.
-                owned.adopt(starting.as_ref().map(|starting| starting.bag().clone()).unwrap_or_default());
-                ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs {
-                    minted: Default::default(),
-                    owned,
-                    grants: Default::default(),
-                    spends: Default::default(),
-                    changes: Default::default(),
-                }
-            }),
-        )
-    } else {
-        let (spends, objects, holders, live_ledger, _) = &thrown;
-        let spared_room = |stamp, root| {
-            ambition_platformer2d_shared_tangle::lifecycle::live_room_of(stamp, root)
-                .is_some_and(|room| spared.contains(&room))
-        };
-        // The objects in a room the restore spares, lying there or held by a
-        // body there, each with the identity of the body that holds it. A
-        // holder with no identity cannot be named in the custody the restore
-        // pins, so its object is not kept.
-        let living_on: Vec<(
-            ambition_platformer2d_shared_tangle::sim_id::SimId,
-            Option<ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
-        )> = objects
-            .iter()
-            .filter_map(|(id, custody, stamp, root)| match *custody {
-                ambition_held_items::ItemCustody::InWorld => {
-                    spared_room(stamp, root).then(|| (id.clone(), None))
-                }
-                ambition_held_items::ItemCustody::Held { holder } => holders
-                    .get(holder)
-                    .ok()
-                    .filter(|(_, stamp, root)| spared_room(*stamp, *root))
-                    .and_then(|(holder, stamp, root)| {
-                        let room = ambition_platformer2d_shared_tangle::lifecycle::live_room_of(stamp, root);
-                        holder.map(|holder| {
-                            (id.clone(), Some(ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::new(holder.clone(), room)))
-                        })
-                    }),
-            })
-            .collect();
-        // The ledger this restore promises: the checkpoint's, and the
-        // one-time pickups a spared participant consumed since it and the
-        // chests one opened (Q151).
-        // Pinned here, so the room the restore rebuilds and the
-        // verification both read it.
-        let lifecycle = pin_lifecycle_inputs(occurrences, custody).map(|mut inputs| {
+    // The lifecycle half. A New Game pins the fresh baseline in the same shape
+    // as a checkpoint's, and a composition with no lifecycle horizon pins
+    // `None`: absent is not empty. The domains pin their halves in the step
+    // that follows, where the item domain also corrects these rows for the
+    // objects a spared room keeps.
+    let lifecycle = pin_lifecycle_inputs(occurrences, custody).map(|mut inputs| {
+        if fresh {
+            inputs.occurrences = Default::default();
+            inputs.custody = Default::default();
+        } else {
             // The rooms this restore keeps, so the custody restore resolves a
             // custodian that stood in one of them there, and no other there.
             inputs.spared = spared.clone();
-            if let Some(consumed) = consumed.as_ref() {
-                let mut ledger = inputs.occurrences.remembered().clone();
-                let written = ledger.consume(consumed.owned_by(&spared_participants))
-                    + ledger.spend(consumed.spent_owned_by(&spared_participants));
-                if written > 0 {
-                    inputs.occurrences.adopt(ledger);
-                }
-            }
-            // And each object in a spared room where it is now: the restore
-            // does not rewind that room. Without this, the rebuilt room
-            // authors the object again from the checkpoint's row while it
-            // lives on in the spared room (two copies), and the custody
-            // restore takes it out of a spared participant's hand. An object
-            // the checkpoint had in a hand goes back to that hand: the
-            // banked custody is older than the spared room's claim, and the
-            // custody restore moves the object, so there is one copy
-            // (`a_death_takes_back_what_was_put_down_in_another_players_room`).
-            let kept: Vec<_> = living_on
-                .iter()
-                .filter(|(id, _)| !inputs.custody.was_carried(id))
-                .collect();
-            if !kept.is_empty() {
-                let mut rows: std::collections::BTreeMap<_, _> = inputs
-                    .occurrences
-                    .remembered()
-                    .rows()
-                    .map(|(id, row)| (id.clone(), row.clone()))
-                    .collect();
-                let mut held: std::collections::BTreeMap<_, _> = inputs
-                    .custody
-                    .addressed_rows()
-                    .map(|(id, holder)| (id.clone(), holder.clone()))
-                    .collect();
-                for (id, holder) in kept.iter().copied() {
-                    let now = match holder {
-                        Some(holder) => {
-                            held.insert(id.clone(), holder.clone());
-                            Some(ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts::InCustody)
-                        }
-                        None => live_ledger.as_ref().and_then(|ledger| ledger.whereabouts(id)).cloned(),
-                    };
-                    match now {
-                        Some(row) => rows.insert(id.clone(), row),
-                        None => rows.remove(id),
-                    };
-                }
-                let mut ledger = inputs.occurrences.remembered().clone();
-                // A kept row keeps its provenance: an object minted after the
-                // checkpoint is a runtime mint in the ledger this restore pins
-                // too, so the checkpoint compaction can drop it once it is
-                // consumed. `adopt_mints` keeps a mark only for an id with a row.
-                let marks: Vec<_> = ledger
-                    .mints()
-                    .cloned()
-                    .chain(kept.iter().map(|(id, _)| (*id).clone()).filter(|id| {
-                        live_ledger.as_ref().is_some_and(|ledger| ledger.is_mint(id))
-                    }))
-                    .collect();
-                ledger.adopt_rows(rows);
-                ledger.adopt_mints(marks);
-                inputs.occurrences.adopt(ledger);
-                inputs.custody.adopt_addressed(held);
-            }
-            inputs
-        });
-        // The bag and the purse this restore promises: the checkpoint's, and
-        // what each grant it keeps gave (Q151): a reward of a defeat that
-        // another participant keeps stays, and so does what a pickup or a
-        // chest in another participant's room gave. The purse is the primary
-        // body's, so it keeps the coins that body collected.
-        let item = minted.zip(owned).map(|(minted, owned)| {
-            let mut owned = (**owned).clone();
-            let mut kept_grants = ambition_platformer2d_items::pickup::RewardGrantsSinceCheckpoint::default();
-            let mut kept_spends = ambition_held_items::BagSpendsSinceCheckpoint::default();
-            let mut kept_conversations = ambition_platformer2d_items::pickup::BagChangesSinceCheckpoint::default();
-            if let (Some(grants), Some(defeats)) = (grants.as_ref(), defeats.as_ref()) {
-                let (mut bosses, mut placements) =
-                    (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
-                for (placement, defeat) in
-                    defeats.retracted_by_restore(&spared, &spared_participants, subject.room)
-                {
-                    placements.insert(placement.clone());
-                    bosses.extend(defeat.boss.clone());
-                }
-                let mut bag = owned.remembered().clone();
-                let mut purse = owned.purse();
-                for grant in grants.kept_by_restore(&bosses, &placements, &spared_participants) {
-                    if let Some((item, n)) = grant.granted.item {
-                        bag.grant(items.get(), item, n);
-                    }
-                    if grant.collector == *sim_id {
-                        purse += grant.granted.coins;
-                    }
-                }
-                owned.adopt(bag);
-                owned.adopt_purse(purse);
-                kept_grants = grants.after_restore(&bosses, &placements, &spared_participants);
-            }
-            // Narrative changes follow retained facts. Other exchanges follow
-            // the participants who retain their source room.
-            if let Some(since) = thrown.4.as_ref() {
-                kept_conversations = since.after_restore(&spared_participants, !spared_participants_are_none);
-                let (mut bag, mut purse) = (owned.remembered().clone(), owned.purse());
-                kept_conversations.apply_to(&mut bag, &mut purse, sim_id, items.get());
-                owned.adopt(bag);
-                owned.adopt_purse(purse);
-            }
-            // And without what each throw since the checkpoint spent, when
-            // the restore keeps what its object became (review 2026-10-05,
-            // finding 2): an object in a room the restore spares, lying there
-            // or held by a body there; or the object's end, which the ledger
-            // this restore pins still holds (a bomb that exploded in a room a
-            // spared participant was in). The subject's room is never spared,
-            // so an object in the subject's hand is not kept. An object the
-            // restore takes back gives its quantity back, and so does an
-            // object lying in a room that is not live, whose row the pinned
-            // ledger does not hold: the restore takes the row back.
-            //
-            // ⛔ NOT THE LIVE OBJECT ALONE. An object that is no longer an
-            // entity ended or lies in a room that is not live, and either way
-            // the answer is in the ledger, not in the world.
-            let pinned = lifecycle.as_ref().map(|inputs| inputs.occurrences.remembered());
-            if let Some(spends) = spends.as_ref() {
-                let kept = |object: &ambition_platformer2d_shared_tangle::sim_id::SimId| {
-                    pinned.is_some_and(|ledger| {
-                        matches!(
-                            ledger.whereabouts(object),
-                            Some(ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts::Consumed)
-                        )
-                    }) || objects.iter().any(|(id, custody, stamp, root)| {
-                        id == object
-                            && match *custody {
-                                ambition_held_items::ItemCustody::InWorld => spared_room(stamp, root),
-                                ambition_held_items::ItemCustody::Held { holder } => {
-                                    holders.get(holder).is_ok_and(|(_, stamp, root)| spared_room(stamp, root))
-                                }
-                            }
-                    })
-                };
-                kept_spends = spends.keeping(|spend| kept(&spend.object));
-                // A kept pocket gives its quantity: the object's end stands,
-                // so the quantity it became stands too. It is the same test
-                // as a throw's, read the other way.
-                let mut bag = owned.remembered().clone();
-                let mut changed = false;
-                for spend in kept_spends.spends() {
-                    match spend.exchange {
-                        ambition_held_items::BagExchange::Spent => changed |= bag.take(spend.item, 1) > 0,
-                        ambition_held_items::BagExchange::Pocketed => {
-                            bag.put_back(spend.item, 1);
-                            changed = true;
-                        }
-                    }
-                }
-                if changed {
-                    owned.adopt(bag);
-                }
-            }
-            ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs {
-                minted: (**minted).clone(),
-                owned,
-                grants: kept_grants,
-                spends: kept_spends,
-                changes: kept_conversations,
-            }
-        });
-        (lifecycle, item)
-    };
+        }
+        inputs
+    });
     let replay = ambition_combat::events::RoomReplayAdmitted::because(if fresh {
             // A new game is a deliberate restart, so the player's placed gun
             // portals go with the run.
@@ -964,12 +697,12 @@ pub fn resume_at_checkpoint_on_reset(
         .then(|| facts_baseline.as_ref().and_then(|baseline| baseline.remembered().cloned()))
         .flatten()
         .map(crate::fact_horizon::FactCheckpointRestoreInputs);
-    accepted.accept(AcceptedRestore {
+    accepted.accept_unpinned(AcceptedRestore {
         key,
         frame,
         intent,
         lifecycle,
-        item,
+        domains: Default::default(),
         facts,
         fresh,
         replay: Some(replay),
@@ -982,7 +715,13 @@ pub fn resume_at_checkpoint_on_reset(
 /// ledger. Holding them does not authorize a restore; only the lifecycle
 /// commit executor can apply the operation.
 #[derive(bevy::prelude::Component, Default, Clone, Debug, PartialEq)]
-pub struct AcceptedCheckpointRestore(Option<AcceptedRestore>);
+pub struct AcceptedCheckpointRestore {
+    operation: Option<AcceptedRestore>,
+    /// The operation was accepted and its domains have not pinned their
+    /// halves yet. True only between the acceptance and the pin step that
+    /// follows it on the same tick.
+    pins_owed: bool,
+}
 
 /// Identity of one admitted checkpoint restore within a session.
 ///
@@ -1141,13 +880,12 @@ pub struct AcceptedRestore {
     /// ledger instead of the live one. A composition that does not take part
     /// pins `None`, as the item half does.
     pub lifecycle: Option<ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs>,
-    /// The item domain's half: how to rebuild the runtime mints those custody
-    /// rows name, and the entitlement quantities. `None` in a composition with
-    /// no item domain, which is "not participating" and not "erase the bag".
-    ///
-    /// ⚠ THE MINTS TRAVEL WITH THE LEDGER for the reason `OccurrenceContinuity`
-    /// states: the memory without the means to act on it deletes the object.
-    pub item: Option<ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs>,
+    /// Each other domain's half, pinned by the domain in
+    /// `lifecycle::CheckpointDomainPin` ([`pin_the_accepted_restore`]): the
+    /// item domain's mints and quantities are one. A domain that is not
+    /// installed pins nothing, which is "not participating" and not "erase
+    /// the bag".
+    pub domains: ambition_platformer2d_shared_tangle::lifecycle::PinnedDomainInputs,
     /// The world facts' half (Q164): the flags and quest steps of the
     /// checkpoint. `None` when the restore spares a participant (a shared fact
     /// is not rolled back behind a survivor), for a New Game (its wipe is the
@@ -1172,7 +910,7 @@ pub struct AcceptedRestore {
 impl AcceptedCheckpointRestore {
     /// The accepted operation, if one is outstanding.
     pub fn accepted(&self) -> Option<&AcceptedRestore> {
-        self.0.as_ref()
+        self.operation.as_ref()
     }
 
     /// The pinned inputs for exactly this operation.
@@ -1180,18 +918,47 @@ impl AcceptedCheckpointRestore {
     /// ⭐ WHAT EVERY STAGE AFTER THE TRANSACTION OPENS ASKS. A key names one
     /// admission in one session; nothing can be produced that resembles it.
     pub fn inputs_for_key(&self, key: CheckpointOperationKey) -> Option<&AcceptedRestore> {
-        self.0.as_ref().filter(|accepted| accepted.key == key)
+        self.operation.as_ref().filter(|accepted| accepted.key == key)
     }
 
-    /// Accept an operation. Called only by the session coordinator, with an
-    /// `Admission` in hand.
+    /// Accept an operation whose pins are complete. Called only by the
+    /// session coordinator, with an `Admission` in hand, and by a fixture
+    /// that states the pins itself.
     pub fn accept(&mut self, accepted: AcceptedRestore) {
-        self.0 = Some(accepted);
+        self.operation = Some(accepted);
+        self.pins_owed = false;
+    }
+
+    /// Accept an operation whose domains pin their halves next, on this
+    /// tick ([`pin_the_accepted_restore`]).
+    pub fn accept_unpinned(&mut self, accepted: AcceptedRestore) {
+        self.operation = Some(accepted);
+        self.pins_owed = true;
+    }
+
+    /// Whether the accepted operation still owes its domains' pins.
+    pub fn owes_pins(&self) -> bool {
+        self.pins_owed && self.operation.is_some()
+    }
+
+    /// Store what the pin step pinned for the operation `key`.
+    fn pinned(
+        &mut self,
+        key: CheckpointOperationKey,
+        lifecycle: Option<ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs>,
+        domains: ambition_platformer2d_shared_tangle::lifecycle::PinnedDomainInputs,
+    ) {
+        if let Some(operation) = self.operation.as_mut().filter(|operation| operation.key == key) {
+            operation.lifecycle = lifecycle;
+            operation.domains = domains;
+            self.pins_owed = false;
+        }
     }
 
     /// Retire the operation once its lifecycle intent has left the slot.
     pub fn retire(&mut self) -> Option<AcceptedRestore> {
-        self.0.take()
+        self.pins_owed = false;
+        self.operation.take()
     }
 
     /// This slot's rollback projection: the operation's own checksum, or the
@@ -1202,7 +969,7 @@ impl AcceptedCheckpointRestore {
         // what an EMPTY slot hashes to. A second copy here is how the abandoned
         // note and the rollback snapshot would come to disagree about whether two
         // operations are the same one.
-        self.0
+        self.operation
             .as_ref()
             .map_or(0, AcceptedRestore::checksum)
     }
@@ -1218,7 +985,7 @@ impl AcceptedRestore {
             frame,
             intent,
             lifecycle,
-            item,
+            domains,
             facts,
             fresh,
             replay,
@@ -1242,14 +1009,7 @@ impl AcceptedRestore {
                 put_u64(&mut bytes, lifecycle.custody.checksum());
             }
         }
-        match item {
-            None => put_u8(&mut bytes, 0),
-            Some(item) => {
-                put_u8(&mut bytes, 1);
-                put_u64(&mut bytes, item.minted.checksum());
-                put_u64(&mut bytes, item.owned.checksum());
-            }
-        }
+        put_u64(&mut bytes, domains.checksum());
         match facts {
             None => put_u8(&mut bytes, 0),
             Some(facts) => {
@@ -1353,6 +1113,49 @@ pub fn prospective_commit_fates(
             }
         })
         .as_of(world, CommitMoment::AfterTheRestore(replay))
+}
+
+/// Whether an operation accepted on this tick still owes its domains' pins.
+pub fn a_restore_awaits_its_pins(
+    accepted: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<AcceptedCheckpointRestore>>,
+) -> bool {
+    accepted.is_some_and(|accepted| accepted.owes_pins())
+}
+
+/// The pin step of the restore accepted on this tick: each domain pins its
+/// own inputs (`lifecycle::CheckpointDomainPin`), reading live state ONCE,
+/// now. The session names none of them.
+///
+/// It follows the acceptance on the same tick, so no tick ends with an
+/// operation that owes its pins. The domains may correct the lifecycle inputs
+/// the acceptance pinned (`RestoreUnderPin::lifecycle`); what they leave is
+/// what the operation holds.
+pub fn pin_the_accepted_restore(world: &mut bevy::prelude::World) {
+    use ambition_platformer2d_shared_tangle::lifecycle::{
+        CheckpointDomainPin, RestoreUnderPin, session_world_component, session_world_component_mut,
+    };
+    let Some(operation) = session_world_component::<AcceptedCheckpointRestore>(world)
+        .filter(|accepted| accepted.owes_pins())
+        .and_then(|accepted| accepted.accepted())
+    else {
+        return;
+    };
+    let (key, replay) = (operation.key, operation.replay.clone());
+    world.insert_resource(RestoreUnderPin::new(operation.fresh, operation.lifecycle.clone()));
+    if let Some(replay) = replay {
+        world.insert_resource(ambition_combat::events::ReplayUnderPin(replay));
+    }
+    // The schedule exists only where a domain pins something.
+    let _ = world.try_run_schedule(CheckpointDomainPin);
+    // ⛔ REMOVED ON EVERY PATH: a pin context left installed lets anything
+    // that later runs that schedule pin against a restore that is over.
+    world.remove_resource::<ambition_combat::events::ReplayUnderPin>();
+    let Some((lifecycle, domains)) = world.remove_resource::<RestoreUnderPin>().map(RestoreUnderPin::into_pins) else {
+        return;
+    };
+    if let Some(mut accepted) = session_world_component_mut::<AcceptedCheckpointRestore>(world) {
+        accepted.pinned(key, lifecycle, domains);
+    }
 }
 
 /// Run the consequences of checkpoint restore `key`, now that the publication
@@ -1514,9 +1317,7 @@ pub fn apply_committed_checkpoint_restore(
     if let Some(lifecycle) = accepted.lifecycle.clone() {
         world.insert_resource(lifecycle);
     }
-    if let Some(item) = accepted.item.clone() {
-        world.insert_resource(item);
-    }
+    accepted.domains.install(world);
     if let Some(facts) = accepted.facts.clone() {
         world.insert_resource(facts);
     }
@@ -1536,8 +1337,7 @@ pub fn apply_committed_checkpoint_restore(
     // context left installed is a reducer that can be invoked as an effective
     // restore by anything that later runs that schedule.
     world.remove_resource::<CheckpointRestoreInputs>();
-    world
-        .remove_resource::<ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs>();
+    accepted.domains.uninstall(world);
     world.remove_resource::<crate::fact_horizon::FactCheckpointRestoreInputs>();
     world.remove_resource::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>();
     // ⭐ THE STRUCTURAL WORK THE CUSTODY RESTORE QUEUED. It materializes
@@ -1842,17 +1642,8 @@ fn verify_restored_domains(
             });
         }
     }
-    if let Some(item) = accepted.item.as_ref() {
-        if let Some(live) = world.get_resource::<ambition_items::OwnedItems>() {
-            if live != item.owned.remembered() {
-                return Err(RestoreVerificationFailure {
-                    failure: RestoreFailure::Entitlements,
-                    detail: "the applied bag does not match the quantities this \
-                             operation was accepted with"
-                        .to_string(),
-                });
-            }
-        }
+    if let Err((domain, detail)) = accepted.domains.verify(world) {
+        return Err(RestoreVerificationFailure { failure: RestoreFailure::Domain(domain), detail });
     }
     if let (Some(facts), Some(save)) =
         (accepted.facts.as_ref(), world.get_resource::<ambition_persistence::save::AmbitionGameSave>())
@@ -2062,8 +1853,13 @@ fn verify_restored_domains(
 pub enum RestoreFailure {
     /// The applied ledger is not the population the operation was accepted with.
     OccurrenceLedger,
-    /// The applied bag is not the quantities it was accepted with.
+    /// The applied flags and quest steps are not the facts it was accepted
+    /// with.
     Entitlements,
+    /// What a domain pinned is not what the commit left, by the domain's name
+    /// (`lifecycle::DomainRestoreInputs::verify`): the item domain's is
+    /// `"entitlements"`, the applied bag against the pinned quantities.
+    Domain(&'static str),
     /// The session is not standing in the room the operation reconstructs.
     Room,
     /// The body the operation restores around is not in the world it produced.
@@ -2085,6 +1881,7 @@ impl RestoreFailure {
             Self::Subject => "subject",
             Self::Custody => "custody",
             Self::Population => "population",
+            Self::Domain(domain) => domain,
         }
     }
 
@@ -2096,6 +1893,7 @@ impl RestoreFailure {
             Self::Subject => 4,
             Self::Custody => 5,
             Self::Population => 6,
+            Self::Domain(_) => 7,
         }
     }
 }
@@ -2399,7 +2197,10 @@ impl Plugin for SessionCheckpointHorizonPlugin {
         // nothing that mutates a domain.
         app.add_systems(
             sim,
-            (resume_at_checkpoint_on_reset, retire_accepted_checkpoint_restore,
+            (
+                resume_at_checkpoint_on_reset,
+                pin_the_accepted_restore.run_if(a_restore_awaits_its_pins),
+                retire_accepted_checkpoint_restore,
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestore),
@@ -2408,7 +2209,8 @@ impl Plugin for SessionCheckpointHorizonPlugin {
         // Item capability rules must not suppress this session operation.
         app.add_systems(
             sim,
-            restore_checkpoint_on_session_start
+            (restore_checkpoint_on_session_start, pin_the_accepted_restore.run_if(a_restore_awaits_its_pins))
+                .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerSimulation)
                 .after(ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablish)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Release),

@@ -4,6 +4,7 @@
 //! item capabilities and restores custody from the admitted checkpoint data.
 
 pub mod minted_horizon;
+pub mod restore_pin;
 pub use minted_horizon::{
     BagChange, BagChangeRetention, BagChangesSinceCheckpoint, GrantSource, PickupGranted, RewardGrant, RewardGrantsSinceCheckpoint,
 };

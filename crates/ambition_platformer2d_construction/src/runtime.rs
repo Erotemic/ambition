@@ -237,7 +237,7 @@ pub fn create_actors<Initialization: RuntimeInitialization>(
             });
     }
     crate::preflight_planned_bodies(&rows, Some(&cast), &catalog).map_err(|e| e.to_string())?;
-    crate::preflight_actor_relations(&rows, &context.services.boss_catalog, Some(&cast))
+    crate::preflight_actor_relations(&rows, Some(&cast))
         .map_err(|e| e.to_string())?;
     let initializers: BTreeMap<_, _> = actors.iter().map(|actor| (ids[actor.key.as_str()].clone(), actor)).collect();
     let states = initializers.iter().map(|(id, actor)| (id.clone(), &actor.initialization)).collect();
@@ -301,11 +301,6 @@ impl RuntimeConstruction {
             )
             .with_prepared(&cast)
             .with_forced_brains(&generation.forced_brains),
-            boss_catalog: world
-                .get_resource::<ambition_boss_encounter::ActiveSessionBosses>()
-                .ok_or("The live session has no boss catalog.")?
-                .0
-                .clone(),
         };
         Ok(Self {
             caller,

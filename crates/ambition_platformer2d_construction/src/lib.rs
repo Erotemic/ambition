@@ -24,7 +24,7 @@ use bevy::prelude::{Entity, World};
 
 use ambition_platformer2d_actor_spawn::{SpawnActorKind, SpawnActorRequest};
 use crate::placements::ActorPlacementContext;
-use ambition_boss_encounter::BossCatalog;
+use ambition_boss_encounter::{BossCatalog, ResolvedBoss};
 
 /// An LDtk-authored ground item (a walk-into pickup).
 pub const RECIPE_AUTHORED_GROUND_ITEM: &str = "ambition.authored-ground-item";
@@ -151,7 +151,14 @@ pub enum ActorConstructionParams {
         spec: ambition_platformer2d_world::rooms::GroundItemSpec,
         held: ambition_characters::brain::HeldItemSpec,
     },
+    /// A staged request for an enemy body.
     StagedActor(SpawnActorRequest),
+    /// A staged request for a boss, with what it is built from, resolved
+    /// from the boss catalog when the row was planned.
+    StagedBoss {
+        request: SpawnActorRequest,
+        resolved: ResolvedBoss,
+    },
     SummonedMinion(SummonedMinionParams),
     /// A limbed host (a character with hands): an ordinary authored enemy body plus the host-side rig state
     /// its hands' limb relations attach to.
@@ -190,6 +197,9 @@ pub enum ActorConstructionParams {
         authored: ambition_platformer2d_world::rooms::Authored<
             ambition_entity_catalog::placements::BossBrain,
         >,
+        /// What it is built from, resolved from the boss catalog when the row
+        /// was planned, so building it reads no catalog.
+        resolved: ResolvedBoss,
         /// It stands in a practice room (`RoomMetadata::practice`).
         practice: bool,
         /// The placement it sleeps until is cleared
@@ -266,28 +276,27 @@ pub struct SummonedMinionParams {
 ///
 /// Built ONCE, when the plan is prepared. Session ownership is deliberately not
 /// in here: it varies per commit, and folding it in would mean rebuilding these
-/// catalogs — `BossCatalog` alone is seven `BTreeMap`s — once per entity during
-/// a reconstruction sweep. It rides on `ConstructionExecCtx::session` instead.
+/// catalogs once per entity during a reconstruction sweep. A boss row carries
+/// its own resolution (`ResolvedBoss`), so no boss catalog is here. It rides on `ConstructionExecCtx::session` instead.
 #[derive(Clone)]
 pub struct ActorConstructionServices {
     /// Character catalog + roster, the same pair authored placement lowering
     /// captures.
     pub context: ActorPlacementContext,
-    pub boss_catalog: BossCatalog,
 }
 
 impl ActorConstructionServices {
     /// Identity of the retained constructor inputs, with no local generation counters.
     pub fn mechanics_digest(&self) -> Result<u64, ambition_platformer2d_core::snapshot::canonical::Error> {
-        let Self { context, boss_catalog } = self;
+        let Self { context } = self;
         let ActorPlacementContext { sprite_content, characters, sheets, prepared, brain_profiles, forced_brains } = context;
         let data = ambition_platformer2d_core::snapshot::canonical::encode(&(
-            "actor-construction-services-v2",
+            "actor-construction-services-v3",
             ambition_sprite_sheet::baked_sheet_rons::current(sprite_content).mechanics_digest(),
             characters.mechanics_digest()?, sheets.deterministic_dump(), prepared.mechanics_digest()?,
-            brain_profiles, forced_brains, boss_catalog,
+            brain_profiles, forced_brains,
         ))?;
-        Ok(ambition_platformer2d_core::snapshot::PeerDigest::in_domain("actor-construction-services-v2")
+        Ok(ambition_platformer2d_core::snapshot::PeerDigest::in_domain("actor-construction-services-v3")
             .bytes(&data).finish())
     }
 }
@@ -475,6 +484,10 @@ impl ConstructionDomain for ActorConstruction {
                 recipe: recipe_staged_actor(),
                 construct: construct_staged_actor,
             },
+            ActorConstructionParams::StagedBoss { .. } => RecipeDispatch {
+                recipe: recipe_staged_actor(),
+                construct: construct_staged_boss,
+            },
             ActorConstructionParams::SummonedMinion(_) => RecipeDispatch {
                 recipe: recipe_summoned_minion(),
                 construct: construct_summoned_minion,
@@ -549,6 +562,9 @@ impl ConstructionDomain for ActorConstruction {
         match parameters {
             ActorConstructionParams::GroundItem { spec, held } => {
                 format!("ground-item {} {}", spec.id, held.id)
+            }
+            ActorConstructionParams::StagedBoss { request, .. } => {
+                format!("staged-actor {} {} boss", request.id, request.name)
             }
             ActorConstructionParams::StagedActor(request) => format!(
                 "staged-actor {} {} {}",
@@ -855,7 +871,27 @@ fn construct_staged_actor(
         //  the cast this construction context has carried all along — the
         // staged path simply never asked for it.
         &services.context.prepared,
-        &services.boss_catalog,
+        None,
+        request,
+        fate,
+    );
+}
+
+fn construct_staged_boss(
+    parameters: &ActorConstructionParams,
+    ctx: &mut RootCtx<'_, '_, '_>,
+) {
+    let sprite_content = &ctx.services.context.sprite_content;
+    let ActorConstructionParams::StagedBoss { request, resolved } = parameters else {
+        unreachable!("dispatch pairs this fn with StagedBoss parameters")
+    };
+    let services = ctx.services;
+    let fate = ctx.facts.staged_fate(request);
+    ambition_platformer2d_actor_spawn::spawn_staged_actor_into(&sprite_content,
+        &mut ctx.root_scope(),
+        &services.context.sheets,
+        &services.context.prepared,
+        Some(resolved),
         request,
         fate,
     );
@@ -1020,13 +1056,13 @@ fn construct_authored_boss(
 ) {
     let sprite_content = &ctx.services.context.sprite_content;
     let services = ctx.services;
-    let ActorConstructionParams::AuthoredBoss { authored, practice, wakes_after, reserved_descendants } = parameters else {
+    let ActorConstructionParams::AuthoredBoss { authored, resolved, practice, wakes_after, reserved_descendants } = parameters else {
         unreachable!("dispatch pairs this fn with AuthoredBoss parameters")
     };
     let fate = ctx.facts.boss_fate(&authored.id);
     ambition_platformer2d_actor_spawn::spawn_boss_with_overrides_into(&sprite_content,
         &mut ctx.root_scope(),
-        &services.boss_catalog,
+        resolved,
         &services.context.prepared,
         &services.context.sheets,
         authored,
@@ -1514,7 +1550,6 @@ pub struct PlannedMountCapabilities {
 /// What a row will be able to do, mount-wise, once built.
 pub fn mount_capabilities_of(
     parameters: &ActorConstructionParams,
-    bosses: &BossCatalog,
     // The prepared cast, when the caller has one. A placement that names a
     // character takes its mount facts from the prepared definition. A placement
     // with no prepared character contributes no character-owned mount capability;
@@ -1534,16 +1569,8 @@ pub fn mount_capabilities_of(
             SpawnActorKind::Enemy { character, .. } => {
                 authored_mount_capabilities(resolve_planned_character(prepared, character))
             }
-            // A boss takes `CanPilot` from its behaviour profile and is never
-            // itself a mount — `spawn_boss` installs no `Mountable`. Resolved
-            // through the SAME pair `BossClusterScratch::new` uses, so the
-            // preflight reads the profile the commit will read.
-            SpawnActorKind::Boss { .. } => PlannedMountCapabilities {
-                mount_class: None,
-                pilots: planned_boss_profile(parameters, bosses)
-                    .map(|profile| profile.pilotable_mount_classes)
-                    .unwrap_or_default(),
-            },
+            // A staged boss is planned as a `StagedBoss` row.
+            SpawnActorKind::Boss { .. } => PlannedMountCapabilities::default(),
         },
         //  a summoned minion names its body by STRING, and a boss casting a
         // spell for something nobody authored is the case
@@ -1568,33 +1595,31 @@ pub fn mount_capabilities_of(
         ActorConstructionParams::Shrine { .. }
         | ActorConstructionParams::MechanismLift { .. }
         | ActorConstructionParams::MechanismDoor { .. } => PlannedMountCapabilities::default(),
-        ActorConstructionParams::AuthoredBoss { .. } => PlannedMountCapabilities {
-            mount_class: None,
-            pilots: planned_boss_profile(parameters, bosses)
-                .map(|profile| profile.pilotable_mount_classes)
-                .unwrap_or_default(),
-        },
+        // A boss takes `CanPilot` from its behaviour profile and is never
+        // itself a mount: the boss assembly installs no `Mountable`. The row
+        // carries the profile the commit will read.
+        ActorConstructionParams::AuthoredBoss { .. } | ActorConstructionParams::StagedBoss { .. } => {
+            PlannedMountCapabilities {
+                mount_class: None,
+                pilots: planned_boss_profile(parameters)
+                    .map(|profile| profile.pilotable_mount_classes.clone())
+                    .unwrap_or_default(),
+            }
+        }
     }
 }
 
 /// The behaviour profile a boss row will be built with, or `None` for a row
-/// that is not a boss. It is resolved by the same pair `BossClusterScratch::new`
-/// uses, so a preflight reads the profile the commit will read.
+/// that is not a boss: the one its row carries, so a preflight reads the
+/// profile the commit will read.
 fn planned_boss_profile(
     parameters: &ActorConstructionParams,
-    bosses: &BossCatalog,
-) -> Option<ambition_boss_encounter::pattern::profile::BossBehaviorProfile> {
-    let (name, brain) = match parameters {
-        ActorConstructionParams::AuthoredBoss { authored, .. } => (&authored.name, &authored.payload),
-        ActorConstructionParams::StagedActor(request) => match &request.kind {
-            SpawnActorKind::Boss { brain, .. } => (&request.name, brain),
-            _ => return None,
-        },
-        _ => return None,
-    };
-    Some(ambition_boss_encounter::behavior::authored_boss_behavior(
-        bosses, name, brain,
-    ))
+) -> Option<&ambition_boss_encounter::pattern::profile::BossBehaviorProfile> {
+    match parameters {
+        ActorConstructionParams::AuthoredBoss { resolved, .. }
+        | ActorConstructionParams::StagedBoss { resolved, .. } => Some(&resolved.behavior),
+        _ => None,
+    }
 }
 
 /// Refuse a room whose boss has an encounter script that cannot run there.
@@ -1606,24 +1631,23 @@ fn planned_boss_profile(
 pub fn preflight_encounter_scripts(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
     requests: &[ActorConstructionRequest],
-    bosses: &BossCatalog,
 ) -> Result<(), ActorConstructionError> {
     for request in requests {
         // A boss built without an encounter runs no script:
         // `sync_boss_encounter_entities` gives it no encounter to run one in.
-        if let ActorConstructionParams::StagedActor(SpawnActorRequest {
-            kind: SpawnActorKind::Boss { overrides, .. },
+        if let ActorConstructionParams::StagedBoss {
+            request: SpawnActorRequest { kind: SpawnActorKind::Boss { overrides, .. }, .. },
             ..
-        }) = &request.parameters
+        } = &request.parameters
         {
             if overrides.no_encounter {
                 continue;
             }
         }
-        let Some(profile) = planned_boss_profile(&request.parameters, bosses) else {
+        let Some(profile) = planned_boss_profile(&request.parameters) else {
             continue;
         };
-        ambition_boss_encounter::prepare_boss_encounter_script(&profile, &room.props).map_err(
+        ambition_boss_encounter::prepare_boss_encounter_script(profile, &room.props).map_err(
             |error| ActorConstructionError::EncounterScriptCannotRun {
                 room: room.id.clone(),
                 boss: request.sim_id.clone(),
@@ -1656,7 +1680,7 @@ fn authored_mount_capabilities(
 fn family_of(parameters: &ActorConstructionParams) -> &'static str {
     match parameters {
         ActorConstructionParams::GroundItem { .. } => "ground-item",
-        ActorConstructionParams::StagedActor(_) => "staged-actor",
+        ActorConstructionParams::StagedActor(_) | ActorConstructionParams::StagedBoss { .. } => "staged-actor",
         ActorConstructionParams::SummonedMinion(_) => "summoned-minion",
         ActorConstructionParams::GiantHost { .. } => "giant-host",
         ActorConstructionParams::GiantHand { .. } => "giant-hand",
@@ -1673,8 +1697,8 @@ fn family_of(parameters: &ActorConstructionParams) -> &'static str {
 /// names.
 ///
 /// `None` means the family builds no character body — a shrine, a ground item,
-/// a gravity zone — or builds it from another authority entirely (a boss reads
-/// the [`BossCatalog`]; a placement lowers through the NPC road, which still has
+/// a gravity zone — or builds it from another authority entirely (a boss from
+/// its row's [`ResolvedBoss`]; a placement lowers through the NPC road, which still has
 /// a catalog-bodied fallback of its own).
 /// The character each planned row builds its body from, when the row builds one.
 ///
@@ -1688,9 +1712,10 @@ fn planned_body_character(parameters: &ActorConstructionParams) -> Option<&str> 
         }
         ActorConstructionParams::StagedActor(request) => match &request.kind {
             ambition_platformer2d_actor_spawn::SpawnActorKind::Enemy { character, .. } => Some(character.as_str()),
-            // A staged boss builds from the boss catalog, like an authored one.
+            // A staged boss builds from its resolution, like an authored one.
             ambition_platformer2d_actor_spawn::SpawnActorKind::Boss { .. } => None,
         },
+        ActorConstructionParams::StagedBoss { .. } => None,
         ActorConstructionParams::SummonedMinion(minion) => Some(minion.character_id.as_str()),
         ActorConstructionParams::AuthoredBoss { .. }
         | ActorConstructionParams::Placement { .. }
@@ -1816,7 +1841,6 @@ pub fn preflight_planned_bodies(
 /// invalid endpoint families, and incompatible pilot/mount classes.
 pub fn preflight_actor_relations(
     requests: &[ActorConstructionRequest],
-    bosses: &BossCatalog,
     // See [`mount_capabilities_of`].
     prepared: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
 ) -> Result<(), ActorConstructionError> {
@@ -1911,8 +1935,8 @@ pub fn preflight_actor_relations(
         let (Some(rider_params), Some(mount_params)) = (rider_params, mount_params) else {
             continue;
         };
-        let rider_caps = mount_capabilities_of(rider_params, bosses, prepared);
-        let mount_caps = mount_capabilities_of(mount_params, bosses, prepared);
+        let rider_caps = mount_capabilities_of(rider_params, prepared);
+        let mount_caps = mount_capabilities_of(mount_params, prepared);
         let Some(mount_class) = mount_caps.mount_class.clone() else {
             return Err(ActorConstructionError::WrongFamilyForRelation {
                 sim_id: mount.clone(),
@@ -2149,6 +2173,9 @@ pub fn staged_actor_requests(
     // call sites below already name. `None` is the host that has no cast
     // prepared, and it plans exactly as it did before.
     prepared: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
+    // The boss catalog frozen for the generation being planned: a staged boss
+    // is resolved from it here, and its row carries the result.
+    bosses: &BossCatalog,
 ) -> Vec<ActorConstructionRequest> {
     let mut rows = Vec::new();
     for request in requests {
@@ -2228,7 +2255,13 @@ pub fn staged_actor_requests(
                 room: room_id.to_string(),
                 instance: request.id.clone(),
             },
-            parameters: ActorConstructionParams::StagedActor(request.clone()),
+            parameters: match &request.kind {
+                SpawnActorKind::Boss { brain, .. } => ActorConstructionParams::StagedBoss {
+                    request: request.clone(),
+                    resolved: bosses.resolve(&request.name, brain),
+                },
+                SpawnActorKind::Enemy { .. } => ActorConstructionParams::StagedActor(request.clone()),
+            },
             relations: grudges,
         });
     }
@@ -2303,8 +2336,8 @@ pub fn authored_actor_requests(
     for boss in &room.boss_spawns {
         let host = SimId::placement(&boss.id);
         let origin = |instance: String| SpawnOrigin::Authored { source: room.id.clone(), instance };
-        let behavior = ambition_boss_encounter::behavior::authored_boss_behavior(bosses, &boss.name, &boss.payload);
-        let hands = prepared.and_then(|cast| cast.get(behavior.character.as_str()))
+        let resolved = bosses.resolve(&boss.name, &boss.payload);
+        let hands = prepared.and_then(|cast| cast.get(resolved.behavior.character.as_str()))
             .and_then(|definition| ambition_platformer2d_actor_spawn::limbs_of(Some(definition)))
             .map(|limbs| ambition_platformer2d_actor_spawn::giant_hand_plans(&boss.id, boss.aabb, limbs))
             .unwrap_or_default();
@@ -2313,6 +2346,7 @@ pub fn authored_actor_requests(
             origin: origin(boss.id.clone()),
             parameters: ActorConstructionParams::AuthoredBoss {
                 authored: boss.clone(),
+                resolved,
                 practice: room.metadata.practice,
                 wakes_after: room.boss_predecessor_of(&boss.id).map(str::to_owned),
                 reserved_descendants: hands.iter().map(|hand| hand.ordinal + 1).max().unwrap_or(0),

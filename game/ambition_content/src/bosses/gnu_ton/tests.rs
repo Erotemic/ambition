@@ -101,8 +101,9 @@ fn spawn_giant_bodied_boss_runtime(sprite_content: &ambition_platformer2d::sprit
         aabb,
         ambition_entity_catalog::placements::BossBrain::Dormant,
     );
+    let resolved = catalog.resolve_behavior(behavior.clone(), "Giant GNU");
     scratch.config.behavior = behavior;
-    scratch.resolve_sheet_body(&sprite_content, &catalog);
+    scratch.resolve_sheet_body(&sprite_content, &resolved);
     scratch
 }
 

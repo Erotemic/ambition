@@ -81,7 +81,22 @@ pub(crate) fn boss_sprite_metrics_from_registry(
     boss: crate::BossRef<'_>,
     registry: &SheetRegistry,
 ) -> Option<(ActorSpriteMetrics, Option<ae::Vec2>)> {
-    let target = sprite_target_for_boss(boss_catalog, &boss.config.behavior);
+    boss_sprite_metrics(
+        &boss_catalog.sheet_for_behavior(&boss.config.behavior),
+        sprite_target_for_boss(boss_catalog, &boss.config.behavior),
+        boss,
+        registry,
+    )
+}
+
+/// The sprite metrics of a boss that wears `sheet`, whose baked record is
+/// `target`, and the collision body its drawn parts bound.
+pub(crate) fn boss_sprite_metrics(
+    sheet: &ambition_sprite_sheet::boss::BossSheetSpec,
+    target: &str,
+    boss: crate::BossRef<'_>,
+    registry: &SheetRegistry,
+) -> Option<(ActorSpriteMetrics, Option<ae::Vec2>)> {
     let (metrics, frame_w, frame_h) = registry.body_metrics(target)?;
     // AS4b: scale from the sprite render basis, not `kin.size` (now the collision
     // envelope) — so the derived world metrics are unchanged by the size flip.
@@ -90,7 +105,7 @@ pub(crate) fn boss_sprite_metrics_from_registry(
     // the record's frame over the authored sheet's (`load_boss_sprite`). The
     // T-rex's sheet still authored the 398 x 320 frame its art once had; drawn
     // 456 x 300, its every body box came out 18% too narrow.
-    let mut spec = boss_catalog.sheet_for_behavior(&boss.config.behavior);
+    let mut spec = sheet.clone();
     spec.frame_width = frame_w;
     spec.frame_height = frame_h;
     let basis = boss.render_size();

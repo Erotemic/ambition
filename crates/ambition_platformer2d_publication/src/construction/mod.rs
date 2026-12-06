@@ -636,6 +636,7 @@ impl RoomFeatureConstructionPlan {
                 provider,
                 std::slice::from_ref(request),
                 construction.prepared,
+                boss_catalog,
             ));
         }
         // Phase 4c: EVERY authored placement is a plan row carrying its frozen
@@ -900,7 +901,6 @@ impl RoomFeatureConstructionPlan {
         // this domain can state.
         ambition_platformer2d_construction::preflight_actor_relations(
             &requests,
-            boss_catalog,
             construction.prepared,
         )
         .map_err(RoomFeatureConstructionError::ActorConstruction)?;
@@ -910,8 +910,7 @@ impl RoomFeatureConstructionPlan {
             construction.characters,
         )
         .map_err(RoomFeatureConstructionError::ActorConstruction)?;
-        ambition_platformer2d_construction::preflight_encounter_scripts(room, &requests, boss_catalog,
-        )
+        ambition_platformer2d_construction::preflight_encounter_scripts(room, &requests)
             .map_err(RoomFeatureConstructionError::ActorConstruction)?;
         let construction_scope =
             ambition_platformer2d_shared_tangle::construction::ConstructionScope::replacing(
@@ -981,7 +980,6 @@ impl RoomFeatureConstructionPlan {
             room: room.clone(),
             construction_services: ambition_platformer2d_construction::ActorConstructionServices {
                 context: placement_context,
-                boss_catalog: boss_catalog.clone(),
             },
             placement_schemas: registry.deterministic_dump(),
             construction: construction_plan,

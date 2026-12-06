@@ -303,7 +303,6 @@ pub fn test_services(sprite_content: &ambition_sprite_sheet::SpriteContent) -> A
             &Default::default(),
         )
         .with_prepared(fixture_cast()),
-        boss_catalog: ambition_boss_encounter::test_boss_catalog().clone(),
     }
 }
 
@@ -375,7 +374,6 @@ pub fn hand(slot: LimbSlot) -> ActorRelation {
 pub fn preflight(requests: Vec<ActorConstructionRequest>) -> Result<(), ActorConstructionError> {
     preflight_actor_relations(
         &requests,
-        &ambition_boss_encounter::test_boss_catalog(),
         Some(fixture_cast()),
     )
 }

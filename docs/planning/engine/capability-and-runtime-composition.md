@@ -244,6 +244,26 @@ them. So the order is by column, not by row:
    persistence owns it), the frozen catalog, the planning reads, then the
    assembly.
 
+   The cleared-placement parameter (`ClearedBossPlacements`) is the save's,
+   in `ambition_persistence::save` beside it (2026-12-06).
+
+   **Resolved at planning, 2026-12-06.** A boss row carries what it is built
+   from: `ambition_boss_encounter::ResolvedBoss` (behaviour, encounter and
+   reward seed, worn sheet, the baked record its metrics come from, the
+   provider's birth kit), which `BossCatalog::resolve` answers from the
+   placement's own keys when the row is planned (`AuthoredBoss::resolved`,
+   and a staged boss is its own `StagedBoss` row). The assembly and the
+   scratch's sizing read no catalog, so `ActorConstructionServices` holds
+   none, the plan's identity covers the resolved values through the row's
+   payload, and the planning reads (`planned_boss_profile`, the boss arm of
+   `mount_capabilities_of`, `preflight_encounter_scripts`,
+   `preflight_actor_relations`) read the row. Runtime construction and
+   summoning no longer require a boss catalog, and the hosted world no longer
+   links the boss crate. What is left of the catalog in construction is the
+   planners' input (`authored_actor_requests`, `staged_actor_requests`), the
+   one thing [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
+   rules on.
+
    **What construction already has, read 2026-12-06.** Two mechanisms carry
    work a core enum does not name, and neither fits a boss as it stands:
    - *Capability lanes* (`publication/src/construction/capability_lanes.rs`):

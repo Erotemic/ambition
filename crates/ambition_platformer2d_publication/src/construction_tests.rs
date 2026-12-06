@@ -268,6 +268,7 @@ fn every_parameter_variant_constructs_its_root() {
             "prov",
             &[staged_enemy("staged", None)],
             Some(fixture_cast()),
+            ambition_boss_encounter::test_boss_catalog(),
         )
         .pop()
         .expect("one request"),
@@ -314,7 +315,6 @@ fn every_parameter_variant_constructs_its_root() {
             &Default::default(),
         )
         .with_prepared(fixture_cast()),
-        boss_catalog: ambition_boss_encounter::test_boss_catalog().clone(),
     };
     let planned = plan.planned_ids();
     {
@@ -383,7 +383,6 @@ fn a_summoned_minion_takes_its_characters_name() {
             &Default::default(),
         )
         .with_prepared(fixture_cast()),
-        boss_catalog: ambition_boss_encounter::test_boss_catalog().clone(),
     };
     {
         let mut commands = world.commands();

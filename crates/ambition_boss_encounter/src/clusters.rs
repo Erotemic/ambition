@@ -5,7 +5,7 @@
 //! kinematics use the same shared body components as other actors. Mutable boss
 //! queries stay disjoint from other actor archetypes through the marker.
 
-use super::behavior::{authored_boss_behavior, BossBehaviorProfile};
+use super::behavior::BossBehaviorProfile;
 use super::BossEncounterPhase;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::snapshot::{put_bool, put_f32, put_i32, SnapshotCursor, SnapshotState};
@@ -64,7 +64,7 @@ impl BossConfig {
 /// ⛔ RESOLVED WITH THE BEHAVIOUR, from the same catalog. Seeded on the first
 /// tick from the App's catalog instead, a session that froze one generation
 /// ran its bosses on another's numbers whenever the two differed.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct BossSeed {
     pub encounter: crate::BossEncounterSpec,
     pub reward: crate::BossRewardProfile,
@@ -417,7 +417,7 @@ impl<'w, 's> BossClusterRefItem<'w, 's> {
 }
 
 /// The health of a boss whose behaviour has no encounter: the generic profile's.
-const GENERIC_BOSS_MAX_HP: i32 = 18;
+pub(crate) const GENERIC_BOSS_MAX_HP: i32 = 18;
 
 /// Owned aggregate for spawn construction / non-ECS callers (tests,
 /// the gnu_ton_rider encounter setup). Mirrors the enemy/NPC scratch.
@@ -443,8 +443,10 @@ impl BossClusterScratch {
         aabb: ae::Aabb,
         brain: ambition_entity_catalog::placements::BossBrain,
     ) -> Self {
-        let mut boss = Self::before_sizing(boss_catalog, id, name, aabb, brain);
-        boss.resolve_sheet_body(sprite_content, boss_catalog);
+        let name = name.into();
+        let resolved = boss_catalog.resolve(&name, &brain);
+        let mut boss = Self::before_sizing(&resolved, id, name, aabb, brain);
+        boss.resolve_sheet_body(sprite_content, &resolved);
         boss
     }
 
@@ -452,25 +454,20 @@ impl BossClusterScratch {
     /// its health and its config. [`Self::size_from_character`] then sizes
     /// the body once, so construction builds no provisional body to repair.
     pub fn before_sizing(
-        boss_catalog: &super::BossCatalog,
+        resolved: &super::ResolvedBoss,
         id: impl Into<String>,
         name: impl Into<String>,
         aabb: ae::Aabb,
         brain: ambition_entity_catalog::placements::BossBrain,
     ) -> Self {
         let name = name.into();
-        // Behavior lookup prefers the brain's `PhaseScript:` id over the LDtk
-        // display name, so a "System Boss" room whose brain is
-        // `PhaseScript:clockwork_warden` resolves to the clockwork_warden
-        // profile.
         let center = aabb.center();
-        let behavior = authored_boss_behavior(boss_catalog, &name, &brain);
+        let behavior = resolved.behavior.clone();
         // The LDtk spawn box is the sprite render basis (`render_size`).
         // `kin.size` holds the collision body, so the shared movement seam
         // sweeps the right box. See `resolve_sheet_body` for its source.
         let render_basis = aabb.half_size() * 2.0;
-        // From this catalog: by the behaviour's id, else a generic profile.
-        let seed = BossSeed::resolved(boss_catalog, &behavior.id, &name, GENERIC_BOSS_MAX_HP);
+        let seed = resolved.seed.clone();
         // The occurrence's health from the start: the encounter's. A placement
         // override replaces it before the body is spawned.
         let health = ambition_characters::actor::Health::new(seed.encounter.max_hp.max(1));
@@ -516,7 +513,7 @@ impl BossClusterScratch {
         sprite_content: &ambition_sprite_sheet::SpriteContent,
         authored: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
         character: &ambition_characters::prepared::PreparedCharacterDefinition,
-        boss_catalog: &super::BossCatalog,
+        resolved: &super::ResolvedBoss,
     ) {
         let geometry = ambition_sprite_sheet::character::catalog_join::CharacterBodyGeometry::resolve(
             sprite_content,
@@ -532,23 +529,21 @@ impl BossClusterScratch {
                 // The sheet draws `max(basis) x collision_scale` tall with the
                 // frame's aspect, so this basis draws exactly the character's quad.
                 let render = render * scale;
-                let collision_scale = boss_catalog
-                    .sheet_for_behavior(&self.config.behavior)
-                    .collision_scale
-                    .max(f32::EPSILON);
+                let collision_scale = resolved.sheet.collision_scale.max(f32::EPSILON);
                 self.status.render_size = ae::Vec2::new(render.x.min(render.y), render.y) / collision_scale;
                 self.kin.canonical_size = geometry.collision * scale;
             }
             // A character whose sheet states no body answers with the placement
             // box; the boss sheet's own body is the better fact then.
             None => {
-                self.resolve_sheet_body(sprite_content, boss_catalog);
+                self.resolve_sheet_body(sprite_content, resolved);
                 self.status.render_size *= scale;
                 self.kin.canonical_size *= scale;
             }
         }
-        if let Some((metrics, _)) = crate::ecs::boss_sprite_metrics_from_registry(
-            boss_catalog,
+        if let Some((metrics, _)) = crate::ecs::boss_sprite_metrics(
+            &resolved.sheet,
+            &resolved.sprite_target,
             self.as_ref(),
             ambition_sprite_sheet::shared_baked_sheet_registry(sprite_content),
         ) {
@@ -567,9 +562,10 @@ impl BossClusterScratch {
     /// character's sheet states no body. Callers that hold no prepared cast
     /// (unit fixtures, the geometry-debug hurtboxes) size by it through
     /// [`Self::new`].
-    pub fn resolve_sheet_body(&mut self, sprite_content: &ambition_sprite_sheet::SpriteContent, boss_catalog: &super::BossCatalog) {
-        let Some((metrics, body)) = crate::ecs::boss_sprite_metrics_from_registry(
-            boss_catalog,
+    pub fn resolve_sheet_body(&mut self, sprite_content: &ambition_sprite_sheet::SpriteContent, resolved: &super::ResolvedBoss) {
+        let Some((metrics, body)) = crate::ecs::boss_sprite_metrics(
+            &resolved.sheet,
+            &resolved.sprite_target,
             self.as_ref(),
             ambition_sprite_sheet::shared_baked_sheet_registry(&sprite_content),
         ) else {
@@ -646,20 +642,6 @@ pub fn placement_is_cleared(
     save.boss_is_cleared(placement_id)
 }
 
-/// Which boss placements the save records Cleared, as a system parameter, so
-/// a spawner that must not name the save can still build a cleared placement
-/// defeated.
-#[derive(bevy::ecs::system::SystemParam)]
-pub struct ClearedBossPlacements<'w> {
-    save: bevy::prelude::Res<'w, ambition_persistence::save::AmbitionGameSave>,
-}
-
-impl ClearedBossPlacements<'_> {
-    pub fn is_cleared(&self, placement_id: &str) -> bool {
-        placement_is_cleared(self.save.data(), placement_id)
-    }
-}
-
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support {
     //! Shared boss test fixtures: one definition of a test `BossEncounter` /
@@ -667,7 +649,7 @@ pub mod test_support {
     use super::super::{ActorPhaseState, PhaseTrigger};
     use super::*;
 
-    /// Install the empty durable save that [`ClearedBossPlacements`] reads, so
+    /// Install the empty durable save that `ClearedBossPlacements` reads, so
     /// a fixture with a spawner builds under the same authority as
     /// production, without naming the persistence crate.
     pub fn install_empty_save(app: &mut bevy::prelude::App) {

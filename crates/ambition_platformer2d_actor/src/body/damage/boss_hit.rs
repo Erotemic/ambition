@@ -8,7 +8,7 @@
 //! tick of the kill or the next tick with a running clock.
 
 use super::super::ae;
-use ambition_combat::events::{GameplayBanner, HitEvent, HitSource};
+use ambition_combat::events::{GameplayBanner, HitEvent};
 use ambition_platformer2d_items::loot::{drop_ability_pickup, drop_currency_coin, drop_health_pickup,
 };
 // Only the exploding-mite blast test pins this drop tuning constant; the drop
@@ -29,17 +29,14 @@ pub(crate) fn apply_entity_boss_damage(
     health: &mut ambition_characters::actor::BodyHealth,
     combat: &mut ambition_characters::actor::BodyCombat,
     wallet_shield: Option<ambition_damage::WalletArmor<'_>>,
+    floor: ambition_combat::components::HealthFloor,
     amount: i32,
 ) -> ambition_damage::BodyHitResolution {
-    // Phase-invuln is boss POLICY, gated before the shared mechanics.
-    let invulnerable = status
-        .encounter
-        .as_ref()
-        .map_or(false, |phase| phase.boss_invulnerable());
-    // Its conductor's floor (`ambition.boss.health_floor`): no hit takes it
-    // below. A hit at the floor lands as an invulnerable phase's does.
-    let amount = if status.health_floor > 0 { amount.min(health.current() - status.health_floor) } else { amount };
-    if invulnerable || amount <= 0 {
+    // Its floor: no hit takes it below. A hit at the floor lands as an
+    // invulnerable beat's does. The beat itself is the body's
+    // `Invulnerability::ENCOUNTER` reason, which the shared mechanics read.
+    let amount = if floor.0 > 0 { amount.min(health.current() - floor.0) } else { amount };
+    if amount <= 0 {
         return ambition_damage::BodyHitResolution::Ignored;
     }
     // THE shared victim-side mechanics. The guard is `None` — a boss carries no
@@ -108,7 +105,7 @@ pub(crate) fn apply_boss_hit(
     // purpose — building a `BossVolumeContext` and deriving the hurt parts,
     // twice in this function — and the projectile preflight derived the same
     // fact a third time. None of the three read what
-    // `refresh_boss_damageable_volumes` publishes, so a boss's authored
+    // the hurt-volume publication publishes, so a boss's authored
     // hurtboxes governed nothing on the damage road and an authored EMPTY
     // override still offered a target. One publication, read here.
     damageable: &ambition_combat::components::DamageableVolumes,
@@ -142,9 +139,8 @@ pub(crate) fn apply_boss_hit(
     };
     // A guarded hull (`ambition.boss.guard`, the Mockingbird out of reach)
     // turns blows the way a puzzle boss does: an honest clang, no HP.
-    if (boss.config.behavior.environmental_kill_only || boss.status.guarded)
-        && matches!(event.source, HitSource::Melee | HitSource::Projectile)
-    {
+    let (floor, turns) = writers.reception_facts(boss_entity);
+    if turns.turns(&event.source) {
         writers.receptions.record(boss_entity, event, ambition_damage::BodyHitResolution::Protected);
         // Environmental puzzle bosses (e.g. the Smirking Behemoth) take
         // no HP from ordinary player hits; those should give honest local
@@ -159,7 +155,7 @@ pub(crate) fn apply_boss_hit(
             // A guarded boss does not flash: a flash reads as a blow that
             // landed (Jon, 2026-10-21, of Wolfenstein's serum: "He should also
             // be invulnerable"). The clang and the spark say it was turned.
-            if !boss.status.guarded {
+            if turns == ambition_combat::components::TurnsBlows::Visibly {
                 combat.hit_flash = 0.18;
             }
             combat.note_struck();
@@ -186,7 +182,7 @@ pub(crate) fn apply_boss_hit(
         }
     }
     // The published parts already read `BossAttackState` and the live animation
-    // sample — `refresh_boss_damageable_volumes` does that once, after
+    // sample — `state_boss_reception_facts` does that once, after
     // `Playback`, so GNU-ton's head-descent window and the standard whole-body
     // hurtbox agree because they are the SAME value rather than because two
     // derivations were written to match.
@@ -215,7 +211,7 @@ pub(crate) fn apply_boss_hit(
     // hit. The death CONSEQUENCES that aren't immediate feedback (save Cleared +
     // quest + music restore) are resolved by `update_boss_encounters` when the
     // death settles.
-    let resolution = apply_entity_boss_damage(boss.status, health, combat, wallet_shield, amount);
+    let resolution = apply_entity_boss_damage(boss.status, health, combat, wallet_shield, floor, amount);
     writers.receptions.record(boss_entity, event, resolution);
     // ⭐ CR1: A BOSS THAT LOSES HP WAS HIT. The move that hurt it connected,
     // with the amount applied; a boss takes the blow without a launch or a
@@ -391,7 +387,7 @@ mod entity_damage_tests {
         let (mut s, mut health) = boss(10, BossEncounterPhase::Phase1);
         let mut combat = ambition_characters::actor::BodyCombat::default();
         let resolution =
-            apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, 3);
+            apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, Default::default(), 3);
         assert_eq!(resolution, ambition_damage::BodyHitResolution::Damaged { damage: 3, died: false });
         assert_eq!(health.current(), 7);
     }
@@ -401,7 +397,7 @@ mod entity_damage_tests {
         let (mut s, mut health) = boss(4, BossEncounterPhase::Phase1);
         let mut combat = ambition_characters::actor::BodyCombat::default();
         let resolution =
-            apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, 10);
+            apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, Default::default(), 10);
         assert_eq!(resolution, ambition_damage::BodyHitResolution::Damaged { damage: 10, died: true });
         assert_eq!(health.current(), 0);
         assert!(!health.alive());
@@ -413,11 +409,13 @@ mod entity_damage_tests {
 
     #[test]
     fn invulnerable_phase_swallows_damage() {
-        // Transition is invulnerable in the phase vocabulary.
+        // Transition is invulnerable in the phase vocabulary, which the
+        // encounter states as the body's `ENCOUNTER` reason.
         let (mut s, mut health) = boss(10, BossEncounterPhase::Transition);
+        health.health.invulnerable.set(ambition_characters::actor::Invulnerability::ENCOUNTER, true);
         let mut combat = ambition_characters::actor::BodyCombat::default();
         let resolution =
-            apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, 5);
+            apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, Default::default(), 5);
         assert_eq!(resolution, ambition_damage::BodyHitResolution::Ignored);
         assert_eq!(health.current(), 10);
     }
@@ -426,10 +424,10 @@ mod entity_damage_tests {
     fn already_dead_boss_does_not_refire_killed() {
         let (mut s, mut health) = boss(4, BossEncounterPhase::Phase1);
         let mut combat = ambition_characters::actor::BodyCombat::default();
-        let _ = apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, 10);
+        let _ = apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, Default::default(), 10);
         // The first hit kills and forces the Death phase.
         let resolution =
-            apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, 5);
+            apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, Default::default(), 5);
         // Death is invulnerable → the follow-up hit is swallowed, killed stays false.
         assert_eq!(resolution, ambition_damage::BodyHitResolution::Ignored);
         assert_eq!(health.current(), 0);
@@ -443,8 +441,8 @@ mod entity_damage_tests {
         // damage (player DPS against bosses is unchanged by the resolver).
         let (mut s, mut health) = boss(10, BossEncounterPhase::Phase1);
         let mut combat = ambition_characters::actor::BodyCombat::default();
-        let a1 = apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, 3);
-        let a2 = apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, 3);
+        let a1 = apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, Default::default(), 3);
+        let a2 = apply_entity_boss_damage(&mut s, &mut health, &mut combat, None, Default::default(), 3);
         assert_eq!(a1.damage_applied(), 3);
         assert_eq!(a2.damage_applied(), 3);
         assert_eq!(health.current(), 4, "both hits dealt full damage");

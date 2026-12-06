@@ -2,9 +2,11 @@
 //!
 //! Phase projection precedes brain decisions; move playback remains attack execution authority.
 
+mod reception;
 mod sync;
 mod tick;
 
+pub use reception::*;
 pub use sync::*;
 pub use tick::*;
 

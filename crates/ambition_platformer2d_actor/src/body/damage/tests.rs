@@ -3398,6 +3398,10 @@ fn a_damaging_boss_hit_confirms_the_move_that_landed_it() {
             ambition_characters::actor::BodyCombat::default(),
             boss.into_components(),
         )).id();
+        if guarded {
+            // What the encounter states for a guarded hull before any hit.
+            app.world_mut().entity_mut(boss_entity).insert(ambition_combat::components::TurnsBlows::Unmarked);
+        }
         let attacker = app.world_mut().spawn_empty().id();
         app.world_mut().write_message(HitEvent { status: None,
             origin: None, properties: Default::default(), contact: None, pieces: Vec::new(),

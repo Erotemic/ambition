@@ -237,6 +237,8 @@ derived.gated_lock_wall_verdicts	derived	GatedLockWallVerdicts	why each authored
 derived.global_transform	derived	GlobalTransform	Bevy transform propagation rebuilds it from Transform and hierarchy
 derived.gravity_zones	derived	GravityZones	rebuilt from authoritative GravityZone components before body integration
 derived.guard_volumes	derived	GuardVolumes	placed from the worn character's guards, its art and its clocks every tick, before any strike is resolved
+derived.health_floor	derived	HealthFloor	re-derived every tick by the body's owner, before any hit reads it
+derived.hurt_silhouette	derived	HurtSilhouette	re-derived every tick by the body's owner, before each damage-facing volume publication reads it
 derived.input_stream_recorder	derived	InputStreamRecorder	tick-addressed recording: a resimulation rewrites its own tail, so the stream needs no restore — and snapshotting it made frame N cost N
 derived.interact_selection	derived	InteractSelection	rebuilt each tick from the domains' availability after input commits, before any Interact consumer
 derived.item_body	derived	ItemBody	item capability properties installed before the item's physics step
@@ -271,6 +273,7 @@ derived.sim_step_period	derived	SimStepPeriod	fixed period derived from the host
 derived.slot_controls	derived	SlotControls	republished from GGRS PlayerInputs at the head of every frame
 derived.tick_obstructions	derived	TickObstructions	Cleared and rebuilt every tick from the bodies' step output (crushing C1).
 derived.tick_parries	derived	TickParries	written again in each tick's hit_reaction collect and read only by that tick's lowering
+derived.turns_blows	derived	TurnsBlows	re-derived every tick by the body's owner, before any hit reads it
 derived.wallet_shield	derived	BodyWalletShield	re-derived from the worn character and the room's rules every tick, before any hit is resolved
 derived.weapon_readiness	derived	BodyWeaponReadiness	re-derived every tick from the fire-rate floor, the authored action and the shots in flight, before the prompt reads it
 dynamic.projectile	dynamic-anchor	ProjectileGameplay	Rollback entity recreation plus the complete projectile component family

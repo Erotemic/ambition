@@ -800,7 +800,7 @@ pub fn step_projectiles(
     // one reason — rebuilding a boss's hurt geometry to answer "does this shot
     // reach it" — and the answer comes from the published volumes now. The
     // projectile stepper no longer needs to know what a boss IS.
-    (owner_combat, visual_catalog, mut outcome_fx, boss_guards, mut blasts, freeze): (
+    (owner_combat, visual_catalog, mut outcome_fx, turned_blows, mut blasts, freeze): (
         Query<(
             &ActorFaction,
             Option<&ActorAggression>,
@@ -810,9 +810,9 @@ pub fn step_projectiles(
         Res<ambition_projectiles::ProjectileVisualCatalog>,
         // The effect a shot's look shows where it lands, is turned, or goes out.
         MessageWriter<ambition_vfx::vfx::FxRequest>,
-        // Whether a boss turns blows. `apply_boss_hit` reads the same two
-        // fields and decides the damage; the shot reads them for its look.
-        Query<(&BossConfig, &ambition_boss_encounter::BossEncounter)>,
+        // Whether a body turns blows. The damage pass reads the same fact
+        // and decides the damage; the shot reads it for its look.
+        Query<&ambition_combat::components::TurnsBlows>,
         ambition_combat::damage_box::DamageBoxSpawner,
         // A connect's room holds its shots too (ISL-1b).
         ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
@@ -1581,9 +1581,7 @@ pub fn step_projectiles(
                 feature_damage.write(direct);
                 // A boss whose hull turns blows turns the shot: the look of a
                 // deflection, not of a hit.
-                let turned = boss_guards.get(contact.target).is_ok_and(|(config, status)| {
-                    config.behavior.environmental_kill_only || status.guarded
-                });
+                let turned = turned_blows.get(contact.target).is_ok_and(|turns| turns.turns(&HitSource::Projectile));
                 if let Some(burst) = if turned { deflect_burst } else { hit_burst } {
                     let at = contact.contact.hit.point;
                     outcome_fx.write(said_by(burst.request(shot_room, at), bolt_source.as_ref()));

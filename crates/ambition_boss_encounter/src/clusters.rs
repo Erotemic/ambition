@@ -90,9 +90,16 @@ impl BossSeed {
 ///
 /// It requires the body's [`ContactThreatWithdrawn`](ambition_combat::actor_tuning::ContactThreatWithdrawn),
 /// which [`withdraw_contact_outside_the_fight`] derives from the phase every
-/// tick.
+/// tick, and the reception facts `ecs::state_boss_reception_facts` states
+/// before every hit: its hurt silhouette, its health floor and how it takes a
+/// blow.
 #[derive(Component, Clone, Debug)]
-#[require(ambition_combat::actor_tuning::ContactThreatWithdrawn)]
+#[require(
+    ambition_combat::actor_tuning::ContactThreatWithdrawn,
+    ambition_combat::components::HurtSilhouette,
+    ambition_combat::components::HealthFloor,
+    ambition_combat::components::TurnsBlows
+)]
 pub struct BossEncounter {
     /// Sprite-driven body metrics, resolved at construction from the baked
     /// sheet. `None` for a boss whose sheet publishes no `body_metrics` (then

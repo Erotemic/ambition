@@ -161,11 +161,35 @@ pub struct FeatureHitWriters<'w, 's> {
     /// Which character a struck body IS right now, by entity — the gameplay
     /// identity a bark speaks in, which a runtime re-wear changes.
     pub worn: Query<'w, 's, &'static ambition_characters::actor::CharacterForm>,
+    /// What a body's owner holds about how it takes a hit: the least health a
+    /// hit can leave it and whether it turns blows. Read by entity, for every
+    /// victim.
+    pub reception: Query<
+        'w,
+        's,
+        (
+            Option<&'static ambition_combat::components::HealthFloor>,
+            Option<&'static ambition_combat::components::TurnsBlows>,
+        ),
+    >,
     /// Custody of every world object, to ask whether a dying body carries one.
     pub carried: Query<'w, 's, &'static ambition_held_items::ItemCustody, bevy::prelude::With<ambition_held_items::GroundItem>>,
 }
 
 impl FeatureHitWriters<'_, '_> {
+    /// The floor a hit meets on `body` and how `body` takes a blow, as its
+    /// owner holds them; a body whose owner holds neither has no floor and
+    /// lets blows land.
+    pub(crate) fn reception_facts(
+        &self,
+        body: Entity,
+    ) -> (ambition_combat::components::HealthFloor, ambition_combat::components::TurnsBlows) {
+        self.reception.get(body).map_or_else(
+            |_| Default::default(),
+            |(floor, turns)| (floor.copied().unwrap_or_default(), turns.copied().unwrap_or_default()),
+        )
+    }
+
     fn emit_breakable_impact(
         &mut self,
         origin: &StrikeOrigin<'_>,

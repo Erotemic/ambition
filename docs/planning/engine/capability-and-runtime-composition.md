@@ -371,16 +371,24 @@ them. So the order is by column, not by row:
      and takes the volume broadcast instead (`HitTarget::UnresolvedFeatures`,
      `apply_boss_hit`). The boss arm's policies have common names already:
      phase invulnerability is `BodyHealth`'s `invulnerable`, the conductor's
-     health floor is `SceneDamageFloor`, a guarded hull is a `Protected`
-     reception, a blow without launch or freeze is the reaction of an
-     unflinching body. Defeat drops, the defeat banner and the phase kill are
+     health floor is a floor the body's owner holds, a guarded hull is a
+     `Protected` reception, a blow without launch or freeze is the reaction
+     of an unflinching body. The first three are stated since 2026-12-06:
+     `Invulnerability::ENCOUNTER`, `ambition_combat::components::HealthFloor`
+     and `TurnsBlows`, which `ecs::state_boss_reception_facts` derives from
+     the encounter before every hit and the common arm, the boss arm and
+     the projectile's turned-shot look all read. Defeat drops, the defeat banner and the phase kill are
      consequences the encounter already resolves (`update_boss_encounters`)
      and belong there.
-   - *Hurt volumes.* A boss without authored hurtboxes publishes its parts
-     sampled from its animation (`refresh_boss_damageable_volumes`); the
-     ordinary pass publishes authored hurtboxes or the body box. A sampled
-     silhouette is a hurtbox source the boss domain can publish into the
-     common component.
+   - *Hurt volumes.* Done 2026-12-06. A boss without authored hurtboxes
+     was published by its own pass, from its parts sampled at the frame it
+     is drawn at. The owner now states where its body is hurt
+     (`ambition_combat::components::HurtSilhouette`: withdrawn, or its
+     parts), the boss domain's `ecs::state_boss_reception_facts` states it
+     before each of the two publications, and `refresh_body_damageable_volumes`
+     publishes every body by one order: withdrawn, authored hurtboxes, stated
+     parts, the body box. The sleeping successor (Inugami in Wolfenstein's
+     body) is the withdrawn case.
    - *Brain.* The pattern is already a `Brain` arm (`StateMachineCfg::BossPattern`);
      the boss tick builds a richer context (its encounter phase, its live
      move, its front-wall clearance, its target's body) and publishes a

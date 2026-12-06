@@ -178,6 +178,33 @@ pub(crate) fn apply_actor_hit(
     let session_scope = writers.spawn_scope_from(actor_entity);
     // The struck body's live room: every effect of the hit is drawn there.
     let room = session_scope.room();
+    // What the body's owner holds about how it takes a hit.
+    let (held_floor, turns) = writers.reception_facts(actor_entity);
+    // A body that turns blows gives an honest strike and takes no harm.
+    if turns.turns(&event.source) {
+        writers.receptions.record(actor_entity, event, ambition_damage::BodyHitResolution::Protected);
+        if turns == ambition_combat::components::TurnsBlows::Visibly {
+            combat.hit_flash = combat.hit_flash.max(0.18);
+        }
+        combat.note_struck();
+        let impact = event.contact_on_box(em.kin.aabb());
+        let attacker_source = writers.source_of(event.attacker);
+        let victim_source = writers.source_of(Some(actor_entity));
+        ambition_combat::util::emit_hit_feedback(
+            &mut writers.sfx,
+            &mut writers.vfx.for_room(room),
+            &mut writers.debris,
+            hurt,
+            event.strike_sfx,
+            event.damage,
+            strike_weight,
+            impact,
+            event.knockback.and_then(|knockback| knockback.launch_dir.map(|dir| dir.world())),
+            attacker_source.as_ref(),
+            victim_source.as_ref(),
+        );
+        return true;
+    }
     // THE QUESTION IS COMBAT STANDING, NOT SOCIAL MOOD. This asked
     // `disposition.is_peaceful()`, which made
     // `ActorDisposition` answer two things at once: *how does this actor regard
@@ -278,7 +305,14 @@ pub(crate) fn apply_actor_hit(
         let victim_size = em.kin.size();
         // A body beaten at a floor takes no more than brings it there; the
         // blast zone is not a blow, and still ends it.
-        let floor = em.scene_damage_floor.map(|floor| floor.0).or(caps.beaten_at);
+        // The higher of the scene's floor and the one the body's owner holds;
+        // else the floor its death traits state.
+        let held = (held_floor.0 > 0).then_some(held_floor.0);
+        let floor = match (em.scene_damage_floor.map(|floor| floor.0), held) {
+            (Some(scene), Some(held)) => Some(scene.max(held)),
+            (scene, held) => scene.or(held),
+        }
+        .or(caps.beaten_at);
         let damage = match floor {
             Some(floor) if !left_the_world => event.damage.min((em.health.current() - floor).max(0)),
             _ => event.damage,

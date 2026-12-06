@@ -146,6 +146,8 @@ these answers:
 | It asks whether the domain is installed (a profile check) | The domain's plugin declares itself in `capability::InstalledCapabilities`; the check reads that and names no crate |
 | It installs, through the domain's plugin, a system that is not the domain's (the banner drain, a switch's authored verb) | The system moves to its owner in the core first. The domain keeps only an ordering against the owner's set. |
 | The facade's room preparation asks the domain what a room will need (a wave's cast, a fight's music) | One function in the facade's preset that answers from the domain when it is selected and with nothing otherwise (`room_wave_encounter`) |
+| The session resets the domain's process-global state at a session edge | The plugin that installs the resource declares it: `lifecycle::reset_with_each_session::<T>(app)` beside its `init_resource`. An `Option<ResMut<…>>` member of the session's teardown bundle was the tell that the state belonged to a capability a composition may leave out. |
+| The session's New Game reducer wipes the domain's registry or live state | The domain's own reducer in `lifecycle::CheckpointDomainApply`, run while `FreshRunRestore` exists (the boss registry, the live wave encounters), as the item domain's already was |
 | It calls the domain to finish something the core started (retiring a room's physics bodies) | The core states the fact on the entity and the domain reacts. A resident that is `lifecycle::RetiredByOwner` is marked `RoomRetired` instead of despawned; the debris crate observes the mark. |
 | It is real integration between two domains (a hit breaking a wall) | The upper domain, or the one adapter that already depends on both. Not a callback the core holds. |
 
@@ -167,14 +169,53 @@ crate's motion module called a stub that existed only without Avian, and
 only `cargo check -p ambition_app --features rl_sim` said so. After a cut,
 check the featureless facade, the sim-only game and each tools persona.
 
-**Next cuts,** by the instrument: projectile travel
-(`ambition_projectile_combat` steps every shot inside the runtime's combat
-chain, so it needs its own plugin and ordering sets first). The wide rows
-(bosses, mounts, held items, match rules) follow the same table; start each
-from its `--sites` list. The encounter vocabulary (`ambition_encounter`:
-specs, the lifecycle reducer, the switch types) is still named by seven core
-crates; its switch half is the core's and its wave half is this domain's, so
-it splits before it can leave.
+**What the instrument reads now (2026-12-06).** It separates three
+classes. Foundation crates carry their reason in the script: combat, damage,
+shots and their travel, the body seed, sheets, the save, interaction and the
+effect vocabularies are what a body that runs, jumps and is hit is built on,
+so projectile travel is ruled core and is not a cut. Crates that are optional
+in every core manifest naming them are listed apart: a feature already
+selects them (dialogue, portals, the renderer, the menu, LDtk, the script
+backends). The rest is the work list.
+
+**The remaining rows are one cluster, not a queue.** Bosses, mounts, held
+items, abilities, the item pickup crates, the encounter vocabulary, match
+rules, breakables and world returns each reach the movement-only closure
+through another row as well as through the core
+(`cargo tree -p ambition_platformer2d --no-default-features -e normal -i <crate>`):
+no one of them leaves the closure alone, and the actor kernel names seven of
+them. So the order is by column, not by row:
+
+1. **Session.** Teardown and the New Game reducer no longer name a
+   capability's state (the two rows above). What is left is the checkpoint
+   restore, which decides in one
+   function which boss defeats, reward grants, bag spends and custody rows a
+   restore keeps; Q151 ties the grants to the defeats. That needs a restore
+   protocol the domains contribute to in dependency order, not a callback
+   list. The consequences already are one (`combat::events::RestoreConsequences`,
+   where each domain adds its retraction); the acceptance pin and the
+   prospect built on a copy of the save (`prospective_commit_fates`) are the
+   two central copies left. Match activation is the session's own and stays.
+2. **Construction and publication.** `BossCatalog` and its session copy are
+   parameters of the planning functions, so a boss-free composition passes a
+   default catalog as a prerequisite. The planner for an authored placement
+   kind is the domain's; construction should ask the selected planners.
+   [Capability linking](capability-linking-and-prepared-facets.md) owns this
+   ("a new migrated capability does not add fields to every construction and
+   candidate context").
+3. **The kernel.** It excludes bosses from the ordinary update, damage,
+   perception and target-volume passes by filtering on `BossConfig`, and
+   runs boss-only passes beside them. That is the unfinished half of the
+   boss common body; a marker that renames the filter would be a second
+   body contract and is not the fix. Mounts and held items are named by the
+   kernel for real integration (a rider's pose, a carried item crossing a
+   room) and need their own seams.
+
+The encounter vocabulary (`ambition_encounter`: specs, the lifecycle reducer,
+the switch types) splits before it can leave: its switch half is the core's
+and its wave half belongs with `ambition_encounter_features`. Cutscenes are
+a value contract with a native adapter in the runtime; making that adapter a
+selected contribution is L3 of capability linking.
 
 ### SC1 — select rule subjects inside the work gate
 

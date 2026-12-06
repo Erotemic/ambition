@@ -132,6 +132,11 @@ pub use systems::{
 /// would be a second authority over the schedule.
 pub struct BossEncounterSimulationPlugin;
 
+/// The boss registry's fresh-run reducer. (`CheckpointDomainApply`)
+fn forget_boss_progress_on_fresh_run(mut registry: bevy::prelude::ResMut<BossEncounterRegistry>) {
+    *registry = BossEncounterRegistry::default();
+}
+
 impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         use ambition_platformer2d_shared_tangle::schedule::{ProgressionSet, SimScheduleExt};
@@ -146,6 +151,16 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
 
         app.init_resource::<BossCatalog>();
         app.init_resource::<BossEncounterRegistry>();
+        // A New Game wipes the save these profiles' progress was read from:
+        // `Default` clears `specs_loaded`, so the populate pass builds them
+        // again from the empty save on the next tick.
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
+            forget_boss_progress_on_fresh_run
+                .run_if(bevy::prelude::resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>),
+        );
+        // One session's profiles: the next activation populates them again.
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<BossEncounterRegistry>(app);
         app.add_message::<EncounterGate>();
         app.add_message::<PayloadReleased>();
         app.add_message::<BossPhaseChanged>();
@@ -154,6 +169,9 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         // A slow-motion finish asks the sim clock for its hang (`finish`).
         app.add_message::<ambition_time::time_control::ClockScaleRequest>();
         app.init_resource::<BossDefeatsSinceCheckpoint>();
+        // The next session's file is its baseline, so a replay there must
+        // retract none of this session's defeats.
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<BossDefeatsSinceCheckpoint>(app);
         app.add_message::<BossDefeatRetracted>();
         // A room rewound takes back the defeats it recorded after the tick it
         // was saved at, with their consequences (ISL-2d).

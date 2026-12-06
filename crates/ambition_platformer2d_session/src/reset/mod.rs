@@ -249,8 +249,6 @@ impl RoomReplayRequested {
     }
 }
 
-use ambition_boss_encounter::BossEncounterRegistry;
-use ambition_encounter::EncounterMusicRequest;
 use ambition_persistence::quest::QuestRegistry;
 use ambition_persistence::save::AmbitionGameSave;
 use ambition_platformer2d_shared_tangle::lifecycle::{
@@ -296,7 +294,7 @@ pub fn begin_fresh_run(world: &mut World) {
     }
     info!(
         target: "ambition_platformer2d::reset",
-        "new game committed — wiping the save, the registries and the encounters"
+        "new game committed — wiping the save and the quest registry"
     );
     // The save. Change detection makes the autosave write the empty save.
     if let Some(mut save) = world.get_resource_mut::<AmbitionGameSave>() {
@@ -310,30 +308,12 @@ pub fn begin_fresh_run(world: &mut World) {
     {
         baseline.adopt(crate::fact_horizon::CheckpointFacts::of(&fresh_run_save()));
     }
-    // The registries. `Default` clears `specs_loaded` / `initialized`, so the
-    // populate systems build them again from the empty save on the next tick.
-    if let Some(mut registry) = world.get_resource_mut::<BossEncounterRegistry>() {
-        *registry = BossEncounterRegistry::default();
-    }
+    // The quest registry. `Default` clears `initialized`, so the populate
+    // system builds it again from the empty save on the next tick. A
+    // capability with a registry or live state built from the save wipes its
+    // own, in this schedule (the boss registry, the live wave encounters).
     if let Some(mut registry) = world.get_resource_mut::<QuestRegistry>() {
         *registry = QuestRegistry::default();
-    }
-    // The live wave encounters: their outcomes came from the save that was
-    // just wiped. `project_live_encounter_occurrences` builds each live room's
-    // again from the empty save.
-    let encounters: Vec<Entity> = world
-        .query_filtered::<Entity, With<ambition_encounter::Encounter>>()
-        .iter(world)
-        .collect();
-    for entity in encounters {
-        world.despawn(entity);
-    }
-    if let Some(mut music) =
-        ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut::<
-            EncounterMusicRequest,
-        >(world)
-    {
-        *music = EncounterMusicRequest::default();
     }
     if let Some(mut banner) = world.get_resource_mut::<ambition_combat::events::GameplayBanner>() {
         banner.show("SANDBOX RESET", 3.0);

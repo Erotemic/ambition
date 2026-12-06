@@ -6,7 +6,6 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 
 use super::*;
 use ambition_platformer2d_actor::control::possession::PossessionState;
-use ambition_boss_encounter::BossEncounterRegistry;
 use ambition_characters::control::SlotInteractionState;
 
 /// ⛔⛔ THIS LIST IS THE SECOND HALF OF `SessionScopedResources`, AND IT IS
@@ -28,7 +27,6 @@ fn app_with_populated_mirrors() -> App {
     app.add_message::<SessionScopeActivated>();
     app.init_resource::<PossessionState>();
     app.init_resource::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>();
-    app.init_resource::<BossEncounterRegistry>();
     app.init_resource::<ambition_persistence::quest::QuestRegistry>();
     app.init_resource::<SlotInteractionState>();
     app.init_resource::<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>();
@@ -44,13 +42,6 @@ fn app_with_populated_mirrors() -> App {
     // case every arm below except the stale one exercises.
     app.init_resource::<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>();
     app.init_resource::<ambition_platformer2d_shared_tangle::gravity::BaseGravity>();
-    app.init_resource::<ambition_cutscene::ActiveCutscene>();
-    app.init_resource::<ambition_cutscene::CutsceneTriggerQueue>();
-    #[cfg(feature = "dialogue")]
-    {
-        app.init_resource::<ambition_conversation::ActiveConversation>();
-        app.init_resource::<ambition_conversation::PresentedConversation>();
-    }
     // The match-identity mirrors. See the `SessionScopedResources` field doc:
     // these are here so a stale stamp from the previous session cannot sit
     // beside the next session's first match and make two peers disagree
@@ -390,76 +381,6 @@ fn ambient_gravity_does_not_outlive_the_session_that_flipped_it() {
         app.world().resource::<BaseGravity>().dir_in(None),
         BaseGravity::default().dir_in(None),
         "an activating session inherited the previous run's flipped gravity"
-    );
-}
-
-/// ⛔⛤ **CUTSCENE STATE WHOSE DOCUMENTED LIFETIME IS ONE SESSION AND WHOSE
-/// IMPLEMENTED LIFETIME WAS THE PROCESS — MEASURED BY TWO 2026-09-13 REVIEWS.**
-///
-/// `CutsceneTriggerQueue`: a trigger raised just before retirement and consumed
-/// just after the next session begins plays A's cutscene in B. `ActiveCutscene`
-/// is worse — while `is_playing()` holds, input declaration captures the cutscene
-/// context, and `end_cutscene` writes the running script's `seen_flag` into the
-/// CURRENT save, so A's stale playback finishing after B installed its file
-/// writes A's narrative flag into B's.
-///
-/// ⛔ **AND THE PARTIAL SKIP HOLD.** Clearing the playback alone does not end
-/// A's authority: B's opening room auto-triggers its own cutscene, and a hold
-/// A had nearly completed would finish on B's scene after a fraction of the
-/// hold a player has to give.
-///
-/// ⚠ `ActiveCutscene` is not asserted here and that is this file's standing rule,
-/// not an omission: "every" is the COMPILER's claim, made by `reset`'s exhaustive
-/// destructure of `SessionScopedResources`. Seed a mirror here when its VALUE is
-/// the interesting part; these two have values a reader can check in one line.
-#[test]
-fn a_session_does_not_inherit_the_previous_ones_queued_cutscene_or_pending_skip() {
-    let mut app = app_with_populated_mirrors();
-    app.world_mut()
-        .resource_mut::<ambition_cutscene::CutsceneTriggerQueue>()
-        .request("intro");
-    // A half-held skip: each playing cutscene carries its own hold.
-    let mut held = ambition_cutscene::PlayingCutscene::new(
-        ambition_cutscene::CutsceneRuntime::new(ambition_cutscene::CutsceneScript::new(
-            "intro",
-            vec![ambition_cutscene::CutsceneBeat::Wait { seconds: 30.0 }],
-        )),
-        None,
-    );
-    held.skip_hold = 1.0;
-    let mut active = ambition_cutscene::ActiveCutscene::default();
-    active.start(held);
-    app.world_mut().insert_resource(active);
-
-    app.update();
-    assert_eq!(
-        app.world()
-            .resource::<ambition_cutscene::CutsceneTriggerQueue>()
-            .0
-            .len(),
-        1,
-        "the fixture queued no cutscene trigger"
-    );
-
-    app.world_mut()
-        .write_message(SessionScopeRetired(SessionScopeId(0)));
-    app.update();
-
-    assert!(
-        app.world()
-            .resource::<ambition_cutscene::CutsceneTriggerQueue>()
-            .0
-            .is_empty(),
-        "a cutscene trigger raised by the retired session survived it, so the \
-         next session plays the previous run's scene"
-    );
-    assert!(
-        app.world()
-            .resource::<ambition_cutscene::ActiveCutscene>()
-            .iter()
-            .all(|cutscene| cutscene.skip_hold == 0.0),
-        "a skip hold from the retired session survived it, so the next session's \
-         opening cutscene skips after a fraction of the hold"
     );
 }
 

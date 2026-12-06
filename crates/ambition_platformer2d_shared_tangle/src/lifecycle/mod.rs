@@ -35,6 +35,8 @@ pub use room_writes::{
 mod round;
 mod session;
 mod session_messages;
+mod session_mirror;
+pub use session_mirror::{reset_with_each_session, retirement_ends_the_live_session, the_live_session_retired};
 
 pub use cleanup::despawn_scoped_entity;
 pub use continuity::{

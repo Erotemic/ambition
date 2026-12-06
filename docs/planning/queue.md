@@ -563,10 +563,14 @@ G1–G6 work.
     instead of calling it) and wave encounters (the preset declares selected
     domains' rollback rows with both registrars; the banner drain and a
     switch's authored verb are the core's); all four left the movement-only
-    closure. **Next:** projectile travel, then the wide rows (bosses,
-    mounts, held items, match rules), and the split of the encounter
-    vocabulary crate into its switch half and its wave half. Read each
-    domain's sites with
+    closure. Session teardown names no capability's state (2026-12-06:
+    each installer declares its own with `reset_with_each_session`). The
+    remaining rows are one cluster that leaves by column: the session's
+    checkpoint restore, then construction's catalog parameters, then the
+    kernel's boss filters (the owner page has the order and why projectile
+    travel is ruled core). **Next:** the checkpoint restore protocol, and
+    the split of the encounter vocabulary crate into its switch half and
+    its wave half. Read each domain's sites with
     `python3 scripts/measure/measure_core_domain_edges.py --domain <crate> --sites`
     before cutting; the owner page has the table of answers.
 

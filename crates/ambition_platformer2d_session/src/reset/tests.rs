@@ -8,10 +8,9 @@ use ambition_platformer2d_core as ae;
 /// The run's save and registries are wiped only inside a fresh-run commit. The
 /// first run, without the marker, is a death's restore and is the control.
 #[test]
-fn a_fresh_run_wipes_the_save_the_registries_and_the_encounters() {
+fn a_fresh_run_wipes_the_save_and_the_quest_registry() {
     let mut app = App::new();
     app.init_resource::<AmbitionGameSave>();
-    app.init_resource::<BossEncounterRegistry>();
     app.init_resource::<QuestRegistry>();
     app.init_resource::<ambition_combat::events::GameplayBanner>();
     app.add_systems(Update, begin_fresh_run);
@@ -23,12 +22,7 @@ fn a_fresh_run_wipes_the_save_the_registries_and_the_encounters() {
             ambition_persistence::save_data::PersistedEncounterState::Cleared,
         );
     }
-    app.world_mut().resource_mut::<BossEncounterRegistry>().specs_loaded = true;
     app.world_mut().resource_mut::<QuestRegistry>().initialized = true;
-    let encounter = app
-        .world_mut()
-        .spawn(ambition_encounter::Encounter::new("goblin_encounter".to_string()))
-        .id();
 
     for fresh in [false, true] {
         if fresh {
@@ -42,9 +36,7 @@ fn a_fresh_run_wipes_the_save_the_registries_and_the_encounters() {
                 == ambition_persistence::save_data::PersistedEncounterState::Untouched,
             fresh,
         );
-        assert_eq!(app.world().resource::<BossEncounterRegistry>().specs_loaded, !fresh);
         assert_eq!(app.world().resource::<QuestRegistry>().initialized, !fresh);
-        assert_eq!(app.world().get_entity(encounter).is_ok(), !fresh);
         assert_eq!(
             app.world().resource::<ambition_combat::events::GameplayBanner>().text == "SANDBOX RESET",
             fresh,

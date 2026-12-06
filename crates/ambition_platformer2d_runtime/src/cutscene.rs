@@ -928,6 +928,16 @@ fn retract_room_cutscenes(
 /// gameplay-side playback.
 pub struct CutsceneSchedulePlugin;
 
+/// Playback belongs to the session that started it. While a cutscene plays,
+/// input declaration captures its context, and its end writes the script's
+/// `seen_flag` into the current save: a scene left playing, or a trigger left
+/// queued, would capture the next session's input and write this session's
+/// flag into the next one's file.
+fn forget_playback_with_each_session(app: &mut bevy::prelude::App) {
+    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ActiveCutscene>(app);
+    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<CutsceneTriggerQueue>(app);
+}
+
 impl Plugin for CutsceneSchedulePlugin {
     fn build(&self, app: &mut App) {
         let sim = app.sim_schedule();
@@ -947,6 +957,7 @@ impl Plugin for CutsceneSchedulePlugin {
         // The room this session last announced: a component of the session root.
         ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<ambition_cutscene::LastCutsceneRoom>(app);
         app.init_resource::<ActiveCutscene>();
+        forget_playback_with_each_session(app);
         // The cutscene's changes, dated in their room, so a room that rewinds
         // puts back the cutscene it had (ISL-1b). Logged at the tail of the
         // tick, after the playback and anything else that writes it.
@@ -998,6 +1009,59 @@ impl Plugin for CutsceneSchedulePlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A trigger raised just before a session retires would play that
+    /// session's scene in the next one, and a half-held skip would end the
+    /// next session's opening scene after a fraction of the hold.
+    #[test]
+    fn a_session_does_not_inherit_the_previous_ones_queued_cutscene_or_pending_skip() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{
+            ActiveSessionScope, SessionScopeActivated, SessionScopeId, SessionScopeRetired,
+        };
+        let seeded = || {
+            let mut app = App::new();
+            app.init_resource::<ActiveSessionScope>();
+            app.init_resource::<CutsceneTriggerQueue>();
+            app.init_resource::<ActiveCutscene>();
+            forget_playback_with_each_session(&mut app);
+            app.world_mut().resource_mut::<CutsceneTriggerQueue>().request("intro");
+            let mut held = PlayingCutscene::new(
+                CutsceneRuntime::new(ambition_cutscene::CutsceneScript::new(
+                    "intro",
+                    vec![ambition_cutscene::CutsceneBeat::Wait { seconds: 30.0 }],
+                )),
+                None,
+            );
+            held.skip_hold = 1.0;
+            app.world_mut().resource_mut::<ActiveCutscene>().start(held);
+            app.update();
+            assert_eq!(app.world().resource::<CutsceneTriggerQueue>().0.len(), 1);
+            app
+        };
+        let forgotten = |app: &App| {
+            app.world().resource::<CutsceneTriggerQueue>().0.is_empty()
+                && app.world().resource::<ActiveCutscene>().iter().next().is_none()
+        };
+
+        // No scope is live: a quit to the title frees the retired session's.
+        let mut app = seeded();
+        app.world_mut().write_message(SessionScopeRetired(SessionScopeId(0)));
+        app.update();
+        assert!(forgotten(&app), "the retired session's playback survived it");
+
+        // The next session starts clean whatever its predecessor's teardown did.
+        let mut app = seeded();
+        app.world_mut().write_message(SessionScopeActivated(SessionScopeId(1)));
+        app.update();
+        assert!(forgotten(&app), "the next session began with the previous one's playback");
+
+        // A retirement that arrives while another scope is live is not ours.
+        let mut app = seeded();
+        let live = app.world_mut().resource_mut::<ActiveSessionScope>().begin();
+        app.world_mut().write_message(SessionScopeRetired(SessionScopeId(live.0 + 7)));
+        app.update();
+        assert!(!forgotten(&app), "a dead scope's retirement cleared the live session's playback");
+    }
 
     #[cfg(feature = "dialogue")]
     #[test]

@@ -1094,7 +1094,13 @@ impl Plugin for ItemCheckpointHorizonPlugin {
         )
         .init_resource::<RewardGrantsSinceCheckpoint>()
         .init_resource::<ambition_held_items::BagSpendsSinceCheckpoint>()
-        .init_resource::<BagChangesSinceCheckpoint>()
+        .init_resource::<BagChangesSinceCheckpoint>();
+    // The next session's file is its baseline, so a retraction there must
+    // take back none of this session's grants, spends or bag moves.
+    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<RewardGrantsSinceCheckpoint>(app);
+    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_held_items::BagSpendsSinceCheckpoint>(app);
+    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<BagChangesSinceCheckpoint>(app);
+    app
         // All checkpoint readers must consume the commit in its simulation frame.
         // LoadWorld clears messages before a replay of the next frame.
         .add_systems(sim, forget_bag_records_at_checkpoint

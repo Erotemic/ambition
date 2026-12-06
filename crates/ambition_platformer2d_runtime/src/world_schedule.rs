@@ -436,6 +436,8 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
         // The restore's acceptance pins the owned rows into the ledger it
         // restores, and its admission takes the dying participant out.
         app.init_resource::<ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>();
+        // The next session's file is its baseline.
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>(app);
         // The save flags rooms wrote: a rewound room puts back those it
         // wrote after the tick it was saved at, and the quest steps they
         // moved (ISL-2d).

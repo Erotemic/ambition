@@ -109,6 +109,11 @@ impl bevy::prelude::Plugin for EncounterSimulationSchedulePlugin {
             "resource.encounter_clears_in_rooms",
             room_writes::retract_room_encounter_clears,
         );
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
+            forget_wave_encounters_on_fresh_run
+                .run_if(bevy::prelude::resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>),
+        );
         app.add_systems(sim, publish_encounter_music.in_set(ENCOUNTERS)
             .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Progression)
             .after(EncounterLifecycleSet));
@@ -148,6 +153,27 @@ impl bevy::prelude::Plugin for EncounterSimulationSchedulePlugin {
             app,
             ambition_platformer2d_shared_tangle::capability::Capability::Encounters,
         );
+    }
+}
+
+/// The wave encounters' fresh-run reducer. (`CheckpointDomainApply`)
+///
+/// A New Game wipes the save the live encounters' outcomes came from:
+/// [`project_live_encounter_occurrences`] builds each live room's again from
+/// the empty save, and the fight music they asked for goes with them.
+fn forget_wave_encounters_on_fresh_run(world: &mut bevy::prelude::World) {
+    let encounters: Vec<bevy::prelude::Entity> = world
+        .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<Encounter>>()
+        .iter(world)
+        .collect();
+    for entity in encounters {
+        world.despawn(entity);
+    }
+    if let Some(mut music) = ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut::<
+        ambition_encounter::EncounterMusicRequest,
+    >(world)
+    {
+        *music = ambition_encounter::EncounterMusicRequest::default();
     }
 }
 

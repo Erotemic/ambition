@@ -10,8 +10,14 @@ core crate depends on, where the core names it: `files/uses` of non-test
 source per core crate, and `C` where only the manifest names it.
 
 A row with few cells and small numbers is a domain close to leaving the core.
-The numbers say where the knowledge is, not whether a cell is wrong: the body
-kernel legitimately names combat. Read the sites before ruling on a row.
+The numbers say where the knowledge is, not whether a cell is wrong. Read the
+sites before ruling on a row.
+
+Three classes are separated. `FOUNDATION` crates are what the chain is built
+on; each carries its reason in this file. A crate that is an optional
+dependency of every core crate naming it is already selected by a feature,
+and is listed apart: a featureless build omits it. What remains is the work
+list, plus any crate nobody has ruled on yet.
 
     python3 scripts/measure/measure_core_domain_edges.py
     python3 scripts/measure/measure_core_domain_edges.py --domain ambition_mount --sites
@@ -39,30 +45,45 @@ CORE = [
     "ambition_platformer2d_provider",
 ]
 
-# What the chain is built on. A core crate naming one of these is not a
-# domain edge.
+# What the chain is built on, and why each is not a domain the chain should
+# stop naming. A crate belongs here only with a reason that holds for a game
+# that runs, jumps and is hit; "the core uses it a lot" is not one.
 FOUNDATION = {
-    "ambition_platformer2d_core",
-    "ambition_platformer2d_shared_tangle",
-    "ambition_platformer2d_world",
-    "ambition_characters",
-    "ambition_entity_catalog",
-    "ambition_geometry",
-    "ambition_geometry_observation",
-    "ambition_time",
-    "ambition_input",
-    "ambition_snapshot",
-    "ambition_replay_messages",
-    "ambition_registry_core",
-    "ambition_binding",
-    "ambition_sim_schedule",
-    "ambition_asset_manager",
-    "ambition_load",
-    "ambition_extension_sdk",
-    "ambition_extension_host",
-    "ambition_resource_spec",
-    "ambition_hit_spec",
-    "ambition_causal",
+    "ambition_platformer2d_core": "the floor: kinematics, geometry, snapshots",
+    "ambition_platformer2d_shared_tangle": "schedules, lifecycle and capability vocabulary",
+    "ambition_platformer2d_world": "rooms and their placed facts",
+    "ambition_characters": "the prepared character and its control vocabulary",
+    "ambition_entity_catalog": "authored entity vocabulary",
+    "ambition_geometry": "geometry",
+    "ambition_geometry_observation": "the geometry observation service",
+    "ambition_time": "the simulation clock",
+    "ambition_input": "device and control input",
+    "ambition_snapshot": "snapshot codecs",
+    "ambition_replay_messages": "replay-safe message readers",
+    "ambition_registry_core": "the registration protocol",
+    "ambition_binding": "bindings",
+    "ambition_sim_schedule": "the simulation schedule label and phases",
+    "ambition_asset_manager": "asset loading",
+    "ambition_load": "load plans",
+    "ambition_extension_sdk": "the procedural extension contract",
+    "ambition_extension_host": "the procedural extension host",
+    "ambition_resource_spec": "authored resource identity",
+    "ambition_hit_spec": "hit and guard values",
+    "ambition_causal": "causal frames",
+    "ambition_combat": "hits, guards, factions and effects: the body kernel's own vocabulary",
+    "ambition_damage": "victim-side damage resolution, the other half of a hit",
+    "ambition_body_seed": "the seed every construction road spawns a body from",
+    "ambition_sprite_sheet": "sheet rows and frame geometry: a body's boxes derive from its sheet",
+    "ambition_persistence": "the save and the settings",
+    "ambition_interaction": "interactables and what activating one means",
+    "ambition_platformer2d_interaction": "the interaction schedule over those interactables",
+    "ambition_projectiles": "shots: their model, spawn requests and collision world",
+    "ambition_projectile_combat": "shot travel and victim routing, stepped inside the combat chain",
+    "ambition_items": "the item catalog; the bag is core state",
+    "ambition_vfx": "effect requests",
+    "ambition_sfx": "sound requests",
+    "ambition_audio": "the audio catalog and playback requests",
+    "ambition_gameplay_trace": "the flight-recorder format gameplay systems record into",
 }
 
 
@@ -108,9 +129,17 @@ def main() -> None:
             dep["name"] for dep in packages[name]["dependencies"]
             if dep["name"] in packages and dep.get("kind") is None
         }
-    domains = sorted(set().union(*declared.values()) - set(CORE) - FOUNDATION)
+    domains = sorted(set().union(*declared.values()) - set(CORE) - set(FOUNDATION))
+    # Optional in every core manifest that names it: a feature selects it.
+    optional: dict[str, list[bool]] = {}
+    for name in CORE:
+        for dep in packages[name]["dependencies"]:
+            if dep["name"] in packages and dep.get("kind") is None:
+                optional.setdefault(dep["name"], []).append(bool(dep["optional"]))
+    selected = {domain for domain in domains if all(optional[domain])}
     if args.domain:
         domains = [args.domain]
+        selected = set()
 
     short = [name.replace("ambition_platformer2d_", "").replace("ambition_", "")[:11] for name in CORE]
     print(f"{'domain':34}" + "".join(f"{column:>12}" for column in short) + "   cells")
@@ -129,9 +158,15 @@ def main() -> None:
             else:
                 cells.append(".")
         rows.append((named, domain, cells))
-    for named, domain, cells in sorted(rows):
+    always = [row for row in sorted(rows) if row[1] not in selected]
+    for named, domain, cells in always:
         print(f"{domain:34}" + "".join(f"{cell:>12}" for cell in cells) + f"   {named}")
-    print(f"\n{len(rows)} domain(s) named by the core; `files/uses`, `C` = manifest only.")
+    print(f"\n{len(always)} domain(s) the core names in every build; `files/uses`, `C` = manifest only.")
+    behind_a_feature = [row for row in sorted(rows) if row[1] in selected]
+    if behind_a_feature:
+        print("\nSelected by a feature in every core crate that names them:")
+        for named, domain, cells in behind_a_feature:
+            print(f"{domain:34}" + "".join(f"{cell:>12}" for cell in cells) + f"   {named}")
 
     if args.sites:
         for domain in domains:

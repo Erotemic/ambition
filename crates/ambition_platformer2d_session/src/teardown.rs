@@ -1,9 +1,11 @@
 //! Re-establish the process-global mirrors of live-session state at BOTH edges
 //! of a gameplay session.
 //!
-//! Entity cleanup handles `SessionScopedEntity`; this module owns the resources
-//! that retain entity handles or per-session latches. App-global authored
-//! catalogs and registries remain intact.
+//! Entity cleanup handles `SessionScopedEntity`; this module owns the session's
+//! own resources and the foundation's that retain entity handles or
+//! per-session latches. A resource a capability installs is reset by its
+//! installer, at the same two edges (`lifecycle::reset_with_each_session`).
+//! App-global authored catalogs and registries remain intact.
 //!
 //! # Which edge is correctness
 //!
@@ -37,7 +39,6 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_platformer2d_shared_tangle::markers::ControlledSubject;
 
-use ambition_boss_encounter::BossEncounterRegistry;
 use ambition_characters::control::SlotInteractionState;
 use ambition_persistence::quest::QuestRegistry;
 use ambition_platformer2d_actor::control::possession::PossessionState;
@@ -58,27 +59,11 @@ pub struct SessionScopedResources<'w> {
     /// without an explicit reset it would hold the retired session's dead body
     /// across the whole frontend visit.
     controlled_subject: ResMut<'w, ControlledSubject>,
-    /// Boss profiles; `specs_loaded` re-arms the populate pass on next activation.
-    /// `Option`: named bosses are removable (`Capability::BossEncounters`).
-    boss_registry: Option<ResMut<'w, BossEncounterRegistry>>,
-    /// The boss defeats since the last checkpoint. The next session's file is
-    /// its baseline, so a replay there must retract none of this session's.
-    /// `Option` because a composition without the boss capability has none.
-    boss_defeats_since_checkpoint:
-        Option<ResMut<'w, ambition_boss_encounter::BossDefeatsSinceCheckpoint>>,
-    /// The one-time pickups consumed since the last checkpoint, with their
-    /// owners. The next session's file is its baseline.
-    consumed_since_checkpoint:
-        Option<ResMut<'w, ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>>,
-    /// The grants of the mints collected since the last checkpoint. The next
-    /// session's file is its baseline, so a retraction there must take back
-    /// none of this session's.
-    reward_grants: Option<ResMut<'w, ambition_platformer2d_items::pickup::RewardGrantsSinceCheckpoint>>,
-    /// The bag spends since the last checkpoint, for the same reason.
-    bag_spends: Option<ResMut<'w, ambition_held_items::BagSpendsSinceCheckpoint>>,
-    /// What conversations moved in the bag since the last checkpoint, for
-    /// the same reason.
-    conversation_bag: Option<ResMut<'w, ambition_platformer2d_items::pickup::BagChangesSinceCheckpoint>>,
+    // ⭐ NO MEMBER HERE BELONGS TO A CAPABILITY A COMPOSITION MAY LEAVE OUT.
+    // The boss registry and defeat log, the items' since-checkpoint logs, the
+    // cutscene playback and the live conversation were `Option` members until
+    // 2026-12-06, which was the tell: the plugin that installs each resets it
+    // (`lifecycle::reset_with_each_session`), at the same two edges.
     /// Quest progress; the next activation reloads it from the session save.
     quest_registry: ResMut<'w, QuestRegistry>,
     /// Slot-level buffered gestures belong to the retired control session.
@@ -150,37 +135,6 @@ pub struct SessionScopedResources<'w> {
     // process-global and gave all six their own bundle and their own reset. The six
     // are components of the root now (`SessionCheckpointState`), so neither list
     // resets them: a new root carries new components.
-    /// ⛔⛤ **CUTSCENE PLAYBACK, WHICH USED TO OUTLIVE THE SESSION THAT STARTED
-    /// IT.** `LastCutsceneRoom` above is the MEMORY of where one played; this is
-    /// the runtime that is playing. While `is_playing()` holds,
-    /// `declare_in_session_input_contexts` declares the high-priority cutscene
-    /// context, so a session B beginning after A quit mid-cutscene could open
-    /// with its input captured. ⛔ And it is durable as well as mechanical:
-    /// `tick_active_cutscene` calls `end_cutscene`, which writes the running
-    /// script's `seen_flag` into the CURRENT `AmbitionGameSave` — so A's stale
-    /// cutscene finishing after B installed its save writes A's narrative flag
-    /// into B's file.
-    // The cutscene and conversation members are `Option`: they belong to
-    // capabilities a composition may leave out (`Capability::Cutscenes`,
-    // `Capability::Dialogue`), and a session that never had them has nothing to reset.
-    active_cutscene: Option<ResMut<'w, ambition_cutscene::ActiveCutscene>>,
-    /// The other half: a trigger raised just before retirement and consumed just
-    /// after the next session begins plays A's cutscene in B.
-    cutscene_triggers: Option<ResMut<'w, ambition_cutscene::CutsceneTriggerQueue>>,
-    /// ⛔⛤ **THE CONVERSATION THE SIMULATION IS HAVING — same class as the
-    /// cutscene above, and the 2026-09-13 review rated it a RISK rather than a
-    /// confirmed bug for one reason: `break_dialogue_on_hit_or_separation` closes
-    /// a conversation whose participants no longer exist, and a retired session's
-    /// entities are despawned, so the stale state probably heals.** *"Probably"*
-    /// and *"eventually"* are ordering claims: there is an interval after B
-    /// begins in which the rollback snapshot still carries A's conversation and
-    /// input declaration can still see its owner.
-    ///
-    /// ⭐ **SO IT IS MADE IMPOSSIBLE RATHER THAN TIMED.** One line of membership
-    /// here costs nothing and removes the interval; establishing exactly how long
-    /// the interval is would cost a poison test and leave the interval there.
-    #[cfg(feature = "dialogue")]
-    active_conversation: Option<ResMut<'w, ambition_conversation::ActiveConversation>>,
     /// ⛔⛤ **THE MATCH-IDENTITY MIRRORS, AND THEY ARE HERE FOR A PEER
     /// CHECKSUM RATHER THAN FOR HYGIENE.** Each of the three below is stamped
     /// with a whole [`MatchInstance`] and decides whether it belongs to the live
@@ -349,16 +303,9 @@ pub fn reset_session_scoped_resources_on_retire(
     // reason this hygiene system exists. Only a retirement arriving while a
     // DIFFERENT scope is live is refused.
     let retiring: Vec<_> = retired.read().map(|event| event.0).collect();
-    if retiring.is_empty() {
-        return;
-    }
-    let live = active.current();
-    if retiring
-        .iter()
-        .all(|scope| live.is_some_and(|current| current != *scope))
-    {
-        // Every retirement in this batch belongs to a scope that is not the live
-        // one. Nothing here is ours to clear.
+    if !ambition_platformer2d_shared_tangle::lifecycle::retirement_ends_the_live_session(&retiring, active.current()) {
+        // No retirement, or every one in this batch belongs to a scope that is
+        // not the live one. Nothing here is ours to clear.
         return;
     }
     reset(resources);
@@ -399,12 +346,6 @@ fn reset(resources: SessionScopedResources) {
     let SessionScopedResources {
         mut possession,
         mut controlled_subject,
-        mut boss_registry,
-        boss_defeats_since_checkpoint,
-        consumed_since_checkpoint,
-        reward_grants,
-        bag_spends,
-        conversation_bag,
         mut quest_registry,
         mut slot_interactions,
         mut save_restored,
@@ -413,10 +354,6 @@ fn reset(resources: SessionScopedResources) {
         pending_projectiles,
         mut pending_lifecycle,
         mut base_gravity,
-        mut active_cutscene,
-        mut cutscene_triggers,
-        #[cfg(feature = "dialogue")]
-        mut active_conversation,
         mut settled,
         mut sudden_death,
         mut live_match_ticks,
@@ -433,24 +370,6 @@ fn reset(resources: SessionScopedResources) {
     } = resources;
     *possession = PossessionState::default();
     *controlled_subject = ControlledSubject::default();
-    if let Some(boss_registry) = boss_registry.as_deref_mut() {
-        *boss_registry = BossEncounterRegistry::default();
-    }
-    if let Some(mut since) = boss_defeats_since_checkpoint {
-        since.forget_all();
-    }
-    if let Some(mut since) = consumed_since_checkpoint {
-        since.forget_all();
-    }
-    if let Some(mut grants) = reward_grants {
-        grants.forget_all();
-    }
-    if let Some(mut moves) = conversation_bag {
-        moves.forget_all();
-    }
-    if let Some(mut spends) = bag_spends {
-        spends.forget_all();
-    }
     *quest_registry = QuestRegistry::default();
     *slot_interactions = SlotInteractionState::default();
     *save_restored = ambition_platformer2d_shared_tangle::lifecycle::SaveRestored::default();
@@ -461,16 +380,6 @@ fn reset(resources: SessionScopedResources) {
     }
     *pending_lifecycle = crate::lifecycle_commit::PendingLifecycleCommit::default();
     *base_gravity = ambition_platformer2d_shared_tangle::gravity::BaseGravity::default();
-    if let Some(active_cutscene) = active_cutscene.as_deref_mut() {
-        *active_cutscene = ambition_cutscene::ActiveCutscene::default();
-    }
-    if let Some(cutscene_triggers) = cutscene_triggers.as_deref_mut() {
-        *cutscene_triggers = ambition_cutscene::CutsceneTriggerQueue::default();
-    }
-    #[cfg(feature = "dialogue")]
-    if let Some(active_conversation) = active_conversation.as_deref_mut() {
-        *active_conversation = ambition_conversation::ActiveConversation::default();
-    }
     *settled = ambition_match::StocksMatchSettled::default();
     *sudden_death = ambition_match::SuddenDeathEntered::default();
     *live_match_ticks =

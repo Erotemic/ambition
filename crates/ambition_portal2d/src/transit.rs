@@ -210,14 +210,12 @@ pub fn publish_portal_carves(
     transits: Query<(Entity, &PortalTransit), Without<ae::BodyInStorage>>,
     live: crate::rooms::PortalRooms,
     host_depths: Option<Res<PortalHostDepthsByRoom>>,
-    tuning: Option<Res<PortalTuning>>,
     mut carves: ResMut<PortalCarves>,
     time: Option<Res<ambition_platformer2d_shared_tangle::time::SimDt>>,
 ) {
     carves.holes.clear();
     carves.glues.clear();
     let dt = time.map_or(0.0, |time| time.get());
-    let convention = tuning.as_deref().map(|t| t.convention.map_convention()).unwrap_or_default();
     let by_room = PortalsByRoom::collect(&portals, &live);
     if by_room.is_empty() {
         return;
@@ -260,7 +258,7 @@ pub fn publish_portal_carves(
             let glue = ambition_platformer2d_shared_tangle::feature_overlay::PortalGlue {
                 enter: front.aperture(),
                 exit: back.aperture(),
-                convention,
+                convention: front.convention,
                 depth: pp::CARVE_DEPTH,
                 dt,
             };
@@ -462,7 +460,7 @@ fn publish_kernel_crossings(
             return;
         };
         legs.push(change.before);
-        let warp=crate::portal_input_warp_flips_horizontal_for_convention(tuning.convention.map_convention(),
+        let warp=crate::portal_input_warp_flips_horizontal_for_convention(change.link.convention,
             change.pose.enter.frame.normal,change.pose.exit.frame.normal);
         let hop=super::placement::PortalTransfer {
             map:change.transfer.map, enter:change.pose.enter, exit:change.pose.exit,

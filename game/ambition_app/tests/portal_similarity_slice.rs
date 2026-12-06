@@ -19,8 +19,8 @@ fn slice() -> Platformer2dSimHarness {
             .with_required_start_room("portal_lab")
             .with_sync_test_rollback_settings(4, 10),
     ).unwrap();
-    sim.world_mut().resource_mut::<PortalTuning>().convention = PortalConvention::Reflection;
-    sim.world_mut().resource_mut::<EditablePortalTuning>().convention = PortalConvention::Reflection;
+    sim.world_mut().resource_mut::<PortalTuning>().convention_override = Some(PortalConvention::Reflection);
+    sim.world_mut().resource_mut::<EditablePortalTuning>().convention_override = Some(PortalConvention::Reflection);
     sim.rebase_rollback_history().unwrap();
     for _ in 0..12 { sim.step(crate::common::base()); }
     let (entity, mut pose) = body(&mut sim);
@@ -77,7 +77,7 @@ fn run() -> Vec<Vec<u8>> {
             }
             shrunk += 1;
             assert!(pose.material.reflected(), "frame {frame}: {pose:?}, convention {:?}",
-                sim.world().resource::<PortalTuning>().convention);
+                sim.world().resource::<PortalTuning>().convention_override);
             if frame < 90 { assert_eq!(pose.facing, initial.facing, "held steering must retain material facing through a reflection"); }
             assert_eq!(pose.canonical_size, initial.canonical_size);
             assert_eq!(pose.size(), initial.size() * 0.5);
@@ -125,8 +125,8 @@ fn the_shipped_renderer_keeps_the_crossed_robots_physical_scale_and_reflection()
     }
     let player = player.expect("the visible route creates the robot");
     for _ in 0..30 { app.update(); }
-    app.world_mut().resource_mut::<PortalTuning>().convention = PortalConvention::Reflection;
-    app.world_mut().resource_mut::<EditablePortalTuning>().convention = PortalConvention::Reflection;
+    app.world_mut().resource_mut::<PortalTuning>().convention_override = Some(PortalConvention::Reflection);
+    app.world_mut().resource_mut::<EditablePortalTuning>().convention_override = Some(PortalConvention::Reflection);
     let mut pose = *app.world().get::<BodyKinematics>(player).unwrap();
     pose.pos = Vec2::new(1903.0, 896.0 - pose.half_extent().y);
     pose.vel = Vec2::new(600.0, 0.0);

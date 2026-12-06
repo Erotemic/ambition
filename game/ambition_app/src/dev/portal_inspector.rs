@@ -11,7 +11,7 @@ mod enabled {
     use ambition_platformer2d::dev_tools::dev_tools::inspector_visible;
     #[cfg(feature = "portal_render")]
     use ambition_platformer2d::portal::PlacedPortal;
-    use ambition_platformer2d::portal::{PortalConvention, PortalGeometry, PortalTuning};
+    use ambition_platformer2d::portal::{PortalConvention, PortalGeometry};
     #[cfg(feature = "portal_render")]
     use ambition_platformer2d::portal_presentation::{
         selected_portal_view_cone_debug_rows, PortalApertureLosQuality,
@@ -103,9 +103,9 @@ mod enabled {
                     .show(ui, |ui| {
                         convention_row(
                             ui,
-                            "convention",
-                            &mut tuning.convention,
-                            "Active portal map convention. Reflection preserves tangents and flips normals; Rotation maps the entry-facing chart into the exit.",
+                            "convention override",
+                            &mut tuning.convention_override,
+                            "Dev override of every connection's map convention (re-establishes every pair). Per pair: each connection resolves its own from its ends' policies.",
                         );
                         field_label(ui, "geometry", "Limit the paths that each body can occupy.");
                         let mut composed = matches!(tuning.geometry, PortalGeometry::Composed { .. });
@@ -617,11 +617,6 @@ mod enabled {
                 let host_view = world.get_resource::<PortalCameraContinuityHostView>().cloned();
                 let portals: Vec<PlacedPortal> =
                     world.query::<&PlacedPortal>().iter(world).cloned().collect();
-                // The session's portal map convention, from the resource that owns it.
-                let convention = world
-                    .get_resource::<PortalTuning>()
-                    .map(|tuning| tuning.convention.map_convention())
-                    .unwrap_or_default();
                 if let Some(frame) = frame {
                     ui.collapsing("Debug Selected Pair", |ui| {
                         egui::Grid::new("portal_view_cones_selected_pair_debug_grid")
@@ -635,7 +630,6 @@ mod enabled {
                                     &frame,
                                     host_view.as_ref(),
                                     &portals,
-                                    convention,
                                 ) {
                                     read_only_text_row(
                                         ui, &row.label, &row.value, row.units, row.help,
@@ -775,21 +769,24 @@ mod enabled {
     fn convention_row(
         ui: &mut egui::Ui,
         label: &'static str,
-        value: &mut PortalConvention,
+        value: &mut Option<PortalConvention>,
         help: &'static str,
     ) {
         field_label(ui, label, help);
         egui::ComboBox::from_id_salt("portal_convention_combo")
             .selected_text(match *value {
-                PortalConvention::Reflection => "Reflection",
-                PortalConvention::Rotation => "Rotation",
+                None => "Per pair",
+                Some(PortalConvention::Reflection) => "Reflection",
+                Some(PortalConvention::Rotation) => "Rotation",
             })
             .show_ui(ui, |ui| {
-                ui.selectable_value(value, PortalConvention::Reflection, "Reflection")
+                ui.selectable_value(value, None, "Per pair")
+                    .on_hover_text("Each connection's own convention, from its ends' policies.");
+                ui.selectable_value(value, Some(PortalConvention::Reflection), "Reflection")
                     .on_hover_text(
                         "Historical det -1 portal map: tangents are preserved and normals flip.",
                     );
-                ui.selectable_value(value, PortalConvention::Rotation, "Rotation")
+                ui.selectable_value(value, Some(PortalConvention::Rotation), "Rotation")
                     .on_hover_text(
                         "Proper det +1 portal map: the entry-facing chart rotates into the exit.",
                     );

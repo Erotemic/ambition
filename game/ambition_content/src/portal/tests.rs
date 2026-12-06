@@ -38,12 +38,12 @@ fn step_axis_scratch_through(
     use ae::frame::thread::{MotionAdmission, PieceBudget, PortalLink, Reroot, StepSpan};
     let portal = ambition_portal2d::PortalTuning::default();
     let [a, b] = [portals[0].aperture(), portals[1].aperture()];
-    let links = [PortalLink::new(a, b, 0, ambition_platformer2d_core::frame::MapConvention::Reflection), PortalLink::new(b, a, 1, ambition_platformer2d_core::frame::MapConvention::Reflection)];
+    let links = [PortalLink::new(a, b, 0, portals[0].convention), PortalLink::new(b, a, 1, portals[0].convention)];
     let frame = ae::MotionFrame::from_direction(ae::DEFAULT_GRAVITY_DIR, tuning.gravity);
     let (model, mut clusters) = scratch.parts();
     ae::switch_motion_model(model, ae::MotionModelSpec::AxisSwept(tuning.axis_swept_params()));
     let result = ae::step_motion(model, &mut clusters, ae::MotionStepContext {
-        admission: Some(MotionAdmission { links: &ambition_platformer2d_core::frame::thread::with_convention(&links, portal.convention.map_convention()), first: None, budget: PieceBudget::COMPOSED,
+        admission: Some(MotionAdmission { links: &links, first: None, budget: PieceBudget::COMPOSED,
             span: StepSpan { reroot: Some(Reroot { closed: &[], min_exit_speed: portal.min_exit_speed }), ..StepSpan::WHOLE } }),
         world, input: ae::InputState::default(), frame, facing_intent: 0.0, dt,
         contact: ambition_platformer2d_core::BodyContactField::NONE,
@@ -217,6 +217,9 @@ fn raycast_sees_through_a_portal_pair_and_recurses() {
             ambition_portal2d::PORTAL_OPENING_HALF,
         ).unwrap(),
     ];
+    // The pair's connection reflects.
+    let portals: Vec<_> = portals.into_iter()
+        .map(|p| PlacedPortal { convention: MapConvention::Reflection, ..p }).collect();
     // Without portals, casting down hits nothing.
     assert!(raycast_solids(
         &world,
@@ -236,7 +239,6 @@ fn raycast_sees_through_a_portal_pair_and_recurses() {
         6000.0,
         false,
         ae::cast::RayBudget { max_hops: 2, max_scale_exponent: 12, max_pieces: 32 },
-        MapConvention::Reflection,
     ).unwrap();
     assert!(
         hit.is_some_and(|(p, n)| (p.x - 20.0).abs() < 1.0 && n.x > 0.5),
@@ -293,7 +295,7 @@ fn ground_transit_app() -> App {
     app.add_message::<ambition_portal2d::PortalBodyTransited>();
     // What admits a crossing: the apertures the game publishes before items move.
     app.insert_resource(ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new());
-    app.add_systems(Update, (ambition_portal2d::publish_portal_apertures,
+    app.add_systems(Update, (ambition_portal2d::resolve_portal_connections, ambition_portal2d::publish_portal_apertures,
         ambition_held_items::ground_item_physics,
         ambition_held_items::project_item_body_presence,
         ambition_portal2d::portal_transit).chain());
@@ -350,7 +352,7 @@ fn a_thrown_item_comes_out_turned_as_the_pair_turns_it() {
     use ambition_held_items::GroundItem;
     let mut app = ground_transit_app();
     app.insert_resource(ambition_portal2d::PortalTuning {
-        convention: ambition_portal2d::PortalConvention::Reflection, ..Default::default()
+        convention_override: Some(ambition_portal2d::PortalConvention::Reflection), ..Default::default()
     });
     // A floor portal (facing up) and a wall portal (facing right): the pair
     // turns what falls in by a quarter.
@@ -418,7 +420,7 @@ fn portals_teleport_a_fitting_actor_and_skip_an_oversized_one() {
     app.init_resource::<ambition_portal2d::PortalTuning>();
     app.init_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
     // Transit crosses the pairs the step admitted (M1b): publish them first.
-    app.add_systems(Update, (ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
+    app.add_systems(Update, (ambition_portal2d::resolve_portal_connections, ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
     app.world_mut().spawn(PlacedPortal::fixed(
         BLUE,
         Vec2::new(20.0, 200.0),
@@ -574,11 +576,11 @@ fn actors_carry_their_physical_material_through_portals() {
     app.add_message::<ambition_portal2d::PortalBodyTransited>();
     app.init_resource::<ambition_portal2d::PortalTuning>();
     app.insert_resource(ambition_portal2d::PortalTuning {
-        convention: ambition_portal2d::PortalConvention::Reflection, ..Default::default()
+        convention_override: Some(ambition_portal2d::PortalConvention::Reflection), ..Default::default()
     });
     app.init_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
     // Transit crosses the pairs the step admitted (M1b): publish them first.
-    app.add_systems(Update, (ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
+    app.add_systems(Update, (ambition_portal2d::resolve_portal_connections, ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
     // The pair reflects the physical material across a floor-to-wall crossing.
     app.world_mut().spawn(PlacedPortal::fixed(
         BLUE,
@@ -627,11 +629,11 @@ fn portal_pair_teleports_player_carrying_momentum() {
     app.insert_resource(ambition_time::WorldTime::default());
     app.init_resource::<ambition_portal2d::PortalTuning>();
     app.insert_resource(ambition_portal2d::PortalTuning {
-        convention: ambition_portal2d::PortalConvention::Reflection, ..Default::default()
+        convention_override: Some(ambition_portal2d::PortalConvention::Reflection), ..Default::default()
     });
     app.init_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
     // Transit crosses the pairs the step admitted (M1b): publish them first.
-    app.add_systems(Update, (ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
+    app.add_systems(Update, (ambition_portal2d::resolve_portal_connections, ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
     // Blue on the left (facing right), orange on the right (facing left).
     app.world_mut().spawn(PlacedPortal::fixed(
         BLUE,
@@ -694,7 +696,7 @@ fn a_gunless_player_transits_an_authored_pair() {
     app.init_resource::<ambition_portal2d::PortalTuning>();
     app.init_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
     // Transit crosses the pairs the step admitted (M1b): publish them first.
-    app.add_systems(Update, (ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
+    app.add_systems(Update, (ambition_portal2d::resolve_portal_connections, ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
     let he = ambition_portal2d::PORTAL_OPENING_HALF;
     app.world_mut().spawn(PlacedPortal::fixed(
         PURPLE,
@@ -760,7 +762,7 @@ fn transit_is_gradual_centroid_crossing_flags_the_teleport_then_clears() {
     // (`portal_seat::tests`); this measures the core's gradual crossing.
     app.init_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
     // Transit crosses the pairs the step admitted (M1b): publish them first.
-    app.add_systems(Update, (ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
+    app.add_systems(Update, (ambition_portal2d::resolve_portal_connections, ambition_portal2d::publish_portal_apertures, ambition_portal2d::test_owner::cross_recorded_steps, portal_transit).chain());
     // Two FLOOR portals (normal up): blue at x=200, orange at x=600.
     app.world_mut().spawn(PlacedPortal::fixed(
         BLUE,

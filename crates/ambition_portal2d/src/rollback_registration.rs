@@ -68,6 +68,17 @@ where
     // that a rewind restored wrong, not only one that it lost.
     registrar.rollback_component_clone_probed::<crate::PortalLink>(OWNER, "portal.link", |link| link.0);
     registrar.rollback_component_clone_probed::<crate::PortalLook>(OWNER, "portal.look", |look| look_probe(look.0));
+    // A connection's convention was resolved when it was established (from
+    // the gravity then), so it cannot be derived again: a rewind restores it,
+    // and its partner, with the end. The policy is spawn-time state of an end
+    // a rewind may re-create.
+    registrar.rollback_component_clone_entity_ref::<crate::PortalConnection>(
+        OWNER,
+        "portal.connection",
+        |connection| connection.partner,
+    );
+    registrar.rollback_map_entities::<crate::PortalConnection>(OWNER, "map.portal.connection");
+    registrar.rollback_component_clone::<crate::PortalConventionPolicy>(OWNER, "portal.convention_policy");
     // The pairs a module holds, and on each end the body that holds it: a
     // rewind that lost them would spawn the pair again on the replay.
     registrar

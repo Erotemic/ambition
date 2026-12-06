@@ -596,9 +596,13 @@ fn storage_pressure_reduces_quality_and_keeps_more_than_sixteen_families_partiti
 #[test]
 fn a_material_proxy_keeps_physical_scale_and_persistent_reflection() {
     let mut app = warm_app();
-    app.world_mut().resource_mut::<ambition_portal2d::PortalTuning>().convention = ambition_portal2d::PortalConvention::Reflection;
     app.world_mut().resource_mut::<PortalCarryAtlas>().budget.max_texture_bytes = 0;
     let visual = spawn_body(&mut app, PieceBudget::COMPOSED, 300.0, authored_entry());
+    // The pair's connection reflects, as the resolver writes it on both ends.
+    let world = app.world_mut();
+    for mut portal in world.query::<&mut ambition_portal2d::PlacedPortal>().iter_mut(world) {
+        portal.convention = ambition_platformer2d_core::frame::MapConvention::Reflection;
+    }
     let material = ae::frame::BodyMaterial::new(0.5, Mat2::from_cols(-Vec2::X,Vec2::Y)).unwrap();
     let body = app.world().get::<crate::PortalBodyView>(visual).unwrap().body;
     {

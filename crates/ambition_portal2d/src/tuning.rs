@@ -1,8 +1,8 @@
 //! Runtime-tunable portal feel and convention policy.
 //!
-//! The portal map convention is a field of `PortalTuning`, so dev tools edit
-//! it as ordinary Bevy state. Consumers pass `map_convention()` to the pure
-//! helpers, which also work without Bevy.
+//! Each connection owns its map convention (`crate::connection`); the
+//! tuning holds only a dev override of it, which dev tools edit as ordinary
+//! Bevy state.
 
 use bevy::prelude::*;
 
@@ -73,8 +73,11 @@ impl PortalGeometry {
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Reflect)]
 #[reflect(Resource)]
 pub struct PortalTuning {
-    /// Active portal map convention. Exposed as a combo box by the inspector.
-    pub convention: PortalConvention,
+    /// A dev override of every connection's map convention. `None` (the
+    /// game): each connection resolves its own from its ends' policies
+    /// ([`crate::resolve_portal_connections`]). Changing it re-establishes
+    /// every connection under it. Exposed as a combo box by the inspector.
+    pub convention_override: Option<PortalConvention>,
     /// Budget for portal-aware logic raycasts. Current production fire traces do
     /// not recurse yet, but tests/tools can use this instead of hard-coding.
     pub raycast_recursion_depth: u32,
@@ -99,7 +102,7 @@ pub struct PortalTuning {
 impl Default for PortalTuning {
     fn default() -> Self {
         Self {
-            convention: PortalConvention::Rotation,
+            convention_override: None,
             raycast_recursion_depth: 4,
             min_exit_speed: MIN_EXIT_SPEED,
             teleport_cooldown_s: TELEPORT_COOLDOWN_S,

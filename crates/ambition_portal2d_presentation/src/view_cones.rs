@@ -992,18 +992,12 @@ pub fn sync_portal_view_cones(
     nested_rigs: Query<&PortalViewRig, With<NestedPortalCapture>>,
     mut cones: Query<&mut Transform, (With<PortalConeMesh>, Without<PortalViewRig>)>,
     screen_density: GameplayScreenDensity,
-    // The session's portal map convention, from the resource that owns it.
-    tuning: Option<Res<ambition_portal2d::PortalTuning>>,
 ) {
     let (images, meshes, materials) = (
         &mut *assets.images,
         &mut *assets.meshes,
         &mut *assets.materials,
     );
-    let convention = tuning
-        .as_deref()
-        .map(|tuning| tuning.convention.map_convention())
-        .unwrap_or_default();
     let config = view_cones.config();
     let config: &PortalViewConeConfig = &config;
     if selection.active != crate::PortalVisualEffect::ViewCones {
@@ -1142,6 +1136,8 @@ pub fn sync_portal_view_cones(
             continue;
         };
         let (enter, exit) = (portal.aperture(), partner.aperture());
+        // The map of this pair's connection: the one bodies cross by.
+        let convention = portal.convention;
         rig.view_basis = render_view_basis(&enter, &exit, convention);
         let mapped_view = mapped_camera_frame(mapped_from, &enter, &exit, convention);
         let capture_frame = mapped_view.filter(|_| {
@@ -1302,6 +1298,7 @@ pub fn sync_portal_view_cones(
             continue;
         }
         let (enter, exit) = (portal.aperture(), partner.aperture());
+        let convention = portal.convention;
         let mapped_view = mapped_camera_frame(mapped_from, &enter, &exit, convention);
         let capture_frame = mapped_view.filter(|_| {
             config.capture_camera_mode == PortalCaptureCameraMode::MappedCameraSnapshot
@@ -1578,7 +1575,7 @@ pub fn sync_portal_view_cones(
                 observer,
                 drawn_for,
                 channel: portal.channel,
-                view_basis: render_view_basis(&portal.aperture(), &partner.aperture(), convention),
+                view_basis: render_view_basis(&portal.aperture(), &partner.aperture(), portal.convention),
                 exit_plane: crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal),
                 nested_seed: render.as_ref().and_then(|r| nested::Seed::from_render(effective.recursion_depth, r, mapped_view, exit)),
                 backdrop_slot,

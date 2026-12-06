@@ -150,14 +150,28 @@ map is the mathematical inverse of the forward map; it is not an independently
 selected policy. A game can supply an authored default while each admitted
 connection records its resolved choice.
 
-Current `PortalTuning.convention` and `BodyGeometry.convention` apply one
-convention globally. Treat that as remaining implementation debt. A global
-developer override is an explicit admitted experiment, with normal occupied
-edit rules; it must not become the future authoring authority or reinterpret
-an already accepted path. Changing convention is a topology/map edit.
-Query and view consumers read that connection's resolved map. Delete the
-query-global convention as they migrate; adding an authored field alone
-cannot make mixed-convention paths correct.
+**Receipts, 2026-12-05.** The query-global convention is gone. Each
+`PortalLink` and `PortalLinkPose` carries its connection's convention, and
+`BodyGeometry`, `MotionAdmission` and the casts take it from there. A portal
+states a `PortalConventionPolicy`: `Rotation` (the authored default),
+`Reflection` or `Automatic` (the default of a gun's pair). An authored portal
+names it in an optional LDtk `convention` field. `resolve_portal_connections`
+runs in `PortalSet::Pose` after link resolution. It establishes each pair's
+`PortalConnection` (partner entity and convention, on both ends, under
+rollback with entity mapping) and writes the convention on both
+`PlacedPortal`s. An automatic connection reads `GravityCtx::dir_at` on each
+end's open side, once. It reflects when `dot(us, ts) * dot(ud, td) > 0`, and
+it rotates on a tie or with no gravity. A connection keeps its convention while
+both ends name each other, whatever the hosts or gravity do afterwards. A new
+partner entity is a new connection. A lone end keeps the convention it was
+last admitted with. `PortalTuning.convention_override` is the developer
+override. Changing it re-establishes every connection. Carry, view cones,
+camera continuity and the capture tools read the pair's convention. Guards:
+`connection::tests`.
+
+Changing convention is a topology/map edit. Query and view consumers read that
+connection's resolved map. Adding an authored field alone cannot make
+mixed-convention paths correct.
 
 Held movement is another consumer of the accepted map.
 [IN2](participant-action-system.md#in2--resolve-the-input-frame-before-applying-a-physical-constraint)

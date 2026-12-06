@@ -134,7 +134,7 @@ pub struct GroundItemSpec {
 }
 
 /// Portal channel color, re-exported here to keep the room-spec API stable.
-pub use ambition_entity_catalog::placements::PortalChannelColorSpec;
+pub use ambition_entity_catalog::placements::{PortalChannelColorSpec, PortalConventionSpec};
 
 /// LDtk-authored static portal in room IR. The portal adapter lowers it to a
 /// runtime `PlacedPortal`; placement MIR uses `ambition_entity_catalog::placements::PortalSchema`.
@@ -158,6 +158,8 @@ pub struct PortalSpec {
     /// Authored along-surface half-length (opening size) from the LDtk box. Both ends of a pair
     /// shrink to the minimum.
     pub half_length: Option<f32>,
+    /// How its connection chooses its map convention.
+    pub convention: PortalConventionSpec,
 }
 
 /// LDtk-authored heal/save shrine. Resolves to a `ambition_shrine::HealShrine`

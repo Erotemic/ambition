@@ -706,6 +706,13 @@ pub(super) fn convert_portal(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, St
     // ceiling (vertical normal) → width; wall → height.
     let along = if normal.x.abs() > 0.5 { size.y } else { size.x };
     let half_length = (along > 1.0).then_some(along * 0.5);
+    // How its connection chooses its map convention; absent or empty rotates.
+    let convention = match field_string(entity, "convention").as_deref().map(str::trim) {
+        None | Some("") => ambition_entity_catalog::placements::PortalConventionSpec::default(),
+        Some(word) => ambition_entity_catalog::placements::PortalConventionSpec::from_name(word).ok_or_else(|| {
+            format!("Portal '{name}' has unknown convention '{word}' (rotation/reflection/automatic)")
+        })?,
+    };
     // The face center (`min + size*0.5`) is the placement record's
     // `aabb.center()`, so the Tier-0 mirror stores only `normal`, color, link, and
     // half_length. The actor lowering derives `pos` from the record aabb.
@@ -717,6 +724,7 @@ pub(super) fn convert_portal(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, St
             normal: [normal.x, normal.y],
             link,
             half_length,
+            convention,
         }),
         aabb,
     );
@@ -1463,6 +1471,7 @@ mod portal_face_tests {
                 normal,
                 link: None,
                 half_length: None,
+                convention: Default::default(),
             }),
             ae::aabb_from_min_size(min, size),
         )

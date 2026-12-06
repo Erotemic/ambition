@@ -237,12 +237,8 @@ struct Carry {
 }
 
 /// The links of a room's portals, each pair both ways.
-fn room_links(portals: &[PlacedPortal], convention: ambition_platformer2d_core::frame::MapConvention) -> Vec<PortalLink> {
-    ambition_portal2d::linked_pairs(portals)
-        .into_iter()
-        .enumerate()
-        .flat_map(|(index, pair)| PortalLink::both_ways(index, pair, convention))
-        .collect()
+fn room_links(portals: &[PlacedPortal]) -> Vec<PortalLink> {
+    ambition_portal2d::linked_pair_links(portals)
 }
 
 /// The engine-space bounds of a drawable: its local bounds placed by its
@@ -400,7 +396,6 @@ pub fn carry_through_pairs(
     frames: PortalFrames,
     portals: Query<(Entity, &PlacedPortal)>,
     presented_time: Option<Res<crate::PortalPresentedTime>>,
-    tuning: Option<Res<ambition_portal2d::PortalTuning>>,
     passages: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
     mut atlas: ResMut<PortalCarryAtlas>,
     mut assets: CarryAssets,
@@ -455,12 +450,11 @@ pub fn carry_through_pairs(
     let by_room = frames.portals_by_room(presented.iter().map(|(entity, portal)| (*entity, portal)));
     let any_portal = by_room.rooms().any(|(_, list)| !list.is_empty())
         && selection.is_none_or(|selection| selection.enabled);
-    let convention = tuning.as_deref().map(|tuning| tuning.convention.map_convention()).unwrap_or_default();
     let links_by_room: std::collections::BTreeMap<_,_> = if any_portal {
-        by_room.rooms().map(|(room, portals)| (room, room_links(portals, convention))).collect()
+        by_room.rooms().map(|(room, portals)| (room, room_links(portals))).collect()
     } else { Default::default() };
     let stepped_links_by_room: std::collections::BTreeMap<_,_> = if any_portal {
-        frames.portals_by_room(portals.iter()).rooms().map(|(room, portals)| (room, room_links(portals, convention))).collect()
+        frames.portals_by_room(portals.iter()).rooms().map(|(room, portals)| (room, room_links(portals))).collect()
     } else { Default::default() };
     let mut carried_now: Vec<Entity> = Vec::new();
     pool.0.begin(|entity| quads.contains(entity));

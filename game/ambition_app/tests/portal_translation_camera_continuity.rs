@@ -214,21 +214,6 @@ impl HeadlessCameraHarness {
         }
     }
 
-    /// The convention the SESSION is playing under.
-    ///
-    /// ⛔ NOT A CONSTANT. This test maps a body through the pair to check screen
-    /// continuity, so it has to use the same map the game just used — and that
-    /// is `PortalTuning::convention`, which defaults to Rotation. Hardcoding
-    /// Reflection here made a thin-wall pair (identity under Rotation, a y-flip
-    /// under Reflection) disagree by exactly the aperture height.
-    fn convention(&mut self) -> ambition_platformer2d::portal::pieces::MapConvention {
-        self.app
-            .world()
-            .get_resource::<ambition_platformer2d::portal::PortalTuning>()
-            .map(|tuning| tuning.convention.map_convention())
-            .unwrap_or_default()
-    }
-
     fn portal_near(&mut self, pos: Vec2) -> PlacedPortal {
         let world = self.app.world_mut();
         let mut portals = world.query::<&PlacedPortal>();
@@ -278,7 +263,9 @@ fn c141_to_c140_preserves_screen_position_and_continues_right() {
     let mut harness = HeadlessCameraHarness::new();
     let entry = harness.portal_near(Vec2::new(2800.0, 248.0));
     let exit = harness.portal_by_channel(entry.channel.partner());
-    let convention = harness.convention();
+    // ⛔ NOT A CONSTANT: the map of this pair's connection, the one the game
+    // just crossed by.
+    let convention = entry.convention;
 
     // On the faces of their walls (`settle_portals_on_faces`), not at the
     // centers of their authored boxes.
@@ -388,7 +375,9 @@ fn c135_to_c134_preserves_screen_position_and_keeps_falling() {
     let mut harness = HeadlessCameraHarness::new();
     let entry = harness.portal_near(Vec2::new(900.0, 896.0));
     let exit = harness.portal_by_channel(entry.channel.partner());
-    let convention = harness.convention();
+    // ⛔ NOT A CONSTANT: the map of this pair's connection, the one the game
+    // just crossed by.
+    let convention = entry.convention;
 
     assert_near_vec("c135 position", entry.pos, Vec2::new(900.0, 896.0), 2.0);
     assert_near_vec("c135 normal", entry.normal, Vec2::new(0.0, -1.0), 0.01);
@@ -499,7 +488,6 @@ fn c135_to_c134_preserves_screen_position_and_keeps_falling() {
 #[test]
 fn thin_wall_walk_keeps_apparent_player_position_smooth() {
     let mut harness = HeadlessCameraHarness::new();
-    let convention = harness.convention();
 
     // Locate the thin-wall doorway pair: partner-linked, opposed normals,
     // faces less than ~48px apart.
@@ -525,6 +513,8 @@ fn thin_wall_walk_keeps_apparent_player_position_smooth() {
         }
         found.expect("portal_lab should author a thin-wall doorway pair (c136/c137)")
     };
+    // The map of this pair's connection.
+    let convention = entry.convention;
 
     let start = entry.pos + entry.normal * 120.0;
     harness.place_player(start, Vec2::ZERO);

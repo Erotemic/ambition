@@ -24,13 +24,12 @@ pub fn raycast_through_portals(
     max_dist: f32,
     include_one_way: bool,
     budget: ae::cast::RayBudget,
-    convention: MapConvention,
 ) -> Result<Option<(Vec2, Vec2)>, ae::frame::thread::Refusal> {
     let mut ordered = portals.iter().collect::<Vec<_>>();
     ordered.sort_by(|a, b| crate::stable_portal_order(a, b));
     let links = ordered.into_iter().enumerate().filter_map(|(key, enter)| {
         let exit = find_portal(portals, enter.channel.partner())?;
-        Some(ae::frame::thread::PortalLink::new(enter.aperture(),exit.aperture(),key as u32,convention))
+        Some(ae::frame::thread::PortalLink::new(enter.aperture(),exit.aperture(),key as u32,enter.convention))
     }).collect::<Vec<_>>();
     ae::cast::trace_through_apertures(
         world, &links, ae::cast::PortalRay { origin, direction: dir, reach: max_dist, width: 0.0 },
@@ -60,7 +59,6 @@ pub fn raycast_through_portals_tuned(
             max_scale_exponent: tuning.geometry.budget().max_scale_exponent,
             max_pieces: tuning.geometry.budget().max_pieces,
         },
-        tuning.convention.map_convention(),
     )
 }
 
@@ -242,7 +240,7 @@ impl PortalTransfer {
         clock: ae::frame::thread::ClockRate,
     ) -> Result<Self, ae::frame::NumericFault> {
         Self::from_apertures(center, velocity, material, enter.channel, exit.channel,
-            enter.aperture(), exit.aperture(), tuning, clock)
+            enter.aperture(), exit.aperture(), enter.convention, tuning, clock)
     }
 
     /// The transfer through `entry` to `leaving` at one instant
@@ -251,11 +249,11 @@ impl PortalTransfer {
     fn from_apertures(
         center: Vec2, velocity: Vec2, material: ae::frame::BodyMaterial,
         entry_channel: PortalChannel, exit_channel: PortalChannel,
-        entry: ae::frame::PortalAperture, leaving: ae::frame::PortalAperture, tuning: &PortalTuning,
-        clock: ae::frame::thread::ClockRate,
+        entry: ae::frame::PortalAperture, leaving: ae::frame::PortalAperture, convention: MapConvention,
+        tuning: &PortalTuning, clock: ae::frame::thread::ClockRate,
     ) -> Result<Self, ae::frame::NumericFault> {
         let ae::frame::RootTransfer { map, exit_pos, mapped_vel, exit_vel, .. } = ae::frame::RootTransfer::through(
-            &entry, &leaving, tuning.convention.map_convention(), center, velocity, material, tuning.min_exit_speed, clock)?;
+            &entry, &leaving, convention, center, velocity, material, tuning.min_exit_speed, clock)?;
         Ok(Self {
             map, enter: entry, exit: leaving,
             entry_channel, exit_channel,
@@ -277,6 +275,8 @@ pub struct PortalCrossing {
     pub exit_step: ae::frame::ApertureStep,
     pub entry_channel: PortalChannel,
     pub exit_channel: PortalChannel,
+    /// The map convention of the connection crossed.
+    pub convention: MapConvention,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -291,7 +291,7 @@ impl PortalTransfer {
         material: ae::frame::BodyMaterial, tuning: &PortalTuning, clock: ae::frame::thread::ClockRate,
     ) -> Result<Self, ae::frame::NumericFault> {
         let mut transfer=Self::from_apertures(crossing.root.point,velocity,material,
-            crossing.entry_channel,crossing.exit_channel,crossing.root.aperture,crossing.exit,tuning,clock)?;
+            crossing.entry_channel,crossing.exit_channel,crossing.root.aperture,crossing.exit,crossing.convention,tuning,clock)?;
         transfer.crossing_time=crossing.root.world_time;
         transfer.crossing_point=crossing.root.point;
         transfer.entry_pos=center;
@@ -348,7 +348,7 @@ pub fn first_portal_crossing_through(
             .map_err(|reason| refusal(ae::frame::thread::RefusalReason::Numeric(reason)))?;
         first = Some(PortalCrossing {
             root, exit: exit_pose, entry_channel: enter.channel, exit_channel: exit.channel,
-            entry_step: enter.step, exit_step: exit.step,
+            entry_step: enter.step, exit_step: exit.step, convention: enter.convention,
         });
     }
     Ok(first)

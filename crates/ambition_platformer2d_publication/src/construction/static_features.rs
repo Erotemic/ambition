@@ -272,6 +272,7 @@ pub(crate) fn lower_portal_placement(
         normal: ambition_platformer2d_core::Vec2::new(schema.normal[0], schema.normal[1]),
         link: schema.link.clone(),
         half_length: schema.half_length,
+        convention: schema.convention,
     };
     spawn_portal_into(&mut ctx.scope.reborrow(), &spec);
 }
@@ -291,7 +292,13 @@ pub(crate) fn spawn_portal_into(
             return;
         }
     };
-    scope.insert_room_in_session((Name::new(format!("Portal ({}): {}", spec.color.name(), spec.name)), portal));
+    use ambition_platformer2d_world::rooms::PortalConventionSpec as Spec;
+    let policy = match spec.convention {
+        Spec::Rotation => ambition_portal2d::PortalConventionPolicy::Rotation,
+        Spec::Reflection => ambition_portal2d::PortalConventionPolicy::Reflection,
+        Spec::Automatic => ambition_portal2d::PortalConventionPolicy::Automatic,
+    };
+    scope.insert_room_in_session((Name::new(format!("Portal ({}): {}", spec.color.name(), spec.name)), portal, policy));
     if let Some(link) = &spec.link {
         scope.insert(ambition_portal2d::PortalLink(ambition_portal2d::link_hash(
             link,

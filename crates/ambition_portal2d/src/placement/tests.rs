@@ -7,7 +7,7 @@ fn transfer_at(center: Vec2, vel: Vec2, enter: PlacedPortal, exit: PlacedPortal,
     PortalTransfer::at_crossing(PortalCrossing {
         root: ae::frame::RootCrossing { point: center, toi: 0.0, world_time: 0.0, aperture: enter.aperture() },
         exit: exit.aperture(), entry_channel: enter.channel, exit_channel: exit.channel,
-        entry_step: enter.step, exit_step: exit.step,
+        entry_step: enter.step, exit_step: exit.step, convention: enter.convention,
     }, center, vel, ae::frame::BodyMaterial::IDENTITY, tuning, ae::frame::thread::ClockRate::SHARED)
 }
 
@@ -380,12 +380,9 @@ fn two_sessions_in_one_process_keep_their_own_portal_conventions() {
     let roll_under = |convention| match transfer_at(
         Vec2::new(495.0, 450.0),
         Vec2::new(-200.0, 0.0),
-        enter.clone(),
-        exit.clone(),
-        &PortalTuning {
-            convention,
-            ..PortalTuning::default()
-        },) {
+        PlacedPortal { convention: PortalConvention::map_convention(convention), ..enter.clone() },
+        PlacedPortal { convention: PortalConvention::map_convention(convention), ..exit.clone() },
+        &PortalTuning::default(),) {
         Ok(transfer) => transfer.map,
         other => panic!("expected a transfer, got {other:?}"),
     };
@@ -413,12 +410,14 @@ fn two_sessions_in_one_process_keep_their_own_portal_conventions() {
 }
 
 #[test]
-fn a_transit_takes_its_convention_from_tuning() {
+fn a_transit_takes_its_convention_from_its_connection() {
     use crate::tuning::PortalConvention;
     let enter = wall_portal(PURPLE, Vec2::new(500.0, 450.0), -Vec2::X);
     let exit = wall_portal(YELLOW, Vec2::new(900.0, 450.0), -Vec2::X);
     let map_under = |convention| match transfer_at(Vec2::new(495.0, 450.0), -Vec2::X * 200.0,
-        enter.clone(), exit.clone(), &PortalTuning { convention, ..Default::default() }) {
+        PlacedPortal { convention: PortalConvention::map_convention(convention), ..enter.clone() },
+        PlacedPortal { convention: PortalConvention::map_convention(convention), ..exit.clone() },
+        &PortalTuning::default()) {
         Ok(transfer) => transfer.map,
         other => panic!("expected transfer: {other:?}"),
     };
@@ -518,15 +517,16 @@ fn unequal_aperture_transfer_keeps_actual_velocity_samples_and_inverse_map() {
     let exit = PlacedPortal::fixed(YELLOW, Vec2::new(500.0, 200.0), Vec2::X, 20.0).unwrap();
     let position = Vec2::new(108.0, 104.0);
     let velocity = Vec2::new(30.0, 1000.0);
-    for convention in [crate::PortalConvention::Rotation, crate::PortalConvention::Reflection] {
-        let tuning = PortalTuning { convention, min_exit_speed: 0.0, ..Default::default() };
+    for convention in [ae::frame::MapConvention::Rotation, ae::frame::MapConvention::Reflection] {
+        let (enter, exit) = (PlacedPortal { convention, ..enter.clone() }, PlacedPortal { convention, ..exit.clone() });
+        let tuning = PortalTuning { min_exit_speed: 0.0, ..Default::default() };
         let forward = PortalTransfer::new(position, velocity, ae::frame::BodyMaterial::IDENTITY, &enter, &exit, &tuning, ae::frame::thread::ClockRate::SHARED).unwrap();
         assert_eq!(forward.map.scale(), 0.5);
         assert_eq!(forward.entry_pos, position);
         assert_eq!(forward.entry_vel, velocity);
         assert_eq!(forward.exit_vel, forward.mapped_vel);
         assert!((forward.exit_vel.length() - velocity.length() * 0.5).abs() < 1.0e-3);
-        let inverse = ae::frame::Sim2::through(&exit.aperture(), &enter.aperture(), tuning.convention.map_convention()).unwrap();
+        let inverse = ae::frame::Sim2::through(&exit.aperture(), &enter.aperture(), convention).unwrap();
         assert!((inverse.point(forward.exit_pos).unwrap() - position).length() < 1.0e-4);
         assert!((inverse.vector(forward.mapped_vel).unwrap() - velocity).length() < 1.0e-4);
         assert_eq!(forward.entry_channel, PURPLE);

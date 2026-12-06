@@ -40,6 +40,11 @@ pub struct PlacedPortal {
     pub vel: Vec2,
     pub spin: f32,
     pub pivot: Vec2,
+    /// The map convention of the connection this end belongs to, as
+    /// [`crate::resolve_portal_connections`] resolved it when the connection
+    /// was established; both ends of a pair hold the same one. Every reader
+    /// of a pair (bodies, carry, casts, views) takes the map from here.
+    pub convention: ae::frame::MapConvention,
 }
 
 /// The channel whose colours draw a portal, when that is not the channel that
@@ -121,6 +126,7 @@ impl PlacedPortal {
             spin: 0.0,
             pivot: pos,
             step: ambition_platformer2d_core::frame::ApertureStep::fixed(pos, normal),
+            convention: ae::frame::MapConvention::Rotation,
         })
     }
 
@@ -368,6 +374,7 @@ mod find_portal_determinism_tests {
             spin: 0.0,
             pivot: Vec2::ZERO,
             step: ambition_platformer2d_core::frame::ApertureStep::fixed(Vec2::new(x, y), Vec2::new(0.0, 1.0)),
+            convention: ae::frame::MapConvention::Rotation,
         }
     }
 
@@ -427,6 +434,7 @@ mod stable_order_tests {
             spin: 0.0,
             pivot: Vec2::ZERO,
             step: ambition_platformer2d_core::frame::ApertureStep::fixed(Vec2::new(x, y), Vec2::new(0.0, 1.0)),
+            convention: ae::frame::MapConvention::Rotation,
         }
     }
 

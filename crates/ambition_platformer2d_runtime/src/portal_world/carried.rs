@@ -19,7 +19,7 @@ use ambition_platformer2d_core::{self as ae, Aabb, AabbExt, BodyKinematics, Vec2
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRooms, RoomInstanceRoot};
 use ambition_platformer2d_world::collision::MovingPlatformSet;
 use ambition_platformer2d_world::platforms::obstruction::{full_solids, one_way_supports, CarriedObstruction, CarriedObstructions};
-use ambition_portal2d::{find_portal, PlacedPortal, PortalHost, PortalTransit, PortalTuning};
+use ambition_portal2d::{find_portal, PlacedPortal, PortalHost, PortalTransit};
 
 /// The part a numerically exact clip leaves on the plane is not in contact
 /// with the exit's own wall: the mapped part is inset by this much.
@@ -36,7 +36,6 @@ const CLIP_INSET: f32 = 0.05;
 pub(super) fn publish_carried_obstructions(
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     live: LiveRooms,
-    tuning: Option<Res<PortalTuning>>,
     policy: Option<Res<ae::crush::CrushPolicy>>,
     rooms: Query<(&LiveRoomInstance, &MovingPlatformSet), With<RoomInstanceRoot>>,
     bodies: Query<(Entity, &BodyKinematics, &PortalTransit), Without<ae::BodyInStorage>>,
@@ -57,7 +56,6 @@ pub(super) fn publish_carried_obstructions(
     if stallable.is_empty() {
         return;
     }
-    let convention = tuning.as_deref().map(|t| t.convention.map_convention()).unwrap_or_default();
     let mut bodies: Vec<_> = bodies.iter().collect();
     // Identity order, so the published list is the same on every peer.
     bodies.sort_by_key(|(entity, ..)| *entity);
@@ -82,7 +80,7 @@ pub(super) fn publish_carried_obstructions(
             continue;
         }
         let Some(exit) = find_portal(in_room.iter().copied(), transit.straddling.partner()) else { continue };
-        let Ok(map) = ae::frame::Sim2::through(&mouth.aperture(), &exit.aperture(), convention) else { continue };
+        let Ok(map) = ae::frame::Sim2::through(&mouth.aperture(), &exit.aperture(), mouth.convention) else { continue };
         // The body's material, not its box: a turned body's box has empty
         // corners that would stall the host on nothing (portal R4).
         let Some(material) = material_corners(*body) else { continue };

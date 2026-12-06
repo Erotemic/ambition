@@ -277,8 +277,8 @@ fn a_recorded_held_stick_replays_the_same_portal_transit() {
                 .with_timestep(TimestepMode::fixed_60hz()),
         )
         .unwrap();
-        sim.world_mut().resource_mut::<PortalTuning>().convention = PortalConvention::Reflection;
-        sim.world_mut().resource_mut::<EditablePortalTuning>().convention = PortalConvention::Reflection;
+        sim.world_mut().resource_mut::<PortalTuning>().convention_override = Some(PortalConvention::Reflection);
+        sim.world_mut().resource_mut::<EditablePortalTuning>().convention_override = Some(PortalConvention::Reflection);
         for _ in 0..12 {
             sim.step_frame(ControlFrame::default());
         }

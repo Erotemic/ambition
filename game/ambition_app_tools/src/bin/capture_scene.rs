@@ -814,7 +814,7 @@ fn build_capture_app(config: &SceneCaptureConfig) -> App {
             }
             if config.portal_convention.is_some() || config.portal_budget.is_some() {
                 let mut tuning = ambition_platformer2d::portal::PortalTuning::default();
-                if let Some(convention) = config.portal_convention { tuning.convention = convention; }
+                if let Some(convention) = config.portal_convention { tuning.convention_override = Some(convention); }
                 if let Some(budget) = config.portal_budget { tuning.geometry = budget; }
                 app.insert_resource(tuning);
                 app.insert_resource(ambition_platformer2d::portal::EditablePortalTuning(tuning));
@@ -3814,15 +3814,11 @@ fn apply_capture_snapshot(
         None => (x, y, snapshot.rotation_radians),
         Some(seam) => {
             let portals: Vec<_> = portals.iter().cloned().collect();
-            let convention = tuning
-                .as_deref()
-                .map(|t| t.convention.map_convention())
-                .unwrap_or_default();
             let Some(through) = seam.pick(&portals).ok().and_then(|portal| {
                 camera_through(
                     &portals,
                     portal,
-                    convention,
+                    portal.convention,
                     snapshot.center_world,
                     snapshot.rotation_radians,
                 )
@@ -4017,7 +4013,7 @@ fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe, shot: usize
             .map(|p| near.pixel(transform.transform_point(Vec3::from_array(*p)).truncate()).to_array())
             .collect();
     }
-    let convention = probe.tuning.as_deref().map(|t| t.convention.map_convention()).unwrap_or_default();
+    let convention = portal.convention;
     let partner = ambition_platformer2d::portal::find_portal(&portals, portal.channel.partner())
         .ok_or_else(|| format!("portal {} has no partner", portal.channel.name()))?;
     let (enter, exit) = (portal.aperture(), partner.aperture());

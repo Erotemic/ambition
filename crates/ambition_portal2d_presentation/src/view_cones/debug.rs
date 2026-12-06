@@ -43,18 +43,12 @@ pub fn flush_portal_view_cone_debug_dump(
     all_cameras: Query<(Option<&Name>, &Camera, Option<&RenderLayers>)>,
     cone_visibility: Query<(&Visibility, Option<&GlobalTransform>), With<PortalConeMesh>>,
     screen_density: GameplayScreenDensity,
-    // The session's portal map convention, from the resource that owns it.
-    tuning: Option<Res<ambition_portal2d::PortalTuning>>,
 ) {
     let config = cones.config();
     let config: &PortalViewConeConfig = &config;
     if !request.pending {
         return;
     }
-    let convention = tuning
-        .as_deref()
-        .map(|tuning| tuning.convention.map_convention())
-        .unwrap_or_default();
     let reason = if request.reason.is_empty() {
         "manual".to_string()
     } else {
@@ -100,7 +94,6 @@ pub fn flush_portal_view_cone_debug_dump(
         &cone_visibility,
         &cameras,
         screen_density.texels_per_world(host_view.as_deref()),
-        convention,
     );
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -155,7 +148,6 @@ fn portal_view_cone_debug_dump_text(
     cone_visibility: &Query<(&Visibility, Option<&GlobalTransform>), With<PortalConeMesh>>,
     cameras: &[(String, isize, bool, RenderLayers)],
     screen_scale: Vec2,
-    convention: ambition_portal2d::pieces::MapConvention,
 ) -> String {
     let mut out = String::new();
     // The camera stack, once. Whether a pane and an actor are depth-compared
@@ -346,6 +338,9 @@ fn portal_view_cone_debug_dump_text(
         let _ = writeln!(out, "  partner: {}", partner.channel.name());
         let _ = writeln!(out, "  partner_pos: {}", fmt_vec2(partner.pos));
         let _ = writeln!(out, "  partner_normal: {}", fmt_vec2(partner.normal));
+        // The map of this pair's connection.
+        let convention = portal.convention;
+        let _ = writeln!(out, "  convention: {convention:?}");
 
         let enter = portal.aperture();
         let exit = partner.aperture();
@@ -703,7 +698,6 @@ pub fn selected_portal_view_cone_debug_rows(
     frame: &PortalWorldFrame,
     host_view: Option<&PortalCameraContinuityHostView>,
     portals: &[PlacedPortal],
-    convention: ambition_portal2d::pieces::MapConvention,
 ) -> Vec<PortalViewConeDebugRow> {
     let mut rows = Vec::new();
     rows.push(PortalViewConeDebugRow::new(
@@ -761,6 +755,7 @@ pub fn selected_portal_view_cone_debug_rows(
         };
         let enter = portal.aperture();
         let exit = partner.aperture();
+        let convention = portal.convention;
         let plan = compute_cone(portal, &partner, config, viewer, frame.size, convention);
         rows.push(PortalViewConeDebugRow::new(
             format!("selected_pair.{name}.plan.target"),
@@ -1014,8 +1009,6 @@ pub fn debug_portal_view_zones(
     frames: crate::PortalFrames,
     portals: Query<(Entity, &PlacedPortal)>,
     mut gizmos: Gizmos,
-    // The session's portal map convention, from the resource that owns it.
-    tuning: Option<Res<ambition_portal2d::PortalTuning>>,
 ) {
     let config = cones.config();
     let config: &PortalViewConeConfig = &config;
@@ -1033,10 +1026,6 @@ pub fn debug_portal_view_zones(
     {
         return;
     }
-    let convention = tuning
-        .as_deref()
-        .map(|tuning| tuning.convention.map_convention())
-        .unwrap_or_default();
     let all: Vec<PlacedPortal> = frames.portals_by_room(portals.iter()).in_room(Some(placement.room)).to_vec();
     let to_render = |p: Vec2| frame.to_render(p, 0.0).truncate();
     for portal in &all {
@@ -1044,6 +1033,7 @@ pub fn debug_portal_view_zones(
             continue;
         };
         let (enter, exit) = (portal.aperture(), partner.aperture());
+        let convention = portal.convention;
         let plan = compute_cone(portal, &partner, &config, viewer, frame.size, convention);
         let (_, core) = portal.channel.display();
 

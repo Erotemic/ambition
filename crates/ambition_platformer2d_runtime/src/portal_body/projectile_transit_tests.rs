@@ -43,12 +43,7 @@ fn app_with_transit() -> App {
     app.init_resource::<ambition_characters::control::SeatRawFrames>();
     app.init_resource::<ambition_characters::control::SlotControls>();
     app.insert_resource(State::new(GameMode::Playing));
-    // ⛔ STATE THE CONVENTION. Under Rotation this pair's map is the IDENTITY,
-    // so the arms below could not tell "mapped" from "untouched".
-    app.insert_resource(ambition_portal2d::PortalTuning {
-        convention: ambition_portal2d::PortalConvention::Reflection,
-        ..Default::default()
-    });
+    app.insert_resource(ambition_portal2d::PortalTuning::default());
     app.add_plugins(crate::PortalSchedulePlugin);
     // Transit moves no root: a test body's own step crosses.
     app.add_systems(Update, ambition_portal2d::test_owner::cross_recorded_steps.before(ambition_portal2d::PortalSet::Transit));
@@ -58,18 +53,21 @@ fn app_with_transit() -> App {
 /// Place a left-wall portal (normal +x) and a right-wall portal (normal -x),
 /// the same pair the actor transit unit test uses.
 fn place_wall_pair(app: &mut App) {
-    app.world_mut().spawn(PlacedPortal::fixed(
+    // ⛔ STATE THE CONVENTION. Under Rotation this pair's map is the IDENTITY,
+    // so the arms below could not tell "mapped" from "untouched".
+    let reflect = ambition_portal2d::PortalConventionPolicy::Reflection;
+    app.world_mut().spawn((reflect, PlacedPortal::fixed(
         BLUE,
         Vec2::new(20.0, 200.0),
         Vec2::new(1.0, 0.0),
         ambition_portal2d::PORTAL_OPENING_HALF,
-    ).unwrap());
-    app.world_mut().spawn(PlacedPortal::fixed(
+    ).unwrap()));
+    app.world_mut().spawn((reflect, PlacedPortal::fixed(
         ORANGE,
         Vec2::new(380.0, 200.0),
         Vec2::new(-1.0, 0.0),
         ambition_portal2d::PORTAL_OPENING_HALF,
-    ).unwrap());
+    ).unwrap()));
 }
 
 #[test]

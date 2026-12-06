@@ -39,7 +39,7 @@ fn station(max_hops: u8) {
     {
         let world = sim.world_mut();
         let mut tuning = world.resource_mut::<PortalTuning>();
-        tuning.convention = PortalConvention::Reflection;
+        tuning.convention_override = Some(PortalConvention::Reflection);
         tuning.geometry = PortalGeometry::Composed { max_hops, max_pieces: 32, max_scale_exponent: 12 };
         let tuning = *tuning;
         world.resource_mut::<EditablePortalTuning>().0 = tuning;

@@ -8,7 +8,7 @@ use ambition_characters::control::{DrivingParticipant, PlayerSlot, SeatRawFrames
 use ambition_platformer2d_core::BodyKinematics;
 use ambition_platformer2d_shared_tangle::markers::{PlayerEntity, PrimaryPlayer};
 use ambition_portal2d::{
-    BodyTeleported, PlacedPortal, PortalChannel, PortalConvention,
+    BodyTeleported, PlacedPortal, PortalChannel,
     PortalEmission, PortalGunColor, PortalInputWarp, PortalTuning,
 };
 
@@ -62,22 +62,20 @@ fn same_wall_pair_app(who: Body) -> (App, Entity) {
     app.init_resource::<SeatRawFrames>();
     app.init_resource::<SlotControls>();
     app.insert_resource(State::new(GameMode::Playing));
-    // The reflection convention supplies the mirror of a same-wall
-    // turn-around as a facing flip rather than a roll.
-    app.insert_resource(PortalTuning {
-        convention: PortalConvention::Reflection,
-        ..Default::default()
-    });
+    app.insert_resource(PortalTuning::default());
     app.add_plugins(crate::PortalSchedulePlugin);
     // Transit moves no root: a test body's own step crosses.
     app.add_systems(Update, ambition_portal2d::test_owner::cross_recorded_steps.before(ambition_portal2d::PortalSet::Transit));
     for (color, y) in [(PortalGunColor::BLUE, 200.0), (PortalGunColor::ORANGE, 600.0)] {
-        app.world_mut().spawn(PlacedPortal::fixed(
+        app.world_mut().spawn((PlacedPortal::fixed(
             PortalChannel::Gun(color),
             Vec2::new(20.0, y),
             Vec2::new(1.0, 0.0),
             ambition_portal2d::PORTAL_OPENING_HALF,
-        ).unwrap());
+        // A gun's pair is automatic: two ends on one wall under one gravity
+        // resolve reflection, which turns the body around by a facing flip
+        // rather than a roll.
+        ).unwrap(), ambition_portal2d::PortalConventionPolicy::Automatic));
     }
     let mut body = app.world_mut().spawn(BodyKinematics { material: Default::default(),
         pos: Vec2::new(20.0, 200.0),

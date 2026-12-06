@@ -137,9 +137,12 @@ fn facing_windows_have_distinct_child_images_and_draw_from_the_leaf_up() {
 
 #[test]
 fn a_nested_capture_keeps_the_full_backdrop_and_the_parent_pixel_grid() {
-    use ambition_portal2d::{PortalConvention, PortalTuning};
-
     let mut app = facing_windows([50.0, 45.0]);
+    // The pair's connection reflects, as the resolver writes it on both ends.
+    let world = app.world_mut();
+    for mut portal in world.query::<&mut ambition_portal2d::PlacedPortal>().iter_mut(world) {
+        portal.convention = ambition_platformer2d_core::frame::MapConvention::Reflection;
+    }
     let observer = app.world_mut().spawn_empty().id();
     let center = Vec2::new(580.0, 300.0);
     let chart_size = Vec2::new(460.0, 1200.0);
@@ -154,10 +157,6 @@ fn a_nested_capture_keeps_the_full_backdrop_and_the_parent_pixel_grid() {
         },
     )]);
     app.insert_resource(views)
-        .insert_resource(PortalTuning {
-            convention: PortalConvention::Reflection,
-            ..default()
-        })
         .insert_resource(PortalViewers::one(PortalViewer {
             present: true,
             observer: Some(observer),

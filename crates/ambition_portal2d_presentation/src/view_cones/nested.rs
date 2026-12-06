@@ -199,7 +199,6 @@ pub(crate) fn sync(
     frames: crate::PortalFrames,
     portals: Query<(Entity, &PlacedPortal)>,
     time: Option<Res<crate::PortalPresentedTime>>,
-    tuning: Option<Res<ambition_portal2d::PortalTuning>>,
     rigs: Query<(
         Entity,
         &PortalViewRig,
@@ -223,10 +222,6 @@ pub(crate) fn sync(
         .filter_map(|(entity, rig, _, target, path)| Some((path?, (entity, rig, target))))
         .collect();
     if let Some(viewers) = viewers.as_ref().filter(|_| max_depth > 0 && remaining > 0) {
-        let convention = tuning
-            .as_deref()
-            .map(|tuning| tuning.convention.map_convention())
-            .unwrap_or_default();
         let presented = crate::presented_portals(portals.iter(), time.as_deref());
         let by_room =
             frames.portals_by_room(presented.iter().map(|(entity, portal)| (*entity, portal)));
@@ -240,7 +235,8 @@ pub(crate) fn sync(
                 })?;
                 let placement = frames.in_room(viewer.room)?;
                 let all = by_room.in_room(Some(placement.room));
-                let enter = find_portal(all, rig.channel())?.aperture();
+                let entry = find_portal(all, rig.channel())?;
+                let (enter, convention) = (entry.aperture(), entry.convention);
                 let exit = find_portal(all, rig.channel().partner())?.aperture();
                 let seed = rig.nested_seed.as_ref()?;
                 let view = View {
@@ -291,6 +287,8 @@ pub(crate) fn sync(
                 };
                 let enter = portal.aperture();
                 let exit = partner.aperture();
+                // The map of this pair's connection.
+                let convention = portal.convention;
                 let Some(interval) = domain.restrict_mouth(&enter) else {
                     continue;
                 };

@@ -433,11 +433,13 @@ mod tests {
             PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Yellow),
                 Vec2::new(500.0, 100.0), Vec2::X, 20.0).unwrap(),
         ];
+        // The pair's connection reflects, on both ends.
+        let portals = portals.map(|p| PlacedPortal { convention: ae::frame::MapConvention::Reflection, ..p });
         let mut geometry = BodyGeometry::new();
         geometry.add_pair(None, (portals[0].aperture(), portals[1].aperture()), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let owner = Entity::PLACEHOLDER;
         let policy = geometry.motion_for(owner, None);
-        let tuning = PortalTuning { min_exit_speed: 0.0, convention: ambition_portal2d::PortalConvention::Reflection, ..Default::default() };
+        let tuning = PortalTuning { min_exit_speed: 0.0, ..Default::default() };
         let world = ae::World::new("exit wall", Vec2::splat(1000.0), Vec2::ZERO,
             vec![ae::Block::solid("wall", Vec2::new(530.0, 0.0), Vec2::new(1.0, 200.0))]);
         let body = BodyKinematics { pos: Vec2::new(80.0, 100.0), vel: Vec2::X * 2000.0,
@@ -478,10 +480,12 @@ mod tests {
             PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Yellow),
                 Vec2::new(600.0, 100.0), Vec2::X, 40.0).unwrap(),
         ];
+        // The pair's connection reflects, on both ends.
+        let portals = portals.map(|p| PlacedPortal { convention: ae::frame::MapConvention::Reflection, ..p });
         let mut geometry = BodyGeometry::new();
         geometry.add_pair(None, (portals[0].aperture(), portals[1].aperture()), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let policy = geometry.motion_for(Entity::PLACEHOLDER, None);
-        let tuning = PortalTuning { min_exit_speed: 0.0, convention: ambition_portal2d::PortalConvention::Reflection, ..Default::default() };
+        let tuning = PortalTuning { min_exit_speed: 0.0, ..Default::default() };
         let world = ae::World::new("open air", Vec2::splat(1000.0), Vec2::ZERO, vec![]);
         let dt = 1.0 / 60.0;
         let falls = ItemBody { gravity_scale: 1.0, ..response() };
@@ -516,8 +520,7 @@ mod tests {
         insert_live_room_component(app.world_mut(), ae::RoomGeometry(ae::World::new(
             "item admission", Vec2::splat(1000.0), Vec2::ZERO, vec![])));
         app.insert_resource(ambition_time::WorldTime::new(0.05, 0.05));
-        app.insert_resource(PortalTuning { min_exit_speed: 0.0,
-            convention: ambition_portal2d::PortalConvention::Reflection, ..Default::default() });
+        app.insert_resource(PortalTuning { min_exit_speed: 0.0, ..Default::default() });
         app.add_message::<PortalBodyTransited>();
         app.add_systems(Update, ground_item_physics);
         let portals = [
@@ -526,6 +529,8 @@ mod tests {
             PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Yellow),
                 Vec2::new(500.0, 100.0), Vec2::X, 20.0).unwrap(),
         ];
+        // The pair's connection reflects, on both ends.
+        let portals = portals.map(|p| PlacedPortal { convention: ae::frame::MapConvention::Reflection, ..p });
         let mut geometry = BodyGeometry::new();
         geometry.add_pair(Some(room), (portals[0].aperture(), portals[1].aperture()), ambition_platformer2d_core::frame::MapConvention::Reflection);
         for portal in portals { app.world_mut().spawn((portal, InRoomInstance(room))); }

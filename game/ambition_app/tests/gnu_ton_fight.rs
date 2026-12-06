@@ -3085,11 +3085,11 @@ fn gnu_ton_multiple_path_scene() -> (Platformer2dSimHarness, Vec<(Entity, Limb, 
     let world = sim.world_mut();
     {
         let mut tuning = world.resource_mut::<PortalTuning>();
-        tuning.convention = PortalConvention::Reflection;
+        tuning.convention_override = Some(PortalConvention::Reflection);
         tuning.geometry = PortalGeometry::Composed { max_hops: 4, max_pieces: 64, max_scale_exponent: 32 };
     }
     let tuning = *world.resource::<PortalTuning>();
-    world.resource_mut::<EditablePortalTuning>().convention = tuning.convention;
+    world.resource_mut::<EditablePortalTuning>().convention_override = tuning.convention_override;
     world.resource_mut::<EditablePortalTuning>().geometry = tuning.geometry;
     let channel = |index| PortalChannel::Authored(PortalChannelColor::Indexed(index));
     let mut add = |index, at, normal, half, room| {

@@ -199,6 +199,9 @@ impl Plugin for PortalSimulationPlugin {
                 // with the tick's pose: the carve, eviction and transit see the
                 // results.
                 crate::resolve_portal_links.in_set(crate::PortalLinkResolution),
+                // Each pair's connection and its map convention, from the
+                // pairs the links just made.
+                crate::resolve_portal_connections,
             )
                 .chain()
                 // Both visit placed portals only.

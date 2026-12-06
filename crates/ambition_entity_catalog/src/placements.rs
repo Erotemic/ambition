@@ -494,6 +494,36 @@ pub struct PortalSchema {
     pub link: Option<String>,
     /// Authored along-surface half-length (opening size); `None`  default.
     pub half_length: Option<f32>,
+    /// How this end's connection chooses its map convention.
+    #[serde(default)]
+    pub convention: PortalConventionSpec,
+}
+
+/// How an authored portal's connection chooses its map convention
+/// (`docs/planning/engine/portal-pair-identity-and-aperture.md`, "The
+/// connection owns its map convention"). Rotation unless the author says
+/// otherwise (maintainer decision 2026-08-08).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PortalConventionSpec {
+    #[default]
+    Rotation,
+    Reflection,
+    /// The map that keeps up most nearly up, by the gravity at each end when
+    /// the connection is established.
+    Automatic,
+}
+
+impl PortalConventionSpec {
+    /// The policy an authored `convention` field names (`rotation`,
+    /// `reflection`, `automatic`/`auto`), case and spaces ignored.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "rotation" => Some(Self::Rotation),
+            "reflection" => Some(Self::Reflection),
+            "automatic" | "auto" => Some(Self::Automatic),
+            _ => None,
+        }
+    }
 }
 
 /// Closed authored placement payload keyed by [`PlacementKind`].

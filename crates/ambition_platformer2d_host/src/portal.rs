@@ -780,8 +780,6 @@ mod host_adapter {
         body_kinematics: Query<&BodyKinematics>,
         body_transits: Query<&ambition_portal2d::PortalTransit>,
         portals: Query<(Entity, &ambition_portal2d::PlacedPortal)>,
-        // The session's portal map convention, from the resource that owns it.
-        tuning: Option<Res<ambition_portal2d::PortalTuning>>,
         mut parallax_carry: Option<ResMut<ambition_portal2d_presentation::PortalParallaxCarry>>,
         presented: Query<&ambition_sim_view::PresentedPose>,
         (mut held, stepped, mut receipts): (
@@ -792,10 +790,6 @@ mod host_adapter {
             Local<TransferReceipts>,
         ),
     ) {
-        let convention = tuning
-            .as_deref()
-            .map(|tuning| tuning.convention.map_convention())
-            .unwrap_or_default();
         let (fresh, mut abandoned) =
             receipts.reconcile(transited.read().cloned().collect(), stepped.as_deref().copied());
         // An abandoned transfer still held was never folded: it is dropped.
@@ -992,7 +986,12 @@ mod host_adapter {
                     ev.transfer.enter.frame.normal,
                     ev.transfer.exit.frame.normal,
                     gravity_dir,
-                    convention,
+                    // The convention of the map the crossing was accepted by.
+                    if ev.transfer.map.reflected() {
+                        ambition_portal2d::pieces::MapConvention::Reflection
+                    } else {
+                        ambition_portal2d::pieces::MapConvention::Rotation
+                    },
                 );
                 let step_roll = if raw_roll.abs() <= config.roll_epsilon_radians { 0.0 } else { raw_roll };
                 composed_roll = (composed_roll + step_roll + std::f32::consts::PI)
@@ -1180,7 +1179,6 @@ mod host_adapter {
                         by_room.in_room(frames.room_of(followed)),
                         gravity_dir,
                         config.roll_epsilon_radians,
-                        convention,
                     ) {
                         state.roll_radians = roll;
                     }
@@ -1250,7 +1248,6 @@ mod host_adapter {
         portals: &[ambition_portal2d::PlacedPortal],
         gravity_dir: Vec2,
         roll_epsilon_radians: f32,
-        convention: ambition_portal2d::pieces::MapConvention,
     ) -> Option<f32> {
         let (enter_channel, exit_channel) = if transit.crossed {
             (transit.straddling.partner(), transit.straddling)
@@ -1263,7 +1260,7 @@ mod host_adapter {
             enter.normal,
             exit.normal,
             gravity_dir,
-            convention,
+            enter.convention,
         );
         if raw_roll.abs() <= roll_epsilon_radians {
             return Some(0.0);

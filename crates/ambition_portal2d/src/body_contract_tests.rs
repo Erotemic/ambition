@@ -422,7 +422,7 @@ fn a_carried_vector_is_mapped_atomically_for_both_body_storage_types() {
         let map = ae::frame::Sim2::through(
             &app.world().get::<PlacedPortal>(enter).unwrap().aperture(),
             &app.world().get::<PlacedPortal>(exit).unwrap().aperture(),
-            app.world().resource::<PortalTuning>().convention.map_convention()).unwrap();
+            app.world().get::<PlacedPortal>(enter).unwrap().convention).unwrap();
         app.update();
         for entity in [kernel, free] {
             let pos = if entity == kernel { app.world().get::<BodyKinematics>(entity).unwrap().pos }
@@ -514,14 +514,18 @@ fn a_root_transfer_carries_scale_axes_and_parity_for_each_convention() {
     for convention in [crate::PortalConvention::Reflection, crate::PortalConvention::Rotation] {
         for reflected in [false, true] {
             let mut app = App::new();
-            app.insert_resource(PortalTuning { convention, ..Default::default() });
+            app.insert_resource(PortalTuning::default());
             app.add_message::<crate::PortalBodyEntered>();
             app.add_message::<crate::PortalBodyTransited>();
             app.init_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
             // Transit crosses the pairs the step admitted (M1b): publish them first.
             app.add_systems(Update, (crate::publish_portal_apertures, crate::test_owner::cross_recorded_steps, crate::portal_transit).chain());
-            let entry = PlacedPortal::fixed(BLUE, Vec2::new(200.0, 380.0), -Vec2::Y, HALF).unwrap();
-            let exit = PlacedPortal::fixed(ORANGE, Vec2::new(380.0, 200.0), -Vec2::X, HALF).unwrap();
+            // The connection's convention, as the resolver would have
+            // written it on both ends.
+            let entry = PlacedPortal { convention: convention.map_convention(),
+                ..PlacedPortal::fixed(BLUE, Vec2::new(200.0, 380.0), -Vec2::Y, HALF).unwrap() };
+            let exit = PlacedPortal { convention: convention.map_convention(),
+                ..PlacedPortal::fixed(ORANGE, Vec2::new(380.0, 200.0), -Vec2::X, HALF).unwrap() };
             let map = ae::frame::Sim2::through(&entry.aperture(), &exit.aperture(), convention.map_convention()).unwrap();
             app.world_mut().spawn(entry.clone());
             app.world_mut().spawn(exit);

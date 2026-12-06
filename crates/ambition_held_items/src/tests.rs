@@ -2499,7 +2499,7 @@ fn a_settled_item_its_platform_carries_into_a_mouth_comes_out_of_the_exit() {
     let exit = PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Yellow),
         Vec2::new(100.0, 200.0), Vec2::X, 40.0).unwrap();
     let mut geometry = BodyGeometry::new();
-    geometry.add_pair(Some(room), (mouth.aperture(), exit.aperture()), PortalTuning::default().convention.map_convention());
+    geometry.add_pair(Some(room), (mouth.aperture(), exit.aperture()), mouth.convention);
     app.insert_resource(geometry);
     app.world_mut().spawn((mouth, InRoomInstance(room)));
     app.world_mut().spawn((exit, InRoomInstance(room)));

@@ -146,6 +146,9 @@ pub fn portal_projectile_step(
             scope,
             (
                 opening,
+                // A gun's pair keeps up most nearly up between its ends, by
+                // the gravity at each when the pair connects.
+                ambition_portal2d::PortalConventionPolicy::Automatic,
                 Name::new(format!("Portal: {}", winner.channel.name())),
                 // One portal per channel per room: a derived identity, so the same
                 // wall re-placed is the same logical object and a rewind can name

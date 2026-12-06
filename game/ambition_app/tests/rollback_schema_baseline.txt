@@ -389,6 +389,7 @@ map.mount_reserved_for	entity-mapping	MountReservedFor	bevy_ggrs LoadWorld entit
 map.mount_slot	entity-mapping	MountSlot	bevy_ggrs LoadWorld entity-reference remapping
 map.move_playback	entity-mapping	MovePlayback	bevy_ggrs LoadWorld entity-reference remapping
 map.pending_challenge	entity-mapping	PendingChallenge	bevy_ggrs LoadWorld entity-reference remapping
+map.portal.connection	entity-mapping	PortalConnection	bevy_ggrs LoadWorld entity-reference remapping
 map.portal.held_pairs	entity-mapping	HeldPortalPairs	bevy_ggrs LoadWorld entity-reference remapping
 map.portal.held_portal_of	entity-mapping	HeldPortalOf	bevy_ggrs LoadWorld entity-reference remapping
 map.projectile_hits	entity-mapping	ProjectileHits	bevy_ggrs LoadWorld entity-reference remapping
@@ -528,6 +529,8 @@ player.blink_camera_state	component-clone	PlayerBlinkCameraState	bevy_ggrs clone
 player.projectile_state	component-canonical	PlayerProjectileState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 player.safety_state	component-canonical	PlayerSafetyState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 portal.backside	component-clone	PortalBackside	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+portal.connection	component-clone	PortalConnection	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
+portal.convention_policy	component-clone	PortalConventionPolicy	bevy_ggrs clone snapshot; not in the session checksum
 portal.crossed_travel	derived	CrossedTravel	the tick's travel up to a root crossing, cleared and rewritten by every tick's transit before any contact reads it
 portal.emission	component-clone	PortalEmission	bevy_ggrs clone snapshot; not in the session checksum
 portal.generator	component-clone	PortalGenerator	bevy_ggrs clone snapshot; not in the session checksum

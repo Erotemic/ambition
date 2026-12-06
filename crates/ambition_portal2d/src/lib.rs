@@ -16,6 +16,7 @@
 //! deterministic and host-free.
 
 mod color;
+pub mod connection;
 mod eviction;
 pub mod extension;
 mod generator;
@@ -40,6 +41,7 @@ mod types;
 pub mod view;
 
 pub use color::{PortalChannel, PortalChannelColor, PortalGunColor};
+pub use connection::{resolve_portal_connections, PortalConnection, PortalConventionPolicy};
 pub use eviction::{
     evict_straddlers_on_portal_change,
     forget_portal_frames_on_activation, portals_or_their_frames, retract_room_portal_frames, PortalFrameHistory,
@@ -67,7 +69,7 @@ pub use placement::{
     raycast_through_portals, raycast_through_portals_tuned,
     transit_step, transit_step_with_record, PortalCrossing, CrossingRefusal, PortalTransfer, TransitStep,
 };
-pub use passages::{linked_pairs, publish_portal_apertures, publish_portal_passages, AdmittedPortals};
+pub use passages::{linked_pair_links, linked_pairs, publish_portal_apertures, publish_portal_passages, AdmittedPortals};
 pub use transit::{
     portal_transit, portals_or_transits, publish_portal_carves, prepare_body_crossing, commit_body_transfer, PreparedPortalTransfer,
     tick_portal_cooldowns, BodyTeleported, PortalBodyTransited, PortalCarves, PortalHole,

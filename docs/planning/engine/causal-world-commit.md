@@ -654,6 +654,20 @@ world value again: replay must see the original sequence, not the latest
 global value. The state query, notification and final action result must
 describe the same admitted revision.
 
+**World-value reads, done 2026-12-06.** A held world write applies at the
+start of a live tick (`CoreSimulation`, before `PlayerInput`), so every
+reader of that tick sees it, and the world keeps what each applied write
+replaced for the rewind horizon (`HeldWorldWrites::replaced`). A read in a
+room replay asks for the value as of the replayed tick
+(`world_values::value_as_read`): a write applied after that tick reads as the
+row it replaced. The script observation and the two authored conditions
+(`world.value_is`, `world.count_at_least`) read through it. Witness:
+`a_room_replaying_before_a_world_write_applied_reads_what_it_read_live`
+(Bob's held count applies on a live tick, his late input rewinds his room
+to before it, and every replayed tick before it reads no count while the
+save holds one). The change mailbox and the writer's decision keep their
+roads; a write is still decided once.
+
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.
 Do not turn these into untyped flag writes. Each owner states its

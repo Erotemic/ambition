@@ -1263,9 +1263,9 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
 /// hands slam. The full chain in one headless app, every production system:
 ///
 ///   controller (`SlotControls`) → the seat's control frame
-///   (`tick_controlled_brains`) → the boss's fire intent (the G5 verb map:
-///   `attack_down` → `hand_slam`, `publish_boss_attack_intents`) → `trigger_boss_attack_moves`
-///   (starts the move at its strike edge) → `advance_move_playback` →
+///   (`tick_controlled_brains`) → the common trigger over the boss's bound
+///   verbs (`attack_down` → `hand_slam`, `bind_possessed_verbs`;
+///   `trigger_moveset_moves` starts the move at its strike) → `advance_move_playback` →
 ///   `project_boss_attack_state_from_move` (sim-owned read-model) →
 ///   `route_boss_strikes_to_limbs` (bridges the RidingOn/MountSlot link) →
 ///   `fan_out_limb_intents` (writes the hands' `ActorControl`).
@@ -1322,8 +1322,9 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
         Update,
         (
             crate::control::tick_controlled_brains,
-            ambition_boss_encounter::ecs::publish_boss_attack_intents,
-            ambition_boss_encounter::ecs::trigger_boss_attack_moves,
+            ambition_combat::moveset::resolve_attack_gestures,
+            ambition_combat::moveset::buffer_combat_action_presses,
+            ambition_combat::moveset::trigger_moveset_moves,
             ambition_combat::moveset::advance_move_playback,
             ambition_boss_encounter::ecs::project_boss_attack_state_from_move,
             route_boss_strikes_to_limbs,
@@ -1390,12 +1391,17 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
             .map(|p| (p.clone(), 0.3))
             .collect(),
     };
-    let moveset = ambition_boss_encounter::attack_moveset::boss_attack_moveset(
+    let mut moveset = ambition_boss_encounter::attack_moveset::boss_attack_moveset(
         &ambition_characters::brain::boss_pattern::BossBeat::of_capability(&capability, &[]),
         &profile.behavior,
         ae::Vec2::new(54.0, 96.0),
     )
     .expect("the rider's authored strikes build a moveset");
+    ambition_boss_encounter::attack_moveset::bind_possessed_verbs(
+        &mut moveset,
+        &profile.behavior,
+        &capability,
+    );
     let (boss_encounter, _hp) = ambition_boss_encounter::test_support::test_boss_status_with(
         profile.encounter.max_hp,
         BossEncounterPhase::Phase1,
@@ -1435,7 +1441,7 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
             BossAttackIntent::default(),
             BossAttackState::default(),
             capability,
-            moveset,
+            (moveset, ambition_combat::components::PressesEnterAtStrike),
             ambition_characters::actor::ActorFaction::Boss,
             ambition_combat::components::ActorTarget::default(),
             ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity,
@@ -1454,8 +1460,8 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
 
     app.update();
 
-    // The controller press became the rider's hand_slam MOVE (verb map → intent
-    // → trigger), started at its strike edge (possession is instant).
+    // The controller press became the rider's hand_slam MOVE through the common
+    // trigger, started at its strike edge (a press skips the telegraph).
     let pb = app
         .world()
         .get::<ambition_combat::moveset::MovePlayback>(rider)
@@ -1478,7 +1484,7 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
         "both hands fire the strike edge at the possessed slam's Active onset",
     );
 
-    // Release the button: the intent clears, the move plays out (0.3s at
+    // Release the button: the move plays out (0.3s at
     // 0.05/frame), and the hands return to station-keeping — no stale slam.
     app.world_mut()
         .resource_mut::<SlotControls>()

@@ -432,6 +432,18 @@ were not probed in a live match. Preserve these fixes and this evidence
 limit; the remaining defects are not the earlier missing event payload or
 wrong weapon source.
 
+#### One trigger for a driven boss (2026-12-06)
+
+A possessed boss resolved its presses through its own map
+(`possessed_attack_choice`) and started the move through the boss trigger,
+with no buffer and with `Technique` slots so the control gate would not
+start it twice. Its presses now resolve through `trigger_moveset_moves`
+over moveset verbs bound at assembly, and the boss trigger starts only a
+pattern's beats. A body whose moves are telegraphed beats enters them at
+the strike on a press (`PressesEnterAtStrike`, read by `StartingMove`).
+[The composition owner](capability-and-runtime-composition.md) has the
+receipt.
+
 #### Remaining: share contextual selection, not only affordability
 
 `MoveAdmission::offer` shares the four affordability checks and one-hop

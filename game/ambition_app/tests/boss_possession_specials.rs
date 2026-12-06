@@ -171,7 +171,7 @@ fn possessed_boss_commands_its_authored_specials_and_release_restores_the_patter
     // rather than the controlling player.
     //
     // WHICH strike is the boss's own authored choice: with no `possessed_verbs`
-    // map, plain Attack commands slot 0.
+    // map, its moveset's `attack` verb is bound to slot 0.
     let attack_move = primary.clone();
     sim.step(AgentAction {
         attack: true,
@@ -181,7 +181,7 @@ fn possessed_boss_commands_its_authored_specials_and_release_restores_the_patter
         active_profile(sim.world_mut(), boss),
         Some(attack_move),
         "a possessed boss's geometry strike fires through the moveset (R1.4), \
-         resolved through its authored possessed-verb map (G5)"
+         resolved through its bound `attack` verb"
     );
     // The spawned strike hitbox carries the possessor's EFFECTIVE faction (Player),
     // not the boss's authored `Boss` — so a possessing player's geometry strike hurts
@@ -249,11 +249,10 @@ fn possessed_boss_commands_its_authored_specials_and_release_restores_the_patter
 
 /// A possessed boss's prompt names the Attack and Special it fires.
 ///
-/// The boss's `ActionSet` and its profile-keyed moveset declare no `attack` or
-/// `special` verb, so before `possessed_boss_techniques` its scheme had no such
-/// slots: the prompt showed Jump, Ranged and Interact only, and the control gate
-/// treated both presses as verbs the body does not own. The labels are the moves
-/// the presses resolve to: slot 0 for Attack, the signature special for Special.
+/// The assembly binds the boss moveset's `attack` and `special` verbs
+/// (`bind_possessed_verbs`), so its scheme derives both slots like any body's.
+/// The labels are the moves the presses resolve to: slot 0 for Attack, the
+/// signature special for Special.
 #[test]
 fn a_possessed_boss_prompt_shows_the_attack_and_special_it_fires() {
     use ambition_platformer2d::entity_catalog::action_scheme::ControlSlot;

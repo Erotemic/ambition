@@ -95,7 +95,7 @@ fn assert_creator_portrait(app: &mut App) {
         .expect("the portrait has an asset path");
     assert_eq!(
         path.path().file_stem().unwrap().to_str(),
-        Some("creator_portraits")
+        Some("dennis_finch_portraits")
     );
 }
 

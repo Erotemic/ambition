@@ -195,6 +195,17 @@
             patrol_effort: 0.6774,
             chase_effort: 1.0,
         ),
+        // Dennis defends the workshop only when rallied/provoked. Use the
+        // existing geometry-aware fighter policy, not a character-specific AI.
+        "dennis_workshop_defender": (
+            template: Fighter,
+            aggro_radius: 460.0,
+            attack_range: 44.0,
+            patrol_effort: 0.45,
+            chase_effort: 0.90,
+            fighter_level: 5,
+            tactics: (notice_s: 0.15),
+        ),
         // The goblin band's fighting style, lifted verbatim off the
         // `medium_striker` archetype's controller half: notice at 460px, commit
         // the swing at 150, poke with a thrown rock before closing, and dash to
@@ -1492,6 +1503,12 @@
         "bare_hands": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.36, damage: 1, reach_px: 30.0)),
+        ),
+        "dennis_defender": (
+            move_style: Walk,
+            // The brain's clock for his standing strike; his whole kit is
+            // `movesets/dennis.ron`.
+            melee: Some(Swipe(windup_s: 0.18, active_s: 0.10, recover_s: 0.24, damage: 2, reach_px: 34.0)),
         ),
         "peaceful_float": (
             move_style: Float,
@@ -4207,23 +4224,26 @@
         "npc_creator": (
             display_name: "Dennis",
             cast: (importance: Secondary, roles: {"story": ["mentor"], "service": ["robot-builder"]}),
-            manifest: "sprites/full/creator_spritesheet.ron",
+            manifest: "sprites/full/dennis_finch_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // 180 cm.
             standing_height: Some(69.7),
             composition: None,
             default_brain: "stand_still",
-            default_action_set: "bare_hands",
-            // He fights beside the robot in the raid (a rally in a dangerous
-            // room): with the default 4 he fell in about five seconds, before
-            // the fight was a fight together.
+            default_action_set: "dennis_defender",
+            provoked_profile: Some("dennis_workshop_defender"),
+            // His body stays a civilian; only the rally changes his mind.
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            abilities: Some([RunJump, Attack, DirectionalPrimary, DirectionalSpecial, Shield, Dodge]),
+            // Keep the raid health budget. Competence comes from his timing,
+            // moves and choices, not a larger health pool.
             max_health: Some(12),
             // The raid wounds him and does not kill him: the brute's bomb is
             // the blow, and he falls after his last words
             // (`creator_final_fragment`).
             death_traits: Some((beaten_at: Some(5))),
-            tags: ["intro", "story"],
+            tags: ["intro", "story", "finch"],
         barks: (
             on_hit: ["Ow. That's my good arm.", "Not the bench!", "Careful!"],
             provoked: ["Get out of my workshop!"],

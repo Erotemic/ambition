@@ -1,6 +1,12 @@
-// A workshop defender, not a stage fighter. Ordinary health damage, no armor
-// or special powers. The clip phase is normalized to duration_s. The hand
-// contacts are jab_2 at 0.45, item_swing at 0.38, jab_3 at 0.45.
+// Dennis the Finch's moves: a workshop defender with the full fighter suite.
+// The game loads this file through the content pack (`assets/pack.ron`); edit
+// it here. Ordinary damage, no armor and no powers: his specials are workshop
+// habits.
+//
+// Every row is the finch sheet's (`dennis_finch.chargen.yaml`, `extra_rows`).
+// The volumes sit where the art's striking tip is at the row's peak, in game
+// pixels from the body's centre (y down); the Active window sits over that
+// peak on the move's clock (a clip runs over the move's whole duration).
 (
     schema_version: 1,
     entities: [(
@@ -12,52 +18,341 @@
                     "attack": "dennis_quick_strike",
                     "attack_forward": "dennis_wrench_swing",
                     "attack_down": "dennis_push_kick",
+                    "attack_up": "dennis_overhead_swat",
+                    "attack_dash": "dennis_shoulder_barge",
+                    "attack_air": "dennis_air_kick",
+                    "attack_air_forward": "dennis_air_swat",
+                    "attack_air_back": "dennis_back_kick",
+                    "attack_air_up": "dennis_air_reach",
+                    "attack_air_down": "dennis_stomp",
+                    "smash_forward": "dennis_big_wrench",
+                    "smash_up": "dennis_rafter_swing",
+                    "smash_down": "dennis_bench_slam",
+                    "special": "dennis_haymaker",
+                    "special_forward": "dennis_tool_rush",
+                    "special_up": "dennis_ladder_climb",
+                    "special_down": "dennis_gut_check",
+                    "grab": "dennis_grab",
+                    "grab_dash": "dennis_grab_dash",
+                    "capture_pummel": "dennis_pummel",
+                    "capture_throw_forward": "dennis_throw_forward",
+                    "capture_throw_back": "dennis_throw_back",
+                    "capture_throw_up": "dennis_throw_up",
+                    "capture_throw_down": "dennis_throw_down",
+                    "taunt": "dennis_taunt",
                 },
                 moves: [
+                    // Ground strikes. The first three are the workshop defender's originals.
                     (
-                        id: "dennis_quick_strike",
-                        display_name: Some("Quick Strike"),
-                        clip: (clip: "jab_2", fallbacks: ["attack_side"]),
+                        id: "dennis_quick_strike", display_name: Some("Quick Strike"),
+                        clip: (clip: "jab_2", fallbacks: ["attack_side", "idle"]),
                         duration_s: 0.42,
                         windows: [
                             (start_s: 0.0, end_s: 0.16, tag: Startup, volumes: [], motion_scale: 0.45),
-                            (start_s: 0.16, end_s: 0.24, tag: Active, volumes: [(
-                                shape: Rect(offset: (25.0, -7.0), half_extents: (9.0, 10.0)),
-                                damage: 2, knockback: 45.0, launch_dir: Some((1.0, -0.10)),
-                            )], motion_scale: 0.35),
+                            (start_s: 0.16, end_s: 0.24, tag: Active, motion_scale: 0.35, volumes: [
+                                (shape: Rect(offset: (25.0, -7.0), half_extents: (9.0, 10.0)), damage: 2, knockback: 45.0, knockback_growth: None, launch_dir: Some((1.0, -0.1))),
+                            ]),
                             (start_s: 0.24, end_s: 0.42, tag: Recovery, volumes: [], motion_scale: 0.45),
                         ],
                         gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
                     ),
                     (
-                        id: "dennis_wrench_swing",
-                        display_name: Some("Workshop Wrench"),
-                        clip: (clip: "item_swing", fallbacks: ["attack_side"]),
+                        id: "dennis_wrench_swing", display_name: Some("Workshop Wrench"),
+                        clip: (clip: "item_swing", fallbacks: ["attack_side", "idle"]),
                         duration_s: 0.64,
                         windows: [
                             (start_s: 0.0, end_s: 0.22, tag: Startup, volumes: [], motion_scale: 0.35),
-                            (start_s: 0.22, end_s: 0.35, tag: Active, volumes: [(
-                                shape: Rect(offset: (36.0, -3.0), half_extents: (10.0, 12.0)),
-                                damage: 3, knockback: 90.0, launch_dir: Some((1.0, -0.18)),
-                            )], motion_scale: 0.35),
+                            (start_s: 0.22, end_s: 0.35, tag: Active, motion_scale: 0.35, volumes: [
+                                (shape: Rect(offset: (36.0, -3.0), half_extents: (10.0, 12.0)), damage: 3, knockback: 90.0, knockback_growth: None, launch_dir: Some((1.0, -0.18))),
+                            ]),
                             (start_s: 0.35, end_s: 0.64, tag: Recovery, volumes: [], motion_scale: 0.45),
                         ],
                         gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
                     ),
                     (
-                        id: "dennis_push_kick",
-                        display_name: Some("Push Kick"),
-                        clip: (clip: "jab_3", fallbacks: ["attack_side"]),
-                        duration_s: 0.60,
+                        id: "dennis_push_kick", display_name: Some("Push Kick"),
+                        clip: (clip: "jab_3", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.6,
                         windows: [
                             (start_s: 0.0, end_s: 0.23, tag: Startup, volumes: [], motion_scale: 0.25),
-                            (start_s: 0.23, end_s: 0.33, tag: Active, volumes: [(
-                                shape: Rect(offset: (25.0, 14.0), half_extents: (10.0, 10.0)),
-                                damage: 1, knockback: 120.0, launch_dir: Some((1.0, -0.13)),
-                            )], motion_scale: 0.20),
-                            (start_s: 0.33, end_s: 0.60, tag: Recovery, volumes: [], motion_scale: 0.4),
+                            (start_s: 0.23, end_s: 0.33, tag: Active, motion_scale: 0.2, volumes: [
+                                (shape: Rect(offset: (25.0, 14.0), half_extents: (10.0, 10.0)), damage: 1, knockback: 120.0, knockback_growth: None, launch_dir: Some((1.0, -0.13))),
+                            ]),
+                            (start_s: 0.33, end_s: 0.6, tag: Recovery, volumes: [], motion_scale: 0.4),
                         ],
                         gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                    ),
+                    // The hand sweeps up over his head and behind: the tip peaks at (-6, -41).
+                    (
+                        id: "dennis_overhead_swat", display_name: Some("Overhead Swat"),
+                        clip: (clip: "attack_up", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.56,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.27, tag: Startup, volumes: [], motion_scale: 0.45),
+                            (start_s: 0.27, end_s: 0.37, tag: Active, motion_scale: 0.45, volumes: [
+                                (shape: Rect(offset: (0.0, -33.0), half_extents: (16.0, 12.0)), damage: 2, knockback: 70.0, knockback_growth: None, launch_dir: Some((0.1, -1.0))),
+                            ]),
+                            (start_s: 0.37, end_s: 0.56, tag: Recovery, volumes: [], motion_scale: 0.45),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                    ),
+                    // Shoulder first from a run; the tip leads at (28, 1).
+                    (
+                        id: "dennis_shoulder_barge", display_name: Some("Shoulder Barge"),
+                        clip: (clip: "dash_attack", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.62,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.15, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.15, end_s: 0.29, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (22.0, -2.0), half_extents: (13.0, 14.0)), damage: 3, knockback: 95.0, knockback_growth: Some(1.3), launch_dir: Some((1.0, -0.25))),
+                            ]),
+                            (start_s: 0.29, end_s: 0.62, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        events: [(at_s: 0.15, kind: Impulse(local: (140.0, 0.0), mode: Add))],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                    ),
+                    // Aerials: an ordinary man's kicks and swats, small landing lag.
+                    (
+                        id: "dennis_air_kick", display_name: Some("Flailing Kick"),
+                        clip: (clip: "air_neutral", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.5,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.11, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.11, end_s: 0.26, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (16.0, -4.0), half_extents: (22.0, 16.0)), damage: 2, knockback: 60.0, knockback_growth: Some(1.3), launch_dir: Some((1.0, -0.2))),
+                            ]),
+                            (start_s: 0.26, end_s: 0.5, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        landing_lag_s: Some(0.14),
+                    ),
+                    (
+                        id: "dennis_air_swat", display_name: Some("Air Swat"),
+                        clip: (clip: "air_forward", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.56,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.27, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.27, end_s: 0.37, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (21.0, -13.0), half_extents: (12.0, 12.0)), damage: 3, knockback: 85.0, knockback_growth: Some(1.3), launch_dir: Some((1.0, -0.3))),
+                            ]),
+                            (start_s: 0.37, end_s: 0.56, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        landing_lag_s: Some(0.16),
+                    ),
+                    (
+                        id: "dennis_back_kick", display_name: Some("Back Kick"),
+                        clip: (clip: "air_back", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.5,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.21, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.21, end_s: 0.31, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (-23.0, 7.0), half_extents: (12.0, 12.0)), damage: 3, knockback: 90.0, knockback_growth: Some(1.3), launch_dir: Some((-1.0, -0.3))),
+                            ]),
+                            (start_s: 0.31, end_s: 0.5, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        landing_lag_s: Some(0.16),
+                    ),
+                    // The air_up row's reach holds from its first frame; the window sits mid-row.
+                    (
+                        id: "dennis_air_reach", display_name: Some("Overhead Reach"),
+                        clip: (clip: "air_up", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.48,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.18, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.18, end_s: 0.3, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (-1.0, -31.0), half_extents: (14.0, 10.0)), damage: 2, knockback: 80.0, knockback_growth: Some(1.3), launch_dir: Some((0.0, -1.0))),
+                            ]),
+                            (start_s: 0.3, end_s: 0.48, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        landing_lag_s: Some(0.14),
+                    ),
+                    (
+                        id: "dennis_stomp", display_name: Some("Workboot Stomp"),
+                        clip: (clip: "air_down", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.6,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.26, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.26, end_s: 0.36, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (2.0, 26.0), half_extents: (12.0, 10.0)), damage: 3, knockback: 90.0, knockback_growth: Some(1.3), launch_dir: Some((0.15, 1.0))),
+                            ]),
+                            (start_s: 0.36, end_s: 0.6, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(false), roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        landing_lag_s: Some(0.2),
+                    ),
+                    // Smashes: his heaviest swings, charged. Still a workshop's numbers, not a brawler's.
+                    (
+                        id: "dennis_big_wrench", display_name: Some("Big Wrench"),
+                        clip: (clip: "smash_forward", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.9,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.36, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.36, end_s: 0.46, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (26.0, -6.0), half_extents: (14.0, 14.0)), damage: 5, knockback: 150.0, knockback_growth: Some(1.45), launch_dir: Some((1.0, -0.35))),
+                            ]),
+                            (start_s: 0.46, end_s: 0.9, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        charge_mult: 1.6,
+                    ),
+                    (
+                        id: "dennis_rafter_swing", display_name: Some("Rafter Swing"),
+                        clip: (clip: "smash_up", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.86,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.45, end_s: 0.55, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (0.0, -34.0), half_extents: (18.0, 13.0)), damage: 5, knockback: 140.0, knockback_growth: Some(1.45), launch_dir: Some((0.05, -1.0))),
+                            ]),
+                            (start_s: 0.55, end_s: 0.86, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        charge_mult: 1.6,
+                    ),
+                    // The smash_down row strikes forward at chest height: (26, -8) at its peak.
+                    (
+                        id: "dennis_bench_slam", display_name: Some("Bench Slam"),
+                        clip: (clip: "smash_down", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.9,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.35, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.35, end_s: 0.45, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (22.0, -5.0), half_extents: (14.0, 14.0)), damage: 5, knockback: 130.0, knockback_growth: Some(1.45), launch_dir: Some((1.0, -0.5))),
+                            ]),
+                            (start_s: 0.45, end_s: 0.9, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                        charge_mult: 1.6,
+                    ),
+                    // Specials: workshop habits, no powers. Each works on the floor or in the air
+                    // unless its gate says otherwise.
+                    // The Haymaker's knuckles are its sweetspot; caught on the forearm it is a
+                    // shove.
+                    (
+                        id: "dennis_haymaker", display_name: Some("Haymaker"),
+                        clip: (clip: "special_neutral", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.78,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.4, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.4, end_s: 0.5, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (24.0, -11.0), half_extents: (7.0, 8.0)), damage: 5, knockback: 130.0, knockback_growth: Some(1.5), launch_dir: Some((1.0, -0.3))),
+                                (shape: Rect(offset: (11.0, -9.0), half_extents: (8.0, 10.0)), damage: 2, knockback: 60.0, knockback_growth: Some(1.2), launch_dir: Some((1.0, -0.2))),
+                            ]),
+                            (start_s: 0.5, end_s: 0.78, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: None, roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                    ),
+                    (
+                        id: "dennis_tool_rush", display_name: Some("Tool Rush"),
+                        clip: (clip: "special_side", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.8,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.29, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.29, end_s: 0.43, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (28.0, -8.0), half_extents: (14.0, 13.0)), damage: 4, knockback: 105.0, knockback_growth: Some(1.4), launch_dir: Some((1.0, -0.28))),
+                            ]),
+                            (start_s: 0.43, end_s: 0.8, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        events: [(at_s: 0.26, kind: Impulse(local: (280.0, -30.0), mode: Set))],
+                        gates: (grounded: None, roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                    ),
+                    // His recovery: a scrambling climb, then the reach at its top (tip (2, -46) at
+                    // 0.73 of the row). A weaker lift than a trained fighter's.
+                    (
+                        id: "dennis_ladder_climb", display_name: Some("Ladder Climb"),
+                        clip: (clip: "special_up", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.95,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.65, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.65, end_s: 0.75, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (2.0, -36.0), half_extents: (14.0, 12.0)), damage: 3, knockback: 90.0, knockback_growth: Some(1.4), launch_dir: Some((0.0, -1.0))),
+                            ]),
+                            (start_s: 0.75, end_s: 0.95, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        events: [(at_s: 0.18, kind: Impulse(local: (40.0, -560.0), mode: Set))],
+                        gates: (grounded: None, recovery: SpendAndFreefall, roots_steering: false, forbidden_while_held: false, stops_at_ledge: false),
+                        landing_lag_s: Some(0.2),
+                    ),
+                    // A short punch to the gut (the special_down row strikes forward at chest
+                    // height): it barely moves a standing foe, whose knees give.
+                    (
+                        id: "dennis_gut_check", display_name: Some("Gut Check"),
+                        clip: (clip: "special_down", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.84,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.32, tag: Startup, volumes: [], motion_scale: 1.0),
+                            (start_s: 0.32, end_s: 0.42, tag: Active, motion_scale: 1.0, volumes: [
+                                (shape: Rect(offset: (22.0, -6.0), half_extents: (12.0, 12.0)), damage: 3, knockback: 40.0, knockback_growth: None, launch_dir: Some((0.6, -0.4)), status: Some((kind: Crumple, duration_s: 0.5))),
+                            ]),
+                            (start_s: 0.42, end_s: 0.84, tag: Recovery, volumes: [], motion_scale: 1.0),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                    ),
+                    // Capture kit: a firm hand, nothing fancy.
+                    (
+                        id: "dennis_grab", display_name: Some("Collar Grab"),
+                        clip: (clip: "grab", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.42,
+                        windows: [(start_s: 0.0, end_s: 0.12, tag: Startup, volumes: [], motion_scale: 1.0), (start_s: 0.12, end_s: 0.2, tag: Active, volumes: [], motion_scale: 1.0, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [16.0, 16.0], "hold_offset": [16.0, 0.0], "offset": [19.0, -4.0]})))), (start_s: 0.2, end_s: 0.42, tag: Recovery, volumes: [], motion_scale: 0.45)],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_grab_dash", display_name: Some("Running Grab"),
+                        clip: (clip: "grab", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.56,
+                        windows: [(start_s: 0.0, end_s: 0.15, tag: Startup, volumes: [], motion_scale: 1.0), (start_s: 0.15, end_s: 0.23, tag: Active, volumes: [], motion_scale: 1.0, sustain_effect: Some((key: "smash.capture_attempt", params: ({"half_extents": [16.0, 16.0], "hold_offset": [16.0, 0.0], "offset": [19.0, -4.0]})))), (start_s: 0.23, end_s: 0.56, tag: Recovery, volumes: [], motion_scale: 0.45)],
+                        events: [(at_s: 0.04, kind: Impulse(local: (120.0, 0.0), mode: Add))],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_pummel", display_name: Some("Knuckle"),
+                        clip: (clip: "pummel", fallbacks: ["attack_side", "idle"]),
+                        duration_s: 0.22,
+                        windows: [],
+                        events: [(at_s: 0.09, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 1}))))],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_throw_forward", display_name: Some("Shove Out"),
+                        clip: (clip: "throw_forward", fallbacks: ["throw", "attack_side", "idle"]),
+                        duration_s: 0.36,
+                        windows: [],
+                        events: [(at_s: 0.25, kind: Effect((key: "smash.capture_throw", params: ({"damage": 3, "knockback": 100.0, "knockback_growth": 1.6, "launch_dir": [0.85, -0.45]}))))],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_throw_back", display_name: Some("Over the Bench"),
+                        clip: (clip: "throw_back", fallbacks: ["throw", "attack_side", "idle"]),
+                        duration_s: 0.36,
+                        windows: [],
+                        events: [(at_s: 0.2, kind: Effect((key: "smash.capture_throw", params: ({"damage": 3, "knockback": 105.0, "knockback_growth": 1.6, "launch_dir": [-0.9, -0.4]}))))],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_throw_up", display_name: Some("Heave"),
+                        clip: (clip: "throw_up", fallbacks: ["throw", "attack_side", "idle"]),
+                        duration_s: 0.38,
+                        windows: [],
+                        events: [(at_s: 0.27, kind: Effect((key: "smash.capture_throw", params: ({"damage": 3, "knockback": 100.0, "knockback_growth": 1.6, "launch_dir": [0.05, -1.0]}))))],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_throw_down", display_name: Some("Floor Drop"),
+                        clip: (clip: "throw_down", fallbacks: ["throw", "attack_side", "idle"]),
+                        duration_s: 0.34,
+                        windows: [],
+                        events: [(at_s: 0.12, kind: Effect((key: "smash.capture_throw", params: ({"damage": 2, "knockback": 85.0, "knockback_growth": 1.5, "launch_dir": [0.4, -0.9]}))))],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_taunt", display_name: Some("Wipe the Glasses"),
+                        clip: (clip: "taunt", fallbacks: ["idle"]),
+                        duration_s: 1.0,
+                        windows: [(start_s: 0.0, end_s: 1.0, tag: Recovery, volumes: [], motion_scale: 0.0)],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: false, stops_at_ledge: true),
                     ),
                 ],
             )),

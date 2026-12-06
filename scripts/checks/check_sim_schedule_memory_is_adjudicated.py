@@ -12,7 +12,7 @@ checksum simply stops matching.
 EXISTING CENSUS WAS BLIND TO ALL THREE.** `check_rollback_mutators_run_in_sim.py`
 asks whether rollback state is mutated from a schedule that never rewinds — the
 opposite direction. `resources_crossing_the_rewind_boundary.py` asks which
-resources are written on both sides. `check_multi_writer_resources_are_adjudicated.py`
+resources are written on both sides. `multi_writer_resource_census.py`
 asks who else writes one value. A system that remembers privately is not a
 multi-writer, does not cross a schedule boundary, and mutates nothing registered,
 so it appears in none of them:

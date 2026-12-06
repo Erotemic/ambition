@@ -232,7 +232,7 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
     // The running session's boss catalog, or the published one with no
     // session (`SessionBosses`), as the cast above.
     boss_catalog: ambition_boss_encounter::SessionBosses,
-    cleared: ambition_boss_encounter::ClearedBossPlacements,
+    cleared: ambition_persistence::save::ClearedBossPlacements,
     active_session: Option<bevy::prelude::Res<ActiveSessionScope>>,
 ) {
     // Collect (feature id, entity, grudge-target id) for the Enemy spawns this batch

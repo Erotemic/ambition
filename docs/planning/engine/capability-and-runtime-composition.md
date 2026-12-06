@@ -244,6 +244,9 @@ them. So the order is by column, not by row:
    persistence owns it), the frozen catalog, the planning reads, then the
    assembly.
 
+   The cleared-placement parameter (`ClearedBossPlacements`) is the save's,
+   in `ambition_persistence::save` beside it (2026-12-06).
+
    **Resolved at planning, 2026-12-06.** A boss row carries what it is built
    from: `ambition_boss_encounter::ResolvedBoss` (behaviour, encounter and
    reward seed, worn sheet, the baked record its metrics come from, the

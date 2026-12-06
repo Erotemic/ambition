@@ -85,7 +85,7 @@ pub use catalog::{
 #[cfg(any(test, feature = "test-support"))]
 pub use clusters::test_support;
 pub use clusters::{
-    boss_is_cleared, placement_is_cleared, BossClusterQueryData, ClearedBossPlacements, BossClusterRef, BossClusterScratch, BossConfig, BossSeed,
+    boss_is_cleared, placement_is_cleared, BossClusterQueryData, BossClusterRef, BossClusterScratch, BossConfig, BossSeed,
     BossEncounter, BossMut, BossOverrides, BossRef,
 };
 pub use encounter_entity::{

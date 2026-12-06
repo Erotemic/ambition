@@ -642,20 +642,6 @@ pub fn placement_is_cleared(
     save.boss_is_cleared(placement_id)
 }
 
-/// Which boss placements the save records Cleared, as a system parameter, so
-/// a spawner that must not name the save can still build a cleared placement
-/// defeated.
-#[derive(bevy::ecs::system::SystemParam)]
-pub struct ClearedBossPlacements<'w> {
-    save: bevy::prelude::Res<'w, ambition_persistence::save::AmbitionGameSave>,
-}
-
-impl ClearedBossPlacements<'_> {
-    pub fn is_cleared(&self, placement_id: &str) -> bool {
-        placement_is_cleared(self.save.data(), placement_id)
-    }
-}
-
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support {
     //! Shared boss test fixtures: one definition of a test `BossEncounter` /
@@ -663,7 +649,7 @@ pub mod test_support {
     use super::super::{ActorPhaseState, PhaseTrigger};
     use super::*;
 
-    /// Install the empty durable save that [`ClearedBossPlacements`] reads, so
+    /// Install the empty durable save that `ClearedBossPlacements` reads, so
     /// a fixture with a spawner builds under the same authority as
     /// production, without naming the persistence crate.
     pub fn install_empty_save(app: &mut bevy::prelude::App) {

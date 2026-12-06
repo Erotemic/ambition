@@ -43,6 +43,20 @@ const SAVE_FILE_NAME: &str = "sandbox_save.ron";
 #[derive(Resource, Clone, Debug, Default)]
 pub struct AmbitionGameSave(pub AmbitionGameSaveData);
 
+/// Which boss placements the save records Cleared, as a system parameter, so
+/// a spawner that builds a cleared placement defeated reads the save's own
+/// answer and names nothing else of it.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct ClearedBossPlacements<'w> {
+    save: bevy::prelude::Res<'w, AmbitionGameSave>,
+}
+
+impl ClearedBossPlacements<'_> {
+    pub fn is_cleared(&self, placement_id: &str) -> bool {
+        self.save.data().boss_is_cleared(placement_id)
+    }
+}
+
 impl AmbitionGameSave {
     /// Canonical projection of the whole save, for the session checksum.
     ///

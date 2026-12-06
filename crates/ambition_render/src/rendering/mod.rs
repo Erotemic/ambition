@@ -5,6 +5,7 @@
 //! remains outside the render crate.
 
 mod body_image;
+mod flame_atlas;
 pub use body_image::{BodyFrameGeometry, BodyImage, BodyImageReader, BodySurfaceOverlay, WithBodyImageSource};
 #[cfg(feature = "fracture")]
 #[cfg(test)]

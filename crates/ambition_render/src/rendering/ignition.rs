@@ -43,6 +43,8 @@ pub(super) fn install(app: &mut App) {
     }
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     bevy::asset::embedded_asset!(app, "ignition.wgsl");
+    let atlas = app.world_mut().resource_mut::<Assets<Image>>().add(super::flame_atlas::image());
+    app.insert_resource(FlameAtlas(atlas));
     app.init_resource::<PlanarUnitQuad>()
         .add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
     install_planar_mesh_2d::<IgnitionMaterial>(app);
@@ -77,6 +79,9 @@ pub(super) fn install(app: &mut App) {
     );
 }
 
+#[derive(Resource)]
+struct FlameAtlas(Handle<Image>);
+
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
 struct IgnitionMaterial {
     #[uniform(0)]
@@ -98,6 +103,9 @@ struct IgnitionMaterial {
     image: Handle<Image>,
     #[uniform(9)]
     sampling: Vec4,
+    #[texture(10)]
+    #[sampler(11)]
+    flame_sprites: Handle<Image>,
 }
 
 impl Material2d for IgnitionMaterial {
@@ -138,6 +146,7 @@ struct IgnitionOverlay {
     look: IgnitionLook,
     regions: IgnitionRegions,
     gravity: Option<Vec2>,
+    relative_air: Vec2,
 }
 
 impl IgnitionOverlay {
@@ -150,6 +159,7 @@ impl IgnitionOverlay {
             look,
             regions,
             gravity: None,
+            relative_air: Vec2::ZERO,
         }
     }
 
@@ -157,6 +167,7 @@ impl IgnitionOverlay {
         let intensity = desired.map_or(0.0, |wanted| {
             self.look = wanted.intent.look;
             self.gravity = wanted.gravity;
+            self.relative_air = self.relative_air.lerp(wanted.relative_air, 1.0 - (-14.0 * dt).exp());
             wanted.intent.intensity
         });
         let duration = if intensity > self.intensity {
@@ -292,30 +303,28 @@ fn source_frame(
     }
     let rig = body.image.rig.and_then(|owner| rigs.get(owner.owner()).ok());
     let composed = rig.and_then(|(_, rig)| rig.composed_image());
-    match regions {
-        IgnitionRegions::AuthoredOnly => return None,
-        IgnitionRegions::Mixed {
-            generated_track, ..
-        } => {
-            let (sample, rig) = rig?;
-            let index = rig
-                .pages
-                .flipbook
-                .tracks()
-                .iter()
-                .position(|name| name == generated_track)?;
-            return one_part(body.image.transform, sample, rig, Some(index), layouts, images);
+    if *regions == IgnitionRegions::AuthoredOnly {
+        return None;
+    }
+    if let Some((sample, rig)) = rig {
+        let selected = match regions {
+            IgnitionRegions::Mixed { generated_track, .. } => {
+                rig.pages.flipbook.tracks().iter().position(|name| name == generated_track)
+            }
+            _ => None,
+        };
+        if let Some(track) = selected {
+            if let Some(frame) = one_part(body.image.transform, sample, rig, Some(track), layouts, images) {
+                return Some(frame);
+            }
         }
-        IgnitionRegions::Generic => {
-            if let Some((sample, rig)) = rig {
-                if sample.parts().is_some() && (steps < FULL_ALPHA_STEPS || composed.is_none())
-                {
-                    return one_part(body.image.transform, sample, rig, None, layouts, images);
-                }
+        if sample.parts().is_some() && (steps < FULL_ALPHA_STEPS || composed.is_none()) {
+            if let Some(frame) = one_part(body.image.transform, sample, rig, None, layouts, images) {
+                return Some(frame);
             }
         }
     }
-    let image = body.image.read(rig, layouts, images)?;
+    let image = body.image.read(rig, layouts, images).or_else(|| body.image.read(None, layouts, images))?;
     let mut basis = SpriteFrameBasis { uv_rect: image.region.uv_rect(), size: image.size };
     let mut anchor = image.anchor;
     let sample = if image.composed {
@@ -366,6 +375,8 @@ fn sample_sprite(
     body: &EmitterBodyItem<'_, '_>,
     flames: &IgnitionOverlay,
     steps: u8,
+    embers: f32,
+    atlas: &Handle<Image>,
     layouts: &Assets<TextureAtlasLayout>,
     images: &Assets<Image>,
     rigs: &Query<(&RiggedLocalSample, &RiggedPresentation)>,
@@ -390,9 +401,13 @@ fn sample_sprite(
         flames.look.direction,
     );
     let right = Vec2::new(down.y, -down.x) * sense;
+    let air = flames.relative_air.extend(0.0) * Vec3::new(1.0, -1.0, 1.0);
+    let local_air = (source.transform.rotation.inverse() * air).truncate()
+        * source.transform.scale.truncate().signum() * Vec2::new(1.0, -1.0);
+    let lean = (flames.look.lean + (local_air.dot(right) / 330.0).clamp(-0.95, 0.95)).clamp(-1.5, 1.5);
     let reach = flames.look.reach * flames.intensity;
     let square_to_sprite = Vec2::new(1.0 / aspect, 1.0);
-    let displaced = (-down + right * flames.look.lean) * reach * square_to_sprite;
+    let displaced = (-down + right * lean) * reach * square_to_sprite;
     let margin = right.abs() * (0.092 * square_to_sprite);
     let lo = displaced.min(Vec2::ZERO) - margin;
     let hi = Vec2::ONE + displaced.max(Vec2::ZERO) + margin;
@@ -418,13 +433,14 @@ fn sample_sprite(
                 source.flip_y as u8 as f32,
             ),
             flow: Vec4::new(down.x, down.y, reach, flames.time),
-            edge: Vec3::from_array(palette.edge).extend(flames.look.lean),
+            edge: Vec3::from_array(palette.edge).extend(lean),
             middle: Vec3::from_array(palette.middle)
                 .extend(flames.look.rim_strength * flames.intensity.min(1.0)),
             core: Vec3::from_array(palette.core)
                 .extend(flames.look.body_glow * flames.intensity.min(1.0)),
             image: source.image,
-            sampling: Vec4::new(f32::from(steps), source.mask_opacity.max(0.01), sense, 0.0),
+            sampling: Vec4::new(f32::from(steps), source.mask_opacity.max(0.01), sense, embers),
+            flame_sprites: atlas.clone(),
         },
         IgnitionDraw {
             sample: source.sample,
@@ -454,7 +470,7 @@ fn sync_ignition(
     tick: Res<ambition_time::SimTick>,
     pace: RoomFreeze,
     layouts: Res<Assets<TextureAtlasLayout>>,
-    images: Res<Assets<Image>>,
+    (images, atlas): (Res<Assets<Image>>, Res<FlameAtlas>),
     quad: Res<PlanarUnitQuad>,
     mut materials: ResMut<Assets<IgnitionMaterial>>,
     mut drawn: Local<bevy::platform::collections::HashSet<Entity>>,
@@ -495,6 +511,13 @@ fn sync_ignition(
         }
     }
     let steps = alpha_steps(quality.as_deref());
+    let embers = quality.as_ref().map_or(0.5, |quality| {
+        if quality.budget.shaders.allow_expensive_materials && quality.budget.particles.max_particles > 0 {
+            quality.budget.particles.spawn_rate_scale
+        } else {
+            0.0
+        }
+    });
     let room_scale = pace.for_bodies();
     let dt = clock.scaled_dt();
     let serial_of = |body| {
@@ -542,7 +565,7 @@ fn sync_ignition(
             continue;
         }
         let sample = (flames.intensity > 0.001)
-            .then(|| sample_sprite(&body, &flames, steps, &layouts, &images, &rigs))
+            .then(|| sample_sprite(&body, &flames, steps, embers, &atlas.0, &layouts, &images, &rigs))
             .flatten();
         if let Some((placed, material, info)) = sample {
             diagnostic.set_if_neq(info);
@@ -573,7 +596,7 @@ fn sync_ignition(
         );
         flames.advance(Some(wanted), dt * room_scale(entity));
         let Some((transform, material, info)) =
-            sample_sprite(&body, &flames, steps, &layouts, &images, &rigs)
+            sample_sprite(&body, &flames, steps, embers, &atlas.0, &layouts, &images, &rigs)
         else {
             continue;
         };
@@ -624,6 +647,7 @@ mod tests {
                     intent: IgnitionIntent { look: IgnitionLook::FIRE, intensity: 1.0 },
                     regions: IgnitionRegions::Generic,
                     gravity: None,
+                    relative_air: Vec2::ZERO,
                 });
                 bodies.push((name.to_owned(), body));
             }

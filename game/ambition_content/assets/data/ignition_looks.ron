@@ -2,11 +2,22 @@
     looks: {
         "ambition.void_fire": (
             palette: (
-                edge: (0.10, 0.10, 0.10),
-                middle: (0.51, 0.51, 0.51),
-                core: (0.92, 0.92, 0.92),
+                edge: (0.94, 0.94, 0.94),
+                middle: (0.002, 0.002, 0.002),
+                core: (1.0, 1.0, 1.0),
             ),
+            body_glow: 0.0,
+            rim_strength: 0.45,
         ),
+    },
+    room_air_velocity: {
+        "flame_lab_wind": (170.0, 0.0),
+    },
+    prop_placements: {
+        "flame_lab_warm": (look: Some("fire"), intensity: 1.25),
+        "flame_lab_cold": (look: Some("cold_fire"), intensity: 1.25),
+        "flame_lab_void": (look: Some("ambition.void_fire"), intensity: 1.25),
+        "flame_lab_void_light": (look: Some("ambition.void_fire"), intensity: 1.25),
     },
     characters: {
         "npc_burning_flying_shark": (intensity: 0.0, regions: AuthoredOnly),

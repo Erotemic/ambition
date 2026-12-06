@@ -68,6 +68,7 @@ tween_rows:
   bob: [idle, idle_side, idle_front, idle_look_up, walk, turnaround, dash, run, stumble, crouch, crouch_walk, fall, fall_special, tumble, roll, roll_back, spot_dodge, air_dodge, footstool_jump, teeter, block, shield_hit, parry, hit, prone, prone_face_up, prone_face_down, prone_damage, shield_break_fall, dizzy, buried, smash_forward_charge, smash_up_charge, smash_down_charge, air_neutral, air_down, stomp, packet_toss, receive, grab_hold, grabbed, grabbed_pummel, wall_grab, wall_slide, ledge_grab, climb, swim, hover, float_glide, item_hold, item_hold_crouch, item_heavy_carry, item_swing, aim, shoot, charge, cast, victory_hold, loss, taunt, talk, interact, sit]
   boss_chest: [opening]
   burning_flying_shark: [idle, fly, chomp, dive]
+  flying_shark: [idle, fly, chomp, dive]
   busy_beaver: [idle, walk, work, hurt]
   carl_runga: [idle, walk, run, fall, land_hard, attack_up, attack_down, hit, taunt, stage_smash]
   cassowary: [idle, walk, run, jump, fall, slash, taunt, notice, windup]

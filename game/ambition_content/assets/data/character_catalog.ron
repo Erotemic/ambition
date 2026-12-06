@@ -3395,6 +3395,24 @@
         ),
         hall_dialogue_id: Some("hall_npc_burning_flying_shark"),
         ),
+        "npc_flying_shark": (
+            display_name: "Flying Shark",
+            manifest: "sprites/full/flying_shark_spritesheet.ron",
+            tier: MainHall,
+            sprite_tuning: Some((collision_scale: 0.8, frame_sample_inset: 1)),
+            body_kind: Floating,
+            standing_height: Some(56.0),
+            default_action_set: "shark_bite",
+            locomotion: Some((run_speed: 260.0, move_style: Float, baseline_free_flight: Some(true))),
+            contact_damage: Some((strength: 1.10, amount: 2)),
+            death_traits: Some((charge_crash_explodes: true)),
+            mount: Some((class: Some("shark"), saddle: Some((28.4, -10.2)))),
+            autonomous_profile: Some((template: ChargeCrash, aggro_radius: 1200.0, attack_range: 200.0)),
+            max_health: Some(6),
+            mass: Some(6.0),
+            tags: ["pirate", "aerial", "enemy"],
+            form_of: Some("npc_burning_flying_shark"),
+        ),
 
         // ===== Giant GNU (ADR 0020 mount actor: the giant GNU-ton rides). A
         // MOUNT with no brain that does not move: it draws from the `giant_gnu`

@@ -186,6 +186,9 @@ static_props:
   seam_gauge: seam_gauge
   creator_case: creator_case
   pool_noodle: pool_noodle
+  noodle_colander: noodle_colander
+  noodle_spaghetti_fork: noodle_spaghetti_fork
+  noodle_pasta_tongs: noodle_pasta_tongs
   lasersword_with_guns: gunsword
   portal_gun_blue: portal_gun_blue
   portal_gun_orange: portal_gun_orange

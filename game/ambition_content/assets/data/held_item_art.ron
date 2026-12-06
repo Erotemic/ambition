@@ -34,6 +34,11 @@
     // its near end, so it points out of the hand and turns about the hand
     // when it is swung.
     "pool_noodle": (path: "sprites/full/props/pool_noodle.png", size: (72.0, 14.0), grip: Some(0.14)),
+    // Noodle utensils: canonical full-frame art, with grip fractions taken
+    // from the authored hand anchor. These rows register appearance only.
+    "noodle_colander": (path: "sprites/full/props/noodle_colander.png", size: (44.0, 31.3333), grip: Some(0.106061)),
+    "noodle_spaghetti_fork": (path: "sprites/full/props/noodle_spaghetti_fork.png", size: (64.0, 25.6), grip: Some(0.21875)),
+    "noodle_pasta_tongs": (path: "sprites/full/props/noodle_pasta_tongs.png", size: (60.0, 42.0), grip: Some(0.30625)),
     // The gun-sword. The grip is the middle of the wrapped handle (measured on
     // `props/gunsword.png`, 2026-10-13: the handle is from 20 to 47 of 177
     // pixels); a holder whose art has a hand holds it there (`posed_hand`).

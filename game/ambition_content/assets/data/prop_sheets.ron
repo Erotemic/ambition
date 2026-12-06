@@ -80,6 +80,10 @@
     "noodly_sanctum_fixtures": (),
     "noodly_nave_fixtures": (),
     "noodly_scullery_fixtures": (),
+    // Standalone kitchen utensils; the same sheets can be used for held art.
+    "noodle_colander": (),
+    "noodle_spaghetti_fork": (),
+    "noodle_pasta_tongs": (),
     "noodly_narthex_fixtures": (),
     "noodle_terraces_fixtures": (),
     "noodle_durum_wheat_patch": (),

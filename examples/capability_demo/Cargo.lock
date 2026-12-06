@@ -724,7 +724,6 @@ dependencies = [
  "ambition_platformer2d_interaction",
  "ambition_platformer2d_items",
  "ambition_platformer2d_ldtk",
- "ambition_platformer2d_physics_debris",
  "ambition_platformer2d_provider",
  "ambition_platformer2d_publication",
  "ambition_platformer2d_rollback_ggrs",
@@ -961,17 +960,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ambition_platformer2d_physics_debris"
-version = "0.1.0"
-dependencies = [
- "ambition_persistence",
- "ambition_platformer2d_core",
- "ambition_platformer2d_shared_tangle",
- "ambition_vfx",
- "bevy",
-]
-
-[[package]]
 name = "ambition_platformer2d_provider"
 version = "0.1.0"
 dependencies = [
@@ -1012,7 +1000,6 @@ dependencies = [
  "ambition_platformer2d_construction",
  "ambition_platformer2d_core",
  "ambition_platformer2d_items",
- "ambition_platformer2d_physics_debris",
  "ambition_platformer2d_session",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
@@ -1087,11 +1074,9 @@ dependencies = [
  "ambition_platformer2d_interaction",
  "ambition_platformer2d_items",
  "ambition_platformer2d_ldtk",
- "ambition_platformer2d_physics_debris",
  "ambition_platformer2d_publication",
  "ambition_platformer2d_session",
  "ambition_platformer2d_shared_tangle",
- "ambition_platformer2d_trace",
  "ambition_platformer2d_world",
  "ambition_projectile_combat",
  "ambition_projectiles",

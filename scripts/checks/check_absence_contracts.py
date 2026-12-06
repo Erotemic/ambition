@@ -1475,6 +1475,12 @@ FEATURELESS_FACADE_FORBIDS = (
     "ambition_conversation",
     "ambition_dialog",
     "ambition_shrine",
+    # 2026-12-05, the same way: the flight recorder is the facade's
+    # `ambition_platformer2d_trace` feature, and the debris adapter its
+    # `secondary_motion` / `physics_debris` (a room's retirement marks an
+    # owner-retired resident instead of calling the adapter).
+    "ambition_platformer2d_trace",
+    "ambition_platformer2d_physics_debris",
 )
 # ⛔ THE ANTI-VACUITY FLOOR. A `cargo tree` that fails, or one whose output shape
 # changes, yields an empty set — and an empty set contains no forbidden crate, so

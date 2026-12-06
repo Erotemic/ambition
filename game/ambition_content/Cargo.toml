@@ -26,6 +26,7 @@ card_view = ["render", "ambition_render/card_view"]
 render = [
     "dep:ambition_render",
     "ambition_render/fracture",
+    "ambition_platformer2d/secondary_motion",
     "dep:ambition_sprite_fx",
     "ambition_platformer2d/ambition_render",
     "ambition_platformer2d/ambition_inventory_ui",

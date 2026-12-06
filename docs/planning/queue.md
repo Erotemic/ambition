@@ -556,13 +556,14 @@ G1–G6 work.
     every optional domain today, so each is in every game's closure and a
     new domain edits the core's lists. Each cut makes one domain a plugin
     above the core that the facade's engine group selects by feature, and
-    moves any core operation it was holding to its owner. Rest points
-    landed 2026-12-05: `HealShrine` is a world placement, checkpoint
-    establishment is the session's, and `ambition_shrine` left the
-    movement-only closure. **Next:** the trace schedule, wave encounters
-    (which adds the preset's rollback declaration), physics debris and
-    projectile clashes, then the wide rows (bosses, mounts, held items,
-    match rules). Read each domain's sites with
+    moves any core operation it was holding to its owner. Landed
+    2026-12-05: rest points (`HealShrine` is a world placement, checkpoint
+    establishment is the session's), the flight recorder, and the debris
+    adapter (a room's retirement marks an owner-retired resident instead of
+    calling it); all three left the movement-only closure. **Next:** wave
+    encounters (which adds the preset's rollback declaration and moves the
+    banner drain to the core), projectile travel, then the wide rows
+    (bosses, mounts, held items, match rules). Read each domain's sites with
     `python3 scripts/measure/measure_core_domain_edges.py --domain <crate> --sites`
     before cutting; the owner page has the table of answers.
 

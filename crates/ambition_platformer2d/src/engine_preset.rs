@@ -53,6 +53,9 @@ impl PluginGroup for PlatformerEnginePlugins {
         // Rest points: a body heals and saves at a placed shrine.
         #[cfg(feature = "ambition_shrine")]
         let builder = builder.add(ambition_shrine::ShrinePlugin);
+        // The gameplay flight recorder.
+        #[cfg(feature = "ambition_platformer2d_trace")]
+        let builder = builder.add(ambition_platformer2d_trace::TraceSchedulePlugin);
         builder
     }
 }

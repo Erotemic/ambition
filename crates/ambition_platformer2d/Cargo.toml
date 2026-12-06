@@ -86,6 +86,7 @@ all_capabilities = [
     "ldtk",
     "ambition_inventory_ui",
     "ambition_menu",
+    "ambition_platformer2d_trace",
     # This closes the FACADE's own edge, which is one of the four that hold it, not the footprint.
     "ambition_portal2d",
     "ambition_portal2d_presentation",
@@ -153,7 +154,12 @@ ldtk_runtime = ["dep:ambition_platformer2d_ldtk", "ambition_platformer2d_ldtk/ld
 wasm_modules = ["ambition_platformer2d_runtime/wasm_modules", "dep:ambition_extension_wasm"]
 # Load module code from `.rhai` source files: see the runtime's feature.
 script_modules = ["ambition_platformer2d_runtime/script_modules"]
-physics_debris = ["ambition_platformer2d_runtime/physics_debris"]
+# Cosmetic debris (`world::physics`). `secondary_motion` is the fracture
+# pieces' own motion, with no physics engine; `physics_debris` adds Avian
+# contacts, and the game that uses them installs the plugin
+# (`world::physics::AmbitionPhysicsPlugin`).
+secondary_motion = ["dep:ambition_platformer2d_physics_debris", "ambition_platformer2d_physics_debris/secondary_motion"]
+physics_debris = ["secondary_motion", "ambition_platformer2d_physics_debris/physics_debris"]
 frame_pacing = ["ambition_render", "ambition_platformer2d_host/frame_pacing"]
 # RV2: the optional 3D card view beside the 2D view.
 card_view = ["ambition_render", "ambition_render/card_view"]
@@ -176,6 +182,8 @@ portal = [
     "ambition_platformer2d_actor/portal",
     "ambition_platformer2d_runtime/portal",
     "ambition_platformer2d_host/portal",
+    # Weak: the trace recorder notes a portal crossing when both are selected.
+    "ambition_platformer2d_trace?/portal",
 ]
 portal_render = [
     "portal",
@@ -208,7 +216,7 @@ ambition_breakables = { path = "../ambition_breakables" }
 ambition_platformer2d_assets = { path = "../ambition_platformer2d_assets" }
 ambition_projectile_combat = { path = "../ambition_projectile_combat" }
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
-ambition_platformer2d_physics_debris = { path = "../ambition_platformer2d_physics_debris" }
+ambition_platformer2d_physics_debris = { path = "../ambition_platformer2d_physics_debris", optional = true }
 # The `extension` namespace: the procedural extension host and SDK the runtime
 # already composes, named as one engine concept rather than as crate paths.
 ambition_extension_host = { path = "../ambition_extension_host" }
@@ -294,7 +302,7 @@ ambition_render = { path = "../ambition_render", optional = true }
 ambition_causal = { path = "../ambition_causal", features = ["bevy"], optional = true }
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session" }
 ambition_platformer2d_runtime = { path = "../ambition_platformer2d_runtime", default-features = false }
-ambition_platformer2d_trace = { path = "../ambition_platformer2d_trace" }
+ambition_platformer2d_trace = { path = "../ambition_platformer2d_trace", optional = true }
 ambition_platformer2d_rollback_ggrs = { path = "../ambition_platformer2d_rollback_ggrs", optional = true }
 ambition_settings_menu = { path = "../ambition_settings_menu", optional = true }
 ambition_sfx = { path = "../ambition_sfx" }

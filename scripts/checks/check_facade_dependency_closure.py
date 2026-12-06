@@ -59,7 +59,7 @@ FACADE = "ambition_platformer2d"
 #: 2026-10-01: 52. The pages already said 49 (one rise had not moved this);
 #: the procedural extension tier added three (SDK, host, boss port leaf),
 #: then the combat port leaf (53).
-CLOSURE_LAST_READ = 70
+CLOSURE_LAST_READ = 68
 
 #: ⛔ This package must not re-enter the mandatory graph. The host declares it
 #: `optional = true` and the facade takes the host with

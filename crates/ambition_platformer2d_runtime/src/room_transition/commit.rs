@@ -212,7 +212,7 @@ pub struct RoomTransitionApplication<'w, 's> {
         's,
         (
             Entity,
-            Option<&'static ambition_platformer2d_physics_debris::PhysicsRoomEntity>,
+            Option<&'static ambition_platformer2d_shared_tangle::lifecycle::RetiredByOwner>,
             Option<&'static ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
         ),
         RoomResident,

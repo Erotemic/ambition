@@ -86,6 +86,18 @@ pub fn custody_closure(
     }
 }
 
+/// A room resident its owner takes down itself, because a plain despawn is
+/// not safe for it (a physics body must leave the solver first). Retiring its
+/// room marks it [`RoomRetired`] instead of despawning it; its owner sees the
+/// mark and finishes.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct RetiredByOwner;
+
+/// The room of a [`RetiredByOwner`] resident has retired: its owner takes it
+/// down now.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct RoomRetired;
+
 /// Room-scoped entities currently resident in the room.
 ///
 /// Room-transition sweeps use this filter; full world/session resets intentionally do not.

@@ -937,8 +937,10 @@ pub use ambition_gameplay_trace as gameplay_trace;
 /// audio installs (`Platformer2dAudioPlugin`).
 #[cfg(feature = "audio")]
 pub use ambition_platformer2d_audio as platformer_audio;
-/// The gameplay trace RECORDER: the systems that sample each frame into that
-/// buffer, the F8 hotkey and the headless driver's `record_simulation_frame`.
+/// The gameplay trace recorder (the `ambition_platformer2d_trace`
+/// capability): the systems that sample each frame into that buffer, the F8
+/// hotkey and the headless driver's `record_simulation_frame`.
+#[cfg(feature = "ambition_platformer2d_trace")]
 pub use ambition_platformer2d_trace as trace_recorder;
 // The conversation authority — and, under `ui`, the Yarn host glue that used to
 // sit in the monolith as `actors:dialog`.
@@ -1584,6 +1586,9 @@ pub mod world {
     pub use ambition_platformer2d_world::{scoped_rules, governing_rules};
     /// A room's damaging volumes, as simulation state.
     pub use ambition_combat::hazard_runtime::HazardFeature;
+    /// Cosmetic debris (the `secondary_motion` and `physics_debris`
+    /// capabilities).
+    #[cfg(feature = "secondary_motion")]
     pub use ambition_platformer2d_physics_debris as physics;
     pub use ambition_platformer2d_runtime::world_facts as facts;
     /// The derived solids/hazards a room contributes on top of its authored base.

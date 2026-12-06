@@ -79,13 +79,11 @@
     "ambition_platformer2d_host",
     "ambition_platformer2d_interaction",
     "ambition_platformer2d_items",
-    "ambition_platformer2d_physics_debris",
     "ambition_platformer2d_provider",
     "ambition_platformer2d_publication",
     "ambition_platformer2d_runtime",
     "ambition_platformer2d_session",
     "ambition_platformer2d_shared_tangle",
-    "ambition_platformer2d_trace",
     "ambition_platformer2d_world",
     "ambition_projectile_combat",
     "ambition_projectile_spec",
@@ -109,7 +107,7 @@
     "ambition_world_port",
     "ambition_world_returns"
   ],
-  "closure_size": 77,
+  "closure_size": 75,
   "never_asked_for": [
     "ambition_abilities",
     "ambition_audio",
@@ -134,7 +132,6 @@
     "ambition_platformer2d_construction",
     "ambition_platformer2d_interaction",
     "ambition_platformer2d_items",
-    "ambition_platformer2d_physics_debris",
     "ambition_projectile_combat",
     "ambition_projectiles",
     "ambition_registry_core",
@@ -145,7 +142,7 @@
     "ambition_world_items",
     "ambition_world_returns"
   ],
-  "never_asked_for_count": 33,
+  "never_asked_for_count": 32,
   "reachable_via_ambition_platformer2d_actor_alone": [
     "ambition_abilities",
     "ambition_body_seed",
@@ -254,5 +251,6 @@
   "camera_presentation_entered_the_closure_2026_11_16": "P6 step 5 (runtime-authoring execution plan) carves ambition_camera_presentation out of ambition_platformer2d_shared_tangle::camera_ease: the live camera state (CameraEaseState, CameraShakeState, FinishZoomState) and the systems that apply and settle it. A carve, not new code: the sentinel already compiled it inside shared_tangle, and the runtime depends on it unconditionally, so the same code arrives by the same route under its own name. It stays on the wanted side: a drawn movement game eases its own camera. What it buys: shared_tangle keeps the requests, tunings, amplitude laws and the per-body blink state, so a change to how the camera moves no longer rebuilds the 67 workspace crates that depend on shared_tangle. The closure grows from 73 to 74; the unrequested count is unchanged at 34.",
   "world_port_entered_the_closure_2026_11_17": "ambition_world_port holds the portable story values that the runtime previously defined. It depends only on the SDK. The facade exposes the values, and runtime adapters consume them. The new leaf does not add a gameplay capability or a Bevy dependency.",
   "snapshot_and_replay_foundations_2026_11_26": "The sentinel links two additional compilation units from the core split. Time uses the snapshot and replay packages without the platformer core or Parry. The split adds no installed capability.",
-  "shrine_left_the_closure_2026_12_05": "ambition_shrine left the movement-only sentinel's closure: 78 -> 77, never_asked_for 34 -> 33. It is the first optional domain the core no longer names: the placed `HealShrine` is the world crate's, checkpoint establishment is the session's, and the rest interaction is a plugin the facade's engine group adds under the `ambition_shrine` feature. See 'Optional domains are customers of the core' in docs/planning/engine/capability-and-runtime-composition.md; `python3 scripts/measure/measure_core_domain_edges.py` lists the domains the core still names."
+  "shrine_left_the_closure_2026_12_05": "ambition_shrine left the movement-only sentinel's closure: 78 -> 77, never_asked_for 34 -> 33. It is the first optional domain the core no longer names: the placed `HealShrine` is the world crate's, checkpoint establishment is the session's, and the rest interaction is a plugin the facade's engine group adds under the `ambition_shrine` feature. See 'Optional domains are customers of the core' in docs/planning/engine/capability-and-runtime-composition.md; `python3 scripts/measure/measure_core_domain_edges.py` lists the domains the core still names.",
+  "trace_and_debris_left_the_closure_2026_12_05": "ambition_platformer2d_trace and ambition_platformer2d_physics_debris left the movement-only sentinel's closure: 77 -> 75. The flight recorder is the facade's `ambition_platformer2d_trace` feature and its plugin is the engine group's. The debris adapter is the facade's `secondary_motion` / `physics_debris`; a room's retirement marks a `RetiredByOwner` resident `RoomRetired` instead of calling the adapter, which observes the mark."
 }

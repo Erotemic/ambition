@@ -232,6 +232,8 @@ ambition_demo_smash = { path = "../ambition_demo_smash" }
 ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = [
     "content_pack", "wasm_modules", "script_modules",
     "rollback", "ldtk", "ambition_portal2d", "ambition_settings_menu", "ambition_touch_input", "dialogue",
+    # The gameplay flight recorder (F8 dumps, the headless driver's rows).
+    "ambition_platformer2d_trace",
     # CPU-side vocabularies every persona compiles: the menu model and its
     # map (`ambition_menu` also installs the runtime's map simulation), the
     # inventory pages, and the loading screen's state. None of them brings a

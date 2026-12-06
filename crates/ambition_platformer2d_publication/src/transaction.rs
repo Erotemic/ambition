@@ -402,8 +402,8 @@ pub struct StagedArrival {
 /// must leave the current room, geometry, and live bodies unchanged.
 #[derive(bevy::prelude::Component)]
 pub(crate) struct PendingWorldReplacement {
-    /// The outgoing room's bodies, and whether each is a physics entity — the
-    /// flag decides which retirement they take.
+    /// The outgoing room's residents, and whether each is `RetiredByOwner`:
+    /// the flag decides which retirement they take.
     outgoing: Vec<(bevy::ecs::entity::Entity, bool)>,
     /// A room SET replacement (a hot reload re-reads content); `None` when the
     /// caller walks within the set it already has.
@@ -1090,9 +1090,13 @@ pub(crate) fn apply_world_replacement(
     {
         let mut queue = bevy::ecs::world::CommandQueue::default();
         let mut commands = bevy::prelude::Commands::new(&mut queue, world);
-        for (entity, is_physics) in &pending.outgoing {
-            if *is_physics {
-                ambition_platformer2d_physics_debris::retire_physics_entity(&mut commands, *entity);
+        for (entity, retired_by_owner) in &pending.outgoing {
+            if *retired_by_owner {
+                // Its owner takes it down (`RetiredByOwner`). A resident that
+                // is already gone needs no mark.
+                commands
+                    .entity(*entity)
+                    .try_insert(ambition_platformer2d_shared_tangle::lifecycle::RoomRetired);
             } else {
                 // `try_despawn`: the outgoing roster was collected before this
                 // frame's commands flushed, so an entity in it can already have

@@ -1652,13 +1652,12 @@ severity = "error"
 # installs the camera crate's request appliers (shake, finishing zoom) so a
 # headless run and a windowed one apply the same requests; the simulation only
 # publishes them, and the settle half stays the host's.
-allow = ["ambition_binding", "ambition_camera_presentation", "ambition_platformer2d_interaction", "ambition_asset_manager", "ambition_interaction", "ambition_body_seed", "ambition_breakables", "ambition_world_returns", "ambition_platformer2d_assets", "ambition_match", "ambition_platformer2d_session", "ambition_platformer2d_items", "ambition_projectile_combat", "ambition_platformer2d_physics_debris", "ambition_platformer2d_actor", "ambition_platformer2d_actor_spawn", "ambition_projectiles", "ambition_combat", "ambition_encounter", "ambition_dialog", "ambition_characters", "ambition_portal2d", "ambition_sim_view", "ambition_vfx", "ambition_time", "ambition_input", "ambition_platformer2d_core", "ambition_sfx", "ambition_persistence", "ambition_menu", "ambition_items", "ambition_platformer2d_shared_tangle", "ambition_dev_tools", "ambition_platformer2d_world", "ambition_load",
+allow = ["ambition_binding", "ambition_camera_presentation", "ambition_platformer2d_interaction", "ambition_asset_manager", "ambition_interaction", "ambition_body_seed", "ambition_breakables", "ambition_world_returns", "ambition_platformer2d_assets", "ambition_match", "ambition_platformer2d_session", "ambition_platformer2d_items", "ambition_projectile_combat", "ambition_platformer2d_actor", "ambition_platformer2d_actor_spawn", "ambition_projectiles", "ambition_combat", "ambition_encounter", "ambition_dialog", "ambition_characters", "ambition_portal2d", "ambition_sim_view", "ambition_vfx", "ambition_time", "ambition_input", "ambition_platformer2d_core", "ambition_sfx", "ambition_persistence", "ambition_menu", "ambition_items", "ambition_platformer2d_shared_tangle", "ambition_dev_tools", "ambition_platformer2d_world", "ambition_load",
     # Causal vocabulary is a foundation dependency used by runtime-side recording.
     "ambition_causal",
     # Carves out of the actor monolith the runtime composes: the room publication
-    # coordinator (K4), the gameplay trace recorder, and actor construction (K6).
+    # coordinator (K4) and actor construction (K6).
     "ambition_platformer2d_publication",
-    "ambition_platformer2d_trace",
     "ambition_platformer2d_construction",
     # Cutscene mechanics are lower-tier simulation state composed by the runtime.
     "ambition_cutscene",

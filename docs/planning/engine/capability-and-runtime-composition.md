@@ -45,7 +45,7 @@ python3 scripts/measure/measure_minimum_profile_closure.py --minimum
   any planning page that disagrees. It also fails if `ambition_render` re-enters
   the facade's mandatory graph.
 
-The capability-footprint sentinel (`fixtures/minimal_game`) links 76 other
+The capability-footprint sentinel (`fixtures/minimal_game`) links 74 other
 workspace packages besides the facade — the `ambition_closure` of
 `scripts/baselines/capability-footprint-baseline.json`, a different subject
 from the facade closure. Re-quote this sentence in the commit that changes the
@@ -100,9 +100,10 @@ absence or runtime behavior by itself.
 
 ### Optional domains are customers of the core
 
-**State:** IN PROGRESS. First cut landed 2026-12-05 (rest points:
-`ambition_shrine`). This is the selected-contribution path the revision at
-the top of this page plans, done one domain at a time.
+**State:** IN PROGRESS. Landed 2026-12-05 and 12-06: rest points (`ambition_shrine`),
+the flight recorder (`ambition_platformer2d_trace`) and the debris adapter
+(`ambition_platformer2d_physics_debris`). This is the selected-contribution
+path the revision at the top of this page plans, done one domain at a time.
 
 The core is the chain no composition can leave out: construction, the
 actor kernel, session, publication, the read models, the runtime, the host
@@ -141,6 +142,7 @@ these answers:
 | It orders against the domain's set | A public set owned below both, named for the guarantee (`lifecycle::CheckpointEstablish`), which the domain's set joins |
 | It lends the core an operation that is really the core's | The core owns it and publishes it; the domain calls it. Checkpoint establishment is the session's (`checkpoint::RestCheckpoints`); the shrine only rests. |
 | It declares the domain's rollback rows | The domain's `register_rollback_state`, called from the facade's preset for both the schema and the backend registrar |
+| It calls the domain to finish something the core started (retiring a room's physics bodies) | The core states the fact on the entity and the domain reacts. A resident that is `lifecycle::RetiredByOwner` is marked `RoomRetired` instead of despawned; the debris crate observes the mark. |
 | It is real integration between two domains (a hit breaking a wall) | The upper domain, or the one adapter that already depends on both. Not a callback the core holds. |
 
 Then remove the manifest edge from each core crate, make the facade's edge
@@ -155,12 +157,20 @@ absent capability must not take a core operation with it.
 domain can make directly; the domain is above the core and may name it.
 Do not keep a re-export of a moved type at its old path.
 
-**Next cuts,** thinnest first by the instrument: the trace schedule (one
-plugin line), wave encounters (`ambition_encounter_features`: four plugin
-lines, two systems, its rollback rows, which introduces the preset's
-rollback declaration), physics debris (one retirement call, one query),
-then projectile clashes. The wide rows (bosses, mounts, held items, match
-rules) follow the same table; start each from its `--sites` list.
+**Check each feature set, not only the workspace.** A workspace build
+unifies features, so a crate that compiles there can fail alone: the debris
+crate's motion module called a stub that existed only without Avian, and
+only `cargo check -p ambition_app --features rl_sim` said so. After a cut,
+check the featureless facade, the sim-only game and each tools persona.
+
+**Next cuts,** by the instrument: wave encounters
+(`ambition_encounter_features`: four plugin lines, two systems the runtime
+installs for it, the banner drain it installs for everyone, and its rollback
+rows, which introduce the preset's rollback declaration), then projectile
+travel (`ambition_projectile_combat` steps every shot inside the runtime's
+combat chain, so it needs its own plugin and ordering sets first). The wide
+rows (bosses, mounts, held items, match rules) follow the same table; start
+each from its `--sites` list.
 
 ### SC1 — select rule subjects inside the work gate
 

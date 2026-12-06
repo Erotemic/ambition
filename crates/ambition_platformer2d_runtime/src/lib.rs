@@ -565,8 +565,6 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(ambition_sim_view::SimViewPlugin)
             // Sandbox reset schedule.
             .add(ambition_platformer2d_session::reset::NewGameResetPlugin)
-            // Deterministic sim traces.
-            .add(ambition_platformer2d_trace::TraceSchedulePlugin)
             // Per-frame affordance table (what would each verb do right now).
             .add(ambition_sim_view::affordances::AffordancesPlugin)
             // Which bodies' wallets absorb a hit: the worn character and the

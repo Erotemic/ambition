@@ -32,9 +32,13 @@ const FLOOR_LAYER: u32 = 1;
 #[cfg(feature = "physics_debris")]
 const PIECE_LAYER: u32 = 2;
 
-/// Marker for room-owned Avian entities so room transitions can retire them
-/// through the physics-safe path instead of despawning active bodies immediately.
+/// A room-owned Avian entity. Its room's retirement does not despawn it: it
+/// is [`RetiredByOwner`], and this crate disables it, lets the solver drop it
+/// and then despawns it ([`retire_physics_entity`]).
+///
+/// [`RetiredByOwner`]: ambition_platformer2d_shared_tangle::lifecycle::RetiredByOwner
 #[derive(Component, Clone, Copy, Debug)]
+#[require(ambition_platformer2d_shared_tangle::lifecycle::RetiredByOwner)]
 pub struct PhysicsRoomEntity;
 
 /// A body that has been disabled and hidden, but not yet despawned.
@@ -124,6 +128,7 @@ pub struct AmbitionPhysicsPlugin;
 #[cfg(feature = "physics_debris")]
 impl Plugin for AmbitionPhysicsPlugin {
     fn build(&self, app: &mut App) {
+        app.add_observer(retire_physics_entities_of_retired_rooms);
         app.init_resource::<PhysicsSandboxSettings>()
             .insert_resource(Gravity(BVec2::new(0.0, -SANDBOX_GRAVITY)))
             // No body here is interpolated (avian's default interpolates none),
@@ -257,11 +262,22 @@ pub fn complete_pending_physics_despawns(
     }
 }
 
-/// Tear down an Avian-managed entity safely. With `physics_debris` off this
-/// is a no-op — sim code (room transitions) calls it unconditionally and
-/// should compile/run regardless of whether debris bodies actually exist.
+/// Take down the physics entities whose room retired.
 #[cfg(feature = "physics_debris")]
-pub fn retire_physics_entity(commands: &mut Commands, entity: Entity) {
+fn retire_physics_entities_of_retired_rooms(
+    retired: On<Add, ambition_platformer2d_shared_tangle::lifecycle::RoomRetired>,
+    physics: Query<(), With<PhysicsRoomEntity>>,
+    mut commands: Commands,
+) {
+    if physics.contains(retired.entity) {
+        retire_physics_entity(&mut commands, retired.entity);
+    }
+}
+
+/// Tear down an Avian-managed entity safely: disabled and hidden now,
+/// despawned after the solver has dropped it.
+#[cfg(feature = "physics_debris")]
+pub(crate) fn retire_physics_entity(commands: &mut Commands, entity: Entity) {
     // Disabling the physics of a body that no longer exists is the outcome this wants.
     commands.entity(entity).try_insert((
         RigidBodyDisabled,
@@ -273,8 +289,10 @@ pub fn retire_physics_entity(commands: &mut Commands, entity: Entity) {
     ));
 }
 
-#[cfg(not(feature = "physics_debris"))]
-pub fn retire_physics_entity(_commands: &mut Commands, _entity: Entity) {}
+/// Without Avian there is no rigid body to take down: the pieces' own motion
+/// calls this for a partner body it never has.
+#[cfg(all(feature = "secondary_motion", not(feature = "physics_debris")))]
+pub(crate) fn retire_physics_entity(_commands: &mut Commands, _entity: Entity) {}
 
 #[cfg(test)]
 mod tests {
@@ -485,5 +503,25 @@ mod tests {
         };
         assert!(!paused(1, 3), "control: a live piece keeps avian awake");
         assert!(paused(0, 3), "retired debris kept avian awake");
+    }
+
+    /// A room's retirement marks a physics resident instead of despawning it,
+    /// and this crate takes it down. The control: a resident that is not this
+    /// crate's keeps its mark and nothing else.
+    #[cfg(feature = "physics_debris")]
+    #[test]
+    fn a_retired_rooms_physics_resident_is_taken_down_here() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{RetiredByOwner, RoomRetired};
+        let mut app = App::new();
+        app.add_observer(retire_physics_entities_of_retired_rooms);
+        let physics = app.world_mut().spawn(PhysicsRoomEntity).id();
+        let other = app.world_mut().spawn(RetiredByOwner).id();
+        assert!(app.world().entity(physics).contains::<RetiredByOwner>());
+        for entity in [physics, other] {
+            app.world_mut().entity_mut(entity).insert(RoomRetired);
+        }
+        app.world_mut().flush();
+        assert!(app.world().entity(physics).contains::<PendingPhysicsDespawn>());
+        assert!(!app.world().entity(other).contains::<PendingPhysicsDespawn>());
     }
 }

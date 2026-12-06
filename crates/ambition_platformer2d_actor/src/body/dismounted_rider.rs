@@ -8,11 +8,13 @@
 use ambition_combat::actor_tuning::ActorConfig;
 use ambition_combat::held_items::HeldItem;
 
-/// Rebuild a non-seat rider's brain after `MountDied`.
+/// Rebuild a rider's brain after `MountDied`, unless its brain was assigned.
 ///
 /// Mount logic emits the event; character runtime restores the brain
-/// from actor policy, identity, and equipment. Boss riders retain their
-/// authored behavior. The system runs after `MountRiderLinkEnforced` in
+/// from actor policy, identity, and equipment. A rider carrying
+/// [`AssignedBrain`](ambition_characters::brain::AssignedBrain) keeps the one
+/// it has: this system names no owner of a brain, only the fact that there is
+/// one. The system runs after `MountRiderLinkEnforced` in
 /// `CombatSet::Settle` so the restored brain is ready for simulation.
 /// The caller selects the simulation schedule.
 pub fn install_dismounted_rider_rebuild(
@@ -39,25 +41,19 @@ pub fn rebuild_dismounted_rider_brains(
         &ambition_combat::actor_tuning::ActorPolicy,
         &ambition_combat::components::ActorIdentity,
         Option<&HeldItem>,
-        Option<&ambition_boss_encounter::BossConfig>,
-        // ⛔⛤ IS THIS BODY A MATCH SEAT? See the skip below: a seat's brain is
-        // the MATCH's decision, never a derivation from a kit.
-        Option<&ambition_match::MatchSeat>,
+        bevy::prelude::Has<ambition_characters::brain::AssignedBrain>,
     )>,
 ) {
     for dismount in dismounts.read() {
-        let Ok((config, policy, identity, held_item, boss_config, match_seat)) =
+        let Ok((config, policy, identity, held_item, brain_is_assigned)) =
             riders.get(dismount.rider)
         else {
             continue;
         };
-        if boss_config.is_some() {
-            continue;
-        }
-        // Match seats keep the brain chosen by their match policy.
-        // This includes human seats with a passive placeholder; neither
-        // that placeholder nor a CPU fighter brain is kit-derived.
-        if match_seat.is_some() {
+        // An authored boss keeps its pattern and a match seat keeps the brain
+        // its match chose (a human seat's passive placeholder included):
+        // neither is kit-derived, so neither is rebuilt from a kit.
+        if brain_is_assigned {
             continue;
         }
         // Rebuild only the brain. Dismounting does not change identity,
@@ -73,7 +69,7 @@ pub fn rebuild_dismounted_rider_brains(
 }
 
 #[cfg(test)]
-mod a_seat_keeps_its_brain_and_an_unseated_rider_gets_one_back {
+mod an_assigned_brain_is_kept_and_any_other_rider_gets_one_back {
     use super::*;
     use ambition_characters::brain::{Brain, BrainProfile, StateMachineCfg};
     use ambition_combat::actor_tuning::ActorTuning;
@@ -117,10 +113,10 @@ mod a_seat_keeps_its_brain_and_an_unseated_rider_gets_one_back {
         })
     }
 
-    /// Spawn a rider on a fighter brain, optionally SEATED in a match,
+    /// Spawn a rider on a fighter brain, optionally with that brain ASSIGNED,
     /// announce that its mount died, run the rebuild once, and report the brain
     /// label the rider is left holding.
-    fn label_after_dismount(seated: bool) -> &'static str {
+    fn label_after_dismount(assigned: bool) -> &'static str {
         let mut app = App::new();
         app.add_message::<MountDied>();
         app.add_systems(Update, rebuild_dismounted_rider_brains);
@@ -128,8 +124,8 @@ mod a_seat_keeps_its_brain_and_an_unseated_rider_gets_one_back {
         let mut rider =
             app.world_mut()
                 .spawn((rider_config(), fighter_brain()));
-        if seated {
-            rider.insert(ambition_match::MatchSeat(1));
+        if assigned {
+            rider.insert(ambition_characters::brain::AssignedBrain);
         }
         let rider = rider.id();
         let mount = app.world_mut().spawn_empty().id();
@@ -139,55 +135,42 @@ mod a_seat_keeps_its_brain_and_an_unseated_rider_gets_one_back {
         app.world().entity(rider).get::<Brain>().expect("the rider still has a brain").label()
     }
 
-    /// **A SEATED FIGHTER THAT LOSES ITS SHARK IS STILL A FIGHTER.**
+    /// A rider whose brain was assigned keeps it when its mount dies.
     ///
-    /// MEASURED 2026-09-10 in `smash_cpus_damage_each_other`: an
-    /// `npc_pirate_admiral` mirror duel ends with seat 1 running a
-    /// `melee_brute` — born `fighter`, `ActorConfig.brain_profile.template`
-    /// still `Fighter`, five presses of `call_the_shark` in between. The match
-    /// assigned a brain and a dismount threw it away, for the rest of the bout.
+    /// The case this came from: a seated `npc_pirate_admiral` called its shark
+    /// in a mirror duel, the shark died, and the seat ran a `melee_brute` for
+    /// the rest of the bout while its policy still said `Fighter`.
     ///
-    /// ⚠ THE EDIT THAT MAKES THIS FALSE is deleting the `mounted_cache.is_none()`
-    /// skip in [`rebuild_dismounted_rider_brains`] — which is exactly the state
-    /// this was written against, and it fails naming `melee_brute`.
+    /// The edit that makes this false is deleting the assigned-brain skip in
+    /// [`rebuild_dismounted_rider_brains`]; it then fails naming `melee_brute`.
     #[test]
     fn a_seated_fighter_that_loses_its_mount_is_still_a_fighter() {
         assert_eq!(
             label_after_dismount(true),
             "fighter",
-            "a SEAT's brain is the match's decision — a brain DERIVED FROM ITS \
-             KIT is not a worse version of one, it is a different character for \
-             the rest of the match"
+            "an assigned brain is its owner's decision: a brain derived from \
+             the rider's kit is a different character for the rest of the match"
         );
     }
 
-    /// **AND EVERY OTHER RIDER STILL GETS ITS BRAIN BACK**, which is the arm
-    /// that stops the one above from passing on a rebuild that never runs.
+    /// Every other rider still gets a brain back. This is the arm that stops
+    /// the one above from passing on a rebuild that never runs.
     ///
-    /// ⛔⛔ THIS ARM IS NOT DECORATION. The first version of this fix keyed the
-    /// skip on `MountedBrainCache` — a component the mount crate documents as
-    /// *"attached at composite spawn"* and which **nothing in the tree ever
-    /// constructs outside a test**. Every production rider read as uncached, the
-    /// rebuild was disabled for all of them, and a fallen pirate raider stopped
-    /// getting the ranged brain that keeps its gun-sword live. A unit arm with a
-    /// hand-inserted cache PASSED, because the fixture supplied what production
-    /// does not. ⇒ The app-level
-    /// `a_dead_mount_rebuilds_its_riders_brain_through_the_real_schedule` is what
-    /// caught it, and this arm is its cheap local echo.
-    ///
-    /// ⚠ THE EDIT THAT MAKES THIS FALSE is `return`ing from the system, or
-    /// widening the skip above past `Fighter`/`Smash`.
+    /// An earlier skip keyed on a component nothing in production constructed,
+    /// so every rider was skipped and a fallen raider lost the ranged brain
+    /// that keeps its gun live, while a unit arm with a hand-built fixture
+    /// passed. The app-level
+    /// `a_dead_mount_rebuilds_its_riders_brain_through_the_real_schedule`
+    /// caught that; this is its cheap local echo.
     #[test]
     fn an_unseated_rider_still_gets_a_brain_back() {
         assert_eq!(
             label_after_dismount(false),
             "melee_brute",
-            "a rider that is NOT a match seat is exactly what this builder is \
-             for, and must be handed a rebuilt brain; if this says `fighter`, \
-             the rebuild is not running at all and the guard beside it proves \
-             nothing. ⚠ The two arms differ ONLY in the `MatchSeat`, and the \
-             brain they start on is identical — so neither can pass by accident \
-             of what it was holding."
+            "a rider whose brain nobody assigned is what this builder is for; \
+             if this says `fighter`, the rebuild is not running and the arm \
+             beside it proves nothing. The two arms differ only in \
+             `AssignedBrain` and start on the same brain."
         );
     }
 

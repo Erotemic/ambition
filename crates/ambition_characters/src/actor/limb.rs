@@ -240,6 +240,28 @@ impl LimbRouting {
     pub fn of_move(&self, move_id: &str) -> Option<&LimbRoute> {
         self.0.iter().find(|(key, _)| key == move_id).map(|(_, route)| route)
     }
+
+    /// A deterministic key for the rollback localization probe: FNV-1a over
+    /// each move id, its slots and its motion, in table order.
+    pub fn probe_key(&self) -> u64 {
+        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+        let mut fold = |byte: u8| {
+            hash ^= byte as u64;
+            hash = hash.wrapping_mul(0x100_0000_01b3);
+        };
+        for (move_id, route) in &self.0 {
+            move_id.bytes().for_each(&mut fold);
+            // A separator no id or slot name contains, so `("ab", [c])` and
+            // `("a", [bc])` differ.
+            fold(0xff);
+            for slot in &route.slots {
+                slot.as_str().bytes().for_each(&mut fold);
+                fold(0xff);
+            }
+            fold(route.motion as u8);
+        }
+        hash
+    }
 }
 
 /// Remembers the move currently driving limbs so `melee_pressed` fires only on

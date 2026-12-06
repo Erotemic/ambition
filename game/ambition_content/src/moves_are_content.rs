@@ -83,6 +83,9 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
         // `evil_failed_prototype.ron`, `raptor_stalker.ron`). The freight
         // bandits and Stereotyping are turrets: one volley each, and nothing
         // else to swing (`freight_bandits.ron`, `stereotyping.ron`).
+        // The dragon family carries the one strike each creature's art draws
+        // (`dragon_family.ron`); the dragon's and the sea serpent's fire is
+        // their action set's ranged.
         let floor = match id {
             "player_robot_v2"
             | "npc_shock_warden"
@@ -103,7 +106,12 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
             | "barrow_ceramic_lamp"
             | "barrow_washing_machine"
             | "barrow_refrigerator"
-            | "barrow_microwave" => 1,
+            | "barrow_microwave"
+            | "drake"
+            | "dragon"
+            | "wyvern"
+            | "hydra"
+            | "sea_serpent" => 1,
             _ => 20,
         };
         assert!(

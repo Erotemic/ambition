@@ -504,10 +504,19 @@ fn skirmisher_volley_warns_fires_and_cools_without_extra_shots() {
     assert!(warn.ranged_aim_held);
     assert!(warn.fire.is_none());
 
+    // The foe moves during the warning: the volley still fires at where it
+    // was when the warning began.
+    let warned_at = s.target_pos;
+    let mut s = s;
+    s.target_pos += ae::Vec2::new(0.0, -60.0);
     let (first, mode, phase) = tick(&mut sm, &s);
     assert_eq!(mode, Mode::Attack);
     assert!(first.fire.is_some());
     assert!(matches!(phase, RangedVolleyPhase::Firing { .. }));
+    // ⭐ AT THE WARNED POINT, not along a direction from the body's centre:
+    // the spawn aims from the shooter's own muzzle at it, so a mouth or a
+    // hand above the centre does not send the stream over a short foe.
+    assert_eq!(first.fire.and_then(|fire| fire.at), Some(warned_at), "the volley fires at the warned point");
     for _ in 0..2 {
         let (held, mode, _) = tick(&mut sm, &s);
         assert_eq!(mode, Mode::Attack);

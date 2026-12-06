@@ -282,3 +282,5 @@ out/
 
 # Immutable generated art and accepted publication selections.
 crates/ambition_platformer2d_actor/art_publication/
+
+.pi-*

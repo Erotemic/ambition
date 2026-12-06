@@ -326,7 +326,16 @@ them. So the order is by column, not by row:
    types and the rider's table are limb vocabulary now
    (`ambition_characters::actor::limb::{LimbMotion, LimbRoute, LimbRouting}`),
    the boss assembly grants `LimbRouting` beside the pilot role, and the
-   router names no kind of rider. Read the rest the same way
+   router names no kind of rider. The dismount rule was the second: a rider
+   whose mount dies gets a brain derived from its kit, and the rule skipped
+   a rider carrying `BossConfig` and one carrying `MatchSeat`. Those were two
+   owners' names for one fact, `ambition_characters::brain::AssignedBrain`:
+   the brain was chosen for the body. The boss assembly and the match's
+   seating grant it, the rule names neither owner, and a game's own scripted
+   rider can state it. A granted fact is rollback state like the config it
+   came from: both have a row, and a row that holds a value has a value
+   probe (`rollback_exit_oracle` refuses a presence-only one). Read the rest
+   the same way
    (`--domain ambition_boss_encounter --sites`, the `actor` rows): a site
    that takes one authored fact from the config is a grant in that fact's
    vocabulary; a site that asks "is this a boss" is the filter above.

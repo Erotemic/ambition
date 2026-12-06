@@ -256,7 +256,7 @@ mod tests {
     ///
     /// Before A2a the damage road derived boss geometry from the catalog and the
     /// live attack/animation state — one of three derivations of one fact — so
-    /// `refresh_boss_damageable_volumes`'s authored-hurtbox override reached none
+    /// the boss publication's authored-hurtbox override reached none
     /// of them and a published-EMPTY boss still offered a target.
     ///
     /// ⚠ THE UNPUBLISHED ROW IS THE OPPOSITE OF AN ORDINARY BODY'S, deliberately.

@@ -558,12 +558,14 @@ pub fn register_damage_facing_volume_publication(app: &mut bevy::prelude::App) {
     app.add_systems(
         sim,
         (
+            // Only named bosses state their parts, before the publication
+            // reads them.
+            ambition_boss_encounter::ecs::state_boss_hurt_silhouettes
+                .run_if(any_with_component::<ambition_characters::brain::BossAttackState>)
+                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
             refresh_body_damageable_volumes,
-            // Only named bosses have boss volumes.
-            refresh_boss_damageable_volumes.run_if(any_with_component::<ambition_characters::brain::BossAttackState>).in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
-                    ),
-                ),
         )
+            .chain()
             .in_set(ambition_combat::components::DamageFacingVolumesPublished)
             .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Combat,
             )
@@ -732,8 +734,10 @@ impl Plugin for WorldPrepSchedulePlugin {
         app.add_systems(
             sim,
             (
+                ambition_boss_encounter::ecs::state_boss_hurt_silhouettes
+                    .run_if(any_with_component::<ambition_characters::brain::BossAttackState>)
+                    .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
                 refresh_body_damageable_volumes,
-                refresh_boss_damageable_volumes.run_if(any_with_component::<ambition_characters::brain::BossAttackState>).in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
                 refresh_breakable_damageable_volumes,
                 rebuild_feature_ecs_world_overlay
                     .in_set(ambition_platformer2d_shared_tangle::schedule::FeatureWorldOverlaySet),
@@ -772,7 +776,7 @@ impl Plugin for WorldPrepSchedulePlugin {
                 .after(project_boss_attack_state_from_move)
                 // ⛔ IT WRITES AN INPUT OF THE DAMAGE-FACING PUBLICATION. The
                 // frame sample decides which hurtbox row a boss exposes, and
-                // `refresh_boss_damageable_volumes` now reads it in `Combat`; an
+                // `state_boss_hurt_silhouettes` reads it in `Combat`; an
                 // `.after` on the projection alone leaves this free to run after
                 // the publication and hand it last frame's row.
                 .before(ambition_combat::components::DamageFacingVolumesPublished)

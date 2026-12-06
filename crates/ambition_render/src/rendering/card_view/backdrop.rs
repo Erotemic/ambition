@@ -77,8 +77,9 @@ pub(super) fn realize(
         };
         let foreground = layer.z >= FOREGROUND_PARALLAX_Z;
         let depth = layer_depth(layer, foreground) * settings.scenery_depth;
-        let nominal = layer.world_size.max(Vec2::new(760.0, 560.0)) * layer.panel_scale
+        let height = layer.world_size.y.max(560.0) * layer.panel_scale
             * (1.0 - depth.min(0.0) / (2.0 * PERSPECTIVE_DISTANCE));
+        let nominal = image_size * (height / image_size.y);
         let mut art = Rect::from_center_size(Vec2::ZERO, nominal);
         let mut extent = art;
         let mut panel = panel.clone();
@@ -92,7 +93,8 @@ pub(super) fn realize(
             }
             extent = views.iter().filter(|(view_room, _)| room.is_none_or(|room| room == *view_room))
                 .filter_map(|(_, view)| view.bounds_at_depth(depth))
-                .fold(extent, |extent, visible| extent.union(visible));
+                .fold(extent.union(Rect::from_center_size(Vec2::ZERO, layer.world_size)),
+                    |extent, visible| extent.union(visible));
             panel.rect = Some(texture_rect(extent, art, image_size, panel.flip_x));
             panel.flip_x = false;
         } else {

@@ -201,7 +201,7 @@ fn no_system_is_registered_twice_in_one_schedule() {
         // rebuilt in that set and need it there.
         (
             "GgrsSchedule",
-            "ecs::hurt::state_boss_hurt_silhouettes",
+            "ecs::reception::state_boss_reception_facts",
             "states the boss's parts before each of the two publications",
         ),
         // `ambition_held_items` and `room_transition` — a placed item's row
@@ -211,6 +211,21 @@ fn no_system_is_registered_twice_in_one_schedule() {
             "GgrsSchedule",
             "ambition_held_items::capture_resting_item_poses",
             "two cuts read a placed item's row: a checkpoint commit and a room admission",
+        ),
+        // A session mirror returns to its default at both edges of a live
+        // session: when one activates and when the live one retires
+        // (`reset_with_each_session`). One generic system, two conditions.
+        (
+            "Update",
+            "session_mirror::reset_session_mirror<",
+            "reset on a session's activation and on its retirement",
+        ),
+        // A restore's pins are taken on both roads that admit one: a reset's
+        // resume, and the restore a new session starts at.
+        (
+            "GgrsSchedule",
+            "checkpoint::pin_the_accepted_restore",
+            "the reset road and the session-start road each admit a restore",
         ),
         // ⛔⛤ **FIVE `LoadWorld` ENTRIES LEFT THIS LIST ON 2026-09-17, AND THE
         // STALE-DIRECTION CHECK IS WHAT SENT ME HERE.** `ClearPortals`,

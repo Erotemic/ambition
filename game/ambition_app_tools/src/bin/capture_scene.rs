@@ -4014,7 +4014,6 @@ struct SeamProbe<'w, 's> {
     meshes: Res<'w, Assets<Mesh>>,
     cameras: Query<'w, 's, (&'static GlobalTransform, &'static Projection), With<MainCamera>>,
     portals: Query<'w, 's, &'static ambition_platformer2d::portal::PlacedPortal>,
-    tuning: Option<Res<'w, ambition_platformer2d::portal::PortalTuning>>,
     rooms: Query<
         'w,
         's,

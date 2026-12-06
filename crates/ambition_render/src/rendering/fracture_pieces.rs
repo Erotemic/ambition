@@ -17,7 +17,7 @@ use ambition_platformer2d_core::{AabbExt, RoomGeometry, a_message_waits};
 use ambition_platformer2d_physics_debris::motion::{
     DebrisContact, DebrisMotion, DebrisMotionSet, install_debris_motion,
 };
-use ambition_platformer2d_physics_debris::partition::partition_rect;
+use ambition_platformer2d_physics_debris::partition::{MAX_CELL_DISSOLVE_PIECES, partition_cell_grid, partition_rect};
 use ambition_platformer2d_physics_debris::recipe::debris_recipe;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::gravity::GravityCtx;
@@ -235,7 +235,11 @@ fn spawn_pieces(
     let initial = available;
     let source_count = requests.len();
     for (index, (room, request)) in requests.into_iter().enumerate() {
-        let limit = available.div_ceil(source_count - index).min(budget.burst);
+        let cellular = matches!(&request, DebrisRequest::Cut(fracture)
+            if fracture.material.dissolve_seconds > 0.0 && fracture.breaks_apart());
+        // More small cells, within the same room and frame budgets.
+        let burst = if cellular { (budget.burst * 3).min(MAX_CELL_DISSOLVE_PIECES) } else { budget.burst };
+        let limit = available.div_ceil(source_count - index).min(burst);
         let severing = matches!(&request, DebrisRequest::Cut(fracture)
             if matches!(fracture.style, FractureStyle::Sever | FractureStyle::SeverParts));
         if limit == 0 && !(severing && roots > 0) {
@@ -355,6 +359,8 @@ fn spawn_pieces(
             } else {
                 plan
             }
+        } else if cellular && fracture.style == FractureStyle::Automatic {
+            partition_cell_grid(frame.size(), limit)
         } else {
             match fracture.style {
                 FractureStyle::AuthoredCuts => pattern.and_then(|pattern| pattern.pieces(flip_x, flip_y)),
@@ -624,6 +630,12 @@ fn sync_pieces(
         if transform.translation != translation || transform.rotation != rotation {
             transform.translation = translation;
             transform.rotation = rotation;
+        }
+        let span = pose.visual_scale();
+        let scale = Vec3::new(span, span, 1.0);
+        // Ordinary chips have their authored size in Transform::scale.
+        if span < 1.0 && transform.scale != scale {
+            transform.scale = scale;
         }
         let opacity = pose.opacity();
         if opacity >= 1.0 {

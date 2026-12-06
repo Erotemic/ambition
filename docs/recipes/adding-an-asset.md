@@ -98,6 +98,30 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools \
     --add-field id:String --add-field breakable:Bool
 ```
 
+For a cellular prop, use the `cellular` fracture profile. It divides the
+current displayed frame into a bounded rectangular grid, sends the cells
+away from the hit and up relative to the room's gravity, and shrinks and
+fades them without collision. The `dissolve_seconds` tuning field selects
+this response; its default of zero keeps physical debris. The existing
+room, time and quality limits still apply. Use automatic fracture and leave
+`fracture_progress` at its default for the complete dissolution on the final
+hit. No second destruction texture is necessary.
+
+The six new Automaton looks have the cellular profile by default. For example:
+
+```yaml
+level_id: breakable_wall_lab
+entities:
+  - type: Prop
+    px: [245, 181]
+    size: [38, 36]
+    fields:
+      id: example_cell_cache
+      kind: automaton_cache_crate
+      breakable: true
+      respawn: OnRoomReload
+```
+
 For an empty vessel, omit the reward fields. Set `reward` to `Health` and
 give a quantity for a health pickup. For a catalog item, use `reward: Item`
 and set `reward_item` to a stackable consumable ID such as `healthcell`.

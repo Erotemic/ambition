@@ -50,6 +50,33 @@ pub fn partition_rect(size: Vec2, count: usize, seed: u64) -> Vec<PiecePolygon> 
     pieces
 }
 
+/// Maximum number of collision-free cells from one source.
+pub const MAX_CELL_DISSOLVE_PIECES: usize = 24;
+
+/// Divide a source into a rectangular cell grid. All cells have the same
+/// boundaries in texture and room coordinates. Choose the grid for the
+/// available piece budget, so a lower quality does not leave missing cells.
+pub fn partition_cell_grid(size: Vec2, count: usize) -> Vec<PiecePolygon> {
+    let count = count.min(MAX_CELL_DISSOLVE_PIECES);
+    if count == 0 || !size.is_finite() || size.min_element() <= 0.0 {
+        return Vec::new();
+    }
+    let rows = ((count as f64 * f64::from(size.y) / f64::from(size.x)).sqrt().round() as usize).clamp(1, count);
+    let cols = count / rows;
+    let mut pieces = Vec::with_capacity(rows * cols);
+    for row in 0..rows {
+        for col in 0..cols {
+            let x0 = col as f64 / cols as f64;
+            let x1 = (col + 1) as f64 / cols as f64;
+            let y0 = row as f64 / rows as f64;
+            let y1 = (row + 1) as f64 / rows as f64;
+            let boundary = [DVec2::new(x0, y0), DVec2::new(x1, y0), DVec2::new(x1, y1), DVec2::new(x0, y1)];
+            pieces.extend(PiecePolygon::from_boundary(row * cols + col, &boundary));
+        }
+    }
+    pieces
+}
+
 fn offset(seed: u64, site: usize, axis: u64) -> f64 {
     let bits = sim_random(SITE_RANDOM, seed, site as u64, axis);
     0.2 + f64::from((bits >> 32) as u32) * (0.6 / (f64::from(u32::MAX) + 1.0))
@@ -58,6 +85,27 @@ fn offset(seed: u64, site: usize, axis: u64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cell_grid_covers_the_source_at_each_budget() {
+        for size in [Vec2::splat(48.0), Vec2::new(24.0, 80.0), Vec2::new(96.0, 24.0)] {
+            for count in 1..=MAX_CELL_DISSOLVE_PIECES {
+                let pieces = partition_cell_grid(size, count);
+                assert!(!pieces.is_empty() && pieces.len() <= count);
+                assert!((pieces.iter().map(|p| p.area).sum::<f32>() - 1.0).abs() < 1e-5);
+                assert!(pieces.iter().all(|p| p.boundary.len() == 4 && (p.area - pieces[0].area).abs() < 1e-6));
+                for (i, a) in pieces.iter().enumerate() {
+                    assert_eq!(a.key, i);
+                    for b in &pieces[i+1..] {
+                        let lo = a.boundary[0].max(b.boundary[0]);
+                        let hi = a.boundary[2].min(b.boundary[2]);
+                        assert!((hi-lo).min_element() <= 1e-6);
+                    }
+                }
+            }
+        }
+        assert!(partition_cell_grid(Vec2::ZERO, 8).is_empty());
+    }
 
     #[test]
     fn pieces_cover_the_source_and_keep_their_keys() {

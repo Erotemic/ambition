@@ -1,5 +1,11 @@
 (
     profiles: {
+        // The displayed surface separates into cells and does not leave rubble.
+        "cellular": (
+            tuning: (dust: (140, 219, 255), bounce: 0.0, spin: 1.1, drive: 0.85, drag: 0.95, gravity_scale: 0.0, dust_count: 0, chip_count: 0, dissolve_seconds: 0.85),
+            light: Some("player.robot.slash.impact.metal.chink"),
+            destroyed: Some("hit.impact.heavy"),
+        ),
         "bone": (
             tuning: (dust: (201, 186, 156), bounce: 0.22, spin: 5.0, drive: 0.84, dust_count: 3, chip_count: 0),
             light: Some("world.bone.clack"),
@@ -59,6 +65,12 @@
         ),
     },
     look_defaults: {
+        "automaton_cache_crate": "cellular",
+        "automaton_register_stack": "cellular",
+        "automaton_logic_console": "cellular",
+        "automaton_tape_spool": "cellular",
+        "automaton_latch_canister": "cellular",
+        "automaton_lattice_lantern": "cellular",
         "fantasy_burial_bell": "metal",
         "fantasy_workshop_barn_door": "wood",
         "fantasy_tasting_sign": "wood",

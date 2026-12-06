@@ -1564,6 +1564,13 @@
     "automaton_glider_lift": (),
     "automaton_arena_ring": (),
     "automaton_failure_log": (),
+    // Cellular fixtures. The fracture profile dissolves the displayed cells.
+    "automaton_cache_crate": (),
+    "automaton_register_stack": (),
+    "automaton_logic_console": (),
+    "automaton_tape_spool": (),
+    "automaton_latch_canister": (),
+    "automaton_lattice_lantern": (),
     // The Frontier's scenery (`targets/props/frontier_props.py`): each piece
     // is drawn in its room's coordinates, over the room's walk lines.
     "frontier_pad_booth": (),

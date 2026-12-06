@@ -104,6 +104,7 @@ pub struct DebrisMotion {
     contact: Option<DebrisContact>,
     sound_burst: u64,
     flutter: Flutter,
+    dissolve_lifetime: f32,
 }
 
 /// A light piece's drift while it falls: a slide from side to side and the
@@ -147,6 +148,7 @@ impl DebrisMotion {
             contact: None,
             sound_burst: 0,
             flutter: Flutter::default(),
+            dissolve_lifetime: 0.0,
         }
     }
 
@@ -193,16 +195,25 @@ impl DebrisMotion {
             BreakMotion::Collapse => 0.18 * spin_sign,
             _ => (direction.perp_dot(lever) / reach + variation).clamp(-1.3, 1.3),
         };
-        Self {
-            pos,
-            velocity: launch + if matches!(fracture.motion, BreakMotion::Collapse | BreakMotion::Cut { .. }) {
+        let dissolve_lifetime = fracture.material.dissolve_seconds * (0.72 + 0.28 * toss);
+        let velocity = if dissolve_lifetime > 0.0 {
+            // Use the room's up direction, not a fixed screen direction.
+            // Preserve the source coordinates at the instant of fracture.
+            let radial = (pos - fracture.bounds.center()).normalize_or_zero();
+            (radial * (20.0 + 42.0 * jitter) + direction * 14.0 - down * (24.0 + 34.0 * toss)) * fracture.material.drive
+        } else {
+            launch + if matches!(fracture.motion, BreakMotion::Collapse | BreakMotion::Cut { .. }) {
                 spread * 0.2
             } else {
                 spread
-            },
+            }
+        };
+        Self {
+            pos,
+            velocity,
             angle: 0.0,
             angular_speed: fracture.material.spin * spin,
-            remaining: if fracture.material.drag > 1.0 { 2.7 } else { 4.5 },
+            remaining: if dissolve_lifetime > 0.0 { dissolve_lifetime } else if fracture.material.drag > 1.0 { 2.7 } else { 4.5 },
             radius: radius.clamp(0.75, 16.0),
             restitution: fracture.material.bounce.clamp(0.0, 0.65),
             depth_lane: fracture.depth_lane,
@@ -212,10 +223,11 @@ impl DebrisMotion {
             drag: fracture.material.drag,
             gravity_scale: fracture.material.gravity_scale,
             rest: None,
-            cue: fracture.landing,
+            cue: if dissolve_lifetime > 0.0 { None } else { fracture.landing },
             contact: None,
             sound_burst: fracture.launch_seed,
             flutter: Flutter::seeded(fracture.material.flutter, bits),
+            dissolve_lifetime,
         }
     }
 
@@ -235,11 +247,19 @@ impl DebrisMotion {
 
     #[cfg(feature = "physics_debris")]
     pub(crate) fn needs_swept_shape(&self) -> bool {
-        self.support.ends != [Vec2::ZERO; 2] || self.gravity_scale != 1.0
+        self.dissolve_lifetime > 0.0 || self.support.ends != [Vec2::ZERO; 2] || self.gravity_scale != 1.0
     }
 
     pub fn opacity(&self) -> f32 {
-        (self.remaining / 0.28).clamp(0.0, 1.0)
+        let fade_s = if self.dissolve_lifetime > 0.0 { self.dissolve_lifetime * 0.65 } else { 0.28 };
+        (self.remaining / fade_s).clamp(0.0, 1.0)
+    }
+
+    /// Scale around the existing piece pivot. Ordinary debris keeps its size.
+    pub fn visual_scale(&self) -> f32 {
+        if self.dissolve_lifetime <= 0.0 { return 1.0; }
+        let t = (self.remaining / self.dissolve_lifetime).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
     }
 
     pub fn is_rigid(&self) -> bool {
@@ -272,6 +292,13 @@ impl DebrisMotion {
     }
 
     fn step(&mut self, room: &ambition_platformer2d_core::World, down: Vec2, sim_dt: f32) {
+        if self.dissolve_lifetime > 0.0 {
+            // Cellular material has no physical support or landing contact.
+            self.velocity = self.velocity / (1.0 + self.drag * STEP);
+            self.pos += self.velocity * STEP;
+            self.angle += self.angular_speed * STEP;
+            return;
+        }
         if let Some(rest) = &mut self.rest {
             rest.check_in -= STEP;
             if rest.down.dot(down) > 0.995 {
@@ -466,12 +493,47 @@ mod tests {
             pos, velocity, angle: 0.0, angular_speed: 7.0, remaining: 1.15,
             radius: 4.0, restitution: 0.32, depth_lane, remainder: 0.0, rigid_body: None,
             support: SupportShape::default(), drag: 0.0, gravity_scale: 1.0, rest: None, cue: None,
-            contact: None, sound_burst: 0, flutter: Flutter::default(),
+            contact: None, sound_burst: 0, flutter: Flutter::default(), dissolve_lifetime: 0.0,
         }
     }
 
     fn room(blocks: Vec<ae::Block>) -> ae::World {
         ae::World::new("debris", Vec2::splat(320.0), Vec2::ZERO, blocks)
+    }
+
+    #[test]
+    fn dissolving_cells_use_local_up_and_shrink_without_landing() {
+        let mut fracture = Fracture::synthetic(None,
+            ae::Aabb::new(Vec2::new(160.0, 160.0), Vec2::splat(24.0)),
+            BreakMotion::Script, 19, 1);
+        fracture.down = Vec2::X;
+        fracture.material.dissolve_seconds = 0.85;
+        fracture.material.drag = 0.95;
+        let at = fracture.bounds.center();
+        let mut cell = DebrisMotion::from_fracture(&fracture, 0, at, 5.0);
+        let mut other = DebrisMotion::from_fracture(&fracture, 1, at, 5.0);
+        assert_eq!(cell.visual_scale(), 1.0);
+        assert_eq!(cell.opacity(), 1.0);
+        assert!(cell.velocity.x < 0.0);
+        assert_ne!(cell.remaining, other.remaining);
+        let wall = room(vec![ae::Block::solid("wall", Vec2::new(154.0, 0.0), Vec2::new(6.0, 320.0))]);
+        for _ in 0..30 {
+            cell.step(&wall, Vec2::X, 1.0/60.0);
+            other.step(&wall, Vec2::Y, 1.0/60.0);
+        }
+        assert!(cell.pos.x < 154.0 && other.pos.x < 154.0);
+        assert!(cell.take_contact().is_none());
+        assert!(!cell.is_resting());
+        cell.remaining = cell.dissolve_lifetime * 0.5;
+        assert!((cell.visual_scale() - 0.5).abs() < 1e-6);
+        assert!(cell.opacity() < 1.0);
+        cell.remaining = 0.0;
+        assert_eq!(cell.visual_scale(), 0.0);
+        assert_eq!(cell.opacity(), 0.0);
+        fracture.material.dissolve_seconds = 0.0;
+        let normal = DebrisMotion::from_fracture(&fracture, 0, at, 5.0);
+        assert_eq!(normal.visual_scale(), 1.0);
+        assert_eq!(normal.remaining, 4.5);
     }
 
     /// A fluttering piece (a cut grass stalk) sinks slower than a rigid one

@@ -27,11 +27,14 @@ pub struct FragmentTuning {
     /// How much a piece drifts like a leaf as it falls: tossed up from a cut,
     /// sliding from side to side and rocking. `0` falls as a rigid shard.
     pub flutter: f32,
+    /// When positive, pieces drift without collision and shrink to zero in
+    /// this many seconds. Zero selects normal physical debris.
+    pub dissolve_seconds: f32,
 }
 
 impl Default for FragmentTuning {
     fn default() -> Self {
-        Self { dust: (166, 160, 148), bounce: 0.22, spin: 5.0, drive: 1.0, drag: 0.15, gravity_scale: 1.0, dust_count: 8, chip_count: 3, stubble: 0.0, flutter: 0.0 }
+        Self { dust: (166, 160, 148), bounce: 0.22, spin: 5.0, drive: 1.0, drag: 0.15, gravity_scale: 1.0, dust_count: 8, chip_count: 3, stubble: 0.0, flutter: 0.0, dissolve_seconds: 0.0 }
     }
 }
 
@@ -137,6 +140,9 @@ pub fn problems(materials: &FractureMaterials) -> Vec<String> {
         if !(0.0..=0.8).contains(&row.tuning.stubble) || !(0.0..=3.0).contains(&row.tuning.flutter) {
             problems.push(format!("Fracture profile '{}' has stubble outside 0..0.8 or flutter outside 0..3.", id.as_str()));
         }
+        if !(0.0..=3.0).contains(&row.tuning.dissolve_seconds) {
+            problems.push(format!("Fracture profile '{}' has dissolve_seconds outside 0..3.", id.as_str()));
+        }
         for cue in [&row.light, &row.heavy, &row.destroyed, &row.cut, &row.landing].into_iter().flatten()
             .chain(&row.destroyed_alternates)
         {
@@ -173,3 +179,25 @@ pub fn problems(materials: &FractureMaterials) -> Vec<String> {
 }
 
 pub const DEFAULT_DESTROYED: SfxId = ids::HIT_IMPACT_HEAVY;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dissolve_is_opt_in_and_validated() {
+        assert_eq!(FragmentTuning::default().dissolve_seconds, 0.0);
+        let materials = FractureMaterials {
+            profiles: BTreeMap::from([(FractureProfileId("cellular".into()), FractureProfile {
+                tuning: FragmentTuning { dissolve_seconds: 0.85, ..Default::default() },
+                light: None, heavy: None, destroyed: None, cut: None, landing: None,
+                destroyed_alternates: Vec::new(),
+            })]),
+            ..Default::default()
+        };
+        assert!(problems(&materials).is_empty());
+        let mut invalid = materials;
+        invalid.profiles.values_mut().next().unwrap().tuning.dissolve_seconds = -0.1;
+        assert!(problems(&invalid).iter().any(|problem| problem.contains("dissolve_seconds")));
+    }
+}

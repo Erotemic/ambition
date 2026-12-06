@@ -217,7 +217,7 @@ WORLD_OWNED: dict[str, str] = {
     "PendingAuthoredCheckpoint": (
         "\"It carries a checkpoint's world half from a room replay to the next live "
         "tick\": the hold may run in a replay, and `commit_authored_checkpoint` runs "
-        "only on live ticks (`ambition_shrine/src/lib.rs`, read 2026-11-17)"
+        "only on live ticks (`session/src/checkpoint/establish.rs`, read 2026-12-05)"
     ),
     "LiveMatchTicks": (
         "a match's, written only while one is active; no room replays alone while a match is prepared or active (`register_room_replay_refusal`, `session/src/match_lifecycle.rs`, consulted by `take_arrived_inputs`, read 2026-11-17)"
@@ -319,7 +319,7 @@ WORLD_FACT_WRITERS: dict[str, str] = {
         "acts only on `CheckpointCommitted`, which only live ticks write: the shrine's "
         "rest and the authored commit hold theirs for a live tick during a replay, and "
         "the room rollback host drops every room's history at a live commit "
-        "(`ambition_shrine`, `room_rollback.rs`, read 2026-11-17)"
+        "(`session/src/checkpoint/establish.rs`, `room_rollback.rs`, read 2026-12-05)"
     ),
     "track_room_visits": (
         "sets a room's visited flag while the room is live, and only on the edge; "

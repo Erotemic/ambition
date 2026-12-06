@@ -1,25 +1,21 @@
-//! Restoring a session to its checkpoint: the startup resume and the
-//! death/retry reset.
+//! A session's checkpoint: establishing one, and coming back to it (the
+//! startup resume and the death/retry reset).
 //!
-//! ⭐ THIS IS SESSION LIFECYCLE, NOT SHRINE BEHAVIOUR, and the split is the
-//! point. A shrine owns an interaction — heal the body that touched me, and ask
-//! for a checkpoint to be committed. Coming BACK to a checkpoint is a question
-//! about the session: which room it opens in, which body is its subject, and
-//! whether the one lifecycle slot will admit the crossing. Those three lived in
-//! `shrine.rs` because the write and the read were authored together, and the
-//! file's own doc said so — *"a checkpoint nothing restores is a number in a
-//! file"* — but the reader never had anything to do with the shrine entity.
-//!
-//! ⛔ INSTALLATION MOVED WITH THEM. `ItemPickupSimulationPlugin` initialized
-//! the startup resume's progress state and installed the resume itself, which
-//! made a composition's ability to resume a session depend on it having held
-//! items.
-//! [`SessionCheckpointHorizonPlugin`](crate::checkpoint::SessionCheckpointHorizonPlugin)
-//! owns both now.
+//! Establishing is [`establish`]'s. Coming back is a question about the
+//! session: which room it opens in, which body is its subject, and whether
+//! the one lifecycle slot admits the crossing.
+//! [`SessionCheckpointHorizonPlugin`] installs both, so neither depends on
+//! which item or rest-point capabilities a composition has.
 
 use bevy::prelude::*;
 
 use ambition_platformer2d_core::{self as ae};
+
+mod establish;
+pub use establish::{
+    PendingAuthoredCheckpoint, RestCheckpoint, RestCheckpoints, commit_authored_checkpoint,
+    hold_authored_checkpoint_requests,
+};
 
 /// Track one session's checkpoint resume operation.
 ///
@@ -2432,6 +2428,7 @@ impl Plugin for SessionCheckpointHorizonPlugin {
         let sim = ambition_platformer2d_shared_tangle::schedule::SimScheduleExt::sim_schedule(app);
 
         require_checkpoint_state_on_session_root(app);
+        establish::install(app);
         // The admission reads the New Game intent; the ledger that releases it
         // is `NewGameResetPlugin`'s.
         app.add_message::<crate::reset::NewGameRequested>();
@@ -2453,7 +2450,7 @@ impl Plugin for SessionCheckpointHorizonPlugin {
             sim,
             restore_checkpoint_on_session_start
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerSimulation)
-                .after(ambition_shrine::ShrineRest)
+                .after(ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablish)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Release),
         );
     }

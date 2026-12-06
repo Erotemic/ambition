@@ -1462,6 +1462,11 @@ FEATURELESS_FACADE = "ambition_platformer2d"
 # `ambition_conversation` and `ambition_dialog` joined 2026-11-16 (P6's second
 # cut): the facade's `dialogue` feature, forwarded through the runtime, host,
 # session, sim_view and actor monolith; the closure went 70 crates to 68.
+#
+# `ambition_shrine` joined 2026-12-05, the first optional domain the core no
+# longer names: the facade's engine group adds its plugin under the feature of
+# the same name (see "Optional domains are customers of the core" in
+# docs/planning/engine/capability-and-runtime-composition.md).
 FEATURELESS_FACADE_FORBIDS = (
     "ambition_render",
     "ambition_sprite_fx",
@@ -1469,6 +1474,7 @@ FEATURELESS_FACADE_FORBIDS = (
     "ambition_load_presentation",
     "ambition_conversation",
     "ambition_dialog",
+    "ambition_shrine",
 )
 # ⛔ THE ANTI-VACUITY FLOOR. A `cargo tree` that fails, or one whose output shape
 # changes, yields an empty set — and an empty set contains no forbidden crate, so

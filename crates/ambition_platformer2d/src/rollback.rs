@@ -46,9 +46,36 @@ pub use ambition_platformer2d_rollback_ggrs::{
     AdvanceWorld, AdvanceWorldSystems, AmbitionGgrsSession, AmbitionRollbackApp,
     AmbitionRollbackPlugin, Checksum, ChecksumPart, ConfirmedFrameCount, FirstRunWitness,
     GgrsRollbackRegistrar, GgrsSchedule, LoadWorld, LoadWorldSystems, LocalPlayers, Rollback,
-    RollbackChecksumProbes, RollbackEnginePlugin, RollbackProfilePlugin, RollbackFrameCount, RollbackId, RollbackOrdered,
+    RollbackChecksumProbes, RollbackFrameCount, RollbackId, RollbackOrdered,
     RollbackRestoreAudit, RunGgrsSystems, SaveWorld, SaveWorldSystems,
 };
+/// The GGRS-backed engine: the rollback host and backend, then the engine
+/// group with this build's selected domains.
+pub struct RollbackEnginePlugin;
+
+impl bevy::prelude::Plugin for RollbackEnginePlugin {
+    fn build(&self, app: &mut App) {
+        ambition_platformer2d_rollback_ggrs::install_rollback_engine(
+            app,
+            crate::engine::PlatformerEnginePlugins::new(crate::engine::SimulationHost::Rollback),
+        );
+    }
+}
+
+/// [`RollbackEnginePlugin`] without the capabilities a supported profile
+/// omits, so a profiled game composes the same capabilities under rollback as
+/// under the fixed tick.
+pub struct RollbackProfilePlugin(pub ambition_platformer2d_runtime::profile::EngineProfile);
+
+impl bevy::prelude::Plugin for RollbackProfilePlugin {
+    fn build(&self, app: &mut App) {
+        ambition_platformer2d_rollback_ggrs::install_rollback_engine(
+            app,
+            crate::engine::PlatformerEnginePlugins::for_profile(crate::engine::SimulationHost::Rollback, &self.0),
+        );
+    }
+}
+
 /// May THIS host stop and rebuild the live rollback timeline? Published because
 /// `ambition_content`'s publication lease asks the same question `Q120`'s
 /// mechanical-edit admission does, and a second copy of it is how those two came

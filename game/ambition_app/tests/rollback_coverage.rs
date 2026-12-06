@@ -214,7 +214,7 @@ const WAIVED: &[(&str, &str)] = &[
     // index, and a portal's authored channel all sit on entities that carry
     // registered state, and none of the three is written after the room loads.
     (
-        "ambition_shrine::HealShrine",
+        "ambition_platformer2d_world::rest_points::HealShrine",
         "authored shrine geometry; the heal reads it and never writes it",
     ),
     (

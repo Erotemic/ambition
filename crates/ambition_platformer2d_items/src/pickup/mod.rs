@@ -60,8 +60,8 @@ impl Plugin for ItemPickupSimulationPlugin {
         // The held-items domain nests the set in `PlayerSimulation` as well (and
         // adds its custody edge); this is the same membership, stated by the
         // plugin whose systems depend on it. Without it a composition that
-        // leaves held-use out has a set no phase owns, and the shrine, the gun
-        // and the match spawn run on every schedule pass with none of the
+        // leaves held-use out has a set no phase owns, and the gun and the
+        // match spawn run on every schedule pass with none of the
         // phase's gating: MEASURED, `fire_puppy_slug_gun_system` failed
         // parameter validation on the first tick of a collection-only host.
         app.configure_sets(
@@ -69,57 +69,10 @@ impl Plugin for ItemPickupSimulationPlugin {
             ItemPickupSet::CoreHeldItems
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerSimulation),
         );
-        // ⭐ THE KERNEL'S OWN SYSTEMS ATTACH TO A STEP, they are not links of the
-        // domain's chain. Each says where it runs in the domain's vocabulary,
-        // which is what lets the domain leave this crate without these edges
-        // leaving with it. The order they had in the old single chain is the
-        // order these edges reproduce, and the guard pins it by shape.
-        // ⛔ THE OTHER HALF OF THE SHRINE IS NOT HERE ANY MORE, 2026-09-08 (A1b).
-        // The startup resume and its progress state were initialized and
-        // installed from this plugin, which made a composition's ability to
-        // resume its session depend on it having held items.
-        // `SessionCheckpointHorizonPlugin` installs
-        // `restore_checkpoint_on_session_start` now — keeping this edge and this
-        // set, so the move changed no order.
-        //
-        // ⚠ The progress resource itself did not survive the move: A1c/5 deleted
-        // `CheckpointResumeProgress`'s two per-generation latches in favour of
-        // `SessionStartupResume`, which names the admitted operation it is
-        // waiting on instead of keeping a second completion mechanism beside the
-        // reset road's.
-        app.add_systems(
-            sim,
-            // Held-items, the portal gun, the heal/save shrine, and localized
-            // gravity zones are LDtk-authored room entities. The shrine runs
-            // before any hand changes this tick.
-            ambition_shrine::heal_save_shrine_system
-                .in_set(ambition_shrine::ShrineRest)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
-                .in_set(ItemPickupSet::CoreHeldItems)
-                .before(HeldItemStep::Release),
-        );
-        // An authored checkpoint (Q164): committed where a rest is, before
-        // this tick's capture, on the tick after it was asked for, so the
-        // capture sees what the same lines applied. The hold runs after the
-        // commit, so a request waits its one tick. The hold is not gated: it
-        // is asked while a conversation holds the game, and its message
-        // would expire before the conversation let go. The commit waits for
-        // play, as the capture does.
-        app.init_resource::<ambition_shrine::PendingAuthoredCheckpoint>()
-            .add_message::<ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested>()
-            .add_systems(
-                sim,
-                (
-                    ambition_shrine::commit_authored_checkpoint
-                        .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
-                        .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>)),
-                    ambition_shrine::hold_authored_checkpoint_requests,
-                )
-                    .chain()
-                    .in_set(ambition_shrine::ShrineRest)
-                    .in_set(ItemPickupSet::CoreHeldItems)
-                    .before(HeldItemStep::Release),
-            );
+        // This crate's own systems attach to a held-item step in the domain's
+        // vocabulary. The rest at a shrine and the checkpoint it establishes
+        // are not here: the session installs the establishment and a
+        // composition with rest points installs their plugin.
         app.add_systems(
             sim,
             // WHAT THE MATCH DROPS, before the physics that settles it —

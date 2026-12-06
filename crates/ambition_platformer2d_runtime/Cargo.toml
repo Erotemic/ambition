@@ -9,7 +9,6 @@ description = "The platformer ENGINE face (demo plan E5): a `PlatformerEnginePlu
 [dependencies]
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_asset_manager = { path = "../ambition_asset_manager", features = ["bevy"] }
-ambition_shrine = { path = "../ambition_shrine" }
 ambition_body_seed = { path = "../ambition_body_seed" }
 ambition_interaction = { path = "../ambition_interaction" }
 leafwing-input-manager = "0.21"

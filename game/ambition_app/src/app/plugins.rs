@@ -114,7 +114,7 @@ pub fn add_simulation_plugins(app: &mut App) {
     //
     // Portals are left out when no game this hub installs uses them; the
     // host's and the renderer's portal halves follow the simulation.
-    let mut engine = ambition_platformer2d::runtime::PlatformerEnginePlugins::new(simulation_host);
+    let mut engine = ambition_platformer2d::engine::PlatformerEnginePlugins::new(simulation_host);
     let portals = ambition_platformer2d::platformer::capability::Capability::Portals;
     if !super::hub_games::selection_uses(portals) {
         engine = engine.without(portals);

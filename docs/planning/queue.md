@@ -550,6 +550,22 @@ G1–G6 work.
     body-local control and the distinction between a missing run edge and
     permission to apply a room's gait rule.
 
+14. [Optional domains are customers of the core](engine/capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core)
+    (selected 2026-12-05). The core chain (construction, actor kernel,
+    session, publication, read models, runtime, host, provider) names
+    every optional domain today, so each is in every game's closure and a
+    new domain edits the core's lists. Each cut makes one domain a plugin
+    above the core that the facade's engine group selects by feature, and
+    moves any core operation it was holding to its owner. Rest points
+    landed 2026-12-05: `HealShrine` is a world placement, checkpoint
+    establishment is the session's, and `ambition_shrine` left the
+    movement-only closure. **Next:** the trace schedule, wave encounters
+    (which adds the preset's rollback declaration), physics debris and
+    projectile clashes, then the wide rows (bosses, mounts, held items,
+    match rules). Read each domain's sites with
+    `python3 scripts/measure/measure_core_domain_edges.py --domain <crate> --sites`
+    before cutting; the owner page has the table of answers.
+
 **Acceptance:** body permission governs the actual action spend; a refused
 press has no accepted-action side effects; an applicable hitlag or held
 reaction suspends move execution and movement on the same action interval;

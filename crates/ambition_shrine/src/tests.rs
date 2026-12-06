@@ -1,5 +1,6 @@
 use super::*;
 use ambition_platformer2d_core::BodyBaseSize;
+use ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse;
 use ambition_platformer2d_shared_tangle::markers::{PlayerEntity, PrimaryPlayer};
 
 #[test]

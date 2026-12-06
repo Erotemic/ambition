@@ -1635,7 +1635,8 @@ heals (the room half replays) and holds its rest in `PendingAuthoredCheckpoint`
 commits it on the next live tick with the revival of dead-until-rest bodies. A
 temporary probe measured both halves: healed in the replay with the flag still
 set and no commit, then one commit and the flag cleared on the live tick. Only
-the shrine crate writes `CheckpointCommitted`, so its readers
+the session's checkpoint establishment writes `CheckpointCommitted` (since
+2026-12-05; the shrine rests through `RestCheckpoints`), so its readers
 (`compact_ended_mints_at_checkpoint` and the baseline captures) act on live
 ticks only. Census: 22 unclassified over 6 types. Still open: `run_gate_network`'s
 save writes and `PendingLifecycleCommit`'s crossings.

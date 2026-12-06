@@ -11,7 +11,6 @@ default = []
 portal = ["dep:ambition_portal2d"]
 
 [dependencies]
-ambition_shrine = { path = "../ambition_shrine" }
 ambition_mount = { path = "../ambition_mount" }
 ambition_encounter = { path = "../ambition_encounter" }
 ambition_registry_core = { path = "../ambition_registry_core" }
@@ -48,4 +47,3 @@ ambition_portal2d = { path = "../ambition_portal2d" }
 ambition_characters = { path = "../ambition_characters", features = ["test-support"] }
 ambition_boss_encounter = { path = "../ambition_boss_encounter", features = ["test-support"] }
 ambition_mount = { path = "../ambition_mount" }
-ambition_shrine = { path = "../ambition_shrine" }

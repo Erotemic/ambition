@@ -47,7 +47,6 @@ ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_portal2d = { path = "../ambition_portal2d", optional = true }
 ambition_projectiles = { path = "../ambition_projectiles" }
 ambition_sfx = { path = "../ambition_sfx" }
-ambition_shrine = { path = "../ambition_shrine" }
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }
 ambition_time = { path = "../ambition_time" }
 bevy = { version = "0.19.1", default-features = false }

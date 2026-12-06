@@ -5,6 +5,12 @@ use ambition_platformer2d_core::snapshot::RollbackRegistrar;
 const OWNER: &str = env!("CARGO_PKG_NAME");
 
 pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
+    registrar.rollback_resource_clone_checksum::<crate::checkpoint::PendingAuthoredCheckpoint>(
+        OWNER,
+        "checkpoint.authored_pending",
+        "the seat of an authored checkpoint asked and not yet committed",
+        crate::checkpoint::PendingAuthoredCheckpoint::probe,
+    );
     registrar.rollback_component_clone_checksum::<crate::room_preparation::CapturedRoomPreparation>(
         OWNER,
         "session.room_preparation",

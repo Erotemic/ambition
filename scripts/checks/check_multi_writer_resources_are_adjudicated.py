@@ -319,10 +319,10 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_runtime/src/effect_bus.rs",
         "crates/ambition_platformer2d_runtime/src/module_save_road.rs",
         "crates/ambition_platformer2d_runtime/src/world_values.rs",
+        "crates/ambition_platformer2d_session/src/checkpoint/establish.rs",
         "crates/ambition_platformer2d_session/src/durable_horizon.rs",
         "crates/ambition_platformer2d_session/src/fact_horizon.rs",
         "crates/ambition_platformer2d_session/src/reset/mod.rs",
-        "crates/ambition_shrine/src/lib.rs",
         "game/ambition_app_tools/src/bin/capture_scene.rs",
         "game/ambition_content/src/bosses/cut_rope/mod.rs",
         "game/ambition_content/src/encounters.rs",
@@ -997,7 +997,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_app_tools/src/bin/preview_vanity_card.rs",
     ),
     "ShrineActivationPulse": (
-        "crates/ambition_shrine/src/lib.rs",
+        "crates/ambition_platformer2d_session/src/checkpoint/establish.rs",
         "crates/ambition_sim_view/src/facts.rs",
     ),
     "SmashSelect": (
@@ -3310,10 +3310,10 @@ ADJUDICATED: dict[str, str] = {
     "ShrineActivationPulse": (
         "AN ARM/DECAY PAIR, SAME SHAPE AS `WorldSourceHotReload`'S "
         "`auto_apply` AND `DeveloperRuntimeState`'S `preset_flash`. "
-        "`heal_save_shrine_system` "
-        "(`crates/ambition_shrine/src/lib.rs:206`) "
+        "A committed rest "
+        "(`crates/ambition_platformer2d_session/src/checkpoint/establish.rs`) "
         "arms it once per activation trigger (`activation.remaining = "
-        "0.78`); `tick_shrine_activation_pulse` "
+        "REST_PULSE_SECONDS`); `tick_shrine_activation_pulse` "
         "(`crates/ambition_sim_view/src/facts.rs:661`) decays it every "
         "frame toward zero, guarded on it being positive. "
         "`census.shared_targets` names `remaining` as mutation-shaped in both "

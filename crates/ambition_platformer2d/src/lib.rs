@@ -9,6 +9,7 @@
 //! boundary and are removed as real consumers stop naming them.
 
 pub mod app;
+mod engine_preset;
 pub mod autopilot;
 pub mod demo_shell;
 /// Asset install for a game that DRAWS, and the sheet rows a content reload
@@ -1013,6 +1014,8 @@ pub use ambition_platformer2d_ldtk as ldtk_map;
 pub use ambition_platformer2d_publication as publication;
 pub use ambition_platformer2d_runtime as runtime;
 pub use ambition_resource_spec as resource_spec;
+/// Rest points (the `ambition_shrine` capability).
+#[cfg(feature = "ambition_shrine")]
 pub use ambition_shrine as shrine;
 
 /// Procedural extensions: a game's own algorithms with their own rollback
@@ -1605,8 +1608,8 @@ pub mod world {
     pub use ambition_platformer2d_world::prelude;
 
     pub use ambition_platformer2d_world::{
-        authored_room_commands, collision, debug_label, gated_lock_walls, mechanism_doors, navigation, placements, platforms, rooms,
-        world_manifest,
+        authored_room_commands, collision, debug_label, gated_lock_walls, mechanism_doors, navigation, placements, platforms,
+        rest_points, rooms, world_manifest,
     };
 }
 // Re-exported so a game can name bevy TYPES through `crate::bevy::…`. NOTE:
@@ -1650,9 +1653,10 @@ pub mod observation {
 
 /// Engine assembly helpers most games need first.
 pub mod engine {
+    pub use crate::engine_preset::PlatformerEnginePlugins;
     pub use ambition_platformer2d_runtime::{
         Platformer2dSimulationFoundationPlugin,
-        PlatformerEnginePlugins, SIM_TICK_HZ, SimCoreResourcesPlugin, SimulationHost, SimulationHostAppExt, add_headless_foundation, init_engine_states,
+        SIM_TICK_HZ, SimCoreResourcesPlugin, SimulationHost, SimulationHostAppExt, add_headless_foundation, init_engine_states,
     };
 }
 

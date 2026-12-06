@@ -45,7 +45,7 @@ python3 scripts/measure/measure_minimum_profile_closure.py --minimum
   any planning page that disagrees. It also fails if `ambition_render` re-enters
   the facade's mandatory graph.
 
-The capability-footprint sentinel (`fixtures/minimal_game`) links 77 other
+The capability-footprint sentinel (`fixtures/minimal_game`) links 76 other
 workspace packages besides the facade — the `ambition_closure` of
 `scripts/baselines/capability-footprint-baseline.json`, a different subject
 from the facade closure. Re-quote this sentence in the commit that changes the
@@ -97,6 +97,70 @@ composition. They must not advertise an executable operation solely because
 its metadata occurs in the repository. Keep the current four proof axes:
 deriving related offers from one selected owner does not prove dependency
 absence or runtime behavior by itself.
+
+### Optional domains are customers of the core
+
+**State:** IN PROGRESS. First cut landed 2026-12-05 (rest points:
+`ambition_shrine`). This is the selected-contribution path the revision at
+the top of this page plans, done one domain at a time.
+
+The core is the chain no composition can leave out: construction, the
+actor kernel, session, publication, the read models, the runtime, the host
+and the provider. A domain the core names is in every game's closure, and
+adding such a domain means editing the core's lists: its rollback rows, its
+schedules, its read models, its construction and its retirement. The target
+is the other direction. An optional domain depends on the core, uses the
+core's public operations and phases as a game's own plugin would, and
+installs itself. The facade's engine group
+(`ambition_platformer2d::engine::PlatformerEnginePlugins`) adds each
+domain's plugin under the Cargo feature named after its crate, as `bevy`'s
+features select its `DefaultPlugins`. `all_capabilities` lists every
+domain; a game that states its features names the ones its worlds use. A
+composition without the facade adds the core group
+(`ambition_platformer2d_runtime::PlatformerEnginePlugins`) and the domain
+plugins it wants.
+
+Measure where the core still names a domain with:
+
+```bash
+python3 scripts/measure/measure_core_domain_edges.py
+python3 scripts/measure/measure_core_domain_edges.py --domain ambition_mount --sites
+```
+
+Each cell is a place the core knows a domain. The numbers locate the
+knowledge; they do not rule on it. The body kernel legitimately names
+combat. Do not copy the counts into a planning page.
+
+**The cut, for one domain.** Read every site first and give each one of
+these answers:
+
+| The core site | Where it goes |
+| --- | --- |
+| It builds or reads a placed fact (a component that only says what was authored where) | The fact moves to the world crate beside its spec; the domain keeps the behaviour. `HealShrine` is `ambition_platformer2d_world::rest_points`. |
+| It installs the domain's systems | The domain's own plugin, in the core's public phases |
+| It orders against the domain's set | A public set owned below both, named for the guarantee (`lifecycle::CheckpointEstablish`), which the domain's set joins |
+| It lends the core an operation that is really the core's | The core owns it and publishes it; the domain calls it. Checkpoint establishment is the session's (`checkpoint::RestCheckpoints`); the shrine only rests. |
+| It declares the domain's rollback rows | The domain's `register_rollback_state`, called from the facade's preset for both the schema and the backend registrar |
+| It is real integration between two domains (a hit breaking a wall) | The upper domain, or the one adapter that already depends on both. Not a callback the core holds. |
+
+Then remove the manifest edge from each core crate, make the facade's edge
+optional, add the feature to `all_capabilities` and to each game whose
+worlds use the domain, and confirm with `cargo tree` that the featureless
+facade no longer links it. A cut that leaves an operation in the domain
+which another composition needs (authored checkpoints lived in the shrine
+crate and were installed by the item pickup plugin) is not finished: the
+absent capability must not take a core operation with it.
+
+**Do not** add a registry, a trait object or a message to carry a call the
+domain can make directly; the domain is above the core and may name it.
+Do not keep a re-export of a moved type at its old path.
+
+**Next cuts,** thinnest first by the instrument: the trace schedule (one
+plugin line), wave encounters (`ambition_encounter_features`: four plugin
+lines, two systems, its rollback rows, which introduces the preset's
+rollback declaration), physics debris (one retirement call, one query),
+then projectile clashes. The wide rows (bosses, mounts, held items, match
+rules) follow the same table; start each from its `--sites` list.
 
 ### SC1 — select rule subjects inside the work gate
 

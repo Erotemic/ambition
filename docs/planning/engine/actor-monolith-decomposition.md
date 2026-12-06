@@ -59,8 +59,10 @@ Keep a cycle only when its shared invariant is stated.
 - `ambition_conversation`, `ambition_encounter_features` and
   `ambition_abilities` (the wielded kit, the gravity grenade, traversal verbs and
   the shared cooldown).
-- Checkpoint restoration lives in `session::checkpoint`; `ambition_shrine`
-  owns the shrine interaction only (K3).
+- Checkpoint restoration and establishment live in `session::checkpoint`;
+  `ambition_shrine` owns the rest interaction only (K3), and since
+  2026-12-05 is an optional domain above the session that
+  [the core does not name](capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core).
 - Actor construction planning is its own crate, `ambition_platformer2d_construction`
   (K6); placement lowering lives in its `placements` module.
 

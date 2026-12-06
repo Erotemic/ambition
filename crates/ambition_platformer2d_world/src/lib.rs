@@ -13,6 +13,7 @@ pub mod geometry_observers;
 pub mod navigation;
 pub mod placements;
 pub mod platforms;
+pub mod rest_points;
 pub mod ron_room;
 pub mod rooms;
 mod snapshot_impls;

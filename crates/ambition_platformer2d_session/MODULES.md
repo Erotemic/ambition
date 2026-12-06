@@ -6,7 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`checkpoint`](src/checkpoint.rs) | Restoring a session to its checkpoint: the startup resume and the death/retry reset. |
+| [`checkpoint`](src/checkpoint.rs) | A session's checkpoint: establishing one, and coming back to it (the startup resume and the death/retry reset). |
 | [`death`](src/death.rs) | Actor death withdrawal and participant death consequences. |
 | [`durable_horizon`](src/durable_horizon.rs) | Durable persistence for occurrence, custody, and minted-item checkpoint state. |
 | [`fact_horizon`](src/fact_horizon.rs) | The world facts' checkpoint (Q164): the save's flags and quest steps go back with a death as the bag does, so a fact never stays while the object it came with is lost. |

@@ -22,6 +22,7 @@
 | [`cutscene`](src/cutscene.rs) | Cutscene playback runtime (the systems that drive the scripts). |
 | [`death_fee`](src/death_fee.rs) | What a participant's death costs (PLAYER-DEATH, Q174's default): the gate network's insurance takes its fee ([`DeathFee`]) from the wallet, and the coins it took lie where the body was taken until someone fetches them. |
 | [`death_look`](src/death_look.rs) | A participant's death, drawn: the game's [`DeathLook`] effect where the body is taken when its death window opens, and the other where it comes back into play (PLAYER-DEATH). |
+| [`door_locks`](src/door_locks.rs) | Door locks DL3: the answer to a press on a locked door (`docs/planning/engine/door-locks.md`). |
 | [`drawn_ledges`](src/drawn_ledges.rs) | A mount's ledges and slope that follow its art (`CharacterMount::drawn_ledges`, `CharacterMount::slope_follows`) read the row and frame the mount is drawn in. |
 | [`durable_save_horizon`](src/durable_save_horizon.rs) | Host installation of the durable save horizon. |
 | [`effect_bus`](src/effect_bus.rs) | Apply typed flag, quest, switch, and audio effects. |
@@ -30,6 +31,7 @@
 | [`fall_rescue`](src/fall_rescue.rs) | Create and retire rescue platforms under authored room policy. |
 | [`feature_interaction_order_tests`](src/feature_interaction_order_tests.rs) | The `FeatureInteraction` cross-domain order, asserted as the app composes it. |
 | [`gravity`](src/gravity/mod.rs) | Gravity-zone mechanic. |
+| [`ignition`](src/ignition.rs) | Lower body-owned feedback at its existing extension phase. |
 | [`input`](src/input.rs) | Device input, participant seating, context claims, and frame publication adapters. |
 | [`input_drive`](src/input_drive.rs) | Backend-neutral authored input delivery for simulation drivers. |
 | [`input_sampling`](src/input_sampling.rs) | Local input sources that read the body before each new input tick. |
@@ -76,7 +78,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_69 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_71 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

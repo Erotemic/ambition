@@ -863,7 +863,6 @@ dependencies = [
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
- "ambition_shrine",
  "ambition_sprite_sheet",
  "bevy",
  "serde",
@@ -939,7 +938,6 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_sfx",
- "ambition_shrine",
  "ambition_time",
  "ambition_vfx",
  "ambition_world_items",
@@ -1019,7 +1017,6 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_registry_core",
- "ambition_shrine",
  "ambition_sprite_sheet",
  "ambition_world_returns",
  "bevy",
@@ -1100,7 +1097,6 @@ dependencies = [
  "ambition_projectiles",
  "ambition_registry_core",
  "ambition_sfx",
- "ambition_shrine",
  "ambition_sim_view",
  "ambition_sprite_sheet",
  "ambition_time",
@@ -1148,7 +1144,6 @@ dependencies = [
  "ambition_projectiles",
  "ambition_resource_spec",
  "ambition_sfx",
- "ambition_shrine",
  "ambition_sprite_sheet",
  "ambition_time",
  "ambition_world_returns",
@@ -1369,8 +1364,8 @@ dependencies = [
  "ambition_abilities",
  "ambition_characters",
  "ambition_held_items",
- "ambition_persistence",
  "ambition_platformer2d_core",
+ "ambition_platformer2d_session",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_sfx",
@@ -1427,7 +1422,6 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_projectiles",
- "ambition_shrine",
  "ambition_sprite_sheet",
  "ambition_time",
  "ambition_world_items",
@@ -1450,6 +1444,7 @@ dependencies = [
 name = "ambition_sprite_fx"
 version = "0.1.0"
 dependencies = [
+ "ambition_geometry",
  "bevy",
 ]
 

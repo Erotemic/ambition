@@ -11,6 +11,7 @@
 | [`attack_vfx_view`](src/attack_vfx_view.rs) | Resolved attack-art facts for presentation. |
 | [`body_geometry_observer`](src/body_geometry_observer.rs) | Native body and projectile material, from the shared geometry query. |
 | [`camera_policy`](src/camera_policy.rs) | The view-owned camera policy adapter. |
+| [`camera_scenarios`](src/camera_scenarios.rs) | Deterministic cast-camera scenarios: 2, 3 and 4 bodies on a Smash-sized stage, moved on scripted paths through the real resolver at 60 Hz, and measured in screen-normalized terms. |
 | [`camera_snapshot`](src/camera_snapshot.rs) | Pure 2D camera-follow snapshot policy. |
 | [`combat_geometry_observer`](src/combat_geometry_observer.rs) | The combat read model's geometry, for observation (GOBS-1, `docs/planning/engine/geometry-observability-and-f1.md`). |
 | [`combat_geometry_view`](src/combat_geometry_view.rs) | Body-generic combat geometry for observers. |
@@ -30,7 +31,7 @@
 | [`trail_snapshot`](src/trail_snapshot.rs) | Trail geometry captured on the presentation clock. |
 | [`view_index`](src/view_index.rs) | `FeatureViewIndex` resource and the per-frame rebuild pass. |
 
-_23 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_24 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

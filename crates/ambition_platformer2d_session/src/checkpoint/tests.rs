@@ -6,8 +6,6 @@ use ambition_platformer2d_core::{BodyBaseSize, BodyKinematics, Vec2};
 use ambition_platformer2d_shared_tangle::markers::{PlayerEntity, PrimaryPlayer};
 use ambition_platformer2d_shared_tangle::shrine::ShrineActivationPulse;
 
-use ambition_shrine::{heal_save_shrine_system, HealShrine};
-
 
 fn checkpoint_body(
     scratch: ambition_platformer2d_core::BodyClusterScratch,
@@ -51,19 +49,13 @@ fn held_mut<T: Component<Mutability = bevy::ecs::component::Mutable>>(
         .expect("the fixture's session root carries the checkpoint coordinator")
 }
 
-/// A save point that actually saves, and a session that resumes there.
+/// A rest records a checkpoint, and the next session resumes there.
 ///
-/// The shrine claimed both halves and delivered neither: it called
-/// `save.set_changed()` on a value it never modified — which the value-comparing
-/// autosave correctly ignores — and there was no checkpoint field to write into
-/// even if the marker had worked. It healed, logged
-/// "healed to full + saved", and persisted nothing.
-///
-/// Both halves in one test on purpose. Either alone is worthless: a checkpoint
-/// nothing records is a lie, and a checkpoint nothing restores is a number in a
-/// file.
+/// Both halves in one test on purpose: a checkpoint nothing records is a lie,
+/// and a checkpoint nothing restores is a number in a file. The rest itself
+/// (the heal at a shrine) is its capability's; this is the session's half.
 #[test]
-fn resting_at_a_shrine_records_a_checkpoint_and_the_next_session_resumes_there() {
+fn a_rest_records_a_checkpoint_and_the_next_session_resumes_there() {
     use ambition_platformer2d_shared_tangle::lifecycle::{
         ActiveSessionScope,
     };
@@ -95,7 +87,13 @@ fn resting_at_a_shrine_records_a_checkpoint_and_the_next_session_resumes_there()
     app.init_resource::<ActiveSessionScope>();
     app.world_mut().resource_mut::<ActiveSessionScope>().begin();
     ambition_platformer2d_world::rooms::insert_room_set(app.world_mut(), room_set("shrine_room"));
-    app.add_systems(Update, heal_save_shrine_system);
+    app.add_systems(
+        Update,
+        |mut checkpoints: RestCheckpoints, bodies: Query<(Entity, &BodyKinematics), With<PrimaryPlayer>>| {
+            let (body, kin) = bodies.single().expect("the fixture has one resting body");
+            assert_eq!(checkpoints.establish(body, kin, None), RestCheckpoint::Committed);
+        },
+    );
 
     let material = ambition_platformer2d_core::frame::BodyMaterial::new(0.5,
         bevy::math::Mat2::from_cols(-Vec2::X, Vec2::Y)).unwrap();
@@ -121,15 +119,6 @@ fn resting_at_a_shrine_records_a_checkpoint_and_the_next_session_resumes_there()
             }),
         ))
         .id();
-    app.world_mut().spawn(HealShrine {
-        pos: Vec2::new(412.0, 396.0),
-        half_extent: Vec2::new(22.0, 40.0),
-    });
-    app.world_mut()
-        .get_mut::<ActorControl>(player)
-        .unwrap()
-        .0
-        .interact_pressed = true;
     app.update();
 
     let recorded = app
@@ -139,8 +128,7 @@ fn resting_at_a_shrine_records_a_checkpoint_and_the_next_session_resumes_there()
         .checkpoint()
         .cloned()
         .expect(
-            "resting at a shrine recorded no checkpoint, so the save point saves \
-             nothing — which is what it did while logging that it had",
+            "the rest recorded no checkpoint",
         );
     assert_eq!(recorded.room_id, "shrine_room");
     assert_eq!((recorded.x, recorded.y), (412, 396));

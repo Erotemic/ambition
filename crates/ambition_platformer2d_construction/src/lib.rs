@@ -1044,7 +1044,7 @@ fn construct_shrine(
     ctx.insert_in_session(
         (
             bevy::prelude::Name::new(format!("Heal/save shrine: {}", spec.name)),
-            ambition_shrine::HealShrine {
+            ambition_platformer2d_world::rest_points::HealShrine {
                 pos: spec.pos,
                 half_extent: spec.half_extent,
             },

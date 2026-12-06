@@ -784,7 +784,7 @@ pub struct ShrineFact {
 pub fn rebuild_shrines_view(
     mut view: ResMut<ShrinesView>,
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    shrines: Query<(Entity, &ambition_shrine::HealShrine)>,
+    shrines: Query<(Entity, &ambition_platformer2d_world::rest_points::HealShrine)>,
 ) {
     view.0.clear();
     view.0.extend(shrines.iter().map(|(entity, shrine)| ShrineFact {
@@ -1395,7 +1395,7 @@ impl Plugin for SimViewPlugin {
                     .run_if(sources_or_rows::<ambition_world_items::world_item::WorldItem, WorldItemsView>),
                 rebuild_mark_beacons_view
                     .run_if(sources_or_rows::<ambition_abilities::traversal::mark_recall::PlayerMark, MarkBeaconsView>),
-                rebuild_shrines_view.run_if(sources_or_rows::<ambition_shrine::HealShrine, ShrinesView>),
+                rebuild_shrines_view.run_if(sources_or_rows::<ambition_platformer2d_world::rest_points::HealShrine, ShrinesView>),
                 rebuild_hostile_wielded_items_view.run_if(sources_or_rows::<HeldItem, HostileWieldedItemsView>),
                 rebuild_worn_gear_view
                     .run_if(sources_or_rows::<ambition_characters::equipment::WornEquipment, WornGearView>),
@@ -1747,11 +1747,11 @@ mod tests {
         app.init_resource::<ShrinesView>();
         app.add_systems(
             Update,
-            rebuild_shrines_view.run_if(sources_or_rows::<ambition_shrine::HealShrine, ShrinesView>),
+            rebuild_shrines_view.run_if(sources_or_rows::<ambition_platformer2d_world::rest_points::HealShrine, ShrinesView>),
         );
         let shrine = app
             .world_mut()
-            .spawn(ambition_shrine::HealShrine { pos: ae::Vec2::ZERO, half_extent: ae::Vec2::ONE,
+            .spawn(ambition_platformer2d_world::rest_points::HealShrine { pos: ae::Vec2::ZERO, half_extent: ae::Vec2::ONE,
             })
             .id();
         app.update();

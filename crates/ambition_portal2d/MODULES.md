@@ -7,6 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`color`](src/color.rs) | Portal pair-linking identity. |
+| [`connection`](src/connection.rs) | Each admitted connection owns its map convention (`docs/planning/engine/portal-pair-identity-and-aperture.md`, "The connection owns its map convention"). |
 | [`eviction`](src/eviction.rs) | Straddle eviction: a pushout for a plane that moved or closed under a body. |
 | [`extension`](src/extension.rs) | The portal domain's extension request adapters: a module's HELD pair of portals ([`HeldPortalPairPort`]), and its lines of light that are no portal ([`LightLinePort`]). |
 | [`generator`](src/generator.rs) | Whatever opens portals. |
@@ -30,7 +31,7 @@
 | [`types`](src/types.rs) | Shared portal types, geometry constants, and small helpers used across the portal submodules (placement, transit, presentation, …). |
 | [`view`](src/view.rs) | Pure through-portal view geometry. |
 
-_23 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_24 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

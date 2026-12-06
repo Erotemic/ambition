@@ -85,7 +85,7 @@ ambition_boss_special_port = { path = "../../crates/ambition_boss_special_port" 
 # The facade's capabilities this provider simulates with. Not
 # `all_capabilities`: the renderer and the inventory UI come with `render`,
 # and the menus, settings menu and touch input are the host's to select.
-ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["rollback", "ldtk", "ambition_portal2d", "dialogue", "content_pack", "script_modules"] }
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["rollback", "ldtk", "ambition_portal2d", "ambition_shrine", "dialogue", "content_pack", "script_modules"] }
 # The fighter specials its cast authors (a counter, a spring, a portal pair,
 # ...), installed for their keys without the Smash demo.
 ambition_fighter_specials = { path = "../ambition_fighter_specials" }

@@ -268,8 +268,10 @@ impl Plugin for RollbackProfilePlugin {
 }
 
 /// The host, the backend (which owns the concrete `GgrsSchedule`), then the
-/// engine group, in that order.
-fn install_rollback_engine(app: &mut App, engine: ambition_platformer2d_runtime::PlatformerEnginePlugins) {
+/// engine group, in that order. `engine` is a group built for
+/// [`SimulationHost::Rollback`](ambition_platformer2d_runtime::SimulationHost::Rollback):
+/// the core group, or a composition's own group around it.
+pub fn install_rollback_engine<M>(app: &mut App, engine: impl bevy::app::Plugins<M>) {
     app.insert_resource(ambition_platformer2d_runtime::SimulationHost::Rollback);
     app.add_plugins(AmbitionRollbackPlugin);
     app.add_plugins(engine);

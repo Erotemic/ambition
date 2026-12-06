@@ -9,7 +9,7 @@
 | [`action_emission`](src/action_emission.rs) | The brain's action stream, routed around the moveset. |
 | [`actor_tuning`](src/actor_tuning.rs) | PER-ACTOR RUNTIME TUNING, THE BRAIN-CONSTRUCTION INPUTS, AND THE CONFIG THAT CARRIES THEM. |
 | [`allegiance`](src/allegiance.rs) | Captured allegiance for projectiles and detached strike volumes. |
-| [`attack_support`](src/attack_support.rs) | Brain input, stagger checks after a hit, and down-air rebounds from orbs. |
+| [`attack_support`](src/attack_support.rs) | Attack-phase support: brain-output → engine-input translation, the shared post-hit stagger gates, and the moveset down-air's world-orb pogo. |
 | [`authored_coverage`](src/authored_coverage.rs) | ONE AUTHORITY FOR WHERE A MOVE HITS: the region the brain admits a swing by is the region the strike will occupy. |
 | [`authored_volumes`](src/authored_volumes.rs) | App-local authored attack-volume resolution. |
 | [`banner`](src/banner.rs) | Gameplay banner ticking and deferred-request application. |
@@ -65,12 +65,13 @@
 | [`strike_weight`](src/strike_weight.rs) | Which hits land HEAVY: a rule that each game states for its own rooms. |
 | [`targeting`](src/targeting.rs) | Per-frame combat relationship and `ActorTarget` selection. |
 | [`technique`](src/technique.rs) | What this composition installed a technique handler for. |
+| [`transform_beat`](src/transform_beat.rs) | Shared presentation/simulation beat for body transformations. |
 | [`util`](src/util.rs) | Small feature-side helpers that do not own a subsystem. |
 | [`variation`](src/variation.rs) | Stable per-actor variation helpers for ECS feature actors. |
 | [`vitality`](src/vitality.rs) | A move that pays or repays its own mover's health. |
 | [`worn_kit`](src/worn_kit.rs) | The kit a body wears: what a character id resolves to when a body puts it on. |
 
-_63 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_64 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

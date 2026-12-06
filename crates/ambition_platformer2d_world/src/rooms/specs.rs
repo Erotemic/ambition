@@ -162,9 +162,8 @@ pub struct PortalSpec {
     pub convention: PortalConventionSpec,
 }
 
-/// LDtk-authored heal/save shrine. Resolves to a `ambition_shrine::HealShrine`
-/// at room load — the authored-placement home for the debug
-/// `spawn_debug_shrine_once`.
+/// LDtk-authored heal/save shrine. Built with its room as a
+/// [`HealShrine`](crate::rest_points::HealShrine).
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ShrineSpec {
     /// LDtk iid — stable across rebuilds for save/debug joins.

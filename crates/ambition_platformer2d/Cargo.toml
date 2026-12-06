@@ -91,6 +91,7 @@ all_capabilities = [
     "ambition_portal2d_presentation",
     "ambition_render",
     "ambition_settings_menu",
+    "ambition_shrine",
     "ambition_touch_input",
     "dialogue",
 ]
@@ -217,7 +218,7 @@ ambition_combat_port = { path = "../ambition_combat_port" }
 ambition_extension_wasm = { path = "../ambition_extension_wasm", optional = true }
 ambition_damage = { path = "../ambition_damage" }
 ambition_mount = { path = "../ambition_mount" }
-ambition_shrine = { path = "../ambition_shrine" }
+ambition_shrine = { path = "../ambition_shrine", optional = true }
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false }
 ambition_platformer2d_publication = { path = "../ambition_platformer2d_publication" }

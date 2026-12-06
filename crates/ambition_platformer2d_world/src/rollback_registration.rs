@@ -6,6 +6,9 @@ const OWNER: &str = env!("CARGO_PKG_NAME");
 
 pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     crate::rooms::register_rollback_state(registrar);
+    // A shrine's box is authored and never written; the anchor is what makes a
+    // rewind rebuild the entity that carries its identity.
+    registrar.require_rollback::<crate::rest_points::HealShrine>(OWNER, "entity:heal_shrine");
     registrar
         .declare_rollback_derived_resource::<crate::gated_lock_walls::GatedLockWallCache>(
         OWNER,

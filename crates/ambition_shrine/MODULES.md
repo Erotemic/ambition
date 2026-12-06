@@ -2,13 +2,12 @@
 
 <!-- BEGIN generated module map (scripts/measure/modules_md.py) -->
 
-**ambition_shrine** — Healing / save-point shrine.
+**ambition_shrine** — Heal/save shrines: the rest a body takes at one.
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`rollback_registration`](src/rollback_registration.rs) | Rollback declarations for state owned by this crate. |
 
-_1 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_0 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -37,13 +37,20 @@ PROFILE_RS = "crates/ambition_platformer2d_runtime/src/profile.rs"
 WITNESS_RS = "crates/ambition_platformer2d_host/tests/supported_profiles.rs"
 HOST = "ambition_platformer2d_host"
 
-HEADLESS_ABSENT = ("ambition_render", "ambition_menu")
+# Dialogue left the closure with the facade's `dialogue` feature (2026-11-16)
+# and rest points with `ambition_shrine` (2026-12-05): for these the contract is
+# "not linked", which is stronger than "not installed".
+HEADLESS_ABSENT = (
+    "ambition_render",
+    "ambition_menu",
+    "ambition_conversation",
+    "ambition_dialog",
+    "ambition_shrine",
+)
 WINDOWED_PRESENT = ("ambition_render",)
 LINKED_NOT_ABSENT = (
     "ambition_boss_encounter",
     "ambition_held_items",
-    "ambition_conversation",
-    "ambition_dialog",
     "ambition_abilities",
     "ambition_world_items",
     "ambition_cutscene",

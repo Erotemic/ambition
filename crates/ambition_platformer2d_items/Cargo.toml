@@ -33,7 +33,6 @@ ambition_platformer2d_construction = { path = "../ambition_platformer2d_construc
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
-ambition_shrine = { path = "../ambition_shrine" }
 bevy = { version = "0.19.1", default-features = false }
 
 [dev-dependencies]

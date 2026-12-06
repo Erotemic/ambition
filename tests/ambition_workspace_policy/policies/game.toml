@@ -407,10 +407,10 @@ scope = "game"
 kind = "file-contains"
 owners = ["ambition_platformer2d_actor"]
 watch_paths = ["game/ambition_app/src/app/plugins.rs"]
-rationale = "app composes the engine sim through the umbrella PlatformerEnginePlugins"
+rationale = "app composes the engine sim through the facade's PlatformerEnginePlugins, which adds the optional domains the build selects"
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-contains = ["ambition_platformer2d::runtime::PlatformerEnginePlugins"]
+contains = ["ambition_platformer2d::engine::PlatformerEnginePlugins"]
 file = "game/ambition_app/src/app/plugins.rs"
 
 # **`game.engine-composes-abilities` WAS HERE AND IS DELETED — ITS SUBJECT

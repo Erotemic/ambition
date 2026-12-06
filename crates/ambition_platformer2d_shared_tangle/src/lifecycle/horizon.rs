@@ -66,6 +66,13 @@ pub struct CheckpointEstablishRequested {
 #[derive(Message, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ResetToCheckpoint;
 
+/// Where this tick's checkpoint is established: a rest, or an authored request
+/// held from the tick before ([`CheckpointEstablishRequested`]). The session
+/// owns the writers; a game's rest point runs its interaction here. What must
+/// see this tick's checkpoint orders after the set.
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct CheckpointEstablish;
+
 /// Where a domain records its baseline, reading [`CheckpointCommitted`].
 ///
 /// Every member runs in the same frame and none may read another domain's

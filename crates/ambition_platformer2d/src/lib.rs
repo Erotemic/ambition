@@ -1291,7 +1291,7 @@ pub mod actor {
     pub use ambition_combat::actor_tuning::ActorPolicy;
     /// Who a spawned body is: its stable id and display name.
     pub use ambition_combat::components::ActorIdentity;
-    pub use ambition_platformer2d_actor_spawn::{SpawnActorKind, SpawnActorRequest, spawn_encounter_mob};
+    pub use ambition_platformer2d_actor_spawn::{EncounterMobSeed, SpawnActorKind, SpawnActorRequest, spawn_encounter_mob};
     /// ⛔ NAMED FROM `_core`, NOT THROUGH THE ACTOR CRATE. `MotionModel` is the
     /// movement kernel's own type; the monolith re-exported it twice
     /// (`features` → `body::actors::motion` → `_core`), so 125 call

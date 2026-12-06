@@ -240,8 +240,7 @@ impl EncounterWaves {
 
 /// The camera zoom the active encounters want this frame: the max authored
 /// [`EncounterCameraZoom`](crate::EncounterCameraZoom) over every in-flight
-/// encounter (`1.0` if none). The host publishes it into
-/// [`EncounterView`](crate::EncounterView) each tick. `max` (not first) so the
+/// encounter (`1.0` if none). `max` (not first) so the
 /// result is order-independent — the encounter entities are queried, and
 /// query order is not stable. Generic over the LIFECYCLE (E12): never asks
 /// what kind of encounter wants the zoom.
@@ -255,6 +254,27 @@ pub fn active_encounter_camera_zoom(
         }
     }
     zoom
+}
+
+/// The zoom each live room's in-flight encounters want: what the encounter
+/// domain publishes to the camera
+/// (`ambition_platformer2d_shared_tangle::camera_ease::RoomZoomRequests`)
+/// each tick. An encounter zooms the views of its own room only.
+pub fn encounter_room_zooms(
+    states: impl IntoIterator<
+        Item = (
+            Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+            EncounterPhase,
+            f32,
+        ),
+    >,
+) -> Vec<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, f32)> {
+    let mut by_room: std::collections::BTreeMap<_, Vec<(EncounterPhase, f32)>> =
+        std::collections::BTreeMap::new();
+    for (room, phase, zoom) in states {
+        by_room.entry(room).or_default().push((phase, zoom));
+    }
+    by_room.into_iter().map(|(room, states)| (room, active_encounter_camera_zoom(states))).collect()
 }
 
 fn countdown_bar(remaining: f32, total: f32) -> String {
@@ -464,6 +484,23 @@ mod tests {
         assert_eq!(waves.remaining_mobs(&parts), 2, "1 pending + 1 alive");
         kill_all(&mut parts);
         assert_eq!(waves.remaining_mobs(&parts), 1, "1 pending + 0 alive");
+    }
+
+    /// An encounter zooms only the views of its own live room. The first
+    /// room has an active encounter that wants 1.2; the second has one that
+    /// is not in flight (1.5), so it is asked for scale.
+    #[test]
+    fn an_encounter_zooms_only_its_own_live_room() {
+        use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+        let first = Some(LiveRoomInstance::ACTIVATION.next());
+        let second = first.map(LiveRoomInstance::next);
+        assert_eq!(
+            encounter_room_zooms([
+                (first, EncounterPhase::Active, 1.2),
+                (second, EncounterPhase::Inactive, 1.5),
+            ]),
+            vec![(first, 1.2), (second, 1.0)],
+        );
     }
 
     #[test]

@@ -12,7 +12,7 @@
 | [`binding`](src/binding.rs) | THE BINDING BOUNDARY MOVED OUT OF THIS CRATE — this is only the door. |
 | [`block_nudge`](src/block_nudge.rs) | A struck block flinches — the presentation half of hitting one. |
 | [`body`](src/body.rs) | Unified body kinematics for every controllable platformer body. |
-| [`camera_ease`](src/camera_ease.rs) | The camera vocabulary lower layers share: the simulation's requests (a shake, a finishing zoom), the amplitude laws that turn a landing or a hit into a request, the tuning resources a route's presentation profile publishes, and the per-body blink/snap state the simulation writes. |
+| [`camera_ease`](src/camera_ease.rs) | The camera vocabulary lower layers share: the simulation's requests (a shake, a finishing zoom, a room's zoom), the amplitude laws that turn a landing or a hit into a request, the tuning resources a route's presentation profile publishes, and the per-body blink/snap state the simulation writes. |
 | [`camera_layers`](src/camera_layers.rs) | Shared presentation-camera markers and render-layer reservations. |
 | [`capability`](src/capability.rs) | The engine's removable capabilities, and the sets their systems run in. |
 | [`class_b`](src/class_b.rs) | Per-frame ledger for discontinuous Class-B body remaps. |

@@ -386,12 +386,12 @@ fn a_wave_zooms_only_the_views_of_its_own_live_room() {
         sim.teleport_player((center.x, center.y));
     }
     let zooms = |sim: &mut Platformer2dSimHarness| {
-        let view = ambition_platformer2d::platformer::lifecycle::session_world_component::<
-            ambition_platformer2d::encounter::EncounterView,
+        let requests = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+            ambition_platformer2d::platformer::camera_ease::RoomZoomRequests,
         >(sim.world())
-        .expect("the live session root carries the encounter view")
+        .expect("the live session root carries the rooms' zoom requests")
         .clone();
-        (view.camera_zoom_in(Some(first)), view.camera_zoom_in(Some(second)))
+        (requests.zoom_in(Some(first)), requests.zoom_in(Some(second)))
     };
     let mut seen = zooms(&mut sim);
     for _ in 0..900 {

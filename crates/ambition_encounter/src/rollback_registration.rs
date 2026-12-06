@@ -53,12 +53,6 @@ where
         "cursor and beat-elapsed bits",
         |script| script.progress_bits(),
     );
-    // A component of the session root (C03), under the same key.
-    registrar.declare_rollback_derived_component::<crate::entity::EncounterView>(
-        OWNER,
-        "derived.encounter_view",
-        "presentation-intent read model republished each tick",
-    );
     // REPUBLISHED every tick from state that is itself registered: the
     // cleared list, from the lifecycles.
     registrar.declare_rollback_derived_resource::<crate::rewards::ClearedEncounters>(

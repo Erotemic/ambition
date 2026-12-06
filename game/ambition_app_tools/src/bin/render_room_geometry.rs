@@ -376,7 +376,7 @@ fn resolve_headless_snapshot(
             aspect_policy: CameraAspectPolicy::FitDesign,
             framing: CameraFramingPreset::Combat,
             overview_scale: 1.0,
-            encounter_scale: 1.0,
+            room_zoom_scale: 1.0,
             overview_camera: false,
             snap_camera: true,
             blink: None,

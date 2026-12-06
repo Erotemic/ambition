@@ -4521,7 +4521,7 @@ MIN_SESSION_WORLD_TYPES = 4
 #: `ProjectileSeqCounter` three. The green line was corrected and this paragraph
 #: kept the wrong phrasing, twenty lines above the note explaining it. The
 #: thirteen are
-#: (`ActiveCutscene`, `ControlledSubject`, `EncounterView`,
+#: (`ActiveCutscene`, `ControlledSubject`, `EncounterView` (now `RoomZoomRequests`),
 #: `GameplayElapsed`, `LastCutsceneRoom`, `LastQuestRoom`, `LiveMatchTicks`,
 #: `ProjectileSeqCounter`, `SaveRestored`, `SessionMatchOrdinal`,
 #: `StocksMatchSettled`, `SuddenDeathEntered`) — `LastCutsceneRoom` and `LastQuestRoom`

@@ -409,6 +409,13 @@ where
         OWNER,
         "message.finish_zoom_request",
     );
+    // A component of the session root, republished by each asking domain
+    // every tick from state that is itself registered.
+    registrar.declare_rollback_derived_component::<crate::camera_ease::RoomZoomRequests>(
+        OWNER,
+        "derived.room_zoom_requests",
+        "the zoom each live room's gameplay asks for, republished each tick",
+    );
     // A gravity cycle is a request from outside the simulation (a dev hotkey,
     // the menu); an abandoned branch's request must not replay after a rewind.
     // The host-intent ledger raises it again on each simulation of its tick.

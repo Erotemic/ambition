@@ -967,7 +967,7 @@ fn completing_a_two_switch_encounter_greens_both_and_leaves_it_disarmed() {
     app.world_mut().spawn((
         ambition_platformer2d_shared_tangle::lifecycle::SessionRoot(scope),
         ambition_encounter::EncounterMusicRequest::default(),
-        ambition_encounter::EncounterView::default(),
+        ambition_platformer2d_shared_tangle::camera_ease::RoomZoomRequests::default(),
     ));
 
     // A wave encounter — completion effects apply only to encounters carrying
@@ -1081,7 +1081,7 @@ fn the_encounter_track_clears_even_on_a_frame_with_no_player_body() {
         .spawn((
             ambition_platformer2d_shared_tangle::lifecycle::SessionRoot(scope),
             ambition_encounter::EncounterMusicRequest::default(),
-            ambition_encounter::EncounterView::default(),
+            ambition_platformer2d_shared_tangle::camera_ease::RoomZoomRequests::default(),
         ))
         .id();
 

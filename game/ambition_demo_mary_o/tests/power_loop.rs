@@ -18,7 +18,7 @@
 //! projectile body. Nothing here inserts an `ActionSet` or a moveset by hand — if
 //! the reconcile stopped running, the ranged assertions would fail.
 
-use ambition_platformer2d::encounter::mob_seed::EncounterMobSeed;
+use ambition_platformer2d::actor::EncounterMobSeed;
 use bevy::prelude::*;
 
 use ambition_platformer2d::actors::body::BodyFrameOutput;

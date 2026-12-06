@@ -191,3 +191,25 @@ fn a_placement_can_ask_for_a_snap_that_a_reset_would_otherwise_have_cleared() {
         "a second, shorter placement cut the snap window short"
     );
 }
+
+/// A room is zoomed by the largest request for it, and a domain's next
+/// publication replaces its last. The first room is asked for 1.2 by one
+/// domain and 1.5 by another; the second is asked for nothing. When the
+/// larger asker publishes nothing, the first room falls back to 1.2 and not
+/// to scale.
+#[test]
+fn a_room_is_zoomed_by_the_largest_request_and_a_publication_replaces_the_last() {
+    use crate::lifecycle::LiveRoomInstance;
+    let first = Some(LiveRoomInstance::ACTIVATION.next());
+    let second = first.map(LiveRoomInstance::next);
+    let mut requests = RoomZoomRequests::default();
+    requests.publish("waves", [(first, 1.2)]);
+    requests.publish("bosses", [(first, 1.5), (second, 1.0)]);
+    assert_eq!(
+        (requests.zoom_in(first), requests.zoom_in(second), requests.zoom_in(None)),
+        (1.5, 1.0, 1.0),
+        "(the room two domains zoom, the room asked for scale, no room)"
+    );
+    requests.publish("bosses", []);
+    assert_eq!(requests.zoom_in(first), 1.2, "the other domain's request stands");
+}

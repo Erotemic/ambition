@@ -13,7 +13,6 @@ pub mod content_schema;
 pub mod entity;
 pub mod events;
 pub mod lifecycle;
-pub mod mob_seed;
 pub mod music;
 pub mod objective;
 pub mod occurrence;
@@ -26,7 +25,7 @@ pub mod staging;
 pub mod timeline;
 pub mod waves;
 
-pub use entity::{Encounter, EncounterView};
+pub use entity::Encounter;
 pub use events::{EncounterEvent, EncounterEventMsg, EncounterRelease, EncounterReleaseReason};
 pub use lifecycle::{
     reduce_encounter_lifecycles, EncounterCommand, EncounterCommandKind, EncounterLifecycle,
@@ -53,7 +52,7 @@ pub use timeline::{
     EncounterScriptError, EncounterTrigger,
 };
 pub use waves::{
-    active_encounter_camera_zoom, EncounterRun, EncounterWaves, ENCOUNTER_INTER_WAVE_DELAY_SECONDS,
+    active_encounter_camera_zoom, encounter_room_zooms, EncounterRun, EncounterWaves, ENCOUNTER_INTER_WAVE_DELAY_SECONDS,
     WAVES_EXHAUSTED_SIGNAL,
 };
 

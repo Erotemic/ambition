@@ -313,7 +313,7 @@ pub struct CameraSnapshotResolveInput<'a> {
     pub aspect_policy: CameraAspectPolicy,
     pub framing: CameraFramingPreset,
     pub overview_scale: f32,
-    pub encounter_scale: f32,
+    pub room_zoom_scale: f32,
     pub overview_camera: bool,
     pub snap_camera: bool,
     pub blink: Option<CameraBlinkInput>,
@@ -426,7 +426,7 @@ pub fn resolve_follow_camera_snapshot(
     let mut target_scale = if input.overview_camera {
         input.overview_scale
     } else {
-        input.encounter_scale.max(camera_zone_scale)
+        input.room_zoom_scale.max(camera_zone_scale)
     }
     .max(1.0);
     if let Some(zoom) = intent.zoom {
@@ -1684,9 +1684,11 @@ pub fn resolve_camera_observation(
     room_specs: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     time: bevy::prelude::Res<bevy::prelude::Time>,
     developer_tools: bevy::prelude::Res<ambition_dev_tools::dev_tools::DeveloperTools>,
-    // `Option`: with no live session there is no encounter, and no zoom.
-    encounter_view: Option<
-        ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_encounter::EncounterView>,
+    // `Option`: with no live session nothing asks for a zoom.
+    room_zooms: Option<
+        ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<
+            ambition_platformer2d_shared_tangle::camera_ease::RoomZoomRequests,
+        >,
     >,
     user_settings: bevy::prelude::Res<ambition_persistence::settings::UserSettings>,
     ease_tuning: bevy::prelude::Res<
@@ -2255,10 +2257,10 @@ pub fn resolve_camera_observation(
             aspect_policy: user_settings.video.camera_aspect,
             framing: user_settings.video.camera_framing,
             overview_scale,
-            // The zoom of the encounters of the room this view frames.
-            encounter_scale: encounter_view
+            // The zoom the gameplay of the room this view frames asks for.
+            room_zoom_scale: room_zooms
                 .as_deref()
-                .map_or(1.0, |view| view.camera_zoom_in(Some(room)))
+                .map_or(1.0, |requests| requests.zoom_in(Some(room)))
                 .max(1.0),
             overview_camera: developer_tools.overview_camera,
             snap_camera,
@@ -2741,7 +2743,7 @@ mod m2_forward_scroll_tests {
                 aspect_policy: CameraAspectPolicy::FixedHeight,
                 framing: CameraFramingPreset::default(),
                 overview_scale: 1.0,
-                encounter_scale: 1.0,
+                room_zoom_scale: 1.0,
                 overview_camera: false,
                 snap_camera: true,
                 blink: None,
@@ -2847,7 +2849,7 @@ mod follow_ease_tests {
                     aspect_policy: CameraAspectPolicy::FixedHeight,
                     framing: CameraFramingPreset::default(),
                     overview_scale: 1.0,
-                    encounter_scale: 1.0,
+                    room_zoom_scale: 1.0,
                     overview_camera: false,
                     snap_camera: false,
                     blink: None,
@@ -2937,7 +2939,7 @@ mod zone_change_tests {
                 aspect_policy: CameraAspectPolicy::FixedHeight,
                 framing: CameraFramingPreset::default(),
                 overview_scale: 1.0,
-                encounter_scale: 1.0,
+                room_zoom_scale: 1.0,
                 overview_camera: false,
                 snap_camera: false,
                 blink: None,
@@ -3014,7 +3016,7 @@ mod zone_change_tests {
                     aspect_policy: CameraAspectPolicy::FitDesign,
                     framing: CameraFramingPreset::default(),
                     overview_scale: 1.0,
-                    encounter_scale: 1.0,
+                    room_zoom_scale: 1.0,
                     overview_camera: false,
                     snap_camera: snap,
                     blink: None,
@@ -3457,7 +3459,7 @@ mod soft_framing_tests {
                 aspect_policy: CameraAspectPolicy::FixedHeight,
                 framing: CameraFramingPreset::default(),
                 overview_scale: 1.0,
-                encounter_scale: 1.0,
+                room_zoom_scale: 1.0,
                 overview_camera: false,
                 snap_camera: false,
                 blink: None,
@@ -3974,7 +3976,7 @@ mod observer_roll_continuity_tests {
                 aspect_policy: Default::default(),
                 framing: Default::default(),
                 overview_scale: 1.0,
-                encounter_scale: 1.0,
+                room_zoom_scale: 1.0,
                 overview_camera: false,
                 snap_camera: false,
                 blink: None,
@@ -4731,7 +4733,7 @@ mod zone_blend_tests {
                     aspect_policy: CameraAspectPolicy::FixedHeight,
                     framing: CameraFramingPreset::default(),
                     overview_scale: 1.0,
-                    encounter_scale: 1.0,
+                    room_zoom_scale: 1.0,
                     overview_camera: false,
                     snap_camera: false,
                     blink: None,
@@ -4794,7 +4796,7 @@ mod held_look_tests {
                 aspect_policy: CameraAspectPolicy::FixedHeight,
                 framing: CameraFramingPreset::default(),
                 overview_scale: 1.0,
-                encounter_scale: 1.0,
+                room_zoom_scale: 1.0,
                 overview_camera: false,
                 snap_camera: true,
                 blink: None,

@@ -17,9 +17,9 @@ use crate::spec::LockWallSpec;
 #[derive(Component, Clone, Debug)]
 pub struct EncounterLockWall(pub LockWallSpec);
 
-/// Camera zoom multiplier while in flight (`1.0` = no zoom). Published into
-/// the [`EncounterView`](crate::EncounterView) read-model (max over all
-/// in-flight encounters, order-independent).
+/// Camera zoom multiplier while in flight (`1.0` = no zoom). Published to the
+/// camera per live room ([`encounter_room_zooms`](crate::encounter_room_zooms):
+/// max over a room's in-flight encounters, order-independent).
 #[derive(Component, Clone, Copy, Debug)]
 pub struct EncounterCameraZoom(pub f32);
 

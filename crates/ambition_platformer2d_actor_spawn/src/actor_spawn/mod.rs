@@ -2134,13 +2134,6 @@ pub fn spawn_interactable_into(sprite_content: &ambition_sprite_sheet::SpriteCon
     }
 }
 
-/// The wave-mob request vocabulary moved to the ENCOUNTER DOMAIN on 2026-09-03
-/// (`ambition_encounter::mob_seed::EncounterMobSeed`). A wave mob is described by
-/// an encounter and constructed by this kernel; the description is the domain's
-/// and the body assembly is ours. It is not re-exported from here on purpose —
-/// a re-export would keep this crate as the discovery path for vocabulary it no
-/// longer owns.
-
 /// Spawn one hostile actor for an encounter wave.
 ///
 /// The encounter system still owns wave timing, but the mob itself is a normal
@@ -2153,9 +2146,9 @@ pub fn spawn_encounter_mob(sprite_content: &ambition_sprite_sheet::SpriteContent
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
     session_scope: SessionSpawnScope,
     encounter_id: impl Into<String>,
-    mob: ambition_encounter::mob_seed::EncounterMobSeed<'_>,
+    mob: crate::EncounterMobSeed<'_>,
 ) {
-    let ambition_encounter::mob_seed::EncounterMobSeed {
+    let crate::EncounterMobSeed {
         id,
         character,
         brain,

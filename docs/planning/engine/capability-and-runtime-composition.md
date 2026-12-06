@@ -145,6 +145,8 @@ these answers:
 | It declares the domain's rollback rows | The domain's `register_rollback_state`, listed once in the facade preset's `register_selected_domain_rollback_state`. `SelectedDomainRollbackRows` calls that list with the schema recorder and, under a rollback host, with the backend's registrar. A domain's plugin cannot do this itself: the backend's registrar is a type no domain names. |
 | It asks whether the domain is installed (a profile check) | The domain's plugin declares itself in `capability::InstalledCapabilities`; the check reads that and names no crate |
 | It installs, through the domain's plugin, a system that is not the domain's (the banner drain, a switch's authored verb) | The system moves to its owner in the core first. The domain keeps only an ordering against the owner's set. |
+| A read model in the core reads the domain's presentation state (the camera read `EncounterView` for a fight's zoom) | The request is the core's, in the reader's own vocabulary, and the domain publishes to it under its own name (`camera_ease::RoomZoomRequests`) |
+| A core function takes a request type the domain owns (`spawn_encounter_mob` took the encounter crate's mob seed) | The request type sits beside the function. The domain is above the function and already names it |
 | The facade's room preparation asks the domain what a room will need (a wave's cast, a fight's music) | One function in the facade's preset that answers from the domain when it is selected and with nothing otherwise (`room_wave_encounter`) |
 | The session resets the domain's process-global state at a session edge | The plugin that installs the resource declares it: `lifecycle::reset_with_each_session::<T>(app)` beside its `init_resource`. An `Option<ResMut<…>>` member of the session's teardown bundle was the tell that the state belonged to a capability a composition may leave out. |
 | The session's New Game reducer wipes the domain's registry or live state, or sweeps the domain's residue that outlives a room | The domain's own reducer in `lifecycle::CheckpointDomainApply`, run while `FreshRunRestore` exists: the boss registry, the live wave encounters, loose ground items and the hand (the item domain, at the end of its restore chain, so it follows the custody restore without the session ordering against it), a gun's placed portals, a recall mark. The session dismisses only summoned companions, which are combat's. |
@@ -257,11 +259,17 @@ an encounter is one of the things a pressed switch can address. The actor
 kernel and the session no longer link the encounter crate. What remains in
 it is orchestration (specs, the lifecycle reducer, objectives, rewards, the
 music request) that wave encounters and boss fights both build on. It is
-those domains' shared vocabulary, not the core's, and the core still names
-it in four places (`--domain ambition_encounter --sites`): the wave mob's
-seed in the spawn crate, `EncounterScriptError` in construction's preflight,
-`EncounterView` in the camera snapshot (an encounter's zoom), and the
-runtime's installation, release quarantine and music request. Cutscenes are
+those domains' shared vocabulary, not the core's. Two of the core's four
+names for it went the same day. The wave mob's seed is the spawn crate's
+(`EncounterMobSeed` sits beside `spawn_encounter_mob`, the function that
+takes it: the caller is above and already names the callee). An
+encounter's zoom is a request in the core's camera vocabulary
+(`camera_ease::RoomZoomRequests`: a domain publishes its rooms' zooms under
+its own name, and a view reads the largest for the room it frames), so the
+camera names no encounter. Two remain (`--domain ambition_encounter --sites`):
+`EncounterScriptError` in construction's preflight, which leaves with the
+boss planning reads below, and the runtime's installation, release
+quarantine and music request. Cutscenes are
 a value contract with a native adapter in the runtime; making that adapter a
 selected contribution is L3 of capability linking.
 

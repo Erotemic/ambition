@@ -218,6 +218,11 @@ impl Plugin for SimCoreResourcesPlugin {
         ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<
             ambition_platformer2d_shared_tangle::safe_position::RoomTransitionCooldown,
         >(app);
+        // The zoom each live room's gameplay asks of the camera: a component
+        // of each session root, born asking for nothing.
+        ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<
+            ambition_platformer2d_shared_tangle::camera_ease::RoomZoomRequests,
+        >(app);
         // The switch presses waiting for the encounter drain: a component of
         // each session root (C03), born empty.
         ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<

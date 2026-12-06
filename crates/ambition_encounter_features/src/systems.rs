@@ -27,7 +27,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::SessionCommands;
 use ambition_encounter::{
     Encounter, EncounterCommand, EncounterCommandKind, EncounterEvent, EncounterEventMsg,
     EncounterLifecycle, EncounterParticipants,
-    EncounterView, EncounterWaves, WAVES_EXHAUSTED_SIGNAL,
+    EncounterWaves, WAVES_EXHAUSTED_SIGNAL,
 };
 
 use crate::load_encounter_specs_from_rooms;
@@ -590,7 +590,9 @@ pub fn apply_wave_encounter_effects(
         &ambition_platformer2d_core::BodyKinematics,
         With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
     >,
-    mut encounter_view: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<EncounterView>,
+    mut zoom_requests: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<
+        ambition_platformer2d_shared_tangle::camera_ease::RoomZoomRequests,
+    >,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
     mut banner_requests: MessageWriter<ambition_combat::events::GameplayBannerRequested>,
     // The staging-policy view (E12): lifecycle + authored presentation
@@ -688,14 +690,16 @@ pub fn apply_wave_encounter_effects(
     // has to know how an encounter says "completed".
 
 
-    // Publish the presentation read-model (§6): the camera zoom the active
-    // encounters want, from the authored staging policy (E12). Cross-crate
-    // presentation reads `EncounterView`, not the entities. `max`-based, so
-    // it is query-order-independent. Each live room's encounters zoom the
-    // views of that room.
-    encounter_view.set_camera_zooms(staged.iter().filter_map(|(occurrence, lifecycle, zoom, _)| {
-        zoom.map(|z| (live.of(occurrence), lifecycle.phase(), z.0))
-    }));
+    // Ask the camera for the zoom the active encounters want, from the
+    // authored staging policy (E12). The camera reads the request, not the
+    // entities. `max`-based, so it is query-order-independent. Each live
+    // room's encounters zoom the views of that room.
+    zoom_requests.publish(
+        "encounter",
+        ambition_encounter::encounter_room_zooms(staged.iter().filter_map(|(occurrence, lifecycle, zoom, _)| {
+            zoom.map(|z| (live.of(occurrence), lifecycle.phase(), z.0))
+        })),
+    );
 
     // Project the lifecycle to the save (Completed/Failed survive, in-flight
     // collapses to Untouched). Wave encounters only — a boss wrap persists

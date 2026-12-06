@@ -1,18 +1,13 @@
-//! The wave-mob spawn REQUEST vocabulary.
+//! The wave-mob spawn request: what [`crate::spawn_encounter_mob`] is asked for.
 //!
-//! ⭐ THIS LIVES IN THE ENCOUNTER DOMAIN, not the actor kernel (moved
-//! 2026-09-03). A wave mob is described BY an encounter and constructed BY the
-//! kernel: the description is this crate's vocabulary and the body assembly is
-//! the kernel's, which is the orchestration/construction line the decomposition
-//! doctrine draws. While the type lived in the kernel, an encounter could not
-//! say what it wanted spawned without naming
-//! `ambition_platformer2d_actor` — so an ADAPTER inside the kernel had
-//! to say it on the domain's behalf.
+//! A request type lives beside the function that takes it. The caller is the
+//! encounter domain, which sits above this crate and already names it to
+//! call the function, so the domain speaks this crate's vocabulary and this
+//! crate names no domain.
 //!
-//! ⛔ It carries NO kernel types and never should: `String`, `&str`,
+//! ⛔ It carries no live-entity types: `String`, `&str`,
 //! `ambition_entity_catalog::placements::CharacterBrain` and
-//! `ambition_platformer2d_core::Vec2`, all from crates below both sides. That is
-//! what makes it movable at all.
+//! `ambition_platformer2d_core::Vec2`.
 
 use ambition_platformer2d_core as ae;
 

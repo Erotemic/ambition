@@ -571,7 +571,9 @@ G1–G6 work.
     returns installs itself, and the publication runs a retirement step
     (`lifecycle::RoomRetirement`) instead of calling it. The switch
     vocabulary is the interaction crate's (`switches::SwitchPlugin`), so
-    the kernel and the session no longer link the encounter crate. The
+    the kernel, the session, the spawn crate and the read models no
+    longer link the encounter crate (a fight's zoom is a
+    `camera_ease::RoomZoomRequests` publication). The
     remaining rows are one cluster that leaves by column: the session's
     checkpoint restore, then construction's catalog parameters, then the
     kernel's boss filters (the owner page has the order and why projectile
@@ -579,7 +581,7 @@ G1–G6 work.
     (the mint recipes in room preparation and the durable horizon, held
     items at a leave),
     then construction's catalog parameters, and
-    the four places the core still names the encounter vocabulary (the
+    the two places the core still names the encounter vocabulary (the
     owner page lists them). Read each domain's sites with
     `python3 scripts/measure/measure_core_domain_edges.py --domain <crate> --sites`
     before cutting; the owner page has the table of answers.

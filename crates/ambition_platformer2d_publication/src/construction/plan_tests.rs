@@ -1483,7 +1483,7 @@ fn an_encounter_wave_giant_is_refused_before_it_spawns() {
             fixture_cast(),
             SessionSpawnScope::UNSCOPED,
             "enc",
-            ambition_encounter::mob_seed::EncounterMobSeed {
+            ambition_platformer2d_actor_spawn::EncounterMobSeed {
                 id: "wave_gnu".to_string(),
                 character: Some("fixture_giant"),
                 brain: ambition_entity_catalog::placements::CharacterBrain::Custom(

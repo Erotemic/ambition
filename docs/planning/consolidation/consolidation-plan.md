@@ -176,7 +176,8 @@ The census page lists the member names. The guard counts the optional
 - **The two reset lists are a partition.** Their intersection is empty. Merging
   them removes a struct, not a truth.
 - **Most members are rollback state.** Of the 27, 23 are state-registered, 2
-  declare themselves derived (`ControlledSubject`, `EncounterView`), and 2 carry
+  declare themselves derived (`ControlledSubject`, `EncounterView`, since
+  2026-12-06 the core's `RoomZoomRequests`), and 2 carry
   no rollback decision (`BossEncounterRegistry`, `CutsceneTriggerQueue`). The
   checkpoint family is 5 registered plus `AbandonedCheckpointOperation`, which is
   host-side by design.
@@ -399,6 +400,10 @@ camera reads `Option<SessionWorldRef<..>>`, so with no session there is no zoom.
 - **Rollback identity did not move:** `derived.encounter_view` is a derived
   component under the same key. The schema text prints `derived` for both forms,
   so the version does not move.
+- **2026-12-06:** the type is the core's
+  `camera_ease::RoomZoomRequests` (`derived.room_zoom_requests`): any domain
+  publishes its rooms' zooms under its own name, and the camera no longer
+  names the encounter crate.
 - **Deleted:** the member of `SessionScopedResources` and its reset line.
   `SessionScopedResources` was 32 and the App-resource total 33.
 - **Witness:** `entity::tests::two_session_roots_hold_two_encounter_views` (A's

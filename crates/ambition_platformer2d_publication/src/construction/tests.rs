@@ -275,7 +275,7 @@ fn encounter_mob_brain_comes_from_its_characters_profile() {
                 &smash_fixture_cast(),
                 ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
                 "test_encounter",
-                ambition_encounter::mob_seed::EncounterMobSeed {
+                ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "test_mob".to_string(),
                     character: Some("fixture_striker"),
                     brain: ambition_entity_catalog::placements::CharacterBrain::Custom(
@@ -314,7 +314,7 @@ fn an_encounter_mob_persists_no_death() {
                 &smash_fixture_cast(),
                 ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
                 "test_encounter",
-                ambition_encounter::mob_seed::EncounterMobSeed {
+                ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "encounter:test_encounter:w0:1".to_string(),
                     character: Some("fixture_striker"),
                     brain: ambition_entity_catalog::placements::CharacterBrain::Custom(
@@ -478,7 +478,7 @@ fn encounter_mob_spawns_with_brain_components() {
                 &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
                 ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
                 "test_encounter",
-                ambition_encounter::mob_seed::EncounterMobSeed {
+                ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "test_mob".to_string(),
                     character: Some("fixture_striker"),
                     brain: ambition_entity_catalog::placements::CharacterBrain::Custom(

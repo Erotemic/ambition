@@ -17,9 +17,11 @@
 pub mod actor_bundles;
 pub mod actor_spawn;
 pub mod character_body;
+pub mod mob_seed;
 
 pub use actor_spawn::*;
 pub use character_body::{grant_prepared_character_body, KitOwnership, ProjectedCharacterKit};
+pub use mob_seed::EncounterMobSeed;
 
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;

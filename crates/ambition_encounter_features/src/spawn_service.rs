@@ -82,7 +82,7 @@ pub fn serve_encounter_spawn_commands(
             // spawned mobs nothing in either room could hit, see or count.
             session_scope.in_room(msg.room),
             msg.encounter.clone(),
-            ambition_encounter::mob_seed::EncounterMobSeed {
+            ambition_platformer2d_actor_spawn::EncounterMobSeed {
                 id: id.clone(),
                 character: character.as_deref(),
                 brain: ambition_entity_catalog::placements::CharacterBrain::Custom(kind.clone()),

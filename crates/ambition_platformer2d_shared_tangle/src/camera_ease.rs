@@ -1,5 +1,5 @@
 //! The camera vocabulary lower layers share: the simulation's requests (a
-//! shake, a finishing zoom), the amplitude laws that turn a landing or a hit
+//! shake, a finishing zoom, a room's zoom), the amplitude laws that turn a landing or a hit
 //! into a request, the tuning resources a route's presentation profile
 //! publishes, and the per-body blink/snap state the simulation writes.
 //!
@@ -309,6 +309,50 @@ pub struct FinishZoomRequest {
     pub closeness: f32,
     /// The live room whose views pull in; `None` pulls in every view.
     pub room: Option<crate::lifecycle::LiveRoomInstance>,
+}
+
+/// The camera zoom the gameplay of each live room asks for (`1.0` is no
+/// zoom).
+///
+/// A domain publishes the zooms of its own rooms under its own name each
+/// tick. A view reads the zoom of the room it frames: the largest any domain
+/// asks for, so the answer does not depend on who published first. A
+/// publication replaces what that domain published before, so a domain with
+/// nothing in flight publishes nothing and its rooms return to scale.
+///
+/// ⭐ KEPT PER LIVE ROOM. A fight in one participant's room does not zoom
+/// another participant's view of the hub.
+///
+/// A component of the session root: the requests describe one session, and
+/// go with its root.
+#[derive(Component, Clone, Debug, Default)]
+pub struct RoomZoomRequests {
+    requests: Vec<(&'static str, Option<crate::lifecycle::LiveRoomInstance>, f32)>,
+}
+
+impl RoomZoomRequests {
+    /// The zoom asked of the views that frame `room` (`None`: a composition
+    /// with no live room).
+    pub fn zoom_in(&self, room: Option<crate::lifecycle::LiveRoomInstance>) -> f32 {
+        self.requests
+            .iter()
+            .filter(|(_, zoomed, _)| *zoomed == room)
+            .map(|(_, _, zoom)| *zoom)
+            .reduce(f32::max)
+            .unwrap_or(1.0)
+    }
+
+    /// Replace what `source` asks for with `zooms`.
+    pub fn publish(
+        &mut self,
+        source: &'static str,
+        zooms: impl IntoIterator<Item = (Option<crate::lifecycle::LiveRoomInstance>, f32)>,
+    ) {
+        self.requests.retain(|(from, _, _)| *from != source);
+        self.requests.extend(
+            zooms.into_iter().filter(|(_, zoom)| *zoom != 1.0).map(|(room, zoom)| (source, room, zoom)),
+        );
+    }
 }
 
 #[cfg(test)]

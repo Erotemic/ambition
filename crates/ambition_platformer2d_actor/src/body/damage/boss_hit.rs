@@ -108,7 +108,7 @@ pub(crate) fn apply_boss_hit(
     // purpose — building a `BossVolumeContext` and deriving the hurt parts,
     // twice in this function — and the projectile preflight derived the same
     // fact a third time. None of the three read what
-    // `refresh_boss_damageable_volumes` publishes, so a boss's authored
+    // the hurt-volume publication publishes, so a boss's authored
     // hurtboxes governed nothing on the damage road and an authored EMPTY
     // override still offered a target. One publication, read here.
     damageable: &ambition_combat::components::DamageableVolumes,
@@ -186,7 +186,7 @@ pub(crate) fn apply_boss_hit(
         }
     }
     // The published parts already read `BossAttackState` and the live animation
-    // sample — `refresh_boss_damageable_volumes` does that once, after
+    // sample — `state_boss_hurt_silhouettes` does that once, after
     // `Playback`, so GNU-ton's head-descent window and the standard whole-body
     // hurtbox agree because they are the SAME value rather than because two
     // derivations were written to match.

@@ -376,11 +376,15 @@ them. So the order is by column, not by row:
      unflinching body. Defeat drops, the defeat banner and the phase kill are
      consequences the encounter already resolves (`update_boss_encounters`)
      and belong there.
-   - *Hurt volumes.* A boss without authored hurtboxes publishes its parts
-     sampled from its animation (`refresh_boss_damageable_volumes`); the
-     ordinary pass publishes authored hurtboxes or the body box. A sampled
-     silhouette is a hurtbox source the boss domain can publish into the
-     common component.
+   - *Hurt volumes.* Done 2026-12-06. A boss without authored hurtboxes
+     was published by its own pass, from its parts sampled at the frame it
+     is drawn at. The owner now states where its body is hurt
+     (`ambition_combat::components::HurtSilhouette`: withdrawn, or its
+     parts), the boss domain's `ecs::state_boss_hurt_silhouettes` states it
+     before each of the two publications, and `refresh_body_damageable_volumes`
+     publishes every body by one order: withdrawn, authored hurtboxes, stated
+     parts, the body box. The sleeping successor (Inugami in Wolfenstein's
+     body) is the withdrawn case.
    - *Brain.* The pattern is already a `Brain` arm (`StateMachineCfg::BossPattern`);
      the boss tick builds a richer context (its encounter phase, its live
      move, its front-wall clearance, its target's body) and publishes a

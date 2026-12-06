@@ -101,6 +101,26 @@ enum HurtSpace {
     Body,
 }
 
+/// What a body's owner states about its hurt silhouette this tick, for the
+/// one damage-facing publication (`refresh_body_damageable_volumes`) to read.
+///
+/// Absent or [`Self::Unstated`], the body is hurt where its authored hurtboxes
+/// say, or else by its body box. An owner whose body is hurt somewhere else
+/// (a boss's parts, sampled from the frame it is drawn at) states it here; an
+/// owner whose body is not in the fight yet withdraws it. Derived every tick
+/// before the publication reads it.
+#[derive(Component, Clone, Debug, Default, PartialEq)]
+pub enum HurtSilhouette {
+    #[default]
+    Unstated,
+    /// Nothing hurts it this tick, whatever its hurtboxes say: blows and shots
+    /// pass through it.
+    Withdrawn,
+    /// Its hurt regions in canonical body axes, facing applied. Authored
+    /// hurtboxes outrank these.
+    Parts(Vec<ae::CombatVolume>),
+}
+
 /// Damageable source regions. Absence of publication permits a body fallback.
 /// An explicitly empty publication is intangible.
 #[derive(Component, Clone, Debug, Default, PartialEq)]

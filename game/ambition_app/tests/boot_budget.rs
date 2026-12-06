@@ -201,8 +201,8 @@ fn no_system_is_registered_twice_in_one_schedule() {
         // rebuilt in that set and need it there.
         (
             "GgrsSchedule",
-            "target_volumes::refresh_boss_damageable_volumes",
-            "two consumers with different timing needs; damage reads the second",
+            "ecs::hurt::state_boss_hurt_silhouettes",
+            "states the boss's parts before each of the two publications",
         ),
         // `ambition_held_items` and `room_transition` — a placed item's row
         // takes its resting pose at two cuts: a checkpoint commit, and an

@@ -693,6 +693,11 @@ where
         "derived.contact_threat_withdrawn",
         "re-derived every tick, before the contact pass, by the system owning the body's canonical state",
     );
+    registrar.declare_rollback_derived_component::<crate::components::HurtSilhouette>(
+        OWNER,
+        "derived.hurt_silhouette",
+        "re-derived every tick by the body's owner, before each damage-facing volume publication reads it",
+    );
 }
 
 /// Entity-free canonical projection of the staged victim-hit FIFO.

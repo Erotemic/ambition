@@ -567,7 +567,9 @@ G1–G6 work.
     prospect name no capability's state (2026-12-06: each installer
     declares its own with `reset_with_each_session`; a room commit's facts
     come from registered `CommitFactSource`s; a checkpoint restore's
-    inputs are pinned by each domain in `CheckpointDomainPin`). The
+    inputs are pinned by each domain in `CheckpointDomainPin`). World
+    returns installs itself, and the publication runs a retirement step
+    (`lifecycle::RoomRetirement`) instead of calling it. The
     remaining rows are one cluster that leaves by column: the session's
     checkpoint restore, then construction's catalog parameters, then the
     kernel's boss filters (the owner page has the order and why projectile

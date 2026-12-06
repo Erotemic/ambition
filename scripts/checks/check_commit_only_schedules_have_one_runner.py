@@ -81,6 +81,21 @@ COMMIT_ONLY: dict[str, tuple[str, str]] = {
         "only for the call, so a second runner would run the consequences of a "
         "restore that never committed, which is the defect this schedule removed",
     ),
+    "CheckpointDomainPin": (
+        "crates/ambition_platformer2d_session/src/checkpoint.rs",
+        "`pin_the_accepted_restore`, on the tick an operation is accepted. "
+        "`RestoreUnderPin` exists only for the call and its pins are stored in "
+        "that operation, so a second runner would pin inputs for a restore that "
+        "nobody accepted, or pin them again after live state had moved",
+    ),
+    "RoomRetirement": (
+        "crates/ambition_platformer2d_publication/src/transaction.rs",
+        "the application of an accepted world replacement, before the residents "
+        "of the replaced rooms are retired. `RetiringResidents` exists only for "
+        "the call. Its systems write session state for residents that are about "
+        "to go (a return timer's dormant deadline), so a second runner would "
+        "move the state of residents that stay",
+    ),
 }
 
 

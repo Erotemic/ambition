@@ -153,6 +153,11 @@ REWINDING_OR_NOT_A_TIMELINE: dict[str, str] = {
     # (`verify_and_publish` -> `run_restore_consequences`). Their writes from
     # this registration are part of the commit, as the domain apply's are.
     "RestoreConsequences": "run only inside the commit of a published restore; see check_commit_only_schedules_have_one_runner.py",
+    # The retirement step of a world replacement: a domain moves what must
+    # outlive a resident before it goes (a live return timer becomes a dormant
+    # deadline). The publication ran that transfer as a one-shot system at the
+    # same cut before it was a schedule, which this guard could not see.
+    "RoomRetirement": "run only by the publication's application of an accepted world replacement; see check_commit_only_schedules_have_one_runner.py",
 }
 
 

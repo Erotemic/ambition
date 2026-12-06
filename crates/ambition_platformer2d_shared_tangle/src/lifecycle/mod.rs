@@ -28,6 +28,8 @@ pub use menu_pause::{IslandMenuPause, LocalMenuPauseVotes, MenuPauseHold, MenuPa
 mod restore_pin;
 pub use restore_pin::{CheckpointDomainPin, DomainRestoreInputs, PinnedDomainInputs, RestoreUnderPin};
 mod room_pace;
+mod room_retirement;
+pub use room_retirement::{RetiringResidents, RoomRetirement};
 pub use room_pace::{RoomFreeze, RoomHolds, RoomPace, rooms_keep_their_own_clocks};
 mod room_writes;
 pub use room_writes::{

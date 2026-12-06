@@ -1068,24 +1068,17 @@ pub(crate) fn apply_world_replacement(
         return;
     }
 
-    // OW5: the retiring rooms' live return timers hand their remaining
-    // intervals to the dormant schedule before their bodies go.
-    {
-        use bevy::ecs::system::RunSystemOnce as _;
-        let retiring: Vec<_> = pending.outgoing.iter().map(|(entity, _)| *entity).collect();
-        // A composition without return records has nothing to transfer.
-        let scheduled = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<
-            ambition_world_returns::WorldTimeSchedule,
-        >(world)
-        .is_some_and(|schedule| schedule.records().next().is_some());
-        if scheduled && !retiring.is_empty() {
-            if let Err(why) = world.run_system_once_with(ambition_world_returns::transfer_live_returns, retiring) {
-                bevy::log::warn!(
-                    target: "ambition_platformer2d::construction",
-                    "retiring rooms kept their recorded return deadlines: {why}"
-                );
-            }
-        }
+    // The residents of the replaced rooms are about to go: each domain moves
+    // what must outlive one (OW5: a live return timer hands its remaining
+    // interval to the dormant schedule).
+    // A composition in which no domain takes part has no such schedule.
+    if !pending.outgoing.is_empty() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{RetiringResidents, RoomRetirement};
+        world.insert_resource(RetiringResidents(pending.outgoing.iter().map(|(entity, _)| *entity).collect()));
+        let _ = world.try_run_schedule(RoomRetirement);
+        // Removed on every path: a list left installed names entities that
+        // are gone to whatever runs the schedule next.
+        world.remove_resource::<RetiringResidents>();
     }
     {
         let mut queue = bevy::ecs::world::CommandQueue::default();

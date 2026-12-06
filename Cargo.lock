@@ -1601,7 +1601,6 @@ dependencies = [
  "ambition_registry_core",
  "ambition_sprite_sheet",
  "ambition_world_items",
- "ambition_world_returns",
  "bevy",
  "serde_json",
 ]

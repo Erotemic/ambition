@@ -386,29 +386,13 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 .chain()
                 .in_set(FeatureInteractionSet::WorldObjects),
         );
-        // A replay rebuilds its room whole, and a checkpoint restore rebuilds
-        // from a save that holds no broken breakable and no collected pickup
-        // (OW5). The replay set is in `PlayerInput`, before the mirror's
-        // phase; see the system's doc.
-        ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<
-            ambition_world_returns::WorldTimeSchedule,
-        >(app);
-        // A room rewound puts back the due times it wrote or forgot after the
-        // tick it was saved at (ISL-2d).
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
-            app,
-            "session_root.world_time_schedule",
-            |world, room, saved_at| {
-                if let Some(mut schedule) = ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut::<
-                    ambition_world_returns::WorldTimeSchedule,
-                >(world)
-                {
-                    schedule.retract_room(room, saved_at);
-                }
-            },
-        );
+        // The return records the mirrors above write, kept true across a
+        // replay, a restore, a rewind and a room's retirement.
+        if !app.is_plugin_added::<ambition_world_returns::WorldReturnsPlugin>() {
+            app.add_plugins(ambition_world_returns::WorldReturnsPlugin);
+        }
         // A room is built without the occurrences still gone (OW5): at a
-        // restore, as its two consequences below will leave the schedule.
+        // restore, as the plugin's two consequences will leave the schedule.
         ambition_platformer2d_construction::register_commit_fact_source(
             app,
             "session_root.world_time_schedule",
@@ -423,31 +407,13 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 });
             },
         );
+        // The consumed occurrences' owners, for a checkpoint restore at its
+        // publication.
         app.add_systems(
-                sim,
-                (
-                ambition_world_returns::forget_scheduled_returns_on_replay
-                        .run_if(ambition_combat::events::a_replay_is_admitted),
-                ambition_world_returns::disown_scheduled_returns_on_restore
-                        .run_if(ambition_combat::events::a_replay_is_admitted),
-                )
-                    .in_set(ambition_platformer2d_shared_tangle::lifecycle::ContentRoomReplayResetSet),
-            )
-            .add_systems(
-                ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
-            ambition_world_returns::forget_scheduled_returns_on_restore,
-            )
-            // The same two, and the consumed occurrences' owners below, for a
-            // checkpoint restore at its publication.
-            .add_systems(
-                ambition_combat::events::RestoreConsequences,
-                (
-                ambition_world_returns::forget_scheduled_returns_on_replay,
-                ambition_world_returns::disown_scheduled_returns_on_restore,
-                ambition_platformer2d_items::pickups::disown_consumed_pickups_on_restore,
-                )
-                    .in_set(ambition_combat::events::RestoreConsequenceSet::ReplayContent),
-            );
+            ambition_combat::events::RestoreConsequences,
+            ambition_platformer2d_items::pickups::disown_consumed_pickups_on_restore
+                .in_set(ambition_combat::events::RestoreConsequenceSet::ReplayContent),
+        );
         // Q151: who owns each one-time pickup consumed since the checkpoint.
         // The restore's acceptance pins the owned rows into the ledger it
         // restores, and its admission takes the dying participant out.

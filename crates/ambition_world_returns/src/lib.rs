@@ -335,17 +335,22 @@ pub fn remaining_in(
 /// that leaves last does not take over another participant's break. Only a
 /// record that exists moves (an occurrence with no reconstruction recipe has
 /// none), and the move is logged as a write of its room, as the mirrors' are.
-/// The publication calls this at its accepted cut, before the room's bodies
-/// go; a refused publication never reaches it.
+/// It runs in `lifecycle::RoomRetirement`, which the publication runs at its
+/// accepted cut, before the room's bodies go; a refused publication never
+/// reaches it.
 pub fn transfer_live_returns(
-    In(retiring): In<Vec<Entity>>,
+    retiring: Res<ambition_platformer2d_shared_tangle::lifecycle::RetiringResidents>,
     elapsed: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<GameplayElapsed>,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     timers: Query<(&ambition_combat::components::FeatureId, &RespawnTimer), With<FeatureSimEntity>>,
     mut schedule: SessionWorldMut<WorldTimeSchedule>,
     tick: Option<Res<ambition_time::SimTick>>,
 ) {
-    for entity in retiring {
+    // A session with no return record has nothing to transfer.
+    if schedule.records().next().is_none() {
+        return;
+    }
+    for entity in retiring.0.iter().copied() {
         let Ok((feature, timer)) = timers.get(entity) else {
             continue;
         };
@@ -522,6 +527,53 @@ mod tests {
 /// a collected pickup regrows.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct RespawnTimer(pub f32);
+
+/// Installs the return records of a session: the schedule on its root and
+/// what an admitted replay, a checkpoint restore, a New Game, a room rewind
+/// and a room's retirement each do to it.
+///
+/// The systems that WRITE a record are their owners' (a breakable's respawn
+/// mirror, a pickup's regrowth); this plugin keeps the records true across
+/// the lifecycle edges.
+pub struct WorldReturnsPlugin;
+
+impl Plugin for WorldReturnsPlugin {
+    fn build(&self, app: &mut App) {
+        use ambition_platformer2d_shared_tangle::lifecycle;
+        use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
+        let sim = app.sim_schedule();
+        lifecycle::require_on_session_root::<WorldTimeSchedule>(app);
+        // A room rewound puts back the due times it wrote or forgot after the
+        // tick it was saved at (ISL-2d).
+        lifecycle::register_room_write_retractor(app, "session_root.world_time_schedule", |world, room, saved_at| {
+            if let Some(mut schedule) = lifecycle::session_world_component_mut::<WorldTimeSchedule>(world) {
+                schedule.retract_room(room, saved_at);
+            }
+        });
+        // A replay rebuilds its room whole, and a checkpoint restore rebuilds
+        // from a save that holds no broken breakable and no collected pickup
+        // (OW5). The replay set is in `PlayerInput`, before the mirrors'
+        // phase; see `forget_scheduled_returns_on_replay`.
+        app.add_systems(
+            sim,
+            (
+                forget_scheduled_returns_on_replay.run_if(ambition_combat::events::a_replay_is_admitted),
+                disown_scheduled_returns_on_restore.run_if(ambition_combat::events::a_replay_is_admitted),
+            )
+                .in_set(lifecycle::ContentRoomReplayResetSet),
+        )
+        // The same two, for a checkpoint restore at its publication.
+        .add_systems(
+            ambition_combat::events::RestoreConsequences,
+            (forget_scheduled_returns_on_replay, disown_scheduled_returns_on_restore)
+                .in_set(ambition_combat::events::RestoreConsequenceSet::ReplayContent),
+        )
+        .add_systems(lifecycle::CheckpointDomainApply, forget_scheduled_returns_on_restore)
+        // OW5: a retiring room's live timers hand their remaining intervals
+        // to the dormant schedule before its bodies go.
+        .add_systems(lifecycle::RoomRetirement, transfer_live_returns);
+    }
+}
 
 mod lifecycle;
 pub use lifecycle::{

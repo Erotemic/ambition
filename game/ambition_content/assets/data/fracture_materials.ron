@@ -65,6 +65,11 @@
         ),
     },
     look_defaults: {
+        "unstable_ledge_limestone": "stone",
+        "unstable_ledge_sandstone": "stone",
+        "unstable_ledge_ice": "crystal",
+        "unstable_ledge_timber": "wood",
+        "unstable_ledge_pasta": "ceramic",
         "automaton_cache_crate": "cellular",
         "automaton_register_stack": "cellular",
         "automaton_logic_console": "cellular",
@@ -202,6 +207,11 @@
         ),
     },
     look_styles: {
+        "unstable_ledge_limestone": AuthoredPresentation,
+        "unstable_ledge_sandstone": AuthoredPresentation,
+        "unstable_ledge_ice": AuthoredPresentation,
+        "unstable_ledge_timber": AuthoredPresentation,
+        "unstable_ledge_pasta": AuthoredPresentation,
         "fantasy_tasting_sign": Sever,
         "fantasy_moor_sedge": SeverParts,
         "fantasy_rye_grass": SeverParts,

@@ -21,12 +21,17 @@ own part identity. Keep their existing authorities.
 
 ## Product direction
 
-Keep the simulation in its current 2D world. Add an optional presentation
-that uses Bevy's 3D mesh, camera and lighting tools. Existing sprite sources,
-2D previews, captures and runtime rendering remain supported. Begin with a
-side-on orthographic view and a cart mesh beside the current 2D view of the
-same simulation. Oblique views and richer spatial art follow explicit assets
-and a measured customer; a raster image contains no unseen back faces.
+Keep the simulation in its current 2D world. The spatial renderer uses
+Bevy's 3D mesh, camera, and lighting tools. It draws the same scene with
+orthographic and perspective cameras. Desktop starts with the side-on
+orthographic view. Use the Renderer panel in F3 to select 2D, either spatial
+projection, or the comparison inset. Middle drag orbits the selected view.
+Use `--renderer plane` or `--renderer perspective` to start with a different view.
+
+Draw a room's backdrop at a fixed depth in room coordinates. Use the same
+surfaces in gameplay cameras and portal captures. The 2D presentation uses
+the same artwork with its own parallax placement. Use `SpatialSceneryDepth`
+on a world sprite to give it a distance from the play plane.
 
 The immediate cart repair belongs in the current renderer. It must not wait
 for the 3D path. A change of renderer cannot change combat depth, support,

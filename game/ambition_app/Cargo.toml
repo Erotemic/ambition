@@ -31,6 +31,7 @@ default = ["desktop_dev"]
 desktop_dev = [
     "visible",
     "desktop_platform",
+    "card_view",
     "dev_tools",
     "mobile_touch",
     "rl_sim",
@@ -45,6 +46,7 @@ desktop_dev = [
 desktop_player = [
     "visible",
     "desktop_platform",
+    "card_view",
     "mobile_touch",
     "rl_sim",
     "static_map",

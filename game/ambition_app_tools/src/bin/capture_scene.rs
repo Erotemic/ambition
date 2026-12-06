@@ -244,7 +244,7 @@ struct SceneCaptureConfig {
     /// photographed without a blow that lands on it.
     player_flash_from: Option<u64>,
     /// The renderer for the gameplay view.
-    renderer: CardViewMode,
+    renderer: CardViewSettings,
     /// Every view's card orbit, in degrees (`--card-orbit YAW,PITCH`), as a
     /// middle drag would leave it.
     card_orbit: Option<Vec2>,
@@ -447,8 +447,10 @@ OPTIONS:
                         TICK on, as a blow that lands lights it
     --card-view         draw the orthographic 3D card view (RV2) beside the
                         2D view, in the lower right of the same window
-    --renderer KIND     draw the gameplay view in plane (default), side-on,
-                        or oblique. Works for rooms and gameplay routes.
+    --renderer KIND     plane (default), orthographic, perspective, oblique, or inset
+    --perspective-distance UNITS   set the camera distance in perspective
+    --perspective-fov DEGREES      set the reference field of view in perspective
+    --scenery-depth SCALE          scale the distance between backdrop planes
     --card-orbit Y,P    orbit every card view by YAW,PITCH degrees, as a
                         middle drag would (limited the same way)
     --at-tick TICK      take the first shot at this simulation tick. Take
@@ -723,8 +725,8 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
         app.add_systems(Last, pace_the_clock_by_the_shots);
     }
     eprintln!("capture_scene: gameplay renderer {:?}", config.renderer);
-    if config.renderer != CardViewMode::Plane || config.measure_from.is_some() {
-        app.insert_resource(CardViewSettings::for_game(config.renderer));
+    if config.renderer.mode != CardViewMode::Plane || config.measure_from.is_some() {
+        app.insert_resource(config.renderer);
         app.add_plugins(CardViewPlugin);
         if let Some(degrees) = config.card_orbit {
             // As a middle drag would leave every view: through the same
@@ -2157,7 +2159,7 @@ impl SceneCaptureConfig {
         let mut boss_hp: Option<f32> = None;
         let mut boss_blows: Vec<(u64, i32)> = Vec::new();
         let mut player_flash_from: Option<u64> = None;
-        let mut renderer = CardViewMode::Plane;
+        let mut renderer = CardViewSettings::for_game(CardViewMode::Plane);
         let mut card_orbit = None;
         let mut look_depth: Option<[f32; 2]> = None;
         let mut camera_zoom = None;
@@ -2496,7 +2498,7 @@ impl SceneCaptureConfig {
                     2
                 }
                 "--card-view" => {
-                    renderer = CardViewMode::Inset;
+                    renderer.mode = CardViewMode::Inset;
                     1
                 }
                 "--card-orbit" => {
@@ -2510,12 +2512,21 @@ impl SceneCaptureConfig {
                     2
                 }
                 "--renderer" => {
-                    renderer = match args.get(i + 1).map(String::as_str) {
-                        Some("plane") => CardViewMode::Plane,
-                        Some("side-on") => CardViewMode::SideOn,
-                        Some("oblique") => CardViewMode::Gameplay,
-                        _ => return Err("--renderer requires plane, side-on, or oblique".to_string()),
+                    let settings = args.get(i + 1).and_then(|kind| CardViewSettings::renderer(kind))
+                        .ok_or("--renderer requires plane, orthographic, perspective, oblique, or inset")?;
+                    renderer.mode = settings.mode;
+                    renderer.projection = settings.projection;
+                    2
+                }
+                option @ ("--perspective-distance" | "--perspective-fov" | "--scenery-depth") => {
+                    let (field, range) = match option {
+                        "--perspective-distance" => (&mut renderer.perspective_distance, 500.0..=2400.0),
+                        "--perspective-fov" => (&mut renderer.perspective_fov, 12.0..=45.0),
+                        _ => (&mut renderer.scenery_depth, 0.25..=2.0),
                     };
+                    *field = args.get(i + 1).and_then(|value| value.parse().ok())
+                        .filter(|value| range.contains(value))
+                        .ok_or_else(|| format!("{option} requires a number in {range:?}"))?;
                     2
                 }
                 "--player-flash" => {
@@ -4506,7 +4517,7 @@ fn request_capture(
     let Some(target) = target else {
         return;
     };
-    if config.renderer != CardViewMode::Plane
+    if config.renderer.mode != CardViewMode::Plane
         && !card_cameras.iter().any(|(camera, output)| {
             camera.is_active && camera.physical_target_size().is_some()
                 && output.as_image() == Some(&target.image)

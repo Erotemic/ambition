@@ -1,6 +1,6 @@
 use ambition_platformer2d::dev_tools::dev_tools::inspector_visible;
 #[cfg(feature = "card_view")]
-use ambition_platformer2d::render::rendering::card_view::{CardViewMode, CardViewSettings};
+use ambition_platformer2d::render::rendering::card_view::{CardProjection, CardViewMode, CardViewSettings};
 use bevy::prelude::*;
 use bevy_inspector_egui::bevy_egui::{
     EguiContext, EguiPrimaryContextPass, PrimaryEguiContext, egui,
@@ -47,12 +47,14 @@ fn renderer_panel(
         .show(context.get_mut(), |ui| {
             #[cfg(feature = "card_view")]
             if let Some(mut settings) = settings {
-                let mode = select_mode(ui, settings.mode);
-                if mode != settings.mode {
-                    settings.mode = mode;
-                    info!("Gameplay renderer: {:?}", mode);
+                select_renderer(ui, &mut settings);
+                if matches!(settings.mode, CardViewMode::SideOn | CardViewMode::Gameplay) {
+                    ui.horizontal(|ui| {
+                        ui.selectable_value(&mut settings.mode, CardViewMode::SideOn, "Side-on");
+                        ui.selectable_value(&mut settings.mode, CardViewMode::Gameplay, "Angled");
+                    });
                 }
-                if matches!(mode, CardViewMode::Gameplay | CardViewMode::Inset) {
+                if matches!(settings.mode, CardViewMode::Gameplay | CardViewMode::Inset) {
                     let mut yaw = settings.yaw_radians.to_degrees();
                     let mut pitch = settings.pitch_radians.to_degrees();
                     if ui
@@ -75,7 +77,14 @@ fn renderer_panel(
                     {
                         settings.pitch_radians = pitch.to_radians();
                     }
-                    ui.label("Orbit a view: hold the middle button and drag. Double middle click resets it.");
+                }
+                if settings.mode != CardViewMode::Plane {
+                    if settings.projection == CardProjection::Perspective {
+                        ui.add(egui::Slider::new(&mut settings.perspective_distance, 500.0..=2400.0).text("Camera distance"));
+                        ui.add(egui::Slider::new(&mut settings.perspective_fov, 12.0..=45.0).text("Reference field of view").suffix("°"));
+                    }
+                    ui.add(egui::Slider::new(&mut settings.scenery_depth, 0.25..=2.0).text("Scenery depth"));
+                    ui.label("Middle drag to orbit. Double middle click to reset.");
                 }
                 return;
             }
@@ -90,25 +99,34 @@ fn renderer_panel(
 }
 
 #[cfg(feature = "card_view")]
-fn select_mode(ui: &mut egui::Ui, mut mode: CardViewMode) -> CardViewMode {
-    use CardViewMode::{Gameplay, Inset, Plane, SideOn};
-
+fn select_renderer(ui: &mut egui::Ui, settings: &mut CardViewSettings) {
+    let previous = renderer_label(settings.mode, settings.projection);
+    let mut selected = previous;
     egui::ComboBox::from_id_salt("renderer_mode")
-        .selected_text(mode_label(mode))
+        .selected_text(previous)
         .show_ui(ui, |ui| {
-            for choice in [Plane, SideOn, Gameplay, Inset] {
-                ui.selectable_value(&mut mode, choice, mode_label(choice));
+            for choice in ["2D", "Orthographic 2.5D", "Perspective 2.5D", "Comparison inset"] {
+                ui.selectable_value(&mut selected, choice, choice);
             }
         });
-    mode
+    if selected != previous {
+        let mode = if settings.mode == CardViewMode::Gameplay { CardViewMode::Gameplay } else { CardViewMode::SideOn };
+        (settings.mode, settings.projection) = match selected {
+            "2D" => (CardViewMode::Plane, CardProjection::Orthographic),
+            "Comparison inset" => (CardViewMode::Inset, settings.projection),
+            "Perspective 2.5D" => (mode, CardProjection::Perspective),
+            _ => (mode, CardProjection::Orthographic),
+        };
+        info!("Gameplay renderer: {:?} {:?}", settings.mode, settings.projection);
+    }
 }
 
 #[cfg(feature = "card_view")]
-fn mode_label(mode: CardViewMode) -> &'static str {
-    match mode {
-        CardViewMode::Plane => "2D",
-        CardViewMode::SideOn => "Side-on 2.5D",
-        CardViewMode::Gameplay => "Oblique 2.5D",
-        CardViewMode::Inset => "Comparison inset",
+fn renderer_label(mode: CardViewMode, projection: CardProjection) -> &'static str {
+    match (mode, projection) {
+        (CardViewMode::Plane, _) => "2D",
+        (CardViewMode::Inset, _) => "Comparison inset",
+        (_, CardProjection::Orthographic) => "Orthographic 2.5D",
+        (_, CardProjection::Perspective) => "Perspective 2.5D",
     }
 }

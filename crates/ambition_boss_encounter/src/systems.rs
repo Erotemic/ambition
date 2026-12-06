@@ -18,9 +18,11 @@ use ambition_body_seed::{FlightStatedByRole, FormOwners, FormRebindTargets, Intr
 
 use super::{BossCatalog, BossEncounterRegistry, default_boss_profiles, events::publish_events};
 
-/// The encounter steers the body in free flight.
+/// The encounter steers the body in free flight, and the body strikes: its
+/// moveset's bound verbs are what a driver presses (`bind_possessed_verbs`),
+/// and the scheme ceilings the melee family by `attack`.
 pub const BOSS_BODY_FORM: IntrinsicForm = IntrinsicForm {
-    abilities: ae::AbilitySet { fly: true, ..ae::AbilitySet::NONE },
+    abilities: ae::AbilitySet { fly: true, attack: true, ..ae::AbilitySet::NONE },
     free_flight: true,
 };
 

@@ -1184,22 +1184,22 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     // special — runs through the SHARED moveset runtime (one move per authored beat), so the
     // boss's melee/special path is the actor's, retiring both `sync_boss_strike_hitboxes`
     // and `dispatch_boss_special` (§A1). Built from the authored beats.
-    let boss_attack_moves = ambition_boss_encounter::attack_moveset::boss_attack_moveset(
+    let mut boss_attack_moves = ambition_boss_encounter::attack_moveset::boss_attack_moveset(
         &boss_beats,
         &boss_attack_behavior,
         boss_attack_combat_size,
     );
-    // The Attack and Special a possessor fires, declared so that the boss's scheme,
-    // its prompt and its control gate know the verbs it owns. See
-    // `possessed_boss_techniques`.
-    let possessed_techniques = ambition_boss_encounter::ecs::possessed_boss_techniques(
-        &boss_attack_behavior,
-        &boss_capability,
-    );
-    scope.entity_scope().queue_component_upsert(
-        ambition_characters::action_scheme::ActorTechniques::default,
-        move |techniques| techniques.set_additional(possessed_techniques),
-    );
+    // The verbs whoever drives the boss presses, so its presses, its scheme and
+    // its control gate are anyone's (`bind_possessed_verbs`); a press enters
+    // the move at its strike.
+    if let Some(moves) = boss_attack_moves.as_mut() {
+        ambition_boss_encounter::attack_moveset::bind_possessed_verbs(
+            moves,
+            &boss_attack_behavior,
+            &boss_capability,
+        );
+    }
+    scope.insert(ambition_combat::components::PressesEnterAtStrike);
     scope.insert((
         // The brain bundle stays grouped because each piece is required
         // for the boss tick chain.

@@ -963,6 +963,15 @@ pub struct KnowsTheFight;
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct HitsHeavy;
 
+/// A press starts this body's moves at their strike: its moves are
+/// telegraphed beats of an encounter, and the one who drives it skips the
+/// tell (`MoveSpec::strike_start_s`). A brain or a script that starts the
+/// same move by name plays the telegraph.
+///
+/// The boss assembly grants it.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PressesEnterAtStrike;
+
 /// A body summoned as a COMPANION (`ambition_characters::summon::SummonCalling::Companion`): it
 /// wanders at its summoner's side rather than hunting. A summoner caps its
 /// companions by counting these, and a sandbox reset retires them.

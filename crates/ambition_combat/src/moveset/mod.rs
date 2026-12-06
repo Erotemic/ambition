@@ -2678,6 +2678,9 @@ struct StartingMove<'a, 'cw, 'cs> {
     /// Seconds this body has BANKED for the move about to start, when it banked
     /// them for THIS move. See [`StoredMoveCharge`].
     banked_charge: Option<f32>,
+    /// Where on its clock the move starts: `0.0`, or its strike for a body
+    /// whose presses enter there (`PressesEnterAtStrike`).
+    enters_at_s: f32,
 }
 
 fn start_move(m: StartingMove<'_, '_, '_>) {
@@ -2715,6 +2718,7 @@ fn start_move(m: StartingMove<'_, '_, '_>) {
         gesture_window,
         banked_charge,
         body_ranged,
+        enters_at_s,
     } = m;
     // THE EMISSION SOURCE THIS USE WAS ADMITTED WITH (ACT1). The weapon a move
     // brandishes for itself, else the body's own ranged action now. Bound to
@@ -2805,7 +2809,7 @@ fn start_move(m: StartingMove<'_, '_, '_>) {
     // not an action out of the guard, and it does not spend it.
     let is_the_guard = spec.id == ambition_characters::brain::action_set::BUBBLE_SHIELD_SPECIAL;
     commands.entity(entity).insert(
-        MovePlayback::new(spec, facing)
+        MovePlayback::new_at(spec, facing, enters_at_s)
             .at_occurrence(occurrence)
             .with_aim(aim)
             .with_aimed_stick(aimed_stick)
@@ -3538,8 +3542,13 @@ pub fn trigger_moveset_moves(
     // this is the system's only access to it.
     mut guards: Query<&mut ae::BodyShieldState>,
     // The body's reaction locks, read for the start permission (ACT1). Only
-    // read here, so a by-entity lookup aliases nothing.
-    combats: Query<&ambition_characters::actor::BodyCombat>,
+    // read here, so a by-entity lookup aliases nothing. Paired, to stay inside
+    // the parameter limit, with whether a press enters this body's moves at
+    // their strike (`PressesEnterAtStrike`).
+    (combats, enters_at_strike): (
+        Query<&ambition_characters::actor::BodyCombat>,
+        Query<(), bevy::prelude::With<crate::components::PressesEnterAtStrike>>,
+    ),
     // THE RECOVERY BUDGET. Taken mutably and looked up by entity like the guard
     // above, and for the same reason: starting a recovery is a SPEND.
     mut jumps: Query<&mut ae::BodyJumpState>,
@@ -4335,6 +4344,7 @@ pub fn trigger_moveset_moves(
                 // starts a move, and then the body's counter is the one that is
                 // right — so there is one source and this is not it.
                 occurrence: MoveOccurrence::next(occurrences.get(entity).ok()),
+                enters_at_s: if enters_at_strike.contains(entity) { spec.strike_start_s() } else { 0.0 },
                 spec,
                 facing: side,
                 aim: control.0.fire,
@@ -4470,6 +4480,7 @@ pub fn trigger_moveset_moves(
                 // ⇒ The body's counter does not care whether a playback was
                 // present. That is why it is on the body.
                 occurrence: MoveOccurrence::next(occurrences.get(entity).ok()),
+                enters_at_s: if enters_at_strike.contains(entity) { spec.strike_start_s() } else { 0.0 },
                 spec,
                 facing: side,
                 aim: control.0.fire,

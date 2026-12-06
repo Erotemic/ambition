@@ -8,134 +8,18 @@ use ambition_time::WorldTime;
 use bevy::prelude::{Query, Res, With};
 
 use ambition_characters::brain::{BossAttackIntent, BossAttackState, Brain, StateMachineCfg};
-use ambition_characters::control::ActorControl;
 use ambition_platformer2d_core::AabbExt;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use bevy::prelude::{Commands, Entity, Has};
-
-/// Resolve a possessing controller's attack input into the boss's fire
-/// intent: the controller→verb→move map.
-///
-/// A melee press reduces the controller's body-local aim to a discrete
-/// [`AttackDir`](ambition_entity_catalog::AttackDir) (`attack_dir_from_axis`,
-/// the same reduction the actor moveset trigger uses) and walks the shared
-/// [`directional_verb_chain`](ambition_entity_catalog::directional_verb_chain)
-/// (`attack_down` → `attack`; a boss is a free-mover, so there is no
-/// grounded/air split) over the profile's authored `possessed_verbs`. The
-/// special button resolves the `"special"` verb. The winning move key becomes
-/// the intent profile via [`BossAttackProfile::from_move_id`], the same id
-/// `limb_routing` keys on, so aboard a limb-rigged mount the verb reaches the
-/// giant's hands.
-///
-/// A boss with no verbs uses the fixed mapping: melee → primary authored
-/// strike (`slot(0)`), special → signature content special (else `slot(1)`).
-/// Guarded by `possession_verb_map_tests`.
-fn possessed_attack_choice(
-    frame: &ambition_characters::actor::control::ActorControlFrame,
-    behavior: &crate::pattern::profile::BossBehaviorProfile,
-    capability: Option<&ambition_characters::brain::BossCapability>,
-    facing: f32,
-) -> Option<ambition_characters::brain::BossAttackProfile> {
-    use ambition_characters::brain::BossAttackProfile;
-    if frame.melee_pressed || frame.pogo_pressed {
-        // A dedicated pogo press aims Down (mirrors `trigger_moveset_moves`);
-        // a plain melee press resolves by the body-local aim axis.
-        let dir = if frame.pogo_pressed && !frame.melee_pressed {
-            ambition_entity_catalog::AttackDir::Down
-        } else {
-            ambition_combat::moveset::attack_dir_from_axis(frame.attack_axis, facing)
-        };
-        let authored = ambition_entity_catalog::directional_verb_chain(
-            ambition_combat::moveset::ATTACK_VERB,
-            dir,
-            /* grounded: a boss floats — its verb map authors no air variants */
-            true,
-        )
-        .into_iter()
-        .find_map(|verb| possessed_verb_move(behavior, &verb));
-        if let Some(move_key) = authored {
-            return Some(BossAttackProfile::from_move_id(move_key));
-        }
-        return capability.and_then(|c| c.slot(0)).map(|(p, _)| p.clone());
-    }
-    if frame.special_pressed || frame.projectile_pressed {
-        return possessed_special(behavior, capability);
-    }
-    None
-}
-
-/// The move key that the profile's `possessed_verbs` map gives to `verb`.
-fn possessed_verb_move<'a>(
-    behavior: &'a crate::pattern::profile::BossBehaviorProfile,
-    verb: &str,
-) -> Option<&'a String> {
-    behavior
-        .possessed_verbs
-        .iter()
-        .find(|(v, _)| v == verb)
-        .map(|(_, move_key)| move_key)
-}
-
-/// What the Special button fires on a possessed boss: the `"special"` verb,
-/// else the signature content special, else `slot(1)`.
-fn possessed_special(
-    behavior: &crate::pattern::profile::BossBehaviorProfile,
-    capability: Option<&ambition_characters::brain::BossCapability>,
-) -> Option<ambition_characters::brain::BossAttackProfile> {
-    if let Some(move_key) = possessed_verb_move(behavior, "special") {
-        return Some(ambition_characters::brain::BossAttackProfile::from_move_id(
-            move_key,
-        ));
-    }
-    capability
-        .and_then(|c| c.signature_special().or_else(|| c.slot(1)))
-        .map(|(p, _)| p.clone())
-}
-
-/// The Attack and Special actions a possessed boss owns, for its action scheme.
-///
-/// `possessed_attack_choice` reads the raw press in `publish_boss_attack_intents`,
-/// which runs before the control gate. The boss's `ActionSet` and its profile-keyed moveset
-/// declare no `attack` or `special` verb, so without these the scheme has no
-/// Attack or Special slot: the prompt shows neither, and the gate treats the
-/// press as a verb the body does not own.
-///
-/// Each action is a `Technique` gate, so the gate clears the raw press after the
-/// intent has read it. A `Move` gate would keep the press alive for
-/// `trigger_moveset_moves`, which would start a second move for one press. Each
-/// id is the move that the neutral press resolves to (`attack` or slot 0, and
-/// the Special resolution above), so the prompt names what the button does.
-pub fn possessed_boss_techniques(
-    behavior: &crate::pattern::profile::BossBehaviorProfile,
-    capability: &ambition_characters::brain::BossCapability,
-) -> Vec<ambition_entity_catalog::action_scheme::ActionSpec> {
-    use ambition_entity_catalog::action_scheme::{ActionGate, ActionId, ActionSpec, ControlSlot};
-    let attack = possessed_verb_move(behavior, ambition_combat::moveset::ATTACK_VERB)
-        .cloned()
-        .or_else(|| capability.slot(0).map(|(p, _)| p.move_id()));
-    let special = possessed_special(behavior, Some(capability)).map(|p| p.move_id());
-    [(ControlSlot::Attack, attack), (ControlSlot::Special, special)]
-        .into_iter()
-        .filter_map(|(slot, move_id)| {
-            let move_id = move_id?;
-            Some(ActionSpec {
-                id: ActionId::new(&move_id),
-                slot,
-                display_name: None,
-                visual: None,
-                gate: ActionGate::Technique(move_id),
-            })
-        })
-        .collect()
-}
 
 /// Start the moveset entry named by the boss's current attack intent.
 ///
 /// Geometry and special strikes both use the shared moveset runtime: geometry
 /// moves publish hit volumes, while sustained effect windows dispatch content
 /// techniques. `Without<MovePlayback>` prevents retrigger during the authored
-/// window. Possessed bosses choose from the same body-owned repertoire; emitted
-/// attacks use the possessor's effective faction.
+/// window. A driven boss is not here: its presses start its moves through
+/// `trigger_moveset_moves` (`bind_possessed_verbs`), and its attacks carry the
+/// possessor's effective faction.
 pub fn trigger_boss_attack_moves(
     mut commands: Commands,
     // A separate query, not a column in `bosses` (like
@@ -162,15 +46,17 @@ pub fn trigger_boss_attack_moves(
             // path below and "cancel this move" has one meaning.
             Option<&mut ambition_combat::moveset::MovePlayback>,
         ),
-        With<FeatureSimEntity>,
+        (
+            With<FeatureSimEntity>,
+            bevy::prelude::Without<ambition_characters::control::DrivingParticipant>,
+        ),
     >,
 ) {
     use ambition_characters::brain::BossAttackProfile;
     for (entity, attack_intent, moveset, (kin, unmirrored), playback) in &mut bosses {
-        // This frame's intent, written by the boss pattern or possession
-        // before the combat phase. A Telegraph step starts the move at its
-        // windup (`t0 = 0`). A Strike or possession step with no telegraph
-        // starts at the strike (`t0 = tel`), so possession hits instantly.
+        // This frame's intent, written by the boss pattern before the combat
+        // phase. A Telegraph step starts the move at its windup (`t0 = 0`). A
+        // Strike step with no telegraph starts at the strike (`t0 = tel`).
         let intent: Option<(&BossAttackProfile, bool)> = attack_intent
             .telegraph_profile
             .as_ref()
@@ -182,7 +68,7 @@ pub fn trigger_boss_attack_moves(
         // body, so this tick's intent starts below on the same tick.
         if let Some(mut pb) = playback {
             let move_profile = BossAttackProfile::from_move_id(&pb.spec.id);
-            let in_windup = pb.t < active_start(&pb.spec);
+            let in_windup = pb.t < pb.spec.strike_start_s();
             let intent_wants_this = intent.is_some_and(|(p, _)| *p == move_profile);
             if !(in_windup && !intent_wants_this) {
                 continue;
@@ -208,12 +94,8 @@ pub fn trigger_boss_attack_moves(
         }) {
             continue;
         }
-        // A possessed boss's geometry strike fires like any other: possession
-        // grants the full kit, and the hitbox carries the possessor's
-        // effective faction (stamped in `advance_move_playback`), so it hits
-        // the boss's former allies, not the controlling player.
         // The move baked for this step's beat; the profile's first beat when
-        // the step names no other (a possession press, a `Cycle` boss).
+        // the step names no other (a `Cycle` boss).
         let beat = ambition_characters::brain::boss_pattern::beat_move_id(
             profile,
             attack_intent.telegraph_s,
@@ -226,13 +108,9 @@ pub fn trigger_boss_attack_moves(
         {
             // Telegraph edge: `t0 = 0` plays the windup through the move, so
             // the projected telegraph read-model and a bound clip follow one
-            // timeline. Strike or possession edge: `t0 = tel` starts at the
-            // strike, so the hitbox is live the same frame.
-            let t0 = if from_telegraph {
-                0.0
-            } else {
-                active_start(spec)
-            };
+            // timeline. Strike edge: `t0 = tel` starts at the strike, so the
+            // hitbox is live the same frame.
+            let t0 = if from_telegraph { 0.0 } else { spec.strike_start_s() };
             // Mint the occurrence from the body's counter.
             // `MovePlayback::new_at` leaves `instance` at 0, so without this
             // every boss move would reuse occurrence 0.
@@ -290,16 +168,6 @@ pub fn project_boss_attack_state_from_move(
     }
 }
 
-/// The start of a move's strike window: its windup ends here. A move with no
-/// Active window has no windup.
-fn active_start(spec: &ambition_entity_catalog::MoveSpec) -> f32 {
-    spec.windows
-        .iter()
-        .find(|w| matches!(w.tag, ambition_entity_catalog::WindowTag::Active))
-        .map(|w| w.start_s)
-        .unwrap_or(0.0)
-}
-
 /// A phase change interrupts the boss move that is still in its windup.
 ///
 /// The boss chose that move from the old phase's pattern earlier in the tick,
@@ -325,7 +193,7 @@ pub fn interrupt_boss_windups_on_phase_change(
         let Ok((mut playback, mut attack_state)) = bosses.get_mut(change.boss) else {
             continue;
         };
-        if playback.t >= active_start(&playback.spec) {
+        if playback.t >= playback.spec.strike_start_s() {
             continue;
         }
         ambition_combat::moveset::cancel_move_playback(
@@ -519,37 +387,23 @@ pub fn state_boss_pattern_situations(
 ///
 /// An autonomous boss fires the profile its pattern requested this tick
 /// (kept on the pattern state, so the common control frame stays
-/// boss-agnostic). A possessed boss maps its seat's control frame onto its
-/// authored repertoire (`possessed_attack_choice`): a live `MovePlayback`
-/// blocks re-trigger, so the move's duration is the fire-rate gate. A dead
-/// boss, or one whose brain is not a pattern, fires nothing.
+/// boss-agnostic). A driven boss publishes none: its seat's presses go through
+/// the common trigger like any body's. A dead boss, or one whose brain is not a
+/// pattern, publishes nothing either.
 pub fn publish_boss_attack_intents(
     mut bosses: Query<
         (
-            crate::BossClusterRef,
             &ambition_characters::actor::BodyHealth,
             &Brain,
-            Option<&ambition_characters::control::DrivingParticipant>,
-            &ActorControl,
+            Has<ambition_characters::control::DrivingParticipant>,
             &mut BossAttackIntent,
-            Option<&ambition_characters::brain::BossCapability>,
         ),
         With<FeatureSimEntity>,
     >,
 ) {
-    for (feature, health, brain, driver, control, mut intent, capability) in &mut bosses {
-        let boss = feature.as_boss_ref();
-        if !health.alive() {
+    for (health, brain, driven, mut intent) in &mut bosses {
+        if !health.alive() || driven {
             intent.clear();
-            continue;
-        }
-        if driver.is_some() {
-            intent.clear();
-            if let Some(profile) =
-                possessed_attack_choice(&control.0, &boss.config.behavior, capability, boss.kin.facing)
-            {
-                intent.active_profile = Some(profile);
-            }
             continue;
         }
         match brain {

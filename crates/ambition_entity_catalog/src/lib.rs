@@ -2624,6 +2624,18 @@ fn default_motion_scale() -> f32 {
     1.0
 }
 
+
+impl MoveSpec {
+    /// When its strike opens: the start of its first Active window, or `0.0`
+    /// for a move with none.
+    pub fn strike_start_s(&self) -> f32 {
+        self.windows
+            .iter()
+            .find(|w| matches!(w.tag, WindowTag::Active))
+            .map_or(0.0, |w| w.start_s)
+    }
+}
+
 impl MoveSpec {
     /// Every authored [`EffectRef`] this move carries, with the path it sits on.
     ///

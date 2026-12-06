@@ -418,10 +418,20 @@ them. So the order is by column, not by row:
      `ecs::state_boss_pattern_situations` in `ActorDecisionSet::Prepare`), and
      the common tick copies it onto the snapshot. The fire intent is the
      boss domain's projection after the frames are published
-     (`ecs::publish_boss_attack_intents`): the pattern's request, or for a
-     possessed boss its seat's frame mapped onto its repertoire. A possessed
+     (`ecs::publish_boss_attack_intents`): the pattern's request. A possessed
      boss is driven by the participant input like any driven body; its own
-     second player-brain tick is gone. A boss knows its fight
+     second player-brain tick is gone.
+   - *Actions.* Done 2026-12-06. A driven boss's presses start its moves
+     through the common trigger (`trigger_moveset_moves`), with its buffer,
+     locks and cancel rules. The assembly binds its moveset's verbs
+     (`attack_moveset::bind_possessed_verbs`: the authored `possessed_verbs`,
+     else slot 0 and the signature special), so its scheme and prompt derive
+     from the moveset like anyone's. A press enters its move at the strike
+     (`PressesEnterAtStrike`), because its moves are an encounter's
+     telegraphed beats. The boss's private press map, its `Technique` slots
+     and the trigger's possession branch are gone; the boss trigger starts
+     only the pattern's beats. A possessed boss's Projectile press now fires
+     its ranged action (the `ranged` verb), not its special. A boss knows its fight
      (`KnowsTheFight`), so it reads the global target as before.
    - *Populations.* Done 2026-12-06. Crowd observation and the perception
      readers take a boss like any body: the crowd counts a fighting body by

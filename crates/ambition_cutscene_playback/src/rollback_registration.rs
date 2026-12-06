@@ -4,7 +4,7 @@ const OWNER: &str = env!("CARGO_PKG_NAME");
 
 /// Playback state (it gates participant input), the script port's unanswered
 /// asks, and the two values playback derives.
-pub fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
+pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
     ambition_cutscene::register_rollback_state(registrar);
     crate::script_port::register_rollback_state(registrar);
     // A cutscene's `WaitFor` answer is asked fresh each tick before the

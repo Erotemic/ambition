@@ -2,6 +2,16 @@
 
 use crate::snapshot::{SnapshotCursor, SnapshotResolve, SnapshotState};
 
+/// The rollback rows an installable unit brings with it.
+///
+/// Implemented by a selected domain's plugin, so a composition that installs
+/// the plugin declares its rows with every registrar it has in the same
+/// statement (the facade's `add_domain`): a domain cannot be installed
+/// without its rows, nor its rows declared for a domain that is not there.
+pub trait RollbackRows {
+    fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R);
+}
+
 /// Backend-neutral registrar for domain-owned rollback state.
 ///
 /// Domains supply the concrete component type and checksum projection; the host

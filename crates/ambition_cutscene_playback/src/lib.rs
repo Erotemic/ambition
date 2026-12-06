@@ -23,7 +23,6 @@ mod rollback_registration;
 mod script_port;
 
 pub use input_context::declare_cutscene_input_context;
-pub use rollback_registration::register_rollback_state;
 pub use script_port::{CutsceneAsk, CutsceneAsks, MAX_CUTSCENE_ASKS};
 
 use bevy::prelude::*;
@@ -950,6 +949,13 @@ pub struct CutsceneSchedulePlugin;
 fn forget_playback_with_each_session(app: &mut bevy::prelude::App) {
     ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ActiveCutscene>(app);
     ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<CutsceneTriggerQueue>(app);
+}
+
+/// Installing playback brings its rows (`rollback_registration`).
+impl ambition_platformer2d_core::snapshot::RollbackRows for CutsceneSchedulePlugin {
+    fn register_rollback_state<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        rollback_registration::register_rollback_state(registrar);
+    }
 }
 
 impl Plugin for CutsceneSchedulePlugin {

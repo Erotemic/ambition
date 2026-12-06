@@ -4,7 +4,7 @@ use ambition_platformer2d_core::snapshot::RollbackRegistrar;
 
 const OWNER: &str = env!("CARGO_PKG_NAME");
 
-pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
+pub(crate) fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     registrar.rollback_resource_clone_checksum::<crate::room_writes::EncounterClearsInRooms>(
         OWNER,
         "resource.encounter_clears_in_rooms",

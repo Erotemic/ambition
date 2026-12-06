@@ -91,6 +91,17 @@ pub struct PreparedItemRelease {
 }
 
 impl PreparedItemRelease {
+    /// [`Self::put_down`], applied to the world at once: a staged effect of an
+    /// accepted participant leave.
+    pub fn put_down_in(self, world: &mut bevy::prelude::World, item: Entity) {
+        let Ok(mut entity) = world.get_entity_mut(item) else { return; };
+        entity.insert((self.body, ae::SweepSample::at_tick_end(self.body, Vec2::ZERO), HeldMaterialBasis::default()));
+        if let Some(mut custody) = entity.get_mut::<ItemCustody>() {
+            *custody = ItemCustody::InWorld;
+        }
+        entity.remove::<(ReleasedAs, SettledItem, crate::HangingItem)>();
+    }
+
     /// Commit while the holder and release context remain unchanged.
     pub fn put_down(self, commands: &mut Commands, item: Entity, custody: &mut ItemCustody) {
         commands.entity(item).insert((self.body, ae::SweepSample::at_tick_end(self.body, Vec2::ZERO), HeldMaterialBasis::default()));
@@ -142,3 +153,46 @@ pub fn release_carried_item(
     Ok(true)
 }
 
+
+/// The leave step of a participant (`lifecycle::ParticipantLeavePrepare`):
+/// every object a leaving body holds is put down where that body stands, and a
+/// body that helped carry another's load stops helping (the holder keeps the
+/// load). An object with nowhere to go refuses the whole leave, so a refused
+/// leave puts nothing down.
+pub fn release_what_leaving_bodies_hold(
+    mut leaving: ResMut<ambition_platformer2d_shared_tangle::lifecycle::LeavingBodies>,
+    holders: Query<&BodyKinematics>,
+    items: Query<(Entity, &BodyKinematics, &ItemCustody, &HeldMaterialBasis), (With<GroundItem>, Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>)>,
+    supported: Query<(Entity, &SupportedCarry)>,
+    release_world: ItemReleaseWorld,
+) {
+    let bodies = leaving.bodies().to_vec();
+    let mut releases = Vec::new();
+    for &body in &bodies {
+        let Ok(holder) = holders.get(body) else { continue; };
+        for (item, kin, custody, basis) in &items {
+            if !custody.held_by(body) { continue; }
+            match release_world.prepare_release(body, Some(item), holder, kin, *basis, holder.pos, Vec2::ZERO) {
+                Ok(prepared) => releases.push((item, prepared)),
+                Err(refusal) => {
+                    leaving.refuse(format!("an object a leaving body holds has nowhere to go: {refusal:?}"));
+                    return;
+                }
+            }
+        }
+    }
+    let helpers: Vec<Entity> = supported.iter()
+        .filter(|(_, carry)| bodies.contains(&carry.supporter))
+        .map(|(holder, _)| holder)
+        .collect();
+    leaving.stage(move |world| {
+        for (item, prepared) in releases {
+            prepared.put_down_in(world, item);
+        }
+        for holder in helpers {
+            if let Ok(mut entity) = world.get_entity_mut(holder) {
+                entity.remove::<SupportedCarry>();
+            }
+        }
+    });
+}

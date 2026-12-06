@@ -26,6 +26,8 @@ pub use object_refs::{LiveObjects, ObjectIndex, ObjectLookupError, object_refere
 mod menu_pause;
 pub use menu_pause::{IslandMenuPause, LocalMenuPauseVotes, MenuPauseHold, MenuPauseRoster, MenuPauseRosterPublished, NetworkMenuPause};
 mod mint_recipes;
+mod participant_leave;
+pub use participant_leave::{LeavingBodies, ParticipantLeavePrepare, StagedLeaveEffect, prepare_participant_leave};
 pub use mint_recipes::{MintedItemBaseline, MintedItemDescription, RetainedMintRecipes};
 mod restore_pin;
 pub use restore_pin::{CheckpointDomainPin, DomainRestoreInputs, PinnedDomainInputs, RestorePin, RestoreUnderPin};

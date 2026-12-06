@@ -53,6 +53,12 @@ pub struct HeldItemSimulationPlugin;
 impl Plugin for HeldItemSimulationPlugin {
     fn build(&self, app: &mut App) {
         let sim = app.sim_schedule();
+        // A leaving participant's bodies put down what they hold, or the leave
+        // is refused.
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::ParticipantLeavePrepare,
+            release::release_what_leaving_bodies_hold,
+        );
         // THE ITEM DOMAIN PUBLISHES ITS OWN QUESTION. Registered from the
         // domain's own plugin and naming no other domain — which is the whole
         // acceptance for the condition contract: a provider that had to be

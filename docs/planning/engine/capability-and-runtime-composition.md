@@ -213,12 +213,19 @@ them. So the order is by column, not by row:
    keyed by (`durable_horizon::mint_recipes_from_save`, `MintedItemRows`) and
    adopts the recipes at a load with the ledger; the item domain adopts only
    its bag and purse. The session's code names no item-pickup type now (the
-   crate is a dev-dependency, for the checkpoint fixtures). What it still
-   names of `ambition_held_items`: a participant's leave releases the items
-   it holds (a release can refuse, and then the leave is refused: that seam
-   is a prepare step with a veto, not a notification), the resting poses the
-   save overlay publishes, and the durable-custody marker the occurrence
-   mirror reads. Match activation is the session's own and stays.
+   crate is a dev-dependency, for the checkpoint fixtures). A participant's
+   leave is a prepare step with a veto (`lifecycle::ParticipantLeavePrepare`,
+   2026-12-06): the session installs `LeavingBodies` and runs the step, a
+   domain stages its effect or refuses, and the session applies the staged
+   effects, ends the membership and retires the bodies only when nobody
+   refused. The item domain stages the put-down of what the bodies hold
+   (`release_what_leaving_bodies_hold`); a release with nowhere to go
+   refuses. The leave runs as one command of the session's system, where
+   that system's commands applied before, so no exclusive system joins the
+   schedule. What the session still names of `ambition_held_items`: the
+   resting poses the save overlay publishes and the durable-custody marker
+   the occurrence mirror reads. Match activation is the session's own and
+   stays.
 2. **Construction and publication.** Read 2026-12-06 for bosses
    (`--domain ambition_boss_encounter --sites`). The recipe registry is
    already open: `ActorConstructionRegistry` maps a `RecipeId` to a function.

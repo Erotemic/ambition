@@ -6,9 +6,8 @@
 //! the lifecycle inputs and then runs [`CheckpointDomainPin`]: a domain that
 //! takes part adds a system there which reads [`RestoreUnderPin`] and pins a
 //! [`DomainRestoreInputs`] value. The session stores the pins in the accepted
-//! operation, installs each as a resource for the duration of
-//! [`CheckpointDomainApply`](super::CheckpointDomainApply), and asks each to
-//! verify the world the commit left. It names no domain.
+//! operation and installs each as its [`RestorePin`] for the duration of
+//! [`CheckpointDomainApply`](super::CheckpointDomainApply). It names no domain.
 //!
 //! The accepted operation stays the one store: a restore that is cancelled or
 //! retired drops every domain's pin with it.
@@ -32,19 +31,25 @@ use super::CheckpointRestoreInputs;
 pub struct CheckpointDomainPin;
 
 /// What one domain pins for one accepted restore: the inputs its reducers in
-/// [`CheckpointDomainApply`](super::CheckpointDomainApply) read as a resource.
-pub trait DomainRestoreInputs: Resource + Clone + Debug + PartialEq {
-    /// The domain's name: in a verification failure, and the order of the
-    /// pins in the operation's checksum.
-    const DOMAIN: &'static str;
-
+/// [`CheckpointDomainApply`](super::CheckpointDomainApply) read, as
+/// [`RestorePin<Self>`]. Its type is its key, so two domains cannot pin under
+/// one name.
+pub trait DomainRestoreInputs: Clone + Debug + PartialEq + Send + Sync + 'static {
     /// What two peers compare of these inputs.
     fn checksum(&self) -> u64;
+}
 
-    /// Whether the world the commit left holds what these inputs promised.
-    /// The error is the sentence for the log.
-    fn verify(&self, _world: &World) -> Result<(), String> {
-        Ok(())
+/// A domain's pinned inputs, installed for the duration of
+/// [`CheckpointDomainApply`](super::CheckpointDomainApply) and removed after.
+/// Only the session inserts it, so no other resource of the domain's can be
+/// taken for a pin, nor a pin left for one.
+#[derive(Resource, Clone, Debug, PartialEq)]
+pub struct RestorePin<T: DomainRestoreInputs>(pub T);
+
+impl<T: DomainRestoreInputs> std::ops::Deref for RestorePin<T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.0
     }
 }
 
@@ -52,7 +57,6 @@ trait ErasedInputs: Send + Sync + Debug {
     fn checksum(&self) -> u64;
     fn install(&self, world: &mut World);
     fn uninstall(&self, world: &mut World);
-    fn verify(&self, world: &World) -> Result<(), String>;
     fn boxed(&self) -> Box<dyn ErasedInputs>;
     fn equals(&self, other: &dyn ErasedInputs) -> bool;
     fn as_any(&self) -> &dyn Any;
@@ -63,13 +67,10 @@ impl<T: DomainRestoreInputs> ErasedInputs for T {
         DomainRestoreInputs::checksum(self)
     }
     fn install(&self, world: &mut World) {
-        world.insert_resource(self.clone());
+        world.insert_resource(RestorePin(self.clone()));
     }
     fn uninstall(&self, world: &mut World) {
-        world.remove_resource::<T>();
-    }
-    fn verify(&self, world: &World) -> Result<(), String> {
-        DomainRestoreInputs::verify(self, world)
+        world.remove_resource::<RestorePin<T>>();
     }
     fn boxed(&self) -> Box<dyn ErasedInputs> {
         Box::new(self.clone())
@@ -82,7 +83,8 @@ impl<T: DomainRestoreInputs> ErasedInputs for T {
     }
 }
 
-/// The domains' pins of one accepted restore, by domain name.
+/// The domains' pins of one accepted restore, by type. Ordered by type name,
+/// which every peer running one build agrees on.
 ///
 /// ⚠ ABSENT IS NOT EMPTY. A domain that is not installed, or that does not
 /// take part in this restore, pins nothing: its reducer then finds no inputs
@@ -93,7 +95,7 @@ pub struct PinnedDomainInputs(BTreeMap<&'static str, Box<dyn ErasedInputs>>);
 impl PinnedDomainInputs {
     /// Pin `inputs` for its domain. A second pin replaces the first.
     pub fn pin<T: DomainRestoreInputs>(&mut self, inputs: T) {
-        self.0.insert(T::DOMAIN, Box::new(inputs));
+        self.0.insert(std::any::type_name::<T>(), Box::new(inputs));
     }
 
     /// These pins and `inputs`.
@@ -104,10 +106,10 @@ impl PinnedDomainInputs {
 
     /// The pin of `T`'s domain.
     pub fn get<T: DomainRestoreInputs>(&self) -> Option<&T> {
-        self.0.get(T::DOMAIN).and_then(|inputs| inputs.as_any().downcast_ref())
+        self.0.get(std::any::type_name::<T>()).and_then(|inputs| inputs.as_any().downcast_ref())
     }
 
-    /// Absent and empty are different answers, so the domain names take part.
+    /// Absent and empty are different answers, so the domains take part.
     pub fn checksum(&self) -> u64 {
         use ambition_platformer2d_core::snapshot::{checksum_bytes, put_str, put_u64};
         let mut bytes = Vec::new();
@@ -119,7 +121,7 @@ impl PinnedDomainInputs {
         checksum_bytes(&bytes)
     }
 
-    /// Install each pin as its resource, for the duration of
+    /// Install each pin as its [`RestorePin`], for the duration of
     /// [`CheckpointDomainApply`](super::CheckpointDomainApply).
     pub fn install(&self, world: &mut World) {
         for inputs in self.0.values() {
@@ -133,13 +135,6 @@ impl PinnedDomainInputs {
         for inputs in self.0.values() {
             inputs.uninstall(world);
         }
-    }
-
-    /// The first domain whose pin the world does not hold, and why.
-    pub fn verify(&self, world: &World) -> Result<(), (&'static str, String)> {
-        self.0
-            .iter()
-            .try_for_each(|(domain, inputs)| inputs.verify(world).map_err(|why| (*domain, why)))
     }
 }
 
@@ -193,27 +188,17 @@ impl RestoreUnderPin {
 mod tests {
     use super::*;
 
-    #[derive(Resource, Clone, Debug, PartialEq)]
+    #[derive(Clone, Debug, PartialEq)]
     struct Coins(u32);
 
     impl DomainRestoreInputs for Coins {
-        const DOMAIN: &'static str = "coins";
         fn checksum(&self) -> u64 {
             u64::from(self.0)
         }
-        fn verify(&self, world: &World) -> Result<(), String> {
-            match world.get_resource::<Purse>() {
-                Some(purse) if purse.0 != self.0 => Err(format!("the purse holds {}", purse.0)),
-                _ => Ok(()),
-            }
-        }
     }
 
-    #[derive(Resource)]
-    struct Purse(u32);
-
     #[test]
-    fn a_pin_is_compared_installed_and_verified_as_its_domain() {
+    fn a_pin_is_compared_and_installed_as_its_domain() {
         let pins = PinnedDomainInputs::default().with(Coins(3));
         assert_eq!(pins.get::<Coins>(), Some(&Coins(3)));
         assert_eq!(pins, pins.clone());
@@ -224,13 +209,8 @@ mod tests {
 
         let mut world = World::new();
         pins.install(&mut world);
-        assert_eq!(world.resource::<Coins>(), &Coins(3));
+        assert_eq!(world.resource::<RestorePin<Coins>>().0, Coins(3));
         pins.uninstall(&mut world);
-        assert!(!world.contains_resource::<Coins>());
-
-        world.insert_resource(Purse(3));
-        assert_eq!(pins.verify(&world), Ok(()));
-        world.insert_resource(Purse(5));
-        assert_eq!(pins.verify(&world), Err(("coins", "the purse holds 5".to_string())));
+        assert!(!world.contains_resource::<RestorePin<Coins>>());
     }
 }

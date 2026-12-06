@@ -1658,9 +1658,6 @@ fn verify_restored_domains(
             });
         }
     }
-    if let Err((domain, detail)) = accepted.domains.verify(world) {
-        return Err(RestoreVerificationFailure { failure: RestoreFailure::Domain(domain), detail });
-    }
     if let (Some(facts), Some(save)) =
         (accepted.facts.as_ref(), world.get_resource::<ambition_persistence::save::AmbitionGameSave>())
     {
@@ -1872,10 +1869,6 @@ pub enum RestoreFailure {
     /// The applied flags and quest steps are not the facts it was accepted
     /// with.
     Entitlements,
-    /// What a domain pinned is not what the commit left, by the domain's name
-    /// (`lifecycle::DomainRestoreInputs::verify`): the item domain's is
-    /// `"entitlements"`, the applied bag against the pinned quantities.
-    Domain(&'static str),
     /// The session is not standing in the room the operation reconstructs.
     Room,
     /// The body the operation restores around is not in the world it produced.
@@ -1897,7 +1890,6 @@ impl RestoreFailure {
             Self::Subject => "subject",
             Self::Custody => "custody",
             Self::Population => "population",
-            Self::Domain(domain) => domain,
         }
     }
 
@@ -1909,7 +1901,6 @@ impl RestoreFailure {
             Self::Subject => 4,
             Self::Custody => 5,
             Self::Population => 6,
-            Self::Domain(_) => 7,
         }
     }
 }

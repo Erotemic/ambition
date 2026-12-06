@@ -28,7 +28,7 @@ pub use menu_pause::{IslandMenuPause, LocalMenuPauseVotes, MenuPauseHold, MenuPa
 mod mint_recipes;
 pub use mint_recipes::{MintedItemBaseline, MintedItemDescription, RetainedMintRecipes};
 mod restore_pin;
-pub use restore_pin::{CheckpointDomainPin, DomainRestoreInputs, PinnedDomainInputs, RestoreUnderPin};
+pub use restore_pin::{CheckpointDomainPin, DomainRestoreInputs, PinnedDomainInputs, RestorePin, RestoreUnderPin};
 mod room_pace;
 mod room_retirement;
 pub use room_retirement::{RetiringResidents, RoomRetirement};

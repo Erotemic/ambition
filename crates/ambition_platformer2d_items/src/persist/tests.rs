@@ -246,12 +246,12 @@ fn a_new_game_does_not_write_the_old_runs_inventory_back_into_the_fresh_save() {
     *app.world_mut().resource_mut::<AmbitionGameSave>() = AmbitionGameSave::default();
     let mut fresh = OwnedItemsBaseline::default();
     fresh.adopt(starter());
-    app.world_mut().insert_resource(ItemCheckpointRestoreInputs {
+    app.world_mut().insert_resource(ambition_platformer2d_shared_tangle::lifecycle::RestorePin(ItemCheckpointRestoreInputs {
         owned: fresh,
         grants: Default::default(),
         spends: Default::default(),
         changes: Default::default(),
-    });
+    }));
     app.world_mut()
         .insert_resource(ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore);
     app.world_mut()
@@ -260,7 +260,7 @@ fn a_new_game_does_not_write_the_old_runs_inventory_back_into_the_fresh_save() {
     app.world_mut()
         .run_system_once(start_the_item_domain_fresh)
         .unwrap();
-    app.world_mut().remove_resource::<ItemCheckpointRestoreInputs>();
+    app.world_mut().remove_resource::<ambition_platformer2d_shared_tangle::lifecycle::RestorePin<ItemCheckpointRestoreInputs>>();
     app.world_mut()
         .remove_resource::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>();
     // ⭐ AND TWO ORDINARY FRAMES, which is where the defect used to land.

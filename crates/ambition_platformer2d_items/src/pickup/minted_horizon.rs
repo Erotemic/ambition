@@ -296,13 +296,14 @@ pub fn capture_owned_items_baseline(
 /// from, instead of annihilating it.
 /// The item domain's pinned inputs for one committed restore.
 ///
-/// ⛔ INSTALLED FOR THE DURATION OF `CheckpointDomainApply` AND REMOVED AFTER,
-/// exactly as the lifecycle layer's are. It is a SIBLING of
+/// ⛔ INSTALLED (as its `RestorePin`) FOR THE DURATION OF
+/// `CheckpointDomainApply` AND REMOVED AFTER, exactly as the lifecycle layer's
+/// are. It is a SIBLING of
 /// `CheckpointRestoreInputs`, not a member of it: the entitlement quantities
 /// are this domain's. The mint recipes are a continuity input room preparation
 /// builds from, like the occurrence ledger, so they are the lifecycle inputs'
 /// (`CheckpointRestoreInputs::minted`).
-#[derive(Resource, Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ItemCheckpointRestoreInputs {
     /// The stored quantities. The hand is not in it — custody is
     /// `restore_custody_to_checkpoint`'s.
@@ -325,7 +326,7 @@ pub struct ItemCheckpointRestoreInputs {
 /// still rolled the bag back — measured, and the entitlement was one of three
 /// values a refused reset spent.
 pub fn restore_owned_items_to_checkpoint(
-    inputs: Option<Res<ItemCheckpointRestoreInputs>>,
+    inputs: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RestorePin<ItemCheckpointRestoreInputs>>>,
     owned: Option<ResMut<ambition_items::OwnedItems>>,
     mut wallets: Query<
         &mut ambition_characters::actor::BodyWallet,
@@ -374,7 +375,7 @@ pub fn reduce_owned_items_to_baseline(
 /// constant.
 pub fn start_the_item_domain_fresh(
     fresh: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>>,
-    inputs: Option<Res<ItemCheckpointRestoreInputs>>,
+    inputs: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RestorePin<ItemCheckpointRestoreInputs>>>,
     // The mint recipes the restore pinned: none, for a New Game.
     lifecycle: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs>>,
     // The baselines are the session root's. A world with no root still resets
@@ -720,7 +721,7 @@ pub fn forget_bag_records_at_checkpoint(
 /// the restore put their quantities back. A fresh run keeps none.
 /// (checkpoint reducer, in `CheckpointDomainApply`)
 pub fn keep_the_bag_records_the_restore_keeps(
-    inputs: Option<Res<ItemCheckpointRestoreInputs>>,
+    inputs: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RestorePin<ItemCheckpointRestoreInputs>>>,
     mut grants: ResMut<RewardGrantsSinceCheckpoint>,
     mut spends: ResMut<ambition_held_items::BagSpendsSinceCheckpoint>,
     mut conversations: ResMut<BagChangesSinceCheckpoint>,

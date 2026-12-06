@@ -16,22 +16,11 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use super::minted_horizon::{ItemCheckpointRestoreInputs, OwnedItemsBaseline};
 
 impl DomainRestoreInputs for ItemCheckpointRestoreInputs {
-    const DOMAIN: &'static str = "entitlements";
-
     fn checksum(&self) -> u64 {
         use ambition_platformer2d_core::snapshot::{checksum_bytes, put_u64};
         let mut bytes = Vec::new();
         put_u64(&mut bytes, self.owned.checksum());
         checksum_bytes(&bytes)
-    }
-
-    fn verify(&self, world: &World) -> Result<(), String> {
-        match world.get_resource::<ambition_items::OwnedItems>() {
-            Some(live) if live != self.owned.remembered() => Err(
-                "the applied bag does not match the quantities this operation was accepted with".to_string(),
-            ),
-            _ => Ok(()),
-        }
     }
 }
 

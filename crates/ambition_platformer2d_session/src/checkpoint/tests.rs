@@ -946,7 +946,7 @@ fn the_commit_applies_the_operation_it_was_opened_for_and_always_removes_its_inp
          which is exactly the case intent matching cannot tell apart"
     );
     assert!(!app.world().contains_resource::<CheckpointRestoreInputs>());
-    assert!(!app.world().contains_resource::<ItemCheckpointRestoreInputs>());
+    assert!(!app.world().contains_resource::<ambition_platformer2d_shared_tangle::lifecycle::RestorePin<ItemCheckpointRestoreInputs>>());
 
     // ── ITS OWN OPERATION: applied, and the inputs are gone afterwards ───────
     assert!(
@@ -959,7 +959,7 @@ fn the_commit_applies_the_operation_it_was_opened_for_and_always_removes_its_inp
          anything that runs that schedule again is an unauthorized restore"
     );
     assert!(
-        !app.world().contains_resource::<ItemCheckpointRestoreInputs>(),
+        !app.world().contains_resource::<ambition_platformer2d_shared_tangle::lifecycle::RestorePin<ItemCheckpointRestoreInputs>>(),
         "the item restore inputs outlived the commit that installed them"
     );
 }

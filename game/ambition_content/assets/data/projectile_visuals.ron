@@ -5,6 +5,31 @@
 // effect at expiry (`None`: the generic impact). An edit here is drawn at the
 // next start, and after a content reload, with no Rust build.
 {
+    // Environmental trap projectiles: presentation, not projectile behavior.
+    "trap_shot_ball": (
+        source: Sheet(target: "trap_shot_ball", animation: "idle", animate: false),
+        size: FixedWidth(24.0),
+        rotation: GravityUpright,
+        debug_tint: (0.42, 0.45, 0.49, 1.0),
+        label: "iron ball",
+        expiry_vfx: None,
+    ),
+    "trap_shot_dart": (
+        source: Sheet(target: "trap_shot_dart", animation: "idle", animate: false),
+        size: FixedWidth(30.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.72, 0.75, 0.47, 1.0),
+        label: "bamboo thorn",
+        expiry_vfx: None,
+    ),
+    "trap_shot_ravioli": (
+        source: Sheet(target: "trap_shot_ravioli", animation: "idle", animate: false),
+        size: FixedWidth(26.0),
+        rotation: GravityUpright,
+        debug_tint: (0.92, 0.70, 0.34, 1.0),
+        label: "ravioli",
+        expiry_vfx: None,
+    ),
     "stage_pyro": (
         source: Sheet(target: "shot_kit", animation: "fireball", animate: true),
         size: FixedWidth(56.0),

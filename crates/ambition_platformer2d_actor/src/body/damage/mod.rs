@@ -51,54 +51,6 @@ fn target_is_ignored(ignored_targets: &[String], prefix: &str, id: &str) -> bool
     })
 }
 
-/// One side of a combat relationship, as this module reads it off a body.
-type CombatSide<'w> = (
-    &'w ambition_characters::actor::ActorFaction,
-    Option<&'w ambition_characters::control::DrivingParticipant>,
-    Option<&'w ambition_combat::targeting::MatchTeam>,
-);
-
-/// May this attacker's hit damage this boss?
-///
-/// Named and free-standing so the policy can be stated and tested rather than
-/// inferred from the shape of a closure — and so it is visibly the SAME
-/// `damage_lands_between` the body resolver applies to every other victim.
-///
-/// Allegiance is EFFECTIVE, not authored: a possessed boss fights as its
-/// driver's side. An UNATTRIBUTED hit lands — a broadcast with no attacker
-/// cannot be adjudicated, and refusing it would disarm the hazard and scripted
-/// blast paths that legitimately carry no entity.
-pub(crate) fn boss_damage_allowed(
-    attacker: Option<CombatSide<'_>>,
-    boss: Option<CombatSide<'_>>,
-    friendly_fire: ambition_combat::targeting::DamagePolicy,
-    boss_entity: Entity,
-) -> bool {
-    let (
-        Some((attacker_faction, attacker_driver, attacker_team)),
-        Some((boss_faction, boss_driver, boss_team)),
-    ) = (attacker, boss)
-    else {
-        return true;
-    };
-    ambition_combat::targeting::damage_lands_between(
-        None,
-        ambition_combat::targeting::Combatant {
-            faction: *attacker_faction,
-            driver: attacker_driver,
-            team: attacker_team,
-        },
-        ambition_combat::targeting::Combatant {
-            faction: *boss_faction,
-            driver: boss_driver,
-            team: boss_team,
-        },
-        friendly_fire,
-        None,
-        boss_entity,
-    )
-}
-
 #[derive(SystemParam)]
 pub struct FeatureHitWriters<'w, 's> {
     pub geometry:
@@ -170,8 +122,11 @@ pub struct FeatureHitWriters<'w, 's> {
         (
             Option<&'static ambition_combat::components::HealthFloor>,
             Option<&'static ambition_combat::components::TurnsBlows>,
+            Option<&'static ambition_combat::components::PlaytestShotFloor>,
         ),
     >,
+    /// What falls where each body is defeated, as its role states it.
+    pub defeat_drops: Query<'w, 's, &'static ambition_combat::components::DefeatDrops>,
     /// Custody of every world object, to ask whether a dying body carries one.
     pub carried: Query<'w, 's, &'static ambition_held_items::ItemCustody, bevy::prelude::With<ambition_held_items::GroundItem>>,
 }
@@ -186,7 +141,7 @@ impl FeatureHitWriters<'_, '_> {
     ) -> (ambition_combat::components::HealthFloor, ambition_combat::components::TurnsBlows) {
         self.reception.get(body).map_or_else(
             |_| Default::default(),
-            |(floor, turns)| (floor.copied().unwrap_or_default(), turns.copied().unwrap_or_default()),
+            |(floor, turns, _)| (floor.copied().unwrap_or_default(), turns.copied().unwrap_or_default()),
         )
     }
 
@@ -437,18 +392,11 @@ pub struct FeatureHitCatalogs<'w> {
     pub generation: Option<Res<'w, ambition_platformer2d_construction::mechanics::SessionMechanics>>,
     /// The item catalog, for the ability a defeated boss drops.
     pub items: ambition_items::ItemCatalogRead<'w>,
-    /// The temporary playtest aid: a player's shot takes a boss to its next
-    /// phase. `None` or off in a build that did not ask for it.
-    pub phase_shots: Option<Res<'w, ambition_boss_encounter::playtest::PlayerShotsReachNextPhase>>,
 }
 
 /// Coins a defeated standard enemy drops. A flat amount — a *working* earn-side
 /// (kill -> coin -> wallet -> merchant), not a balanced economy.
 pub const ENEMY_BOUNTY: i32 = 5;
-
-/// Coins a defeated boss drops, beyond its ability reward — a jackpot for the
-/// hardest fights (one boss kill ~= ten standard enemies).
-pub const BOSS_BOUNTY: i32 = 50;
 
 /// Health a dropped heart restores when the enemy drops one.
 pub const ENEMY_HEALTH_DROP: i32 = 1;
@@ -558,44 +506,8 @@ pub fn apply_feature_hit_events(
                 ),
             ),
         ),
-        // Bosses are handled by the disjoint `bosses` query; both take
-        // `&mut BodyKinematics` (the unified component), so exclude bosses
-        // here to keep the two queries provably non-aliasing. `Without<PlayerEntity>`
-        // keeps this `&mut BodyCombat` actor query disjoint from the player
-        // `&mut BodyCombat` query below, now that both share the unified component.
-        (
-            With<FeatureSimEntity>,
-            Without<ambition_boss_encounter::BossConfig>,
-            Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
-        ),
-    >,
-    mut bosses: Query<
-        (
-            Entity,
-            &FeatureId,
-            &CenteredAabb,
-            ambition_boss_encounter::BossClusterQueryData,
-            // The boss's shared body components (§A1): HP authority + the
-            // hit-flash the damage path arms. `Without<PlayerEntity>` keeps
-            // this `&mut BodyCombat` provably disjoint from the player query
-            // below (the actor query is already `Without<BossConfig>`).
-            &mut ambition_characters::actor::BodyHealth,
-            &mut ambition_characters::actor::BodyCombat,
-            Option<(
-                &mut ambition_characters::actor::BodyWallet,
-                &ambition_characters::actor::BodyWalletShield,
-            )>,
-            // A2a: the published hurt geometry. The attack state and the
-            // animation sample it is derived from left with the derivation.
-            &ambition_combat::components::DamageableVolumes,
-            // CM8: the boss's own hurt reaction (ENEMY default).
-            Option<&ambition_combat::CombatTuning>,
-            // The world's hands are off it — the same gate the actor road takes.
-            (
-                bevy::prelude::Has<ambition_combat::death_rules::OutOfPlay>,
-                Option<&'static ambition_platformer2d_core::DepthPlane>,
-            ),
-        ),
+        // `Without<PlayerEntity>` keeps this `&mut BodyCombat` query disjoint
+        // from the player `&mut BodyCombat` query below.
         (
             With<FeatureSimEntity>,
             Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
@@ -641,28 +553,13 @@ pub fn apply_feature_hit_events(
     // 16-param ceiling.
     // The live room each recipient is in: a broadcast strikes only the
     // attacker's room (OW1 cut 4). In this tuple for the same ceiling.
-    (heavy_attackers, controlled_attackers, combat_sides, rooms): (
+    (heavy_attackers, controlled_attackers, driven_attackers, rooms): (
         Query<(), With<ambition_combat::components::HitsHeavy>>,
         Query<(), With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>>,
-        // Whose side each body is on, read for the boss scan's relationship
-        // check. Read-only and looked up by entity, so it may overlap the
-        // mutable actor and boss queries freely.
-        //
-        // `DrivingParticipant` rides along because allegiance is EFFECTIVE, not
-        // authored: a possessed boss fights as its driver's side, and a policy
-        // that read the authored faction would have it defending the team it was
-        // taken from.
-        Query<(
-            &'static ambition_characters::actor::ActorFaction,
-            Option<&'static ambition_characters::control::DrivingParticipant>,
-            Option<&'static ambition_combat::targeting::MatchTeam>,
-        )>,
+        // Which attackers a seat drives, for the playtest shot floor.
+        Query<(), With<ambition_characters::control::DrivingParticipant>>,
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     ),
-    // R3: boss damage mutates the boss ENTITY directly (`apply_boss_hit` →
-    // `apply_entity_boss_damage`), so this system no longer needs the boss
-    // encounter resources — death save/quest/music resolution lives in
-    // `update_boss_encounters`.
 ) {
     if catalogs.generation.is_none() {
         return;
@@ -706,9 +603,6 @@ pub fn apply_feature_hit_events(
         let resolved_rules = bark_draw.rules_in(event_room);
         let mut feel = base_feel;
         resolved_rules.fold_into_feel(&mut feel);
-        // AE6: the MATCH's friendly-fire rule, not the world's baseline toggle —
-        // the same value the body resolver reads.
-        let friendly_fire = resolved_rules.damage_policy();
         if matches!(event.source, HitSource::Pogo) {
             for (entity, _id, name, aabb, object, session, mut feature) in &mut breakables {
                 if feature.broken() || !StrikeCause::Pogo.applies_to(&feature) {
@@ -819,8 +713,21 @@ pub fn apply_feature_hit_events(
                 continue;
             }
             let hurt = combat_tuning.map(|ct| ct.hurt_feedback).unwrap_or_default();
+            // The playtest aid: a seat-driven shot deals at least what the
+            // body's owner states (a boss's next phase boundary).
+            let shot_floor = writers.reception.get(actor_entity).ok().and_then(|(.., floor)| floor.copied()).unwrap_or_default();
+            let floored;
+            let event_for_body = if shot_floor.0 > 0
+                && matches!(event.source, HitSource::Projectile)
+                && event.attacker.is_some_and(|attacker| driven_attackers.contains(attacker))
+            {
+                floored = HitEvent { damage: event.damage.max(shot_floor.0), ..event.clone() };
+                &floored
+            } else {
+                &event
+            };
             if apply_actor_hit(
-                &event,
+                event_for_body,
                 catalog,
                 actor_entity,
                 *disposition,
@@ -829,6 +736,8 @@ pub fn apply_feature_hit_events(
                 &mut em,
                 &mut motion_model,
                 &mut combat,
+                combat_tuning.map(|ct| ct.blows).unwrap_or_default(),
+                catalogs.items.get(),
                 wallet_shield.map(|(wallet, shield)| {
                     ambition_damage::WalletArmor::new(wallet.into_inner(), shield)
                 }),
@@ -868,95 +777,9 @@ pub fn apply_feature_hit_events(
                 landed_keys.push(format!("{prefix}:{}", id.as_str()));
             }
         }
-        let mut boss_hit_this_event = false;
-        // May this attacker hurt this boss? — the same relational question,
-        // answered by the same function, that the body resolver asks of every
-        // other victim.
-        //
-        // this scan asked nothing at all. It damaged any boss an
-        // attacker-side volume reached, and got away with it because only the
-        // player was allowed to broadcast one — so a boss's "who may hurt me"
-        // rule was encoded as *who is permitted to emit a broadcast*, in another
-        // crate, by omission. That is exactly the encoding the cause-vocabulary
-        // fold dissolves, and a rule that lives in who-may-speak cannot survive
-        // everyone being able to speak.
-        //
-        // an UNATTRIBUTED hit still lands. A broadcast with no attacker cannot
-        // be adjudicated, and refusing it would silently disarm the hazard and
-        // scripted-blast paths that legitimately carry no entity.
-        let may_damage_boss = |boss_entity: Entity| {
-            boss_damage_allowed(
-                event.attacker.and_then(|a| combat_sides.get(a).ok()),
-                combat_sides.get(boss_entity).ok(),
-                friendly_fire,
-                boss_entity,
-            )
-        };
-        // A pre-resolved actor-vs-actor hit never spills onto bosses / breakables.
-        for (
-            boss_entity,
-            id,
-            _aabb,
-            mut feature,
-            mut health,
-            mut combat,
-            wallet_shield,
-            boss_damageable,
-            boss_tuning,
-            (boss_out_of_play, boss_plane),
-        ) in bosses.iter_mut().filter(|_| actor_target.is_none())
-        {
-            match feature_target {
-                Some(named) if named != boss_entity => continue,
-                None if rooms.of(boss_entity) != event_room => continue,
-                _ => {}
-            }
-            if target_is_ignored(&event.ignored_targets, "boss", id.as_str()) {
-                continue;
-            }
-            if !may_damage_boss(boss_entity) {
-                continue;
-            }
-            // Structural tangibility gate: a defeated boss is intangible — no hit
-            // lands and no bark answers. (`apply_boss_hit` also guards on `alive()`
-            // as defense-in-depth.)
-            if ambition_combat::util::body_is_untouchable(Some(&*health), boss_out_of_play, boss_plane,
-            ) {
-                continue;
-            }
-            let hurt = boss_tuning.map(|ct| ct.hurt_feedback).unwrap_or_default();
-            // A shot from a seat-driven body, while the playtest aid is on.
-            let reaches_next_phase = catalogs.phase_shots.as_deref().is_some_and(|aid| aid.0)
-                && matches!(event.source, HitSource::Projectile)
-                && event
-                    .attacker
-                    .and_then(|attacker| combat_sides.get(attacker).ok())
-                    .is_some_and(|(_, driver, _)| driver.is_some());
-            if apply_boss_hit(
-                &event,
-                reaches_next_phase,
-                boss_entity,
-                feature.as_boss_mut(),
-                &mut health,
-                &mut combat,
-                wallet_shield.map(|(wallet, shield)| {
-                    ambition_damage::WalletArmor::new(wallet.into_inner(), shield)
-                }),
-                boss_damageable,
-                &mut banner,
-                catalog,
-                hurt,
-                resolved_rules.strike_weight,
-                catalogs.items.get(),
-                &mut writers,
-            ) {
-                boss_hit_this_event = true;
-                landed_keys.push(format!("boss:{}", id.as_str()));
-            }
-        }
 
         let target_attacker = event.attacker;
-        if actor_hit_this_event || boss_hit_this_event {
+        if actor_hit_this_event {
             // Only an explicit attacker receives hit credit.
             if let Some(attacker) = target_attacker {
                 let record_dedup = matches!(event.source, HitSource::Melee);
@@ -1122,9 +945,7 @@ pub fn apply_feature_hit_events(
 
 mod actor_hit;
 pub use actor_hit::enemy_death_flag;
-mod boss_hit;
 use actor_hit::*;
-use boss_hit::*;
 
 #[cfg(test)]
 mod tests;

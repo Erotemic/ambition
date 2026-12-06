@@ -989,8 +989,8 @@ fn blow_on_bosses(
             let floor = if *hearts == KILLING_BLOW { 0 } else { 1 };
             health.health.current = (health.current() - hearts).max(floor);
             combat.hit_flash = BLOW_FLASH_S;
-            // The killing blow is the death edge, as a landed hit's is
-            // (`boss_hit`): the encounter goes to `Death` on this tick.
+            // The killing blow is the death edge: the encounter goes to
+            // `Death` on this tick.
             if *hearts == KILLING_BLOW {
                 if let Some(state) = status.encounter.as_mut() {
                     let _ = state.kill();

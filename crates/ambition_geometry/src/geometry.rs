@@ -693,8 +693,8 @@ mod tests {
 
     #[test]
     fn strict_intersects_accepts_full_containment() {
-        // Every hit path (`ecs_hit_event_hits_boss/_actor`, `apply_boss_hit`,
-        // the projectile) uses `strict_intersects`.
+        // Every hit path (the melee resolver, the actor arm, the projectile)
+        // uses `strict_intersects`.
         let hurtbox = Aabb::new(Vec2::new(0.0, 0.0), Vec2::new(20.0, 20.0));
         let inside = Aabb::new(Vec2::new(2.0, -3.0), Vec2::new(3.0, 3.0));
         assert!(

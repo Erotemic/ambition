@@ -214,6 +214,9 @@ pub struct ActorClusterSeed {
     pub death_beat: ambition_combat::components::DeathBeat,
     /// Victim-owned contact material/profile resolved from the catalog row.
     pub hurt_feedback: ambition_vfx::HurtFeedback,
+    /// What a blow that lands does to its motion. A role may change it before
+    /// the body is spawned (a boss takes blows standing).
+    pub blows: ambition_combat::components::BlowResponse,
     /// ⛔⛤ **THE PRESENTATION HALF OF THE BODY THIS SEED RESOLVED, OR `None`
     /// FOR A CHARACTER THAT AUTHORS NO `BodySource` — 2026-09-21.**
     ///
@@ -582,6 +585,7 @@ impl ActorClusterSeed {
                 .map(ambition_combat::CombatCapabilities::from)
                 .unwrap_or_default(),
             hurt_feedback: actor_hurt_feedback(prepared_character.is_some_and(|character| character.mechanical)),
+            blows: ambition_combat::components::BlowResponse::Staggers,
             death_beat: death_beat_of(&sprite_content, authored, prepared_character.and_then(|character| character.sheet.as_deref())),
             // Resolved above when the character authors a sprite body; `None`
             // for a placement whose character states no `BodySource`.
@@ -807,6 +811,7 @@ impl ActorClusterSeed {
                 .map(ambition_combat::CombatCapabilities::from)
                 .unwrap_or_default(),
             hurt_feedback: actor_hurt_feedback(mechanical),
+            blows: ambition_combat::components::BlowResponse::Staggers,
             // Resolved above, beside the collision size, and carried rather
             // than re-derived — see the field's own note.
             posed: geometry.posed,
@@ -825,6 +830,7 @@ impl ActorClusterSeed {
             // catalog-authored reactions (robot-tagged bodies crunch; ordinary
             // bodies keep the ENEMY/flesh default).
             hurt_feedback: self.hurt_feedback,
+            blows: self.blows,
         };
         (
             self.kin,

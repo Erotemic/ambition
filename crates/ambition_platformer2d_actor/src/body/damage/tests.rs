@@ -2878,66 +2878,6 @@ fn a_projectile_hit_flashes_its_victim_but_never_its_thrower() {
     );
 }
 
-/// That encoding lives in another crate, by omission, and it does not survive every body being able
-/// to swing under one shared melee cause.
-///
-/// So the boss is adjudicated by the same `damage_lands_between` every other
-/// victim already is. This pins the three answers that differ.
-#[test]
-fn a_boss_is_adjudicated_by_the_same_relationship_rule_as_any_other_body() {
-    use ambition_characters::actor::ActorFaction;
-    use ambition_characters::control::DrivingParticipant;
-    use ambition_combat::targeting::DamagePolicy;
-
-    let boss_entity = bevy::prelude::Entity::from_raw_u32(7).expect("nonzero raw index");
-    let ff = DamagePolicy::default();
-    let side = |faction: &'static ActorFaction, driver: Option<&'static DrivingParticipant>| {
-        Some((faction, driver, None))
-    };
-
-    assert!(
-        super::boss_damage_allowed(
-            side(&ActorFaction::Player, None),
-            side(&ActorFaction::Boss, None),
-            ff,
-            boss_entity,
-        ),
-        "the shipped case must keep working: a player's hit reaches the boss"
-    );
-    assert!(
-        !super::boss_damage_allowed(
-            side(&ActorFaction::Boss, None),
-            side(&ActorFaction::Boss, None),
-            ff,
-            boss_entity,
-        ),
-        "an ally may not damage a boss just because its volume arrived"
-    );
-    // Allegiance is EFFECTIVE: a POSSESSED boss fights as its driver's side, so
-    // another boss-faction body is now a legal victim of it. A policy reading the
-    // authored faction would have it defending the team it was taken from.
-    assert!(
-        super::boss_damage_allowed(
-            side(
-                &ActorFaction::Boss,
-                Some(&DrivingParticipant(
-                    ambition_characters::control::PlayerSlot(0)
-                ))
-            ),
-            side(&ActorFaction::Boss, None),
-            ff,
-            boss_entity,
-        ),
-        "a possessed attacker fights as its driver's side"
-    );
-    // An unattributed broadcast still lands — hazards and scripted blasts carry
-    // no entity and cannot be adjudicated.
-    assert!(
-        super::boss_damage_allowed(None, side(&ActorFaction::Boss, None), ff, boss_entity),
-        "a hit with no attacker cannot be adjudicated, so it is not refused"
-    );
-}
-
 /// ⭐⭐ BARKS ARE RARE, NOT GONE — and the rate is what makes them unpredictable.
 ///
 /// Jon, 2026-08-24: *"not have barks happen every time a character is hit. Make
@@ -3288,130 +3228,42 @@ fn a_struck_body_barks_as_the_character_it_is_wearing() {
     );
 }
 
-/// A struck boss speaks the `on_hit` barks of the character row its
-/// encounter names as `voice`, through the real hit road; the same boss with
-/// no voice is silent. GNU-ton's encounter names `npc_gnu_ton_boss`, whose
-/// first hit line is "Counterfeit.".
-#[test]
-fn a_struck_boss_speaks_the_hit_lines_of_its_voice() {
-
-    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
-    #[derive(bevy::prelude::Resource, Default)]
-    struct Said(Vec<String>);
-    fn capture_lines(mut reader: bevy::prelude::MessageReader<VfxInRoom>, mut said: bevy::prelude::ResMut<Said>,
-    ) {
-        for message in reader.read() {
-            if let VfxMessage::SpeechBubble { text, .. } = &message.vfx {
-                said.0.push(text.clone());
-            }
-        }
-    }
-    fn strike_gnu_ton(sprite_content: &ambition_sprite_sheet::SpriteContent, voiced: bool) -> Vec<String> {
-        let mut app = App::new();
-        app.insert_resource(sprite_content.clone());
-        app.insert_resource(GameplayBanner::default());
-        app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::from_data(
-            ambition_characters::actor::character_catalog::parse_catalog(include_str!(
-                "../../../../../game/ambition_content/assets/data/character_catalog.ron"
-            )),
-        ),
-        );
-        app.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
-        install_hit_reaction_consumers(&mut app);
-        app.init_resource::<Said>();
-        app.add_systems(Update, (apply_feature_hit_events, capture_lines).chain());
-        let aabb = ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(40.0, 60.0));
-        let mut boss = ambition_boss_encounter::BossClusterScratch::new(&sprite_content,
-            ambition_boss_encounter::test_boss_catalog(),
-            "gnu_ton",
-            "GNU-ton",
-            aabb,
-            ambition_entity_catalog::placements::BossBrain::PhaseScript {
-                script_id: "gnu_ton_rider".to_string(),
-            },
-        );
-        if !voiced {
-            boss.config.behavior.character = "npc_nobody".to_string();
-        }
-        let boss_entity = app.world_mut().spawn((
-            FeatureSimEntity,
-            FeatureId::new("gnu_ton"),
-            CenteredAabb::from_center_size(aabb.center(), aabb.half_size() * 2.0),
-            ambition_combat::components::DamageableVolumes::world_box(aabb),
-            ambition_characters::actor::BodyCombat::default(),
-            boss.into_components(),
-        )).id();
-        app.world_mut().write_message(HitEvent { status: None,
-            origin: None,
-            properties: Default::default(),
-            contact: None,
-            pieces: Vec::new(),
-            strike_sfx: None,
-            volume: aabb.into(),
-            damage: 1,
-            source: HitSource::Melee,
-            attacker: None,
-            room: None,
-            target: HitTarget::Feature(boss_entity),
-            mode: HitMode::Knockback,
-            knockback: None,
-            ignored_targets: Vec::new(),
-            attacker_move_instance: None,
-        });
-        app.update();
-        app.world().resource::<Said>().0.clone()
-    }
-    assert_eq!(strike_gnu_ton(&sprite_content, true), vec!["Counterfeit.".to_string()], "the voiced boss's first hit line");
-    assert_eq!(strike_gnu_ton(&sprite_content, false), Vec::<String>::new(), "a boss whose character has no row is silent");
-}
-
-/// CR1: a boss that loses HP was hit, so the move that hurt it connected:
-/// one `ResolvedBodyHit` with the attacker, the move occurrence and the
-/// amount applied, and zero hitlag (a boss takes the blow without a launch).
-/// The boss road used to record a `Damaged` reception and no connect, so a
-/// move's `Connected` condition failed on a blow that took HP. The guarded
-/// boss is the control: an honest clang, no HP and no connect.
+/// CR1: a body that stands (a boss: `BlowResponse::Stands`) and loses HP was
+/// hit, so the move that hurt it connected: one `ResolvedBodyHit` with the
+/// attacker, the move occurrence and the amount applied, and zero hitlag. The
+/// boss road used to record a `Damaged` reception and no connect, so a move's
+/// `Connected` condition failed on a blow that took HP. The guarded hull
+/// (`TurnsBlows`) is the control: an honest clang, no HP and no connect.
 #[test]
 fn a_damaging_boss_hit_confirms_the_move_that_landed_it() {
     use ambition_combat::hitbox::ResolvedBodyHit;
-    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     for guarded in [false, true] {
         let mut app = App::new();
-        app.insert_resource(sprite_content.clone());
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.insert_resource(GameplayBanner::default());
         app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
         app.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
         install_hit_reaction_consumers(&mut app);
         app.add_systems(Update, apply_feature_hit_events);
-        let aabb = ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(40.0, 60.0));
-        let mut boss = ambition_boss_encounter::BossClusterScratch::new(&sprite_content,
-            ambition_boss_encounter::test_boss_catalog(), "gnu_ton", "GNU-ton", aabb,
-            ambition_entity_catalog::placements::BossBrain::PhaseScript { script_id: "gnu_ton_rider".to_string() },
-        );
-        boss.status.guarded = guarded;
-        let hp_before = boss.health.current();
-        let boss_entity = app.world_mut().spawn((
-            FeatureSimEntity,
-            FeatureId::new("gnu_ton"),
-            CenteredAabb::from_center_size(aabb.center(), aabb.half_size() * 2.0),
-            ambition_combat::components::DamageableVolumes::world_box(aabb),
-            ambition_characters::actor::BodyCombat::default(),
-            boss.into_components(),
-        )).id();
+        let boss = spawn_hostile_actor(&mut app);
+        app.world_mut().get_mut::<ambition_combat::components::CombatTuning>(boss).unwrap().blows =
+            ambition_combat::components::BlowResponse::Stands;
         if guarded {
             // What the encounter states for a guarded hull before any hit.
-            app.world_mut().entity_mut(boss_entity).insert(ambition_combat::components::TurnsBlows::Unmarked);
+            app.world_mut().entity_mut(boss).insert(ambition_combat::components::TurnsBlows::Unmarked);
         }
+        let hp_before = actor_hp(&app, boss);
         let attacker = app.world_mut().spawn_empty().id();
         app.world_mut().write_message(HitEvent { status: None,
             origin: None, properties: Default::default(), contact: None, pieces: Vec::new(),
-            strike_sfx: None, volume: aabb.into(), damage: 2, source: HitSource::Melee,
-            attacker: Some(attacker), room: None, target: HitTarget::Feature(boss_entity),
+            strike_sfx: None, volume: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(24.0, 40.0)).into(),
+            damage: 2, source: HitSource::Melee,
+            attacker: Some(attacker), room: None, target: HitTarget::Body(boss),
             mode: HitMode::Knockback, knockback: None, ignored_targets: Vec::new(),
             attacker_move_instance: Some(7),
         });
         app.update();
-        let hp_after = app.world().get::<ambition_characters::actor::BodyHealth>(boss_entity).unwrap().current();
+        let hp_after = actor_hp(&app, boss);
         let messages = app.world().resource::<bevy::prelude::Messages<ResolvedBodyHit>>();
         let connects: Vec<_> = messages.get_cursor().read(messages).cloned().collect();
         if guarded {
@@ -3421,7 +3273,7 @@ fn a_damaging_boss_hit_confirms_the_move_that_landed_it() {
             assert!(hp_after < hp_before, "the boss lost HP");
             assert_eq!(connects.len(), 1, "one connect: {connects:?}");
             let hit = &connects[0];
-            assert_eq!((hit.victim, hit.attacker, hit.attacker_move_instance), (boss_entity, Some(attacker), Some(7)));
+            assert_eq!((hit.victim, hit.attacker, hit.attacker_move_instance), (boss, Some(attacker), Some(7)));
             assert_eq!(hit.damage, hp_before - hp_after, "the amount the boss took");
             assert_eq!(hit.hitlag_seconds, 0.0, "a boss earns no freeze");
         }

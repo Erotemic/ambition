@@ -201,8 +201,7 @@ fn populate(sim: &mut Platformer2dSimHarness) {
     // ⛔⛔ THE DEATH-DROP CLASS, WHICH THIS POPULATION DID NOT WALK.
     //
     // `features/ecs/damage_drops.rs::drop_held_weapon` — the boss signature
-    // gauntlet (`damage/boss_hit.rs`) and ordinary actor deaths
-    // (`actor_hit.rs`) — spawns a `GroundItem`, which
+    // gauntlet and ordinary actor deaths (`actor_hit.rs`) — spawns a `GroundItem`, which
     // `rollback_registration.rs` declares with `require_rollback::<GroundItem>`.
     // So a dropped weapon IS a rollback anchor and the census below has an
     // opinion about it.

@@ -366,20 +366,20 @@ them. So the order is by column, not by row:
    (`ActorClusterSeed::new_character_in`), so it has an actor cluster; the
    comment in `tick_actor_brains` that says otherwise is stale. What keeps it
    out of the ordinary passes is what each pass would do to it:
-   - *Damage.* The strike resolver offers a hit to "complete combat bodies"
-     (`BodyMotionFacts`, `BodyShieldState`, `BodyCombat`); a boss is not one
-     and takes the volume broadcast instead (`HitTarget::UnresolvedFeatures`,
-     `apply_boss_hit`). The boss arm's policies have common names already:
-     phase invulnerability is `BodyHealth`'s `invulnerable`, the conductor's
-     health floor is a floor the body's owner holds, a guarded hull is a
-     `Protected` reception, a blow without launch or freeze is the reaction
-     of an unflinching body. The first three are stated since 2026-12-06:
-     `Invulnerability::ENCOUNTER`, `ambition_combat::components::HealthFloor`
-     and `TurnsBlows`, which `ecs::state_boss_reception_facts` derives from
-     the encounter before every hit and the common arm, the boss arm and
-     the projectile's turned-shot look all read. Defeat drops, the defeat banner and the phase kill are
-     consequences the encounter already resolves (`update_boss_encounters`)
-     and belong there.
+   - *Damage.* Done 2026-12-06. A boss is a complete combat body, so the
+     strike resolver, the projectile body road, thrown items and scripted
+     blows all name it (`HitTarget::Body`), and `apply_actor_hit` receives
+     it; the boss arm (`boss_hit.rs`), the projectile's boss contact and the
+     actor pass's `Without<BossConfig>` are gone. The arm's policies are
+     stated in the body's vocabularies by `ecs::state_boss_reception_facts`
+     before every hit: phase invulnerability is `Invulnerability::ENCOUNTER`,
+     the conductor's floor is `HealthFloor`, a guarded hull is `TurnsBlows`
+     (a `Protected` reception), the playtest aid is `PlaytestShotFloor`. A
+     blow without launch or freeze is the seed's `BlowResponse::Stands`
+     (`CombatTuning::blows`); the death belongs to the ruleset
+     (`RulesetOwnsDeath`), and its drops are body data (`DefeatDrops`). The
+     death edge (phase kill, banner, ragdoll) is `update_boss_encounters`'s,
+     for a hit and for a conductor's passed blow alike.
    - *Hurt volumes.* Done 2026-12-06. A boss without authored hurtboxes
      was published by its own pass, from its parts sampled at the frame it
      is drawn at. The owner now states where its body is hurt

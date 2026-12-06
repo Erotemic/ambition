@@ -946,6 +946,8 @@ fn compose_boss_role(
     // There is only ever one of it, and no fighter brain to give a stream to.
     seed.config.preserves_mirror_symmetry = false;
     seed.motion = ambition_body_seed::ActorMotionPath::default();
+    // A boss takes a blow standing: no launch, no freeze, no repeat window.
+    seed.blows = ambition_combat::components::BlowResponse::Stands;
 }
 
 /// Populate a boss onto a root the construction executor allocated.
@@ -1244,6 +1246,22 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     // The fight scripted this brain. A kernel policy that derives a brain
     // from a kit (a dismount) leaves it alone.
     scope.insert((ambition_characters::brain::AssignedBrain, ambition_combat::components::HitsHeavy));
+    // Its encounter owns what its death means (the phase, the save, the
+    // reward chest), so the world's own death economy and respawn are not
+    // its. What falls where it is defeated is its own: its bounty and a heal,
+    // and in the story, not in a practice copy, the ability it embodies and
+    // its signature weapon.
+    let story = !practice;
+    scope.insert((
+        ambition_combat::components::RulesetOwnsDeath,
+        ambition_combat::components::DefeatDrops {
+            source: boss_attack_behavior.id.clone(),
+            coins: ambition_boss_encounter::BOSS_BOUNTY,
+            heal: ambition_boss_encounter::BOSS_DEFEAT_HEAL,
+            ability: boss_attack_behavior.reward_ability.clone().filter(|_| story),
+            weapon: boss_attack_behavior.signature_gauntlet.clone().filter(|_| story),
+        },
+    ));
     // The moves that drive the limbs of a host it rides, in limb vocabulary:
     // the limb router reads this from the rider and names no kind of rider.
     if !boss_attack_behavior.limb_routing.is_empty() {

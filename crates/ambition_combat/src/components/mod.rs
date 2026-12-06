@@ -258,6 +258,8 @@ pub struct CombatTuning {
     pub weight: f32,
     /// Victim-owned hurt sound and spray/debris response.
     pub hurt_feedback: ambition_vfx::HurtFeedback,
+    /// What a blow that lands does to this body's motion.
+    pub blows: BlowResponse,
 }
 
 impl Default for CombatTuning {
@@ -265,6 +267,66 @@ impl Default for CombatTuning {
         Self {
             weight: 1.0,
             hurt_feedback: ambition_vfx::HurtFeedback::ENEMY,
+            blows: BlowResponse::Staggers,
         }
     }
 }
+
+/// What a blow that lands does to a body's motion.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BlowResponse {
+    /// The shared hit reaction: a launch, hitstun and hitlag, and a repeat
+    /// window (post-hit invulnerability) after a blow that no move landed.
+    #[default]
+    Staggers,
+    /// It takes the blow standing: no launch, no freeze, no hitstun, and no
+    /// repeat window, so two blows in one window both land. A boss.
+    Stands,
+}
+
+/// What falls where this body is defeated, whoever owns what its death means.
+///
+/// A body without it drops what its room's game drops for a defeated enemy;
+/// a body whose death a ruleset owns drops only this. The boss assembly
+/// grants a boss's: its bounty, a heal, and in the story (not a practice
+/// copy) the ability it embodies and its signature weapon.
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
+pub struct DefeatDrops {
+    /// The id its drops are named by.
+    pub source: String,
+    /// Coins.
+    pub coins: i32,
+    /// The health a dropped heal restores; `0` drops none.
+    pub heal: i32,
+    /// The ability pickup it drops, by dialog id.
+    pub ability: Option<String>,
+    /// The held weapon it drops, by held-item id.
+    pub weapon: Option<String>,
+}
+
+impl DefeatDrops {
+    /// The value probe of its rollback row.
+    pub fn probe_key(&self) -> u64 {
+        let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+        let mut fold = |bytes: &[u8]| {
+            for byte in bytes {
+                hash = (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
+            }
+            hash = (hash ^ 0xff).wrapping_mul(0x0100_0000_01b3);
+        };
+        fold(self.source.as_bytes());
+        fold(&self.coins.to_le_bytes());
+        fold(&self.heal.to_le_bytes());
+        fold(self.ability.as_deref().unwrap_or("").as_bytes());
+        fold(self.weapon.as_deref().unwrap_or("").as_bytes());
+        hash
+    }
+}
+
+/// A playtest aid: a projectile from a seat-driven body deals at least this
+/// much to this body. `0`: no aid. A boss's encounter states it, while the
+/// aid is on, as what takes the boss to its next phase boundary.
+///
+/// Re-derived every tick by its owner before any hit reads it.
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PlaytestShotFloor(pub i32);

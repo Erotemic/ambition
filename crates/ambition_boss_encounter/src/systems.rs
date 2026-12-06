@@ -144,7 +144,7 @@ pub fn update_boss_encounters(
     // And where the players are, for a boss that sleeps until one comes near
     // (`BossEncounterSpec::wake_radius`).
     // And each boss's room pace, which its phase clocks run at.
-    (mut since_checkpoint, rooms, drivers, sim_tick, catalog, players, freeze, cast): (
+    (mut since_checkpoint, rooms, drivers, sim_tick, catalog, players, freeze, cast, (mut vfx, mut debris)): (
         ResMut<crate::retraction::BossDefeatsSinceCheckpoint>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
@@ -160,6 +160,8 @@ pub fn update_boss_encounters(
         >,
         ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
         ambition_characters::prepared::SessionCast,
+        // A boss its blows killed falls in a burst of sparks and a ragdoll.
+        (ambition_vfx::vfx::VfxWriter, MessageWriter<ambition_vfx::vfx::DebrisBurstMessage>),
     ),
     mut bosses: Query<
         (
@@ -359,6 +361,26 @@ pub fn update_boss_encounters(
                 && !matches!(phase.phase, crate::BossEncounterPhase::Death)
             {
                 phase_events.extend(phase.kill());
+            }
+            // Its blows killed it: the body's health is the authority, and
+            // the encounter's phase follows it this tick (the damage pass is
+            // the common one and names no encounter).
+            if !alive && !matches!(phase.phase, crate::BossEncounterPhase::Death) {
+                phase_events.extend(phase.kill());
+                let room = rooms.live().of(boss_entity);
+                vfx.for_room(room).write(ambition_vfx::vfx::VfxMessage::Burst {
+                    pos: feature.kin.pos,
+                    count: 16,
+                    speed: 230.0,
+                    color: [0.84, 0.95, 1.0, 0.82],
+                    kind: ambition_vfx::vfx::ParticleKind::Spark,
+                });
+                debris.write(ambition_vfx::vfx::DebrisBurstMessage {
+                    room,
+                    pos: feature.kin.pos,
+                    cue: ambition_vfx::vfx::PhysicsDebrisCue::BossRagdoll,
+                    tick: vfx.tick(),
+                });
             }
             phase_events.extend(phase.tick(dt, hp_fraction));
         }

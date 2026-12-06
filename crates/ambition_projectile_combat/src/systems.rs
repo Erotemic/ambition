@@ -7,7 +7,6 @@ use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 use bevy::prelude::*;
 
-use ambition_boss_encounter::BossConfig;
 use ambition_characters::actor::ActorFaction;
 use ambition_combat::allegiance::AttackAllegiance;
 use ambition_combat::components::{
@@ -719,7 +718,7 @@ pub(crate) fn emit_landing_splash(
 }
 
 /// Step every live projectile in deterministic spawn order.
-/// Player/enemy routing shares this body-general path; bosses and breakables use the feature-hit path.
+/// Every body (players, actors, bosses) shares the body path; breakables use the feature-hit path.
 pub fn step_projectiles(
     mut commands: Commands,
     world_time: Res<ambition_time::WorldTime>,
@@ -764,12 +763,12 @@ pub fn step_projectiles(
             Without<FeatureSimEntity>,
         ),
     >,
-    // One shared body-victim query for hostile shots and parry. Player identity affects
-    // reward/payload policy only; bosses use the separate encounter hit path below.
+    // One shared body-victim query for hostile shots and parry, bosses among
+    // them. Player identity affects reward/payload policy only.
     // No vulnerability `With` filter: simple factioned hurtbox bodies are valid victims too.
     victims: Query<
         ambition_combat::hitbox::StrikeVictim,
-        (Without<LiveProjectile>, Without<BossConfig>),
+        Without<LiveProjectile>,
     >,
     // The victims' guards, taken mutably by entity: a parried shot CATCHES on
     // the shield, which is a write. `StrikeVictim` deliberately carries no
@@ -781,12 +780,6 @@ pub fn step_projectiles(
         (Entity, &FeatureId, &CenteredAabb, &BreakableFeature),
         With<FeatureSimEntity>,
     >,
-    // ⛔ A2a: THE CATALOG, THE ATTACK STATE AND THE ANIMATION SAMPLE LEFT WITH
-    // THE DERIVATION. The stepper asked "does this shot reach a boss" by
-    // rebuilding the boss's hurt geometry from those three; it reads the
-    // published `DamageableVolumes` now, which is the same value the damage
-    // applier uses and the only one the publisher's authored override reaches.
-    ecs_bosses: super::feature_contact::BossTargets,
     mut sfx: SfxWriter,
     mut vfx: VfxWriter,
     mut heals: MessageWriter<ambition_damage::healing::BodyHealRequested>,
@@ -1179,29 +1172,12 @@ pub fn step_projectiles(
                     },
                     &ecs_breakables,
                 )?;
-                let boss_contact = super::feature_contact::projectile_reaches_boss(
-                    &source_cells,
-                    collision.body_geometry(),
-                    shot_room,
-                    |target| {
-                        may_touch(target)
-                            && collision.room_of(target) == shot_room
-                    },
-                    &ecs_bosses,
-                )?;
-                let feature_contact = breakable_contact.into_iter().chain(boss_contact)
-                // ⛔⛔ **A WALL EARLIER ON THE LEG STOPS THE SHOT BEFORE IT REACHES A
-                // CRATE OR A BOSS**, and this branch asked nothing at all. It emitted
-                // the targeted hit and the splash and `continue`d, so the world sweep
-                // below only ever ran when NO feature was reached — which made the
-                // ordering *"feature contact, else world collision"* rather than
-                // *"whichever came first"*. A breakable standing behind an unrelated
-                // solid was broken through it, and a boss behind one was damaged
-                // through it. Same rule as the bodies below, same single sweep, same
-                // strict comparison.
+                // A wall earlier on the leg stops the shot before it reaches a
+                // crate: the ordering is "whichever came first", not "feature
+                // contact, else world collision". Same rule as the bodies below.
+                let feature_contact = breakable_contact
                 .filter(|contact| contact.contact.hit.toi <= travel_end)
-                .filter(|contact| !wall_blocks_reaching(contact.contact.hit.toi, &contact.target_id))
-                .min_by(super::feature_contact::FeatureContact::order_for_caller);
+                .filter(|contact| !wall_blocks_reaching(contact.contact.hit.toi, &contact.target_id));
                 let mut ordered = Vec::new();
                 for victim in victims.iter().filter(|victim| collision.room_of(victim.entity) == shot_room
                     && may_touch(victim.entity)) {
@@ -1500,8 +1476,10 @@ pub fn step_projectiles(
                 // `apply_player_hit_events`, an actor through `apply_actor_hit`.
                 // Emitting here too would double the cue.
                 //
-                // The shot's own look of landing is the shot's: its hit burst.
-                if let Some(burst) = hit_burst {
+                // The shot's own look of landing is the shot's: its hit burst,
+                // or its deflection when the body's hull turns blows.
+                let turned = turned_blows.get(victim.entity).is_ok_and(|turns| turns.turns(&HitSource::Projectile));
+                if let Some(burst) = if turned { deflect_burst } else { hit_burst } {
                     outcome_fx.write(said_by(burst.request(shot_room, impact_pos), bolt_source.as_ref(),
                     ));
                 }
@@ -1579,15 +1557,12 @@ pub fn step_projectiles(
                 // asks for it as its own patch for that reason. One splash per
                 // landing and the recipient's inclusion in it are unchanged.
                 feature_damage.write(direct);
-                // A boss whose hull turns blows turns the shot: the look of a
-                // deflection, not of a hit.
-                let turned = turned_blows.get(contact.target).is_ok_and(|turns| turns.turns(&HitSource::Projectile));
-                if let Some(burst) = if turned { deflect_burst } else { hit_burst } {
+                if let Some(burst) = hit_burst {
                     let at = contact.contact.hit.point;
                     outcome_fx.write(said_by(burst.request(shot_room, at), bolt_source.as_ref()));
                 }
                 // CM8: no attacker-side hit sound here — the struck feature's own
-                // victim consumer (the boss reaction, or the breakable's Impact /
+                // victim consumer (the breakable's Impact /
                 // shatter) owns the cue, so a projectile plink is consistent with
                 // a melee plink instead of playing an extra Hit.
                 trace.push_event(

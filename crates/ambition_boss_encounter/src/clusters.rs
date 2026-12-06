@@ -98,7 +98,8 @@ impl BossSeed {
     ambition_combat::actor_tuning::ContactThreatWithdrawn,
     ambition_combat::components::HurtSilhouette,
     ambition_combat::components::HealthFloor,
-    ambition_combat::components::TurnsBlows
+    ambition_combat::components::TurnsBlows,
+    ambition_combat::components::PlaytestShotFloor
 )]
 pub struct BossEncounter {
     /// Sprite-driven body metrics, resolved at construction from the baked

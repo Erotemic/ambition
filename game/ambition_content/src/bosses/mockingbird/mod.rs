@@ -99,7 +99,7 @@ pub fn strike_it_with_the_moon(
             source: HitSource::Hazard,
             attacker: None,
             room: room.map(|room| room.0),
-            target: HitTarget::Feature(bird),
+            target: HitTarget::Body(bird),
             mode: HitMode::Knockback,
             knockback: None,
             ignored_targets: Vec::new(),

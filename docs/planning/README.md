@@ -88,6 +88,9 @@ links to.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —
   inhabited-world dialogue and presentation follow-up.
 - [`game/art-dimension.md`](game/art-dimension.md) — visual language and art-direction requirements.
+- [`game/character-combat-quality.md`](game/character-combat-quality.md) —
+  NPC combat coverage, readable attacks, per-strike depiction and bounded
+  content batches; owns NPC-KIT-1/2.
 - [`game/enemy-patterns.md`](game/enemy-patterns.md) — reusable enemy behavior and authored encounter design.
 - [`game/goblin-combat-progression.md`](game/goblin-combat-progression.md) — enemy capabilities, fighter move selection and encounter validation.
 - [`game/goblin-movement-attacks.md`](game/goblin-movement-attacks.md) — movement attack candidates and authored contact clocks.
@@ -419,8 +422,7 @@ links to.
 - [`engine/tooling-layout-and-editor-consolidation.md`](engine/tooling-layout-and-editor-consolidation.md) — developer tool ownership and layout.
 - [`engine/headless-verification.md`](engine/headless-verification.md)
 - [`engine/prevalidated-content-artifacts.md`](engine/prevalidated-content-artifacts.md)
-  — player-first startup: remove repeated work and eager demand, attribute latency,
-  and pilot prepared content where measured useful; explicit execution hold remains.
+  — content validated ahead of time for fast admission; deferred.
 - [`engine/performance-and-iteration.md`](engine/performance-and-iteration.md)
 - [`engine/compiler-boundaries-and-build-products.md`](engine/compiler-boundaries-and-build-products.md)
   — typed adapters with shared implementations, executable dependency selection,

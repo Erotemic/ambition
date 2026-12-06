@@ -535,9 +535,12 @@ slice, await a product/renderer prerequisite, or duplicate another active row.
 They are **not evidence of completed implementation**. Validate against HEAD
 before promotion.
 
-- ▢ **NPC combat-kit census and bounded repairs (`NPC-KIT-1/2`).** Select when
-  expanding the NPC combat roster; inventory executable kits deterministically,
-  then fix uncovered NPCs in bounded batches. Owner: [`game/ambition.md`](game/ambition.md).
+- ▢ **Character combat quality and coverage (`NPC-KIT-1/2`).** The maintainer's
+  2026-12-06 report of non-attacking characters and red fallback attacks
+  establishes the product customer. Start with playable missing-kit and
+  missing-depiction witnesses; use on-demand prepared coverage to choose
+  bounded content batches. Owner:
+  [`game/character-combat-quality.md`](game/character-combat-quality.md).
 - ▢ **Launcher vanity fade (`VC5`).** The reusable launcher content fade is
   explicitly open but is cosmetic work, not a correctness interrupt. Owner:
   [`engine/shell-vanity-sequence.md`](engine/shell-vanity-sequence.md).

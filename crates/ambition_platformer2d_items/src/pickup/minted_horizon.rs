@@ -12,10 +12,9 @@ use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 
 use bevy::prelude::{
     App, Commands, Component, Entity, IntoScheduleConfigs, Plugin, Query, Res, ResMut,
-    Resource, Vec2, With,
+    Resource, With,
 };
 
-use ambition_persistence::save_data::{AmbitionGameSaveData, PersistedMintedItem};
 use ambition_platformer2d_core::snapshot::RollbackRegistrar;
 
 use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
@@ -31,24 +30,6 @@ use super::{GroundItem, ItemCustody};
 pub use ambition_platformer2d_shared_tangle::lifecycle::{
     MintedItemBaseline, MintedItemDescription, RetainedMintRecipes,
 };
-
-/// The row's extent words: `None` for the default minted extent, which is what
-/// `None` reads back as. So a row loaded from an older save, rebuilt at the
-/// default, writes back the row it was read from, and loading a save does not
-/// change it.
-pub fn persisted_half_extent(description: &MintedItemDescription) -> Option<[u32; 2]> {
-    (description.half_extent != ambition_held_items::MINTED_ITEM_HALF_EXTENT)
-        .then(|| description.half_extent_words())
-}
-
-/// The extent a persisted row names. A row written before v12 names none: such
-/// a build rebuilt every mint at `MINTED_ITEM_HALF_EXTENT`, and the mint's own
-/// extent was never stored, so that is the value it keeps.
-pub fn half_extent_of_row(words: Option<[u32; 2]>) -> Vec2 {
-    words.map_or(ambition_held_items::MINTED_ITEM_HALF_EXTENT, |[x, y]| {
-        Vec2::new(f32::from_bits(x), f32::from_bits(y))
-    })
-}
 
 /// Keep the session's mint recipes: each live mint's, and each earlier or
 /// checkpoint recipe of a mint the ledger has not ended or forgotten.
@@ -1005,96 +986,17 @@ impl Plugin for ItemCheckpointHorizonPlugin {
 /// A row of B's that A has never seen cannot be described, so B's first room
 /// verifies against a world that is not B's saved world — and the correction
 /// arrives after A has been retired, which is post-publication recovery.
-pub fn minted_baseline_from_save(data: &AmbitionGameSaveData) -> MintedItemBaseline {
-    let mut baseline = MintedItemBaseline::default();
-    adopt_checkpoint_baselines_from_save(data, &ambition_items::OwnedItems::default(), 0, Some(&mut baseline), None);
-    baseline
-}
-
+/// Adopt the item domain's checkpoint baseline from a loaded file: the bag and
+/// the purse the load applied. The mint recipes are the session's to adopt,
+/// beside the ledger they are keyed by.
 pub fn adopt_checkpoint_baselines_from_save(
-    data: &AmbitionGameSaveData,
     owned: &ambition_items::OwnedItems,
     // The primary body's balance after the load applied the save's.
     purse: i32,
-    minted_baseline: Option<&mut MintedItemBaseline>,
-    owned_baseline: Option<&mut OwnedItemsBaseline>,
+    owned_baseline: &mut OwnedItemsBaseline,
 ) {
-    if let Some(baseline) = minted_baseline {
-        let minted = data
-            .minted_items()
-            .iter()
-            .map(|row| {
-                (
-                    SimId::from_snapshot(row.occurrence.clone()),
-                    MintedItemDescription {
-                        origin: SpawnOrigin::Dynamic {
-                            parent: SimId::from_snapshot(row.parent.clone()),
-                            sequence: row.sequence,
-                        },
-                        held_item: row.held_item.clone(),
-                        half_extent: half_extent_of_row(row.half_extent),
-                    },
-                )
-            })
-            .collect();
-        baseline.adopt(minted);
-    }
-    if let Some(baseline) = owned_baseline {
-        baseline.adopt(owned.clone());
-        baseline.adopt_purse(purse);
-    }
-}
-
-/// The descriptions of every runtime mint that exists, as the durable save's
-/// minted rows: the live ones, and the dormant ones (OW3).
-///
-/// The item domain owns what a minted description means; the session's
-/// durable-horizon writer asks this for the rows and writes them in the same
-/// call as the occurrence rows they are keyed by, so the save cannot hold a
-/// minted row for an occurrence it does not hold.
-///
-/// An export of [`RetainedMintRecipes`] and nothing else (IR2). The rows were
-/// once also the one record of a dormant mint's recipe, read back each time
-/// they were rebuilt; no simulation reader reads them now.
-#[derive(bevy::ecs::system::SystemParam)]
-pub struct MintedItemRows<'w, 's> {
-    retained: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<'w, 's, RetainedMintRecipes>>,
-    // The recipes the rows were last encoded from, and the rows: a cache of
-    // rollback state, not state.
-    built: bevy::prelude::Local<'s, Option<(MintedItemBaseline, std::sync::Arc<Vec<PersistedMintedItem>>)>>,
-}
-
-impl MintedItemRows<'_, '_> {
-    /// The minted rows of the retained recipes.
-    ///
-    /// ⭐ ENCODED ONLY WHEN THE RECIPES CHANGED (FI9), matched by allocation.
-    /// A tick that moves an item but mints or retires none reuses the rows.
-    pub fn rows(&mut self) -> std::sync::Arc<Vec<PersistedMintedItem>> {
-        let recipes = self.retained.as_ref().map(|retained| retained.recipes().clone()).unwrap_or_default();
-        if let Some((built_from, rows)) = self.built.as_ref() {
-            if built_from.shares(&recipes) {
-                return rows.clone();
-            }
-        }
-        let rows: Vec<PersistedMintedItem> = recipes
-            .rows()
-            .filter_map(|(occurrence, description)| {
-                let SpawnOrigin::Dynamic { parent, sequence } = &description.origin else {
-                    return None;
-                };
-                Some(PersistedMintedItem {
-                    occurrence: occurrence.as_str().to_string(),
-                    parent: parent.as_str().to_string(),
-                    sequence: *sequence,
-                    held_item: description.held_item.clone(),
-                    half_extent: persisted_half_extent(description),
-                })
-            })
-            .collect();
-        let rows = std::sync::Arc::new(rows);
-        *self.built = Some((recipes, rows.clone()));
-        rows
-    }
+    owned_baseline.adopt(owned.clone());
+    owned_baseline.adopt_purse(purse);
 }
 
 /// Rollback facet of the item checkpoint contribution.
@@ -1405,13 +1307,13 @@ mod tests {
         let described = minted_baseline(&app).description_of(&coconut).unwrap().clone();
         assert_eq!(described.half_extent, Vec2::new(7.0, 5.5), "the capture keeps the mint's extent");
         let words = described.half_extent_words();
-        assert_eq!(half_extent_of_row(Some(words)), described.half_extent,
+        assert_eq!(MintedItemDescription::half_extent_of_row(Some(words)), described.half_extent,
             "the persisted words are the exact extent");
-        assert_eq!(half_extent_of_row(None), ambition_held_items::MINTED_ITEM_HALF_EXTENT,
+        assert_eq!(MintedItemDescription::half_extent_of_row(None), ambition_held_items::MINTED_ITEM_HALF_EXTENT,
             "a row that names no extent keeps the default it was rebuilt at");
-        assert_eq!(persisted_half_extent(&described), Some(words), "a non-default extent is written");
+        assert_eq!(described.persisted_half_extent(), Some(words), "a non-default extent is written");
         let default = MintedItemDescription { half_extent: ambition_held_items::MINTED_ITEM_HALF_EXTENT, ..described };
-        assert_eq!(persisted_half_extent(&default), None,
+        assert_eq!(default.persisted_half_extent(), None,
             "the default writes the row an older save holds, so a load does not change the save");
     }
 

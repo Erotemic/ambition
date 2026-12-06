@@ -218,7 +218,7 @@ fn a_load_seeds_every_domain_baseline_and_requests_the_resume() {
             },
             held_item: "javelin".into(),
             // The fixture's row names no extent (a pre-v12 row): the default.
-            half_extent: ambition_platformer2d_items::pickup::minted_horizon::half_extent_of_row(None),
+            half_extent: MintedItemDescription::half_extent_of_row(None),
         }),
         "the item-domain durable adopter restores provenance with the description",
     );
@@ -417,7 +417,7 @@ fn dormant_world(n: usize) -> App {
         .set_durable_horizon(placed, Vec::new(), minted);
     // A load decodes the save's recipes once, into the checkpoint baseline;
     // the item owner retains them from there (IR2).
-    let adopted = ambition_platformer2d_items::pickup::minted_horizon::minted_baseline_from_save(
+    let adopted = super::mint_recipes_from_save(
         app.world().resource::<AmbitionGameSave>().data(),
     );
     *ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut::<MintedItemBaseline>(app.world_mut())

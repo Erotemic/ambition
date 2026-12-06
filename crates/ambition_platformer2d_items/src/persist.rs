@@ -39,8 +39,8 @@ pub fn install_item_durable_horizon(app: &mut App) {
     app.add_systems(
         sim,
         // The minted rows are written with the occurrence rows they are keyed by,
-        // by the session's durable-horizon writer (`MintedItemRows`), from the
-        // recipes the item owner retains before that writer runs.
+        // by the session's durable-horizon writer, from the recipes the item
+        // owner retains before that writer runs.
         (
             persist_inventory_to_save,
             crate::pickup::minted_horizon::retain_mint_recipes,
@@ -62,13 +62,10 @@ pub fn restore_inventory_from_save(
     restored: Res<SaveRestored>,
     save: Res<AmbitionGameSave>,
     mut owned: ResMut<OwnedItems>,
-    // Required on the session root. `ItemCheckpointHorizonPlugin` requires both
+    // Required on the session root. `ItemCheckpointHorizonPlugin` requires it
     // on every root. A composition that installs this restore and not that
-    // plugin has no root that carries them, so this restore does not run: a
+    // plugin has no root that carries it, so this restore does not run: a
     // save must not be adopted where no checkpoint can give it back.
-    mut minted_baseline: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<
-        crate::pickup::minted_horizon::MintedItemBaseline,
-    >,
     mut owned_baseline: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<
         crate::pickup::minted_horizon::OwnedItemsBaseline,
     >,
@@ -102,11 +99,9 @@ pub fn restore_inventory_from_save(
     }
     // Domain-owned durable adoption.
     crate::pickup::minted_horizon::adopt_checkpoint_baselines_from_save(
-        data,
         &owned,
         wallet.balance,
-        Some(&mut **minted_baseline),
-        Some(&mut **owned_baseline),
+        &mut owned_baseline,
     );
     // Do not raise `SaveRestored` here. The durable-horizon completion system
     // runs after every domain adopter and owns the one global completion fact.

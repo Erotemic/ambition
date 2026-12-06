@@ -32,10 +32,28 @@ pub struct MintedItemDescription {
 }
 
 impl MintedItemDescription {
+    /// The extent a recipe that names none is rebuilt at: a save row written
+    /// before v12 names none, and such a build rebuilt every mint here.
+    pub const DEFAULT_HALF_EXTENT: Vec2 = Vec2::splat(18.0);
+
     /// The exact `f32` bits of [`Self::half_extent`], so a save compares equal
     /// to the value it was written from.
     pub fn half_extent_words(&self) -> [u32; 2] {
         [self.half_extent.x.to_bits(), self.half_extent.y.to_bits()]
+    }
+
+    /// The row's extent words: `None` for the default extent, which is what
+    /// `None` reads back as. So a row loaded from an older save, rebuilt at the
+    /// default, writes back the row it was read from, and loading a save does
+    /// not change it.
+    pub fn persisted_half_extent(&self) -> Option<[u32; 2]> {
+        (self.half_extent != Self::DEFAULT_HALF_EXTENT).then(|| self.half_extent_words())
+    }
+
+    /// The extent a persisted row names, or the default for a row that names
+    /// none.
+    pub fn half_extent_of_row(words: Option<[u32; 2]>) -> Vec2 {
+        words.map_or(Self::DEFAULT_HALF_EXTENT, |[x, y]| Vec2::new(f32::from_bits(x), f32::from_bits(y)))
     }
 }
 

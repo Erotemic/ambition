@@ -19,7 +19,6 @@ ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 ambition_resource_spec = { path = "../ambition_resource_spec" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_platformer2d_assets = { path = "../ambition_platformer2d_assets" }
-ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
 ambition_asset_manager = { path = "../ambition_asset_manager" }
 ambition_audio = { path = "../ambition_audio" }
 ambition_body_seed = { path = "../ambition_body_seed" }
@@ -47,6 +46,8 @@ serde.workspace = true
 serde_json = "1"
 
 [dev-dependencies]
+# The item domain the checkpoint fixtures install; the session names none of it.
+ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
 ambition_interaction = { path = "../ambition_interaction" }
 # The compiled-node index a conversation decision reads, for the door fixtures.
 ambition_dialog = { path = "../ambition_dialog" }

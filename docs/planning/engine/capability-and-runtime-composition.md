@@ -208,13 +208,17 @@ them. So the order is by column, not by row:
    RetainedMintRecipes}`). The session pins the checkpoint's recipes with
    the ledger and custody (`CheckpointRestoreInputs::minted`, none for a New
    Game); room preparation, construction and the runtime read them there;
-   the item domain captures and keeps them. What the session still names of
-   the item crates (`--domain ambition_platformer2d_items --sites`, and the
-   same for `ambition_held_items`): the durable save horizon captures and
-   restores the minted rows by type, and a participant's leave releases the
-   items it holds (a release can refuse, and then the leave is refused: that
-   seam is a prepare step with a veto, not a notification). Match activation
-   is the session's own and stays.
+   the item domain captures and keeps them. The save horizon follows: the
+   session reads and writes the mint rows beside the ledger rows they are
+   keyed by (`durable_horizon::mint_recipes_from_save`, `MintedItemRows`) and
+   adopts the recipes at a load with the ledger; the item domain adopts only
+   its bag and purse. The session's code names no item-pickup type now (the
+   crate is a dev-dependency, for the checkpoint fixtures). What it still
+   names of `ambition_held_items`: a participant's leave releases the items
+   it holds (a release can refuse, and then the leave is refused: that seam
+   is a prepare step with a veto, not a notification), the resting poses the
+   save overlay publishes, and the durable-custody marker the occurrence
+   mirror reads. Match activation is the session's own and stays.
 2. **Construction and publication.** Read 2026-12-06 for bosses
    (`--domain ambition_boss_encounter --sites`). The recipe registry is
    already open: `ActorConstructionRegistry` maps a `RecipeId` to a function.

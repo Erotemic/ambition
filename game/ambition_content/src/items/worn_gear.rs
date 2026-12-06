@@ -66,7 +66,8 @@ mod tests {
 
     /// The shipped helmet is the pack file's row: its slot, both pictures,
     /// and a fit for each of its three wearers on the track that is their
-    /// head (GNU-ton is drawn baked: his fit's track is not read, and his
+    /// head (GNU-ton uses the consolidated scholar sheet: his fit's track is
+    /// not read, and his
     /// fit moves it up to his head).
     #[test]
     fn the_space_helmet_is_the_pack_files_row() {
@@ -80,7 +81,7 @@ mod tests {
         let tracks: Vec<(&str, &str)> = helmet.fits.iter().map(|(sheet, fit)| (sheet.as_str(), fit.track.as_str())).collect();
         assert_eq!(
             tracks,
-            vec![("giant_gnu", "head"), ("gnu_ton_scholar_boss", "head"), ("player_robot_v3", "head")]
+            vec![("giant_gnu", "head"), ("gnu_ton_scholar_fighter", "head"), ("player_robot_v3", "head")]
         );
         // The game's gear, by the pack file: the helmet, and Kagero's
         // talismans pasted on the Inugami (4dc7fa1d0).

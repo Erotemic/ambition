@@ -1679,11 +1679,11 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         _ if launch_t.is_some() => draw(inv, DrawnPart::Body, Some(ch::call::scholar_rows(launch_t.unwrap_or(0.0))))?,
         // A blow launched him: he is thrown, then he tumbles.
         _ if c.recovery_pair && c.escape_driving && (c.recovery_fall || c.escape_crossed) =>
-            draw(inv, DrawnPart::Body, Some((&["fall", "tumble"], t, true)))?,
+            draw(inv, DrawnPart::Body, Some((&["fall", "boss_tumble"], t, true)))?,
         _ if escape && c.escape_driving => draw(inv, DrawnPart::Body, Some((&["run", "walk"], clock, true)))?,
         _ if escape => draw(inv, DrawnPart::Body, Some((&["invoke", "brace"], c.escape_t.unwrap_or_default(), false)))?,
         (_, Footing::Launched) if t < ch::arms::LAUNCH_ROW => draw(inv, DrawnPart::Body, Some((&["launch", "hit_heavy", "hit"], t, false)))?,
-        (_, Footing::Launched) => draw(inv, DrawnPart::Body, Some((&["fall", "tumble"], t - ch::arms::LAUNCH_ROW, true)))?,
+        (_, Footing::Launched) => draw(inv, DrawnPart::Body, Some((&["fall", "boss_tumble"], t - ch::arms::LAUNCH_ROW, true)))?,
         (_, Footing::Land) => draw(inv, DrawnPart::Body, Some((&["land", "brace"], t, false)))?,
         (_, Footing::Recover) => draw(inv, DrawnPart::Body, Some((&["fall", "brace"], t, false)))?,
         (_, Footing::Roll) => draw(inv, DrawnPart::Body, Some((&["roll", "spot_dodge", "brace"], t, false)))?,

@@ -29,9 +29,10 @@
         socket: (0.5, 0.58),
         fits: {
             "giant_gnu": (track: "head", scale: 3.4),
-            // He is drawn from a baked sheet: the helmet is at the middle
-            // of his picture, moved up to his head (`offset`).
-            "gnu_ton_scholar_boss": (scale: 1.2, offset: (2.0, 30.0)),
+            // He is drawn from the consolidated scholar sheet: the helmet
+            // is at the middle of his picture, moved up to his head
+            // (`offset`).
+            "gnu_ton_scholar_fighter": (scale: 1.2, offset: (2.0, 30.0)),
             "player_robot_v3": (track: "head", scale: 1.0),
         },
     ),

@@ -149,7 +149,7 @@ mod tests {
             socket: (0.5, 0.58),
             fits: {
                 "player_robot_v3": (scale: 1.0),
-                "gnu_ton_scholar_boss": (track: "head_face", scale: 0.9, offset: (2.0, -1.0), turn: 4.0),
+                "gnu_ton_scholar_fighter": (track: "head_face", scale: 0.9, offset: (2.0, -1.0), turn: 4.0),
             },
         ),
     }"#;
@@ -164,7 +164,7 @@ mod tests {
         assert_eq!(helmet.anchor, AuthoredGearAnchor::Head);
         assert_eq!(helmet.fits["player_robot_v3"].track, "head");
         assert_eq!(helmet.fits["player_robot_v3"].offset, (0.0, 0.0));
-        assert_eq!(helmet.fits["gnu_ton_scholar_boss"].track, "head_face");
+        assert_eq!(helmet.fits["gnu_ton_scholar_fighter"].track, "head_face");
     }
 
     /// A row with no picture, a socket off the picture, or a fit at no size

@@ -723,7 +723,7 @@ mod pinned_rows {
         }
         // The sample reaches every pose each body is choreographed into.
         for (body, named, expected) in [
-            ("scholar", &scholar, &["point", "conduct", "invoke", "brace", "tumble", "dazed"][..]),
+            ("scholar", &scholar, &["point", "conduct", "invoke", "brace", "boss_tumble", "dazed"][..]),
             ("gnu", &gnu, &["buck", "stomp"][..]),
             ("fist", &fist, &["rest", "fall", "stuck"][..]),
         ] {

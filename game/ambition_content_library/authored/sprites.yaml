@@ -36,7 +36,7 @@ shared_part_pages:
 # flipbook, is here (PF2b, `docs/planning/engine/part-first-publication.md`).
 baked_pages:
   burning_flying_shark: "The moving platforms in the Mockingbird rooms use the idle row."
-  gnu_ton_scholar_boss: "Boss art (boss_art_keys.ron): publishes no part flipbook."
+  gnu_ton_scholar_fighter: "Shared scholar sheet: the rider still uses baked boss pages."
   gram_reaper: "Boss art (boss_art_keys.ron): publishes no part flipbook."
   marshal_gallus: "Boss art (boss_art_keys.ron): publishes no part flipbook."
   supreme_leader: "Boss art (boss_art_keys.ron): publishes no part flipbook."

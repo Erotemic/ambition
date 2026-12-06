@@ -539,7 +539,7 @@ pub mod rows {
             Move::Eureka => match eureka::part(cue.t) {
                 // He is reading when the apple lands.
                 eureka::Part::AppleFalling(_) => return None,
-                eureka::Part::Tumbling(_) => (&["tumble"], cue.t - eureka::APPLE, false),
+                eureka::Part::Tumbling(_) => (&["boss_tumble"], cue.t - eureka::APPLE, false),
                 eureka::Part::Dazed => (&["dazed"], cue.t - eureka::APPLE - eureka::TUMBLE, true),
             },
         })
@@ -1754,7 +1754,7 @@ pub mod finale {
     /// His rows: thrown, lying (in its arms too), dazed by the apple, up.
     pub fn scholar_rows(t: f32) -> super::rows::Pin {
         match part(t) {
-            Part::Fall(u) => (&["tumble", "hit_heavy", "death"], u, false),
+            Part::Fall(u) => (&["boss_tumble", "hit_heavy", "death"], u, false),
             Part::Gather(_) | Part::Grieve(_) | Part::Roar(_) => (&["death"], 10.0, false),
             Part::Apple(u) => (&["dazed", "death"], u, true),
             Part::Wake(u) => (&["climb", "dazed"], u, false),

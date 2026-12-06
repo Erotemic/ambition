@@ -1,0 +1,440 @@
+# Character combat quality and coverage
+
+**State:** proposed product campaign, 2026-12-06. The maintainer reports that
+many characters do not attack when provoked, or attack with a red cone instead
+of convincing art. This page owns the NPC-KIT-1/2 follow-through and the
+broader attack-quality pass. It is a plan, not a claim that these repairs have
+landed. No change to the main queue order is selected here.
+
+**Evidence:** static review of the supplied Ambition source archive
+`ddaf4c617e3f` (2026-12-06). The archive can omit generated products. No live
+combat or prepared-roster measurement was run for this review. Recheck the
+current checkout before implementing a batch.
+
+Related owners: [enemy patterns](enemy-patterns.md), [goblin combat](goblin-combat-progression.md),
+[robot combat feel](robot-combat-feel.md), [combat model](../engine/combat-model.md),
+[expressive moves](../engine/expressive-move-capabilities.md),
+[body action execution](../engine/body-action-execution.md),
+[fighter brain](../engine/fighter-brain.md),
+[render, animation and VFX](../engine/render-animation-and-vfx.md),
+[rigged animation](../engine/runtime-rigged-sprite-animation.md),
+[moveset observatory](../moveset-inspector.md), and
+[actors, brains and content](../../systems/actors-brains-and-character-content.md).
+
+## 1. Product goal
+
+A character's attacks must express what the character is and what it can do.
+The player must be able to see the threat, learn how to avoid it, and exploit
+its recovery. The same body must use the same capability whether an NPC brain,
+a human, a fighter brain, or a scripted controller drives it. A peaceful
+blacksmith can defend himself without becoming an enemy on sight. A bull
+should lower its horns and charge, not emit a red wedge from its torso. A
+refrigerator should open its door and release cold air, not swing a sword.
+
+A small, well-authored kit is sufficient for an ordinary person. An enemy
+needs a distinct encounter pattern. A recurring rival or boss can have a much
+larger vocabulary. Do not fill a fixed number of fighter slots for every
+species. Do not make all characters attack: a dummy, harmless pet, fleeing
+prey animal, passive machine or scripted display can have different intended
+responses. Some can defend or escape without doing damage.
+
+The measure of progress is a better fight in Ambition, not a larger moveset
+file, an increased number of green tests, or the percentage of characters
+with an attack-VFX sheet.
+
+## 2. What the current source tells us
+
+A static scan of the catalog's top-level character rows finds 374 buildable
+rows (a locomotion or locomotion-preset field), 83 of those explicitly select
+`default_action_set: "peaceful"`, and 28 name an `attack_vfx` sheet. These
+counts are a starting point, not counts of broken attacks. The catalog also
+has rows that are not buildable; forms, seating policies, held gear, admitted
+techniques, prepared defaults and aliases can change the effective answer.
+The scan did not resolve any of those. A sheet reference does not prove that a
+particular strike emits a valid effect. Its absence does not prove that a
+physical attack has no visible art.
+
+| Observation | Source owner | Meaning |
+| --- | --- | --- |
+| A peaceful action set has no attacks. | `crates/ambition_characters/src/brain/action_set/mod.rs` | This is a capability declaration, not a statement of whether an actor wants to fight. Preserve the valid no-attack case. |
+| Provocation changes disposition and installs the resolved provoked mind on the existing body. | `crates/ambition_platformer2d_actor/src/body/actors/provoke.rs` | It reads the live repertoire. It does not give a body new attacks, change its health pool or change its faction. No resolved policy means no provocation. |
+| The repertoire combines the identity kit, worn equipment and hand. | `crates/ambition_characters/src/repertoire.rs` | `ActionSet` and `ActorMoveset` come from one fold. A held item can replace attack verbs. Inspect the effective pair, not just one RON field. |
+| Rally checks for an attack kit and a provoked policy before it recruits a peaceful NPC. | `crates/ambition_platformer2d_actor/src/body/rally.rs` | A missing kit can also prevent an ally from helping. A nonempty move table is only a coarse indication of an offensive option. |
+| Moves have a clip, windows, gates and events. | `crates/ambition_entity_catalog/src/lib.rs` | `MoveSpec`, `MoveWindow` and `HitVolume` already express most of the proposed attacks. Use the ordinary move runtime. |
+| A clip can resolve through its fallback chain. A notice or windup can pin another row. | `crates/ambition_sim_view/src/anim_index.rs`, `crates/ambition_platformer2d_actor/src/body/telegraph_rows.rs` | A named attack can play while the actor draws a generic pose or an idle fallback. Inspect the selected row and its clock. |
+| The red sweep is production fallback art, separate from the debug overlay. | `crates/ambition_render/src/rendering/unauthored_volumes.rs` | It draws a live body-anchored strike when the owner has no resolved attack-VFX sheet and the volume is not marked as depicted by its owner. It can obscure otherwise good body art. |
+| `DepictedByOwner` already describes one strike. | `crates/ambition_combat/src/strike.rs` | Some boss conduct paths use it. Ordinary `HitVolume` data does not currently expose the equivalent explicit field. Do not add a second marker. |
+| A volume's `vfx` tag emits a slash message from the resolved hitbox. The slash renderer looks up an owner-level sheet. | `crates/ambition_combat/src/moveset/mod.rs`, `crates/ambition_render/src/rendering/slash_visuals.rs`, `crates/ambition_sim_view/src/attack_vfx_view.rs` | An owner-level sheet is too broad a fact to prove that all of its strikes have a depiction. Adding a dummy sheet is not a fix. |
+
+Examples of buildable rows that currently select the peaceful set include
+`cyclops`, `troll`, `kobold_spearman`, `kobold_shaman`, `dwarf_guard`, `sphinx`,
+`kappa`, `kitsune`, `mechanical_bull`, `train_robber`, `card_shark`, `cactus_cat`
+and `snake_eyes`. Their default disposition and intended combat behavior are
+separate questions. The drake, dragon and other dragon forms already have
+body-specific moves in `assets/data/movesets/dragon_family.ron`; their next
+improvement can be depiction, vertical coverage or attack selection rather
+than the addition of a generic kit. The refrigerator's `cold_blast` is an
+existing timed, directional melee volume. It does not need to become a
+projectile merely to have cold-air artwork.
+
+## 3. Design rules for a good attack
+
+### 3.1 Author the fight before the attack
+
+For each character, first describe its intended response to danger and its
+way of fighting. A useful short description names the following:
+
+- Intent: initiates, defends, helps allies, flees, or deliberately does not
+  fight. This is design intent, not a new mandatory catalog field.
+- Threat: what body part, weapon or force can harm a foe? At what height and
+  distance? What space can the opponent safely occupy?
+- Choice: what causes it to commit, switch attacks, reposition, or disengage?
+- Tell and answer: what can the player see or hear before contact? Can the
+  player step back, jump, duck, interrupt, block or move behind it?
+- Cost: what makes a missed or completed attack punishable? What happens at
+  a ledge, on landing, on interruption or if the target moves away?
+
+Use the established notice, space, telegraph, attack and recover cycle from
+[enemy patterns](enemy-patterns.md). Not every attack needs a long stationary
+windup. A quick defensive jab can be short. A devastating charge needs a
+stronger tell and a larger commitment. An idle animal can startle and flee.
+Do not create enemies that differ only in health and damage.
+
+### 3.2 Pose and physical action first
+
+Start from the character's actual anatomy and equipment. Reuse the sprite
+renderer motion, IK, rig, held-item, landmark and part-painting primitives.
+Prefer an expressive existing row or a variant of a shared motion over a new
+standalone animation system. Customize joint range, grip, foot placement,
+body twist, silhouette, reach, pace and follow-through for the body. A shared
+skeleton is not a reason for every character to perform an identical attack.
+
+The artist should be able to identify at least an anticipation pose, the
+point of greatest threat, and a recovery pose in a rendered strip. During a
+punch, the shoulder and hips turn, the fist extends, and the other arm
+balances the body. A kick uses a support foot. A bite visibly closes jaws.
+A spear thrust uses a grip that stays connected to the shaft. A heavy hammer
+has a weight shift, an impact and a slower return. A charge has a readable
+acceleration and a stop or turn cost. A magical caster shows where the effect
+starts, not just a floating effect at the target.
+
+Author in code and publish through the existing sprite pipeline. Keep the
+rig, component poses, frame anchors, source coordinate system, chirality and
+part ordering as existing authorities. Do not bake a combat effect into idle
+art. For a temporary prototype, a baked attack clip can be useful if the
+current runtime and publication path support it; keep the normal part-based
+path as the preferred production form. Inspect both facings at actual gameplay
+scale, not only large turnaround sheets. A mirror is not a cure for an
+incorrect asymmetric grip.
+
+### 3.3 Make the native timeline describe the action
+
+Use `MoveSpec` windows and events for one attack occurrence. The move's clip
+phase, active window, motion events, launch, recovery and permitted cancels
+must agree. Use the owner's proper-time clock. A brain's earlier decision to
+prepare an attack is not the same event as the move's Startup. A global
+`windup` row must not hide the distinct tell of a second move. If the native
+pin path does not preserve that distinction, repair the selection at the
+existing pose owner using the selected move as the customer. Do not add a
+second attack animator or a brain-owned damage clock.
+
+Choose timings from the intended action and then play it. As initial tuning
+ranges, an ordinary defensive jab can have roughly 0.15-0.25 s of startup,
+a short 0.06-0.12 s strike, and 0.2-0.35 s of recovery. A giant overhead slam
+can have 0.45-0.8 s of startup, 0.1-0.2 s of impact and 0.5-0.9 s of recovery.
+These are examples, not schema defaults, requirements or test thresholds.
+Inspect the published row and actual runtime phase before setting windows.
+A moving strike can preserve some steering; a heavy planted strike can root
+it. Use existing impulse events, movement gates, landing rules, capture,
+projectile and technique mechanisms only as needed.
+
+### 3.4 Make visible reach and effective geometry agree
+
+Choose the damaging region from the actual movement and intended mechanic.
+Use body-local axes, committed facing, the selected motion frame and existing
+transform paths. Keep damage volumes separate from ordinary hurtboxes and
+from cosmetic trails. A slash can intentionally extend beyond a weapon if
+the effect visibly covers that extension. A short unarmed jab cannot silently
+hurt a foe two body widths away. A giant's high bite can legitimately miss
+Scout below it; give the giant a low attack or a movement choice rather than
+quietly enlarging every high attack.
+
+Use the existing sprite geometry source where a generated track supplies the
+right shape. Where there is no suitable track, author a rect, circle or other
+supported native shape to fit the move. The current `MoveStrikeBody::hitbox`
+samples sprite geometry at the window's entry; do not promise continuous
+per-frame collision merely because the renderer has per-frame samples.
+For a moving contact path, start with the existing window and sweep semantics.
+Preserve authored empty samples, pulse contact memory, proper-time playback,
+portal behavior and the existing hit-area policy. If an actual move requires
+more accurate dynamic contact, use the open combat geometry owner, not an
+independent animation-driven hit detector.
+
+The observatory must draw the accepted runtime strike, not a reconstruction
+from the image. Compare it with the actual rendered frame. Use reasonable
+artistic leeway for generous combat reach. Do not enforce pixel-perfect
+overlap or derive collision from alpha bounds.
+
+### 3.5 Give each threat its own depiction
+
+There are three common sources of visible attack coverage:
+
+| Source | Examples | What must read clearly |
+| --- | --- | --- |
+| Body or equipped weapon | Fist, claw, jaw, horn, club, spear | The damaging part follows a visible path; the pose and active volume agree. |
+| A direct attack effect | Blade crescent, breath, steam, spectral lash, shockwave | The effect shows the origin, direction, extent and active interval of the threat. |
+| A separate gameplay occurrence | Thrown card, fireball, falling object, summoned creature, persistent hazard | The spawned occurrence has its own motion, lifetime, collision and presentation. The initiating pose explains its release. |
+
+A move can use several of these. A punch can have a small air streak and a
+contact spark. A sword can have a physical blade and a supernatural crescent.
+A flame attack can have a brief harmless anticipation plume. A hit flash is
+not a replacement for the pre-contact threat. A cosmetic effect is not a
+second attack. Distinguish a harmless trail that fades after contact from a
+persistent hazard that remains dangerous.
+
+Do not assign a red or white generic crescent to everything. Shared families
+of blade swishes, dust, blunt impacts, bite snaps, spectral clouds and
+mechanical sparks are useful if their scale, shape, origin and timing fit.
+Do not reuse Scout's custom blade silhouette as universal sword art. Use
+contact feedback by surface/material when supported. Reuse the SFX and VFX
+providers and their event/limiting policies. Do not change the damage result
+when audio or rendering is disabled.
+
+## 4. Two small engine repairs, if the pilots need them
+
+### 4.1 Select fallback per strike occurrence, not per owner
+
+The production fallback serves a real purpose: it makes an unfinished or
+unrepresented attack visible. Keep it available, and keep the debug geometry
+independent. Do not just change the tint, remove the pass, make it invisible,
+or globally suppress it for a body that has one good attack.
+
+Proposed narrow contract: let ordinary authored hit volumes state that their
+owner depicts the threat. A default-false `depicted_by_owner` field on the
+volume is a candidate, not an accepted API yet. Lower this at native strike
+creation to the existing `DepictedByOwner` marker and read-model fact, as
+appropriate. The flag is an explicit claim about this volume, not an inference
+from `VolumeGeometry::Sprite`, a row name, a held weapon or a catalog sheet.
+Do not require a duplicate presentation enum or separate component authority
+if the existing facts suffice. Preserve it on restore and on repeated or
+multiple windows. Reuse the existing marker producers for boss strikes.
+
+A second case needs a witness: a body with an attack-VFX sheet can still have
+a volume that emits no effect, or one whose requested effect is unavailable.
+A per-strike resolved depiction fact can distinguish a valid emitted effect
+from the mere presence of the sheet. Use the existing semantic presentation
+path and prepared asset resolution for this fact; do not make authoritative
+combat query GPU readiness, decode images or depend on the existence of a
+renderer. The renderer decides if the intended depiction is available in its
+view and can retain the visible fallback if it is not. Resolve once at the
+appropriate preparation or occurrence edge, not by scanning the entire
+catalog or repeatedly resolving asset names on every frame.
+
+First prove ordinary body depiction with a dragon or a weapon pilot. Then
+prove a mixed kit with one depicted strike and one deliberately unfinished
+strike, plus an effect-based strike. In that scene, only the unfinished
+strike gets the fallback. A broken/missing effect must not silently remove a
+threat. Both renderer paths use the same semantic fact; a renderer does not
+invent an extra collision volume. No broad VFX migration before these cases
+show which change is needed.
+
+### 4.2 Inspect why the normal controller cannot use a move
+
+Follow the real path from target/perception through controller options,
+contextual verb resolution, action admission, playback and contact. Distinguish:
+no suitable target, no policy, empty kit, wrong move for posture, unresolved
+verb, a held item masking a slot, insufficient range, unreachable target,
+resource/gate denial, interruption, and a genuine miss. Do not solve an AI
+failure by spawning a private attack or granting new verbs on provocation.
+A character that successfully flees or deliberately stays passive is not a
+failure.
+
+The existing fighter option and body action forecast owners must use the same
+reach, posture and admission facts as execution. Prefer an existing brain
+profile with suitable tactics. A simple defender can use a simple policy;
+not all NPCs need the full fighter search. When a valid move is never tried,
+inspect the existing choice and reject facts and repair the specific seam. Do
+not design a new universal planner, per-species Rust brain, or a new movement
+kernel. On a raised platform or behind a wall, a failure to land a hit is not
+by itself a bug. In a clear, reachable lane the actor should be able to take a
+useful action, rather than repeatedly pressing a forbidden move.
+
+## 5. NPC-KIT-1: an on-demand combat coverage and inspection pass
+
+Extend the existing moveset observatory and prepared-roster export rather
+than start a new application. The previous NPC-KIT-1 plan requested a census
+of real prepared, placeable NPCs. Expand it to distinguish mechanical and
+presentation gaps, and use it to choose content work. Do not block the first
+playable repairs on a full-world scan or a finished GUI.
+
+A cheap inventory reads the selected Ambition provider's admitted prepared
+cast, not the Smash seating floor. Report the stable identity/form, where the
+character is placed when that information is available, resolved autonomous
+and provoked policies, aggression/rally eligibility, intrinsic and effective
+verbs, moves and gates, and the source of the kit. Distinguish a candidate
+move from one actually reachable through an admitted verb. Record the held
+item/gear/body mode for live examples. Include explicit unknowns rather than
+silently substituting a floor, guessed placement or zero result. Group related
+forms and visual skins, but retain their differing capabilities and art.
+
+For selected moves, join the published clip/alias/anchor/geometry metadata and
+the authored events and effect references. Record requested and resolved
+clip, geometry source, contact-producing window or technique, and the intended
+presentation source. Mark what the static join cannot establish. For example,
+a valid row may still have poor poses, a fallback row may be adequate, and a
+valid technique reference does not prove that it executes in a given scenario.
+
+Use `moveset_export`, `moveset_takes`, `moveset_render`, the existing real move
+exercise, and combat observation read models where they already answer a
+question. The [observatory plan](../moveset-inspector.md) defines the distinction
+between input-path and direct-move inspection. The current default take host
+is Smash: do not assume it proves Ambition NPC behavior. Use its home/provider
+option if it provides the required body context, or the real headless Ambition
+room harness. An inexpensive direct-move take answers a mechanical question;
+a separate AI take answers whether the live character uses the move.
+
+Use a compact report with separate columns for:
+
+| Dimension | Example outcomes |
+| --- | --- |
+| Design intent | defend / initiate / escape / deliberately passive / not reviewed |
+| Capability | empty / usable candidate / gated or masked / unresolved |
+| Controller | not exercised / chooses and accepts / no viable choice / refused |
+| Contact | not exercised / connects / valid whiff / wrong geometry or timing |
+| Art | missing / generic placeholder / authored pose / authored effect / needs review |
+| Evidence | static / real headless take / production render / actual playtest |
+
+Allow multiple gaps on the same row. Record the revision, provider, fixture,
+selected form and evidence source. Keep generated reports outside live planning
+and regenerate on demand. An optional roster review can compare before/after
+results. Do not create a second authoritative catalog or a score that treats
+intentional passive characters as failures. Do not mandate a full roster
+render or a monotonically increasing authored-moveset count. Do not add a
+startup scan, repeated validation of unchanged assets, or a permanent test
+for each reported content row.
+
+## 6. NPC-KIT-2: deliver real attacks in small batches
+
+### First vertical slice
+
+Start with these four witnesses on the current checkout. Reproduce before
+editing. A replacement is acceptable if the original already works on HEAD;
+keep the same distinct failure classes.
+
+| Character | First useful delivery | What it proves |
+| --- | --- | --- |
+| `cyclops` | A heavy unarmed overhead strike with a planted windup and follow-through; add a shorter low shove only if the tall body cannot threaten a nearby short foe. A defender profile spaces to the actual reach. | A peaceful-disposition body gains an authored kit and retaliates without a spawn or mind/body rewrite. |
+| `kobold_spearman` | A two-handed forward thrust: rear foot braces, shaft retracts, forward step extends the point, then retracts. Narrow hit lane. Back away when too close; a short haft shove only if the spacing policy cannot recover. | An equipped weapon and grip-based animation use precise reach rather than the generic humanoid sweep. |
+| `drake` | Retain its existing authored lunging bite and inspect actual jaw/forepaw timing. Mark the body-depicted strike only when the art covers the live volume. Improve the recovery or geometry if necessary. | Ordinary native moves can lose the red fallback without losing visible danger. Existing good combat need not be rewritten. |
+| `barrow_refrigerator` | Keep the existing cold-blast mechanic. Make the door opening and the freezing air release read over its existing attack interval. Use a dedicated cold-air effect or the existing rig depiction if it covers the threat; do not hide a volume extending beyond the art. | Effect-depicted attacks remain legible while physical attacks can be body-depicted. The recent cabinet art is preserved. |
+
+Do not make all four use one brain or shared attack sheet. Render short
+before/after strips and play these in the actual Ambition mode. An early
+working pair (one missing kit, one placeholder) is more useful than a long
+report with no gameplay changes. Keep each content patch small enough for the
+maintainer to play and tune. Land the common depiction seam separately if
+needed, but include a real consumer with it.
+
+### Subsequent batches: common mechanisms, individual combat identity
+
+After the slice, use the inventory to select about 5-10 related characters per
+batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
+brain profiles only when the movement and tactic are genuinely shared.
+Expand a family through actual authoring needs, not through a large new
+abstract taxonomy. The following are candidate directions, not commitments
+to every listed ability or story behavior.
+
+| Family / batch | Example attack vocabulary and counterplay |
+| --- | --- |
+| Unarmed people | One defensive punch or shove, optionally a kick for trained fighters. Civilians can retreat after a defensive strike or flee outright; guards hold their ground. Use shared humanoid rig and existing stance/equipment paths. |
+| Armed people and small fantasy folk | Spear thrusts keep a narrow lane; swords show a directed cut; miners swing a pick; clubs and hammers commit to an overhead or side blow. A shaman casts a visible shot from the staff, not from the torso. A merchant need not know staff magic. |
+| Heavy humanoids | Troll arm sweep and stomp, giant low swat and overhead slam, ogre club. Strong weight transfer, long recovery, safe gaps at the sides. Do not make every attack hit the entire floor. |
+| Quadrupeds and wildlife | Bite low, horn rush, hoof kick, pounce, defensive nip. Flight or retreat is appropriate for prey. A horse can kick behind, a bull can lower its head, and a boar can scrape the ground and rush. Use actual leg/jaw poses and support geometry. |
+| Fantasy/PVN creatures | Sphinx pounce and wing gust, kitsune foxfire and evasive movement, kappa short grapple or water burst, tengu dive or weapon cut where appropriate. Wind, fire and capture use native capabilities; do not invent a bespoke magic engine. |
+| Western cast | Mechanical Bull head-down charge and buck; its minotaur form can use a mechanical shoulder or punch if and when that form is playable. Train Robber train-form rush and robot-form heavy strike, Card Shark thrown cards and bite, Cactus Cat needle volley and pounce, Snake Eyes a bite and a readable dice special. Forms must have their own executable kit, with intentional transformations through the existing form path. |
+| Flying bodies | Hang, bank, dive, overshoot, recover; some have a ranged spit or a talon grab. Respect the real flight capability and vertical reach. Winged art alone does not grant flight. |
+| Aquatic bodies | Mantis shrimp punch, hermit crab claw, octopus arm lash, jellyfish contact field with a visible boundary. Respect water and land movement. A sting can be a sustained occurrence only when its damage cadence and danger are clear. |
+| Automatons and computer enemies | Piston punch, beam with charging indicator, segmented mechanical lunge, distinct logic-bomb warning and discharge. Prefer visible machine parts and existing ray/projectile/motion authorities. |
+| Haunted appliances and objects | Toaster ejects toast, vacuum pulls or lashes with a hose, washer spins or spills, blender shows its whirl, hair dryer blows air, sewing machine thrusts a needle or thread, lamp illuminates a defined spectral threat. Keep the authored cabinet/body and possession rig. Pull and shove can be non-damaging unless their gameplay says otherwise. |
+| Named characters, fighters, bosses | Develop signature moves from the character's story and abilities. Improve the ordinary kit before special encounters; reuse the same body moves in Smash when appropriate, with its own verb bindings and game policy. Preserve encounter-specific orchestration and boss parts where they are actually needed. |
+
+Prioritize characters that appear in the playable world and visible Hall
+prototypes that are clearly designed to fight. Within a family, fix missing
+basic attacks and severe visible gaps before adding specials. For an existing
+well-authored move, improve only the failing dimension. Do not turn a
+content campaign into wholesale changes to the combat kernel, fighter ladder,
+portal physics, rendering architecture, or every sprite's art style.
+
+## 7. Completion means gameplay evidence, not validation volume
+
+For each batch, perform the cheapest useful checks in this order:
+
+1. Inspect the edited source and render the changed clips with the existing
+   sprite tools. Look at a readable windup, active pose and recovery in both
+   facings. Verify the actual selected clip, not just the generator output.
+2. Run one representative direct-move take per new mechanical family, with
+   accepted geometry and an opponent that can be hit. Check an intentional
+   whiff or out-of-range case. Use a short foe for tall/low attacks. For
+   projectiles inspect the actual spawn/flight/contact facts. Review output
+   with overlay on and off. Keep test geometry out of normal production art.
+3. Exercise ordinary AI in a live Ambition room: passive before provocation
+   where intended, then a valid attack after it. For a selected enemy,
+   exercise spacing, tell, commit and recovery. Verify actual move acceptance
+   and at least one attainable contact, not just hostile disposition. Use
+   deliberate avoidance as a separate check. Where relevant, test a ledge,
+   a platform, a change of facing or an interruption; do not expand every
+   combination into a permanent test matrix.
+4. Play the changed characters with Scout at the intended difficulty. Inspect
+   timing, hit feel, readable gaps and audio. Compare 2D and 2.5D when a
+   presentation change affects both; preserve portal/body-frame behavior.
+   If the agent cannot play or render the game, report exactly what the
+   headless/preview evidence establishes and leave the playtest open.
+
+Retain the existing ranger retaliation and rally witnesses from NPC-KIT-1/2:
+`cargo test -p ambition_app --test app_it npcs_fight_beside_you` is the previous
+focused command; confirm the current test target and feature configuration
+before running it. They cover safe-room retaliation, actual danger-room ally
+participation and safe-room nonparticipation; keep the existing faction,
+room, foe-removal and restore behavior. Add a focused native test only for a
+new durable invariant, such as a per-strike depiction fact surviving restore,
+or a proven execution/forecast mismatch. Do not add tests that enforce
+particular artwork, attack counts, timings, a win rate, or arbitrary coverage
+percentages. Temporary probes and visual takes can be discarded or retained
+as review artifacts without becoming permanent CI tests.
+
+The roster inventory and quality findings are warnings by default. A valid
+move with odd reach, an unsupported pose, an intentional whiff, unexpected
+compositions, or incomplete art must remain observable and playable when
+safe. Use explicit, useful diagnostics at author time. Do not automatically
+replace the authored choice with a supposedly correct one. Hard failure is
+for data that cannot be constructed or executed safely, under the existing
+admission contracts. Do not add a new hard-fail roster completeness gate,
+per-spawn verifier or startup audit. Keep prepared content immutable and reuse
+its resolved facts.
+
+A batch is ready to land when the affected characters demonstrate the intended
+response, can use their intended attacks in a reachable situation, and show
+the danger and recovery. Remaining art/AI limitations are named, not hidden
+by a fallback suppression or a passing test. The campaign can close when the
+intended combat-capable roster is reviewed, has useful fighting patterns, and
+its remaining placeholders are deliberate prototype debt, not unexplained
+red volumes or inactive attackers. A character intended to flee or remain
+passive can be complete without an offensive kit.
+
+## 8. Scope and handoff
+
+- Ambition provider owns character combat identity, tuning, poses, moves and
+  the selection of existing controller profiles. The sprite renderer owns
+  generated artwork and its native metadata. The engine owns the generic
+  execution, contact and presentation semantics, not species-specific code.
+- The existing observatory owns take/export/inspection improvements. The
+  combat, actor-action, brain and rig planning pages retain their native
+  contract work. Link to those owners when a pilot exposes a real gap.
+- No ADR is proposed: the current body/control, prepared-content and
+  simulation/presentation decisions already support this direction. If a
+  pilot demonstrates a contradictory contract, document that specific
+  decision before changing it.
+- Recheck HEAD and select the first vertical slice. Land each bounded batch
+  independently; review the actual poses and the game behavior, not just the
+  list of files. Promote executable work through the existing planning queue
+  when selected. Do not maintain a second execution ledger here.

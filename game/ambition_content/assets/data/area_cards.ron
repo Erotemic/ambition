@@ -30,7 +30,7 @@
     ]),
     (name: "The Barrows", subtitle: Some("The old burial road"), rooms: ["intro_fell", "intro_moor", "intro_barrow", "intro_barrow_*"]),
     (name: "The High Road", subtitle: Some("Over the workshop ridge"), rooms: ["fantasy_mountain_*"]),
-    (name: "Brackenford", subtitle: Some("Beyond the divide"), rooms: ["fantasy_brackenford", "fantasy_old_watch"]),
+    (name: "Brackenford", subtitle: Some("Beyond the divide"), rooms: ["fantasy_brackenford", "fantasy_old_watch", "fantasy_dragon_cave"]),
     (name: "The Drain Market", subtitle: Some("Under the gate stack"), rooms: ["drain_alley", "under_town_pipes"]),
     (name: "The Gate Stack", rooms: ["gate_stack_lower", "combat_calibration_lab", "first_system_boss"]),
 

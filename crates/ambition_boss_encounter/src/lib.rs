@@ -80,7 +80,7 @@ pub use behavior::{BossBehaviorProfileExt, BossProfileRegistry};
 pub use catalog::{ambition_encounter_sources, ambition_test_fragment, test_boss_catalog};
 pub use catalog::{
     BossArtKeys, BossBirthKit, BossCatalog, BossSheets, BossCatalogAppExt, BossCatalogAssemblyError,
-    BossCatalogFragment, BossCatalogRegistry, boss_image_of_character,
+    BossCatalogFragment, BossCatalogRegistry, ResolvedBoss, boss_image_of_character,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use clusters::test_support;

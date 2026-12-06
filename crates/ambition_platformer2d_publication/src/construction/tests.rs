@@ -391,7 +391,7 @@ fn boss_spawn_attaches_brain_components() {
                 ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
                 root,
             ),
-            &ambition_boss_encounter::test_boss_catalog(),
+            &ambition_boss_encounter::test_boss_catalog().resolve(&authored.name, &authored.payload),
             super::fixtures::fixture_cast(),
             &Default::default(),
             &authored,

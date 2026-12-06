@@ -105,11 +105,17 @@ impl<'w, 's> SessionContents<'_, 'w, 's> {
             );
             return None;
         };
+        let resolved = match &request.kind {
+            ambition_platformer2d_actor_spawn::SpawnActorKind::Boss { brain, .. } => {
+                Some(self.actors.bosses.resolve(&request.name, brain))
+            }
+            ambition_platformer2d_actor_spawn::SpawnActorKind::Enemy { .. } => None,
+        };
         let entity = ambition_platformer2d_actor_spawn::spawn_staged_actor(self.actors.sprite_content,
             self.commands,
             self.actors.sheets,
             characters,
-            self.actors.bosses,
+            resolved.as_ref(),
             self.scope,
             request,
             RecordedFate::AsAuthored,

@@ -21,7 +21,6 @@ serde = { workspace = true }
 # A real link (UDP, renet's netcode), the release for replicon 0.44. Optional:
 # the in-process test link needs none.
 bevy_replicon_renet = { version = "0.20", optional = true, default-features = false, features = ["client", "server", "renet_netcode"] }
-ambition_boss_encounter = { path = "../ambition_boss_encounter" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }

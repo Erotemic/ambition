@@ -877,6 +877,7 @@ fn every_parameter_variant_matches_its_descriptor() {
         "prov",
         &[staged_enemy("staged", None)],
         Some(fixture_cast()),
+        ambition_boss_encounter::test_boss_catalog(),
     )
     .pop()
     .expect("one request");
@@ -1347,7 +1348,7 @@ fn the_giant_reconstruction_closure_is_the_whole_cluster() {
 #[test]
 fn a_staged_giant_becomes_a_host_row_and_two_hand_rows() {
     let requests =
-        staged_actor_requests("hall", "prov", &[staged_giant("gnu")], Some(fixture_cast()));
+        staged_actor_requests("hall", "prov", &[staged_giant("gnu")], Some(fixture_cast()), ambition_boss_encounter::test_boss_catalog());
 
     assert_eq!(requests.len(), 3, "host + two hands");
     let host = SimId::placement("gnu");
@@ -1390,6 +1391,7 @@ fn a_staged_non_giant_stays_a_single_staged_actor_row() {
         "prov",
         &[staged_enemy("npc", None)],
         Some(fixture_cast()),
+        ambition_boss_encounter::test_boss_catalog(),
     );
     assert_eq!(requests.len(), 1);
     assert!(matches!(
@@ -2158,10 +2160,9 @@ fn a_staged_actor_takes_its_mount_from_the_character_it_names() {
     let mut cast = ambition_characters::prepared::PreparedCharacterRegistry::default();
     cast.insert_prepared(finalized.prepared);
 
-    let bosses = ambition_boss_encounter::BossCatalog::default();
     let params = ActorConstructionParams::StagedActor(request.clone());
 
-    let planned = ambition_platformer2d_construction::mount_capabilities_of(&params, &bosses, Some(&cast));
+    let planned = ambition_platformer2d_construction::mount_capabilities_of(&params, Some(&cast));
     assert_eq!(
         planned.mount_class.as_deref(),
         Some("shark"),
@@ -2172,7 +2173,7 @@ fn a_staged_actor_takes_its_mount_from_the_character_it_names() {
     // with no cast the same request falls to the archetype, which states no
     // mount. If this ALSO said `shark`, the roster would be answering and the
     // character would be decorative.
-    let without_cast = ambition_platformer2d_construction::mount_capabilities_of(&params, &bosses, None);
+    let without_cast = ambition_platformer2d_construction::mount_capabilities_of(&params, None);
     assert_eq!(
         without_cast.mount_class, None,
         "the fixture roster must state no mount for this brain, or this test is \

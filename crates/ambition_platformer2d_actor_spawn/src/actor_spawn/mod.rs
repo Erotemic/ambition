@@ -61,7 +61,7 @@ use ae::AabbExt as _;
 use ambition_platformer2d_shared_tangle::construction::{EntityScope, RootScope};
 use ambition_platformer2d_shared_tangle::lifecycle::RoomVisual;
 use bevy::prelude::{warn, Commands, Entity};
-use ambition_boss_encounter::{BossCatalog, BossClusterScratch, BossConfig, BossOverrides};
+use ambition_boss_encounter::{BossClusterScratch, BossConfig, BossOverrides, ResolvedBoss};
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_characters::actor::limb::LimbSlot;
 use ambition_combat::components::{
@@ -262,11 +262,15 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
             SpawnActorKind::Boss { .. } if cleared.is_cleared(&req.id) => RecordedFate::Dead,
             _ => RecordedFate::AsAuthored,
         };
+        let resolved = match &req.kind {
+            SpawnActorKind::Boss { brain, .. } => Some(boss_catalog.resolve(&req.name, brain)),
+            SpawnActorKind::Enemy { .. } => None,
+        };
         let Some(entity) = spawn_staged_actor(&sprite_content,
             &mut commands,
             &authored_sheets,
             prepared.get().unwrap_or(&empty_cast),
-            boss_catalog,
+            resolved.as_ref(),
             session_scope,
             req,
             fate,
@@ -297,7 +301,9 @@ pub fn spawn_staged_actor(sprite_content: &ambition_sprite_sheet::SpriteContent,
     commands: &mut Commands,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
-    boss_catalog: &BossCatalog,
+    // What a boss request is built from, resolved from the boss catalog by
+    // the caller (`BossCatalog::resolve`). `None` for an enemy.
+    boss: Option<&ResolvedBoss>,
     session_scope: SessionSpawnScope,
     req: &SpawnActorRequest,
     fate: RecordedFate,
@@ -306,6 +312,10 @@ pub fn spawn_staged_actor(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // mint a giant's host + two hand rows — refuse a limbed host like
     // every other runtime origin, instead of silently producing a handless
     // host.
+    if matches!(req.kind, SpawnActorKind::Boss { .. }) && boss.is_none() {
+        bevy::log::error!("staged boss `{}` came without its resolution; refused", req.id);
+        return None;
+    }
     if let SpawnActorKind::Enemy { character, .. } = &req.kind {
         //  ASK THE CHARACTER, because this path HAS one. The doc on
         // `spec_is_limbed_host` says the runtime refusals cannot be
@@ -334,7 +344,7 @@ pub fn spawn_staged_actor(sprite_content: &ambition_sprite_sheet::SpriteContent,
         &mut RootScope::new(commands, session_scope, root),
         authored_sheets,
         prepared,
-        boss_catalog,
+        boss,
         req,
         fate,
     );
@@ -347,7 +357,8 @@ pub fn spawn_staged_actor_into(sprite_content: &ambition_sprite_sheet::SpriteCon
     scope: &mut RootScope,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
-    boss_catalog: &BossCatalog,
+    // What a boss request is built from (see `spawn_staged_actor`).
+    boss: Option<&ResolvedBoss>,
     req: &SpawnActorRequest,
     // Applies to whichever body the request builds.
     fate: RecordedFate,
@@ -355,6 +366,10 @@ pub fn spawn_staged_actor_into(sprite_content: &ambition_sprite_sheet::SpriteCon
     let aabb = ae::Aabb::new(req.pos, req.half_size);
     match &req.kind {
         SpawnActorKind::Boss { brain, overrides } => {
+            let Some(resolved) = boss else {
+                bevy::log::error!("staged boss `{}` came without its resolution; refused", req.id);
+                return;
+            };
             let authored = ambition_platformer2d_world::rooms::Authored::new(
                 req.id.clone(),
                 req.name.clone(),
@@ -364,7 +379,7 @@ pub fn spawn_staged_actor_into(sprite_content: &ambition_sprite_sheet::SpriteCon
             // A runtime-staged boss stands in no authored room: never practice.
             spawn_boss_with_overrides_into(&sprite_content,
                 &mut scope.reborrow(),
-                boss_catalog,
+                resolved,
                 prepared,
                 authored_sheets,
                 &authored,
@@ -953,7 +968,9 @@ fn compose_boss_role(
 /// Populate a boss onto a root the construction executor allocated.
 pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::SpriteContent,
     scope: &mut RootScope,
-    boss_catalog: &BossCatalog,
+    // What it is built from, resolved from the boss catalog when its row was
+    // planned (`BossCatalog::resolve`): building reads no catalog.
+    resolved: &ResolvedBoss,
     // The cast the boss's character is prepared in, and the sheets a
     // consumer authored: a boss is an instance of its character.
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
@@ -970,7 +987,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
 ) {
     // Not yet sized: its character sizes it below, once.
     let mut boss = BossClusterScratch::before_sizing(
-        boss_catalog,
+        resolved,
         authored.id.clone(),
         authored.name.clone(),
         authored.aabb,
@@ -987,7 +1004,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
             authored.id, boss.config.behavior.character,
         )
     });
-    boss.size_from_character(sprite_content, authored_sheets, character, boss_catalog);
+    boss.size_from_character(sprite_content, authored_sheets, character, resolved);
     // A placement's authored size outranks the character's body. `kin.size` is
     // the collision body; the render basis stays in `status.render_size`.
     if let Some(size) = overrides.combat_size {
@@ -1035,9 +1052,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     // overrides) to the right boss.
     let encounter_id = boss.config.behavior.id.clone();
     // The sheet it wears, by the rule its body was sized from.
-    let boss_anim_frame = ambition_sprite_sheet::boss::BossAnimFrame::new(
-        boss_catalog.sheet_for_behavior(&boss.config.behavior),
-    );
+    let boss_anim_frame = ambition_sprite_sheet::boss::BossAnimFrame::new(resolved.sheet.clone());
     let boss_death_beat =
         DeathBeat::with_row(boss_anim_frame.spec.row_seconds(ambition_sprite_sheet::boss::BossAnim::Death));
     let combat_tuning =
@@ -1271,7 +1286,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     }
     // The state the boss's provider keeps on it (a content conductor's
     // memory) goes on in this batch too, so no tick sees the boss without it.
-    if let Some(kit) = boss_catalog.birth_kit(&encounter_id) {
+    if let Some(kit) = &resolved.birth_kit {
         kit.apply(&mut scope.entity_scope(), &built_body);
     }
     // Per-boss special-technique state (apple-rain accumulator, overfit-volley

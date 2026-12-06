@@ -57,6 +57,21 @@ impl BossBirthKit {
         body: &ambition_platformer2d_core::BodyKinematics) { (self.build)(&self.content, scope, body); }
 }
 
+/// A boss placement's answers from its catalog, resolved when its row is
+/// planned: its behaviour, its encounter and reward, the sheet it wears and
+/// the baked record that sheet publishes, and its provider's birth kit.
+///
+/// The row carries it, so building the body reads no catalog, and the plan's
+/// identity covers what the body is built from through the row's payload.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct ResolvedBoss {
+    pub behavior: BossBehaviorProfile,
+    pub seed: crate::BossSeed,
+    pub sheet: BossSheetSpec,
+    pub sprite_target: String,
+    pub birth_kit: Option<BossBirthKit>,
+}
+
 /// One App's complete authored boss authority.
 #[derive(Resource, Clone, Debug, Default, serde::Serialize)]
 pub struct BossCatalog {
@@ -106,6 +121,27 @@ impl BossCatalog {
             && self.hurtbox_sample_rows.is_empty()
             && self.fallback_boss_ids.is_empty()
             && self.fallback_sheet_keys.is_empty()
+    }
+
+    /// What a placement named `name` with `brain` is built from. The brain's
+    /// `PhaseScript:` id outranks the display name, so a "System Boss" room
+    /// whose brain is `PhaseScript:clockwork_warden` resolves to the
+    /// clockwork_warden profile; the encounter is by the behaviour's id, else
+    /// a generic one.
+    pub fn resolve(&self, name: &str, brain: &ambition_entity_catalog::placements::BossBrain) -> ResolvedBoss {
+        self.resolve_behavior(crate::behavior::authored_boss_behavior(self, name, brain), name)
+    }
+
+    /// What a boss named `name` that fights by `behavior` is built from.
+    pub fn resolve_behavior(&self, behavior: BossBehaviorProfile, name: &str) -> ResolvedBoss {
+        let seed = crate::BossSeed::resolved(self, &behavior.id, name, crate::clusters::GENERIC_BOSS_MAX_HP);
+        ResolvedBoss {
+            sheet: self.sheet_for_behavior(&behavior),
+            sprite_target: crate::ecs::sprite_target_for_boss(self, &behavior).to_string(),
+            birth_kit: self.birth_kit(&behavior.id),
+            behavior,
+            seed,
+        }
     }
 
     pub fn behavior(&self, id: &str) -> Option<&BossBehaviorProfile> {

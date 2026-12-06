@@ -62,7 +62,6 @@ ambition_projectile_spec = { path = "../ambition_projectile_spec", optional = tr
 ambition_combat = { path = "../ambition_combat" }
 ambition_damage = { path = "../ambition_damage" }
 ambition_encounter = { path = "../ambition_encounter" }
-ambition_encounter_features = { path = "../ambition_encounter_features" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 # Optional for the same reason the LDtk edge above is: a portal is a
@@ -121,6 +120,10 @@ bevy = { version = "0.19.1", default-features = false, features = [
 ] }
 
 [dev-dependencies]
+
+# The wave encounter domain is selected above this crate; two tests here
+# compose it with the core (the switch-index slot, an encounter-gated wall).
+ambition_encounter_features = { path = "../ambition_encounter_features" }
 
 # Transit moves no root (portal M2): hand-posed test bodies cross through this
 # minimal motion owner.

@@ -28,6 +28,16 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
         let sim = app.sim_schedule();
         use ambition_platformer2d_shared_tangle::schedule::GameplayGated;
         use bevy::prelude::IntoScheduleConfigs;
+        // The gameplay banner's request drain and its timer. A domain that
+        // raises a banner in this phase orders `GameplayBannerSet` after its
+        // own set, so the banner shows on the tick it is raised.
+        app.add_systems(sim, ambition_combat::banner::gameplay_banner_systems());
+        app.configure_sets(
+            sim,
+            ambition_combat::banner::GameplayBannerSet.in_set(
+                ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::EncounterSimulation,
+            ),
+        );
         app.add_systems(
             sim,
             (

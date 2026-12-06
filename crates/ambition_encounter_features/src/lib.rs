@@ -41,15 +41,10 @@ const ENCOUNTERS: ambition_platformer2d_shared_tangle::capability::CapabilitySet
         ambition_platformer2d_shared_tangle::capability::Capability::Encounters,
     );
 
-/// Module-local Bevy plugin: schedules the `EncounterSimulation`
-/// simulation set — moving-platform sweep + encounter tick +
-/// gameplay-banner queue drain.
-///
-/// Carved out of
-/// `app/plugins.rs::register_encounter_simulation_systems` per
-/// OVERNIGHT-TODO #6. Three different domains (platforms, encounter,
-/// features) participate; encounter is the central one (it owns
-/// `update_encounters_from_world`), so this plugin lives here.
+/// Schedules the wave encounter domain in the core's phases: the driver in
+/// `EncounterSimulation`, the occurrences, effects, cleanup and music in
+/// `Progression`, the lock walls in `WorldPrep`, and the switch index in the
+/// feature-interaction slot reserved for it.
 pub struct EncounterSimulationSchedulePlugin;
 
 impl bevy::prelude::Plugin for EncounterSimulationSchedulePlugin {
@@ -85,23 +80,12 @@ impl bevy::prelude::Plugin for EncounterSimulationSchedulePlugin {
                     .after(ambition_encounter::switches::SwitchActivationDrained)
                     .run_if(bevy::ecs::prelude::any_with_component::<Encounter>)
                     .in_set(ENCOUNTERS),
-                // ⭐ THE SPAWN SERVER'S REGISTRATION WENT HOME (2026-09-03).
-                // It is `features::EncounterSpawnServicePlugin`, composed by the
-                // runtime: a plugin that is about to live in
-                // `ambition_encounter` cannot name a kernel system, and the
-                // server was the last thing this module named in the kernel.
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::EncounterSimulation),
         );
         // A wave's banner shows the tick the wave raises it.
-        app.add_systems(sim, ambition_combat::banner::gameplay_banner_systems());
-        app.configure_sets(
-            sim,
-            ambition_combat::banner::GameplayBannerSet
-                .after(WaveEncounterDriven)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::EncounterSimulation),
-        );
+        app.configure_sets(sim, ambition_combat::banner::GameplayBannerSet.after(WaveEncounterDriven));
         // The wave EFFECT adapter + the ownership-driven cleanup adapter (E10)
         // react to this frame's lifecycle events, so they run after the
         // generic reducer (`EncounterLifecycleSet`, whose Progression position
@@ -138,23 +122,37 @@ impl bevy::prelude::Plugin for EncounterSimulationSchedulePlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Progression)
                 .after(EncounterLifecycleSet),
         );
-        // ⭐ THE TWO `gate_solids` ROADS MOVED OUT (2026-09-03), together, to
-        // `world::gating::WorldGatingSchedulePlugin`. They were registered here
-        // — including `sync_authored_gated_lock_walls`, which is NOT an
-        // encounter system — because being visible beside its sibling is
-        // load-bearing: the authored one arrived from `ambition_content`, and
-        // being invisible next to this one is how it went unnoticed that its
-        // data lived in Rust. Keeping them here meant this plugin scheduled a
-        // system belonging to neither encounters nor itself, and a carve that
-        // moved this plugin would have split the pair. A plugin named for the
-        // invariant holds them now.
+        // The wave encounters are built per live room, every tick a live room lacks its
+        // occurrences: a new room gets them the tick after its commit, and a fresh run's
+        // empty save rebuilds them.
+        app.add_systems(
+            sim,
+            project_live_encounter_occurrences
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Progression)
+                .in_set(ENCOUNTERS),
+        );
+        // Encounter phase → seal walls on the overlay's `gate_solids`, with
+        // the core's other writers of it. The overlay rebuild clears every
+        // contribution each tick, so with no lock wall there is nothing to
+        // contribute.
+        app.add_systems(
+            sim,
+            contribute_encounter_lock_walls
+                .run_if(bevy::prelude::any_with_component::<ambition_encounter::EncounterLockWall>)
+                .in_set(ENCOUNTERS)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::FeatureWorldOverlayContributions)
+                .before(ambition_combat::hazards::HazardTickSet)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep),
+        );
+        ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::declare(
+            app,
+            ambition_platformer2d_shared_tangle::capability::Capability::Encounters,
+        );
     }
 }
 
 #[cfg(test)]
 mod tests;
-
-pub mod authored_switch_commands;
 
 mod rollback_registration;
 pub mod room_writes;
@@ -163,3 +161,18 @@ pub use rollback_registration::register_rollback_state;
 pub mod spawn_service;
 
 pub use spawn_service::EncounterSpawnServicePlugin;
+
+/// Wave encounters as the unit a composition selects: the driver and its
+/// schedule, the spawn service and the `encounter.cleared` condition. The
+/// domain's rollback rows are [`register_rollback_state`], declared with each
+/// registrar the composition has.
+pub struct WaveEncounterPlugins;
+
+impl bevy::app::PluginGroup for WaveEncounterPlugins {
+    fn build(self) -> bevy::app::PluginGroupBuilder {
+        bevy::app::PluginGroupBuilder::start::<Self>()
+            .add(EncounterSimulationSchedulePlugin)
+            .add(EncounterSpawnServicePlugin)
+            .add(conditions::EncounterConditionsPlugin)
+    }
+}

@@ -557,13 +557,16 @@ G1–G6 work.
     new domain edits the core's lists. Each cut makes one domain a plugin
     above the core that the facade's engine group selects by feature, and
     moves any core operation it was holding to its owner. Landed
-    2026-12-05: rest points (`HealShrine` is a world placement, checkpoint
-    establishment is the session's), the flight recorder, and the debris
-    adapter (a room's retirement marks an owner-retired resident instead of
-    calling it); all three left the movement-only closure. **Next:** wave
-    encounters (which adds the preset's rollback declaration and moves the
-    banner drain to the core), projectile travel, then the wide rows
-    (bosses, mounts, held items, match rules). Read each domain's sites with
+    2026-12-05 and 12-06: rest points (`HealShrine` is a world placement,
+    checkpoint establishment is the session's), the flight recorder, the
+    debris adapter (a room's retirement marks an owner-retired resident
+    instead of calling it) and wave encounters (the preset declares selected
+    domains' rollback rows with both registrars; the banner drain and a
+    switch's authored verb are the core's); all four left the movement-only
+    closure. **Next:** projectile travel, then the wide rows (bosses,
+    mounts, held items, match rules), and the split of the encounter
+    vocabulary crate into its switch half and its wave half. Read each
+    domain's sites with
     `python3 scripts/measure/measure_core_domain_edges.py --domain <crate> --sites`
     before cutting; the owner page has the table of answers.
 

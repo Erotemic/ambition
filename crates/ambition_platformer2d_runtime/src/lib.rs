@@ -26,6 +26,7 @@ pub mod world_values;
 mod breakable_creation;
 mod mechanism_creation;
 mod contact_consumption;
+pub mod authored_switch_commands;
 pub mod authored_verdict_timeline;
 pub mod checkpoint_horizon;
 mod combat_schedule;
@@ -540,10 +541,8 @@ impl PluginGroup for PlatformerEnginePlugins {
         #[cfg(feature = "dialogue")]
         let builder = builder.add(ambition_conversation::ConversationPlugin);
         let builder = builder
-            .add(ambition_encounter_features::EncounterSimulationSchedulePlugin)
-            // Every writer of `gate_solids`, in one place: the encounter-phase
-            // seal walls and the authored-condition ones. Their adjacency is the
-            // point — see the plugin's module doc.
+            // The core's writers of `gate_solids`: the authored-condition
+            // walls and the scripted doors.
             .add(crate::world_gating::WorldGatingSchedulePlugin)
             .add(crate::authored_verdict_timeline::AuthoredVerdictTimelinePlugin)
             .add(crate::cutscene::CutsceneSchedulePlugin)
@@ -553,10 +552,6 @@ impl PluginGroup for PlatformerEnginePlugins {
             // list; composed beside its siblings so no registration for it
             // lands back in the encounter adapter.
             .add(ambition_platformer2d_items::encounter_rewards::EncounterRewardSyncPlugin)
-            // The kernel serves the encounter domain's spawn requests; the
-            // registration is here so the domain's own plugin names nothing in
-            // the actor crate.
-            .add(ambition_encounter_features::EncounterSpawnServicePlugin)
             // Runtime brain-switch authority (BrainCommand) + actor-directive routing.
             .add(ambition_platformer2d_actor::body::BrainCommandPlugin)
             .add(ambition_sim_view::FeatureViewSyncSchedulePlugin)
@@ -663,7 +658,7 @@ impl PluginGroup for PlatformerEnginePlugins {
             // and names no domain — it performs whatever the composed catalog
             // happens to know, which is why it can live here beside the
             // machinery rather than inside whichever domain a level asks for.
-            .add(ambition_encounter_features::authored_switch_commands::AuthoredSwitchCommandPlugin)
+            .add(crate::authored_switch_commands::AuthoredSwitchCommandPlugin)
             // The second consumer: a room's `while_live` line, asked for on each
             // tick while the room is live.
             .add(ambition_platformer2d_world::authored_room_commands::AuthoredRoomCommandPlugin)
@@ -685,12 +680,6 @@ impl PluginGroup for PlatformerEnginePlugins {
             // useful because `gated_by` became a condition line: a route may
             // now ask what the body it is stopping can actually do.
             .add(ambition_abilities::body_conditions::BodyCapabilityConditionsPlugin)
-            // The encounter capability's own provider — `encounter.cleared(id)`.
-            // FIFTH provider, and the first one that does not live in the actor
-            // monolith: it ships from `ambition_encounter_features` beside the
-            // systems that write the fact, which is what "a domain owns its own
-            // publication" has to mean once the domains stop sharing a crate.
-            .add(ambition_encounter_features::conditions::EncounterConditionsPlugin)
             // The boss capability's own provider — `boss.cleared(id)`. SIXTH
             // provider, and the first published to RETIRE a second authority
             // rather than to fill a gap: `YarnStateMirrorData::bosses_cleared` <!-- cite-ok: records the second authority this retired; the name is gone by design -->

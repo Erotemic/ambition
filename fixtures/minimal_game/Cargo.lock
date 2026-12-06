@@ -416,25 +416,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ambition_encounter_features"
-version = "0.1.0"
-dependencies = [
- "ambition_characters",
- "ambition_combat",
- "ambition_encounter",
- "ambition_entity_catalog",
- "ambition_gameplay_trace",
- "ambition_persistence",
- "ambition_platformer2d_actor_spawn",
- "ambition_platformer2d_construction",
- "ambition_platformer2d_core",
- "ambition_platformer2d_shared_tangle",
- "ambition_platformer2d_world",
- "ambition_time",
- "bevy",
-]
-
-[[package]]
 name = "ambition_entity_catalog"
 version = "0.1.0"
 dependencies = [
@@ -662,7 +643,6 @@ dependencies = [
  "ambition_damage",
  "ambition_dev_tools",
  "ambition_encounter",
- "ambition_encounter_features",
  "ambition_entity_catalog",
  "ambition_extension_host",
  "ambition_extension_sdk",
@@ -969,7 +949,6 @@ dependencies = [
  "ambition_damage",
  "ambition_dev_tools",
  "ambition_encounter",
- "ambition_encounter_features",
  "ambition_entity_catalog",
  "ambition_extension_host",
  "ambition_extension_sdk",

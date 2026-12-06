@@ -1481,6 +1481,9 @@ FEATURELESS_FACADE_FORBIDS = (
     # owner-retired resident instead of calling the adapter).
     "ambition_platformer2d_trace",
     "ambition_platformer2d_physics_debris",
+    # 2026-12-06: wave encounters are the facade's
+    # `ambition_encounter_features` feature.
+    "ambition_encounter_features",
 )
 # ⛔ THE ANTI-VACUITY FLOOR. A `cargo tree` that fails, or one whose output shape
 # changes, yields an empty set — and an empty set contains no forbidden crate, so

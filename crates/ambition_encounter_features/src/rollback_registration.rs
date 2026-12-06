@@ -11,11 +11,4 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         "the wave encounters rooms cleared within the rewind horizon, with the switches each greened and what they were, which a room rewind puts back (ISL-2d)",
         crate::room_writes::EncounterClearsInRooms::checksum,
     );
-    registrar.declare_rollback_derived_resource::<
-        crate::authored_switch_commands::AuthoredSwitchCommands,
-    >(
-        OWNER,
-        "derived.authored_switch_commands",
-        "authored switch verbs prepared for the active room; recomputed from the room set and LDtk project",
-    );
 }

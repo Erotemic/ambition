@@ -1,27 +1,11 @@
-//! The roads into `gate_solids`, registered in one place.
+//! The core's writers of `gate_solids`, registered in one place.
 //!
-//! ⛔ THEY WERE CO-LOCATED BY ACCIDENT OF HISTORY, AND THAT MATTERED ONCE. Both
-//! systems derive seal walls onto the collision overlay's `gate_solids` in
+//! Each derives seal walls onto the collision overlay's `gate_solids` in
 //! `WorldPrep`, after the feature overlay is rebuilt and before any collision
-//! consumer reads it. One is driven by an encounter's phase; the other by an
-//! authored condition. Until 2026-09-03 both were registered inside the
-//! ENCOUNTER plugin, and the encounter plugin's own comment said why: the
-//! authored one *"arrived from `ambition_content`, where being invisible next to
-//! its sibling was part of how it went unnoticed that its data lived in Rust"*.
-//!
-//! ⛔ AND THE PAIR NOW SPANS TWO CRATES (2026-09-03): the encounter road left
-//! the actor kernel with `ambition_encounter_features`, while the authored one
-//! stayed. Only the RUNTIME can name both, so this plugin lives here — the same
-//! reason `ambition_world_items`' plugin is composed here rather than
-//! registered back inside the kernel.
-//!
-//! ⭐ SO THE ADJACENCY IS LOAD-BEARING AND THE HOST WAS NOT. Keeping it inside
-//! the encounter plugin meant that plugin scheduled a system belonging to
-//! neither encounters nor itself, and a carve that moved the encounter plugin
-//! would have separated the two roads — re-creating exactly the condition that
-//! hid the defect. A plugin named for the invariant keeps them together for a
-//! reason a reader can see, and lets the encounter adapter leave with only its
-//! own systems.
+//! consumer reads it: one from an authored condition, one from a scripted
+//! door's own state. Any other writer does the same from its own plugin, in
+//! `FeatureWorldOverlayContributions` and `WorldPrep` (the wave encounter
+//! domain's lock walls do).
 
 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
 use bevy::prelude::IntoScheduleConfigs;
@@ -47,18 +31,7 @@ impl bevy::prelude::Plugin for WorldGatingSchedulePlugin {
         app.add_systems(
             sim,
             (
-                // Encounter phase → seal walls.
-                // The overlay rebuild clears every contribution each tick, so
-                // with no lock wall there is nothing to contribute.
-                ambition_encounter_features::contribute_encounter_lock_walls
-                    .run_if(bevy::prelude::any_with_component::<ambition_encounter::EncounterLockWall>)
-                    .in_set(
-                    ambition_platformer2d_shared_tangle::capability::CapabilitySet(
-                        ambition_platformer2d_shared_tangle::capability::Capability::Encounters,
-                    ),
-                ),
-                // Authored condition → the same overlay field. Registered beside
-                // its sibling ON PURPOSE; see the module doc.
+                // Authored condition → the overlay's `gate_solids`.
                 ambition_platformer2d_world::gated_lock_walls::sync_authored_gated_lock_walls,
                 // A scripted door's own state → its own room's overlay.
                 ambition_platformer2d_world::mechanism_doors::contribute_mechanism_doors
@@ -100,7 +73,7 @@ mod tests {
     /// own app, so they prove the SYSTEM and say nothing about the wiring. This
     /// is the wiring.
     #[test]
-    fn both_gate_solids_writers_are_overlay_contributors() {
+    fn the_gate_solids_writers_are_overlay_contributors() {
         let mut app = App::new();
         app.add_plugins(super::WorldGatingSchedulePlugin);
         let sim = app.sim_schedule();
@@ -118,8 +91,8 @@ mod tests {
         let systems: Vec<SystemKey> = graph.systems.iter().map(|(key, _, _)| key).collect();
         assert_eq!(
             systems.len(),
-            3,
-            "WorldGatingSchedulePlugin schedules the three gate_solids writers and nothing else; \
+            2,
+            "WorldGatingSchedulePlugin schedules the two gate_solids writers and nothing else; \
              a writer that fell out took its road with it"
         );
 

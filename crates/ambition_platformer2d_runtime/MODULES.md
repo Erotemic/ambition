@@ -8,6 +8,7 @@
 |---|---|
 | [`action_replies`](src/action_replies.rs) | Deliver native action results at the next actor read cut. |
 | [`actor_creation`](src/actor_creation.rs) | Native character construction with declared script-state initialization. |
+| [`authored_switch_commands`](src/authored_switch_commands.rs) | Runs commands authored directly on `Switch` entities. |
 | [`authored_verdict_timeline`](src/authored_verdict_timeline.rs) | Reconcile the authored-verdict ring with the host's rollback timeline. |
 | [`behavior_events`](src/behavior_events.rs) | Typed native facts routed to named methods through the addressed inbox. |
 | [`behavior_inbox`](src/behavior_inbox.rs) | One addressed delivery pass for typed outcomes, requests and native facts. |
@@ -71,14 +72,14 @@
 | [`technique_link`](src/technique_link.rs) | A body's technique binding needs an execution route: a native system that reads its edge ([`NativeTechniqueRoutes`]) or a selected module entry on `technique_use` with its id as the selector. |
 | [`verdict_census`](src/verdict_census.rs) | Diagnostic summary of the existing authored-verdict ring. |
 | [`world_facts`](src/world_facts.rs) | Authored-logic domain for durable world flags. |
-| [`world_gating`](src/world_gating.rs) | The roads into `gate_solids`, registered in one place. |
+| [`world_gating`](src/world_gating.rs) | The core's writers of `gate_solids`, registered in one place. |
 | [`world_integration_tests`](src/world_integration_tests.rs) | ECS-feature behavior tests. |
 | [`world_overlay`](src/world_overlay.rs) | Feature collision-world overlay rebuilt from ECS-owned world geometry. |
 | [`world_posts`](src/world_posts.rs) | The committed world road between rollback islands: `post_world_signal`. |
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_71 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_72 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -28,7 +28,7 @@
     "2026-08-17 — baseline moved by the `ambition_boss_encounter` carve (D33). ADDED ['ambition_boss_encounter'] to the closure AND to `never_asked_for`; REMOVED []. The ratchet stopped it and was right to: a new crate name genuinely entered the sentinel's closure. ⚠ NOTHING NEW IS LINKED — this is the boss data model, catalog, phase tick, encounter entity and reward chests that had been compiling inside `ambition_platformer2d_actor` since they were written; the monolith depends on it unconditionally, so the same code arrives by the same route under its own name. ⭐ it joins `never_asked_for`, which is the honest half: a movement-only game asked for no bosses, and `ambition_encounter` was already counted unwanted for exactly that reason. ⛔ so the count reads 17 where it read 16, and the carve did NOT cause that — it NAMED it. What it bought is elsewhere: 7,635 lines left the largest compilation unit in the workspace, and the boss domain now answers upward, so a boss edit no longer rebuilds 114k lines of unrelated actor code. Shedding it from the closure needs the capability to become optional at the monolith's edge — the §4 obligation, not this move.",
     "2026-11-17: S0.3 adds ambition_hit_spec. Shared hit values replace the guard twins and carry new contact policy. This is one new value crate, with serde only. It adds no simulation domain or ECS dependency."
   ],
-  "measured_on": "2026-12-05",
+  "measured_on": "2026-12-06",
   "sentinel": "fixtures/minimal_game (declares `ambition_platformer2d` and nothing else)",
   "ambition_closure": [
     "ambition_abilities",
@@ -50,7 +50,6 @@
     "ambition_dev_tools",
     "ambition_dialog",
     "ambition_encounter",
-    "ambition_encounter_features",
     "ambition_entity_catalog",
     "ambition_extension_host",
     "ambition_extension_sdk",
@@ -107,7 +106,7 @@
     "ambition_world_port",
     "ambition_world_returns"
   ],
-  "closure_size": 75,
+  "closure_size": 74,
   "never_asked_for": [
     "ambition_abilities",
     "ambition_audio",
@@ -120,7 +119,6 @@
     "ambition_damage",
     "ambition_dialog",
     "ambition_encounter",
-    "ambition_encounter_features",
     "ambition_held_items",
     "ambition_items",
     "ambition_life_planning",
@@ -142,7 +140,7 @@
     "ambition_world_items",
     "ambition_world_returns"
   ],
-  "never_asked_for_count": 32,
+  "never_asked_for_count": 31,
   "reachable_via_ambition_platformer2d_actor_alone": [
     "ambition_abilities",
     "ambition_body_seed",
@@ -252,5 +250,6 @@
   "world_port_entered_the_closure_2026_11_17": "ambition_world_port holds the portable story values that the runtime previously defined. It depends only on the SDK. The facade exposes the values, and runtime adapters consume them. The new leaf does not add a gameplay capability or a Bevy dependency.",
   "snapshot_and_replay_foundations_2026_11_26": "The sentinel links two additional compilation units from the core split. Time uses the snapshot and replay packages without the platformer core or Parry. The split adds no installed capability.",
   "shrine_left_the_closure_2026_12_05": "ambition_shrine left the movement-only sentinel's closure: 78 -> 77, never_asked_for 34 -> 33. It is the first optional domain the core no longer names: the placed `HealShrine` is the world crate's, checkpoint establishment is the session's, and the rest interaction is a plugin the facade's engine group adds under the `ambition_shrine` feature. See 'Optional domains are customers of the core' in docs/planning/engine/capability-and-runtime-composition.md; `python3 scripts/measure/measure_core_domain_edges.py` lists the domains the core still names.",
-  "trace_and_debris_left_the_closure_2026_12_05": "ambition_platformer2d_trace and ambition_platformer2d_physics_debris left the movement-only sentinel's closure: 77 -> 75. The flight recorder is the facade's `ambition_platformer2d_trace` feature and its plugin is the engine group's. The debris adapter is the facade's `secondary_motion` / `physics_debris`; a room's retirement marks a `RetiredByOwner` resident `RoomRetired` instead of calling the adapter, which observes the mark."
+  "trace_and_debris_left_the_closure_2026_12_05": "ambition_platformer2d_trace and ambition_platformer2d_physics_debris left the movement-only sentinel's closure: 77 -> 75. The flight recorder is the facade's `ambition_platformer2d_trace` feature and its plugin is the engine group's. The debris adapter is the facade's `secondary_motion` / `physics_debris`; a room's retirement marks a `RetiredByOwner` resident `RoomRetired` instead of calling the adapter, which observes the mark.",
+  "wave_encounters_left_the_closure_2026_12_06": "ambition_encounter_features left the movement-only sentinel's closure: 75 -> 74, never_asked_for 32 -> 31. Wave encounters are the facade's `ambition_encounter_features` feature: the domain's plugin group installs its own schedule in the core's phases, the facade preset declares its rollback rows with both registrars, and the banner drain and a switch's authored verb, which its plugin had installed for every game, are the runtime's."
 }

@@ -171,17 +171,5 @@ impl Plugin for ProgressionSchedulePlugin {
                 .after(ProgressionSet::Quest)
                 .before(ProgressionSet::WorldSync),
         );
-
-        // The wave encounters are built per live room, every tick a live room lacks its
-        // occurrences: a new room gets them the tick after its commit, and a fresh run's
-        // empty save rebuilds them. (The boss registry's population is the boss plugin's.)
-        app.add_systems(
-            sim,
-            ambition_encounter_features::project_live_encounter_occurrences
-                .in_set(Platformer2dSimulationPhase::Progression)
-                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(
-                    ambition_platformer2d_shared_tangle::capability::Capability::Encounters,
-                )),
-        );
     }
 }

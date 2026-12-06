@@ -7,11 +7,19 @@
 //! customer of the core's public operations and phases, the same ones a
 //! game's own plugins use.
 //!
+//! A domain's rollback rows are the one thing its own plugin cannot install:
+//! a row is declared once per registrar (the schema recorder, and the backend
+//! a rollback host selected), and the backend's registrar is a type no domain
+//! names. This module is where both are in scope, so
+//! [`SelectedDomainRollbackRows`] declares the selected domains' rows with
+//! each, from one list.
+//!
 //! A composition that leaves the facade out adds the core group and the
 //! domain plugins it wants directly.
 
-use bevy::app::{PluginGroup, PluginGroupBuilder};
+use bevy::app::{App, Plugin, PluginGroup, PluginGroupBuilder};
 
+use ambition_platformer2d_core::snapshot::RollbackRegistrar;
 use ambition_platformer2d_runtime::profile::{Capability, EngineProfile};
 use ambition_platformer2d_runtime::SimulationHost;
 
@@ -56,6 +64,50 @@ impl PluginGroup for PlatformerEnginePlugins {
         // The gameplay flight recorder.
         #[cfg(feature = "ambition_platformer2d_trace")]
         let builder = builder.add(ambition_platformer2d_trace::TraceSchedulePlugin);
-        builder
+        // Wave encounters: arena lockdowns with mob waves.
+        #[cfg(feature = "ambition_encounter_features")]
+        let builder = builder.add_group(ambition_encounter_features::WaveEncounterPlugins);
+        builder.add(SelectedDomainRollbackRows)
+    }
+}
+
+/// The wave encounter `room` will construct, where this build selects the
+/// domain: what room preparation asks so the wave cast's sheets and the
+/// fight's music are ready before the room is. A build without the domain
+/// runs no wave, so its rooms demand nothing for one.
+#[allow(unused_variables)]
+pub(crate) fn room_wave_encounter(
+    room: &ambition_platformer2d_world::rooms::RoomSpec,
+    waves: Option<&ambition_encounter::EncounterWaveBook>,
+) -> Option<ambition_encounter::EncounterSpec> {
+    #[cfg(feature = "ambition_encounter_features")]
+    return ambition_encounter_features::loading::prepare_room_encounter(room, waves);
+    #[cfg(not(feature = "ambition_encounter_features"))]
+    None
+}
+
+/// The rollback rows of the selected domains, with any registrar.
+#[allow(unused_variables)]
+fn register_selected_domain_rollback_state(registrar: &mut impl RollbackRegistrar) {
+    #[cfg(feature = "ambition_encounter_features")]
+    ambition_encounter_features::register_rollback_state(registrar);
+}
+
+/// Declares the selected domains' rollback rows with the schema recorder,
+/// and under a rollback host with its backend. The core group's own rows are
+/// declared the same two ways by the core.
+struct SelectedDomainRollbackRows;
+
+impl Plugin for SelectedDomainRollbackRows {
+    fn build(&self, app: &mut App) {
+        register_selected_domain_rollback_state(
+            &mut ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app),
+        );
+        #[cfg(feature = "rollback")]
+        if app.world().get_resource::<SimulationHost>().is_some_and(|host| host.is_rollback()) {
+            register_selected_domain_rollback_state(
+                &mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app),
+            );
+        }
     }
 }

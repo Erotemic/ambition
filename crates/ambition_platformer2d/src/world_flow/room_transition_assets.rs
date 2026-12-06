@@ -350,7 +350,7 @@ pub fn room_encounter_characters(
     room: &RoomSpec,
     waves: Option<&EncounterWaveBook>,
 ) -> impl Iterator<Item = String> {
-    crate::encounter_features::loading::prepare_room_encounter(room, waves)
+    crate::engine_preset::room_wave_encounter(room, waves)
         .into_iter()
         .flat_map(|encounter| encounter.waves)
         .flat_map(|wave| wave.mobs)

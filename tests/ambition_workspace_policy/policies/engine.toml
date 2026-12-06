@@ -1695,13 +1695,8 @@ allow = ["ambition_binding", "ambition_camera_presentation", "ambition_platforme
     "ambition_damage",
     # Mount/rider link enforcement plus the four dismount/ride message channels.
     "ambition_mount",
-    # The room-feature side of encounters (2026-09-03): LDtk loading, ECS
-    # spawning, banners, save/quest projection. Composed by the runtime for the
-    # same reason as `ambition_world_items` below — a domain carved out of the
-    # actor kernel is added HERE, so no registration for it lands back in the
-    # kernel. The runtime additionally owns the two orderings that span the
-    # carve (`encounter_spawn_service`, `world_gating`), because after the cut
-    # it is the only crate that can name both sides.
+    # Wave encounters are a selected domain above the runtime. This is a
+    # dev-dependency only: two runtime tests compose the domain with the core.
     "ambition_encounter_features",
     # The TOUCHED collectible (D33, 2026-09-02), composed here for the same
     # reason as `ambition_mount` and `ambition_damage` above: a domain carved out

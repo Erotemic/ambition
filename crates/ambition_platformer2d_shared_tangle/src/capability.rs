@@ -184,6 +184,30 @@ impl UsedCapabilities {
     }
 }
 
+/// The capabilities whose plugins this app has, declared by each capability's
+/// own plugin as it builds. A composition's profile check reads it
+/// (`CapabilityComposition::is_installed`), so the check names no capability's
+/// crate, and a capability the engine group does not carry answers for itself.
+#[derive(bevy::prelude::Resource, Clone, Copy, Debug, Default)]
+pub struct InstalledCapabilities(u16);
+
+impl InstalledCapabilities {
+    /// Record that `capability`'s plugin is in `app`.
+    pub fn declare(app: &mut bevy::app::App, capability: Capability) {
+        app.init_resource::<Self>();
+        app.world_mut().resource_mut::<Self>().0 |= capability.bit();
+    }
+
+    pub const fn has(self, capability: Capability) -> bool {
+        self.0 & capability.bit() != 0
+    }
+
+    /// Whether `capability` declared itself in `app`.
+    pub fn in_app(app: &bevy::app::App, capability: Capability) -> bool {
+        app.world().get_resource::<Self>().is_some_and(|installed| installed.has(capability))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

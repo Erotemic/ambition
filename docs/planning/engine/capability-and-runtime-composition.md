@@ -45,7 +45,7 @@ python3 scripts/measure/measure_minimum_profile_closure.py --minimum
   any planning page that disagrees. It also fails if `ambition_render` re-enters
   the facade's mandatory graph.
 
-The capability-footprint sentinel (`fixtures/minimal_game`) links 74 other
+The capability-footprint sentinel (`fixtures/minimal_game`) links 73 other
 workspace packages besides the facade — the `ambition_closure` of
 `scripts/baselines/capability-footprint-baseline.json`, a different subject
 from the facade closure. Re-quote this sentence in the commit that changes the
@@ -101,8 +101,9 @@ absence or runtime behavior by itself.
 ### Optional domains are customers of the core
 
 **State:** IN PROGRESS. Landed 2026-12-05 and 12-06: rest points (`ambition_shrine`),
-the flight recorder (`ambition_platformer2d_trace`) and the debris adapter
-(`ambition_platformer2d_physics_debris`). This is the selected-contribution
+the flight recorder (`ambition_platformer2d_trace`), the debris adapter
+(`ambition_platformer2d_physics_debris`) and wave encounters
+(`ambition_encounter_features`). This is the selected-contribution
 path the revision at the top of this page plans, done one domain at a time.
 
 The core is the chain no composition can leave out: construction, the
@@ -141,7 +142,10 @@ these answers:
 | It installs the domain's systems | The domain's own plugin, in the core's public phases |
 | It orders against the domain's set | A public set owned below both, named for the guarantee (`lifecycle::CheckpointEstablish`), which the domain's set joins |
 | It lends the core an operation that is really the core's | The core owns it and publishes it; the domain calls it. Checkpoint establishment is the session's (`checkpoint::RestCheckpoints`); the shrine only rests. |
-| It declares the domain's rollback rows | The domain's `register_rollback_state`, called from the facade's preset for both the schema and the backend registrar |
+| It declares the domain's rollback rows | The domain's `register_rollback_state`, listed once in the facade preset's `register_selected_domain_rollback_state`. `SelectedDomainRollbackRows` calls that list with the schema recorder and, under a rollback host, with the backend's registrar. A domain's plugin cannot do this itself: the backend's registrar is a type no domain names. |
+| It asks whether the domain is installed (a profile check) | The domain's plugin declares itself in `capability::InstalledCapabilities`; the check reads that and names no crate |
+| It installs, through the domain's plugin, a system that is not the domain's (the banner drain, a switch's authored verb) | The system moves to its owner in the core first. The domain keeps only an ordering against the owner's set. |
+| The facade's room preparation asks the domain what a room will need (a wave's cast, a fight's music) | One function in the facade's preset that answers from the domain when it is selected and with nothing otherwise (`room_wave_encounter`) |
 | It calls the domain to finish something the core started (retiring a room's physics bodies) | The core states the fact on the entity and the domain reacts. A resident that is `lifecycle::RetiredByOwner` is marked `RoomRetired` instead of despawned; the debris crate observes the mark. |
 | It is real integration between two domains (a hit breaking a wall) | The upper domain, or the one adapter that already depends on both. Not a callback the core holds. |
 
@@ -163,14 +167,14 @@ crate's motion module called a stub that existed only without Avian, and
 only `cargo check -p ambition_app --features rl_sim` said so. After a cut,
 check the featureless facade, the sim-only game and each tools persona.
 
-**Next cuts,** by the instrument: wave encounters
-(`ambition_encounter_features`: four plugin lines, two systems the runtime
-installs for it, the banner drain it installs for everyone, and its rollback
-rows, which introduce the preset's rollback declaration), then projectile
-travel (`ambition_projectile_combat` steps every shot inside the runtime's
-combat chain, so it needs its own plugin and ordering sets first). The wide
-rows (bosses, mounts, held items, match rules) follow the same table; start
-each from its `--sites` list.
+**Next cuts,** by the instrument: projectile travel
+(`ambition_projectile_combat` steps every shot inside the runtime's combat
+chain, so it needs its own plugin and ordering sets first). The wide rows
+(bosses, mounts, held items, match rules) follow the same table; start each
+from its `--sites` list. The encounter vocabulary (`ambition_encounter`:
+specs, the lifecycle reducer, the switch types) is still named by seven core
+crates; its switch half is the core's and its wave half is this domain's, so
+it splits before it can leave.
 
 ### SC1 — select rule subjects inside the work gate
 

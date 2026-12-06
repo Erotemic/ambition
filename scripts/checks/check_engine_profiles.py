@@ -48,6 +48,7 @@ HEADLESS_ABSENT = (
     "ambition_shrine",
     "ambition_platformer2d_trace",
     "ambition_platformer2d_physics_debris",
+    "ambition_encounter_features",
 )
 WINDOWED_PRESENT = ("ambition_render",)
 LINKED_NOT_ABSENT = (

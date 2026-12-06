@@ -968,9 +968,9 @@ pub use ambition_dev_tools as dev_tools;
 #[cfg(feature = "dialogue")]
 pub use ambition_dialog as dialog;
 pub use ambition_encounter as encounter;
-/// The room-feature side of encounters: LDtk loading, ECS spawning, banners,
-/// save/quest projection. Carved out of the actor kernel 2026-09-03; games
-/// reach it here rather than through `actors`, which IS the monolith.
+/// Wave encounters: room loading, the wave driver, lock walls, the cleared
+/// condition and the save and quest projection.
+#[cfg(feature = "ambition_encounter_features")]
 pub use ambition_encounter_features as encounter_features;
 pub use ambition_entity_catalog as entity_catalog;
 pub use ambition_game_shell as game_shell;

@@ -82,7 +82,8 @@ impl CapabilityComposition for Capability {
             Capability::Portals => group,
             // Not a unit either: the mount crate is in every engine group.
             Capability::Mounts => group,
-            // Not a unit either: the encounter plugins are in every engine group.
+            // Not a unit of this group: the wave encounter domain is selected
+            // above it (the facade's engine group adds it under its feature).
             Capability::Encounters => group,
             // Not a unit either: three of the group's schedules register them.
             Capability::Captures => group,
@@ -133,7 +134,11 @@ impl CapabilityComposition for Capability {
                 return false;
             }
             Capability::Mounts => app.is_plugin_added::<ambition_mount::MountPlugin>(),
-            Capability::Encounters => app.is_plugin_added::<ambition_encounter_features::EncounterSimulationSchedulePlugin>(),
+            // A selected domain, not a member of this group: its plugin
+            // declares itself.
+            Capability::Encounters => {
+                ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::in_app(app, self)
+            }
             Capability::Captures => app.is_plugin_added::<crate::CombatSchedulePlugin>(),
             Capability::Trails => {
                 app.is_plugin_added::<ambition_platformer2d_actor::avatar::trail::PlayerTrailPlugin>()

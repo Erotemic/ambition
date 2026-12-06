@@ -1020,6 +1020,69 @@ fn a_sprint_starts_at_the_top_speed_not_below_it() {
     assert_eq!(pick(&anim, &combat, &blink_cam, None, &c), CharacterAnim::Sprint);
 }
 
+/// The same canonical motion selects the same rows at every body scale.
+#[test]
+fn locomotion_rows_are_invariant_under_body_scaling() {
+    use ambition_platformer2d_core::player_state::BodyMode;
+    use CharacterAnim::*;
+
+    let (anim, combat, blink_cam, _) = pick_inputs();
+    let both = |c: &PickClusters| (pick(&anim, &combat, &blink_cam, None, c), pick_actor(c, None, actor_state()));
+    for scale in [1.0, 1.0 / 4096.0, 8.0] {
+        for down in [ae::Vec2::Y, ae::Vec2::X] {
+            let mut c = PickClusters::defaults();
+            c.kinematics.material = ae::frame::BodyMaterial::new(scale, bevy::math::Mat2::IDENTITY).unwrap();
+            c.frame = ae::AccelerationFrame::new(down);
+            c.ground.on_ground = true;
+            c.motion.top_speed = 270.0;
+
+            for (speed, running, expected) in [
+                (0.0, false, (Idle, Idle)),
+                (7.0, false, (Idle, Idle)),
+                (10.0, false, (Idle, Walk)),
+                (40.0, false, (Walk, Walk)),
+                (160.0, true, (Run, Run)),
+                (270.0, true, (Sprint, Sprint)),
+            ] {
+                c.kinematics.vel = c.frame.side * (speed * scale);
+                c.facts.running = running;
+                assert_eq!(both(&c), expected, "scale {scale}, down {down:?}, speed {speed}");
+            }
+
+            // The riding speed is a world speed, but top speed is canonical.
+            c.motion.ground_speed = Some(270.0 * scale);
+            c.kinematics.vel = c.frame.down * (-270.0 * scale);
+            assert_eq!(both(&c), (Sprint, Sprint));
+            c.motion.ground_speed = None;
+            c.facts.running = false;
+
+            c.body_mode.body_mode = BodyMode::Crouching;
+            c.kinematics.vel = c.frame.side * (40.0 * scale);
+            assert_eq!(both(&c), (CrouchWalk, CrouchWalk));
+            c.body_mode.body_mode = BodyMode::Standing;
+
+            c.ground.on_ground = false;
+            c.kinematics.vel = c.frame.down * (-20.0 * scale);
+            assert_eq!(both(&c), (Jump, Jump));
+            c.kinematics.vel = c.frame.down * (-5.0 * scale);
+            assert_eq!(both(&c), (Fall, Fall));
+
+            c.facts.wall_clinging = true;
+            c.kinematics.vel = c.frame.down * (20.0 * scale);
+            assert_eq!(both(&c), (WallGrab, WallGrab));
+            c.kinematics.vel = c.frame.down * (60.0 * scale);
+            assert_eq!(both(&c), (WallSlide, WallSlide));
+            c.facts.wall_clinging = false;
+
+            let flyer = || ActorAnimState { aerial: true, ..actor_state() };
+            c.kinematics.vel = c.frame.side * (20.0 * scale);
+            assert_eq!(pick_actor(&c, None, flyer()), Fly);
+            c.kinematics.vel = c.frame.side * (5.0 * scale);
+            assert_eq!(pick_actor(&c, None, flyer()), Idle);
+        }
+    }
+}
+
 /// A body that rides the wall of a loop runs along the wall. Its velocity
 /// there is nearly all along gravity, so the side-axis metric reads near zero;
 /// the ground speed is the speed of the run, and a full-speed lap must not

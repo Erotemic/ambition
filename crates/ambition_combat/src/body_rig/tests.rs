@@ -156,6 +156,43 @@ fn a_camera_state_does_not_change_a_bodys_gait_or_rig_pose() {
     assert_eq!(seen(actor).0, Gait::Walking, "control: speed 11 is a walk");
 }
 
+/// Gait clocks use body-relative speeds for the rig, independent of scale.
+#[test]
+fn body_pose_gait_is_invariant_under_body_scaling() {
+    use ambition_platformer2d_core::{BodyGroundState, BodyKinematics, BodyMotionFacts};
+    let mut app = App::new();
+    app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
+    app.add_systems(Update, crate::hurtbox_resolution::advance_body_pose_clocks);
+    let mut cases = Vec::new();
+    for scale in [1.0, 1.0 / 4096.0, 8.0] {
+        for (speed, running, skidding, expected) in [
+            (0.0, false, false, Gait::Standing),
+            (7.0, false, false, Gait::Standing),
+            (11.0, false, false, Gait::Walking),
+            (200.0, true, false, Gait::Running),
+            (0.0, false, true, Gait::Skidding),
+        ] {
+            let body = app.world_mut().spawn((
+                BodyPoseClock::default(),
+                ambition_characters::actor::BodyCombat::default(),
+                BodyGroundState { on_ground: true, ..Default::default() },
+                BodyKinematics {
+                    material: ambition_platformer2d_core::frame::BodyMaterial::new(scale, bevy::math::Mat2::IDENTITY).unwrap(),
+                    vel: Vec2::new(speed * scale, 0.0),
+                    ..Default::default()
+                },
+                BodyMotionFacts { running, skidding, ..Default::default() },
+            )).id();
+            cases.push((body, scale, speed, expected));
+        }
+    }
+    app.update();
+    for (body, scale, speed, expected) in cases {
+        let clock = app.world().get::<BodyPoseClock>(body).unwrap();
+        assert_eq!(clock.gait, expected, "scale {scale}, speed {speed}");
+    }
+}
+
 fn app_with_body(clock: BodyPoseClock) -> (App, Entity) {
     let mut app = App::new();
     app.add_systems(Update, resolve_body_rig_poses);

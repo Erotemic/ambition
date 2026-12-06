@@ -9,13 +9,15 @@ use ambition_sprite_sheet::character::{non_looping, CharacterAnim};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState;
 
-/// Below this speed along its run axis a player's sprite shows its Idle row.
+/// Below this speed in canonical body units per second along its run axis,
+/// a player's sprite shows its Idle row.
 /// A presentation dead band: the gameplay gait has one band for every body
 /// (`ambition_combat::hurtbox_resolution::STANDING_BELOW`).
 pub const PLAYER_IDLE_BELOW: f32 = 12.0;
-/// A cling that goes down its wall faster than this (px/s) is a slide.
+/// A cling that goes down its wall faster than this (canonical body units/s) is a slide.
 pub const WALL_SLIDE_ABOVE: f32 = 40.0;
-/// Below this speed along its run axis an actor's sprite shows its Idle row.
+/// Below this speed in canonical body units per second along its run axis,
+/// an actor's sprite shows its Idle row.
 pub const ACTOR_IDLE_BELOW: f32 = 8.0;
 /// A body in the run gait at or above this fraction of its OWN top speed
 /// ([`MotionSpeeds::top_speed`], without a timed boost) shows its `sprint`
@@ -33,11 +35,11 @@ pub const SPRINT_FRAC: f32 = 0.98;
 /// What a body's motion model says about its speed, for the picture.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct MotionSpeeds {
-    /// The body's own top speed without a timed boost
+    /// The body's canonical top speed without a timed boost
     /// (`MotionModel::unboosted_top_speed`), or `0.0` when the body has no
     /// model (it never sprints).
     pub top_speed: f32,
-    /// The speed along the surface the body rides (`MotionModel::ground_speed`),
+    /// The world speed along the surface the body rides (`MotionModel::ground_speed`),
     /// or `None` when it rides none. On a wall or a loop this is the speed of
     /// the run; the run component along the gravity frame's side is not.
     pub ground_speed: Option<f32>,
@@ -183,8 +185,8 @@ pub struct BodyAnimView {
     pub skidding: bool,
     pub compact: CompactBody,
     pub locomotion: Locomotion,
-    /// Locomotion speed in the metric the style uses: grounded is the component
-    /// along the body's OWN run axis (`|vel · side|`), aerial is total speed.
+    /// Locomotion speed in canonical body units per second. Grounded is the
+    /// speed along the run axis or ridden surface; aerial is total speed.
     ///
     /// it was `|vel.x|` until, which is the same number only while
     /// gravity is vertical — see [`body_view_from_body`] for the wall case that
@@ -774,11 +776,15 @@ pub fn body_view_from_body(
     // axis becomes world-y: a body at full sprint reads `|vel.x| ≈ 0`, lands under `idle_below`,
     // and stands still.
     //
-    // each of these reduces to its old form exactly when `down == (0, 1)`
-    // (`vel.dot((0,1)) == vel.y`), so ordinary rooms are untouched by construction
-    // rather than by re-tuning.
-    let along_run = kinematics.vel.dot(frame.side);
-    let along_fall = kinematics.vel.dot(frame.down);
+    // At unit scale and with `down == (0, 1)`, these tests give the
+    // same result as the original world-axis tests.
+    // Convert world velocities to canonical body units before the pose tests.
+    // The motion kernel restores canonical tuning after each step.
+    let scale = kinematics.material.scale();
+    let velocity = kinematics.vel / scale;
+    let ground_speed = motion.ground_speed.map(|speed| speed / scale);
+    let along_run = velocity.dot(frame.side);
+    let along_fall = velocity.dot(frame.down);
     BodyAnimView {
         // The dodge↔ledge guard: a roll that is part of a ledge getup keeps the
         // dedicated `LedgeRoll` row instead of the grounded `DodgeRoll`.
@@ -814,7 +820,7 @@ pub fn body_view_from_body(
         gliding: facts.gliding,
         airborne: !ground.on_ground,
         // Rising = moving AGAINST gravity. (Under `down == (0,1)` this is the
-        // old `vel.y < -10.0`, top-left coords, unchanged.)
+        // old `vel.y < -10.0` at unit scale.)
         moving_up: along_fall < -10.0,
         compact: compact_from_mode(body_mode.body_mode),
         // the grounded metric is the RUN component, not total speed: a body
@@ -822,13 +828,13 @@ pub fn body_view_from_body(
         // A body that RIDES a surface runs along it, so its ground speed is the
         // metric: on the wall of a loop the side component is near zero, and
         // a full-speed lap read as Idle.
-        speed: motion.ground_speed.unwrap_or(along_run.abs()),
+        speed: ground_speed.unwrap_or(along_run.abs()),
         running: facts.running,
         teetering: facts.teetering,
         // Speed along the ground, not the run-axis metric: on a slope or a
         // loop the run axis foreshortens it.
         top_speed_frac: if motion.top_speed > 0.0 {
-            motion.ground_speed.unwrap_or_else(|| kinematics.vel.length()) / motion.top_speed
+            ground_speed.unwrap_or_else(|| velocity.length()) / motion.top_speed
         } else {
             0.0
         },
@@ -1040,7 +1046,7 @@ pub fn pick_actor_anim(
         // Jump/Fall gate (it floats — `on_ground` is false but it isn't falling).
         v.airborne = false;
         v.locomotion = Locomotion::Aerial;
-        v.speed = kinematics.vel.length();
+        v.speed = (kinematics.vel / kinematics.material.scale()).length();
     }
     v.idle_below = ACTOR_IDLE_BELOW;
     v.fly_above = 12.0;

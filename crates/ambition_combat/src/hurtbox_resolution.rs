@@ -128,8 +128,9 @@ pub enum Gait {
     Skidding,
 }
 
-/// Below this speed along its run axis a body stands. One value for every
-/// body: the gait selects the rig clip that the hurt geometry and the
+/// Below this speed in canonical body units per second along its run axis,
+/// a body stands. One value for every body: the gait selects the rig clip
+/// that the hurt geometry and the
 /// attachments are solved from, so it is a gameplay fact.
 ///
 /// ⛔ NOT THE SPRITE DEAD BAND. The sprite pickers keep their own (12 for a
@@ -139,9 +140,9 @@ pub enum Gait {
 /// facts had different hurt geometry because one had a camera state.
 pub const STANDING_BELOW: f32 = 8.0;
 
-/// The gait of a grounded body. `speed` is the size of its velocity along its
-/// own run axis (not total speed: a body that slides down its own wall
-/// stands). `running` and `skidding` are `BodyMotionFacts`.
+/// The gait of a grounded body. `speed` is the speed along its run axis or
+/// ridden surface, in canonical body units per second (not total speed).
+/// `running` and `skidding` are `BodyMotionFacts`.
 pub fn grounded_gait(speed: f32, running: bool, skidding: bool, standing_below: f32) -> Gait {
     if skidding {
         Gait::Skidding
@@ -448,7 +449,8 @@ pub fn advance_body_pose_clocks(
                     |frame| frame.basis(),
                 )
                 .side;
-                grounded_gait(kinematics.vel.dot(side).abs(), facts.running, facts.skidding, STANDING_BELOW)
+                let speed = (kinematics.vel / kinematics.material.scale()).dot(side).abs();
+                grounded_gait(speed, facts.running, facts.skidding, STANDING_BELOW)
             }
             _ => Gait::Standing,
         };

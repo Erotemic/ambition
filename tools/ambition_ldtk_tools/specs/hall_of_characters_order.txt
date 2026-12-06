@@ -606,6 +606,11 @@ compsognathus
 dilophosaurus
 pachycephalosaurus
 triceratops
+dire_wolf
+megatherium
+stegosaurus
+spinosaurus
+quetzalcoatlus
 
 [GNU-ton's gravity works]
 bad_apple
@@ -753,6 +758,10 @@ npc_wren_band
 [Bosses, by where they are fought]
 npc_flying_spaghetti_monster_boss
 npc_fsm_noodling
+son_of_noodle
+ghost_noodle
+zeus_noodle
+noodly_walking_egg
 npc_smart_house
 npc_mockingbird_boss
 npc_smirking_behemoth_boss
@@ -882,6 +891,25 @@ raccoon
 beaver
 warthog
 wild_boar
+badger
+red_fox
+river_otter
+skunk
+platypus
+domestic_cat
+white_tailed_deer
+reindeer
+elk
+moose
+kangaroo
+black_wallaroo
+impala
+plains_zebra
+grevys_zebra
+oryx
+greater_kudu
+okapi
+masai_giraffe
 
 [Math Town residents]
 npc_exercise_reader

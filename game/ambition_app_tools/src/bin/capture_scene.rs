@@ -244,7 +244,7 @@ struct SceneCaptureConfig {
     /// photographed without a blow that lands on it.
     player_flash_from: Option<u64>,
     /// The renderer for the gameplay view.
-    renderer: CardViewMode,
+    renderer: CardViewSettings,
     /// Every view's card orbit, in degrees (`--card-orbit YAW,PITCH`), as a
     /// middle drag would leave it.
     card_orbit: Option<Vec2>,
@@ -447,8 +447,10 @@ OPTIONS:
                         TICK on, as a blow that lands lights it
     --card-view         draw the orthographic 3D card view (RV2) beside the
                         2D view, in the lower right of the same window
-    --renderer KIND     draw the gameplay view in plane (default), side-on,
-                        or oblique. Works for rooms and gameplay routes.
+    --renderer KIND     plane (default), orthographic, perspective, oblique, or inset
+    --perspective-distance UNITS   set the reference camera distance in perspective
+    --perspective-fov DEGREES      set the vertical field of view in perspective
+    --scenery-depth SCALE          scale the distance between backdrop planes
     --card-orbit Y,P    orbit every card view by YAW,PITCH degrees, as a
                         middle drag would (limited the same way)
     --at-tick TICK      take the first shot at this simulation tick. Take
@@ -723,8 +725,8 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
         app.add_systems(Last, pace_the_clock_by_the_shots);
     }
     eprintln!("capture_scene: gameplay renderer {:?}", config.renderer);
-    if config.renderer != CardViewMode::Plane || config.measure_from.is_some() {
-        app.insert_resource(CardViewSettings::for_game(config.renderer));
+    if config.renderer.mode != CardViewMode::Plane || config.measure_from.is_some() {
+        app.insert_resource(config.renderer);
         app.add_plugins(CardViewPlugin);
         if let Some(degrees) = config.card_orbit {
             // As a middle drag would leave every view: through the same
@@ -2157,7 +2159,7 @@ impl SceneCaptureConfig {
         let mut boss_hp: Option<f32> = None;
         let mut boss_blows: Vec<(u64, i32)> = Vec::new();
         let mut player_flash_from: Option<u64> = None;
-        let mut renderer = CardViewMode::Plane;
+        let mut renderer = CardViewSettings::for_game(CardViewMode::Plane);
         let mut card_orbit = None;
         let mut look_depth: Option<[f32; 2]> = None;
         let mut camera_zoom = None;
@@ -2496,7 +2498,7 @@ impl SceneCaptureConfig {
                     2
                 }
                 "--card-view" => {
-                    renderer = CardViewMode::Inset;
+                    renderer.mode = CardViewMode::Inset;
                     1
                 }
                 "--card-orbit" => {
@@ -2510,12 +2512,21 @@ impl SceneCaptureConfig {
                     2
                 }
                 "--renderer" => {
-                    renderer = match args.get(i + 1).map(String::as_str) {
-                        Some("plane") => CardViewMode::Plane,
-                        Some("side-on") => CardViewMode::SideOn,
-                        Some("oblique") => CardViewMode::Gameplay,
-                        _ => return Err("--renderer requires plane, side-on, or oblique".to_string()),
+                    let settings = args.get(i + 1).and_then(|kind| CardViewSettings::renderer(kind))
+                        .ok_or("--renderer requires plane, orthographic, perspective, oblique, or inset")?;
+                    renderer.mode = settings.mode;
+                    renderer.projection = settings.projection;
+                    2
+                }
+                option @ ("--perspective-distance" | "--perspective-fov" | "--scenery-depth") => {
+                    let (field, range) = match option {
+                        "--perspective-distance" => (&mut renderer.perspective_distance, 500.0..=2400.0),
+                        "--perspective-fov" => (&mut renderer.perspective_fov, 12.0..=45.0),
+                        _ => (&mut renderer.scenery_depth, 0.25..=2.0),
                     };
+                    *field = args.get(i + 1).and_then(|value| value.parse().ok())
+                        .filter(|value| range.contains(value))
+                        .ok_or_else(|| format!("{option} requires a number in {range:?}"))?;
                     2
                 }
                 "--player-flash" => {
@@ -3846,8 +3857,8 @@ fn apply_capture_snapshot(
     // The far side of a seam check: the camera is where the view through the
     // portal is. Only the camera moves; the views the windows read keep the
     // eye's own camera.
-    let (x, y, rotation) = match config.seam.as_ref().filter(|seam| seam.far && !config.fit_room) {
-        None => (x, y, snapshot.rotation_radians),
+    let (x, y, rotation, scale) = match config.seam.as_ref().filter(|seam| seam.far && !config.fit_room) {
+        None => (x, y, snapshot.rotation_radians, 1.0),
         Some(seam) => {
             let portals: Vec<_> = portals.iter().cloned().collect();
             let Some(through) = seam.pick(&portals).ok().and_then(|portal| {
@@ -3862,14 +3873,14 @@ fn apply_capture_snapshot(
                 return;
             };
             let render = world_to_render(world.0.size, through.center);
-            (render.x, render.y, through.rotation)
+            (render.x, render.y, through.rotation, through.scale)
         }
     };
     for (view, ..) in &view_states {
         if let Some(frame) = presented.of_mut(view) {
             frame.plane_center = Vec2::new(x, y);
             frame.roll_radians = rotation;
-            frame.orthographic_scale = snapshot.orthographic_scale;
+            frame.orthographic_scale = snapshot.orthographic_scale * scale;
         }
     }
 }
@@ -3920,6 +3931,7 @@ impl SeamCheck {
 struct CameraPlace {
     center: Vec2,
     rotation: f32,
+    scale: f32,
 }
 
 /// The image through `portal` of a camera at `center` turned by
@@ -3934,15 +3946,16 @@ fn camera_through(
     center: Vec2,
     rotation: f32,
 ) -> Option<CameraPlace> {
-    use ambition_platformer2d::portal::pieces::{map_point, portal_map_vec};
+    use ambition_platformer2d::portal::pieces::{map_through, portal_map_vec, scale_through};
     let partner = ambition_platformer2d::portal::find_portal(portals, portal.channel.partner())?;
     let (enter, exit) = (portal.aperture(), partner.aperture());
     // The camera's `+x` in the world (y down).
     let x_axis = Vec2::new(rotation.cos(), -rotation.sin());
     let axis = portal_map_vec(x_axis, enter.frame.normal, exit.frame.normal, convention).normalize_or(Vec2::X);
     Some(CameraPlace {
-        center: map_point(center, &enter.frame, &exit.frame, convention),
+        center: map_through(center, &enter, &exit, convention),
         rotation: f32::atan2(-axis.y, axis.x),
+        scale: scale_through(&enter, &exit),
     })
 }
 
@@ -4001,7 +4014,6 @@ struct SeamProbe<'w, 's> {
     meshes: Res<'w, Assets<Mesh>>,
     cameras: Query<'w, 's, (&'static GlobalTransform, &'static Projection), With<MainCamera>>,
     portals: Query<'w, 's, &'static ambition_platformer2d::portal::PlacedPortal>,
-    tuning: Option<Res<'w, ambition_platformer2d::portal::PortalTuning>>,
     rooms: Query<
         'w,
         's,
@@ -4064,7 +4076,7 @@ fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe, shot: usize
     let far = ShotFrame {
         center: world_to_render(room, through.center),
         rotation: through.rotation,
-        area: ortho.area,
+        area: bevy::math::Rect::from_corners(ortho.area.min * through.scale, ortho.area.max * through.scale),
         size: near.size,
     };
     // The map is affine: three pixels fix it. The pair's own similarity,
@@ -4102,14 +4114,14 @@ fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe, shot: usize
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// A seam check hides the parallax layer in front of the play on both sides:
-/// it is between the eye and the portal, and the window does not show it.
+/// Remove foreground art from a seam check so it cannot cover the window.
 fn hide_the_front_parallax(
-    mut layers: Query<(&ambition_platformer2d::render::rendering::ParallaxLayerVisual, &mut Visibility)>,
+    mut commands: Commands,
+    layers: Query<(Entity, &ambition_platformer2d::render::rendering::ParallaxLayerVisual)>,
 ) {
-    for (layer, mut visibility) in &mut layers {
+    for (entity, layer) in &layers {
         if layer.z >= ambition_platformer2d::render::rendering::FOREGROUND_PARALLAX_Z {
-            visibility.set_if_neq(Visibility::Hidden);
+            commands.entity(entity).try_despawn();
         }
     }
 }
@@ -4506,7 +4518,7 @@ fn request_capture(
     let Some(target) = target else {
         return;
     };
-    if config.renderer != CardViewMode::Plane
+    if config.renderer.mode != CardViewMode::Plane
         && !card_cameras.iter().any(|(camera, output)| {
             camera.is_active && camera.physical_target_size().is_some()
                 && output.as_image() == Some(&target.image)

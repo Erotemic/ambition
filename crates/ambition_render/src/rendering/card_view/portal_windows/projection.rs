@@ -8,7 +8,13 @@ use super::super::CAMERA_DISTANCE;
 #[derive(Clone, Debug)]
 pub(super) struct PortalProjection {
     pub(super) chart: OrthographicProjection,
-    chart_from_view: Mat2,
+    rays: Rays,
+}
+
+#[derive(Clone, Debug)]
+enum Rays {
+    Parallel(Mat2),
+    Perspective(Vec3),
 }
 
 impl PortalProjection {
@@ -22,7 +28,7 @@ impl PortalProjection {
             return (
                 Self {
                     chart,
-                    chart_from_view: Mat2::IDENTITY,
+                    rays: Rays::Parallel(Mat2::IDENTITY),
                 },
                 camera,
             );
@@ -44,22 +50,35 @@ impl PortalProjection {
         (
             Self {
                 chart,
-                chart_from_view,
+                rays: Rays::Parallel(chart_from_view),
             },
             camera,
         )
     }
 
-    pub(super) fn chart_from_view(&self) -> Affine3A {
-        Affine3A::from_mat3(Mat3::from_cols(
-            self.chart_from_view.x_axis.extend(0.0),
-            self.chart_from_view.y_axis.extend(0.0),
-            Vec3::Z,
-        ))
+    pub(super) fn through_eye(chart: OrthographicProjection, place: &Transform, eye: Vec3) -> (Self, Transform) {
+        let eye_in_chart = place.rotation.inverse() * (eye - place.translation);
+        (Self { chart, rays: Rays::Perspective(eye_in_chart) }, place.with_translation(eye))
+    }
+
+    fn clip(&self, clip_from_chart: Mat4) -> Mat4 {
+        match self.rays {
+            Rays::Parallel(basis) => clip_from_chart * parallel_chart(basis),
+            Rays::Perspective(eye) => {
+                // Intersect the ray with the window chart. Keep its image coordinates in clip space.
+                let offset = (clip_from_chart * eye.truncate().extend(0.0).extend(1.0)).truncate();
+                Mat4::from_cols(
+                    (clip_from_chart.x_axis.truncate().truncate() * eye.z).extend(0.0).extend(0.0),
+                    (clip_from_chart.y_axis.truncate().truncate() * eye.z).extend(0.0).extend(0.0),
+                    Vec4::new(-offset.x, -offset.y, 0.0, -1.0),
+                    Vec4::new(0.0, 0.0, 1.0, 0.0),
+                )
+            }
+        }
     }
 
     pub(super) fn into_camera(self) -> Projection {
-        if self.chart_from_view == Mat2::IDENTITY {
+        if matches!(self.rays, Rays::Parallel(basis) if basis == Mat2::IDENTITY) {
             Projection::Orthographic(self.chart)
         } else {
             Projection::custom(self)
@@ -67,13 +86,17 @@ impl PortalProjection {
     }
 }
 
+fn parallel_chart(basis: Mat2) -> Affine3A {
+    Affine3A::from_mat3(Mat3::from_cols(basis.x_axis.extend(0.0), basis.y_axis.extend(0.0), Vec3::Z))
+}
+
 impl CameraProjection for PortalProjection {
     fn get_clip_from_view(&self) -> Mat4 {
-        self.chart.get_clip_from_view() * self.chart_from_view()
+        self.clip(self.chart.get_clip_from_view())
     }
 
     fn get_clip_from_view_for_sub(&self, sub_view: &SubCameraView) -> Mat4 {
-        self.chart.get_clip_from_view_for_sub(sub_view) * self.chart_from_view()
+        self.clip(self.chart.get_clip_from_view_for_sub(sub_view))
     }
 
     fn update(&mut self, width: f32, height: f32) {
@@ -85,10 +108,14 @@ impl CameraProjection for PortalProjection {
     }
 
     fn get_frustum_corners(&self, z_near: f32, z_far: f32) -> [Vec3A; 8] {
-        let view_from_chart = self.chart_from_view().inverse();
-        self.chart
-            .get_frustum_corners(z_near, z_far)
-            .map(|corner| view_from_chart.transform_point3a(corner))
+        let corners = self.chart.get_frustum_corners(z_near, z_far);
+        match self.rays {
+            Rays::Parallel(basis) => corners.map(|corner| parallel_chart(basis).inverse().transform_point3a(corner)),
+            Rays::Perspective(eye) => corners.map(|corner| {
+                let xy = (Vec3::from(corner).truncate() - eye.truncate()) * (-corner.z / eye.z);
+                Vec3A::from(xy.extend(corner.z))
+            }),
+        }
     }
 }
 
@@ -138,6 +165,27 @@ mod tests {
                     .truncate()
                     .abs_diff_eq(plane_texel, 1e-2)
             );
+        }
+    }
+
+    #[test]
+    fn a_perspective_capture_keeps_the_window_texel_along_each_mapped_ray() {
+        let mut chart = OrthographicProjection {
+            scaling_mode: bevy::camera::ScalingMode::Fixed { width: 240.0, height: 90.0 },
+            ..OrthographicProjection::default_3d()
+        };
+        chart.update(512.0, 256.0);
+        let place = Transform::from_xyz(83.0, -110.0, 0.0).with_rotation(Quat::from_rotation_z(0.7));
+        let eye = Vec3::new(-61.0, 170.0, 730.0);
+        let (lens, camera) = PortalProjection::through_eye(chart.clone(), &place, eye);
+        let plane_clip = chart.get_clip_from_view() * place.to_matrix().inverse();
+        let spatial_clip = lens.get_clip_from_view() * camera.to_matrix().inverse();
+        for point in [place.translation, Vec3::new(124.0, -87.0, 0.0), Vec3::new(35.0, -62.0, 0.0)] {
+            let texel = plane_clip.project_point3(point).truncate();
+            for along in [0.75, 1.0, 1.5] {
+                let sample = eye.lerp(point, along);
+                assert!(spatial_clip.project_point3(sample).truncate().abs_diff_eq(texel, 1e-5));
+            }
         }
     }
 }

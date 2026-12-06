@@ -6,8 +6,8 @@ mod readiness;
 
 use std::collections::{HashMap, HashSet};
 
-use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
-use ambition_portal2d_presentation::{PortalCarrySet, PortalSpatialSource, PortalViewRig};
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+use ambition_portal2d_presentation::{PortalCarrySet, PortalViewRig};
 use ambition_sim_view::PresentsView;
 use bevy::asset::AssetEventSystems;
 use bevy::camera::{
@@ -20,9 +20,9 @@ use bevy::render::view::{Msaa, NoIndirectDrawing};
 use bevy::transform::TransformSystems;
 
 use super::{
-    CardViewCamera, CardViewSettings, card_camera_projection, world_mesh::CardWorldMeshSet,
+    CardProjection, CardViewCamera, CardViewSettings, card_camera_projection, world_mesh::CardWorldMeshSet,
 };
-use crate::rendering::camera::coverage::{OutputFootprint, footprint_in_chart};
+use crate::rendering::camera::coverage::{OutputFootprint, projected_footprint};
 use projection::PortalProjection;
 
 #[derive(Component)]
@@ -37,7 +37,7 @@ struct Capture {
     clip: Option<Vec4>,
     projection: PortalProjection,
     pose: Transform,
-    ray: Vec3,
+    room: LiveRoomInstance,
     factor: f32,
 }
 
@@ -47,16 +47,6 @@ pub(in crate::rendering) struct SpatialPortalCaptures {
 }
 
 impl SpatialPortalCaptures {
-    pub(super) fn has_rig(&self, rig: Entity) -> bool {
-        self.by_rig.contains_key(&rig)
-    }
-
-    pub(super) fn backdrop_offset(&self, rig: Entity, depth: f32) -> Vec3 {
-        self.by_rig.get(&rig).map_or(Vec3::ZERO, |capture| {
-            (capture.ray.truncate() * (depth / capture.ray.z)).extend(0.0)
-        })
-    }
-
     pub(super) fn image_for(&self, window: Entity) -> Option<&Handle<Image>> {
         self.by_rig
             .values()
@@ -64,21 +54,21 @@ impl SpatialPortalCaptures {
             .map(|capture| &capture.image)
     }
 
-    pub(super) fn routes(&self) -> impl Iterator<Item = (Entity, usize, Option<Vec4>)> + '_ {
+    pub(super) fn routes(&self) -> impl Iterator<Item = (Entity, usize, LiveRoomInstance, Option<Vec4>)> + '_ {
         self.by_rig
             .iter()
-            .map(|(&rig, capture)| (rig, capture.layer, capture.clip))
+            .map(|(&rig, capture)| (rig, capture.layer, capture.room, capture.clip))
     }
 
     pub(in crate::rendering) fn footprints(&self) -> impl Iterator<Item = OutputFootprint> + '_ {
+        self.room_footprints().map(|(_, footprint)| footprint)
+    }
+
+    pub(super) fn room_footprints(&self) -> impl Iterator<Item = (LiveRoomInstance, OutputFootprint)> + '_ {
         self.by_rig.values().filter_map(|capture| {
-            footprint_in_chart(
-                capture.projection.chart.clone(),
-                capture.size,
-                capture.factor,
-                capture.pose,
-                capture.projection.chart_from_view(),
-            )
+            let mut projection = capture.projection.clone();
+            let footprint = projected_footprint(&mut projection, capture.size, capture.factor, capture.pose)?;
+            Some((capture.room, footprint))
         })
     }
 }
@@ -103,7 +93,6 @@ fn sync_captures(
     settings: Res<CardViewSettings>,
     views: Query<(), With<ambition_sim_view::LocalView>>,
     card_cameras: Query<(&PresentsView, &Transform), With<CardViewCamera>>,
-    spatial: Query<(&InRoomInstance, &InheritedVisibility), With<PortalSpatialSource>>,
     rigs: Query<(
         Entity,
         &PortalViewRig,
@@ -118,10 +107,6 @@ fn sync_captures(
 ) {
     let mut admitted = HashSet::new();
     if super::wants_card_outputs(Some(&settings), !views.is_empty()) {
-        let rooms: HashSet<_> = spatial
-            .iter()
-            .filter_map(|(room, visible)| visible.get().then_some(room.0))
-            .collect();
         for (entity, rig, camera, target, projection, pose, space) in &rigs {
             if !camera.is_active {
                 continue;
@@ -144,21 +129,24 @@ fn sync_captures(
                 Some(observer) => card_cameras.iter().find(|(view, _)| view.0 == observer),
                 None => card_cameras.single().ok(),
             };
-            let ray = observer_camera
-                .map(|(_, place)| rig.map_view_direction(place.rotation * Vec3::Z))
-                .filter(|ray| ray.is_finite() && ray.z > f32::EPSILON)
-                .map_or(Vec3::Z, Vec3::normalize);
-            if ray == Vec3::Z && !rooms.contains(&rig.room()) {
-                continue;
-            }
+            let Some((_, observer)) = observer_camera else { continue };
+            let (projection, pose, clip) = match settings.projection {
+                CardProjection::Orthographic => {
+                    let ray = rig.map_view_direction(observer.rotation * Vec3::Z).normalize_or(Vec3::Z);
+                    let (projection, camera) = PortalProjection::along(ortho, pose, ray);
+                    let exit = rig.exit_plane();
+                    (projection, camera, (exit.zw().dot(ray.truncate()) != 0.0).then_some(exit))
+                }
+                CardProjection::Perspective => {
+                    let eye = rig.map_view_eye(observer.translation);
+                    let (projection, camera) = PortalProjection::through_eye(ortho, pose, eye);
+                    (projection, camera, Some(rig.exit_plane()))
+                }
+            };
             admitted.insert(entity);
-            let (projection, pose) = PortalProjection::along(ortho, pose, ray);
             let factor = target.scale_factor;
             let window = rig.window();
             let layer = rig.parallax_layer();
-            let exit = rig.exit_plane();
-            // The window already clips rays that stay on one side of the plane.
-            let clip = (exit.zw().dot(ray.truncate()) != 0.0).then_some(exit);
             let capture = captures.by_rig.entry(entity).or_insert_with(|| Capture {
                 camera: commands
                     .spawn((
@@ -185,7 +173,7 @@ fn sync_captures(
                 clip,
                 projection: projection.clone(),
                 pose,
-                ray,
+                room: rig.room(),
                 factor,
             });
             if capture.size != size {
@@ -193,7 +181,7 @@ fn sync_captures(
                 capture.size = size;
             }
             capture.pose = pose;
-            capture.ray = ray;
+            capture.room = rig.room();
             capture.projection = projection.clone();
             capture.window = window;
             capture.layer = layer;

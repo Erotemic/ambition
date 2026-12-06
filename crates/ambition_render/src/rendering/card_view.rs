@@ -1,4 +1,4 @@
-//! Orthographic card outputs for the same local views used by the 2D renderer.
+//! Spatial outputs for the same local views used by the 2D renderer.
 //!
 //! The card output reads the shared view frames and rig samples. During the
 //! rollout, the world bridge also uses textures, transforms, and masks from
@@ -67,20 +67,16 @@
 //!
 //! # The parallax backdrop
 //!
-//! Each view places its parallax panels ([`ParallaxLayerVisual`]) relative to
-//! the view's centre. Each panel is a card facing that view's card
-//! camera, far behind the play plane (a foreground layer: in front of it),
-//! at its 2D offset from the view's centre scaled to its viewport.
-//! The card view frames the backdrop as the 2D view
-//! does, however its camera turns.
+//! A room's backdrop uses the same world-space surfaces in gameplay and portal views.
 //!
 //! # Portals
 //!
 //! Both views use the portal glow shader and the portal's channel label.
-//! The card view also uses the 2D view's portal capture texture. A body
-//! split across an opening still needs its own presentation.
+//! The spatial capture uses the observer's projection and the portal's
+//! transport map. It uses the 2D capture until the spatial image is ready.
 
 mod asset_cache;
+mod backdrop;
 mod drawings;
 mod gameplay;
 mod labels;
@@ -122,12 +118,10 @@ use super::actors::rigged::{
 };
 use super::dash_afterimage::DashAfterimage;
 use super::posed_hand::HeldArtOf;
-use super::parallax::ParallaxPanel;
 use super::camera::coverage::{GameplayOutputs, OutputFootprint};
 use super::camera::{PresentedViewFrame, PresentedViewFrames, ViewCameraSet};
 use super::moving_platforms::{MovingPlatformVisual, PlatformLooks, SeatedInVessel};
-use super::parallax::{ParallaxLayerVisual, FOREGROUND_PARALLAX_Z};
-use super::primitives::{AnimatedWorldSpriteTint, PropVisual, WorldSprite};
+use super::primitives::{AnimatedWorldSpriteTint, PropVisual, SpatialSceneryDepth, WorldSprite};
 use super::worn_gear_visuals::{GearLayer, WornGearOrder, WornGearVisual};
 pub(super) use paint_order::CardPaintDepth;
 
@@ -163,26 +157,35 @@ pub const TURF_DEPTH: f32 = TERRAIN_DEPTH + 0.1;
 pub const SCENERY_DEPTH: f32 = TERRAIN_DEPTH + 0.15;
 /// Backdrop props: behind a vessel's back panel.
 pub const BACKDROP_DEPTH: f32 = -(VESSEL_DEPTH + 5.0);
-/// How much card depth one unit of 2D depth inside a band is.
+/// Scale for 2D draw order inside a paint band.
 const BAND_ORDER_SCALE: f32 = 0.1;
 /// Leave space between room scenery and the play-plane body order.
 const SCENERY_FRONT_PAINT: f32 = -4.0 * FLASH_STEP;
-/// How far behind the play plane, along a card camera's view, the parallax
-/// backdrop stands; a layer further back in 2D is further back here.
-const BACKDROP_DISTANCE: f32 = 1500.0;
-/// How far in front of the play plane a foreground parallax layer stands.
-const FOREGROUND_DISTANCE: f32 = 1000.0;
 /// The near sprite layer's distance behind the play plane.
 const NEAR_PANEL_GAP: f32 = 1.0;
 /// The depth available to a platform layer's parts.
 const PLATFORM_PART_DEPTH: f32 = 0.05;
 /// How far the camera stands from what it looks at.
 const CAMERA_DISTANCE: f32 = 2000.0;
+const PERSPECTIVE_DISTANCE: f32 = 1000.0;
+const REFERENCE_FOV: f32 = 22.0;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CardProjection {
+    #[default]
+    Orthographic,
+    Perspective,
+}
 
 /// The card view's camera choices.
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct CardViewSettings {
     pub mode: CardViewMode,
+    pub projection: CardProjection,
+    pub perspective_distance: f32,
+    /// Vertical field of view, in degrees.
+    pub perspective_fov: f32,
+    pub scenery_depth: f32,
     /// The camera's turn about the vertical, so depth shows.
     pub yaw_radians: f32,
     /// The camera's tilt down.
@@ -219,9 +222,25 @@ impl CardViewMode {
 }
 
 impl CardViewSettings {
+    pub fn renderer(name: &str) -> Option<Self> {
+        let (mode, projection) = match name {
+            "2d" | "plane" => (CardViewMode::Plane, CardProjection::Orthographic),
+            "side-on" | "orthographic" => (CardViewMode::SideOn, CardProjection::Orthographic),
+            "perspective" => (CardViewMode::SideOn, CardProjection::Perspective),
+            "oblique" => (CardViewMode::Gameplay, CardProjection::Orthographic),
+            "inset" => (CardViewMode::Inset, CardProjection::Orthographic),
+            _ => return None,
+        };
+        Some(Self { projection, ..Self::for_game(mode) })
+    }
+
     pub fn gameplay() -> Self {
         Self {
             mode: CardViewMode::Gameplay,
+            projection: CardProjection::Orthographic,
+            perspective_distance: PERSPECTIVE_DISTANCE,
+            perspective_fov: REFERENCE_FOV,
+            scenery_depth: 1.0,
             yaw_radians: 18f32.to_radians(),
             pitch_radians: 9f32.to_radians(),
             viewport_fraction: 1.0,
@@ -249,6 +268,22 @@ impl CardViewSettings {
             plane_scale
         }
     }
+
+    pub(in crate::rendering) fn lens(&self, plane_scale: f32) -> Projection {
+        let scale = self.projection_scale(plane_scale);
+        match self.projection {
+            CardProjection::Orthographic => Projection::Orthographic(OrthographicProjection {
+                scale,
+                ..card_camera_projection()
+            }),
+            CardProjection::Perspective => Projection::Perspective(PerspectiveProjection {
+                fov: self.perspective_fov.to_radians(),
+                near: 1.0,
+                far: card_camera_projection().far,
+                ..default()
+            }),
+        }
+    }
 }
 
 impl Default for CardViewSettings {
@@ -259,6 +294,7 @@ impl Default for CardViewSettings {
             pitch_radians: 12f32.to_radians(),
             viewport_fraction: 0.42,
             zoom: 2.5,
+            ..Self::gameplay()
         }
     }
 }
@@ -292,10 +328,6 @@ pub struct CardSpriteBody;
 /// The card of a room prop or a piece of a line's turf.
 #[derive(Component)]
 pub struct CardScenery;
-
-/// The card of one parallax panel for one card camera.
-#[derive(Component)]
-pub struct CardBackdrop;
 
 /// The source of a whole body drawn from a sheet or fallback art.
 type SpriteBodyFilter = (
@@ -492,15 +524,6 @@ impl Plugin for CardViewPlugin {
                 .chain()
                 .before(bevy::camera::CameraUpdateSystems),
         );
-        app.add_systems(
-            PostUpdate,
-            realize_card_backdrop
-                .run_if(card_outputs_enabled)
-                .after(gameplay::route_card_outputs)
-                .before(bevy::transform::TransformSystems::Propagate)
-                .before(bevy::asset::AssetEventSystems)
-                .before(gameplay::isolate_cards),
-        );
         app.add_systems(Last, prune_card_cache.run_if(card_outputs_enabled));
         app.add_systems(
             PostUpdate,
@@ -513,7 +536,7 @@ impl Plugin for CardViewPlugin {
         );
         app.add_systems(
             PostUpdate,
-            (realize_card_scenery, drawings::realize_card_drawings)
+            (realize_card_scenery, drawings::realize_card_drawings, backdrop::realize)
                 .in_set(world_mesh::CardWorldMeshSet)
                 .run_if(card_outputs_enabled),
         );
@@ -623,7 +646,7 @@ pub(super) fn card_camera_projection() -> OrthographicProjection {
     OrthographicProjection {
         scaling_mode: ScalingMode::WindowSize,
         near: 0.0,
-        far: CAMERA_DISTANCE * 2.0,
+        far: CAMERA_DISTANCE * 12.0,
         ..OrthographicProjection::default_3d()
     }
 }
@@ -635,33 +658,49 @@ pub fn place_card_view_cameras(
     settings: Res<CardViewSettings>,
     orbits: Query<&orbit::CardViewOrbit>,
     mut cameras: Query<
-        (&mut Transform, &mut Projection, &ambition_sim_view::PresentsView),
+        (&Camera, &mut Transform, &mut Projection, &ambition_sim_view::PresentsView),
         With<CardViewCamera>,
     >,
 ) {
-    for (mut transform, mut projection, presents) in &mut cameras {
+    for (camera, mut transform, mut projection, presents) in &mut cameras {
         let Some(frame) = frames.of(presents.0) else {
             continue;
         };
         let orbit = orbits.get(presents.0).copied().unwrap_or_default();
-        *transform = card_camera_transform(frame, &settings, orbit);
-        if let Projection::Orthographic(orthographic) = &mut *projection {
-            orthographic.scale = settings.projection_scale(frame.orthographic_scale);
+        let size = camera.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
+        *transform = card_camera_transform(frame, &settings, orbit, size.y);
+        match (&mut *projection, settings.lens(frame.orthographic_scale)) {
+            (Projection::Orthographic(current), Projection::Orthographic(next)) => {
+                current.scale = next.scale;
+            }
+            (Projection::Perspective(current), Projection::Perspective(next)) => {
+                current.fov = next.fov;
+            }
+            (current, next) => *current = next,
         }
     }
 }
 
 /// The card camera's place for a frame: turned and tilted about the frame's
 /// centre on the play plane, rolled as the frame is, then orbited by the
-/// view's [`orbit::CardViewOrbit`] about the frame's own axes. `SideOn` is
-/// square on, orbit or none: the exact 2D reference.
+/// view's [`orbit::CardViewOrbit`] about the frame's own axes.
 pub fn card_camera_transform(
     frame: &PresentedViewFrame, settings: &CardViewSettings, orbit: orbit::CardViewOrbit,
+    logical_height: f32,
 ) -> Transform {
     let target = frame.plane_center.extend(PLAY_PLANE_Z);
     let base = card_camera_base_rotation(settings, frame.roll_radians);
-    let rotation = if settings.mode == CardViewMode::SideOn { base } else { orbit.applied(base, frame.roll_radians) };
-    Transform::from_translation(target + rotation * Vec3::Z * CAMERA_DISTANCE).with_rotation(rotation)
+    let rotation = orbit.applied(base, frame.roll_radians);
+    let distance = match settings.projection {
+        CardProjection::Orthographic => CAMERA_DISTANCE,
+        CardProjection::Perspective => {
+            // Move the eye when the room scale changes. A scaling aperture transports the eye by this ratio.
+            let view_height = logical_height * settings.projection_scale(frame.orthographic_scale);
+            let reference_height = 2.0 * PERSPECTIVE_DISTANCE * (REFERENCE_FOV.to_radians() * 0.5).tan();
+            settings.perspective_distance * view_height / reference_height
+        }
+    };
+    Transform::from_translation(target + rotation * Vec3::Z * distance).with_rotation(rotation)
 }
 
 /// The card camera's rotation before any orbit: the settings' turn and tilt,
@@ -672,7 +711,7 @@ pub fn card_camera_base_rotation(settings: &CardViewSettings, roll: f32) -> Quat
     } else {
         (settings.yaw_radians, settings.pitch_radians)
     };
-    Quat::from_euler(EulerRot::YXZ, yaw, -pitch, roll)
+    Quat::from_rotation_z(roll) * Quat::from_euler(EulerRot::YXZ, yaw, -pitch, 0.0)
 }
 
 /// The paint key of a body on the play plane or in a vessel.
@@ -1019,7 +1058,7 @@ impl CardMeshes {
     fn parallax_material(
         &mut self,
         source: Entity,
-        panel: &ParallaxPanel,
+        panel: &super::parallax::ParallaxPanel,
         image_size: Vec2,
         materials: &mut Assets<StandardMaterial>,
     ) -> Handle<StandardMaterial> {
@@ -1751,28 +1790,32 @@ pub(super) fn realize_card_sprite_bodies(
     }
 }
 
-/// Map the source z bands to card placement or paint keys.
+/// Place legacy art on the surface for its role.
 fn scenery_depth(z: f32, front: f32) -> f32 {
+    use ambition_platformer2d_core::config::{WORLD_Z_BLOCK, WORLD_Z_DUMMY, WORLD_Z_PLAYER};
+    if z >= WORLD_Z_PLAYER {
+        front
+    } else if z >= WORLD_Z_DUMMY {
+        SCENERY_DEPTH
+    } else if z >= WORLD_Z_BLOCK {
+        TURF_DEPTH
+    } else {
+        BACKDROP_DEPTH
+    }
+}
+
+fn scenery_paint_depth(z: f32, front: f32) -> f32 {
     use ambition_platformer2d_core::config::{WORLD_Z_BLOCK, WORLD_Z_DUMMY, WORLD_Z_PLAYER};
     if z >= WORLD_Z_PLAYER {
         front + (z - WORLD_Z_PLAYER) * BAND_ORDER_SCALE
     } else if z >= WORLD_Z_DUMMY {
-        SCENERY_DEPTH + (z - WORLD_Z_DUMMY) * BAND_ORDER_SCALE
+        let fraction = (z - WORLD_Z_DUMMY) / (WORLD_Z_PLAYER - WORLD_Z_DUMMY);
+        SCENERY_DEPTH + (SCENERY_FRONT_PAINT - SCENERY_DEPTH) * fraction
     } else if z >= WORLD_Z_BLOCK {
         let fraction = (z - WORLD_Z_BLOCK) / (WORLD_Z_DUMMY - WORLD_Z_BLOCK);
         TURF_DEPTH.lerp(SCENERY_DEPTH, fraction)
     } else {
         BACKDROP_DEPTH + (z - WORLD_Z_BLOCK) * BAND_ORDER_SCALE
-    }
-}
-
-fn scenery_paint_depth(z: f32, front: f32) -> f32 {
-    use ambition_platformer2d_core::config::{WORLD_Z_DUMMY, WORLD_Z_PLAYER};
-    if (WORLD_Z_DUMMY..WORLD_Z_PLAYER).contains(&z) {
-        let fraction = (z - WORLD_Z_DUMMY) / (WORLD_Z_PLAYER - WORLD_Z_DUMMY);
-        SCENERY_DEPTH + (SCENERY_FRONT_PAINT - SCENERY_DEPTH) * fraction
-    } else {
-        scenery_depth(z, front)
     }
 }
 
@@ -1800,16 +1843,17 @@ pub(super) fn realize_card_scenery(
     scenery: Query<
         (
             Entity,
-            (Option<&Sprite>, Option<&bevy::sprite::Anchor>, Option<&super::sprite_frame::PreparedSpriteFrame>, Has<super::actors::SpriteOriginalState>),
+            (Option<&Sprite>, Option<&bevy::sprite::Anchor>, Option<&super::sprite_frame::PreparedSpriteFrame>,
+                Has<super::actors::SpriteOriginalState>, Option<&SpatialSceneryDepth>),
             &Transform, &GlobalTransform,
             &InheritedVisibility, Option<&MovingPlatformVisual>, Has<AnimatedWorldSpriteTint>,
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
             Has<DashAfterimage>, Has<super::world::WaterPlane>,
         ),
         (
-            Or<(With<WorldSprite>, With<super::parallax::PortalCaptureParallaxLayerVisual>)>,
+            With<WorldSprite>,
             Without<CardScenery>,
-            Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>, With<ParallaxPanel>)>,
+            Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>)>,
         ),
     >,
     depths: Res<CardRootDepths>,
@@ -1828,49 +1872,26 @@ pub(super) fn realize_card_scenery(
     mut cache: ResMut<CardMeshes>,
     mut by_source: Local<RetainedEntities<Entity>>,
     outputs: GameplayOutputs,
-    (portal_backdrops, names, mut reported): (
-        Query<(&super::parallax::PortalCaptureParallaxLayerVisual, &ParallaxPanel)>,
-        Query<&Name>,
-        Local<(u32, bevy::platform::collections::HashSet<String>)>,
-    ),
-    #[cfg(feature = "portal_render")] captures: Option<Res<portal_windows::SpatialPortalCaptures>>,
+    names: Query<&Name>,
+    mut reported: Local<(u32, bevy::platform::collections::HashSet<String>)>,
 ) {
     let (Some(images), Some(mut meshes), Some(mut materials)) = (images, meshes, materials) else {
         return;
     };
-    let used = |panel: Option<(&super::parallax::PortalCaptureParallaxLayerVisual, &ParallaxPanel)>| {
-        let Some((backdrop, _)) = panel else { return true };
-        #[cfg(feature = "portal_render")]
-        return captures.as_deref().is_some_and(|captures| captures.has_rig(backdrop.rig));
-        #[cfg(not(feature = "portal_render"))]
-        {
-            let _ = backdrop;
-            false
-        }
-    };
-    by_source.reconcile(&mut commands, |source| {
-        scenery.contains(*source) && used(portal_backdrops.get(*source).ok())
-    });
+    by_source.reconcile(&mut commands, |source| scenery.contains(*source));
     let footprints = outputs.card_footprints();
     reported.0 = reported.0.saturating_add(1);
     for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, water) in &scenery {
-        let backdrop = portal_backdrops.get(entity).ok();
-        if !used(backdrop) {
-            continue;
-        }
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
-        let backdrop_sprite = backdrop.map(|(_, panel)| panel.sprite());
         // A card drawn from a plane sprite: the scenery has no prepared frame
         // (RV3's remainder), reported once per name once the room settles.
-        if reported.0 > 120 && backdrop.is_none() && art.2.is_none() && art.0.is_some() && !art.3 && visibility.get() {
+        if reported.0 > 120 && art.2.is_none() && art.0.is_some() && !art.3 && visibility.get() {
             let name = names.get(entity).map_or_else(|_| "<unnamed>".to_owned(), |name| name.as_str().to_owned());
             if reported.1.insert(name.clone()) {
                 bevy::log::debug!(target: "ambition_render::card_plane_fallback", "scenery card from a plane sprite: {name}");
             }
         }
-        let sprite = backdrop_sprite.as_ref().map(|sprite| (sprite, None)).or_else(|| {
-            super::sprite_frame::PreparedSpriteFrame::select(art.2, art.0, art.1, art.3)
-        });
+        let sprite = super::sprite_frame::PreparedSpriteFrame::select(art.2, art.0, art.1, art.3);
         let drawn = sprite.filter(|(sprite, _)| {
             visibility.get() && sprite.color.alpha() > 0.0
                 && (gear.is_none() || gear_depth.is_some()) && !depths.roots.contains_key(&entity)
@@ -1886,7 +1907,11 @@ pub(super) fn realize_card_scenery(
             }
             continue;
         };
-        let (mut card_place, paint) = if let Some(platform) = platform {
+        let (mut card_place, paint) = if let Some(depth) = art.4 {
+            let place = global.compute_transform();
+            let paint = CardPaintDepth(depth.0 + place.translation.z * 0.001);
+            (sprite_card_place(&place, depth.0), paint)
+        } else if let Some(platform) = platform {
             let depth = platform_card_depth(platform, platform_looks.as_deref(), local.translation.z);
             (depth.place(local), depth.paint)
         } else if let Some([start, end]) = string.and_then(|string| depths.sling_depths(string.span)) {
@@ -1914,10 +1939,6 @@ pub(super) fn realize_card_scenery(
             let depth = if water { depth.on_play_plane() } else { depth };
             (depth.place(&place), depth.paint)
         };
-        #[cfg(feature = "portal_render")]
-        if let (Some((backdrop, _)), Some(captures)) = (backdrop, captures.as_deref()) {
-            card_place.translation += captures.backdrop_offset(backdrop.rig, card_place.translation.z);
-        }
         let card = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok());
         if !sprite_card_seen(footprints.as_deref(), &card_place, &frame, &sprite.image_mode) {
             if let Some((mesh, material, .., visibility, mut inherited)) = card {
@@ -1931,15 +1952,8 @@ pub(super) fn realize_card_scenery(
             card_place.scale *= frame.size.extend(1.0);
             frame.size = Vec2::ONE;
         }
-        let mut quad = TextureQuad::baked(&frame, page_size);
-        if backdrop.is_some_and(|(_, panel)| panel.rect.is_some()) {
-            quad.rect = Rect::from_corners(Vec2::ZERO, Vec2::ONE);
-            quad.page = Vec2::ONE;
-        }
-        let mesh = cache.sprite_mesh(quad, &sprite.image_mode, &mut meshes);
-        let material = if let Some((_, panel)) = backdrop {
-            cache.parallax_material(entity, panel, page_size, &mut materials)
-        } else if animated_tint {
+        let mesh = cache.sprite_mesh(TextureQuad::baked(&frame, page_size), &sprite.image_mode, &mut meshes);
+        let material = if animated_tint {
             let handle = card.as_ref().map(|(_, material, ..)| &material.0);
             retain_sprite_material(handle, &sprite.image, sprite.color, &mut materials)
         } else {
@@ -1977,159 +1991,6 @@ pub(super) fn realize_card_scenery(
                     ))
                     .id();
                 by_source.insert(entity, card);
-            }
-        }
-    }
-}
-
-/// Face the panel toward the camera. Keep its 2D orientation when the view rolls.
-fn backdrop_card_place(
-    camera: &Transform,
-    frame: &PresentedViewFrame,
-    panel: Vec2,
-    layer_z: f32,
-    scale: f32,
-) -> Transform {
-    let along = if layer_z < FOREGROUND_PARALLAX_Z {
-        -(BACKDROP_DISTANCE - layer_z)
-    } else {
-        FOREGROUND_DISTANCE + (layer_z - FOREGROUND_PARALLAX_Z) * BAND_ORDER_SCALE
-    };
-    let offset = (panel - frame.plane_center) * scale;
-    let rotation = camera.rotation * Quat::from_rotation_z(-frame.roll_radians);
-    Transform {
-        translation: frame.plane_center.extend(0.0) + rotation * Vec3::new(offset.x, offset.y, along),
-        rotation,
-        scale: Vec3::new(scale, scale, 1.0),
-    }
-}
-
-/// Draw each panel that belongs to the view as a camera-facing card.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn realize_card_backdrop(
-    mut commands: Commands,
-    frames: Res<PresentedViewFrames>,
-    settings: Res<CardViewSettings>,
-    cameras: Query<(
-        Entity, &Camera, &Transform, &ambition_sim_view::PresentsView, &PlaneCameraForCard,
-    ), With<CardViewCamera>>,
-    planes: Query<&Camera, With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>>,
-    panels: Query<
-        (
-            Entity,
-            &ParallaxPanel,
-            &Transform,
-            &ParallaxLayerVisual,
-            &Visibility,
-            Option<&ambition_sim_view::PresentedForView>,
-        ),
-        (Without<CardBackdrop>, Without<super::parallax::PortalCaptureParallaxLayerVisual>),
-    >,
-    mut cards: Query<
-        (
-            &mut Mesh3d,
-            &mut MeshMaterial3d<StandardMaterial>,
-            &mut Transform,
-            &mut Visibility,
-            Option<&mut CardPaintDepth>,
-        ),
-        (With<CardBackdrop>, Without<Sprite>, Without<CardViewCamera>),
-    >,
-    images: Option<Res<Assets<Image>>>,
-    meshes: Option<ResMut<Assets<Mesh>>>,
-    materials: Option<ResMut<Assets<StandardMaterial>>>,
-    mut cache: ResMut<CardMeshes>,
-    mut by_panel: Local<RetainedEntities<(Entity, Entity)>>,
-) {
-    let (Some(images), Some(mut meshes), Some(mut materials)) = (images, meshes, materials) else {
-        return;
-    };
-    by_panel.reconcile(&mut commands, |(panel, camera)| {
-        panels.contains(*panel) && cameras.get(*camera).is_ok_and(|(_, camera, ..)| camera.is_active)
-    });
-    for (camera, output, camera_place, presents, plane) in &cameras {
-        if !output.is_active {
-            continue;
-        }
-        let scale = if settings.mode == CardViewMode::Inset {
-            let Some((inset, plane_size)) = output.viewport.as_ref().zip(
-                planes.get(plane.0).ok().and_then(Camera::physical_viewport_size),
-            ) else {
-                continue;
-            };
-            // Match the plane view's framing along the width of the inset.
-            inset.physical_size.x as f32 / plane_size.x as f32 * settings.projection_scale(1.0)
-        } else {
-            1.0
-        };
-        let frame = frames.of(presents.0);
-        for (entity, panel, place, layer, visibility, key) in &panels {
-            let drawn = *visibility != Visibility::Hidden && key.is_none_or(|key| key.0 == presents.0);
-            let made = frame.filter(|_| drawn).and_then(|frame| {
-                let image_size = if panel.image == Handle::default() {
-                    Vec2::ONE
-                } else {
-                    images.get(&panel.image)?.size().as_vec2()
-                };
-                Some((frame, panel.size.unwrap_or(image_size), image_size))
-            });
-            let Some((frame, size, image_size)) = made else {
-                if let Some((mesh, material, _, visibility, _)) =
-                    by_panel.get(&(entity, camera)).and_then(|card| cards.get_mut(*card).ok())
-                {
-                    hide_card(mesh, material, visibility);
-                }
-                continue;
-            };
-            let quad = TextureQuad {
-                rect: Rect::from_corners(Vec2::ZERO, Vec2::ONE),
-                page: Vec2::ONE,
-                size,
-                anchor: Vec2::ZERO,
-                flip: [panel.flip_x, false],
-            };
-            let mesh = cache.quad(quad, &mut meshes);
-            let material = cache.parallax_material(entity, panel, image_size, &mut materials);
-            let card_place =
-                backdrop_card_place(camera_place, frame, place.translation.truncate(), layer.z, scale);
-            // A background panel uses the room's paint order at its camera-facing position.
-            let paint = (layer.z < FOREGROUND_PARALLAX_Z)
-                .then(|| CardPaintDepth(scenery_paint_depth(layer.z, CARD_BODY_STEP)));
-            let existing = by_panel.get(&(entity, camera))
-                .and_then(|&card| cards.get_mut(card).ok().map(|draw| (card, draw)));
-            match existing {
-                Some((card, (mut card_mesh, mut card_material, mut transform, mut card_visibility, old_paint))) => {
-                    if card_mesh.0 != mesh {
-                        card_mesh.0 = mesh;
-                    }
-                    if card_material.0 != material {
-                        card_material.0 = material;
-                    }
-                    transform.set_if_neq(card_place);
-                    card_visibility.set_if_neq(Visibility::Inherited);
-                    match (old_paint, paint) {
-                        (Some(mut current), Some(paint)) => { current.set_if_neq(paint); }
-                        (None, Some(paint)) => { commands.entity(card).try_insert(paint); }
-                        (Some(_), None) => { commands.entity(card).try_remove::<CardPaintDepth>(); }
-                        (None, None) => {}
-                    }
-                }
-                None => {
-                    let mut card = commands.spawn((
-                        CardBackdrop,
-                        CardScope::Camera(camera),
-                        Mesh3d(mesh),
-                        MeshMaterial3d(material),
-                        card_place,
-                        Visibility::Inherited,
-                        RenderLayers::layer(CARD_VIEW_LAYER),
-                        Name::new("Card backdrop"),
-                    ));
-                    if let Some(paint) = paint {
-                        card.insert(paint);
-                    }
-                    by_panel.insert((entity, camera), card.id());
-                }
             }
         }
     }
@@ -2625,9 +2486,9 @@ mod tests {
         assert_eq!(xs, vec![10.0, 20.0, 30.0, 40.0, 70.0, 80.0], "no hidden prop, and the actor prop is a body");
         let depth = |x: f32| found.iter().find(|at| at.x == x).unwrap().z;
         let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
-        assert!(near(depth(10.0), SCENERY_DEPTH + 0.06), "scenery in its band: {}", depth(10.0));
-        assert!(near(depth(20.0), CARD_BODY_STEP + 0.175), "foreground plane: {}", depth(20.0));
-        assert!(near(depth(30.0), BACKDROP_DEPTH - 1.1), "backdrop: {}", depth(30.0));
+        assert!(near(depth(10.0), SCENERY_DEPTH), "scenery in its band: {}", depth(10.0));
+        assert!(near(depth(20.0), CARD_BODY_STEP), "foreground plane: {}", depth(20.0));
+        assert!(near(depth(30.0), BACKDROP_DEPTH), "backdrop: {}", depth(30.0));
         assert!(depth(40.0) >= TURF_DEPTH, "turf: {}", depth(40.0));
         assert!(depth(30.0) < -VESSEL_DEPTH, "a backdrop is behind the cart's back panel");
         assert!(TERRAIN_DEPTH + 0.04 < depth(40.0) && depth(40.0) < depth(10.0) && depth(10.0) < PLAY_PLANE_Z,
@@ -2795,112 +2656,6 @@ mod tests {
         }
         app.update();
         assert_eq!(cards(&mut app), themed);
-    }
-
-    #[test]
-    fn a_rolled_tiled_backdrop_keeps_its_framing_without_the_plane_binding() {
-        use ambition_platformer2d_shared_tangle::camera_layers::MainCamera;
-        use ambition_sim_view::{LocalView, PresentsView};
-        use bevy::camera::RenderTargetInfo;
-
-        let mut app = App::new();
-        app.init_resource::<Assets<Image>>()
-            .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
-            .init_resource::<Assets<TextureAtlasLayout>>()
-            .init_resource::<CardMeshes>()
-            .init_resource::<CardViewSettings>()
-            .add_systems(Update, place_card_view_cameras)
-            .add_systems(PostUpdate, (
-                gameplay::route_card_outputs,
-                super::super::parallax::bind_parallax_sprites,
-                realize_card_backdrop,
-            ).chain());
-        let view = app.world_mut().spawn(LocalView).id();
-        let other = app.world_mut().spawn_empty().id();
-        let frame = super::super::camera::PresentedViewFrame {
-            room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION,
-            plane_center: Vec2::new(100.0, 50.0),
-            roll_radians: std::f32::consts::FRAC_PI_2,
-            orthographic_scale: 1.0,
-        };
-        app.insert_resource(PresentedViewFrames::of_views(vec![(view, frame)]));
-        let settings = CardViewSettings::default();
-        let plane_size = UVec2::new(623, 971);
-        let mut plane = Camera::default();
-        plane.computed.target_info = Some(RenderTargetInfo { physical_size: plane_size, scale_factor: 1.5 });
-        app.world_mut().spawn((MainCamera, Camera2d, plane, PresentsView(view)));
-        let camera = app.world_mut().spawn((
-            CardViewCamera, Camera::default(), Projection::Orthographic(card_camera_projection()), PresentsView(view),
-        )).id();
-        let image = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
-        let panel = |at: Vec2, z: f32, key: Entity| {
-            (
-                ParallaxPanel { image: image.clone(), size: Some(Vec2::splat(900.0)), ..default() },
-                Transform::from_translation(at.extend(z)),
-                ParallaxLayerVisual { factor: Vec2::splat(0.5), z, panel_scale: 1.5, travel: Vec2::ZERO, world_size: Vec2::splat(2000.0) },
-                Visibility::Inherited,
-                ambition_sim_view::PresentedForView(key),
-            )
-        };
-        let source = app.world_mut().spawn(panel(Vec2::new(300.0, 50.0), -16.0, view)).id();
-        let crop = Rect::from_corners(Vec2::new(-2.0, 1.0), Vec2::new(3.0, 4.0));
-        app.world_mut().get_mut::<ParallaxPanel>(source).unwrap().rect = Some(crop);
-        app.world_mut().spawn(panel(Vec2::new(100.0, 150.0), 50.0, view));
-        app.world_mut().spawn(panel(Vec2::new(100.0, 50.0), -17.0, other));
-        app.world_mut().spawn(panel(Vec2::new(100.0, 50.0), -18.0, view)).insert(Visibility::Hidden);
-        app.update();
-        let world = app.world_mut();
-        let mut cards = world.query_filtered::<(Entity, &Transform, &Visibility), With<CardBackdrop>>();
-        let shown: Vec<_> = cards.iter(world).filter(|(_, _, v)| **v != Visibility::Hidden)
-            .map(|(id, place, _)| (id, *place)).collect();
-        assert_eq!(shown.len(), 2, "the two panels drawn for this view: {shown:?}");
-        let target = frame.plane_center.extend(0.0);
-        let rotation = world.get::<Transform>(camera).unwrap().rotation;
-        let local = |place: &Transform| rotation.inverse() * (place.translation - target);
-        let (back_id, back) = shown.iter().find(|(_, place)| local(place).z < 0.0).expect("a background card");
-        let background_paint = world.get::<CardPaintDepth>(*back_id).unwrap();
-        assert!(background_paint.0 > scenery_paint_depth(-20.0, CARD_BODY_STEP));
-        assert!(background_paint.0 < scenery_paint_depth(0.0, CARD_BODY_STEP));
-        let (_, front) = shown.iter().find(|(_, place)| local(place).z > 0.0).expect("a foreground card");
-        let viewport = world.get::<Camera>(camera).unwrap().viewport.as_ref().unwrap();
-        let scale = viewport.physical_size.x as f32 / plane_size.x as f32 * settings.projection_scale(1.0);
-        assert!(local(back).distance(Vec3::new(0.0, -200.0 * scale, -(BACKDROP_DISTANCE + 16.0))) < 1e-2, "{:?}", local(back));
-        assert!(local(front).distance(Vec3::new(100.0 * scale, 0.0, FOREGROUND_DISTANCE + 0.5)) < 1e-2, "{:?}", local(front));
-        let panel_in_view = rotation.inverse() * back.rotation;
-        assert!((panel_in_view * Vec3::X).distance(-Vec3::Y) < 1e-5);
-        assert!((panel_in_view * Vec3::Z).distance(Vec3::Z) < 1e-5);
-        assert_eq!(back.scale, Vec3::new(scale, scale, 1.0));
-        assert!(local(back).z.abs() < CAMERA_DISTANCE, "inside the camera's far plane");
-        let sprite = world.get::<Sprite>(source).unwrap();
-        assert_eq!(sprite.image, image);
-        assert_eq!(sprite.rect, Some(crop));
-        let tiled = world.get::<MeshMaterial3d<StandardMaterial>>(*back_id).unwrap().0.clone();
-
-        let replacement = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
-        let moved_crop = Rect::from_corners(crop.min + Vec2::X, crop.max + Vec2::X);
-        let mut panel = app.world_mut().get_mut::<ParallaxPanel>(source).unwrap();
-        panel.image = replacement.clone();
-        panel.rect = Some(moved_crop);
-        app.world_mut().resource_mut::<CardViewSettings>().mode = CardViewMode::SideOn;
-        app.update();
-        let world = app.world();
-        let rotation = world.get::<Transform>(camera).unwrap().rotation;
-        let back = world.get::<Transform>(*back_id).expect("keep the same backdrop card");
-        let moved = rotation.inverse() * (back.translation - target);
-        assert!(moved.distance(Vec3::new(0.0, -200.0, -(BACKDROP_DISTANCE + 16.0))) < 1e-2, "{moved:?}");
-        assert_eq!(back.scale, Vec3::ONE);
-        assert!(world.get::<Sprite>(source).is_none());
-        let material = world.get::<MeshMaterial3d<StandardMaterial>>(*back_id).unwrap();
-        assert_eq!(material.0, tiled);
-        let material = world.resource::<Assets<StandardMaterial>>().get(&material.0).unwrap();
-        assert_eq!(material.base_color_texture.as_ref(), Some(&replacement));
-        assert_eq!(material.uv_transform.transform_point2(Vec2::ZERO), moved_crop.min);
-        assert_eq!(material.uv_transform.transform_point2(Vec2::ONE), moved_crop.max);
-
-        app.world_mut().resource_mut::<CardViewSettings>().mode = CardViewMode::Plane;
-        app.update();
-        assert_eq!(app.world().get::<Sprite>(source).unwrap().image, replacement);
     }
 
     /// RV3: a portal is a thin card along its opening at its glow's place

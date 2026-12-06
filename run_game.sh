@@ -142,6 +142,7 @@ reuse_flag=""
 extra_features=()
 game_args=()
 card_view=0
+renderer=""
 
 # Launch target. Defaults to the multi-game host (the Ambition title screen).
 # The `sanic` / `mary-o` / `smash` / `twintrack` mode aliases retarget this to a demo's OWN standalone
@@ -271,6 +272,7 @@ Options and mode aliases:
   --validate-only         Validate LDtk and exit.
   --features LIST         Add extra comma-separated cargo features.
   --card-view             Start Ambition with the side-on 2.5D view.
+  --renderer KIND         Start Ambition with plane, orthographic, or perspective.
   --no-default-features   Pass --no-default-features to cargo.
   -j, --jobs N            Pass cargo --jobs N.
   --jobs=N                Pass cargo --jobs N.
@@ -527,6 +529,14 @@ while [[ $# -gt 0 ]]; do
         --card-view)
             card_view=1
             ;;
+        --renderer)
+            shift
+            [[ $# -gt 0 ]] || fail "--renderer requires a renderer name"
+            renderer="$1"
+            ;;
+        --renderer=*)
+            renderer="${1#--renderer=}"
+            ;;
         --no-default-features)
             no_default_features=1
             ;;
@@ -674,6 +684,13 @@ if [[ "$card_view" -eq 1 ]]; then
     [[ "$target_pkg" == "ambition_app" ]] || fail "--card-view is available in the Ambition app"
     features+=(card_view)
     game_args+=(--card-view)
+fi
+if [[ -n "$renderer" ]]; then
+    [[ "$target_pkg" == "ambition_app" ]] || fail "--renderer is available in the Ambition app"
+    if [[ "$renderer" != "plane" && "$renderer" != "2d" && "$card_view" -eq 0 ]]; then
+        features+=(card_view)
+    fi
+    game_args=(--renderer "$renderer" "${game_args[@]}")
 fi
 
 if [[ "${#features[@]}" -gt 0 ]]; then

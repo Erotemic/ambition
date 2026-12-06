@@ -1,10 +1,8 @@
-//! Admitted hurt-material contacts for bosses and breakables.
+//! Admitted hurt-material contacts for breakables.
 
 use ambition_breakables::BreakableFeature;
 use ambition_platformer2d_core::AabbExt;
 use bevy::prelude::{Entity, Query, With};
-
-use ambition_boss_encounter::BossConfig;
 
 use ambition_combat::components::{CenteredAabb, DamageableVolumes, FeatureId};
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
@@ -81,61 +79,11 @@ impl FeatureContact {
     }
 }
 
-/// The bosses a shot may reach: their published hurt material, and the
-/// travel each made this tick, up to a portal crossing too (M4).
-pub type BossTargets<'w, 's> = Query<'w, 's,
-    (
-        Entity,
-        &'static FeatureId,
-        &'static CenteredAabb,
-        &'static ambition_characters::actor::BodyHealth,
-        &'static DamageableVolumes,
-        Option<&'static ambition_platformer2d_core::BodyKinematics>,
-        Option<&'static ambition_platformer2d_core::SweepSample>,
-        Option<&'static ambition_platformer2d_core::CrossedTravel>,
-    ),
-    (With<FeatureSimEntity>, With<BossConfig>),
->;
-
-/// Select the first live boss contact from its published hurt material.
-pub fn projectile_reaches_boss(
-    cells: &ambition_platformer2d_core::frame::material_cast::MaterialCastCells<'_>,
-    geometry: Option<&ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>,
-    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-    may_touch: impl Fn(Entity) -> bool,
-    bosses: &BossTargets<'_, '_>,
-) -> Result<Option<FeatureContact>, ambition_platformer2d_core::frame::thread::Refusal> {
-    let mut first: Option<FeatureContact> = None;
-    for (entity, id, aabb, _, damageable, kin, motion, crossed) in bosses
-        .iter()
-        .filter(|(entity, _, _, health, damageable, ..)| {
-            may_touch(*entity)
-                && health.alive()
-                && damageable.published()
-        })
-    {
-        if let Some(hit) = damageable.swept_body_contact(entity, kin, motion, crossed, geometry, room, cells)? {
-            let contact = FeatureContact {
-                contact: hit,
-                target_center: aabb.aabb().center(),
-                target: entity,
-                target_id: id.as_str().to_string(),
-            };
-            if first.as_ref().is_none_or(|old| contact.order_for_caller(old).is_lt()) {
-                first = Some(contact);
-            }
-        }
-    }
-    Ok(first)
-}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_boss_encounter::behavior::BossBehaviorProfileExt;
     use ambition_combat::components::DamageableVolumes;
     use ambition_platformer2d_core::{Aabb, Vec2};
-    use bevy::ecs::system::RunSystemOnce;
-    use bevy::prelude::World;
 
     /// The victim's coarse collision box.
     const BODY_CENTER: Vec2 = Vec2::new(100.0, 100.0);
@@ -204,109 +152,4 @@ mod tests {
         );
     }
 
-    /// One live boss carrying `volumes`, asked where along a shot's travel it is
-    /// first reached.
-    fn shot_reaches_boss(volumes: DamageableVolumes, delta: Vec2) -> bool {
-        let mut world = World::new();
-        world.spawn((
-            FeatureSimEntity,
-            FeatureId::new("gnu_ton"),
-            CenteredAabb::new(BODY_CENTER, BODY_HALF),
-            // The predicate reads no field of this; `BossConfig` is the query
-            // FILTER that separates a boss from an ordinary body. The profile is
-            // the shared test catalog's generic fallback, so the fixture states
-            // no boss content of its own.
-            BossConfig {
-                id: "gnu_ton".into(),
-                name: "GNU-ton".into(),
-                spawn: Vec2::ZERO,
-                practice: false,
-                wakes_after: None,
-                brain: ambition_entity_catalog::placements::BossBrain::Dormant,
-                behavior: ambition_boss_encounter::pattern::profile::BossBehaviorProfile::generic(
-                    ambition_boss_encounter::test_boss_catalog(),
-                    "gnu_ton",
-                ),
-                seed: ambition_boss_encounter::BossSeed::resolved(ambition_boss_encounter::test_boss_catalog(), "gnu_ton", "GNU-ton", 18,
-                ),
-            },
-            ambition_characters::actor::BodyHealth::new(ambition_characters::actor::Health::new(9)),
-            volumes,
-        ));
-        let start = strike_box().center();
-        let half = strike_box().half_size();
-        world
-            .run_system_once(
-                move |bosses: BossTargets| {
-                    let source=ambition_platformer2d_core::BodyKinematics {
-                        pos:start,canonical_size:half*2.0,..Default::default() };
-                    let domain=source.canonical_material().unwrap();
-                    let cells=ambition_platformer2d_core::frame::material_cast::MaterialCast::new(
-                        ambition_platformer2d_core::frame::thread::MaterialPrimitive {
-                            domain:&domain,to_world:source.material_map().unwrap() },start,delta,0.0..1.0)
-                        .with_initial_overlap(ambition_platformer2d_core::frame::material_cast::InitialOverlap::Report)
-                        .cells(None).unwrap();
-                    projectile_reaches_boss(&cells, None, None, |_| true, &bosses).expect("valid boss geometry").is_some()
-                },
-            )
-            .expect("the boss contact ran")
-    }
-
-    /// ⛔⛔ **A BOSS IS REACHED WHERE ITS PUBLISHER SAYS, AND NOWHERE ELSE.**
-    ///
-    /// Before A2a the damage road derived boss geometry from the catalog and the
-    /// live attack/animation state — one of three derivations of one fact — so
-    /// the boss publication's authored-hurtbox override reached none
-    /// of them and a published-EMPTY boss still offered a target.
-    ///
-    /// ⚠ THE UNPUBLISHED ROW IS THE OPPOSITE OF AN ORDINARY BODY'S, deliberately.
-    /// A body falls back to its coarse envelope; a boss has no fallback at all,
-    /// because a multi-part boss's gross box covers metres of creature that
-    /// cannot be hurt. "Nobody has spoken for this boss yet" is NO CONTACT, which
-    /// is also what the contact protocol requires of a not-yet-ready authored
-    /// publisher: it may not be an excuse to expose an unintended coarse hurtbox
-    /// for one frame.
-    #[test]
-    fn a_boss_is_reached_only_through_its_published_volumes() {
-        let still = Vec2::ZERO;
-        assert!(
-            !shot_reaches_boss(DamageableVolumes::default(), still),
-            "unpublished: no publisher has spoken for this boss, and a boss has no \
-             coarse fallback. Answering `hit` invents a hull nobody authored — on \
-             the first eligible tick, which is exactly the frame the contact \
-             protocol forbids it on"
-        );
-        let mut intangible = DamageableVolumes::default();
-        intangible.clear();
-        assert!(
-            !shot_reaches_boss(intangible, still),
-            "published EMPTY: an authored invulnerable window offers no target at \
-             all"
-        );
-        assert!(
-            !shot_reaches_boss(DamageableVolumes::world_box(published_head()), still),
-            "published a silhouette DISJOINT from the shot: a boss answers from \
-             its published parts, not from its coarse envelope"
-        );
-        assert!(
-            shot_reaches_boss(DamageableVolumes::world_box(strike_box()), still),
-            "published a part the shot overlaps: the contact must still be found, \
-             or the three rows above are satisfied by a road that refuses \
-             everything"
-        );
-        // ⭐ AND IT IS SWEPT, which the discrete predicate this replaces was not.
-        // A part 40 px away is missed by an overlap test and reached by a leg that
-        // crosses it.
-        let far = Aabb::new(strike_box().center() + Vec2::new(40.0, 0.0), Vec2::splat(4.0),
-        );
-        assert!(
-            !shot_reaches_boss(DamageableVolumes::world_box(far), still),
-            "a stationary shot reached a part 40 px away"
-        );
-        assert!(
-            shot_reaches_boss(DamageableVolumes::world_box(far), Vec2::new(64.0, 0.0)),
-            "a shot whose leg crosses the part did not reach it, so this road is \
-             still an endpoint test wearing a swept signature"
-        );
-    }
 }

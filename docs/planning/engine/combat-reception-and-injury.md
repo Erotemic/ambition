@@ -37,7 +37,7 @@ Neither packet changes contact geometry or requires a general damage graph.
 | [`BodyHitReporter`, `BodyHitResolved`](../../../crates/ambition_damage/src/reception.rs) | Native reception retains source and victim identities before retirement |
 | [`BodyHitResolution`](../../../crates/ambition_damage/src/lib.rs), [`BodyHitReporter::connect`](../../../crates/ambition_damage/src/reception.rs) | Health/defense decisions and native connect publication remain separate operations within the reporter contract |
 | [`apply_actor_hit`](../../../crates/ambition_platformer2d_actor/src/body/damage/actor_hit.rs) | Actor reception is reported before reaction; a second call later publishes connect or block |
-| [`apply_boss_hit`, `apply_entity_boss_damage`](../../../crates/ambition_platformer2d_actor/src/body/damage/boss_hit.rs) | The completed first slice now reports damaging boss connect with actual amount and zero hitlag |
+| [`state_boss_reception_facts`](../../../crates/ambition_boss_encounter/src/ecs/reception.rs) | A boss is received by `apply_actor_hit` like any body; its encounter states its reception (`Invulnerability::ENCOUNTER`, `HealthFloor`, `TurnsBlows`, `CombatTuning::blows`) before each hit |
 | [`mark_move_playback_resolved_hits`](../../../crates/ambition_combat/src/moveset/mod.rs) | `connected_hit` reads `ResolvedBodyHit`; `landed_hit` is a different overlap fact |
 | [`mount_view`, `pass_limb_blows`](../../../crates/ambition_boss_encounter/src/conduct.rs) | GNU's limb damage is reconstructed from missing HP, healed, and directly subtracted from the scholar |
 | [GNU conductor](../../../game/ambition_content_modules/src/gnu_ton/conductor.rs) | `lost_health` drives a one-blow opening rule and separate clash behavior |
@@ -443,13 +443,14 @@ Do not add a generic redirect callback, recursive graph or new crate.
    operation and one damage credit from the accepted recipient amount.
    Deliver the consumption fact to the conductor at its next read cut.
 
-The scholar's `guarded` flag protects their own hull. GNU deliberately allows
-fist punishment while that hull is guarded. Share the boss health-policy
-operation below that gate, not `apply_boss_hit` as a whole. Move the current
-`apply_entity_boss_damage` implementation into `ambition_damage`, which
-already depends on the boss encounter types. Both direct and routed injury
-call it. The conductor must stop mutating HP or running its own kill path;
-it does not gain a dependency on the actor monolith or damage adapter.
+The scholar's `guarded` flag protects their own hull (`TurnsBlows`). GNU
+deliberately allows fist punishment while that hull is guarded, so routed
+injury applies the body's health policy below that gate: the phase
+(`Invulnerability::ENCOUNTER`) and the floor (`HealthFloor`), not the
+turning. The conductor no longer runs its own kill path (the encounter's
+`update_boss_encounters` owns the death edge since 2026-12-06); it still
+mutates HP directly, which this design replaces. It does not gain a
+dependency on the actor monolith or damage adapter.
 
 Do not run the ordinary mutating limb damage path and then undo it. Split
 surface eligibility/reaction from recipient health mutation where this

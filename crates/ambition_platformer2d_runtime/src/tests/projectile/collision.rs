@@ -214,7 +214,7 @@ fn a_body_behind_a_portal_is_hit(portals: bool) -> bool {
     );
     let shooter = crate::projectile_tests::primary_player_entity(&mut app);
     // Its left edge is at 616.
-    let target = spawn_boss(&mut app, "behind", ae::Vec2::new(630.0, 200.0), ae::Vec2::new(14.0, 23.0),
+    let target = spawn_body(&mut app, "behind", ae::Vec2::new(630.0, 200.0), ae::Vec2::new(14.0, 23.0),
     );
     if portals {
         for (channel, pos, normal) in [
@@ -232,7 +232,7 @@ fn a_body_behind_a_portal_is_hit(portals: bool) -> bool {
     app.world_mut().get_mut::<ae::BodyKinematics>(shot).unwrap().vel = ae::Vec2::new(1500.0, 0.0);
     advance_time(&mut app, 0.016);
     app.update();
-    app.world().resource::<Struck>().0.contains(&HitTarget::Feature(target))
+    app.world().resource::<Struck>().0.contains(&HitTarget::Body(target))
 }
 
 /// A shot that enters a portal is the pair's from the plane on: the rest of
@@ -276,7 +276,7 @@ fn a_fast_shot_through_a_portal_reaches_a_body_just_past_the_exit() {
         app.world_mut().spawn(PlacedPortal::fixed(channel, pos, normal, 40.0).unwrap());
     }
     // 8 wide, 40 in front of the orange: inside a step of 96.
-    let target = spawn_boss(&mut app, "past", ae::Vec2::new(1240.0, 800.0), ae::Vec2::new(4.0, 23.0),
+    let target = spawn_body(&mut app, "past", ae::Vec2::new(1240.0, 800.0), ae::Vec2::new(4.0, 23.0),
     );
     let shot = spawn_owned_shot(&mut app, shooter, ae::Vec2::new(590.0, 200.0));
     app.world_mut().get_mut::<ae::BodyKinematics>(shot).unwrap().vel = ae::Vec2::new(6000.0, 0.0);
@@ -284,7 +284,7 @@ fn a_fast_shot_through_a_portal_reaches_a_body_just_past_the_exit() {
         advance_time(&mut app, 0.016);
         app.update();
     }
-    assert!(app.world().resource::<Struck>().0.contains(&HitTarget::Feature(target)), "the shot passed over the body past the exit");
+    assert!(app.world().resource::<Struck>().0.contains(&HitTarget::Body(target)), "the shot passed over the body past the exit");
 }
 
 /// Portal M2c: a shot with gravity that falls into a floor mouth and out of
@@ -1257,9 +1257,9 @@ fn a_direct_shot_breaks_only_one_of_two_crates_inside_its_contact_box() {
     );
 }
 
-/// A boss at `center` whose published hurt hull is `half` either side of it.
-fn spawn_boss(app: &mut App, id: &str, center: ae::Vec2, half: ae::Vec2) -> Entity {
-    use ambition_boss_encounter::behavior::BossBehaviorProfileExt as _;
+/// A hostile body at `center` whose published hurt hull is `half` either side
+/// of it.
+fn spawn_body(app: &mut App, id: &str, center: ae::Vec2, half: ae::Vec2) -> Entity {
     app.world_mut()
         .spawn((
             ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity,
@@ -1267,21 +1267,6 @@ fn spawn_boss(app: &mut App, id: &str, center: ae::Vec2, half: ae::Vec2) -> Enti
             ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id),
             ambition_combat::components::CenteredAabb::new(center, half),
             ambition_combat::components::DamageableVolumes::world_box(ae::Aabb::new(center, half)),
-            ambition_boss_encounter::BossConfig {
-                id: id.into(),
-                name: id.into(),
-                spawn: center,
-                practice: false,
-                wakes_after: None,
-                brain: ambition_entity_catalog::placements::BossBrain::Dormant,
-                behavior:
-                    ambition_boss_encounter::pattern::profile::BossBehaviorProfile::generic(
-                        ambition_boss_encounter::test_boss_catalog(),
-                        id,
-                    ),
-                seed: ambition_boss_encounter::BossSeed::resolved(ambition_boss_encounter::test_boss_catalog(), id, id, 18,
-                ),
-            },
             BodyHealth::new(ambition_characters::actor::Health::new(9)),
             ambition_characters::actor::ActorFaction::Enemy,
         ))
@@ -1323,40 +1308,40 @@ fn open_lane_app() -> App {
 
 /// A SHOT BORN INSIDE ITS THROWER'S HULL FLIES OUT OF IT.
 ///
-/// A body never touches its own shot, and a boss is a body whose hull is
-/// published as a feature. The shot starts inside the boss's hull, so the boss
-/// is reached at time zero on every tick until the shot is clear.
+/// A body never touches its own shot. The shot starts inside its thrower's
+/// hull, so the thrower is reached at time zero on every tick until the shot
+/// is clear.
 #[test]
 fn a_shot_born_inside_its_throwers_hull_flies_out_of_it() {
     let mut app = open_lane_app();
-    let boss = spawn_boss(&mut app, "thrower", ae::Vec2::new(600.0, 300.0), ae::Vec2::new(40.0, 40.0),
+    let thrower = spawn_body(&mut app, "thrower", ae::Vec2::new(600.0, 300.0), ae::Vec2::new(40.0, 40.0),
     );
-    let shot = spawn_owned_shot(&mut app, boss, ae::Vec2::new(600.0, 300.0));
+    let shot = spawn_owned_shot(&mut app, thrower, ae::Vec2::new(600.0, 300.0));
     advance_time(&mut app, 0.016);
     app.update();
 
     assert!(
         app.world().get_entity(shot).is_ok(),
-        "the shot was spent on the boss that threw it, on the tick it was made"
+        "the shot was spent on the body that threw it, on the tick it was made"
     );
     assert!(
         !app.world()
             .get::<ambition_platformer2d_shared_tangle::projectile::ProjectileHits>(shot)
             .expect("a live shot keeps its ledger")
             .hit
-            .contains(&boss),
+            .contains(&thrower),
         "the shot recorded its own thrower as a victim"
     );
 }
 
 /// THE THROWER DOES NOT HIDE WHAT IS BEHIND IT.
 ///
-/// Each family picks its nearest contact, so a target the shot may not touch
-/// has to leave the candidates before that choice. Otherwise the thrower,
-/// reached at time zero, stands in for the other boss the shot does reach, and
-/// removing it after the choice leaves the family with no contact at all.
+/// The nearest contact is chosen, so a target the shot may not touch has to
+/// leave the candidates before that choice. Otherwise the thrower, reached at
+/// time zero, stands in for the body the shot does reach, and removing it after
+/// the choice leaves no contact at all.
 #[test]
-fn a_shot_leaving_its_throwers_hull_still_reaches_the_boss_beyond_it() {
+fn a_shot_leaving_its_throwers_hull_still_reaches_the_body_beyond_it() {
     use ambition_combat::events::{HitEvent, HitTarget};
 
     #[derive(bevy::prelude::Resource, Default)]
@@ -1374,27 +1359,29 @@ fn a_shot_leaving_its_throwers_hull_still_reaches_the_boss_beyond_it() {
     app.add_systems(Update, record.after(ambition_projectile_combat::step_projectiles),
     );
     let thrower =
-        spawn_boss(&mut app, "thrower", ae::Vec2::new(600.0, 300.0), ae::Vec2::new(40.0, 40.0),
+        spawn_body(&mut app, "thrower", ae::Vec2::new(600.0, 300.0), ae::Vec2::new(40.0, 40.0),
     );
-    // Inside the thrower's hull too, ahead of the shot on this tick's leg.
+    // Inside the thrower's hull too, ahead of the shot on this tick's leg, and
+    // on a side the thrower's shot may land on.
     let beyond =
-        spawn_boss(&mut app, "beyond", ae::Vec2::new(625.0, 300.0), ae::Vec2::new(8.0, 40.0),
+        spawn_body(&mut app, "beyond", ae::Vec2::new(625.0, 300.0), ae::Vec2::new(8.0, 40.0),
     );
+    app.world_mut().entity_mut(beyond).insert(ambition_characters::actor::ActorFaction::Player);
     spawn_owned_shot(&mut app, thrower, ae::Vec2::new(600.0, 300.0));
     advance_time(&mut app, 0.016);
     app.update();
 
     let seen = &app.world().resource::<EmittedTargets>().0;
     assert!(
-        !seen.contains(&HitTarget::Feature(thrower)),
-        "the shot struck the boss that threw it: {seen:?}"
+        !seen.contains(&HitTarget::Body(thrower)),
+        "the shot struck the body that threw it: {seen:?}"
     );
     assert_eq!(
         seen.first(),
-        Some(&HitTarget::Feature(beyond)),
-        "the shot reached the boss beyond its thrower and struck nothing: the \
+        Some(&HitTarget::Body(beyond)),
+        "the shot reached the body beyond its thrower and struck nothing: the \
          thrower was chosen as the nearest contact and then refused, which hid \
-         the boss behind it. Emitted: {seen:?}"
+         the body behind it. Emitted: {seen:?}"
     );
 }
 

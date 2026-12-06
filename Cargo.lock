@@ -1856,7 +1856,6 @@ name = "ambition_projectile_combat"
 version = "0.1.0"
 dependencies = [
  "ambition_abilities",
- "ambition_boss_encounter",
  "ambition_breakables",
  "ambition_characters",
  "ambition_combat",

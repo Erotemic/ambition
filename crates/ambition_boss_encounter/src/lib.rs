@@ -36,6 +36,13 @@ mod encounter_script;
 mod events;
 pub mod pattern;
 pub mod playtest;
+
+/// Coins a defeated boss drops, beyond its ability reward — a jackpot for the
+/// hardest fights (one boss kill ~= ten standard enemies).
+pub const BOSS_BOUNTY: i32 = 50;
+
+/// The health of the heal a defeated boss drops.
+pub const BOSS_DEFEAT_HEAL: i32 = 3;
 /// What a conductor stages around its boss (`ambition.boss.stage`).
 pub use ambition_boss_special_port::BossStage;
 pub use events::BossPhaseChanged;

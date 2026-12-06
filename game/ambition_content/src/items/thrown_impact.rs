@@ -28,10 +28,8 @@ use bevy::prelude::*;
 /// found again here from where the item is now: a fast item is past the body
 /// it crossed by the end of the tick. The blow is a hazard's: it names its
 /// victim, it has no attacker, and it asks no question of sides (a coconut
-/// hurts whoever it lands on, the one who threw it too).
-///
-/// ⚠ BODIES ONLY. A boss is not a body to the hit road (`HitTarget::Feature`),
-/// so a coconut does not hurt one yet.
+/// hurts whoever it lands on, the one who threw it too). A boss is a body
+/// like any other, so it is hurt too.
 pub fn thrown_items_strike(
     tuning: Res<crate::tuning::AmbitionTuning>,
     mut hits: ambition_combat::HitWriter<'_, '_>,

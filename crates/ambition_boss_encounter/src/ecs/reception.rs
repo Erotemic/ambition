@@ -3,7 +3,7 @@
 
 use ambition_characters::actor::{BodyHealth, Invulnerability};
 use ambition_characters::brain::BossAttackState;
-use ambition_combat::components::{HealthFloor, HurtSilhouette, TurnsBlows};
+use ambition_combat::components::{HealthFloor, HurtSilhouette, PlaytestShotFloor, TurnsBlows};
 
 use crate::attack_geometry::{BossAnimationFrameSample, BossVolumeContext};
 use crate::{ActiveSessionBosses, BossClusterRef, BossEncounterPhase};
@@ -21,6 +21,8 @@ use crate::{ActiveSessionBosses, BossClusterRef, BossEncounterPhase};
 /// - Its [`HealthFloor`]: the conductor's (`ambition.boss.health_floor`).
 /// - Whether it [`TurnsBlows`]: a puzzle boss whose only kill is its trap
 ///   turns them visibly; a guarded hull turns them unmarked.
+/// - Its [`PlaytestShotFloor`] while the playtest aid is on
+///   ([`crate::playtest`]): what takes it to its next phase boundary.
 ///
 /// The parts are read from the running session's catalog, not the App's: a
 /// reload publishes the App's catalog before its session is activated, and a
@@ -28,6 +30,7 @@ use crate::{ActiveSessionBosses, BossClusterRef, BossEncounterPhase};
 /// restated.
 pub fn state_boss_reception_facts(
     generation: Option<bevy::prelude::Res<ActiveSessionBosses>>,
+    phase_shots: Option<bevy::prelude::Res<crate::playtest::PlayerShotsReachNextPhase>>,
     mut bosses: bevy::prelude::Query<(
         BossClusterRef,
         &BossAttackState,
@@ -37,9 +40,11 @@ pub fn state_boss_reception_facts(
         &mut BodyHealth,
         &mut HealthFloor,
         &mut TurnsBlows,
+        &mut PlaytestShotFloor,
     )>,
 ) {
-    for (feature, attack_state, animation_frame, authored, mut silhouette, mut health, mut floor, mut turns) in &mut bosses {
+    let aid = phase_shots.is_some_and(|aid| aid.0);
+    for (feature, attack_state, animation_frame, authored, mut silhouette, mut health, mut floor, mut turns, mut shot_floor) in &mut bosses {
         let boss = feature.as_boss_ref();
         let between_beats = boss.status.encounter.as_ref().is_some_and(|phase| phase.boss_invulnerable());
         if health.health.invulnerable.holds(Invulnerability::ENCOUNTER) != between_beats {
@@ -58,6 +63,13 @@ pub fn state_boss_reception_facts(
         };
         if *turns != turned {
             *turns = turned;
+        }
+        let shots = PlaytestShotFloor(match (aid, boss.status.encounter.as_ref()) {
+            (true, Some(phase)) => crate::playtest::damage_to_next_phase(phase, health.current(), health.max()),
+            _ => 0,
+        });
+        if *shot_floor != shots {
+            *shot_floor = shots;
         }
         let Some(generation) = generation.as_deref() else {
             continue;

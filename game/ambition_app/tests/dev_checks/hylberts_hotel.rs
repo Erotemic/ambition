@@ -100,20 +100,20 @@ fn defeating_the_gram_reaper_opens_the_treasury_and_keeps_it_open() {
     for _ in 0..600 {
         let target = {
             let world = app.world_mut();
-            let mut q = world.query::<(&BossConfig, &BossEncounter, &ae::BodyKinematics)>();
-            q.iter(world).find_map(|(config, status, body)| {
+            let mut q = world.query::<(bevy::prelude::Entity, &BossConfig, &BossEncounter, &ae::BodyKinematics)>();
+            q.iter(world).find_map(|(entity, config, status, body)| {
                 (config.id == REAPER && !status.guarded && status.encounter.as_ref().is_some_and(|phase| !phase.boss_invulnerable()))
-                    .then_some(body.pos)
+                    .then_some((entity, body.pos))
             })
         };
-        if let Some(at) = target {
+        if let Some((reaper, at)) = target {
             app.world_mut().write_message(HitEvent { status: None,
                 origin: None,
                 properties: Default::default(),
                 contact: None,
                 pieces: Vec::new(), volume: ae::Aabb::new(at, ae::Vec2::splat(200.0)).into(),
                 damage: 9999, source: HitSource::Melee, attacker: None, room: None,
-                target: HitTarget::UnresolvedFeatures, mode: HitMode::Knockback, knockback: None,
+                target: HitTarget::Body(reaper), mode: HitMode::Knockback, knockback: None,
                 ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
             });
             struck = true;

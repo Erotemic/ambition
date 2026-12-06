@@ -14,7 +14,7 @@ use ambition_platformer2d::world::FeatureEcsWorldOverlay;
 use ambition_platformer2d::world::collision::MovingPlatformSet;
 use bevy::prelude::{Entity, World};
 
-use crate::boss_lifecycle::{boss_cleared, boss_phase, boss_pos};
+use crate::boss_lifecycle::{boss_cleared, boss_entity, boss_phase, boss_pos};
 use crate::common::walk::{Pad, Press, Walker as _, fight, the_player, walk_through, walk_to};
 use crate::common::{base, fixed_60hz_room_sim};
 
@@ -271,10 +271,11 @@ fn mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight()
         if may_hit && frame % 91 == 0 {
             use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
             let at = boss_pos(sim.world_mut(), LODE).unwrap();
+            let lode = boss_entity(sim.world_mut(), LODE).unwrap();
             sim.world_mut().write_message(HitEvent {
                 status: None, origin: None, properties: Default::default(), contact: None, pieces: Vec::new(),
                 volume: ambition_platformer2d::engine_core::Aabb::new(at, Vec2::splat(64.0)).into(),
-                damage: 5, source: HitSource::Melee, attacker: None, room: None, target: HitTarget::UnresolvedFeatures,
+                damage: 5, source: HitSource::Melee, attacker: None, room: None, target: HitTarget::Body(lode),
                 mode: HitMode::Knockback, knockback: None, ignored_targets: Vec::new(), strike_sfx: None,
                 attacker_move_instance: None,
             });

@@ -55,9 +55,10 @@ a demo).
   by `ambition_platformer2d_runtime`, not here. This crate owns the CONTENT SLOTS
   in that chain — `ContentEncounterVictorySet`, `ContentQuestRewardSet` — so a named game can interleave without the engine chain
   ever naming a content system.
-* Player→boss damage ROUTING still lives in the monolith
-  (`features::ecs::damage::boss_hit`), and it calls in. That direction is fine; it
-  is the reason `features/ecs/bosses/` did NOT have to move for this carve.
+* A boss takes damage through the common body arm (`apply_actor_hit`); this
+  crate states the boss's reception in the body's vocabularies
+  (`ecs::reception::state_boss_reception_facts`) and owns the death edge
+  (`update_boss_encounters`).
 * `MountDied` comes from `ambition_platformer2d_shared_tangle::body`, not from the
   monolith's mount coupling that writes it — the message sits below both.
 * `test-support` publishes `test_boss_catalog` and `clusters::test_support`. It is

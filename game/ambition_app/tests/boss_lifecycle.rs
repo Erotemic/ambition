@@ -57,10 +57,8 @@ pub(crate) fn spawn_mockingbird_beside(sim: &mut Platformer2dSimHarness, runtime
 ///
 /// ⛔⛔ **IT DROPS NOTHING, AND THE REWARD ASSERTION BELOW PASSES ANYWAY.**
 /// Every boss drop — the signature gauntlet, the ability pickup, the dropped
-/// weapon, the coin bag — is spawned inside `apply_boss_hit`'s `killed` branch,
-/// and `apply_boss_hit` has exactly ONE call site: `apply_feature_hit_events`
-/// (`body/damage/mod.rs:819`). Writing HP to zero and calling
-/// `phase.kill()` never enters it.
+/// weapon, the coin bag — is spawned from the body's `DefeatDrops` inside
+/// `apply_actor_hit`'s kill branch. Writing HP to zero never enters it.
 ///
 /// ⚠ `defeated_boss_is_recorded_cleared_drops_reward_and_clears_music` still
 /// sees its chest because `sync_boss_reward_chests_ecs`
@@ -98,9 +96,9 @@ pub(crate) fn force_kill_boss(sim: &mut Platformer2dSimHarness, runtime_id: &str
 ///
 /// ⭐ **THE PRECONDITION IS THE WHOLE TRICK.**
 /// `BossEncounterPhase::boss_invulnerable()` is true for
-/// `Dormant | Intro | Transition | Death`, and `apply_boss_hit` returns early on
-/// it — so a hit delivered before the boss reaches `Phase1` is discarded however
-/// large it is. Measured 2026-09-03: 9,999 damage during `Intro` did nothing,
+/// `Dormant | Intro | Transition | Death`, and the boss domain states it as the
+/// body's `Invulnerability::ENCOUNTER` — so a hit delivered before the boss
+/// reaches `Phase1` is discarded however large it is. Measured 2026-09-03: 9,999 damage during `Intro` did nothing,
 /// which reads exactly like a broken damage path.
 ///
 /// ⇒ Steps until the phase is attacking, then hits. Returns the frame the hit
@@ -121,6 +119,8 @@ pub(crate) fn kill_boss_with_a_real_hit(
             // in a moment the guard is down.
             lower_guard(sim.world_mut(), placement_id);
             let at = boss_pos(sim.world_mut(), placement_id)
+                .unwrap_or_else(|| panic!("boss {placement_id} has no body to aim at"));
+            let body = boss_entity(sim.world_mut(), placement_id)
                 .unwrap_or_else(|| panic!("boss {placement_id} has no body to aim at"));
             // The Mockingbird holds its spot and knocks a player who spawned
             // on it away, so its bounty would fall out of reach: the blow is
@@ -147,12 +147,12 @@ pub(crate) fn kill_boss_with_a_real_hit(
                 source: HitSource::Melee,
                 attacker: None,
                 room: None,
-                target: HitTarget::UnresolvedFeatures,
+                target: HitTarget::Body(body),
                 mode: HitMode::Knockback,
                 knockback: None,
                 ignored_targets: Vec::new(),
                 strike_sfx: None,
-                            attacker_move_instance: None,
+                attacker_move_instance: None,
             });
             sim.step(AgentAction::default());
             return frame;
@@ -195,13 +195,20 @@ fn one_real_mockingbird_kill(sim: &mut Platformer2dSimHarness, placement: &str, 
     spawn_mockingbird(sim, placement);
     sim.step(AgentAction::default());
     {
+        // Practice is decided at construction, by the room the copy stands
+        // in: it marks the encounter and leaves the story's drops off the
+        // body. This staged copy stands in no room, so it is told both here.
         let world = sim.world_mut();
-        let mut q = world.query::<&mut BossConfig>();
-        let mut config = q
+        let mut q = world.query::<(&mut BossConfig, &mut ambition_platformer2d::combat::components::DefeatDrops)>();
+        let (mut config, mut drops) = q
             .iter_mut(world)
-            .find(|config| config.id == placement)
+            .find(|(config, _)| config.id == placement)
             .expect("the spawned boss has a config");
         config.practice = practice;
+        if practice {
+            drops.ability = None;
+            drops.weapon = None;
+        }
     }
     let volleys = |world: &mut World| {
         ground_item_specs(world).iter().filter(|id| *id == "volley").count()
@@ -599,6 +606,11 @@ fn boss_spawn(world: &mut World, placement_id: &str) -> Option<bevy::prelude::Ve
 fn boss_behavior(world: &mut World, placement_id: &str) -> Option<String> {
     let mut q = world.query::<&BossConfig>();
     q.iter(world).find(|config| config.id == placement_id).map(|config| config.behavior.id.clone())
+}
+
+pub(crate) fn boss_entity(world: &mut World, placement_id: &str) -> Option<bevy::prelude::Entity> {
+    let mut q = world.query::<(bevy::prelude::Entity, &BossConfig)>();
+    q.iter(world).find(|(_, config)| config.id == placement_id).map(|(entity, _)| entity)
 }
 
 pub(crate) fn boss_pos(world: &mut World, placement_id: &str) -> Option<bevy::prelude::Vec2> {

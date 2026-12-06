@@ -571,7 +571,7 @@ pub fn pass_limb_blows(
     riders: Query<&ambition_mount::RidingOn>,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     mut limbs: Query<&mut BodyHealth, Without<BossConfig>>,
-    mut bosses: Query<(&mut BodyHealth, &mut ambition_characters::actor::BodyCombat, &mut BossEncounter), With<BossConfig>>,
+    mut bosses: Query<(&mut BodyHealth, &mut ambition_characters::actor::BodyCombat, &BossEncounter), With<BossConfig>>,
 ) {
     for submitted in requests {
         let blow = submitted.value;
@@ -591,18 +591,16 @@ pub fn pass_limb_blows(
         if !blow.pass {
             continue;
         }
-        let Ok((mut health, mut combat, mut encounter)) = bosses.get_mut(submitted.scope) else {
+        let Ok((mut health, mut combat, encounter)) = bosses.get_mut(submitted.scope) else {
             continue;
         };
         if encounter.encounter.as_ref().is_some_and(|state| state.boss_invulnerable()) {
             continue;
         }
         combat.hit_flash = PASSED_BLOW_FLASH_S;
-        if health.damage(lost) {
-            if let Some(state) = encounter.encounter.as_mut() {
-                let _ = state.kill();
-            }
-        }
+        // The death edge is the encounter's (`update_boss_encounters`), as for
+        // any blow that empties the body.
+        health.damage(lost);
     }
 }
 

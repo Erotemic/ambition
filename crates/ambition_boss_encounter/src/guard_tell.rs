@@ -1,7 +1,7 @@
 //! The tell of a boss whose hull turns blows: its guard glints.
 //!
 //! A boss with its guard up (`BossEncounter::guarded`, the Mockingbird out at
-//! its side) turns every blow and shot (`apply_boss_hit`). The player sees it
+//! its side) turns every blow and shot (`TurnsBlows::Unmarked`). The player sees it
 //! by the glint that runs over its hull at a steady beat while the guard is up.
 //! With the guard down (winded, diving, flying home) there is no glint: its
 //! blows land.

@@ -7,7 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`clash`](src/clash.rs) | Collect and apply melee and projectile clashes before either damage path. |
-| [`feature_contact`](src/feature_contact.rs) | Admitted hurt-material contacts for bosses and breakables. |
+| [`feature_contact`](src/feature_contact.rs) | Admitted hurt-material contacts for breakables. |
 | [`intercept`](src/intercept.rs) | Prepare and commit one projectile interception. |
 | [`systems`](src/systems.rs) | The Bevy gameplay system that ticks projectiles, samples motion input, and routes hits through ECS-native feature damage messages. |
 

@@ -1351,8 +1351,8 @@ fn dropped_gauntlet(sim: &mut Platformer2dSimHarness) -> Vec<Option<SimId>> {
 /// HAND THAT BANKED IT.
 ///
 /// ⛔⛔ THIS IS THE ACCEPTANCE FOR AN IDENTITY, AND IT WAS UNREACHABLE UNTIL THE
-/// KILL ROAD HAD A FIXTURE. Every boss drop is spawned inside `apply_boss_hit`'s
-/// `killed` branch, so a force-kill produces none; `kill_boss_with_a_real_hit`
+/// KILL ROAD HAD A FIXTURE. Every boss drop is spawned inside `apply_actor_hit`'s
+/// kill branch, so a force-kill produces none; `kill_boss_with_a_real_hit`
 /// waits for a vulnerable phase and delivers a real `HitEvent`.
 ///
 /// The beats, and what each one would have failed at before `SimId::death_drop`:

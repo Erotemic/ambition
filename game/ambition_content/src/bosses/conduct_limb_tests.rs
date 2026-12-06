@@ -2,7 +2,7 @@
 //! boss built as the game builds it, riding a mount with one fist.
 
 use ambition_boss_encounter::conduct::{open_limbs, pass_limb_blows};
-use ambition_boss_encounter::{BossClusterScratch, BossEncounter, BossEncounterPhase};
+use ambition_boss_encounter::{BossClusterScratch, BossEncounterPhase};
 use ambition_boss_special_port::{LimbBlow, LimbOpening};
 use ambition_characters::actor::{BodyCombat, BodyHealth, Health, Invulnerability, LimbRig, LimbSlot};
 use ambition_extension_host::Submitted;
@@ -60,7 +60,8 @@ fn a_limb_opening_sets_the_fist_scripted_refusal() {
 /// ⭐ A blow passed on heals the fist and hurts the boss, with a flash. A
 /// blow not passed on only heals the fist. A boss that refuses damage (its
 /// intro) is not hurt, and the fist still heals. A blow that kills the boss
-/// ends its encounter.
+/// empties its body; the death edge is the encounter's (`update_boss_encounters`),
+/// as for any blow.
 #[test]
 fn a_limb_blow_heals_the_fist_and_hurts_the_boss_once() {
     let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
@@ -90,6 +91,5 @@ fn a_limb_blow_heals_the_fist_and_hurts_the_boss_once() {
     world.get_mut::<BodyHealth>(boss).unwrap().health.current = 3;
     world.get_mut::<BodyHealth>(fist).unwrap().damage(4);
     world.run_system_once_with(pass_limb_blows, submitted(boss, blow(true))).unwrap();
-    let phase = world.get::<BossEncounter>(boss).unwrap().encounter.as_ref().unwrap().phase;
-    assert_eq!(phase, BossEncounterPhase::Death, "a blow that kills the boss ends its encounter");
+    assert_eq!(boss_health(&world, boss), 0, "a blow that kills the boss empties its body");
 }

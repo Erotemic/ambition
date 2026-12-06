@@ -708,6 +708,17 @@ where
         "derived.turns_blows",
         "re-derived every tick by the body's owner, before any hit reads it",
     );
+    registrar.declare_rollback_derived_component::<crate::components::PlaytestShotFloor>(
+        OWNER,
+        "derived.playtest_shot_floor",
+        "re-derived every tick by the body's owner, before any hit reads it",
+    );
+    // Granted once by an assembly (a boss's) and constant after.
+    registrar.rollback_component_clone_probed::<crate::components::DefeatDrops>(
+        OWNER,
+        "combat.defeat_drops",
+        crate::components::DefeatDrops::probe_key,
+    );
 }
 
 /// Entity-free canonical projection of the staged victim-hit FIFO.

@@ -8,7 +8,7 @@ use bevy::prelude::Entity;
 use super::super::ae;
 use ambition_combat::components::ActorDisposition;
 use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, SetFlagsRequested};
-use ambition_platformer2d_items::loot::{drop_currency_coin, drop_health_pickup, id_drops_health};
+use ambition_platformer2d_items::loot::{drop_ability_pickup, drop_currency_coin, drop_health_pickup, id_drops_health};
 // Only the exploding-mite blast test pins this drop tuning constant; the drop
 // tests query `PickupFeature` directly. Both are test-only now that the drop
 // spawners live in `damage_drops`.
@@ -131,6 +131,10 @@ pub(crate) fn apply_actor_hit(
     // The body's combat state — the ONE post-hit i-frame authority for every
     // body (the player gates re-hits on the same `BodyCombat.damage_invuln_timer`).
     combat: &mut ambition_characters::actor::BodyCombat,
+    // What a landed blow does to its motion (`CombatTuning::blows`).
+    blows: ambition_combat::components::BlowResponse,
+    // The item catalog: which item the ability a defeated body drops is.
+    items: &ambition_items::ItemCatalog,
     wallet_shield: Option<ambition_damage::WalletArmor<'_>>,
     banner: &mut GameplayBanner,
     // Knockback feel values (§A2 step 6) — the same tuning the player's
@@ -354,7 +358,11 @@ pub(crate) fn apply_actor_hit(
                 // here would swallow every pulse closer than 0.2 s, and the
                 // Lunge's flurry landed one hit in four. A window armed by
                 // anything else still holds a move's strike off.
-                damage_invuln_time: if event.attacker_move_instance.is_some() {
+                // A body that takes blows standing has no repeat window: two
+                // blows in one window both land.
+                damage_invuln_time: if event.attacker_move_instance.is_some()
+                    || blows == ambition_combat::components::BlowResponse::Stands
+                {
                     0.0
                 } else {
                     ambition_body_seed::clusters::ACTOR_DAMAGE_IFRAME_S * feel.hit_repeat_window_scale
@@ -506,7 +514,11 @@ pub(crate) fn apply_actor_hit(
         // ⇒ every ACCEPTED damaging hit runs the reaction, and the reaction
         // decides what a missing launch means.
         let knockback = event.knockback.clone();
-        {
+        if blows == ambition_combat::components::BlowResponse::Stands {
+            // It takes the blow standing: the move that hurt it connected, with
+            // the amount applied, and its reaction is none (zero hitlag).
+            writers.receptions.connect(actor_entity, event, resolution, 0.0, None);
+        } else {
             let k = knockback;
             let boss_hit = heavy_attacker;
             // §A2 step 7 (FEEL-BLIND): the launch also arms the shared stagger
@@ -774,6 +786,9 @@ pub(crate) fn apply_actor_hit(
         // split offspring, held-item drop, respawn timer. A body dying in its
         // own voice is not on that list and never was.
         if killed {
+            if let Ok(drops) = writers.defeat_drops.get(actor_entity) {
+                drop_defeat_drops(writers, actor_entity, session_scope, em.kin.pos, drops.clone(), items);
+            }
             if !divides {
                 writers.vfx.write_in(room, VfxMessage::DefeatAccent { pos: em.kin.pos });
             }
@@ -789,5 +804,46 @@ pub(crate) fn apply_actor_hit(
             writers.sfx.in_space(ambition_vfx::sfx_space(room)).write_for_body(victim_source.as_ref(), death_cue);
         }
         true
+    }
+}
+
+/// Drop what falls where `body` was defeated, as its role states it: coins, a
+/// heal, an ability pickup and a held weapon, each beside the last so they do
+/// not stack. Whose death it was decides nothing here; a body whose death a
+/// ruleset owns drops these and nothing of the world's.
+fn drop_defeat_drops(
+    writers: &mut FeatureHitWriters<'_, '_>,
+    body: Entity,
+    session_scope: SessionSpawnScope,
+    pos: ae::Vec2,
+    drops: ambition_combat::components::DefeatDrops,
+    items: &ambition_items::ItemCatalog,
+) {
+    // Whose death this loot fell out of: without it no render family claims
+    // the pickup.
+    let Some(parent) = super::drop_parent(writers, body, "body", &drops.source) else {
+        return;
+    };
+    if drops.coins > 0 {
+        drop_currency_coin(&mut writers.commands, session_scope, &parent, &drops.source, pos, drops.coins);
+    }
+    if drops.heal > 0 {
+        drop_health_pickup(&mut writers.commands, session_scope, &parent, &drops.source, pos + ae::Vec2::new(24.0, 0.0), drops.heal);
+    }
+    if let Some(ability_id) = drops.ability.as_deref() {
+        if let Some(name) = items.item_by_dialog_id(ability_id).and_then(|item| items.display_name(item)) {
+            drop_ability_pickup(&mut writers.commands, session_scope, &parent, &drops.source, pos, ability_id, name);
+        }
+    }
+    if let Some(spec) = drops.weapon.as_deref().and_then(ambition_characters::brain::held_item_by_id) {
+        ambition_platformer2d_items::loot::drop_held_weapon(
+            &mut writers.commands,
+            session_scope,
+            &parent,
+            pos + ae::Vec2::new(36.0, 0.0),
+            spec,
+            ae::Vec2::splat(18.0),
+            "Defeat drop",
+        );
     }
 }

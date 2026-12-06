@@ -1,6 +1,6 @@
 //! Loot / drop spawners for the damage path.
 //!
-//! The pure helpers `apply_actor_hit` / `apply_boss_hit` (in `damage/`) call
+//! The pure helper `apply_actor_hit` (in `damage/`) calls
 //! these when something dies — currency coins, health hearts, ability pickups,
 //! the exploding-mite death blast, and the dividing-mite split. Sibling of
 //! `damage/`, which owns hit application.

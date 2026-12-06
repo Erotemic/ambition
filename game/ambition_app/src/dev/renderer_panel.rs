@@ -80,8 +80,8 @@ fn renderer_panel(
                 }
                 if settings.mode != CardViewMode::Plane {
                     if settings.projection == CardProjection::Perspective {
-                        ui.add(egui::Slider::new(&mut settings.perspective_distance, 500.0..=2400.0).text("Camera distance"));
-                        ui.add(egui::Slider::new(&mut settings.perspective_fov, 12.0..=45.0).text("Reference field of view").suffix("°"));
+                        ui.add(egui::Slider::new(&mut settings.perspective_distance, 500.0..=2400.0).text("Reference camera distance"));
+                        ui.add(egui::Slider::new(&mut settings.perspective_fov, 12.0..=45.0).text("Field of view").suffix("°"));
                     }
                     ui.add(egui::Slider::new(&mut settings.scenery_depth, 0.25..=2.0).text("Scenery depth"));
                     ui.label("Middle drag to orbit. Double middle click to reset.");

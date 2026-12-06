@@ -448,8 +448,8 @@ OPTIONS:
     --card-view         draw the orthographic 3D card view (RV2) beside the
                         2D view, in the lower right of the same window
     --renderer KIND     plane (default), orthographic, perspective, oblique, or inset
-    --perspective-distance UNITS   set the camera distance in perspective
-    --perspective-fov DEGREES      set the reference field of view in perspective
+    --perspective-distance UNITS   set the reference camera distance in perspective
+    --perspective-fov DEGREES      set the vertical field of view in perspective
     --scenery-depth SCALE          scale the distance between backdrop planes
     --card-orbit Y,P    orbit every card view by YAW,PITCH degrees, as a
                         middle drag would (limited the same way)

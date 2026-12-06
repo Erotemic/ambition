@@ -328,7 +328,7 @@ mod tests {
             }
             fn expected(&self, i: usize) -> Transform {
                 let settings = self.app.world().resource::<CardViewSettings>();
-                card_camera_transform(&self.frames[i], settings, self.orbit(i).unwrap_or_default())
+                card_camera_transform(&self.frames[i], settings, self.orbit(i).unwrap_or_default(), 720.0)
             }
         }
 

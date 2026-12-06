@@ -183,7 +183,7 @@ pub struct CardViewSettings {
     pub mode: CardViewMode,
     pub projection: CardProjection,
     pub perspective_distance: f32,
-    /// Vertical field of view at the reference framing, in degrees.
+    /// Vertical field of view, in degrees.
     pub perspective_fov: f32,
     pub scenery_depth: f32,
     /// The camera's turn about the vertical, so depth shows.
@@ -269,24 +269,19 @@ impl CardViewSettings {
         }
     }
 
-    pub(in crate::rendering) fn lens(&self, plane_scale: f32, logical_height: f32) -> Projection {
+    pub(in crate::rendering) fn lens(&self, plane_scale: f32) -> Projection {
         let scale = self.projection_scale(plane_scale);
         match self.projection {
             CardProjection::Orthographic => Projection::Orthographic(OrthographicProjection {
                 scale,
                 ..card_camera_projection()
             }),
-            CardProjection::Perspective => {
-                let aperture = logical_height * scale / (2.0 * PERSPECTIVE_DISTANCE);
-                let fov = self.perspective_fov.to_radians() * 0.5;
-                let reference = REFERENCE_FOV.to_radians() * 0.5;
-                Projection::Perspective(PerspectiveProjection {
-                    fov: 2.0 * (aperture * fov.tan() / reference.tan()).atan(),
-                    near: 1.0,
-                    far: card_camera_projection().far,
-                    ..default()
-                })
-            }
+            CardProjection::Perspective => Projection::Perspective(PerspectiveProjection {
+                fov: self.perspective_fov.to_radians(),
+                near: 1.0,
+                far: card_camera_projection().far,
+                ..default()
+            }),
         }
     }
 }
@@ -672,9 +667,9 @@ pub fn place_card_view_cameras(
             continue;
         };
         let orbit = orbits.get(presents.0).copied().unwrap_or_default();
-        *transform = card_camera_transform(frame, &settings, orbit);
         let size = camera.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
-        match (&mut *projection, settings.lens(frame.orthographic_scale, size.y)) {
+        *transform = card_camera_transform(frame, &settings, orbit, size.y);
+        match (&mut *projection, settings.lens(frame.orthographic_scale)) {
             (Projection::Orthographic(current), Projection::Orthographic(next)) => {
                 current.scale = next.scale;
             }
@@ -691,13 +686,19 @@ pub fn place_card_view_cameras(
 /// view's [`orbit::CardViewOrbit`] about the frame's own axes.
 pub fn card_camera_transform(
     frame: &PresentedViewFrame, settings: &CardViewSettings, orbit: orbit::CardViewOrbit,
+    logical_height: f32,
 ) -> Transform {
     let target = frame.plane_center.extend(PLAY_PLANE_Z);
     let base = card_camera_base_rotation(settings, frame.roll_radians);
     let rotation = orbit.applied(base, frame.roll_radians);
     let distance = match settings.projection {
         CardProjection::Orthographic => CAMERA_DISTANCE,
-        CardProjection::Perspective => settings.perspective_distance,
+        CardProjection::Perspective => {
+            // Move the eye when the room scale changes. A scaling aperture transports the eye by this ratio.
+            let view_height = logical_height * settings.projection_scale(frame.orthographic_scale);
+            let reference_height = 2.0 * PERSPECTIVE_DISTANCE * (REFERENCE_FOV.to_radians() * 0.5).tan();
+            settings.perspective_distance * view_height / reference_height
+        }
     };
     Transform::from_translation(target + rotation * Vec3::Z * distance).with_rotation(rotation)
 }

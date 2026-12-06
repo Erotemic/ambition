@@ -338,12 +338,12 @@ fn card_footprint(
     pixels: UVec2,
     scale_factor: f32,
 ) -> Option<OutputFootprint> {
-    let mut projection = settings.lens(frame.orthographic_scale, pixels.y as f32 / scale_factor);
+    let mut projection = settings.lens(frame.orthographic_scale);
     projected_footprint(
         &mut *projection,
         pixels,
         scale_factor,
-        card_camera_transform(frame, settings, orbit),
+        card_camera_transform(frame, settings, orbit, pixels.y as f32 / scale_factor),
     )
 }
 
@@ -413,5 +413,26 @@ mod tests {
         assert_eq!(plane.texels_per_world(Vec2::X), Some(Vec2::splat(2.0)));
         let inset_density = inset.texels_per_world(Vec2::X).unwrap();
         assert!(inset_density.abs_diff_eq(Vec2::new(3.0, 6.0), 1e-4), "{inset_density:?}");
+    }
+
+    #[test]
+    fn perspective_zoom_moves_the_eye_by_the_aperture_scale() {
+        use crate::rendering::card_view::{card_camera_transform, CardProjection};
+        let mut frame = PresentedViewFrame {
+            room: LiveRoomInstance::ACTIVATION,
+            plane_center: Vec2::new(130.0, -40.0),
+            roll_radians: 0.0,
+            orthographic_scale: 0.45,
+        };
+        let settings = CardViewSettings {
+            projection: CardProjection::Perspective,
+            ..CardViewSettings::for_game(CardViewMode::SideOn)
+        };
+        let entry = card_camera_transform(&frame, &settings, Default::default(), 720.0);
+        frame.orthographic_scale *= 0.5;
+        let exit = card_camera_transform(&frame, &settings, Default::default(), 720.0);
+        assert!(exit.translation.abs_diff_eq(
+            entry.translation.truncate().extend(entry.translation.z * 0.5), 1e-4,
+        ));
     }
 }

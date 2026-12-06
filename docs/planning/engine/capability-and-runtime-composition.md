@@ -280,6 +280,21 @@ them. So the order is by column, not by row:
    room) and reads back only through its own typed view meets that page's
    text; a by-type bag or a lookup at tick time does not.
 
+   **A candidate answer, not yet tried.** The frozen catalog already has
+   one owner for a live session (`ActiveSessionBosses`, the boss crate's
+   resource). Three steps this campaign cut were the same shape: a core
+   transaction step that domains contribute to became a schedule the core
+   runs with its context installed for the call (`CheckpointDomainApply`,
+   `CheckpointDomainPin`, `RoomRetirement`). Room planning could be a
+   fourth: the planner installs the room under plan and the generation it
+   plans for, and the boss domain's system adds its rows, reading its own
+   store for that generation. What that needs first is a reading of how
+   planning holds its inputs: `publication/src/stage.rs` and
+   `first_room.rs` take the catalog as a borrowed parameter through
+   several pure functions, and a schedule needs the world. For a candidate
+   generation the owner also needs its own store keyed by the candidate,
+   where the provider holds the frozen catalog in its pending struct today.
+
    **A staged request is a second door.** `SpawnActorKind::Boss` carries
    `BossOverrides`, and `spawn_staged_actor_into` calls the same assembly
    with the catalog. Whatever the authored row becomes, the staged road

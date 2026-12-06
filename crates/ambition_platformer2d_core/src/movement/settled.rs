@@ -6,7 +6,6 @@ use crate::body_clusters::{
     BodyRestartLatch, BodyShieldState, BodyWallState,
 };
 use crate::frame::{
-    MapConvention,
     thread::{MotionAdmission, PieceBudget},
 };
 use crate::layered::LayeredIdentity;
@@ -115,7 +114,7 @@ struct StepInput {
     control: [[u32; 2]; 3],
     prior_down: [u32; 2],
     carrier: Option<u64>,
-    aperture_policy: Option<(PieceBudget, MapConvention)>,
+    aperture_policy: Option<PieceBudget>,
 }
 
 impl StepInput {
@@ -151,9 +150,8 @@ impl StepInput {
                 links: [],
                 first: None,
                 budget,
-                convention,
                 span: _,
-            }) => Some((budget, convention)),
+            }) => Some(budget),
             Some(_) => return Err(SettledMotionStatus::Aperture),
         };
         Ok(Self {

@@ -96,7 +96,7 @@ fn the_portal_gun_equips_as_an_ordinary_held_item() {
 
 #[test]
 fn a_refused_stow_keeps_the_physical_object_and_its_hand() {
-    use ae::frame::{MapConvention, thread::PieceBudget};
+    use ae::frame::{thread::PieceBudget};
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
     let (mut app, bodies) = hands_app();
     let holder = bodies[0];
@@ -104,11 +104,11 @@ fn a_refused_stow_keeps_the_physical_object_and_its_hand() {
     equip(&mut app, PlayerSlot(0), Item::GunSword);
     let item = app.world_mut().spawn((GroundItem::at_rest(held_spec_by_id("gun_sword").unwrap(), Vec2::ZERO, Vec2::splat(4.0)),
         ItemCustody::Held { holder })).id();
-    app.insert_resource(BodyGeometry::new(MapConvention::Reflection).with_default_budget(PieceBudget { max_pieces: 0, ..PieceBudget::COMPOSED }));
+    app.insert_resource(BodyGeometry::new().with_default_budget(PieceBudget { max_pieces: 0, ..PieceBudget::COMPOSED }));
     stow(&mut app, PlayerSlot(0));
     assert!(app.world().get::<HeldItem>(holder).is_some());
     assert!(app.world().get::<ItemCustody>(item).unwrap().held_by(holder));
-    app.world_mut().resource_mut::<BodyGeometry>().reset_apertures(MapConvention::Reflection, PieceBudget::COMPOSED);
+    app.world_mut().resource_mut::<BodyGeometry>().reset_apertures(PieceBudget::COMPOSED);
     stow(&mut app, PlayerSlot(0));
     assert!(app.world().get::<HeldItem>(holder).is_none());
     assert!(app.world().get::<ItemCustody>(item).unwrap().in_world());

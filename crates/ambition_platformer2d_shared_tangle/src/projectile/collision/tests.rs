@@ -390,12 +390,12 @@ fn no_contact_returns_continue() {
 
 #[test]
 fn an_overlapping_far_part_hits_before_the_shot_can_withdraw() {
-    use ae::frame::{MapConvention, PortalAperture, PortalFrame};
+    use ae::frame::{PortalAperture, PortalFrame};
     use ae::frame::thread::{PieceBudget, PortalLink};
     let links = PortalLink::both_ways(0, (
         PortalAperture { frame: PortalFrame::fixed(Vec2::ZERO, -Vec2::X), half_length: 40.0 },
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 0.0), Vec2::X), half_length: 20.0 },
-    ));
+    ), ambition_platformer2d_core::frame::MapConvention::Reflection);
     let mut shot = straight_projectile(Vec2::new(-2.0, 0.0));
     shot.kin.canonical_size = Vec2::splat(20.0);
     shot.kin.vel = -Vec2::X * 200.0;
@@ -403,7 +403,7 @@ fn an_overlapping_far_part_hits_before_the_shot_can_withdraw() {
     let mut after = before;
     after.pos.x -= 20.0;
     let world = world_with_block(ae::BlockKind::Solid, Vec2::new(102.0, 0.0), Vec2::new(1.0, 20.0));
-    let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection };
+    let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED};
     let contact=super::query_world_collision(before, after, shot.game, &world, Vec2::Y, 0.1,
         0.0..1.0, ae::LinearTravel::Complete, Some(admission)).unwrap();
     let response=contact.response().unwrap();
@@ -416,18 +416,18 @@ fn an_overlapping_far_part_hits_before_the_shot_can_withdraw() {
 
 #[test]
 fn a_projectile_meets_the_far_wall_before_its_root_crosses() {
-    use ae::frame::{MapConvention,PortalAperture,PortalFrame};
+    use ae::frame::{PortalAperture,PortalFrame};
     use ae::frame::thread::{PieceBudget,PortalLink};
     let links=PortalLink::both_ways(0,(
         PortalAperture { frame:PortalFrame::fixed(Vec2::ZERO,-Vec2::X),half_length:40.0 },
         PortalAperture { frame:PortalFrame::fixed(Vec2::new(100.0,0.0),Vec2::X),half_length:20.0 },
-    ));
+    ), ambition_platformer2d_core::frame::MapConvention::Reflection);
     let mut shot=straight_projectile(Vec2::new(-20.0,0.0));
     shot.kin.canonical_size=Vec2::splat(20.0);
     let before=shot.kin;
     let mut after=before; after.pos=Vec2::ZERO;
     let world=world_with_block(ae::BlockKind::Solid,Vec2::new(103.0,0.0),Vec2::new(1.0,20.0));
-    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection };
+    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED};
     let contact=super::query_world_collision(before,after,shot.game,&world,Vec2::Y,0.1,0.0..1.0,ambition_platformer2d_core::LinearTravel::Complete,Some(admission)).unwrap();
     let response=contact.response().unwrap();
     assert!(matches!(response.outcome,WorldHitOutcome::Expired { .. }));
@@ -440,7 +440,7 @@ fn a_projectile_meets_the_far_wall_before_its_root_crosses() {
 
 #[test]
 fn a_far_side_bounce_uses_relative_surface_motion_in_the_root_chart() {
-    use ae::frame::{MapConvention,PortalAperture,PortalFrame};
+    use ae::frame::{PortalAperture,PortalFrame};
     use ae::frame::thread::{PieceBudget,PortalLink};
     let mut enter=PortalAperture { frame:PortalFrame::fixed(Vec2::ZERO,-Vec2::Y),half_length:40.0 };
     let mut exit=PortalAperture { frame:PortalFrame::fixed(Vec2::new(100.0,0.0),Vec2::X),half_length:20.0 };
@@ -448,7 +448,7 @@ fn a_far_side_bounce_uses_relative_surface_motion_in_the_root_chart() {
     // A host publishes each mouth's rate and its travel in the tick from one
     // shift (`portal_world::hosts`): the travel is the rate over this tick's 0.1.
     let step=|aperture:PortalAperture| ae::frame::ApertureStep::ending_at(aperture.frame,aperture.frame.velocity*0.1,0.0);
-    let links=PortalLink::both_ways_with_steps(0,[(enter,step(enter)),(exit,step(exit))]);
+    let links=PortalLink::both_ways_with_steps(0,[(enter,step(enter)),(exit,step(exit))], ambition_platformer2d_core::frame::MapConvention::Reflection);
     let mut shot=falling_shot(Vec2::new(0.0,-12.0),2);
     shot.kin.canonical_size=Vec2::splat(10.0);
     shot.kin.vel=Vec2::new(0.0,110.0);
@@ -457,7 +457,7 @@ fn a_far_side_bounce_uses_relative_surface_motion_in_the_root_chart() {
     let before=shot.kin; let mut after=before; after.pos.y=-1.0;
     let mut world=world_with_block(ae::BlockKind::Solid,Vec2::new(102.0,0.0),Vec2::new(1.0,40.0));
     world.blocks[0].velocity=Vec2::X;
-    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection };
+    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED};
     let contact=super::query_world_collision(before,after,shot.game,&world,Vec2::Y,0.1,0.0..1.0,ambition_platformer2d_core::LinearTravel::Complete,Some(admission)).unwrap();
     let response=contact.response().unwrap();
     assert!(matches!(response.outcome,WorldHitOutcome::Bounced { .. }),"{response:?}");
@@ -469,13 +469,13 @@ fn a_far_side_bounce_uses_relative_surface_motion_in_the_root_chart() {
 
 #[test]
 fn a_rebound_must_fit_every_occupied_material_chart() {
-    use ae::frame::{MapConvention,PortalAperture,PortalFrame};
+    use ae::frame::{PortalAperture,PortalFrame};
     use ae::frame::thread::{PieceBudget,PortalLink};
     for exit_half in [20.0,80.0] {
         let links=PortalLink::both_ways(0,(
             PortalAperture {frame:PortalFrame::fixed(Vec2::ZERO,-Vec2::Y),half_length:40.0},
             PortalAperture {frame:PortalFrame::fixed(Vec2::new(100.0,0.0),Vec2::X),half_length:exit_half},
-        ));
+        ), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let mut shot=falling_shot(Vec2::new(0.0,-12.0),2);
         shot.kin.canonical_size=Vec2::splat(10.0);
         shot.kin.vel=Vec2::new(0.0,110.0);
@@ -484,7 +484,7 @@ fn a_rebound_must_fit_every_occupied_material_chart() {
         let before=shot.kin;
         let after=BodyKinematics {pos:Vec2::new(0.0,-1.0),..before};
         let world=world_with_block(ae::BlockKind::Solid,Vec2::new(102.0,0.0),Vec2::new(1.0,40.0));
-        let admission=MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection};
+        let admission=MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED};
         let contact=super::query_world_collision(before,after,shot.game,&world,Vec2::Y,0.1,
             0.0..1.0,ae::LinearTravel::Complete,Some(admission)).unwrap();
         assert_eq!(contact.contact.as_ref().unwrap().contact.path,vec![0]);

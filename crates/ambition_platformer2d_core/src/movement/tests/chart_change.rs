@@ -34,13 +34,13 @@ fn step(body: &mut crate::body_clusters::BodyClusterScratch, world: &World, admi
 }
 
 fn admitted(links: &[PortalLink]) -> MotionAdmission<'_> {
-    MotionAdmission { links, first: None, budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection,
+    MotionAdmission { links, first: None, budget: PieceBudget::COMPOSED,
         span: StepSpan { reroot: Some(Reroot { closed: &[], min_exit_speed: 0.0 }), ..StepSpan::WHOLE } }
 }
 
 fn pair(exit: PortalAperture) -> [PortalLink; 2] {
     let entry = PortalAperture { frame: PortalFrame::fixed(MOUTH, -Vec2::Y), half_length: 40.0 };
-    [PortalLink::new(entry, exit, 0), PortalLink::new(exit, entry, 1)]
+    [PortalLink::new(entry, exit, 0, crate::frame::MapConvention::Reflection), PortalLink::new(exit, entry, 1, crate::frame::MapConvention::Reflection)]
 }
 
 /// Through a quarter turn (a floor mouth to a wall exit facing +x), a body
@@ -111,7 +111,7 @@ fn an_aligned_pair_ends_where_the_whole_step_mapped_ends() {
 
     let mut whole = falling_body();
     step(&mut whole, &world, None, DT);
-    let map = links[0].snapshot_at(1.0).unwrap().map(MapConvention::Reflection).unwrap();
+    let map = links[0].snapshot_at(1.0).unwrap().map().unwrap();
     let mapped = map.point(whole.kinematics.pos).unwrap();
     assert!((body.kinematics.pos - mapped).length() < 1e-3, "{:?} vs {mapped:?}", body.kinematics.pos);
     assert!((body.kinematics.vel - map.vector(whole.kinematics.vel).unwrap()).length() < 1e-3,
@@ -143,8 +143,8 @@ fn a_body_crosses_two_pairs_in_one_step() {
     let mouth = |at: Vec2, normal: Vec2| PortalAperture { frame: PortalFrame::fixed(at, normal), half_length: 40.0 };
     let a = [mouth(Vec2::ZERO, Vec2::NEG_X), mouth(Vec2::new(100.0, 0.0), Vec2::X)];
     let b = [mouth(Vec2::new(150.0, 0.0), Vec2::NEG_X), mouth(Vec2::new(300.0, 0.0), Vec2::X)];
-    let links = [PortalLink::new(a[0], a[1], 0), PortalLink::new(a[1], a[0], 1),
-        PortalLink::new(b[0], b[1], 2), PortalLink::new(b[1], b[0], 3)];
+    let links = [PortalLink::new(a[0], a[1], 0, crate::frame::MapConvention::Reflection), PortalLink::new(a[1], a[0], 1, crate::frame::MapConvention::Reflection),
+        PortalLink::new(b[0], b[1], 2, crate::frame::MapConvention::Reflection), PortalLink::new(b[1], b[0], 3, crate::frame::MapConvention::Reflection)];
     let world = open_air();
     let run = |links: &[PortalLink]| {
         let mut body = crate::body_clusters::BodyClusterScratch::new_with_abilities(Vec2::new(-10.0, 0.0), AbilitySet::default());

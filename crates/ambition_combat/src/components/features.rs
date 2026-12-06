@@ -569,7 +569,7 @@ mod hurt_material_tests {
         geometry.add_pair(None, (
             ae::frame::PortalAperture { frame: ae::frame::PortalFrame::fixed(body.pos, ae::Vec2::NEG_Y), half_length: 40.0 },
             ae::frame::PortalAperture { frame: ae::frame::PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::Y), half_length: 40.0 },
-        ));
+        ), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let mut source = ae::BodyKinematics { pos: body.pos - ae::Vec2::new(100.0, 200.0),
             canonical_size: ae::Vec2::splat(4.0), ..Default::default() };
         let contact = |source: &ae::BodyKinematics| contact(&hurt, owner, Some(&body),
@@ -582,8 +582,8 @@ mod hurt_material_tests {
         let entry=ae::frame::PortalAperture {frame:ae::frame::PortalFrame::fixed(ae::Vec2::ZERO,-ae::Vec2::Y),half_length:40.0};
         let exit=ae::frame::PortalAperture {frame:ae::frame::PortalFrame::fixed(ae::Vec2::new(500.0,-200.0),ae::Vec2::Y),half_length:80.0};
         let mut geometry=BodyGeometry::default();
-        geometry.add_pair(None,(entry,exit));
-        geometry.add_straddler(source_owner,None,entry,exit);
+        geometry.add_pair(None,(entry,exit), ambition_platformer2d_core::frame::MapConvention::Reflection);
+        geometry.add_straddler(source_owner,None,entry,exit, ambition_platformer2d_core::frame::MapConvention::Reflection);
         geometry.set_body_budget(owner,PieceBudget {max_pieces:0,..PieceBudget::SINGLE_HOP});
         let source=ae::BodyKinematics {pos:ae::Vec2::new(0.0,-2.0),canonical_size:ae::Vec2::splat(8.0),..Default::default()};
         let domain=source.canonical_material().unwrap();
@@ -729,14 +729,14 @@ mod hurt_material_tests {
     }
     #[test]
     fn sampled_sweeps_retain_the_clipped_far_side_cap_and_live_body_pose() {
-        use ae::frame::{MapConvention, PortalAperture, PortalFrame};
+        use ae::frame::{PortalAperture, PortalFrame};
         use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
         let owner = Entity::PLACEHOLDER;
-        let mut geometry = BodyGeometry::new(MapConvention::Reflection);
+        let mut geometry = BodyGeometry::new();
         geometry.add_pair(None, (
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::ZERO, ae::Vec2::NEG_Y), half_length: 40.0 },
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::Y), half_length: 80.0 },
-        ));
+        ), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let body = ae::BodyKinematics {
             pos: ae::Vec2::new(0.0, -5.0),
             material: BodyMaterial::new(0.5, bevy::math::Mat2::from_cols(ae::Vec2::NEG_X, ae::Vec2::Y)).unwrap(),

@@ -596,7 +596,7 @@ mod tests {
 
     #[test]
     fn a_support_carries_its_material_place_only_during_the_step_window() {
-        use crate::frame::{MapConvention, thread::{MotionAdmission, PieceBudget, StepSpan}};
+        use crate::frame::{thread::{MotionAdmission, PieceBudget, StepSpan}};
 
         for changing in [false, true] {
             let mut world = world_with(vec![Vec2::new(10.0, 200.0), Vec2::new(210.0, 200.0)]);
@@ -610,9 +610,7 @@ mod tests {
                 links: &[],
                 first: None,
                 budget: PieceBudget::COMPOSED,
-                convention: MapConvention::Reflection,
-                span: StepSpan { window, ..Default::default() },
-            });
+                span: StepSpan { window, ..Default::default() } });
             let mut body = body_at(Vec2::new(90.0, 200.0));
             let drive = |body: &crate::BodyKinematics, window| {
                 stood_on_material_line(&world, body, DOWN, admission(window)).unwrap().unwrap().carry
@@ -744,7 +742,7 @@ mod tests {
         use crate::frame::{
             material_cast::MaterialCast,
             thread::{MaterialPrimitive, MotionAdmission, PieceBudget, PortalLink},
-            MapConvention, PortalAperture, PortalFrame,
+            PortalAperture, PortalFrame,
         };
         let mut world = world_with(vec![Vec2::new(-20.0, 5.0), Vec2::new(30.0, 5.0)]);
         world.chains[0].shape_before = vec![Vec2::new(-20.0, 5.0), Vec2::new(20.0, 5.0)];
@@ -753,8 +751,8 @@ mod tests {
         let domain = body.canonical_material().unwrap();
         let aperture = |at: Vec2, normal: Vec2| PortalAperture { frame: PortalFrame::fixed(at, normal), half_length: 4.0 };
         let first = |enter: PortalAperture| {
-            let links = [PortalLink::new(enter, aperture(Vec2::new(30.0, 400.0), Vec2::NEG_Y), 0)];
-            let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection };
+            let links = [PortalLink::new(enter, aperture(Vec2::new(30.0, 400.0), Vec2::NEG_Y), 0, crate::frame::MapConvention::Reflection)];
+            let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED};
             let cells = MaterialCast::new(MaterialPrimitive { domain: &domain, to_world: body.material_map().unwrap() },
                 body.pos, Vec2::ZERO, 0.0..1.0).cells(Some(admission)).unwrap();
             world.first_material_contact(&cells, |_, _, _| Ok(true)).unwrap().expect("the line reaches the body")

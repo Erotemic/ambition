@@ -68,7 +68,7 @@ pub fn publish_portal_apertures(
     }
     let tuning = tuning.as_deref().copied().unwrap_or_default();
     passages.reset_apertures_except(
-        tuning.convention.map_convention(), tuning.geometry.budget(),
+        tuning.geometry.budget(),
         |room| publication.keeps_room(room), |body| publication.keeps_body(body),
     );
     // The pairs are filed by the room `live.of` gives each portal, which is
@@ -85,7 +85,7 @@ pub fn publish_portal_apertures(
     let mut rings: Vec<(crate::rooms::PortalRoom, Vec<u32>)> = Vec::new();
     for (room, all) in by_room.rooms() {
         for (a,b) in linked_pairs_iter(all) {
-            passages.add_pair_with_steps(room,[(a.aperture(),a.step),(b.aperture(),b.step)]);
+            passages.add_pair_with_steps(room,[(a.aperture(),a.step),(b.aperture(),b.step)],tuning.convention.map_convention());
         }
         // A ring of pairs (a pair facing itself, two doors in line) cuts a
         // volume in it again and again until the budget stops it: said once,
@@ -118,7 +118,7 @@ pub fn publish_portal_apertures(
             .filter(|link| ends.contains(&link.enter)).map(|link| link.key).collect();
         if !keys.is_empty() { passages.close_for(body, keys); }
     }
-    write_straddlers(&mut passages, &by_room, transits.iter().map(|(body, transit)| (body, live.of(body), *transit)).collect(), &publication);
+    write_straddlers(tuning.convention.map_convention(), &mut passages, &by_room, transits.iter().map(|(body, transit)| (body, live.of(body), *transit)).collect(), &publication);
     let mut by_room = by_room;
     if let Some(previous) = admitted.as_deref() {
         by_room.keep_from(&previous.0, |room| publication.keeps_room(room));
@@ -154,12 +154,15 @@ pub fn publish_portal_passages(
     live: PortalRooms,
     mut passages: ResMut<BodyGeometry>,
     publication: Publication,
+    tuning: Option<Res<PortalTuning>>,
 ) {
     let by_room = PortalsByRoom::collect(&portals, &live);
-    write_straddlers(&mut passages, &by_room, transits.iter().map(|(body, transit)| (body, live.of(body), *transit)).collect(), &publication);
+    let convention = tuning.as_deref().copied().unwrap_or_default().convention.map_convention();
+    write_straddlers(convention, &mut passages, &by_room, transits.iter().map(|(body, transit)| (body, live.of(body), *transit)).collect(), &publication);
 }
 
 fn write_straddlers(
+    convention: ae::frame::MapConvention,
     passages: &mut BodyGeometry,
     by_room: &PortalsByRoom,
     mut straddlers: Vec<(Entity, crate::rooms::PortalRoom, PortalTransit)>,
@@ -171,7 +174,7 @@ fn write_straddlers(
         let all = by_room.in_room(room);
         if let (Some(front), Some(back)) = (
             find_portal(all, transit.straddling), find_portal(all, transit.straddling.partner()),
-        ) { passages.add_straddler(body, room, front.aperture(), back.aperture()); }
+        ) { passages.add_straddler(body, room, front.aperture(), back.aperture(), convention); }
     }
 }
 

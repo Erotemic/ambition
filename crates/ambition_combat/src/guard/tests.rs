@@ -244,15 +244,15 @@ fn guard_rebound_uses_the_contact_chart_for_scale_parity_and_surface_motion() {
                     // from one shift (`portal_world::hosts`).
                     let step = |frame: PortalFrame| ae::frame::ApertureStep::ending_at(frame, frame.velocity * DT, frame.spin * DT);
                     let mut link = PortalLink::new(PortalAperture { frame: entry, half_length: 80.0 },
-                        PortalAperture { frame: exit, half_length: 80.0 * ratio }, 0);
+                        PortalAperture { frame: exit, half_length: 80.0 * ratio }, 0, ambition_platformer2d_core::frame::MapConvention::Reflection);
                     link.enter_step = step(entry);
                     link.exit_step = step(exit);
                     let links = [link];
-                    let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED, convention };
+                    let admission = MotionAdmission { span: Default::default(), links: &ambition_platformer2d_core::frame::thread::with_convention(&links, convention), first: None, budget: PieceBudget::COMPOSED};
                     let source = ae::Vec2::new(0.0, 90.0);
                     let volume = ae::CombatVolume::aabb(ae::Aabb::new(ae::Vec2::new(0.0, 105.0), ae::Vec2::splat(4.0)));
                     let pieces = partition(MaterialPrimitive { domain: &volume, to_world: ae::frame::Sim2::IDENTITY },
-                        source, &links, None, admission.budget, convention).unwrap();
+                        source, &ambition_platformer2d_core::frame::thread::with_convention(&links, convention), None, admission.budget).unwrap();
                     let carried = pieces.iter().find(|piece| !piece.path.is_empty()).expect("the material crosses the aperture");
                     let point = carried.center();
                     let far_source = ae::Vec2::new(-500.0 + 20.0 * ratio, 100.0 + 20.0 * ratio);
@@ -271,7 +271,7 @@ fn guard_rebound_uses_the_contact_chart_for_scale_parity_and_surface_motion() {
                         (strike, contact.attacker, out, speed, lift),
                         (guard, contact.defender, -out, contact.guard_material.length(FEEL.push).unwrap(), 0.0),
                     ] {
-                        let map = link.map(convention).unwrap();
+                        let map = link.with_convention(convention).map().unwrap();
                         let root_point = if piece.is_carried() { map.inverse().unwrap().point(point).unwrap() } else { point };
                         for boost in [ae::Vec2::ZERO, ae::Vec2::new(70.0, -30.0)] {
                             let resting = if piece.is_carried() {

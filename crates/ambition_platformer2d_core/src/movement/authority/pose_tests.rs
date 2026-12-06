@@ -1,6 +1,6 @@
 use super::*;
 use crate::{BodyKinematics, LinearTravel};
-use crate::frame::{ApertureStep, MapConvention, NumericFault, PortalAperture, PortalFrame};
+use crate::frame::{ApertureStep, NumericFault, PortalAperture, PortalFrame};
 use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink, RefusalReason};
 
 fn body() -> (BodyKinematics, SweepSample) {
@@ -14,12 +14,11 @@ fn body() -> (BodyKinematics, SweepSample) {
 fn links(scale: f32) -> [PortalLink;1] {
     [PortalLink::new(
         PortalAperture { frame:PortalFrame::fixed(Vec2::ZERO,-Vec2::X),half_length:80.0 },
-        PortalAperture { frame:PortalFrame::fixed(Vec2::new(500.0,0.0),Vec2::X),half_length:80.0*scale },7)]
+        PortalAperture { frame:PortalFrame::fixed(Vec2::new(500.0,0.0),Vec2::X),half_length:80.0*scale },7, crate::frame::MapConvention::Reflection)]
 }
 
 fn admission(links: &[PortalLink], hops: u8) -> MotionAdmission<'_> {
-    MotionAdmission { span: Default::default(), links,first:None,budget:PieceBudget { max_hops:hops,..PieceBudget::COMPOSED },
-        convention:MapConvention::Reflection }
+    MotionAdmission { span: Default::default(), links,first:None,budget:PieceBudget { max_hops:hops,..PieceBudget::COMPOSED }}
 }
 
 #[test]

@@ -606,7 +606,7 @@ fn transit_publishes_the_crossing_the_kernel_took_and_takes_none_of_its_own() {
         let (blue, orange) = (app.world().get::<PlacedPortal>(blue).unwrap().aperture(),
             app.world().get::<PlacedPortal>(orange).unwrap().aperture());
         // Its step began 30 px in front of blue and crossed it a third of the way in.
-        let link = ae::frame::thread::PortalLink::new(blue, orange, 0);
+        let link = ae::frame::thread::PortalLink::new(blue, orange, 0, ambition_platformer2d_core::frame::MapConvention::Reflection);
         let pose = link.snapshot_at(1.0 / 3.0).unwrap();
         let start = Vec2::new(50.0, 200.0);
         let point = Vec2::new(20.0, 200.0);

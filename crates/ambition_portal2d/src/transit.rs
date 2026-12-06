@@ -385,9 +385,6 @@ pub fn prepare_body_crossing(
     use ae::frame::thread::{Refusal, RefusalReason, MaterialPrimitive, MotionAdmission};
     let numeric=|fault| Refusal {path:vec![],link:None,reason:RefusalReason::Numeric(fault)};
     let policy=admission.ok_or_else(||numeric(ae::frame::NumericFault::InvalidFrame))?;
-    if policy.convention != tuning.convention.map_convention() {
-        return Err(numeric(ae::frame::NumericFault::InvalidFrame));
-    }
     let enter=find_portal(portals,crossing.entry_channel)
         .ok_or_else(||numeric(ae::frame::NumericFault::InvalidFrame))?;
     let exit=find_portal(portals,crossing.exit_channel)
@@ -401,7 +398,7 @@ pub fn prepare_body_crossing(
     }
     let transfer=crate::PortalTransfer::at_crossing(crossing,body.pos,body.vel,body.material,tuning,policy.span.clock).map_err(numeric)?;
     let input_warp=crate::portal_input_warp_flips_horizontal_for_convention(
-        policy.convention,transfer.enter.frame.normal,transfer.exit.frame.normal);
+        forward.convention,transfer.enter.frame.normal,transfer.exit.frame.normal);
     let prepared=PreparedPortalTransfer::new(body,acceleration,transfer,input_warp).map_err(numeric)?;
     let body=*prepared.body();
     let domain=body.canonical_material().map_err(numeric)?;

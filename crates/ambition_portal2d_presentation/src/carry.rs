@@ -237,11 +237,11 @@ struct Carry {
 }
 
 /// The links of a room's portals, each pair both ways.
-fn room_links(portals: &[PlacedPortal]) -> Vec<PortalLink> {
+fn room_links(portals: &[PlacedPortal], convention: ambition_platformer2d_core::frame::MapConvention) -> Vec<PortalLink> {
     ambition_portal2d::linked_pairs(portals)
         .into_iter()
         .enumerate()
-        .flat_map(|(index, pair)| PortalLink::both_ways(index, pair))
+        .flat_map(|(index, pair)| PortalLink::both_ways(index, pair, convention))
         .collect()
 }
 
@@ -455,11 +455,12 @@ pub fn carry_through_pairs(
     let by_room = frames.portals_by_room(presented.iter().map(|(entity, portal)| (*entity, portal)));
     let any_portal = by_room.rooms().any(|(_, list)| !list.is_empty())
         && selection.is_none_or(|selection| selection.enabled);
+    let convention = tuning.as_deref().map(|tuning| tuning.convention.map_convention()).unwrap_or_default();
     let links_by_room: std::collections::BTreeMap<_,_> = if any_portal {
-        by_room.rooms().map(|(room, portals)| (room, room_links(portals))).collect()
+        by_room.rooms().map(|(room, portals)| (room, room_links(portals, convention))).collect()
     } else { Default::default() };
     let stepped_links_by_room: std::collections::BTreeMap<_,_> = if any_portal {
-        frames.portals_by_room(portals.iter()).rooms().map(|(room, portals)| (room, room_links(portals))).collect()
+        frames.portals_by_room(portals.iter()).rooms().map(|(room, portals)| (room, room_links(portals, convention))).collect()
     } else { Default::default() };
     let mut carried_now: Vec<Entity> = Vec::new();
     pool.0.begin(|entity| quads.contains(entity));
@@ -478,7 +479,6 @@ pub fn carry_through_pairs(
         pool.0.warm(&mut commands, materials, meshes, WARM_QUADS, PortalBodyPiece);
         pool.0.begin(|_| true);
     }
-    let convention = tuning.as_deref().map(|tuning| tuning.convention.map_convention()).unwrap_or_default();
 
     let mut carries: Vec<Carry> = Vec::new();
     if any_portal && !atlas.slots.is_empty() {
@@ -546,7 +546,7 @@ pub fn carry_through_pairs(
                 let corners = vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
                 let cut = partition(
                     ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)),
-                    view.pos, links, None, budget, convention,
+                    view.pos, links, None, budget,
                 ).ok()?;
                 cut.iter().find(|piece| piece.is_carried()).map(|piece| piece.path[0])
             });
@@ -609,8 +609,8 @@ pub fn carry_through_pairs(
                 .map_or(PieceBudget::SINGLE_HOP, |passages| passages.budget_for(owner.map(|owner| owner.0), Some(placement.room)));
             let corners = vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
             let cut = match reaches_from {
-                Some(_) => partition_reaching(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)), root, &links, None, budget, convention),
-                None => partition(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)), root, &links, None, budget, convention),
+                Some(_) => partition_reaching(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)), root, &links, None, budget),
+                None => partition(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)), root, &links, None, budget),
             };
             // The mouth it reaches first. A cut the pairs refuse is carried
             // too, so it is drawn only in front of that mouth (below).
@@ -794,9 +794,9 @@ pub fn carry_through_pairs(
         let material = ae::frame::thread::MaterialPrimitive { domain: &domain, to_world: source_map };
         let first = links.iter().find(|link| link.key == carry.link).map(|link| link.key);
         let cut = if carry.reaching {
-            partition_reaching(material, carry.root, &links, first, budget, convention)
+            partition_reaching(material, carry.root, &links, first, budget)
         } else {
-            partition(material, carry.root, &links, first, budget, convention)
+            partition(material, carry.root, &links, first, budget)
         };
         // A cut the pairs refuse draws what is in front of the mouth it
         // reaches and nothing past it, as the strike that goes with it hits

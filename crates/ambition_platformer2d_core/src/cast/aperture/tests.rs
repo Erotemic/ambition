@@ -1,5 +1,5 @@
 use super::*;
-use crate::frame::{PortalAperture, PortalFrame};
+use crate::frame::{MapConvention, PortalAperture, PortalFrame};
 use crate::{Aabb, Block, SurfaceChain, World};
 
 fn aperture(x: f32, normal: Vec2, half_length: f32) -> PortalAperture {
@@ -15,8 +15,7 @@ fn pair() -> [PortalLink; 2] {
         (
             aperture(10.0, -Vec2::X, 20.0),
             aperture(100.0, Vec2::X, 10.0),
-        ),
-    )
+        ), crate::frame::MapConvention::Reflection)
 }
 
 fn world(blocks: Vec<Block>) -> World {
@@ -47,20 +46,20 @@ fn a_ray_band_keeps_its_width_after_shrinking_and_expanding() {
         ] {
             let world = world(vec![wall(10.0), wall(90.0), target]);
             let beam = PortalRay { origin, direction, reach: 40.0, width: 4.0 };
-            let hit = trace_through_apertures(&world, &pair(), beam, false, budget(), convention).unwrap();
+            let hit = trace_through_apertures(&world, &crate::frame::thread::with_convention(&pair(), convention), beam, false, budget()).unwrap();
             assert_eq!(hit.distance, expected, "{convention:?}: {hit:?}");
             assert!(hit.hit.is_some());
             let narrow = PortalRay { width: 0.25, ..beam };
-            assert_eq!(trace_through_apertures(&world, &pair(), narrow, false, budget(), convention).unwrap().distance, 40.0);
+            assert_eq!(trace_through_apertures(&world, &crate::frame::thread::with_convention(&pair(), convention), narrow, false, budget()).unwrap().distance, 40.0);
         }
     }
 }
 
 #[test]
 fn a_ray_band_cannot_hide_its_edges_in_an_aperture() {
-    let links = PortalLink::both_ways(0, (aperture(10.0, -Vec2::X, 0.5), aperture(100.0, Vec2::X, 0.5)));
+    let links = PortalLink::both_ways(0, (aperture(10.0, -Vec2::X, 0.5), aperture(100.0, Vec2::X, 0.5)), crate::frame::MapConvention::Reflection);
     let beam = PortalRay { width: 4.0, ..ray(40.0) };
-    let trace = trace_through_apertures(&world(vec![wall(10.0), wall(90.0)]), &links, beam, false, budget(), MapConvention::Reflection).unwrap();
+    let trace = trace_through_apertures(&world(vec![wall(10.0), wall(90.0)]), &links, beam, false, budget()).unwrap();
     assert_eq!(trace.distance, 10.0, "{trace:?}");
     assert_eq!(trace.hit.unwrap().0.x, 10.0);
 }
@@ -75,9 +74,7 @@ fn a_ray_spends_initial_chart_reach_after_scaling_and_starts_on_the_exit_face() 
         &links,
         ray(40.0),
         false,
-        budget(),
-        MapConvention::Reflection,
-    )
+        budget(),)
     .unwrap();
     assert_eq!(trace.path, vec![0]);
     assert_eq!(trace.distance, 10.5);
@@ -87,9 +84,7 @@ fn a_ray_spends_initial_chart_reach_after_scaling_and_starts_on_the_exit_face() 
         &links,
         ray(10.49),
         false,
-        budget(),
-        MapConvention::Reflection,
-    )
+        budget(),)
     .unwrap();
     assert_eq!(short.hit, None);
     assert_eq!(short.distance, 10.49);
@@ -109,9 +104,7 @@ fn the_reverse_link_expands_the_remaining_reach() {
         &pair(),
         ray,
         false,
-        budget(),
-        MapConvention::Reflection,
-    )
+        budget(),)
     .unwrap();
     assert_eq!(trace.path, vec![1]);
     assert_eq!(trace.distance, 15.0);
@@ -126,8 +119,7 @@ fn composed_reach_uses_the_scale_on_each_segment() {
         (
             aperture(105.0, -Vec2::X, 10.0),
             aperture(200.0, Vec2::X, 20.0),
-        ),
-    ));
+        ), crate::frame::MapConvention::Reflection));
     let world = world(vec![
         wall(10.0),
         wall(90.0),
@@ -140,9 +132,7 @@ fn composed_reach_uses_the_scale_on_each_segment() {
         &links,
         ray(30.0),
         false,
-        budget(),
-        MapConvention::Reflection,
-    )
+        budget(),)
     .unwrap();
     assert_eq!(trace.path, vec![0, 2]);
     assert_eq!(trace.distance, 30.0);
@@ -155,9 +145,7 @@ fn composed_reach_uses_the_scale_on_each_segment() {
             &links,
             ray(30.0),
             false,
-            one,
-            MapConvention::Reflection
-        ),
+            one),
         Err(Refusal {
             path: vec![0],
             link: Some(2),
@@ -171,9 +159,7 @@ fn composed_reach_uses_the_scale_on_each_segment() {
             &links,
             ray(30.0),
             false,
-            one,
-            MapConvention::Reflection
-        ),
+            one),
         Err(Refusal {
             path: vec![],
             link: Some(0),
@@ -184,7 +170,7 @@ fn composed_reach_uses_the_scale_on_each_segment() {
 
 #[test]
 fn a_scale_cycle_refuses_at_the_limit_with_no_partial_ray() {
-    let link = PortalLink::new(aperture(10.0,-Vec2::X,10.0),aperture(0.0,Vec2::X,20.0),7);
+    let link = PortalLink::new(aperture(10.0,-Vec2::X,10.0),aperture(0.0,Vec2::X,20.0),7, crate::frame::MapConvention::Reflection);
     let budget = RayBudget {
         max_hops: 100,
         max_scale_exponent: 2,
@@ -196,9 +182,7 @@ fn a_scale_cycle_refuses_at_the_limit_with_no_partial_ray() {
             &[link],
             ray(1000.0),
             false,
-            budget,
-            MapConvention::Reflection
-        ),
+            budget),
         Err(Refusal {
             path: vec![7, 7],
             link: Some(7),
@@ -221,9 +205,7 @@ fn tied_apertures_use_the_directed_link_key() {
             &links,
             ray(11.0),
             false,
-            budget(),
-            MapConvention::Reflection,
-        )
+            budget(),)
         .unwrap();
         assert_eq!(trace.path, vec![3]);
     }
@@ -239,9 +221,7 @@ fn invalid_maps_and_scale_policy_have_distinct_refusals() {
         &links,
         ray(40.0),
         false,
-        cap,
-        MapConvention::Reflection,
-    )
+        cap,)
     .unwrap_err();
     assert_eq!(refused.reason, RefusalReason::ScaleLimit);
     links[0].exit.half_length = f32::NAN;
@@ -250,9 +230,7 @@ fn invalid_maps_and_scale_policy_have_distinct_refusals() {
         &links,
         ray(40.0),
         false,
-        budget(),
-        MapConvention::Reflection,
-    )
+        budget(),)
     .unwrap_err();
     assert_eq!(
         refused,
@@ -275,9 +253,7 @@ fn an_aperture_does_not_take_a_ray_outside_its_opening() {
         &pair(),
         ray,
         false,
-        budget(),
-        MapConvention::Reflection,
-    )
+        budget(),)
     .unwrap();
     assert!(trace.path.is_empty());
     assert_eq!(trace.distance, 10.0);
@@ -301,7 +277,7 @@ fn rotated_scaled_rays_stop_on_the_same_one_sided_surface() {
                         aperture.frame.normal = map.direction(aperture.frame.normal);
                         aperture.half_length = map.length(aperture.half_length).unwrap();
                     }
-                    PortalLink::new(link.enter, link.exit, link.key)
+                    PortalLink::new(link.enter, link.exit, link.key, crate::frame::MapConvention::Reflection)
                 });
                 let mut points = vec![
                     map.point(Vec2::new(105.0, 5.0)).unwrap(),
@@ -317,7 +293,7 @@ fn rotated_scaled_rays_stop_on_the_same_one_sided_surface() {
                     reach: map.length(40.0).unwrap(),
                 };
                 let trace =
-                    trace_through_apertures(&world, &links, ray, false, budget(), convention)
+                    trace_through_apertures(&world, &crate::frame::thread::with_convention(&links, convention), ray, false, budget())
                         .unwrap();
                 assert_eq!(trace.path, vec![0]);
                 assert!(
@@ -357,8 +333,7 @@ fn an_angled_ray_does_not_round_back_into_its_exit_host() {
         (
             aperture(entry, -Vec2::X, 4000.0),
             aperture(exit, Vec2::X, 2300.0),
-        ),
-    );
+        ), crate::frame::MapConvention::Reflection);
     let wall = |x| Block::solid("host", Vec2::new(x, -20000.0), Vec2::new(10.0, 40000.0));
     let world = world(vec![wall(entry), wall(exit - 10.0), wall(exit + 5.0)]);
     let ray = PortalRay { width: 0.0,
@@ -371,9 +346,7 @@ fn an_angled_ray_does_not_round_back_into_its_exit_host() {
         &links,
         ray,
         false,
-        budget(),
-        MapConvention::Reflection,
-    )
+        budget(),)
     .unwrap();
     assert_eq!(trace.path, vec![0]);
     assert_eq!(

@@ -3194,7 +3194,7 @@ fn a_returning_shot_still_meets_the_wall_after_its_feature_hit() {
 fn a_projectile_damages_a_bodys_far_side_hurt_cap_and_keeps_its_contact_chart() {
     use ambition_combat::events::{HitEvent, HitTarget};
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
-    use ae::frame::{BodyMaterial, MapConvention, PortalAperture, PortalFrame};
+    use ae::frame::{BodyMaterial, PortalAperture, PortalFrame};
 
     #[derive(Resource, Default)]
     struct Contacts(Vec<HitEvent>);
@@ -3233,11 +3233,11 @@ fn a_projectile_damages_a_bodys_far_side_hurt_cap_and_keeps_its_contact_chart() 
     hurt.publish_body(vec![ae::CombatVolume::circle(ae::Vec2::ZERO, 20.0)]);
     app.world_mut().entity_mut(target).insert((body, ae::CenteredAabb::from_aabb(body.aabb()), hurt,
         BodyHealth::new(ambition_characters::actor::Health::new(100))));
-    let mut geometry = BodyGeometry::new(MapConvention::Reflection);
+    let mut geometry = BodyGeometry::new();
     geometry.add_pair(Some(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION), (
         PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(200.0, 200.0), ae::Vec2::NEG_Y), half_length: 40.0 },
         PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(700.0, 400.0), ae::Vec2::Y), half_length: 40.0 },
-    ));
+    ), ambition_platformer2d_core::frame::MapConvention::Reflection);
     app.insert_resource(geometry);
     let owner = crate::projectile_tests::primary_player_entity(&mut app);
     let shot = spawn_owned_shot(&mut app, owner, ae::Vec2::new(700.0, 420.0));

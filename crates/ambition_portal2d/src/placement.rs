@@ -30,11 +30,11 @@ pub fn raycast_through_portals(
     ordered.sort_by(|a, b| crate::stable_portal_order(a, b));
     let links = ordered.into_iter().enumerate().filter_map(|(key, enter)| {
         let exit = find_portal(portals, enter.channel.partner())?;
-        Some(ae::frame::thread::PortalLink::new(enter.aperture(),exit.aperture(),key as u32))
+        Some(ae::frame::thread::PortalLink::new(enter.aperture(),exit.aperture(),key as u32,convention))
     }).collect::<Vec<_>>();
     ae::cast::trace_through_apertures(
         world, &links, ae::cast::PortalRay { origin, direction: dir, reach: max_dist, width: 0.0 },
-        include_one_way, budget, convention,
+        include_one_way, budget,
     ).map(|trace| trace.hit)
 }
 

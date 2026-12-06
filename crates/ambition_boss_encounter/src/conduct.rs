@@ -1398,7 +1398,7 @@ mod limb_pose_tests {
         let mut passages = BodyGeometry::default();
         passages.add_pair(Some(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION),(
             PortalAperture { frame:PortalFrame::fixed(ae::Vec2::ZERO,-ae::Vec2::X),half_length:80.0 },
-            PortalAperture { frame:PortalFrame::fixed(ae::Vec2::new(500.0,0.0),ae::Vec2::X),half_length:80.0 }));
+            PortalAperture { frame:PortalFrame::fixed(ae::Vec2::new(500.0,0.0),ae::Vec2::X),half_length:80.0 }), ambition_platformer2d_core::frame::MapConvention::Reflection);
         passages.set_body_budget(left,PieceBudget { max_hops:0,..PieceBudget::COMPOSED });
         world.insert_resource(passages);
         let hold = LimbHold { position:[30.0,0.0],velocity:[100.0,0.0],facing:-1.0,stowed:false };

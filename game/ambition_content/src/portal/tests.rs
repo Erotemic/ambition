@@ -38,13 +38,12 @@ fn step_axis_scratch_through(
     use ae::frame::thread::{MotionAdmission, PieceBudget, PortalLink, Reroot, StepSpan};
     let portal = ambition_portal2d::PortalTuning::default();
     let [a, b] = [portals[0].aperture(), portals[1].aperture()];
-    let links = [PortalLink::new(a, b, 0), PortalLink::new(b, a, 1)];
+    let links = [PortalLink::new(a, b, 0, ambition_platformer2d_core::frame::MapConvention::Reflection), PortalLink::new(b, a, 1, ambition_platformer2d_core::frame::MapConvention::Reflection)];
     let frame = ae::MotionFrame::from_direction(ae::DEFAULT_GRAVITY_DIR, tuning.gravity);
     let (model, mut clusters) = scratch.parts();
     ae::switch_motion_model(model, ae::MotionModelSpec::AxisSwept(tuning.axis_swept_params()));
     let result = ae::step_motion(model, &mut clusters, ae::MotionStepContext {
-        admission: Some(MotionAdmission { links: &links, first: None, budget: PieceBudget::COMPOSED,
-            convention: portal.convention.map_convention(),
+        admission: Some(MotionAdmission { links: &ambition_platformer2d_core::frame::thread::with_convention(&links, portal.convention.map_convention()), first: None, budget: PieceBudget::COMPOSED,
             span: StepSpan { reroot: Some(Reroot { closed: &[], min_exit_speed: portal.min_exit_speed }), ..StepSpan::WHOLE } }),
         world, input: ae::InputState::default(), frame, facing_intent: 0.0, dt,
         contact: ambition_platformer2d_core::BodyContactField::NONE,
@@ -293,8 +292,7 @@ fn ground_transit_app() -> App {
     app.add_message::<ambition_portal2d::PortalBodyEntered>();
     app.add_message::<ambition_portal2d::PortalBodyTransited>();
     // What admits a crossing: the apertures the game publishes before items move.
-    app.insert_resource(ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new(
-        ae::frame::MapConvention::Reflection));
+    app.insert_resource(ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new());
     app.add_systems(Update, (ambition_portal2d::publish_portal_apertures,
         ambition_held_items::ground_item_physics,
         ambition_held_items::project_item_body_presence,

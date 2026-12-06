@@ -29,11 +29,11 @@ struct Stepped { in_water: bool, drowned: bool, on_ladder: bool }
 fn links() -> [PortalLink; 2] {
     let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 500.0), Vec2::NEG_X), half_length: 80.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(EXIT, Vec2::X), half_length: 80.0 };
-    PortalLink::both_ways(0, (entry, exit))
+    PortalLink::both_ways(0, (entry, exit), crate::frame::MapConvention::Reflection)
 }
 
-fn admission(links: &[PortalLink], convention: MapConvention) -> MotionAdmission<'_> {
-    MotionAdmission { span: Default::default(), links, first: Some(0), budget: PieceBudget::COMPOSED, convention }
+fn admission(links: &[PortalLink]) -> MotionAdmission<'_> {
+    MotionAdmission { span: Default::default(), links, first: Some(0), budget: PieceBudget::COMPOSED }
 }
 
 fn step(pool: Aabb, through: bool, swim: bool) -> Stepped {
@@ -44,6 +44,7 @@ fn step(pool: Aabb, through: bool, swim: bool) -> Stepped {
 
 fn step_in(world: &World, through: Option<MapConvention>, swim: bool) -> Stepped {
     let links = links();
+    let resolved = through.map(|convention| crate::frame::thread::with_convention(&links, convention));
     let abilities = AbilitySet { swim, ..AbilitySet::default() };
     let mut scratch = BodyClusterScratch::new_with_abilities(ROOT, abilities);
     scratch.kinematics.canonical_size = BODY;
@@ -52,7 +53,7 @@ fn step_in(world: &World, through: Option<MapConvention>, swim: bool) -> Stepped
     switch_motion_model(model, MotionModelSpec::AxisSwept(AxisSweptParams::default()));
     let result = step_motion(model, &mut clusters, MotionStepContext {
         world,
-        admission: through.map(|convention| admission(&links, convention)),
+        admission: resolved.as_deref().map(admission),
         input: InputState::default(), frame: MotionFrame::from_direction(Vec2::Y, 0.0), facing_intent: 0.0,
         dt: 1.0 / 120.0, contact: body_contact::BodyContactField::NONE, pose_owned_externally: false,
         recovery_commitment_outstanding: false,
@@ -76,7 +77,7 @@ fn on_ladder(ladder: Aabb, through: Option<MapConvention>) -> bool {
 fn carried_part_keeps_up(convention: MapConvention) -> bool {
     let links = links();
     let kin = crate::BodyKinematics { pos: ROOT, canonical_size: BODY, ..Default::default() };
-    let parts = kin.occupied(admission(&links, convention)).unwrap().expect("the pair cuts the body");
+    let parts = kin.occupied(admission(&crate::frame::thread::with_convention(&links, convention))).unwrap().expect("the pair cuts the body");
     let carried = parts.iter().find(|part| !part.path.is_empty()).expect("a part is carried");
     carried.to_root.direction(Vec2::NEG_Y).dot(Vec2::NEG_Y) > 0.999
 }
@@ -105,7 +106,7 @@ fn a_straddler_climbs_the_ladder_its_far_part_is_on_only_where_up_stays_up() {
         world.climbable_regions.push(ClimbableRegion::ladder(FAR_POOL));
         let links = links();
         let kin = crate::BodyKinematics { pos: ROOT, canonical_size: BODY, ..Default::default() };
-        world.regions_touched(&kin.occupied(admission(&links, convention)).unwrap().unwrap())
+        world.regions_touched(&kin.occupied(admission(&crate::frame::thread::with_convention(&links, convention))).unwrap().unwrap())
     };
     use crate::{RegionTouch, TouchResponse::*, TouchedRegion::Climbable};
     let touch = |index, response| RegionTouch { region: Climbable(index), response };

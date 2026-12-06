@@ -4,7 +4,7 @@ use bevy_math::DVec2;
 
 use super::SolidWorldQuery;
 use crate::frame::thread::{PieceBudget, PortalLink, Refusal, RefusalReason};
-use crate::frame::{MapConvention, NumericFault, Sim2};
+use crate::frame::{NumericFault, Sim2};
 use crate::Vec2;
 
 /// The ray starts in the world chart. Reach is measured in that chart.
@@ -51,7 +51,6 @@ pub fn trace_through_apertures<W: SolidWorldQuery + ?Sized>(
     ray: PortalRay,
     include_one_way: bool,
     budget: RayBudget,
-    convention: MapConvention,
 ) -> Result<ApertureTrace, Refusal> {
     let mut path = Vec::new();
     let refusal = |path: &[u32], link, reason| Refusal {
@@ -135,7 +134,7 @@ pub fn trace_through_apertures<W: SolidWorldQuery + ?Sized>(
             budget: PieceBudget {
                 max_hops: budget.max_hops.saturating_add(path.len() as u32).min(u32::from(u8::MAX)) as u8,
                 max_pieces: budget.max_pieces, max_scale_exponent: budget.max_scale_exponent,
-            }, convention,
+            },
         })).map_err(|mut failure| { failure.path.splice(0..0, path.iter().copied()); failure })?;
         for part in cells.parts() {
             let mut carried = path.clone();
@@ -194,7 +193,7 @@ pub fn trace_through_apertures<W: SolidWorldQuery + ?Sized>(
             return Err(at_link(RefusalReason::HopLimit));
         }
         let step = link
-            .map(convention)
+            .map()
             .map_err(|reason| at_link(RefusalReason::Numeric(reason)))?;
         if !map.admits_scale_product(step, budget.max_scale_exponent) {
             return Err(at_link(RefusalReason::ScaleLimit));

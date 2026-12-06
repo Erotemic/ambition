@@ -1971,11 +1971,11 @@ fn a_tall_body_rides_a_circle_whose_bottom_is_its_feet() {
 #[test]
 fn a_motion_refusal_steps_with_portals_closed_and_does_not_replay_an_old_sweep() {
     use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink, RefusalReason};
-    use crate::frame::{MapConvention, PortalAperture, PortalFrame};
+    use crate::frame::{PortalAperture, PortalFrame};
     let world = empty_world();
     let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 500.0), Vec2::NEG_Y), half_length: 80.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(900.0, 200.0), Vec2::Y), half_length: 80.0 };
-    let links = PortalLink::both_ways(0, (entry, exit));
+    let links = PortalLink::both_ways(0, (entry, exit), crate::frame::MapConvention::Reflection);
     let mut scratch = BodyClusterScratch::new_with_abilities(Vec2::new(500.0, 465.0), AbilitySet::default());
     scratch.kinematics.vel = Vec2::new(0.0, 6000.0);
     let initial = scratch.kinematics;
@@ -1987,7 +1987,7 @@ fn a_motion_refusal_steps_with_portals_closed_and_does_not_replay_an_old_sweep()
     body.sweep = Some(&mut sweep);
     let result = step_motion(&mut model, &mut body, MotionStepContext {
         world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: None,
-            budget: PieceBudget { max_scale_exponent: 12, max_hops: 0, max_pieces: 1 }, convention: MapConvention::Reflection }),
+            budget: PieceBudget { max_scale_exponent: 12, max_hops: 0, max_pieces: 1 }}),
         input: InputState::default(), frame, facing_intent: 0.0, dt: 1.0 / 30.0,
         contact: crate::movement::BodyContactField::NONE, pose_owned_externally: false,
         recovery_commitment_outstanding: false,
@@ -2071,19 +2071,19 @@ fn an_unrepresentable_controller_quantity_refuses_before_mutation() {
 #[test]
 fn an_unrepresentable_part_velocity_refuses_before_body_commit() {
     use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink, RefusalReason};
-    use crate::frame::{MapConvention, NumericFault, PortalAperture, PortalFrame};
+    use crate::frame::{NumericFault, PortalAperture, PortalFrame};
     let world = empty_world();
     let links = PortalLink::both_ways(0, (
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 500.0), -Vec2::Y), half_length: 40.0 },
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(900.0, 500.0), Vec2::Y), half_length: 80.0 },
-    ));
+    ), crate::frame::MapConvention::Reflection);
     let mut body = BodyClusterScratch::new_with_abilities(Vec2::new(500.0, 499.0), AbilitySet::default());
     body.kinematics.vel = Vec2::new(0.0, f32::MAX);
     let before = body.kinematics;
     let mut model = MotionModel::default();
     let mut clusters = body.as_mut();
     let result = step_motion(&mut model, &mut clusters, MotionStepContext {
-        world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection }),
+        world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}),
         input: InputState::default(), frame: MotionFrame::from_direction(Vec2::Y, 0.0), facing_intent: 0.0, dt: 0.0,
         contact: crate::movement::BodyContactField::NONE, pose_owned_externally: false, recovery_commitment_outstanding: false,
     });
@@ -2095,12 +2095,12 @@ fn an_unrepresentable_part_velocity_refuses_before_body_commit() {
 #[test]
 fn carried_acceleration_is_admitted_before_the_source_body_moves() {
     use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink, RefusalReason};
-    use crate::frame::{MapConvention, NumericFault, PortalAperture, PortalFrame};
+    use crate::frame::{NumericFault, PortalAperture, PortalFrame};
     let world = empty_world();
     let links = PortalLink::both_ways(0, (
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 500.0), -Vec2::Y), half_length: 40.0 },
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(900.0, 500.0), Vec2::Y), half_length: 80.0 },
-    ));
+    ), crate::frame::MapConvention::Reflection);
     for carried in [false, true] {
         let mut body = BodyClusterScratch::new_with_abilities(Vec2::new(500.0, 499.0), AbilitySet::default());
         body.kinematics.vel = Vec2::Y;
@@ -2115,7 +2115,7 @@ fn carried_acceleration_is_admitted_before_the_source_body_moves() {
             MotionFrame::with_accelerations(crate::AccelerationFrame::new(Vec2::Y), Vec2::ZERO, acceleration)
         };
         let result = step_motion(&mut model, &mut body.as_mut(), MotionStepContext {
-            world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection }),
+            world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}),
             input: InputState::default(), frame, facing_intent: 0.0, dt: 1.0e-18,
             contact: crate::movement::BodyContactField::NONE, pose_owned_externally: false, recovery_commitment_outstanding: false,
         });
@@ -2185,11 +2185,11 @@ fn a_surface_rider_that_jumps_reports_the_jump_once() {
 #[test]
 fn a_still_body_refuses_a_portal_that_only_intersects_during_its_turn() {
     use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink, RefusalReason};
-    use crate::frame::{ApertureStep, MapConvention, PortalAperture, PortalFrame};
+    use crate::frame::{ApertureStep, PortalAperture, PortalFrame};
     let world = empty_world();
     let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 500.0), -Vec2::Y), half_length: 80.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(900.0, 200.0), Vec2::Y), half_length: 80.0 };
-    let mut link = PortalLink::new(entry, exit, 0);
+    let mut link = PortalLink::new(entry, exit, 0, crate::frame::MapConvention::Reflection);
     link.enter_step = ApertureStep::ending_at(entry.frame, Vec2::ZERO, std::f32::consts::TAU);
     let links = [link];
     let mut body = BodyClusterScratch::new_with_abilities(Vec2::new(500.0, 470.0), AbilitySet::default());
@@ -2199,7 +2199,7 @@ fn a_still_body_refuses_a_portal_that_only_intersects_during_its_turn() {
     let mut clusters = body.as_mut();
     let result = step_motion(&mut model, &mut clusters, MotionStepContext {
         world: &world, admission: Some(MotionAdmission { span: Default::default(), links: &links, first: None,
-            budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED }, convention: MapConvention::Reflection }),
+            budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED }}),
         input: InputState::default(), frame: MotionFrame::from_direction(Vec2::Y, 0.0), facing_intent: 0.0, dt: 0.0,
         contact: crate::movement::BodyContactField::NONE, pose_owned_externally: false,
         recovery_commitment_outstanding: false,

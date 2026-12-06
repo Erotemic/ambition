@@ -721,14 +721,14 @@ fn cast_world(
 #[test]
 fn a_held_ray_uses_the_same_scaled_path_for_reach_and_strike_material() {
     use ae::frame::thread::{PieceBudget, VolumePiece};
-    use ae::frame::{MapConvention, PortalAperture, PortalFrame};
+    use ae::frame::{PortalAperture, PortalFrame};
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
     let owner=Entity::from_raw_u32(1).unwrap();
-    let mut passages=BodyGeometry::new(MapConvention::Reflection);
+    let mut passages=BodyGeometry::new();
     passages.add_pair(None,(
         PortalAperture { frame:PortalFrame::fixed(ae::Vec2::new(10.0,0.0),-ae::Vec2::X),half_length:20.0 },
         PortalAperture { frame:PortalFrame::fixed(ae::Vec2::new(100.0,0.0),ae::Vec2::X),half_length:10.0 },
-    ));
+    ), ambition_platformer2d_core::frame::MapConvention::Reflection);
     let world=ae::World::new("held scaled ray",ae::Vec2::splat(1000.0),ae::Vec2::ZERO,
         vec![ae::Block::solid("target",ae::Vec2::new(105.0,-10.0),ae::Vec2::new(10.0,20.0))]);
     for (origin,direction,expected_length,near,far) in [

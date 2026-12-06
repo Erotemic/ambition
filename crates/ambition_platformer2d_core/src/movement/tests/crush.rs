@@ -171,7 +171,7 @@ fn a_body_walking_into_a_still_wall_reports_no_conflict() {
 #[test]
 fn a_pinch_across_a_portal_pair_is_the_local_pinch() {
     use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink};
-    use crate::frame::{MapConvention, PortalAperture, PortalFrame};
+    use crate::frame::{PortalAperture, PortalFrame};
     let platform = || {
         let mut block = Block::solid("rising platform", Vec2::new(300.0, 272.0), Vec2::new(200.0, 40.0));
         block.velocity = Vec2::new(0.0, -4.0);
@@ -197,11 +197,10 @@ fn a_pinch_across_a_portal_pair_is_the_local_pinch() {
     // whose underside is on the exit's plane.
     let mouth = PortalAperture { frame: PortalFrame::fixed(Vec2::new(400.0, 240.0), Vec2::Y), half_length: 60.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(1200.0, 640.0), -Vec2::Y), half_length: 60.0 };
-    let links = [PortalLink::new(mouth, exit, 0), PortalLink::new(exit, mouth, 1)];
+    let links = [PortalLink::new(mouth, exit, 0, crate::frame::MapConvention::Reflection), PortalLink::new(exit, mouth, 1, crate::frame::MapConvention::Reflection)];
     let far = Block::solid("far ceiling", Vec2::new(1100.0, 600.0), Vec2::new(200.0, 40.0));
     let blocks = vec![far, platform()];
-    let admission = MotionAdmission { links: &links, first: None, budget: PieceBudget::COMPOSED,
-        convention: MapConvention::Reflection, span: Default::default() };
+    let admission = MotionAdmission { links: &links, first: None, budget: PieceBudget::COMPOSED, span: Default::default() };
     let across = conflict(blocks.clone(), Some(admission)).expect("the far-side solid pinches the body");
     assert_eq!(across.axis, local.axis);
     assert!((across.overconstraint() - local.overconstraint()).abs() < 1.0e-3, "{across:?} vs {local:?}");

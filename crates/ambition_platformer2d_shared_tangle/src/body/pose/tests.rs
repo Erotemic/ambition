@@ -24,7 +24,7 @@ fn app(scale: f32) -> (App,[Entity;2],BodyKinematics,SweepSample) {
     let mut passages = BodyGeometry::default();
     passages.add_pair(None,(
         PortalAperture { frame:PortalFrame::fixed(Vec2::ZERO,-Vec2::X),half_length:80.0 },
-        PortalAperture { frame:PortalFrame::fixed(Vec2::new(500.0,0.0),Vec2::X),half_length:80.0*scale }));
+        PortalAperture { frame:PortalFrame::fixed(Vec2::new(500.0,0.0),Vec2::X),half_length:80.0*scale }), ambition_platformer2d_core::frame::MapConvention::Reflection);
     app.insert_resource(passages);
     (app,bodies,body,sample)
 }

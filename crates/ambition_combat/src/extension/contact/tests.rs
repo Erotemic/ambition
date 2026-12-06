@@ -440,7 +440,7 @@ fn a_carried_piece_does_not_leave_a_phantom_contact_behind_its_aperture() {
         geometry.add_pair(None, (
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::ZERO, -ae::Vec2::Y), half_length: 10.0 },
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(100.0, -50.0), ae::Vec2::Y), half_length: 10.0 },
-        ));
+        ), ambition_platformer2d_core::frame::MapConvention::Reflection);
         app.insert_resource(geometry);
         app.world_mut().run_schedule(Sim);
         assert_eq!(!app.world().resource::<ContactTouchers>().0.is_empty(), contacts);

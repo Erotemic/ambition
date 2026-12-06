@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::frame::thread::{MaterialPrimitive, PieceBudget, PortalLink};
-use crate::frame::{ApertureStep, BodyMaterial, MapConvention, PortalAperture, PortalFrame};
+use crate::frame::{ApertureStep, BodyMaterial, PortalAperture, PortalFrame};
 use crate::world::MaterialCollider;
 use crate::{AabbExt, BodyKinematics};
 
@@ -13,7 +13,7 @@ fn aperture(origin: Vec2, normal: Vec2, half_length: f32) -> PortalAperture {
 /// A floor portal at the origin (front above, `+y` down), its opening
 /// `x ∈ [-12, 12]`, and its partner far off.
 fn floor_links() -> [PortalLink; 2] {
-    PortalLink::both_ways(0, (aperture(Vec2::ZERO, -Vec2::Y, 12.0), aperture(Vec2::new(400.0, 0.0), -Vec2::Y, 12.0)))
+    PortalLink::both_ways(0, (aperture(Vec2::ZERO, -Vec2::Y, 12.0), aperture(Vec2::new(400.0, 0.0), -Vec2::Y, 12.0)), crate::frame::MapConvention::Reflection)
 }
 
 fn body(center: Vec2, size: Vec2) -> BodyKinematics {
@@ -27,7 +27,7 @@ fn first_rim(body: BodyKinematics, delta: Vec2, links: &[PortalLink]) -> Option<
     let cast = MaterialCast::new(MaterialPrimitive { domain: &domain, to_world: body.material_map().unwrap() },
         body.pos, delta, 0.0..1.0);
     let admission = MotionAdmission { span: Default::default(), links, first: None,
-        budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection };
+        budget: PieceBudget::COMPOSED};
     let world = crate::World::new("rim", Vec2::splat(2000.0), Vec2::ZERO, vec![]);
     let cells = cast.cells(Some(admission)).unwrap();
     let hit = world.first_material_contact(&cells, |_, _, _| Ok(true)).unwrap()?;
@@ -48,7 +48,7 @@ fn a_turned_body_that_fits_passes_and_one_that_does_not_lands_on_the_ends() {
     let material = BodyMaterial::IDENTITY.turned(turn).unwrap();
     let normal = Vec2::new(-(turn.sin() as f32), turn.cos() as f32);
     let ap = aperture(Vec2::ZERO, normal, 12.0);
-    let links = PortalLink::both_ways(0, (ap, aperture(Vec2::new(400.0, 0.0), normal, 12.0)));
+    let links = PortalLink::both_ways(0, (ap, aperture(Vec2::new(400.0, 0.0), normal, 12.0)), crate::frame::MapConvention::Reflection);
     let tangent = ap.frame.tangent();
     let at = |size: Vec2, depth: f32| BodyKinematics { material, pos: tangent * 4.0 + normal * depth,
         canonical_size: size, ..Default::default() };
@@ -115,7 +115,7 @@ fn a_moving_end_meets_a_still_body() {
     let links = PortalLink::both_ways_with_steps(0, [
         (end, ApertureStep { origin: Vec2::ZERO, normal: -Vec2::Y, displacement: Vec2::new(-20.0, 0.0), turn: 0.0 }),
         (exit, ApertureStep::fixed(exit.frame.origin, exit.frame.normal)),
-    ]);
+    ], crate::frame::MapConvention::Reflection);
     let (rim, hit) = first_rim(body(Vec2::new(0.0, -1.0), Vec2::splat(8.0)), Vec2::ZERO, &links)
         .expect("the end at 12 travels to -8 through the body's side at 4");
     assert_eq!(rim.end, 1);

@@ -203,7 +203,7 @@ impl MaterialCastCells<'_> {
 mod tests {
     use super::*;
     use crate::{Aabb, Vec2};
-    use crate::frame::{MapConvention, PortalAperture, PortalFrame};
+    use crate::frame::{PortalAperture, PortalFrame};
     use crate::frame::thread::{MaterialPrimitive, MotionAdmission, PieceBudget, PortalLink};
     use super::super::MaterialCast;
 
@@ -228,14 +228,12 @@ mod tests {
     fn a_moving_target_keeps_its_scaled_reflected_portal_cut() {
         let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::ZERO, -Vec2::Y), half_length: 40.0 };
         let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, -200.0), Vec2::Y), half_length: 20.0 };
-        let links = [PortalLink::new(entry, exit, 0), PortalLink::new(exit, entry, 1)];
+        let links = [PortalLink::new(entry, exit, 0, crate::frame::MapConvention::Reflection), PortalLink::new(exit, entry, 1, crate::frame::MapConvention::Reflection)];
         let target = CombatVolume::circle(Vec2::ZERO, 2.0);
         let target = MaterialCast::new(MaterialPrimitive { domain: &target,
             to_world: Sim2::IDENTITY.shifted(DVec2::new(0.0, -10.0)).unwrap() },
             Vec2::new(0.0, -10.0), Vec2::Y*20.0, 0.0..1.0).cells(Some(MotionAdmission { span: Default::default(),
-                links: &links, first: Some(0), budget: PieceBudget::COMPOSED,
-                convention: MapConvention::Reflection,
-            })).unwrap();
+                links: &links, first: Some(0), budget: PieceBudget::COMPOSED })).unwrap();
         let source = CombatVolume::aabb(Aabb::new(Vec2::ZERO, Vec2::splat(0.25)));
         let shot = |point: Vec2| MaterialCast::new(MaterialPrimitive { domain: &source,
             to_world: Sim2::IDENTITY.shifted(point.as_dvec2()).unwrap() }, point,

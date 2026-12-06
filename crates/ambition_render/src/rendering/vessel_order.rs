@@ -125,6 +125,7 @@ impl WorldDrawOrders {
     }
 
     /// The [`DrawTie`] of a draw, which the card view's sort also ends with.
+    #[cfg_attr(not(feature = "card_view"), allow(dead_code))]
     pub(super) fn tie(&self, entity: Entity) -> Option<DrawTie> {
         self.ties.get(&entity).copied()
     }

@@ -9,7 +9,7 @@
 
 use super::InteractReach;
 use ambition_platformer2d_core::frame::thread::{MotionAdmission, PieceBudget, PortalLink};
-use ambition_platformer2d_core::frame::{MapConvention, PortalAperture, PortalFrame};
+use ambition_platformer2d_core::frame::{PortalAperture, PortalFrame};
 use ambition_platformer2d_core::{AabbExt, BodyKinematics, CenteredAabb, Vec2};
 
 const ROOT: Vec2 = Vec2::new(495.0, 500.0);
@@ -21,12 +21,11 @@ const BEHIND: CenteredAabb = CenteredAabb { center: Vec2::new(510.0, 500.0), hal
 fn reach(facing: f32, through: bool) -> InteractReach {
     let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 500.0), Vec2::NEG_X), half_length: 80.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 200.0), Vec2::X), half_length: 80.0 };
-    let links = PortalLink::both_ways(0, (entry, exit));
+    let links = PortalLink::both_ways(0, (entry, exit), ambition_platformer2d_core::frame::MapConvention::Reflection);
     let kin = BodyKinematics { pos: ROOT, canonical_size: Vec2::new(24.0, 48.0), facing, ..Default::default() };
     InteractReach::of(&kin, None, None, None, through.then_some(MotionAdmission {
         span: Default::default(), links: &links, first: Some(0),
-        budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection,
-    }))
+        budget: PieceBudget::COMPOSED }))
 }
 
 #[test]

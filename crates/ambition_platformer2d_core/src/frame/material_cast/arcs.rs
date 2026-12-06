@@ -46,7 +46,6 @@ pub(super) struct Scene {
     root_sides: Vec<OnceLock<Option<RootSides>>>,
     first: Option<u32>,
     budget: PieceBudget,
-    convention: MapConvention,
     /// The mover's clock, which payload rates are read on (portal R2).
     clock: crate::frame::thread::ClockRate,
 }
@@ -207,7 +206,7 @@ impl Scene {
 
     pub(super) fn admission(&self) -> MotionAdmission<'_> {
         MotionAdmission { span: crate::frame::thread::StepSpan { clock: self.clock, ..Default::default() },
-            links: &self.links, first: self.first, budget: self.budget, convention: self.convention }
+            links: &self.links, first: self.first, budget: self.budget }
     }
 
     pub fn new(cast: &MaterialCast<'_>, admission: MotionAdmission<'_>) -> Arc<Self> {
@@ -222,7 +221,6 @@ impl Scene {
             root_sides: (0..admission.links.len()).map(|_| OnceLock::new()).collect(),
             first: admission.first,
             budget: admission.budget,
-            convention: admission.convention,
             clock: admission.span.clock,
         })
     }
@@ -259,7 +257,7 @@ impl Scene {
         enter.turn *= span;
         exit.shift *= span;
         exit.turn *= span;
-        let along = match self.convention {
+        let along = match link.convention {
             MapConvention::Reflection => 1.0,
             MapConvention::Rotation => -1.0,
         };
@@ -328,7 +326,7 @@ impl Scene {
                     old.spin
                 };
             let delta = old.reference - pose.enter.origin;
-            let factor = match self.convention {
+            let factor = match self.links[index].convention {
                 MapConvention::Reflection => scale,
                 MapConvention::Rotation => -scale,
             };
@@ -1585,18 +1583,18 @@ mod tests {
         let opening = |x, normal| PortalAperture {
             frame: PortalFrame::fixed(Vec2::new(x, 248.0), normal), half_length: 40.0,
         };
-        let mut links = PortalLink::both_ways(0, (opening(2800.0, -Vec2::X), opening(2544.0, Vec2::X))).to_vec();
+        let mut links = PortalLink::both_ways(0, (opening(2800.0, -Vec2::X), opening(2544.0, Vec2::X)), crate::frame::MapConvention::Reflection).to_vec();
         let enter = PortalAperture { frame: PortalFrame::fixed(Vec2::new(2900.0, 336.0), -Vec2::Y), half_length: 46.0 };
         let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(3136.0, 186.0), -Vec2::Y), half_length: 46.0 };
         links.extend(PortalLink::both_ways_with_steps(2, [
             (enter, ApertureStep::fixed(enter.frame.origin, enter.frame.normal)),
             (exit, ApertureStep::ending_at(exit.frame, Vec2::ZERO, 0.01)),
-        ]));
+        ], crate::frame::MapConvention::Reflection));
         let domain = CombatVolume::aabb(Aabb::new(Vec2::ZERO, Vec2::new(30.065935, 48.0_f32.next_up()) * 0.5));
         let root = Vec2::new(2785.4165, 264.0_f32.next_down());
         let material = MaterialPrimitive { domain: &domain, to_world: Sim2::new(1.0, bevy_math::Mat2::IDENTITY, root).unwrap() };
         let cast = MaterialCast::new(material, root, Vec2::X * 4.5, 0.0..1.0);
-        let admission = MotionAdmission { convention: MapConvention::Rotation, ..admission(&links) };
+        let admission = MotionAdmission { links: &crate::frame::thread::with_convention(admission(&links).links, MapConvention::Rotation), ..admission(&links) };
         admission.admit(cast, Vec2::X * 270.0, &[Vec2::Y * 2250.0]).unwrap();
     }
 
@@ -1618,8 +1616,7 @@ mod tests {
                     ApertureStep::fixed(enter.frame.origin, enter.frame.normal),
                 ),
                 (exit, ApertureStep::ending_at(exit.frame, Vec2::ZERO, turn)),
-            ],
-        )
+            ], crate::frame::MapConvention::Reflection)
     }
     fn request(body: &CombatVolume) -> MaterialCast<'_> {
         MaterialCast::new(
@@ -1633,9 +1630,7 @@ mod tests {
         MotionAdmission { span: Default::default(),
             links,
             first: None,
-            budget: PieceBudget::COMPOSED,
-            convention: MapConvention::Reflection,
-        }
+            budget: PieceBudget::COMPOSED }
     }
 
     #[test]
@@ -1721,8 +1716,7 @@ mod tests {
             [
                 (links[0].enter, links[0].enter_step),
                 (exit, ApertureStep::ending_at(exit.frame, Vec2::ZERO, turn)),
-            ],
-        );
+            ], crate::frame::MapConvention::Reflection);
         let mut host = SurfaceChain::solid("exit host", points);
         host.turn = turn;
         host.pivot = pivot;
@@ -1764,8 +1758,7 @@ mod tests {
                     exit,
                     ApertureStep::fixed(exit.frame.origin, exit.frame.normal),
                 ),
-            ],
-        );
+            ], crate::frame::MapConvention::Reflection);
         let world =
             World::new("sliding hole", Vec2::splat(1000.0), Vec2::ZERO, vec![]).with_chains(vec![
                 SurfaceChain::open("host", vec![Vec2::new(0.0, 100.0), Vec2::new(0.0, -100.0)]),
@@ -1818,8 +1811,7 @@ mod tests {
             [
                 (links[0].enter, links[0].enter_step),
                 (exit, ApertureStep::ending_at(exit.frame, Vec2::ZERO, turn)),
-            ],
-        );
+            ], crate::frame::MapConvention::Reflection);
         let world = World::new(
             "spinning line hole",
             Vec2::splat(1000.0),
@@ -1869,8 +1861,7 @@ mod tests {
                         ApertureStep::fixed(enter.frame.origin, enter.frame.normal),
                     ),
                     (exit, ApertureStep::ending_at(exit.frame, Vec2::ZERO, turn)),
-                ],
-            ));
+                ], crate::frame::MapConvention::Reflection));
         }
         let third = PortalAperture {
             frame: PortalFrame::fixed(Vec2::new(102.0, -60.0), -Vec2::X),
@@ -1880,11 +1871,10 @@ mod tests {
             frame: PortalFrame::fixed(Vec2::new(200.0, -60.0), Vec2::X),
             half_length: 2.0,
         };
-        links.extend(PortalLink::both_ways(2, (third, end)));
+        links.extend(PortalLink::both_ways(2, (third, end), crate::frame::MapConvention::Reflection));
         for convention in [MapConvention::Reflection, MapConvention::Rotation] {
             let cells = request(&body)
-                .cells(Some(MotionAdmission {
-                    convention,
+                .cells(Some(MotionAdmission { links: &crate::frame::thread::with_convention(admission(&links).links, convention),
                     ..admission(&links)
                 }))
                 .unwrap();
@@ -1949,8 +1939,7 @@ mod tests {
                     exit,
                     ApertureStep::fixed(exit.frame.origin, exit.frame.normal),
                 ),
-            ],
-        );
+            ], crate::frame::MapConvention::Reflection);
         let body = CombatVolume::aabb(Aabb::new(Vec2::new(-6.0, 0.0), Vec2::new(10.0, 1.0)));
         let world = World::new(
             "turning entry",
@@ -2116,8 +2105,7 @@ mod tests {
                     exit,
                     ApertureStep::fixed(exit.frame.origin, exit.frame.normal),
                 ),
-            ],
-        );
+            ], crate::frame::MapConvention::Reflection);
         let body = CombatVolume::aabb(Aabb::new(Vec2::new(-6.0, 0.0), Vec2::new(4000.0, 0.1)));
         let scene = Scene::new(&request(&body), admission(&links));
         let cell = CurveCell {

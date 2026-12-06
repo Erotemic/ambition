@@ -129,11 +129,11 @@ mod tests {
 
     #[test]
     fn a_carried_source_tip_hits_without_its_cut_away_root_box() {
-        use crate::frame::{MapConvention, PortalAperture, PortalFrame};
+        use crate::frame::{PortalAperture, PortalFrame};
         use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink};
         let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::ZERO, -Vec2::Y), half_length: 40.0 };
         let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0,-200.0), Vec2::Y), half_length: 80.0 };
-        let links = [PortalLink::new(entry,exit,0),PortalLink::new(exit,entry,1)];
+        let links = [PortalLink::new(entry,exit,0, crate::frame::MapConvention::Reflection),PortalLink::new(exit,entry,1, crate::frame::MapConvention::Reflection)];
         let domain = CombatVolume::aabb(Aabb::new(Vec2::ZERO, Vec2::splat(4.0)));
         let map = Sim2::new(1.0,Mat2::IDENTITY,Vec2::new(0.0,-12.0)).unwrap();
         let make = || super::super::MaterialCast::new(MaterialPrimitive { domain: &domain,to_world:map },
@@ -142,7 +142,7 @@ mod tests {
         let target = VolumePiece::whole(CombatVolume::circle(Vec2::new(500.0,-198.0),1.0));
         assert!(make().cells(None).unwrap().against_piece(&target).unwrap().is_none());
         let cells = make().cells(Some(MotionAdmission { span: Default::default(), links:&links,first:Some(0),
-            budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection })).unwrap();
+            budget:PieceBudget::COMPOSED})).unwrap();
         let hit = cells.against_piece(&target).unwrap().unwrap();
         assert!((hit.toi-0.85).abs()<1.0e-8,"{hit:?}");
         assert_eq!(hit.source_path,vec![0]);
@@ -155,19 +155,18 @@ mod tests {
 
     #[test]
     fn contact_velocity_keeps_surface_motion_and_admits_the_whole_response() {
-        use crate::frame::{MapConvention,PortalAperture,PortalFrame};
+        use crate::frame::{PortalAperture,PortalFrame};
         use crate::frame::thread::{MotionAdmission,PieceBudget,PortalLink};
         let entry=PortalAperture {frame:PortalFrame {velocity:Vec2::new(10.0,5.0),spin:1.0,
             ..PortalFrame::fixed(Vec2::ZERO,-Vec2::Y)},half_length:40.0};
         let exit=PortalAperture {frame:PortalFrame {velocity:Vec2::new(30.0,-20.0),spin:2.0,
             ..PortalFrame::fixed(Vec2::new(500.0,-200.0),Vec2::Y)},half_length:80.0};
-        let links=[PortalLink::new(entry,exit,0),PortalLink::new(exit,entry,1)];
+        let links=[PortalLink::new(entry,exit,0, crate::frame::MapConvention::Reflection),PortalLink::new(exit,entry,1, crate::frame::MapConvention::Reflection)];
         let domain=CombatVolume::aabb(Aabb::new(Vec2::ZERO,Vec2::splat(4.0)));
         let root=Vec2::new(0.0,-2.0);
         let cells=super::super::MaterialCast::new(MaterialPrimitive {domain:&domain,
             to_world:Sim2::new(1.0,Mat2::IDENTITY,root).unwrap()},root,Vec2::ZERO,1.0..1.0)
-            .cells(Some(MotionAdmission { span: Default::default(),links:&links,first:Some(0),budget:PieceBudget::COMPOSED,
-                convention:MapConvention::Reflection})).unwrap();
+            .cells(Some(MotionAdmission { span: Default::default(),links:&links,first:Some(0),budget:PieceBudget::COMPOSED})).unwrap();
         let target=VolumePiece::whole(CombatVolume::circle(Vec2::new(500.0,-198.0),0.5));
         let hit=cells.against_piece(&target).unwrap().unwrap();
         let frame=cells.contact_velocity_frame(&hit).unwrap();
@@ -182,19 +181,18 @@ mod tests {
 
     #[test]
     fn a_turning_exit_carries_source_material_into_a_native_circle_between_matching_poses() {
-        use crate::frame::{ApertureStep, MapConvention, PortalAperture, PortalFrame};
+        use crate::frame::{ApertureStep, PortalAperture, PortalFrame};
         use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink};
         let entry=PortalAperture {frame:PortalFrame::fixed(Vec2::ZERO,-Vec2::Y),half_length:40.0};
         let exit=PortalAperture {frame:PortalFrame::fixed(Vec2::new(500.0,-200.0),Vec2::Y),half_length:80.0};
-        let mut links=[PortalLink::new(entry,exit,0),PortalLink::new(exit,entry,1)];
+        let mut links=[PortalLink::new(entry,exit,0, crate::frame::MapConvention::Reflection),PortalLink::new(exit,entry,1, crate::frame::MapConvention::Reflection)];
         let domain=CombatVolume::aabb(Aabb::new(Vec2::ZERO,Vec2::splat(4.0)));
         let root=Vec2::new(0.0,-2.0);
         let map=Sim2::new(1.0,Mat2::IDENTITY,root).unwrap();
         let target=VolumePiece::whole(CombatVolume::circle(Vec2::new(500.0,-203.0),0.25));
         let query=|links:&[PortalLink],target:&VolumePiece| super::super::MaterialCast::new(MaterialPrimitive {
             domain:&domain,to_world:map },root,Vec2::ZERO,0.0..1.0).cells(Some(MotionAdmission { span: Default::default(),
-                links,first:Some(0),budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection,
-            })).unwrap().against_piece(target);
+                links,first:Some(0),budget:PieceBudget::COMPOSED })).unwrap().against_piece(target);
         assert!(query(&links,&target).unwrap().is_none(),"the matching endpoint poses miss");
         links[0].exit_step=ApertureStep::ending_at(exit.frame,Vec2::ZERO,std::f32::consts::TAU);
         links[1].enter_step=links[0].exit_step;

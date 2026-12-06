@@ -181,7 +181,7 @@ pub(super) fn build(
         let numeric = |reason| failure(&[], Some(link.key), RefusalReason::Numeric(reason));
         link.enter_step.sample(link.enter, 0.0).map_err(numeric)?;
         link.exit_step.sample(link.exit, 0.0).map_err(numeric)?;
-        let end = link.map(admission.convention).map_err(numeric)?;
+        let end = link.map().map_err(numeric)?;
         if link.depth.is_some_and(|d| !d.is_finite() || d < 0.0) {
             return Err(numeric(NumericFault::InvalidFrame));
         }
@@ -468,7 +468,7 @@ mod tests {
     use super::super::MaterialCastCells;
     use super::*;
     use crate::frame::thread::{MaterialPrimitive, PieceBudget, PortalLink};
-    use crate::frame::{ApertureStep, MapConvention, PortalAperture, PortalFrame};
+    use crate::frame::{ApertureStep, PortalAperture, PortalFrame};
     use crate::{Aabb, CombatVolume, Vec2};
 
     fn links(
@@ -491,8 +491,7 @@ mod tests {
             [
                 (a, ApertureStep::ending_at(a.frame, entry_shift, 0.0)),
                 (b, ApertureStep::ending_at(b.frame, exit_shift, 0.0)),
-            ],
-        )
+            ], crate::frame::MapConvention::Reflection)
     }
 
     fn cast<'a>(
@@ -513,9 +512,7 @@ mod tests {
             budget: PieceBudget {
                 max_pieces: pieces,
                 ..PieceBudget::COMPOSED
-            },
-            convention: MapConvention::Reflection,
-        }))
+            } }))
     }
 
     #[test]
@@ -659,9 +656,7 @@ mod tests {
         let admission = |links| MotionAdmission { span: Default::default(),
             links,
             first: None,
-            budget: PieceBudget::COMPOSED,
-            convention: MapConvention::Reflection,
-        };
+            budget: PieceBudget::COMPOSED };
         let request = MaterialCast::new(
             MaterialPrimitive::world(&body),
             Vec2::new(-6.0, 0.0),

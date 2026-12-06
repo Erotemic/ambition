@@ -349,12 +349,12 @@ fn cast_ray(
     let reach = ray.reach;
     let length = match walls {
         Some(walls) => {
-            let (links, budget, convention) = match passages {
-                Some(p) => (p.links_in(room), p.budget_for(Some(owner), room).into(), p.convention()),
-                None => (&[][..], ae::frame::thread::PieceBudget::SINGLE_HOP.into(), Default::default()),
+            let (links, budget) = match passages {
+                Some(p) => (p.links_in(room), p.budget_for(Some(owner), room).into()),
+                None => (&[][..], ae::frame::thread::PieceBudget::SINGLE_HOP.into()),
             };
             match ae::cast::trace_through_apertures(
-                walls, links, ae::cast::PortalRay { origin, direction: dir, reach, width }, false, budget, convention,
+                walls, links, ae::cast::PortalRay { origin, direction: dir, reach, width }, false, budget,
             ) {
                 Ok(trace) => trace.distance,
                 Err(refusal) => {

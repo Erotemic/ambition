@@ -23,9 +23,7 @@ fn an_empty_aperture_search_preserves_contact_and_budget_checks() {
     let mut admission = MotionAdmission { span: Default::default(),
         links: &[],
         first: None,
-        budget: PieceBudget::COMPOSED,
-        convention: MapConvention::Reflection,
-    };
+        budget: PieceBudget::COMPOSED };
     let obstacle = box_at(Vec2::new(5.0, 0.0), Vec2::ONE);
     let contact = |cells: MaterialCastCells<'_>| {
         assert_eq!(cells.parts().len(), 1);
@@ -43,12 +41,11 @@ fn non_finite_collider_input_refuses_before_a_portal_cut() {
     let aperture = |x, normal| PortalAperture {
         frame: PortalFrame::fixed(Vec2::new(x, 0.0), normal), half_length: 10.0,
     };
-    let links = [PortalLink::new(aperture(1.0, Vec2::NEG_X), aperture(100.0, Vec2::X), 1)];
+    let links = [PortalLink::new(aperture(1.0, Vec2::NEG_X), aperture(100.0, Vec2::X), 1, crate::frame::MapConvention::Reflection)];
     let shape = CombatVolume::aabb(Aabb::new(Vec2::ZERO, Vec2::splat(2.0)));
     let cells = MaterialCast::new(MaterialPrimitive::world(&shape), Vec2::ZERO,
         Vec2::new(2.0, 0.0), 0.0..1.0).cells(Some(MotionAdmission { span: Default::default(),
-            links: &links, first: None, budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection,
-        })).unwrap();
+            links: &links, first: None, budget: PieceBudget::COMPOSED })).unwrap();
     let part = cells.parts().iter().find(|part| !part.world_planes.is_empty()).unwrap();
     for vertices in [2, 4] {
       for bad_motion in [true, false] {
@@ -194,7 +191,7 @@ fn a_curved_collider_hits_the_far_part_with_its_physical_witness() {
         Vec2::ZERO,
         0.0..1.0,
     );
-    let admission=MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection};
+    let admission=MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED};
     let hit=world.first_material_sweep(request,Some(admission),|_,_,_|Ok(true)).unwrap().unwrap();
     assert_eq!(hit.contact.path,[0]);
     assert!(hit.contact.toi>0.0 && hit.contact.toi<0.5,"{hit:?}");
@@ -451,8 +448,7 @@ fn through() -> [PortalLink; 2] {
                 frame: PortalFrame::fixed(Vec2::new(100.0, 0.0), Vec2::X),
                 half_length: 20.0,
             },
-        ),
-    )
+        ), crate::frame::MapConvention::Reflection)
 }
 
 #[test]
@@ -578,7 +574,7 @@ fn a_moving_obstacle_can_cross_the_far_cell_during_the_body_step() {
         Vec2::new(-20.0,0.0),
         Vec2::new(30.0,0.0),
         0.0..1.0,
-    ),Some(MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection}),
+    ),Some(MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED}),
     |_,part,_|Ok(part.path==[0])).unwrap().unwrap();
     assert!((hit.contact.toi-19.0/45.0).abs()<1.0e-10,"{hit:?}");
     assert_eq!(hit.contact.path,vec![0]);
@@ -596,7 +592,7 @@ fn a_moving_solid_that_only_touches_the_cell_plane_is_not_a_wall() {
             Vec2::new(-6.0,0.0),
             Vec2::new(2.0,0.0),
             0.0..1.0,
-        ).cells(Some(MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection})).unwrap();
+        ).cells(Some(MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED})).unwrap();
         let obstacle=box_at(Vec2::new(99.0,5.0),Vec2::new(1.0,50.0));
         let part=cells.parts().iter().find(|part|part.path==[0]).unwrap();
         assert!(cells.against(part,&obstacle,Vec2::new(0.0,10.0)).unwrap().is_none(),"{shape:?}");
@@ -612,7 +608,7 @@ fn a_circle_meets_a_moving_clipped_corner_at_its_round_edge() {
         Vec2::new(-6.0,0.0),
         Vec2::ZERO,
         0.0..1.0,
-    ).cells(Some(MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection})).unwrap();
+    ).cells(Some(MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED})).unwrap();
     let part=cells.parts().iter().find(|part|part.path==[0]).unwrap();
     let obstacle=box_at(Vec2::new(105.0,-10.0),Vec2::new(20.0,1.0));
     let hit=cells.against(part,&obstacle,Vec2::new(0.0,-20.0)).unwrap().unwrap();
@@ -631,7 +627,7 @@ fn a_solid_enters_an_occupied_cell_before_its_far_edge_meets_the_body() {
             Vec2::new(-6.0,0.0),
             Vec2::ZERO,
             0.0..1.0,
-        ).cells(Some(MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection})).unwrap();
+        ).cells(Some(MotionAdmission { span: Default::default(),links:&links,first:None,budget:PieceBudget::COMPOSED})).unwrap();
         let part=cells.parts().iter().find(|part|part.path==[0]).unwrap();
         let obstacle=box_at(Vec2::new(110.0,0.0),Vec2::new(1.0,10.0));
         let hit=cells.against(part,&obstacle,Vec2::new(20.0,0.0)).unwrap().unwrap();
@@ -658,9 +654,7 @@ fn a_scaled_far_side_obstacle_stops_material_before_its_root_crosses() {
     .cells(Some(MotionAdmission { span: Default::default(),
         links: &links,
         first: None,
-        budget: PieceBudget::COMPOSED,
-        convention: MapConvention::Reflection,
-    }))
+        budget: PieceBudget::COMPOSED }))
     .unwrap();
     let obstacle = box_at(Vec2::new(103.0, 0.0), Vec2::new(1.0, 10.0));
     let hit = cast
@@ -795,9 +789,7 @@ fn world_contacts_keep_the_source_identity_and_directed_path() {
     let admission = MotionAdmission { span: Default::default(),
         links: &links,
         first: None,
-        budget: PieceBudget::COMPOSED,
-        convention: MapConvention::Reflection,
-    };
+        budget: PieceBudget::COMPOSED };
     for blocks in [vec![a.clone(), b.clone()], vec![b.clone(), a.clone()]] {
         let world = World::new("material contact", Vec2::splat(1000.0), Vec2::ZERO, blocks);
         let hit = world
@@ -892,10 +884,10 @@ fn surface_velocity_returns_through_a_scaled_moving_path() {
     links[0].exit.frame.velocity=Vec2::new(-2.0,5.0);
     links[0].enter.frame.spin=0.2;
     links[0].exit.frame.spin=-0.4;
-    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection };
+    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED};
     let source_point=Vec2::new(4.0,2.0);
     let source_velocity=Vec2::new(80.0,17.0);
-    let link=links[0]; let map=link.map(admission.convention).unwrap();
+    let link=links[0]; let map=link.map().unwrap();
     let physical_point=map.point(source_point).unwrap();
     let physical_velocity=map.velocity(&link.enter.frame,&link.exit.frame,source_point,source_velocity).unwrap();
     let returned=admission.uncarry_velocity(&[link.key],physical_point,physical_velocity,1.0).unwrap();
@@ -913,7 +905,7 @@ fn portal_hosts_do_not_need_a_box_carve_and_a_near_exit_obstacle_remains_solid()
         Vec2::new(20.0,0.0),
         0.0..1.0,
     );
-    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection };
+    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED};
     let mut world=World::new("uncarved hosts",Vec2::splat(1000.0),Vec2::ZERO,vec![
         Block::solid("entry",Vec2::new(0.0,-40.0),Vec2::new(10.0,80.0)),
         Block::solid("exit",Vec2::new(90.0,-40.0),Vec2::new(10.0,80.0)),
@@ -930,7 +922,7 @@ fn portal_hosts_do_not_need_a_box_carve_and_a_near_exit_obstacle_remains_solid()
 fn the_opening_owns_the_first_boundary_touch_at_the_complete_cast_end() {
     use crate::{Block,World};
     let links=through();
-    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection };
+    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED};
     let world=World::new("endpoint opening",Vec2::splat(1000.0),Vec2::ZERO,vec![
         Block::solid("entry",Vec2::new(0.0,-100.0),Vec2::new(10.0,200.0)),
         Block::solid("exit",Vec2::new(90.0,-100.0),Vec2::new(10.0,200.0)),
@@ -957,7 +949,7 @@ fn the_opening_owns_the_first_boundary_touch_at_the_complete_cast_end() {
 fn a_boundary_part_can_hit_a_far_obstacle_at_the_complete_cast_end() {
     use crate::{Block,World};
     let links=through();
-    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection };
+    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED};
     let world=World::new("far endpoint",Vec2::splat(1000.0),Vec2::ZERO,vec![
         Block::solid("target",Vec2::new(100.0,-100.0),Vec2::new(10.0,200.0)),
     ]);
@@ -981,7 +973,7 @@ fn a_boundary_part_can_hit_a_far_obstacle_at_the_complete_cast_end() {
 fn a_line_opening_keeps_its_endpoint_when_only_a_boundary_stratum_arrives() {
     use crate::{SurfaceChain,World};
     let links=through();
-    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection };
+    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED};
     let world=World::new("line endpoint",Vec2::splat(1000.0),Vec2::ZERO,vec![])
         .with_chains(vec![SurfaceChain::open("entry",vec![Vec2::new(0.0,100.0),Vec2::new(0.0,-100.0)])]);
     for shape in [
@@ -1030,7 +1022,7 @@ fn contact_strata_do_not_consume_material_piece_slots_under_scale_parity_and_boo
                         0.0..1.0,
                     );
                     let admission=MotionAdmission { span: Default::default(), links:&links,first:None,
-                        budget:PieceBudget {max_pieces:1,..PieceBudget::COMPOSED},convention:MapConvention::Reflection };
+                        budget:PieceBudget {max_pieces:1,..PieceBudget::COMPOSED}};
                     assert!(world.first_material_sweep(request(10.0*scale),Some(admission),|_,_,_|Ok(true)).unwrap().is_none());
                     assert!(matches!(request(11.0*scale).cells(Some(admission)),Err(Refusal {reason:RefusalReason::PieceLimit,..})));
                 }
@@ -1045,7 +1037,7 @@ fn a_line_host_keeps_its_finite_portal_ends_solid_for_boxes_and_circles() {
     let links=through();
     let world=World::new("line portal",Vec2::splat(1000.0),Vec2::ZERO,vec![])
         .with_chains(vec![SurfaceChain::open("host",vec![Vec2::new(0.0,100.0),Vec2::new(0.0,-100.0)])]);
-    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED,convention:MapConvention::Reflection };
+    let admission=MotionAdmission { span: Default::default(), links:&links,first:None,budget:PieceBudget::COMPOSED};
     for (shape,expected) in [
         (CombatVolume::aabb(Aabb::new(Vec2::ZERO,Vec2::splat(10.0))),0.5),
         (CombatVolume::Circle { center:Vec2::ZERO,radius:10.0 },(20.0-75.0_f64.sqrt())/20.0),
@@ -1068,9 +1060,9 @@ fn a_closed_prefix_keeps_its_clock_and_excludes_later_portal_work() {
     let body = CombatVolume::circle(Vec2::new(20.0, 0.0), 1.0);
     let enter = PortalAperture { frame: PortalFrame::fixed(Vec2::ZERO, Vec2::X), half_length: 10.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 0.0), Vec2::X), half_length: 10.0 };
-    let links = [PortalLink::new(enter, exit, 0)];
+    let links = [PortalLink::new(enter, exit, 0, crate::frame::MapConvention::Reflection)];
     let admission = MotionAdmission { span: Default::default(), links: &links, first: None,
-        budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED }, convention: MapConvention::Reflection };
+        budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED }};
     let source = || MaterialCast::new(MaterialPrimitive::world(&body), Vec2::new(20.0, 0.0), Vec2::new(-40.0, 0.0), 0.0..1.0);
     assert_eq!(source().cells(Some(admission)).err().unwrap().reason, RefusalReason::HopLimit);
     let prefix = source().prefix(0.25).unwrap();
@@ -1089,11 +1081,11 @@ fn a_closed_prefix_does_not_admit_the_portals_later_turn() {
     let body = CombatVolume::circle(Vec2::new(500.0, 470.0), 20.0);
     let enter = PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 500.0), -Vec2::Y), half_length: 80.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(900.0, 200.0), Vec2::Y), half_length: 80.0 };
-    let mut link = PortalLink::new(enter, exit, 0);
+    let mut link = PortalLink::new(enter, exit, 0, crate::frame::MapConvention::Reflection);
     link.enter_step = crate::frame::ApertureStep::ending_at(enter.frame, Vec2::ZERO, std::f32::consts::TAU);
     let links = [link];
     let admission = MotionAdmission { span: Default::default(), links: &links, first: None,
-        budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED }, convention: MapConvention::Reflection };
+        budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED }};
     let source = || MaterialCast::new(MaterialPrimitive::world(&body), Vec2::new(500.0, 470.0), Vec2::ZERO, 0.0..1.0);
     assert_eq!(source().cells(Some(admission)).err().unwrap().reason, RefusalReason::HopLimit);
     assert!(source().prefix(0.05).unwrap().cells(Some(admission)).is_ok());
@@ -1304,19 +1296,19 @@ fn a_cut_root_cell_reads_a_stretching_line_by_its_shape_motion() {
 fn a_moving_exit_carries_its_drift_into_the_contact_frame() {
     let aperture = |x, normal| PortalAperture { frame: PortalFrame::fixed(Vec2::new(x, 0.0), normal), half_length: 10.0 };
     let (enter, exit) = (aperture(0.0, Vec2::NEG_X), aperture(100.0, Vec2::X));
-    let mut link = PortalLink::new(enter, exit, 0);
+    let mut link = PortalLink::new(enter, exit, 0, crate::frame::MapConvention::Reflection);
     let delta = Vec2::new(1.0, 0.5);
     let point = Vec2::new(0.0, 2.0);
     let carried = |link: PortalLink| {
         let links = [link];
-        let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection };
+        let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED};
         let carried = admission.carry_displacement(&[0], point, delta, 1.0).unwrap();
-        let far = link.snapshot_at(1.0).unwrap().map(MapConvention::Reflection).unwrap().point(point).unwrap();
+        let far = link.snapshot_at(1.0).unwrap().map().unwrap().point(point).unwrap();
         let back = admission.uncarry_displacement(&[0], far, carried, 1.0).unwrap();
         assert!((back - delta).length() < 1.0e-4, "uncarry undoes carry: {back:?}");
         carried
     };
-    let mapped = link.snapshot_at(1.0).unwrap().map(MapConvention::Reflection).unwrap().vector(delta).unwrap();
+    let mapped = link.snapshot_at(1.0).unwrap().map().unwrap().vector(delta).unwrap();
     assert_eq!(carried(link), mapped, "a still pair carries by its map alone");
     link.exit_step = crate::frame::ApertureStep::ending_at(exit.frame, Vec2::new(3.0, 0.0), 0.0);
     assert!((carried(link) - (mapped + Vec2::new(3.0, 0.0))).length() < 1.0e-5, "{:?}", carried(link));
@@ -1338,14 +1330,14 @@ fn a_co_moving_mouth_and_body_have_no_relative_speed_at_any_room_pace() {
     let mut enter = PortalAperture { frame: PortalFrame::fixed(Vec2::ZERO, Vec2::NEG_X), half_length: 10.0 };
     enter.frame.velocity = drift / SHARED_DT;
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 0.0), Vec2::X), half_length: 10.0 };
-    let mut link = PortalLink::new(enter, exit, 0);
+    let mut link = PortalLink::new(enter, exit, 0, crate::frame::MapConvention::Reflection);
     link.enter_step = crate::frame::ApertureStep::ending_at(enter.frame, drift, 0.0);
     let links = [link];
-    let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection };
+    let admission = MotionAdmission { span: Default::default(), links: &links, first: None, budget: PieceBudget::COMPOSED};
     let block = crate::world::Block::solid("still block past the exit", Vec2::new(101.0, -5.0), Vec2::new(10.0, 10.0));
     let collider = crate::world::MaterialCollider::Block(&block);
     let world_time = 0.5;
-    let map = link.snapshot_at(world_time).unwrap().map(MapConvention::Reflection).unwrap();
+    let map = link.snapshot_at(world_time).unwrap().map().unwrap();
     let world_point = Vec2::new(101.0, 2.0);
     let contact = MaterialCastHit { toi: world_time, world_time, normal: Vec2::NEG_X,
         point: map.inverse().unwrap().point(world_point).unwrap(), world_point, path: vec![0], map };
@@ -1370,7 +1362,7 @@ fn a_co_moving_mouth_and_body_have_no_relative_speed_at_any_room_pace() {
 
 /// The links a cast admits, by key.
 fn admitted_keys(cast: &MaterialCast<'_>, links: &[PortalLink], first: Option<u32>) -> Vec<u32> {
-    let policy = MotionAdmission { span: Default::default(), links, first, budget: PieceBudget::COMPOSED, convention: MapConvention::Rotation };
+    let policy = MotionAdmission { span: Default::default(), links: &crate::frame::thread::with_convention(links, MapConvention::Rotation), first, budget: PieceBudget::COMPOSED};
     let mut keys: Vec<u32> = cast.reachable_links(policy).unwrap().iter().map(|link| link.key).collect();
     keys.sort();
     keys
@@ -1380,7 +1372,7 @@ fn admitted_keys(cast: &MaterialCast<'_>, links: &[PortalLink], first: Option<u3
 fn fixed_pair(entry: Vec2, entry_half: f32, exit: Vec2, exit_half: f32, key: u32) -> [PortalLink; 2] {
     let enter = PortalAperture { frame: PortalFrame::fixed(entry, Vec2::NEG_X), half_length: entry_half };
     let leave = PortalAperture { frame: PortalFrame::fixed(exit, Vec2::X), half_length: exit_half };
-    [PortalLink::new(enter, leave, key), PortalLink::new(leave, enter, key + 100)]
+    [PortalLink::new(enter, leave, key, crate::frame::MapConvention::Reflection), PortalLink::new(leave, enter, key + 100, crate::frame::MapConvention::Reflection)]
 }
 
 /// P4's repeated-link counterexample (portal-parts-similarity-and-chirality.md,
@@ -1419,7 +1411,7 @@ fn a_turning_link_bounds_its_image_by_the_orbit_not_the_endpoints() {
     let turning = |turn: f32| {
         let enter = PortalAperture { frame: PortalFrame::fixed(Vec2::ZERO, Vec2::NEG_X), half_length: 2000.0 };
         let leave = PortalAperture { frame: PortalFrame::fixed(Vec2::new(10_000.0, 0.0), Vec2::X), half_length: 2000.0 };
-        let mut a = PortalLink::new(enter, leave, 0);
+        let mut a = PortalLink::new(enter, leave, 0, crate::frame::MapConvention::Reflection);
         a.enter_step = crate::frame::ApertureStep::ending_at(enter.frame, Vec2::ZERO, turn);
         let mut links = vec![a];
         links.extend(fixed_pair(Vec2::new(10_990.0, 1.0), 3.0, Vec2::new(20_000.0, 1.0), 3.0, 2));
@@ -1442,12 +1434,12 @@ fn turning_pair(turn: f32) -> [PortalLink; 2] {
     PortalLink::both_ways_with_steps(0, [
         (enter, ApertureStep::fixed(enter.frame.origin, enter.frame.normal)),
         (exit, ApertureStep::ending_at(exit.frame, Vec2::ZERO, turn)),
-    ])
+    ], crate::frame::MapConvention::Reflection)
 }
 
 fn straddling_cells<'a>(body: &'a CombatVolume, links: &[PortalLink]) -> MaterialCastCells<'a> {
-    let admission = MotionAdmission { span: Default::default(), links, first: None,
-        budget: PieceBudget::COMPOSED, convention: MapConvention::Rotation };
+    let admission = MotionAdmission { span: Default::default(), links: &crate::frame::thread::with_convention(links, MapConvention::Rotation), first: None,
+        budget: PieceBudget::COMPOSED};
     MaterialCast::new(MaterialPrimitive::world(body), body.center(), Vec2::ZERO, 0.0..1.0)
         .cells(Some(admission)).unwrap()
 }
@@ -1587,11 +1579,11 @@ fn a_turning_pair_out_of_reach_leaves_a_straight_query_affine() {
     both.extend(PortalLink::both_ways_with_steps(2, [
         (far_enter, ApertureStep::fixed(far_enter.frame.origin, far_enter.frame.normal)),
         (far_exit, ApertureStep::ending_at(far_exit.frame, Vec2::ZERO, 0.6)),
-    ]));
+    ], crate::frame::MapConvention::Reflection));
     let wall = box_at(Vec2::new(103.5, 0.0), Vec2::new(0.5, 10.0));
     let read = |links: &[PortalLink]| {
-        let admission = MotionAdmission { span: Default::default(), links, first: None,
-            budget: PieceBudget::COMPOSED, convention: MapConvention::Rotation };
+        let admission = MotionAdmission { span: Default::default(), links: &crate::frame::thread::with_convention(links, MapConvention::Rotation), first: None,
+            budget: PieceBudget::COMPOSED};
         let cells = MaterialCast::new(MaterialPrimitive::world(&body), body.center(), Vec2::new(6.0, 0.0), 0.0..1.0)
             .cells(Some(admission)).unwrap();
         let shape: Vec<_> = cells.parts().iter()
@@ -1625,7 +1617,7 @@ fn a_deforming_line_on_a_portals_plane_is_read_by_its_shape_motion() {
     let links = PortalLink::both_ways_with_steps(0, [
         (enter, ApertureStep::fixed(enter.frame.origin, enter.frame.normal)),
         (exit, ApertureStep::fixed(exit.frame.origin, exit.frame.normal)),
-    ]);
+    ], crate::frame::MapConvention::Reflection);
     // Across the plane through the opening's upper end (y 10..50; the
     // opening ends at 40): a cut cast.
     let body = CombatVolume::aabb(Aabb::new(Vec2::new(-2.0, 30.0), Vec2::new(4.0, 20.0)));
@@ -1665,7 +1657,7 @@ fn a_deforming_line_reaching_a_portals_plane_is_read_by_its_shape_motion() {
     let links = PortalLink::both_ways_with_steps(0, [
         (enter, ApertureStep::fixed(enter.frame.origin, enter.frame.normal)),
         (exit, ApertureStep::fixed(exit.frame.origin, exit.frame.normal)),
-    ]);
+    ], crate::frame::MapConvention::Reflection);
     let body = CombatVolume::aabb(Aabb::new(Vec2::new(-2.0, 30.0), Vec2::new(4.0, 20.0)));
     let cells = straddling_cells(&body, &links);
     assert!(cells.scene.is_some(), "premise: the pair cuts this cast");

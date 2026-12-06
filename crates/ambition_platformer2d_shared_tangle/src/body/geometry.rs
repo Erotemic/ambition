@@ -51,7 +51,6 @@ pub struct ReachesFrom(pub Vec2);
 
 #[derive(Resource, Clone, Debug)]
 pub struct BodyGeometry {
-    convention: MapConvention,
     /// How far the volumes of a room with no budget of its own are cut.
     default_budget: PieceBudget,
     /// The bodies with a policy of their own ([`MaterialBudget`]).
@@ -86,14 +85,15 @@ struct PassageRoom {
 
 impl Default for BodyGeometry {
     fn default() -> Self {
-        Self::new(MapConvention::default())
+        Self::new()
     }
 }
 
 impl BodyGeometry {
-    pub fn new(convention: MapConvention) -> Self {
+    /// Each link it publishes carries its connection's resolved convention
+    /// ([`Self::add_pair`]); the geometry holds no convention of its own.
+    pub fn new() -> Self {
         Self {
-            convention,
             default_budget: PieceBudget::SINGLE_HOP,
             bodies: Vec::new(),
             rooms: Vec::new(),
@@ -135,8 +135,8 @@ impl BodyGeometry {
     }
 
     /// Replace the current aperture restrictions.
-    pub fn reset_apertures(&mut self, convention: MapConvention, budget: PieceBudget) {
-        self.reset_apertures_except(convention, budget, |_| false, |_| false);
+    pub fn reset_apertures(&mut self, budget: PieceBudget) {
+        self.reset_apertures_except(budget, |_| false, |_| false);
     }
 
     /// Replace the aperture restrictions of the population a publication
@@ -149,12 +149,10 @@ impl BodyGeometry {
     /// republishes before the next full tick.
     pub fn reset_apertures_except(
         &mut self,
-        convention: MapConvention,
         budget: PieceBudget,
         keep_room: impl Fn(Option<LiveRoomInstance>) -> bool,
         keep_body: impl Fn(Entity) -> bool,
     ) {
-        self.convention = convention;
         self.default_budget = budget;
         self.bodies.retain(|(body, _)| keep_body(*body));
         self.rooms.retain(|room| keep_room(room.room));
@@ -167,10 +165,6 @@ impl BodyGeometry {
     pub fn with_default_budget(mut self, budget: PieceBudget) -> Self {
         self.default_budget = budget;
         self
-    }
-
-    pub fn convention(&self) -> MapConvention {
-        self.convention
     }
 
     fn room_mut(&mut self, room: Option<LiveRoomInstance>) -> &mut PassageRoom {
@@ -191,16 +185,18 @@ impl BodyGeometry {
         self.rooms.iter().find(|r| r.room == room)
     }
 
-    pub fn add_pair(&mut self, room: Option<LiveRoomInstance>, pair: (PortalAperture, PortalAperture)) {
+    /// Publish a connection both ways, under the convention it resolved when
+    /// it was admitted.
+    pub fn add_pair(&mut self, room: Option<LiveRoomInstance>, pair: (PortalAperture, PortalAperture), convention: MapConvention) {
         let (a,b)=pair;
         self.add_pair_with_steps(room,[(a,ambition_platformer2d_core::frame::ApertureStep::fixed(a.frame.origin,a.frame.normal)),
-            (b,ambition_platformer2d_core::frame::ApertureStep::fixed(b.frame.origin,b.frame.normal))]);
+            (b,ambition_platformer2d_core::frame::ApertureStep::fixed(b.frame.origin,b.frame.normal))],convention);
     }
 
-    pub fn add_pair_with_steps(&mut self,room:Option<LiveRoomInstance>,pair:[(PortalAperture,ambition_platformer2d_core::frame::ApertureStep);2]) {
+    pub fn add_pair_with_steps(&mut self,room:Option<LiveRoomInstance>,pair:[(PortalAperture,ambition_platformer2d_core::frame::ApertureStep);2],convention:MapConvention) {
         let links = &mut self.room_mut(room).links;
         let index = links.len() / 2;
-        links.extend(PortalLink::both_ways_with_steps(index,pair));
+        links.extend(PortalLink::both_ways_with_steps(index,pair,convention));
     }
 
     /// The material budget of `room`.
@@ -228,13 +224,16 @@ impl BodyGeometry {
             .map_or_else(|| self.budget_in(room), |(_, budget)| *budget)
     }
 
-    pub fn add_straddler(&mut self, body: Entity, room: Option<LiveRoomInstance>, front: PortalAperture, back: PortalAperture) {
+    /// `body` is through the connection `front → back`, which resolved
+    /// `convention`: the published link of that connection, else that link
+    /// as the body's transit keeps it (a pair closing under the body).
+    pub fn add_straddler(&mut self, body: Entity, room: Option<LiveRoomInstance>, front: PortalAperture, back: PortalAperture, convention: MapConvention) {
         let link = self
             .links_in(room)
             .iter()
-            .find(|link| link.enter == front && link.exit == back)
+            .find(|link| link.enter == front && link.exit == back && link.convention == convention)
             .copied()
-            .unwrap_or(PortalLink::new(front,back,u32::MAX));
+            .unwrap_or(PortalLink::new(front,back,u32::MAX, convention));
         self.straddling.push((body, link));
     }
 
@@ -259,7 +258,7 @@ impl BodyGeometry {
         };
         Some(ambition_platformer2d_core::frame::thread::MotionAdmission {
             links: self.links_in(room), first: self.straddled_by(body).map(|link| link.key),
-            budget, convention: self.convention, span,
+            budget, span,
         })
     }
 
@@ -371,9 +370,9 @@ impl BodyGeometry {
             Some(link) if !links.contains(&link) => {
                 let mut with: Vec<PortalLink> = links.to_vec();
                 with.push(link);
-                cut_by(material, root, &with, Some(link.key), budget, self.convention)
+                cut_by(material, root, &with, Some(link.key), budget)
             }
-            _ => cut_by(material, root, links, straddled.map(|l| l.key), budget, self.convention),
+            _ => cut_by(material, root, links, straddled.map(|l| l.key), budget),
         };
         cut
     }
@@ -393,12 +392,12 @@ mod tests {
         let (a, b) = (LiveRoomInstance::ACTIVATION, LiveRoomInstance::from_ordinal(1));
         let body = Entity::from_raw_u32(1).unwrap();
         let mut passages = BodyGeometry::default();
-        passages.add_pair(Some(a), (front, back));
+        passages.add_pair(Some(a), (front, back), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let other_front = PortalAperture { frame: PortalFrame::fixed(Vec2::splat(1000.0), -Vec2::Y), ..front };
         let other_back = PortalAperture { frame: PortalFrame::fixed(Vec2::splat(1500.0), Vec2::Y), ..back };
-        passages.add_pair(Some(b), (other_front, other_back));
-        passages.add_pair(Some(b), (front, back));
-        passages.add_straddler(body, Some(b), front, back);
+        passages.add_pair(Some(b), (other_front, other_back), ambition_platformer2d_core::frame::MapConvention::Reflection);
+        passages.add_pair(Some(b), (front, back), ambition_platformer2d_core::frame::MapConvention::Reflection);
+        passages.add_straddler(body, Some(b), front, back, MapConvention::Reflection);
         let expected = passages.links_in(Some(b))[2];
         assert_eq!(passages.straddled_by(body), Some(expected));
         assert_eq!(passages.motion_for(body, Some(b)).unwrap().first, Some(expected.key));
@@ -414,8 +413,8 @@ mod tests {
         let (here, there) = (LiveRoomInstance::ACTIVATION, LiveRoomInstance::from_ordinal(1));
         let (traveller, other) = (Entity::from_raw_u32(1).unwrap(), Entity::from_raw_u32(2).unwrap());
         let mut passages = BodyGeometry::default();
-        passages.add_pair(Some(there), (floor, ceiling));
-        passages.add_straddler(traveller, Some(there), floor, ceiling);
+        passages.add_pair(Some(there), (floor, ceiling), ambition_platformer2d_core::frame::MapConvention::Reflection);
+        passages.add_straddler(traveller, Some(there), floor, ceiling, MapConvention::Reflection);
 
         assert!(passages.cuts_in(Some(there), None), "a room with a pair");
         assert!(passages.cuts_in(Some(here), Some(traveller)), "the carrier straddles a pair");

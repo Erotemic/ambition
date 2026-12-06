@@ -234,11 +234,11 @@ mod tests {
                 ae::BodyKinematics { pos, canonical_size: half * 2.0, ..Default::default() },
                 InRoomInstance(room),
             )).id();
-            let mut portals = BodyGeometry::new(convention);
+            let mut portals = BodyGeometry::new();
             portals.add_pair(Some(room), (
                 PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, 500.0), ae::Vec2::NEG_X), half_length: 80.0 },
                 PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(900.0, 200.0), ae::Vec2::X), half_length: 80.0 },
-            ));
+            ), convention);
             app.insert_resource(portals);
             let layers = observe_all(app.world_mut(), ObservationQuery { room: None, subject: Some(body) }, |name| name == "body.regions");
             let ObserverAnswer::Observed { geometry } = &layers[0].answer else { panic!("{layers:?}") };

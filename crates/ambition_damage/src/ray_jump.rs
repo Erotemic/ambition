@@ -151,7 +151,6 @@ fn clear_ray(
         },
         false,
         ae::frame::thread::PieceBudget::SINGLE_HOP.into(),
-        Default::default(),
     )
     .ok()?;
     trace.hit.is_none().then(|| RayStrike {

@@ -1363,7 +1363,7 @@ pub fn snapshot_body_contact(
         let Some(link) = passages.straddled_by(entity).filter(|_| ground.on_ground) else {
             continue;
         };
-        let back = ae::frame::Iso2::through(&link.exit.frame, &link.enter.frame, passages.convention());
+        let back = ae::frame::Iso2::through(&link.exit.frame, &link.enter.frame, link.convention);
         let [behind, lo, hi] = ae::frame::thread::opening(&link.exit);
         let slab = [behind.flipped(), lo, hi];
         let room = rooms.of(entity);

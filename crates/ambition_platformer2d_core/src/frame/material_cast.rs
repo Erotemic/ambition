@@ -277,7 +277,7 @@ impl<'a> MaterialCast<'a> {
             let refusal = |reason| Refusal { path: vec![], link: Some(link.key), reason: RefusalReason::Numeric(reason) };
             let maps = [0.0, 1.0].map(|time| -> Result<_, Refusal> {
                 let pose = (*link).snapshot_at(time).map_err(refusal)?;
-                let map = super::Sim2::through(&pose.enter, &pose.exit, policy.convention).map_err(refusal)?;
+                let map = pose.map().map_err(refusal)?;
                 Ok((pose, map))
             });
             let [start, end] = maps;
@@ -387,7 +387,7 @@ impl<'a> MaterialCast<'a> {
             return Err(numeric(NumericFault::InvalidScale));
         }
         let policy = admission.unwrap_or(MotionAdmission { span: Default::default(), links: &[], first: None,
-            budget: super::thread::PieceBudget::COMPOSED, convention: super::MapConvention::Reflection });
+            budget: super::thread::PieceBudget::COMPOSED });
         let rotating = self.rotation.is_some_and(|rotation| rotation.turn != 0.0);
         let scene = (!policy.links.is_empty() || self.rotation.is_some())
             .then(|| arcs::Scene::new(&self, policy));
@@ -426,7 +426,7 @@ impl<'a> MaterialCast<'a> {
                 if self.time.start==self.time.end {
                     let links=policy.links.iter().map(|link| {
                         let pose=link.snapshot_at(self.time.start).map_err(numeric)?;
-                        Ok(super::thread::PortalLink {depth:pose.depth,..super::thread::PortalLink::new(pose.enter,pose.exit,pose.key)})
+                        Ok(super::thread::PortalLink {depth:pose.depth,..super::thread::PortalLink::new(pose.enter,pose.exit,pose.key,pose.convention)})
                     }).collect::<Result<Vec<_>,Refusal>>()?;
                     affine::build(&self,MotionAdmission {links:&links,..policy})?
                 } else {arcs::build(&self,policy,scene.as_ref().unwrap().clone())?}

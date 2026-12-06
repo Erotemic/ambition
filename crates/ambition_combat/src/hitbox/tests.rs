@@ -3165,15 +3165,14 @@ fn the_brain_and_the_resolver_agree_about_a_volume_that_authors_no_growth() {
 /// ceiling portal at (500, -200), its front down: what goes down into the
 /// floor comes down out of the ceiling.
 fn floor_to_ceiling() -> ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry {
-    use ae::frame::{MapConvention, PortalAperture, PortalFrame};
-    let mut passages = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new(MapConvention::Reflection);
+    use ae::frame::{PortalAperture, PortalFrame};
+    let mut passages = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new();
     passages.add_pair(
         None,
         (
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::ZERO, ae::Vec2::new(0.0, -1.0)), half_length: 40.0 },
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::new(0.0, 1.0)), half_length: 40.0 },
-        ),
-    );
+        ), ambition_platformer2d_core::frame::MapConvention::Reflection);
     passages
 }
 
@@ -3253,7 +3252,7 @@ fn a_body_half_through_a_portal_is_hit_at_its_far_end() {
     let owner = hazard_victim(&mut app, ActorFaction::Player, ae::Vec2::new(500.0, -100.0));
     // Sunk 15 into the floor's opening: 15 of it is under the ceiling.
     let victim = hazard_victim(&mut app, ActorFaction::Enemy, ae::Vec2::new(0.0, -5.0));
-    passages.add_straddler(victim, None, floor, ceiling);
+    passages.add_straddler(victim, None, floor, ceiling, ambition_platformer2d_core::frame::MapConvention::Reflection);
     app.insert_resource(passages);
     // A box under the ceiling, in front of it, where the victim's feet are.
     strike(&mut app, owner, HitboxAnchor::FollowOwner { local_offset: ae::Vec2::new(0.0, -90.0) }, ae::Vec2::splat(5.0));
@@ -3284,15 +3283,15 @@ fn a_strike_into_a_portal_reaches_a_feature_at_its_partner() {
 #[test]
 fn a_strike_through_two_chained_pairs_hurts_where_the_room_lets_it_reach() {
     use ae::frame::thread::PieceBudget;
-    use ae::frame::{MapConvention, PortalAperture, PortalFrame};
+    use ae::frame::{PortalAperture, PortalFrame};
     let ap = |x: f32, y: f32, ny: f32| PortalAperture {
         frame: PortalFrame::fixed(ae::Vec2::new(x, y), ae::Vec2::new(0.0, ny)),
         half_length: 40.0,
     };
     for (budget, hurts) in [(PieceBudget::SINGLE_HOP, false), (PieceBudget::COMPOSED, true)] {
-        let mut passages = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new(MapConvention::Reflection);
-        passages.add_pair(None, (ap(0.0, 0.0, -1.0), ap(500.0, -200.0, 1.0)));
-        passages.add_pair(None, (ap(500.0, -170.0, -1.0), ap(900.0, -200.0, 1.0)));
+        let mut passages = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new();
+        passages.add_pair(None, (ap(0.0, 0.0, -1.0), ap(500.0, -200.0, 1.0)), ambition_platformer2d_core::frame::MapConvention::Reflection);
+        passages.add_pair(None, (ap(500.0, -170.0, -1.0), ap(900.0, -200.0, 1.0)), ambition_platformer2d_core::frame::MapConvention::Reflection);
         passages.set_budget(None, budget);
         let mut app = portal_strike_app(Some(passages));
         let owner = hazard_victim(&mut app, ActorFaction::Player, ae::Vec2::new(0.0, -60.0));
@@ -3334,7 +3333,7 @@ fn a_ranked_sibling_is_placed_by_its_own_anchor() {
         // Its bottom 15 under the floor's opening. An enemy's move: a
         // player's volume placed in the world hurts no body.
         let owner = hazard_victim(&mut app, ActorFaction::Enemy, ae::Vec2::new(0.0, -5.0));
-        passages.add_straddler(owner, None, floor, ceiling);
+        passages.add_straddler(owner, None, floor, ceiling, ambition_platformer2d_core::frame::MapConvention::Reflection);
         app.insert_resource(passages);
         let victim = hazard_victim(&mut app, ActorFaction::Player, at);
         for (volume, anchor) in [(0, first), (1, second)] {
@@ -3358,7 +3357,7 @@ fn a_refused_body_partition_is_not_hit_at_its_far_end() {
     let mut app = portal_strike_app(None);
     let owner = hazard_victim(&mut app, ActorFaction::Player, ae::Vec2::new(500.0, -100.0));
     let victim = hazard_victim(&mut app, ActorFaction::Enemy, ae::Vec2::new(0.0, -5.0));
-    passages.add_straddler(victim, None, floor, ceiling);
+    passages.add_straddler(victim, None, floor, ceiling, ambition_platformer2d_core::frame::MapConvention::Reflection);
     passages.set_body_budget(victim, ae::frame::thread::PieceBudget { max_hops: 0, ..ae::frame::thread::PieceBudget::COMPOSED });
     app.insert_resource(passages);
     strike(&mut app, owner, HitboxAnchor::FollowOwner { local_offset: ae::Vec2::new(0.0, -90.0) }, ae::Vec2::splat(5.0));
@@ -3503,14 +3502,14 @@ fn profile_strike_resolution_with_guards() {
 #[test]
 fn a_world_strike_uses_its_authors_portal_budget_without_using_its_body_chart() {
     use ae::frame::thread::PieceBudget;
-    use ae::frame::{MapConvention, PortalAperture, PortalFrame};
+    use ae::frame::{PortalAperture, PortalFrame};
     let ap=|x,y,ny| PortalAperture {
         frame:PortalFrame::fixed(ae::Vec2::new(x,y),ae::Vec2::new(0.0,ny)),half_length:40.0,
     };
     for (budget,hits) in [(PieceBudget::SINGLE_HOP,0),(PieceBudget::COMPOSED,1)] {
-        let mut passages=ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new(MapConvention::Reflection);
-        passages.add_pair(None,(ap(0.0,0.0,-1.0),ap(500.0,-200.0,1.0)));
-        passages.add_pair(None,(ap(500.0,-170.0,-1.0),ap(900.0,-200.0,1.0)));
+        let mut passages=ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new();
+        passages.add_pair(None,(ap(0.0,0.0,-1.0),ap(500.0,-200.0,1.0)), ambition_platformer2d_core::frame::MapConvention::Reflection);
+        passages.add_pair(None,(ap(500.0,-170.0,-1.0),ap(900.0,-200.0,1.0)), ambition_platformer2d_core::frame::MapConvention::Reflection);
         passages.set_budget(None,PieceBudget::SINGLE_HOP);
         let mut app=portal_strike_app(None);
         let owner=hazard_victim(&mut app,ActorFaction::Player,ae::Vec2::new(-300.0,-300.0));
@@ -3588,11 +3587,11 @@ fn a_strike_partition_preserves_source_coordinates_at_large_translation() {
 /// Root reflection and aperture reflection compose once for geometry and launch.
 #[test]
 fn a_scaled_reflected_strike_carries_its_launch_through_an_unequal_native_pair() {
-    use ae::frame::{BodyMaterial, MapConvention, PortalAperture, PortalFrame};
+    use ae::frame::{BodyMaterial, PortalAperture, PortalFrame};
     let enter = PortalAperture { frame: PortalFrame::fixed(ae::Vec2::ZERO, ae::Vec2::NEG_Y), half_length: 40.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::Y), half_length: 80.0 };
-    let mut geometry = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new(MapConvention::Reflection);
-    geometry.add_pair(None, (enter, exit));
+    let mut geometry = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new();
+    geometry.add_pair(None, (enter, exit), ambition_platformer2d_core::frame::MapConvention::Reflection);
     let mut app = portal_strike_app(Some(geometry));
     let owner = hazard_victim(&mut app, ActorFaction::Player, ae::Vec2::new(10.0, -60.0));
     app.world_mut().get_mut::<ae::BodyKinematics>(owner).unwrap().material =
@@ -3663,15 +3662,13 @@ fn physical_hurt_material_reaches_beyond_the_coarse_box_without_filling_corners(
 /// A scaled circular hurt region retains its source and its aperture clip.
 #[test]
 fn a_circular_hurt_region_is_hit_only_inside_its_native_far_side_cap() {
-    use ae::frame::{MapConvention, PortalAperture, PortalFrame};
+    use ae::frame::{PortalAperture, PortalFrame};
     for (at, hits) in [
         (ae::Vec2::new(500.0, -195.0), 1),
         (ae::Vec2::new(515.0, -195.0), 0),
         (ae::Vec2::new(500.0, -215.0), 0),
     ] {
-        let mut geometry = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new(
-            MapConvention::Reflection,
-        );
+        let mut geometry = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new();
         geometry.add_pair(
             None,
             (
@@ -3683,8 +3680,7 @@ fn a_circular_hurt_region_is_hit_only_inside_its_native_far_side_cap() {
                     frame: PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::Y),
                     half_length: 80.0,
                 },
-            ),
-        );
+            ), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let mut app = portal_strike_app(Some(geometry));
         let victim = hazard_victim(&mut app, ActorFaction::Enemy, ae::Vec2::new(0.0, -5.0));
         app.world_mut()
@@ -3727,9 +3723,9 @@ fn a_chained_half_scale_strike_keeps_its_launch_after_the_source_rebases() {
     ];
     let at = ae::Vec2::new(0.0, -60.0);
     let mut through = ae::frame::Sim2::IDENTITY;
-    let mut geometry = BodyGeometry::new(MapConvention::Reflection).with_default_budget(PieceBudget::COMPOSED);
+    let mut geometry = BodyGeometry::new().with_default_budget(PieceBudget::COMPOSED);
     for (enter, exit) in pairs {
-        geometry.add_pair(None, (enter, exit));
+        geometry.add_pair(None, (enter, exit), ambition_platformer2d_core::frame::MapConvention::Reflection);
         through = through.then(ae::frame::Sim2::through(&enter, &exit, MapConvention::Reflection).unwrap()).unwrap();
     }
     for authored in [
@@ -3778,7 +3774,7 @@ fn a_chained_half_scale_strike_keeps_its_launch_after_the_source_rebases() {
 
 #[test]
 fn a_guard_keeps_its_exact_material_and_coverage_through_a_scaled_portal() {
-    use ae::frame::{PortalFrame, MapConvention, PortalAperture, Sim2};
+    use ae::frame::{PortalFrame, PortalAperture, Sim2};
     use ae::frame::thread::VolumePiece;
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
     let body = dummy_entity();
@@ -3795,8 +3791,8 @@ fn a_guard_keeps_its_exact_material_and_coverage_through_a_scaled_portal() {
                 material.direction(-ae::Vec2::X)), half_length: if ratio == 0.5 { 80.0 } else { 40.0 } };
             let exit = PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, 80.0), ae::Vec2::X),
                 half_length: if ratio == 0.5 { 40.0 } else { 80.0 } };
-            let mut geometry = BodyGeometry::new(MapConvention::Reflection);
-            geometry.add_pair(None, (entry, exit));
+            let mut geometry = BodyGeometry::new();
+            geometry.add_pair(None, (entry, exit), ambition_platformer2d_core::frame::MapConvention::Reflection);
             let pieces = guard.pieces(Some(&geometry), body, None).unwrap();
             let far = pieces.iter().find(|piece| !piece.path.is_empty()).expect("part of the guard crosses");
             let guard_pieces = [(guard, pieces.clone())];
@@ -3830,12 +3826,12 @@ fn a_guard_rebounds_a_portal_strike_in_the_chart_where_they_meet() {
     use ae::frame::{MapConvention, PortalAperture, PortalFrame, Sim2};
     for ratio in [0.5, 2.0] {
         for convention in [MapConvention::Reflection, MapConvention::Rotation] {
-            let mut passages = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new(convention);
+            let mut passages = ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry::new();
             passages.add_pair(None, (
                 PortalAperture { frame: PortalFrame::fixed(ae::Vec2::ZERO, -ae::Vec2::Y), half_length: 80.0 },
                 PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::Y), half_length: 80.0 * ratio },
-            ));
-            let contact_map = passages.links_in(None)[0].map(convention).unwrap();
+            ), convention);
+            let contact_map = passages.links_in(None)[0].map().unwrap();
             let boost = ae::Vec2::new(70.0, -30.0);
             let mut app = portal_strike_app(Some(passages));
             app.add_message::<ambition_sfx::OwnedSfxMessage>();

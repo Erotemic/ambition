@@ -839,14 +839,14 @@ fn throwing_a_menu_equipped_item_mints_an_identity_under_the_thrower() {
         .insert((HeldItem::new(axe_spec()), SimId::player_slot(0)));
 
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
-    use ae::frame::{MapConvention, thread::PieceBudget};
-    app.insert_resource(BodyGeometry::new(MapConvention::Reflection).with_default_budget(
+    use ae::frame::{thread::PieceBudget};
+    app.insert_resource(BodyGeometry::new().with_default_budget(
         PieceBudget { max_pieces: 0, ..PieceBudget::COMPOSED }));
     set_control(&mut app, player, true, true);
     app.update();
     assert!(app.world().get::<HeldItem>(player).is_some());
     assert_eq!(app.world_mut().query::<&GroundItem>().iter(app.world()).count(), 0);
-    app.world_mut().resource_mut::<BodyGeometry>().reset_apertures(MapConvention::Reflection, PieceBudget::COMPOSED);
+    app.world_mut().resource_mut::<BodyGeometry>().reset_apertures(PieceBudget::COMPOSED);
     set_control(&mut app, player, true, true);
     app.update();
 
@@ -2339,7 +2339,7 @@ fn an_item_impact_caps_large_finite_momentum_without_losing_its_direction() {
 
 #[test]
 fn a_hand_releases_in_the_far_chart_before_the_holders_root_crosses() {
-    use ae::frame::{MapConvention, PortalAperture, PortalFrame};
+    use ae::frame::{PortalAperture, PortalFrame};
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
     let mut app = App::new();
     app.insert_resource(ControlFrame::default());
@@ -2348,12 +2348,12 @@ fn a_hand_releases_in_the_far_chart_before_the_holders_root_crosses() {
     let item = app.world_mut().spawn(GroundItem::at_rest(axe_spec(), Vec2::new(140.0, 100.0), Vec2::splat(3.0))).id();
     set_control(&mut app, holder, true, false);
     app.update();
-    let mut geometry = BodyGeometry::new(MapConvention::Reflection);
+    let mut geometry = BodyGeometry::new();
     geometry.add_pair(None, (
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(150.0, 100.0), -Vec2::X), half_length: 80.0 },
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 100.0), Vec2::X), half_length: 40.0 },
-    ));
-    let map = geometry.links_in(None)[0].map(MapConvention::Reflection).unwrap();
+    ), ambition_platformer2d_core::frame::MapConvention::Reflection);
+    let map = geometry.links_in(None)[0].map().unwrap();
     app.insert_resource(geometry);
     set_control(&mut app, holder, true, true);
     app.update();
@@ -2372,7 +2372,6 @@ fn a_hand_releases_in_the_far_chart_before_the_holders_root_crosses() {
 
 #[test]
 fn a_refused_release_keeps_the_object_and_hand_and_does_not_mint() {
-    use ae::frame::MapConvention;
     use ae::frame::thread::PieceBudget;
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
     let mut app = App::new();
@@ -2383,7 +2382,7 @@ fn a_refused_release_keeps_the_object_and_hand_and_does_not_mint() {
     set_control(&mut app, holder, true, false);
     app.update();
     let before = *app.world().get::<BodyKinematics>(item).unwrap();
-    let mut geometry = BodyGeometry::new(MapConvention::Reflection);
+    let mut geometry = BodyGeometry::new();
     geometry.set_body_budget(item, PieceBudget { max_pieces: 0, ..PieceBudget::COMPOSED });
     app.insert_resource(geometry);
     set_control(&mut app, holder, true, true);
@@ -2427,7 +2426,7 @@ fn a_settled_rotated_item_wakes_when_only_its_aabb_corner_has_support() {
 fn a_settled_item_rides_far_side_support_and_keeps_its_pose_on_refusal() {
     use ambition_platformer2d_shared_tangle::{body::geometry::BodyGeometry,
         lifecycle::{InRoomInstance, LiveRoomInstance}};
-    use ae::frame::{MapConvention, PortalAperture, PortalFrame, thread::PieceBudget};
+    use ae::frame::{PortalAperture, PortalFrame, thread::PieceBudget};
     let mut app = App::new();
     let room = LiveRoomInstance::ACTIVATION;
     let mut platform = ae::Block::solid("far support", Vec2::new(502.0, 104.0), Vec2::new(10.0, 8.0));
@@ -2439,10 +2438,10 @@ fn a_settled_item_rides_far_side_support_and_keeps_its_pose_on_refusal() {
     let item = app.world_mut().spawn((GroundItem::released(axe_spec(), Vec2::new(140.0, 100.0), Vec2::ZERO, Vec2::new(16.0, 8.0)),
         SettledItem::default(), InRoomInstance(room))).id();
     let before = *app.world().get::<BodyKinematics>(item).unwrap();
-    let mut geometry = BodyGeometry::new(MapConvention::Rotation);
+    let mut geometry = BodyGeometry::new();
     geometry.add_pair(Some(room), (
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(150.0, 100.0), -Vec2::X), half_length: 40.0 },
-        PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 100.0), Vec2::X), half_length: 20.0 }));
+        PortalAperture { frame: PortalFrame::fixed(Vec2::new(500.0, 100.0), Vec2::X), half_length: 20.0 }), ambition_platformer2d_core::frame::MapConvention::Rotation);
     geometry.set_body_budget(item, PieceBudget { max_pieces: 0, ..PieceBudget::COMPOSED });
     app.insert_resource(geometry);
     app.update();
@@ -2499,8 +2498,8 @@ fn a_settled_item_its_platform_carries_into_a_mouth_comes_out_of_the_exit() {
         Vec2::new(300.0, 360.0), -Vec2::X, 40.0).unwrap();
     let exit = PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Yellow),
         Vec2::new(100.0, 200.0), Vec2::X, 40.0).unwrap();
-    let mut geometry = BodyGeometry::new(PortalTuning::default().convention.map_convention());
-    geometry.add_pair(Some(room), (mouth.aperture(), exit.aperture()));
+    let mut geometry = BodyGeometry::new();
+    geometry.add_pair(Some(room), (mouth.aperture(), exit.aperture()), PortalTuning::default().convention.map_convention());
     app.insert_resource(geometry);
     app.world_mut().spawn((mouth, InRoomInstance(room)));
     app.world_mut().spawn((exit, InRoomInstance(room)));

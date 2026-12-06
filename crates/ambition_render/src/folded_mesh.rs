@@ -363,7 +363,7 @@ mod tests {
     use bevy::camera::visibility::RenderLayers;
     use bevy::sprite_render::MeshMaterial2d;
     use ambition_platformer2d_core::frame::thread::{partition, PieceBudget, PortalLink};
-    use ambition_platformer2d_core::frame::{MapConvention, PortalAperture, PortalFrame};
+    use ambition_platformer2d_core::frame::{PortalAperture, PortalFrame};
 
     fn quad(min: Vec2, max: Vec2) -> Tris {
         let mut tris = Tris::default();
@@ -438,9 +438,9 @@ mod tests {
     fn pieces_of(tris: &Tris) -> Vec<VolumePiece> {
         let enter = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 0.0), Vec2::new(-1.0, 0.0)), half_length: 40.0 };
         let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(400.0, 300.0), Vec2::new(0.0, -1.0)), half_length: 40.0 };
-        let links = PortalLink::both_ways(0, (enter, exit));
+        let links = PortalLink::both_ways(0, (enter, exit), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let bounds = tris.bounds().unwrap();
-        partition(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::aabb(bounds)), Vec2::ZERO, &links, None, PieceBudget::SINGLE_HOP, MapConvention::Reflection)
+        partition(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::aabb(bounds)), Vec2::ZERO, &links, None, PieceBudget::SINGLE_HOP)
             .unwrap()
     }
 

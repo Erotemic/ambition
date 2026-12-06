@@ -299,7 +299,7 @@ pub fn prepare_body_materialization<const N: usize>(
     if let Some(admission) = admission {
         let domain = desired.canonical_material().map_err(numeric)?;
         let parts = partition(MaterialPrimitive { domain: &domain, to_world: desired.material_map().map_err(numeric)? },
-            reference, admission.links, admission.first, admission.budget, admission.convention)?;
+            reference, admission.links, admission.first, admission.budget)?;
         let mut root = None;
         for piece in &parts {
             if piece.source_bounds_contain(Vec2::ZERO).map_err(numeric)?
@@ -453,7 +453,7 @@ pub(super) fn prepare_environmental_profile(
 #[cfg(test)]
 mod translation_tests {
     use super::*;
-    use crate::frame::{MapConvention, PortalAperture, PortalFrame, thread::{MotionAdmission, PieceBudget, PortalLink}};
+    use crate::frame::{PortalAperture, PortalFrame, thread::{MotionAdmission, PieceBudget, PortalLink}};
 
     fn aperture(x: f32, y: f32, normal: Vec2, half_length: f32) -> PortalAperture {
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(x, y), normal), half_length }
@@ -479,9 +479,9 @@ mod translation_tests {
     #[test]
     fn materialization_uses_the_centre_chart_and_carries_velocity_and_payloads() {
         let links = [PortalLink::new(aperture(100.0, 300.0, -Vec2::Y, 40.0),
-            aperture(600.0, 100.0, Vec2::Y, 20.0), 0)];
+            aperture(600.0, 100.0, Vec2::Y, 20.0), 0, crate::frame::MapConvention::Reflection)];
         let admission = MotionAdmission { span: Default::default(), links: &links, first: None,
-            budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection };
+            budget: PieceBudget::COMPOSED};
         let desired = crate::BodyKinematics { pos: Vec2::new(100.0, 310.0), vel: Vec2::new(20.0, 200.0),
             canonical_size: Vec2::splat(4.0), ..Default::default() };
         let vector = Vec2::new(4.0, -12.0);
@@ -493,7 +493,7 @@ mod translation_tests {
         assert!(body.material.reflected());
         assert_eq!(body.canonical_size, desired.canonical_size);
         assert_eq!(body.vel.length(), desired.vel.length() * 0.5);
-        assert_eq!(carried, links[0].map(MapConvention::Reflection).unwrap().vector(vector).unwrap());
+        assert_eq!(carried, links[0].map().unwrap().vector(vector).unwrap());
         assert!(prepare_body_materialization(desired, Vec2::new(100.0, 270.0), Some(admission),
             [Vec2::splat(f32::NAN)]).is_err());
     }
@@ -501,10 +501,9 @@ mod translation_tests {
     #[test]
     fn translation_admits_the_wall_stop_before_a_refused_portal_path() {
         let links = [PortalLink::new(aperture(100.0, 300.0, -Vec2::Y, 40.0),
-            aperture(600.0, 100.0, Vec2::Y, 40.0), 0)];
+            aperture(600.0, 100.0, Vec2::Y, 40.0), 0, crate::frame::MapConvention::Reflection)];
         let admission = Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0),
-            budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED },
-            convention: MapConvention::Reflection });
+            budget: PieceBudget { max_hops: 0, ..PieceBudget::COMPOSED }});
         let body = crate::BodyKinematics { pos: Vec2::new(100.0, 270.0),
             canonical_size: Vec2::splat(16.0), ..Default::default() };
         let sample = SweepSample::at_tick_end(body, Vec2::Y);
@@ -533,7 +532,7 @@ mod translation_tests {
                 Some((1400.0, 140.0)), 412.0),
         ] {
             let links: Vec<_> = pairs.iter().enumerate().flat_map(|(index, &(a, b))| [
-                PortalLink::new(a, b, index as u32 * 2), PortalLink::new(b, a, index as u32 * 2 + 1),
+                PortalLink::new(a, b, index as u32 * 2, crate::frame::MapConvention::Reflection), PortalLink::new(b, a, index as u32 * 2 + 1, crate::frame::MapConvention::Reflection),
             ]).collect();
             let mut blocks = vec![crate::Block::solid("source floor", Vec2::new(0.0, 300.0), Vec2::new(400.0, 40.0))];
             if let Some((x, y)) = shelf {
@@ -545,8 +544,7 @@ mod translation_tests {
             let mut sample = SweepSample::at_tick_end(body, Vec2::Y);
             let desired = crate::BodyKinematics { pos: body.pos + Vec2::Y * 200.0, ..body };
             let admission = (!links.is_empty()).then_some(MotionAdmission { span: Default::default(),
-                links: &links, first: Some(0), budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection,
-            });
+                links: &links, first: Some(0), budget: PieceBudget::COMPOSED });
             prepare_body_translation(&world, &body, Some(&sample), desired, admission, &[])
                 .unwrap().commit(&mut body, Some(&mut sample));
             assert_eq!(body.pos, Vec2::new(100.0, expected));

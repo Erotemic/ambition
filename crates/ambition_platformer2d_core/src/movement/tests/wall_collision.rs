@@ -1536,11 +1536,11 @@ fn a_jump_beside_stacked_wall_blocks_is_not_a_ceiling_hit() {
 
 #[test]
 fn stationary_material_uses_far_side_support_and_repair() {
-    use crate::frame::{MapConvention, PortalAperture, PortalFrame,
+    use crate::frame::{PortalAperture, PortalFrame,
         thread::{MotionAdmission, PieceBudget, PortalLink}};
     let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 300.0), -Vec2::Y), half_length: 40.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 100.0), Vec2::Y), half_length: 40.0 };
-    let links = [PortalLink::new(entry, exit, 0), PortalLink::new(exit, entry, 1)];
+    let links = [PortalLink::new(entry, exit, 0, crate::frame::MapConvention::Reflection), PortalLink::new(exit, entry, 1, crate::frame::MapConvention::Reflection)];
     let world = World::new("stationary material", Vec2::splat(2000.0), Vec2::ZERO, vec![
         Block::solid("source floor", Vec2::new(0.0, 300.0), Vec2::new(400.0, 40.0)),
         Block::solid("far shelf", Vec2::new(550.0, 106.0), Vec2::new(100.0, 20.0)),
@@ -1555,7 +1555,7 @@ fn stationary_material_uses_far_side_support_and_repair() {
             &mut body.kinematics, &mut body.ground, &mut body.wall, &body.body_mode,
             &body.env_contact, crate::collision_semantics::Axis::Y, 0.0, 306.0, false,
             Vec2::Y, &mut contacts, &mut Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0),
-                budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection }), &mut refusal, None);
+                budget: PieceBudget::COMPOSED}), &mut refusal, None);
         assert!(refusal.is_none(), "{refusal:?}");
         assert!(conflict.is_none(), "{conflict:?}");
         assert_eq!(body.kinematics.pos, Vec2::new(100.0, 290.0), "penetration {penetration}");
@@ -1566,7 +1566,7 @@ fn stationary_material_uses_far_side_support_and_repair() {
         let (_, mut clusters) = body.parts();
         let baseline = super::super::kernel::establish_axis_ground_contact_baseline(&world, &mut clusters,
             crate::MotionFrame::from_direction(Vec2::Y, 900.0), Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0),
-                budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection })).unwrap();
+                budget: PieceBudget::COMPOSED})).unwrap();
         assert!(matches!(baseline.transition_to(true), crate::GroundContactTransition::InitializedGrounded),
             "a fresh body on far-side support must not report another landing");
     }
@@ -1574,11 +1574,11 @@ fn stationary_material_uses_far_side_support_and_repair() {
 
 #[test]
 fn an_axis_crossing_keeps_its_source_chart_until_rebase() {
-    use crate::frame::{MapConvention, PortalAperture, PortalFrame,
+    use crate::frame::{PortalAperture, PortalFrame,
         thread::{MotionAdmission, PieceBudget, PortalLink}};
     let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 100.0), -Vec2::X), half_length: 40.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 100.0), Vec2::X), half_length: 40.0 };
-    let links = [PortalLink::new(entry, exit, 0), PortalLink::new(exit, entry, 1)];
+    let links = [PortalLink::new(entry, exit, 0, crate::frame::MapConvention::Reflection), PortalLink::new(exit, entry, 1, crate::frame::MapConvention::Reflection)];
     let world = World::new("root crossing", Vec2::splat(2000.0), Vec2::ZERO, vec![
         Block::solid("entry back", Vec2::new(100.0, 0.0), Vec2::new(16.0, 200.0)),
         Block::solid("exit back", Vec2::new(584.0, 0.0), Vec2::new(16.0, 200.0)),
@@ -1588,7 +1588,7 @@ fn an_axis_crossing_keeps_its_source_chart_until_rebase() {
     body.kinematics.vel = Vec2::X * 50.0;
     let mut refusal = None;
     let mut admission = Some(MotionAdmission { span: Default::default(), links: &links, first: None,
-        budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection });
+        budget: PieceBudget::COMPOSED});
     super::super::collision::sweep_player_axis_clusters(&world, &mut body.kinematics,
         &mut body.ground, &mut body.wall, &body.body_mode, &body.env_contact,
         crate::collision_semantics::Axis::X, 50.0, 108.0, false, Vec2::Y,
@@ -1626,9 +1626,9 @@ fn portal_host_boundaries_do_not_gain_solid_area_after_chart_projection() {
     let b = PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 896.0), -Vec2::Y), half_length: 46.0 };
     let mut remote = PortalLink::new(
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(1500.0, 300.0), -Vec2::X), half_length: 40.0 },
-        PortalAperture { frame: PortalFrame::fixed(Vec2::new(1800.0, 200.0), Vec2::X), half_length: 40.0 }, 2);
+        PortalAperture { frame: PortalFrame::fixed(Vec2::new(1800.0, 200.0), Vec2::X), half_length: 40.0 }, 2, crate::frame::MapConvention::Reflection);
     remote.enter_step = crate::frame::ApertureStep::ending_at(remote.enter.frame, Vec2::ZERO, 0.25);
-    let links = [PortalLink::new(a, b, 0), PortalLink::new(b, a, 1), remote];
+    let links = [PortalLink::new(a, b, 0, crate::frame::MapConvention::Reflection), PortalLink::new(b, a, 1, crate::frame::MapConvention::Reflection), remote];
     let world = World::new("floor boundary", Vec2::splat(2000.0), Vec2::ZERO, vec![
         Block::solid("floor", Vec2::new(0.0, 896.0), Vec2::new(2816.0, 64.0)),
     ]);
@@ -1646,8 +1646,8 @@ fn portal_host_boundaries_do_not_gain_solid_area_after_chart_projection() {
         super::super::collision::sweep_player_axis_clusters(&world, &mut body.kinematics,
             &mut body.ground, &mut body.wall, &body.body_mode, &body.env_contact,
             crate::collision_semantics::Axis::Y, 0.0, 920.0, false, Vec2::Y,
-            &mut contacts, &mut Some(MotionAdmission { span: Default::default(), links: &links, first: Some(1),
-                budget: PieceBudget::COMPOSED, convention: MapConvention::Rotation }), &mut refusal, None);
+            &mut contacts, &mut Some(MotionAdmission { span: Default::default(), links: &crate::frame::thread::with_convention(&links, MapConvention::Rotation), first: Some(1),
+                budget: PieceBudget::COMPOSED}), &mut refusal, None);
         assert!(refusal.is_none(), "{refusal:?}");
         assert!(!body.ground.on_ground, "turn {turn}, y {y}: {contacts:?}");
         assert_eq!(body.kinematics, before);
@@ -1656,8 +1656,8 @@ fn portal_host_boundaries_do_not_gain_solid_area_after_chart_projection() {
             domain: &domain, to_world: body.kinematics.material_map().unwrap(),
         }, body.kinematics.pos, Vec2::Y * 0.625, 0.0..1.0);
         for link_count in [2, 3] {
-            let cells = cast.clone().cells(Some(MotionAdmission { span: Default::default(), links: &links[..link_count], first: Some(1),
-                budget: PieceBudget::COMPOSED, convention: MapConvention::Rotation })).unwrap();
+            let cells = cast.clone().cells(Some(MotionAdmission { span: Default::default(), links: &crate::frame::thread::with_convention(&links[..link_count], MapConvention::Rotation), first: Some(1),
+                budget: PieceBudget::COMPOSED})).unwrap();
             let hit = world.first_material_contact(&cells, |_, _, _| Ok(true)).unwrap();
             assert!(hit.is_none(), "links {link_count}, turn {turn}, y {y}: {hit:?}; cells {:?}", cells.parts());
         }
@@ -1668,11 +1668,11 @@ fn portal_host_boundaries_do_not_gain_solid_area_after_chart_projection() {
 
 #[test]
 fn an_axis_body_can_cross_a_portal_in_a_ground_line() {
-    use crate::frame::{MapConvention, PortalAperture, PortalFrame,
+    use crate::frame::{PortalAperture, PortalFrame,
         thread::{MotionAdmission, PieceBudget, PortalLink}};
     let a = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 300.0), -Vec2::Y), half_length: 40.0 };
     let b = PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 100.0), Vec2::Y), half_length: 40.0 };
-    let links = [PortalLink::new(a, b, 0), PortalLink::new(b, a, 1)];
+    let links = [PortalLink::new(a, b, 0, crate::frame::MapConvention::Reflection), PortalLink::new(b, a, 1, crate::frame::MapConvention::Reflection)];
     let mut world = World::new("line host", Vec2::splat(2000.0), Vec2::ZERO, vec![]);
     world.chains.push(crate::SurfaceChain::open("floor", vec![Vec2::new(0.0, 300.0), Vec2::new(400.0, 300.0)]));
     let mut body = scratch_with(AbilitySet::default(), Vec2::new(100.0, 260.0));
@@ -1683,15 +1683,13 @@ fn an_axis_body_can_cross_a_portal_in_a_ground_line() {
     super::super::collision::sweep_player_axis_clusters(&world, &mut touching.kinematics,
         &mut touching.ground, &mut touching.wall, &touching.body_mode, &touching.env_contact,
         crate::collision_semantics::Axis::Y, 0.0, 300.0, false, Vec2::Y,
-        &mut Vec::new(), &mut Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED,
-            convention: MapConvention::Reflection }), &mut refusal, None);
+        &mut Vec::new(), &mut Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}), &mut refusal, None);
     assert!(refusal.is_none(), "{refusal:?}");
     assert!(!touching.ground.on_ground, "the opening is not static support");
     for _ in 0..30 {
         let (model, mut clusters) = body.parts();
         let result = step_motion(model, &mut clusters, MotionStepContext {
-            admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED,
-                convention: MapConvention::Reflection }), world: &world,
+            admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}), world: &world,
             input: InputState::default(), frame: crate::MotionFrame::from_direction(Vec2::Y, 900.0),
             facing_intent: 0.0, dt: 1.0 / 60.0, contact: BodyContactField::NONE,
             pose_owned_externally: false, recovery_commitment_outstanding: false,
@@ -1773,7 +1771,7 @@ fn a_still_body_is_met_by_a_wall_that_sweeps_across_it_in_one_tick() {
 /// through the exit stops at the wall face instead of sinking in.
 #[test]
 fn a_drifting_exit_holds_the_material_through_it_at_a_still_wall() {
-    use crate::frame::{ApertureStep, MapConvention, PortalAperture, PortalFrame,
+    use crate::frame::{ApertureStep, PortalAperture, PortalFrame,
         thread::{MotionAdmission, PieceBudget, PortalLink}};
     const DRIFT: f32 = 3.0;
     let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 300.0), -Vec2::Y), half_length: 40.0 };
@@ -1782,9 +1780,9 @@ fn a_drifting_exit_holds_the_material_through_it_at_a_still_wall() {
     let links_at = |tick: u32| {
         let exit = exit_at(tick);
         let step = ApertureStep::ending_at(exit.frame, Vec2::new(DRIFT, 0.0), 0.0);
-        let mut there = PortalLink::new(entry, exit, 0);
+        let mut there = PortalLink::new(entry, exit, 0, crate::frame::MapConvention::Reflection);
         there.exit_step = step;
-        let mut back = PortalLink::new(exit, entry, 1);
+        let mut back = PortalLink::new(exit, entry, 1, crate::frame::MapConvention::Reflection);
         back.enter_step = step;
         [there, back]
     };
@@ -1801,14 +1799,13 @@ fn a_drifting_exit_holds_the_material_through_it_at_a_still_wall() {
             let links = links_at(tick);
             let (model, mut clusters) = body.parts();
             let result = step_motion(model, &mut clusters, MotionStepContext {
-                admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED,
-                    convention: MapConvention::Reflection }), world: &world,
+                admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}), world: &world,
                 input: InputState::default(), frame: crate::MotionFrame::from_direction(Vec2::Y, 0.0),
                 facing_intent: 0.0, dt: 1.0 / 60.0, contact: BodyContactField::NONE,
                 pose_owned_externally: false, recovery_commitment_outstanding: false,
             });
             assert!(result.events.motion_refusal.is_none(), "{:?}", result.events.motion_refusal);
-            let map = links[0].snapshot_at(1.0).unwrap().map(MapConvention::Reflection).unwrap();
+            let map = links[0].snapshot_at(1.0).unwrap().map().unwrap();
             let aabb = body.kinematics.aabb();
             assert!(aabb.min.y < 300.0 && aabb.max.y > 300.0, "the body still straddles the mouth: {aabb:?}");
             [Vec2::new(aabb.min.x, 300.0), Vec2::new(aabb.max.x, 300.0), Vec2::new(aabb.min.x, aabb.max.y), Vec2::new(aabb.max.x, aabb.max.y)]
@@ -1894,11 +1891,11 @@ fn a_pinch_names_the_claimant_that_closes_on_the_body() {
 #[test]
 fn a_support_met_through_a_turned_pair_keeps_the_exit_charts_facts() {
     use crate::collision_semantics::ContactKind;
-    use crate::frame::{MapConvention, PortalAperture, PortalFrame,
+    use crate::frame::{PortalAperture, PortalFrame,
         thread::{MotionAdmission, PieceBudget, PortalLink}};
     let entry = PortalAperture { frame: PortalFrame::fixed(Vec2::new(100.0, 300.0), -Vec2::Y), half_length: 40.0 };
     let exit = PortalAperture { frame: PortalFrame::fixed(Vec2::new(600.0, 100.0), Vec2::X), half_length: 40.0 };
-    let links = [PortalLink::new(entry, exit, 0), PortalLink::new(exit, entry, 1)];
+    let links = [PortalLink::new(entry, exit, 0, crate::frame::MapConvention::Reflection), PortalLink::new(exit, entry, 1, crate::frame::MapConvention::Reflection)];
     const SLIDE: Vec2 = Vec2::new(0.0, 2.0);
     let mut block = Block::solid("sliding block beyond the exit", Vec2::new(608.0, 40.0), Vec2::new(80.0, 120.0));
     block.velocity = SLIDE;
@@ -1914,8 +1911,7 @@ fn a_support_met_through_a_turned_pair_keeps_the_exit_charts_facts() {
         for _ in 0..12 {
             let (model, mut clusters) = body.parts();
             let result = step_motion(model, &mut clusters, MotionStepContext {
-                admission: admitted.then_some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED,
-                    convention: MapConvention::Reflection }), world: &world,
+                admission: admitted.then_some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::COMPOSED}), world: &world,
                 input: InputState::default(), frame: crate::MotionFrame::from_direction(Vec2::Y, 0.0),
                 facing_intent: 0.0, dt: 1.0 / 60.0, contact: BodyContactField::NONE,
                 pose_owned_externally: false, recovery_commitment_outstanding: false,

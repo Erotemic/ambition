@@ -8,7 +8,7 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ambition_platformer2d_core::frame::thread::{partition, PieceBudget, PortalLink};
-use ambition_platformer2d_core::frame::{MapConvention, PortalAperture, PortalFrame};
+use ambition_platformer2d_core::frame::{PortalAperture, PortalFrame};
 use ambition_platformer2d_core::{Aabb, CombatVolume, Vec2};
 
 struct Counting;
@@ -32,7 +32,7 @@ fn ap(x: f32, y: f32, ny: f32) -> PortalAperture {
 }
 
 fn links(pairs: &[(PortalAperture, PortalAperture)]) -> Vec<PortalLink> {
-    pairs.iter().enumerate().flat_map(|(i, pair)| PortalLink::both_ways(i, *pair)).collect()
+    pairs.iter().enumerate().flat_map(|(i, pair)| PortalLink::both_ways(i, *pair, ambition_platformer2d_core::frame::MapConvention::Reflection)).collect()
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn partition_allocations() {
     ];
     for (name, volume, root, links, first) in cases {
         let before = ALLOCATIONS.load(Ordering::Relaxed);
-        let p = std::hint::black_box(partition(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&volume), root, &links, first, PieceBudget::COMPOSED, MapConvention::Reflection));
+        let p = std::hint::black_box(partition(ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&volume), root, &links, first, PieceBudget::COMPOSED));
         let made = ALLOCATIONS.load(Ordering::Relaxed) - before;
         println!("{name:<28} {made:>4} allocations ({} pieces)", p.as_ref().map_or(0, |parts| parts.len()));
     }

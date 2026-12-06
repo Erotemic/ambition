@@ -308,7 +308,7 @@ mod tests {
         portals.add_pair(None, (
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::ZERO, ae::Vec2::NEG_Y), half_length: 40.0 },
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::Y), half_length: 40.0 },
-        ));
+        ), ambition_platformer2d_core::frame::MapConvention::Reflection);
         app.insert_resource(portals);
         let layers = observe_all(app.world_mut(), ObservationQuery { room: None, subject: None }, |name| name == "combat.hurt");
         let ObserverAnswer::Observed { geometry } = &layers[0].answer else { panic!("{layers:?}") };
@@ -326,13 +326,13 @@ mod tests {
     }
     #[test]
     fn a_scaled_portal_cap_keeps_its_circle_and_exact_source_planes() {
-        use ae::frame::{MapConvention, PortalAperture, PortalFrame};
+        use ae::frame::{PortalAperture, PortalFrame};
         use ae::frame::thread::{MaterialPrimitive, PieceBudget, PortalLink, partition};
         let enter = PortalAperture { frame: PortalFrame::fixed(ae::Vec2::ZERO, ae::Vec2::NEG_Y), half_length: 40.0 };
         let exit = PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::Y), half_length: 20.0 };
         let circle = ae::CombatVolume::Circle { center: ae::Vec2::ZERO, radius: 20.0 };
         let parts = partition(MaterialPrimitive::world(&circle), ae::Vec2::new(0.0, -10.0),
-            &PortalLink::both_ways(0, (enter, exit)), None, PieceBudget::COMPOSED, MapConvention::Reflection).unwrap();
+            &PortalLink::both_ways(0, (enter, exit), ambition_platformer2d_core::frame::MapConvention::Reflection), None, PieceBudget::COMPOSED).unwrap();
         let reported = observed_pieces(&parts, "circle", "hurt");
         let part = parts.iter().find(|part| part.is_carried()).unwrap();
         let report = reported.iter().find(|report| report.roles.iter().any(|role| role == "portal_carried")).unwrap();

@@ -132,6 +132,11 @@ pub struct PortalLink {
     /// by the pair its limb is in as deep as the limb reaches
     /// (`PortalHostReach`).
     pub depth: Option<f32>,
+    /// The map convention its connection resolved when it was admitted
+    /// (`portal-pair-identity-and-aperture.md`, "The connection owns its map
+    /// convention"). Both directed links of one connection carry the same
+    /// one, so each map is the other's inverse. No query reads a global.
+    pub convention: MapConvention,
 }
 
 /// One instant of a directed portal link.
@@ -141,17 +146,19 @@ pub struct PortalLinkPose {
     pub exit:PortalAperture,
     pub key:u32,
     pub depth:Option<f32>,
+    /// The link's resolved convention ([`PortalLink::convention`]).
+    pub convention:MapConvention,
 }
 
 impl PortalLinkPose {
-    pub fn map(self,convention:MapConvention) -> Result<Sim2,NumericFault> {
-        Sim2::through(&self.enter,&self.exit,convention)
+    pub fn map(self) -> Result<Sim2,NumericFault> {
+        Sim2::through(&self.enter,&self.exit,self.convention)
     }
 }
 
 impl PortalLink {
-    pub fn new(enter:PortalAperture, exit:PortalAperture, key:u32) -> Self {
-        Self {enter,exit,key,depth:None,
+    pub fn new(enter:PortalAperture, exit:PortalAperture, key:u32, convention:MapConvention) -> Self {
+        Self {enter,exit,key,depth:None,convention,
             enter_step:super::ApertureStep::fixed(enter.frame.origin,enter.frame.normal),
             exit_step:super::ApertureStep::fixed(exit.frame.origin,exit.frame.normal)}
     }
@@ -159,7 +166,7 @@ impl PortalLink {
     /// Read one instant of the recorded motion.
     pub fn snapshot_at(self,time:f64) -> Result<PortalLinkPose,NumericFault> {
         Ok(PortalLinkPose {enter:self.enter_step.sample(self.enter,time)?,exit:self.exit_step.sample(self.exit,time)?,
-            key:self.key,depth:self.depth})
+            key:self.key,depth:self.depth,convention:self.convention})
     }
 
     pub fn moves(self) -> bool {
@@ -171,21 +178,28 @@ impl PortalLink {
 
     /// Both ways through the pair `(a, b)`: `a → b` keyed `2 * index`, `b → a`
     /// keyed `2 * index + 1`.
-    pub fn both_ways(index: usize, (a, b): (PortalAperture, PortalAperture)) -> [PortalLink; 2] {
+    /// One convention for both: a connection's two maps are inverses.
+    pub fn both_ways(index: usize, (a, b): (PortalAperture, PortalAperture), convention: MapConvention) -> [PortalLink; 2] {
         Self::both_ways_with_steps(index,[(a,super::ApertureStep::fixed(a.frame.origin,a.frame.normal)),
-            (b,super::ApertureStep::fixed(b.frame.origin,b.frame.normal))])
+            (b,super::ApertureStep::fixed(b.frame.origin,b.frame.normal))],convention)
     }
 
-    pub fn both_ways_with_steps(index:usize,pair:[(PortalAperture,super::ApertureStep);2]) -> [Self;2] {
+    pub fn both_ways_with_steps(index:usize,pair:[(PortalAperture,super::ApertureStep);2],convention:MapConvention) -> [Self;2] {
         let key = 2 * index as u32;
         let [(a,a_step),(b,b_step)]=pair;
-        [Self {enter_step:a_step,exit_step:b_step,..Self::new(a,b,key)},
-            Self {enter_step:b_step,exit_step:a_step,..Self::new(b,a,key+1)}]
+        [Self {enter_step:a_step,exit_step:b_step,..Self::new(a,b,key,convention)},
+            Self {enter_step:b_step,exit_step:a_step,..Self::new(b,a,key+1,convention)}]
     }
 
-    /// The map of the link.
-    pub fn map(&self, convention: MapConvention) -> Result<Sim2, NumericFault> {
-        Sim2::through(&self.enter, &self.exit, convention)
+    /// The map of the link, under its connection's resolved convention.
+    pub fn map(&self) -> Result<Sim2, NumericFault> {
+        Sim2::through(&self.enter, &self.exit, self.convention)
+    }
+
+    /// This link under another convention: a connection resolved differently
+    /// (a test's or a tool's statement, never a reread global).
+    pub fn with_convention(self, convention: MapConvention) -> Self {
+        Self { convention, ..self }
     }
 
     /// The half planes of what goes through, at the entry: past the plane,
@@ -260,9 +274,9 @@ impl VolumePiece {
     }
 
     /// Change the root chart while each material region stays in place.
-    pub fn rebased_through(&self, link: &PortalLink, convention: MapConvention) -> Result<Self, NumericFault> {
+    pub fn rebased_through(&self, link: &PortalLink) -> Result<Self, NumericFault> {
         let mut rebased = self.clone();
-        rebased.root_map = self.root_map.then(link.map(convention)?)?;
+        rebased.root_map = self.root_map.then(link.map()?)?;
         if rebased.path.first() == Some(&link.key) {
             rebased.path.remove(0);
         } else {
@@ -507,7 +521,8 @@ fn entry_opening(ap: &PortalAperture, reach: Option<Vec2>) -> [HalfPlane; 3] {
 
 /// Does `volume` reach past `ap`'s plane inside its opening?
 pub fn reaches_through(volume: &CombatVolume, ap: &PortalAperture) -> bool {
-    let link = PortalLink::new(*ap,*ap,0);
+    // The opening alone: no map is taken, so the convention is moot.
+    let link = PortalLink::new(*ap,*ap,0,MapConvention::default());
     piece_reaches_through(&VolumePiece::whole(volume.clone()), &link, None).unwrap_or(false)
 }
 
@@ -578,7 +593,7 @@ fn holds<P: Into<MaterialPlane>>(volume: &CombatVolume, planes: impl Iterator<It
 }
 
 /// Partition material at the finite aperture before moving the through region.
-fn cut_by(piece: &VolumePiece, reach: Option<Vec2>, link: &PortalLink, convention: MapConvention) -> Result<Vec<VolumePiece>, NumericFault> {
+fn cut_by(piece: &VolumePiece, reach: Option<Vec2>, link: &PortalLink) -> Result<Vec<VolumePiece>, NumericFault> {
     let [behind, lo, hi] = entry_opening(&link.enter, reach);
     let mut parts = Vec::with_capacity(5);
     let mut stay = |planes: &[HalfPlane]| -> Result<(), NumericFault> {
@@ -594,7 +609,7 @@ fn cut_by(piece: &VolumePiece, reach: Option<Vec2>, link: &PortalLink, conventio
     }
     let planes: Vec<_> = [behind, lo, hi].into_iter().chain(link.deepest(&link.enter)).collect();
     let through = piece.bounded(&planes)?;
-    if !through.is_empty() { parts.push(through.carried(link.map(convention)?, link.key)?); }
+    if !through.is_empty() { parts.push(through.carried(link.map()?, link.key)?); }
     Ok(parts)
 }
 
@@ -621,22 +636,22 @@ pub type Partition = Result<Vec<VolumePiece>, Refusal>;
 /// Admit a complete material partition, or refuse the source operation.
 pub fn partition(
     source: MaterialPrimitive<'_>, root: Vec2, links: &[PortalLink], first: Option<u32>,
-    budget: PieceBudget, convention: MapConvention,
+    budget: PieceBudget,
 ) -> Partition {
-    partition_from(source, root, false, links, first, budget, convention)
+    partition_from(source, root, false, links, first, budget)
 }
 
 /// Reaching uses the wedge from the owner through the aperture endpoints.
 pub fn partition_reaching(
     source: MaterialPrimitive<'_>, root: Vec2, links: &[PortalLink], first: Option<u32>,
-    budget: PieceBudget, convention: MapConvention,
+    budget: PieceBudget,
 ) -> Partition {
-    partition_from(source, root, true, links, first, budget, convention)
+    partition_from(source, root, true, links, first, budget)
 }
 
 fn partition_from(
     source: MaterialPrimitive<'_>, root: Vec2, reaching: bool, links: &[PortalLink], first: Option<u32>,
-    budget: PieceBudget, convention: MapConvention,
+    budget: PieceBudget,
 ) -> Partition {
     let initial = |reason| Refusal { path: Vec::new(), link: None, reason };
     if budget.max_pieces == 0 { return Err(initial(RefusalReason::PieceLimit)); }
@@ -646,7 +661,7 @@ fn partition_from(
     }
     let whole = VolumePiece::from_material(source).map_err(|fault| initial(RefusalReason::Numeric(fault)))?;
     for link in links {
-        link.map(convention).map_err(|fault| Refusal {
+        link.map().map_err(|fault| Refusal {
             path: Vec::new(), link: Some(link.key), reason: RefusalReason::Numeric(fault),
         })?;
     }
@@ -677,11 +692,11 @@ fn partition_from(
             let refusal = |reason| Refusal { path: piece.path.clone(), link: Some(link.key), reason };
             if steps > step_limit { return Err(refusal(RefusalReason::WorkLimit)); }
             if piece.path.len() >= usize::from(budget.max_hops) { return Err(refusal(RefusalReason::HopLimit)); }
-            let map = link.map(convention).map_err(|fault| refusal(RefusalReason::Numeric(fault)))?;
+            let map = link.map().map_err(|fault| refusal(RefusalReason::Numeric(fault)))?;
             if !piece.to_piece.admits_scale_product(map, budget.max_scale_exponent) {
                 return Err(refusal(RefusalReason::ScaleLimit));
             }
-            let parts = cut_by(&piece, reach, link, convention).map_err(|fault| refusal(RefusalReason::Numeric(fault)))?;
+            let parts = cut_by(&piece, reach, link).map_err(|fault| refusal(RefusalReason::Numeric(fault)))?;
             if out.len() + work.len() + parts.len() > usize::from(budget.max_pieces) {
                 return Err(refusal(RefusalReason::PieceLimit));
             }
@@ -723,7 +738,6 @@ pub struct MotionAdmission<'a> {
     pub links: &'a [PortalLink],
     pub first: Option<u32>,
     pub budget: PieceBudget,
-    pub convention: MapConvention,
     /// Which part of the tick the operation covers, and whether the movement
     /// kernel moves the body's root into another chart itself (portal M2).
     pub span: StepSpan<'a>,
@@ -851,11 +865,11 @@ impl MotionAdmission<'_> {
             let time = self.span.window[0];
             posed = self.links.iter().map(|link| {
                 let pose = link.snapshot_at(time).map_err(|fault| numeric(&[], fault))?;
-                Ok(PortalLink { depth: pose.depth, ..PortalLink::new(pose.enter, pose.exit, pose.key) })
+                Ok(PortalLink { depth: pose.depth, ..PortalLink::new(pose.enter, pose.exit, pose.key, pose.convention) })
             }).collect::<Result<_, Refusal>>()?;
             &posed[..]
         } else { self.links };
-        let pieces = partition(source, root, links, self.first, self.budget, self.convention)?;
+        let pieces = partition(source, root, links, self.first, self.budget)?;
         if let [whole] = &pieces[..] {
             if whole.path.is_empty() && whole.source_bounds.is_empty() { return Ok(None); }
         }
@@ -880,7 +894,7 @@ impl MotionAdmission<'_> {
             let refusal = |fault| Refusal { path: path[..index].to_vec(), link: Some(key), reason: RefusalReason::Numeric(fault) };
             let link = self.links.iter().find(|link| link.key == key)
                 .ok_or_else(|| refusal(NumericFault::InvalidFrame))?.snapshot_at(time).map_err(refusal)?;
-            let map = link.map(self.convention).map_err(refusal)?;
+            let map = link.map().map_err(refusal)?;
             velocity = map.velocity(&link.enter.frame, &link.exit.frame, point, velocity).map_err(refusal)?;
             point = map.point(point).map_err(refusal)?;
         }
@@ -900,7 +914,7 @@ impl MotionAdmission<'_> {
             let link = self.links.iter().find(|link| link.key == key)
                 .ok_or_else(|| refusal(NumericFault::InvalidFrame))?;
             let pose = link.snapshot_at(time).map_err(refusal)?;
-            let map = pose.map(self.convention).map_err(refusal)?;
+            let map = pose.map().map_err(refusal)?;
             let relative = travel - link.enter_step.point_travel(pose.enter, point);
             let mapped = map.point(point).map_err(refusal)?;
             travel = map.vector_from_wide(relative).map_err(refusal)?.as_dvec2()
@@ -924,7 +938,7 @@ impl MotionAdmission<'_> {
             let link = self.links.iter().find(|link| link.key == key)
                 .ok_or_else(|| refusal(NumericFault::InvalidFrame))?;
             let pose = link.snapshot_at(time).map_err(refusal)?;
-            let inverse = pose.map(self.convention).map_err(refusal)?.inverse().map_err(refusal)?;
+            let inverse = pose.map().map_err(refusal)?.inverse().map_err(refusal)?;
             let relative = travel - link.exit_step.point_travel(pose.exit, point);
             let source = inverse.point(point).map_err(refusal)?;
             travel = inverse.vector_from_wide(relative).map_err(refusal)?.as_dvec2()
@@ -944,7 +958,7 @@ impl MotionAdmission<'_> {
             let link = self.links.iter().find(|link| link.key == key)
                 .ok_or_else(|| refusal(NumericFault::InvalidFrame))?;
             let link = link.snapshot_at(time).map_err(refusal)?;
-            let inverse = link.map(self.convention).map_err(refusal)?.inverse().map_err(refusal)?;
+            let inverse = link.map().map_err(refusal)?.inverse().map_err(refusal)?;
             velocity = inverse.velocity(&link.exit.frame, &link.enter.frame, point, velocity).map_err(refusal)?;
             point = inverse.point(point).map_err(refusal)?;
         }
@@ -1130,6 +1144,11 @@ fn circles_cross((a, ra): (DVec2, f64), (b, rb): (DVec2, f64)) -> Vec<DVec2> {
     let u = (b - a) / d;
     let mid = a + u * along;
     vec![mid + u.perp() * off, mid - u.perp() * off]
+}
+
+/// `links`, each under `convention` ([`PortalLink::with_convention`]).
+pub fn with_convention(links: &[PortalLink], convention: MapConvention) -> Vec<PortalLink> {
+    links.iter().map(|link| link.with_convention(convention)).collect()
 }
 
 #[cfg(test)]

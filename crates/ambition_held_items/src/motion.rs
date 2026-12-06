@@ -433,8 +433,8 @@ mod tests {
             PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Yellow),
                 Vec2::new(500.0, 100.0), Vec2::X, 20.0).unwrap(),
         ];
-        let mut geometry = BodyGeometry::new(ae::frame::MapConvention::Reflection);
-        geometry.add_pair(None, (portals[0].aperture(), portals[1].aperture()));
+        let mut geometry = BodyGeometry::new();
+        geometry.add_pair(None, (portals[0].aperture(), portals[1].aperture()), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let owner = Entity::PLACEHOLDER;
         let policy = geometry.motion_for(owner, None);
         let tuning = PortalTuning { min_exit_speed: 0.0, convention: ambition_portal2d::PortalConvention::Reflection, ..Default::default() };
@@ -478,8 +478,8 @@ mod tests {
             PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Yellow),
                 Vec2::new(600.0, 100.0), Vec2::X, 40.0).unwrap(),
         ];
-        let mut geometry = BodyGeometry::new(ae::frame::MapConvention::Reflection);
-        geometry.add_pair(None, (portals[0].aperture(), portals[1].aperture()));
+        let mut geometry = BodyGeometry::new();
+        geometry.add_pair(None, (portals[0].aperture(), portals[1].aperture()), ambition_platformer2d_core::frame::MapConvention::Reflection);
         let policy = geometry.motion_for(Entity::PLACEHOLDER, None);
         let tuning = PortalTuning { min_exit_speed: 0.0, convention: ambition_portal2d::PortalConvention::Reflection, ..Default::default() };
         let world = ae::World::new("open air", Vec2::splat(1000.0), Vec2::ZERO, vec![]);
@@ -526,8 +526,8 @@ mod tests {
             PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Yellow),
                 Vec2::new(500.0, 100.0), Vec2::X, 20.0).unwrap(),
         ];
-        let mut geometry = BodyGeometry::new(ae::frame::MapConvention::Reflection);
-        geometry.add_pair(Some(room), (portals[0].aperture(), portals[1].aperture()));
+        let mut geometry = BodyGeometry::new();
+        geometry.add_pair(Some(room), (portals[0].aperture(), portals[1].aperture()), ambition_platformer2d_core::frame::MapConvention::Reflection);
         for portal in portals { app.world_mut().spawn((portal, InRoomInstance(room))); }
         let item = app.world_mut().spawn((GroundItem::released(super::super::axe_spec(),
             Vec2::new(80.0, 100.0), Vec2::X * 2000.0, Vec2::new(2.0, 4.0)),

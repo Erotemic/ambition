@@ -219,7 +219,7 @@ impl MaterialCastCells<'_> {
                 .ok_or(NumericFault::InvalidFrame)?;
             let enter = link.enter_step.sample_wide(link.enter, world_time)?;
             let exit = link.exit_step.sample_wide(link.exit, world_time)?;
-            let along = match admission.convention {
+            let along = match link.convention {
                 MapConvention::Reflection => 1.0,
                 MapConvention::Rotation => -1.0,
             };
@@ -397,16 +397,14 @@ mod tests {
 
     #[test]
     fn force_overflow_between_equal_portal_endpoint_poses_refuses_the_source() {
-        let mut link = PortalLink::new(entry(), exit(), 0);
+        let mut link = PortalLink::new(entry(), exit(), 0, crate::frame::MapConvention::Reflection);
         link.exit_step =
             ApertureStep::ending_at(link.exit.frame, Vec2::ZERO, std::f32::consts::TAU);
         let links = [link];
         let admission = MotionAdmission { span: Default::default(),
             links: &links,
             first: Some(0),
-            budget: PieceBudget::COMPOSED,
-            convention: MapConvention::Reflection,
-        };
+            budget: PieceBudget::COMPOSED };
         let body = CombatVolume::circle(Vec2::new(0.0, -2.0), 0.5);
         let source = MaterialCast::new(
             MaterialPrimitive::world(&body),
@@ -416,7 +414,7 @@ mod tests {
         );
         let force = Vec2::splat(f32::MAX * 0.8);
         assert!(
-            link.map(admission.convention)
+            link.map()
                 .unwrap()
                 .vector(force)
                 .is_ok()
@@ -440,13 +438,11 @@ mod tests {
 
     #[test]
     fn a_constant_map_accepts_the_largest_finite_payload_component() {
-        let links = [PortalLink::new(entry(), exit(), 0)];
+        let links = [PortalLink::new(entry(), exit(), 0, crate::frame::MapConvention::Reflection)];
         let admission = MotionAdmission { span: Default::default(),
             links: &links,
             first: Some(0),
-            budget: PieceBudget::COMPOSED,
-            convention: MapConvention::Reflection,
-        };
+            budget: PieceBudget::COMPOSED };
         let body = CombatVolume::circle(Vec2::new(0.0, -2.0), 0.5);
         let source = MaterialCast::new(
             MaterialPrimitive::world(&body),

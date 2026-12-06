@@ -25,7 +25,7 @@ def _published_sheet(kind: str) -> Path:
     import json
 
     files = json.loads((PUBLICATION / "published.json").read_text())["files"]
-    entry = files.get(f"sprites/{kind}_spritesheet.ron")
+    entry = files.get(f"sprites/full/{kind}_spritesheet.ron")
     if entry is None:
         raise SystemExit(f"{kind}: not in the accepted art publication; publish the sprite first (scripts/regen/sprites.sh --target ...)")
     return PUBLICATION / entry["path"]

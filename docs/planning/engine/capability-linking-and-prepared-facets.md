@@ -566,8 +566,10 @@ two-owner publication proof or add another admission registry.
 
 ### L3 — Make one installed service an honest optional contribution
 
-**State:** the service is a selected contribution since 2026-12-06 (receipt
-below). Open: the admission proof, and three reads of live playback state.
+**State:** the service is a selected contribution since 2026-12-06, and a
+content pack is admitted against what the engine group installs (receipts
+below). Open: a room's own cutscene requirements at admission, and three
+reads of live playback state.
 
 Use cutscene playback as the bounded candidate: it is already omittable, has
 authored scripts, a native stepper, rollback state and session retirement.
@@ -612,11 +614,23 @@ should stop linking the contract's ECS half; the story tick's is the one
 with an order to settle first (it reads at `actor_think`, and playback
 changes in the cutscene phase).
 
-Still owed from the paragraph above: a composition without playback must
-refuse an authored requirement at host admission from the selected native
-offers. The port half holds by construction (no playback, no
-`play_cutscene` port to bind). A room's `entry_cutscene` and a cutscene
-volume in such a composition are not yet refused.
+**Admission, 2026-12-06.** The facade admitted a pack against the engine
+schemas minus the profile's declared omissions. The schemas are registered
+by the `content_pack` feature whether or not a native service is selected,
+so a build without playback admitted a pack that requires `cutscene` and
+played nothing. Admission now asks the group itself
+(`engine_preset::unoffered_content_capabilities`): one predicate decides
+both whether the group adds a selected domain and whether its content
+capability is offered, and
+`admission_offers_the_content_capabilities_the_group_installs` holds it
+equal to `Capability::is_installed` for the full group and for each
+omission. A build that does not select playback refuses the pack at
+declaration with no profile named. The port half holds by construction (no
+playback, no `play_cutscene` port to bind).
+
+Still owed: a room's `entry_cutscene` and a cutscene volume are authored in
+the world, not in a pack, and a composition without playback does not yet
+refuse them.
 
 After the pilot, select the next service from actual consumer pressure.
 Ordinary character construction should stop requiring boss orchestration inputs

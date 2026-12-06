@@ -964,11 +964,14 @@ impl PlatformerApp {
 
         // ── ADMIT the declared content packs, against what this composition
         // installs. The same pack compiles against every engine schema in a full
-        // composition; under a profile, a pack that requires an omitted
-        // capability is refused with `MissingCapability`.
+        // composition; a pack that requires a capability the engine group will
+        // not install (the profile omits it, or this build does not select its
+        // domain) is refused with `MissingCapability`.
         #[cfg(feature = "content_pack")]
         {
-            let omitted = profile.as_ref().map(|profile| profile.omitted_content_capabilities()).unwrap_or_default();
+            let omitted = crate::engine_preset::unoffered_content_capabilities(
+                profile.as_ref().map_or(&[], |profile| profile.omits),
+            );
             let schemas = ambition_engine_schemas::engine_schemas_without(&omitted);
             for (module, pack) in &draft.content_packs {
                 if let Err(failure) = pack.compile_with(&schemas) {
@@ -1908,10 +1911,20 @@ mod tests {
             .mount(ShipsAPack)
             .try_build()
             .expect_err("the module declares no playable definition");
-        assert!(
-            later.stage == CompositionStage::Assembly && !later.to_string().contains("content pack"),
-            "control: a full composition refused the pack: {later}"
-        );
+        if cfg!(feature = "ambition_cutscene_playback") {
+            assert!(
+                later.stage == CompositionStage::Assembly && !later.to_string().contains("content pack"),
+                "control: a full composition refused the pack: {later}"
+            );
+        } else {
+            // A build that does not select playback installs none, whatever
+            // the profile: the cutscene schema is still registered, and the
+            // pack is refused as it is under the profile.
+            assert!(
+                later.stage == CompositionStage::Declaration && later.to_string().contains("cutscene"),
+                "a build without cutscene playback admitted a pack that requires it: {later}"
+            );
+        }
     }
 
     /// A module cannot modify the experience the PREVIOUS module declared.

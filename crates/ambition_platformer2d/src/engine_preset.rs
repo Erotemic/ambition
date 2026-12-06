@@ -75,7 +75,7 @@ impl PluginGroup for PlatformerEnginePlugins {
         #[cfg(feature = "ambition_encounter_features")]
         let builder = builder.add_group(ambition_encounter_features::WaveEncounterPlugins);
         // Cutscene playback, unless this composition plays none.
-        let plays_cutscenes = !self.omitted.contains(&Capability::Cutscenes);
+        let plays_cutscenes = offers(Capability::Cutscenes, &self.omitted);
         #[cfg(feature = "ambition_cutscene_playback")]
         let builder = if plays_cutscenes {
             builder.add(ambition_cutscene_playback::CutsceneSchedulePlugin)
@@ -84,6 +84,39 @@ impl PluginGroup for PlatformerEnginePlugins {
         };
         builder.add(SelectedDomainRollbackRows { plays_cutscenes })
     }
+}
+
+/// Whether the group this build composes installs `capability`, for a
+/// composition that leaves out `omitted`: it is not omitted, and when a
+/// selected domain installs it, this build selects that domain.
+///
+/// The one answer the group ([`PlatformerEnginePlugins::build`]) and content
+/// admission ([`unoffered_content_capabilities`]) both read, so a pack is
+/// admitted against what will be installed.
+fn offers(capability: Capability, omitted: &[Capability]) -> bool {
+    let selected = match capability {
+        Capability::Cutscenes => cfg!(feature = "ambition_cutscene_playback"),
+        _ => true,
+    };
+    selected && !omitted.contains(&capability)
+}
+
+/// The content-pack capabilities the group will not interpret, for a
+/// composition that leaves out `omitted`. Admission compiles a pack against
+/// the engine schemas without these
+/// (`ambition_engine_schemas::engine_schemas_without`), so a pack that
+/// requires one is refused with `MissingCapability`.
+///
+/// ⛔ The engine schemas say what content can be written, in every build that
+/// compiles packs. They do not say what this build runs: a schema is
+/// registered whether or not its native service is selected. This list is
+/// what the group installs.
+pub fn unoffered_content_capabilities(omitted: &[Capability]) -> Vec<&'static str> {
+    Capability::ALL
+        .into_iter()
+        .filter(|capability| !offers(*capability, omitted))
+        .filter_map(Capability::content_capability)
+        .collect()
 }
 
 /// The wave encounter `room` will construct, where this build selects the
@@ -133,6 +166,43 @@ impl Plugin for SelectedDomainRollbackRows {
                 &mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app),
                 self.plays_cutscenes,
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Content admission offers exactly the content capabilities the group
+    /// installs. For the full group, and with each capability a pack can
+    /// require left out, every such capability is installed if and only if
+    /// admission does not list it as unoffered. A schema that is registered
+    /// while its native service is absent would admit a pack nothing runs.
+    #[test]
+    fn admission_offers_the_content_capabilities_the_group_installs() {
+        use ambition_platformer2d_runtime::profile::CapabilityComposition as _;
+        let with_content: Vec<Capability> =
+            Capability::ALL.into_iter().filter(|capability| capability.content_capability().is_some()).collect();
+        let mut compositions = vec![Vec::new()];
+        compositions.extend(with_content.iter().map(|capability| vec![*capability]));
+        for omitted in compositions {
+            let mut app = App::new();
+            crate::engine::add_headless_foundation(&mut app);
+            let group = omitted
+                .iter()
+                .fold(PlatformerEnginePlugins::fixed_tick(), |group, capability| group.without(*capability));
+            app.add_plugins(group);
+            let unoffered = unoffered_content_capabilities(&omitted);
+            for capability in &with_content {
+                let id = capability.content_capability().expect("filtered above");
+                assert_eq!(
+                    capability.is_installed(&app),
+                    !unoffered.contains(&id),
+                    "omitting {omitted:?}: `{}` is installed, and admission offers `{id}`, must agree",
+                    capability.name()
+                );
+            }
         }
     }
 }

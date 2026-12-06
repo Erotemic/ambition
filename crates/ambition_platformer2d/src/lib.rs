@@ -473,15 +473,17 @@ pub mod content {
             self.compile_against(draft, &engine_schemas())
         }
 
-        /// Compile the pack against the schemas `profile` installs: a pack
-        /// that needs a capability the profile omits is refused
+        /// Compile the pack against what the engine group installs for
+        /// `profile`: a pack that needs a capability the profile omits, or
+        /// one whose domain this build does not select, is refused
         /// (`MissingCapability`). A host that composes the engine group for a
         /// profile admits its own pack with this.
         pub fn compile_for(
             &self,
             profile: &ambition_platformer2d_runtime::profile::EngineProfile,
         ) -> Result<PreparedContentPack, CompileFailure> {
-            self.compile_with(&ambition_engine_schemas::engine_schemas_without(&profile.omitted_content_capabilities(),
+            self.compile_with(&ambition_engine_schemas::engine_schemas_without(
+                &crate::engine_preset::unoffered_content_capabilities(profile.omits),
             ))
         }
 
@@ -1662,7 +1664,7 @@ pub mod observation {
 
 /// Engine assembly helpers most games need first.
 pub mod engine {
-    pub use crate::engine_preset::PlatformerEnginePlugins;
+    pub use crate::engine_preset::{unoffered_content_capabilities, PlatformerEnginePlugins};
     pub use ambition_platformer2d_runtime::{
         Platformer2dSimulationFoundationPlugin,
         SIM_TICK_HZ, SimCoreResourcesPlugin, SimulationHost, SimulationHostAppExt, add_headless_foundation, init_engine_states,

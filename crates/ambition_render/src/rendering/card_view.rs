@@ -121,7 +121,7 @@ use super::posed_hand::HeldArtOf;
 use super::camera::coverage::{GameplayOutputs, OutputFootprint};
 use super::camera::{PresentedViewFrame, PresentedViewFrames, ViewCameraSet};
 use super::moving_platforms::{MovingPlatformVisual, PlatformLooks, SeatedInVessel};
-use super::primitives::{AnimatedWorldSpriteTint, PropVisual, WorldSprite};
+use super::primitives::{AnimatedWorldSpriteTint, PropVisual, SpatialSceneryDepth, WorldSprite};
 use super::worn_gear_visuals::{GearLayer, WornGearOrder, WornGearVisual};
 pub(super) use paint_order::CardPaintDepth;
 
@@ -333,10 +333,6 @@ pub struct CardSpriteBody;
 /// The card of a room prop or a piece of a line's turf.
 #[derive(Component)]
 pub struct CardScenery;
-
-/// Distance from the play plane for a world sprite. Positive is toward the camera.
-#[derive(Component, Clone, Copy, Debug)]
-pub struct SpatialSceneryDepth(pub f32);
 
 /// The source of a whole body drawn from a sheet or fallback art.
 type SpriteBodyFilter = (

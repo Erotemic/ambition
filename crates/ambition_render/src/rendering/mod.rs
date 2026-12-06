@@ -284,7 +284,7 @@ pub use parallax::{
 pub use primitives::{
     AnimatedWorldSpriteTint, EntityArt, BlockVisual, FeatureVisual, HudText, LoadingZoneVisual, PlayerSpriteBaseline,
     PlayerVisual, PortalSprite, PropClip, PropTint, PropVisual, QuestPanelText, RoomScopedEntity, RoomVisual,
-    WorldSprite,
+    SpatialSceneryDepth, WorldSprite,
 };
 pub(crate) use primitives::WorldText;
 // Game-supplied art map for walk-into world items: the renderer owns the

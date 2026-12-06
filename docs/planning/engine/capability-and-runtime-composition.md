@@ -153,6 +153,7 @@ these answers:
 | The session removes, at retirement, a resource whose presence means "a session runs" and whose type is the domain's (the frozen boss catalog) | Whoever installs it at activation declares `lifecycle::absent_outside_a_session::<T>(app)` |
 | It calls the domain to finish something the core started (retiring a room's physics bodies) | The core states the fact on the entity and the domain reacts. A resident that is `lifecycle::RetiredByOwner` is marked `RoomRetired` instead of despawned; the debris crate observes the mark. |
 | It calls the domain before a room's residents go, to move state that must outlive them (a live return timer becomes a dormant deadline) | The publication runs `lifecycle::RoomRetirement` at its accepted cut with `RetiringResidents` installed. The domain's system there moves its own state (`world_returns::transfer_live_returns`). |
+| It asks the domain which bodies go with a body (the mount under a rider, to exempt it from a loading zone's wall) | The lifecycle custody relation, which the projections already write for every carrier: `custody_closure` over `InCustodyOf`. It is the rule a crossing itself uses, so the wall and the crossing cannot name different sets. |
 | It is real integration between two domains (a hit breaking a wall) | The upper domain, or the one adapter that already depends on both. Not a callback the core holds. |
 
 Then remove the manifest edge from each core crate, make the facade's edge
@@ -203,7 +204,8 @@ them. So the order is by column, not by row:
    `ambition_held_items`): the durable save horizon captures and restores
    the minted rows by type, room preparation reads the pinned and the
    retained mint recipes, and a participant's leave releases the items it
-   holds. The mint
+   holds (a release can refuse, and then the leave is refused: that seam is
+   a prepare step with a veto, not a notification). The mint
    recipes are the larger of these: a room is prepared from them, so they
    are a continuity input like the occurrence ledger and may belong below
    the item crate. Match activation is the session's own and stays.

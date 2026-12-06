@@ -38,8 +38,9 @@ fn walled(app: &mut App) -> Vec<(String, Vec<Entity>)> {
 
 /// A crawler went out of a room through an edge exit and crawled round the
 /// outside of the level. An edge exit is a wall for each body near it that
-/// does not travel; a driven body passes, a body far from it is not
-/// listed, and a door (pressed, not walked through) is no wall.
+/// does not travel; a driven body passes with what it takes along (the mount
+/// it rides is in its custody), a body far from it is not listed, and a door
+/// (pressed, not walked through) is no wall.
 #[test]
 fn an_edge_exit_is_a_wall_for_each_body_near_it_that_does_not_travel() {
     let zone = |id: &str, x, activation| LoadingZone { presentation: Default::default(),
@@ -60,8 +61,10 @@ fn an_edge_exit_is_a_wall_for_each_body_near_it_that_does_not_travel() {
     let far = body(&mut app, 200.0);
     let driven = body(&mut app, 585.0);
     app.world_mut().entity_mut(driven).insert(DrivingParticipant(PlayerSlot(0)));
+    let ridden = body(&mut app, 590.0);
+    app.world_mut().entity_mut(ridden).insert(InCustodyOf { custodian: driven, durability: CustodyDurability::SessionOnly });
     let beside_the_door = body(&mut app, 300.0);
 
     let walls = walled(&mut app);
-    assert_eq!(walls, vec![("zone-wall:exit".to_string(), vec![crawler])], "far {far:?}, beside the door {beside_the_door:?}");
+    assert_eq!(walls, vec![("zone-wall:exit".to_string(), vec![crawler])], "far {far:?}, ridden {ridden:?}, beside the door {beside_the_door:?}");
 }

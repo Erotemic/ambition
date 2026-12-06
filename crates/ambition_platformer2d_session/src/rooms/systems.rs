@@ -651,10 +651,15 @@ const ZONE_WALL_REACH: f32 = 96.0;
 /// every other body a zone is an opening in the room's boundary, and a body
 /// that follows surfaces (a crawler) went out through it and round the
 /// outside of the room. The zone is a [`BodyBarrier`] for each body near it
-/// that does not travel: not a driven body, and not the mount a driven body
-/// rides (the mount carries its rider into the zone). Only an edge exit is
-/// an opening in the boundary: a door is pressed, and a walk zone stands in
-/// the room.
+/// that does not travel: not a driven body, and nothing a driven body takes
+/// with it. What goes with a body is the rule a crossing itself uses
+/// ([`custody_closure`] over [`InCustodyOf`]): the mount it rides (which
+/// carries its rider into the zone), what it holds, its limbs. Only an edge
+/// exit is an opening in the boundary: a door is pressed, and a walk zone
+/// stands in the room.
+///
+/// [`custody_closure`]: ambition_platformer2d_shared_tangle::lifecycle::custody_closure
+/// [`InCustodyOf`]: ambition_platformer2d_shared_tangle::lifecycle::InCustodyOf
 ///
 /// A LOCKED edge exit or walk zone (door locks) is a wall for every body near
 /// it, the driven one too: its bars stand across the opening, so the player
@@ -665,15 +670,13 @@ const ZONE_WALL_REACH: f32 = 96.0;
 pub fn contribute_loading_zone_walls(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     drivers: Query<Entity, bevy::prelude::With<ambition_characters::control::DrivingParticipant>>,
-    rides: ambition_mount::ActiveRides,
+    carried: Query<(Entity, &ambition_platformer2d_shared_tangle::lifecycle::InCustodyOf)>,
     bodies: Query<(Entity, &ae::BodyKinematics)>,
     mut overlays: ambition_platformer2d_shared_tangle::feature_overlay::RoomOverlays,
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
 ) {
-    let travellers: Vec<Entity> = drivers
-        .iter()
-        .flat_map(|driver| std::iter::once(driver).chain(rides.mount_of(driver)))
-        .collect();
+    let edges: Vec<(Entity, Entity)> = carried.iter().map(|(entity, custody)| (entity, custody.custodian)).collect();
+    let travellers = ambition_platformer2d_shared_tangle::lifecycle::custody_closure(drivers.iter(), &edges);
     // Each live room's zones, whether each is locked, and the bodies near each.
     let mut walls: Vec<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, ae::Block, bool, Vec<Entity>)> = Vec::new();
     for (room, spec) in rooms.live_specs() {

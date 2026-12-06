@@ -1,6 +1,7 @@
 use std::{any::TypeId, collections::HashSet};
 
 use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, PrivateCameraLayer};
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 use ambition_sim_view::{LocalView, LocalViewId, PresentsView, ViewsOnHand};
 use bevy::camera::visibility::{RenderLayers, VisibleEntities};
 use bevy::camera::{CameraMainTextureUsages, ClearColorConfig, CompositingSpace, MsaaWriteback, RenderTarget, Viewport};
@@ -19,7 +20,7 @@ use crate::screen_effects::{ScreenEffectCamera, ScreenEffectSettings};
 #[derive(Component, PartialEq, Eq)]
 pub(super) enum CardScope {
     Source(Entity),
-    Camera(Entity),
+    Backdrop(Option<LiveRoomInstance>),
 }
 
 /// Read the sources of cards that the gameplay cameras show.
@@ -37,7 +38,7 @@ impl VisibleCardSources<'_, '_> {
             .flat_map(|(_, visible)| visible.iter(TypeId::of::<Mesh3d>()))
             .filter_map(|card| match self.scopes.get(*card).ok()? {
                 CardScope::Source(source) => Some(*source),
-                CardScope::Camera(_) => None,
+                CardScope::Backdrop(_) => None,
             })
     }
 }
@@ -199,6 +200,7 @@ type OriginalCard = Without<CardViewCamera>;
 /// Use the plane camera's isolation mask to select cards in its view.
 pub(super) fn isolate_cards(
     views: Query<(Entity, &LocalViewId), With<LocalView>>,
+    frames: Option<Res<PresentedViewFrames>>,
     mut card_cameras: Query<
         (Entity, &PresentsView, &PlaneCameraForCard, &Camera, &mut RenderLayers),
         (With<CardViewCamera>, Without<CardScope>),
@@ -210,7 +212,7 @@ pub(super) fn isolate_cards(
     #[cfg(feature = "portal_render")] mut clips: PortalMeshClips,
 ) {
     struct Route<'a> {
-        camera: Option<Entity>,
+        room: Option<LiveRoomInstance>,
         mask: &'a RenderLayers,
         slot: usize,
         #[cfg(feature = "portal_render")]
@@ -219,7 +221,7 @@ pub(super) fn isolate_cards(
 
     let world = RenderLayers::default();
     let mut active = Vec::new();
-    for (entity, view, plane, camera, mut layers) in &mut card_cameras {
+    for (_, view, plane, camera, mut layers) in &mut card_cameras {
         if !camera.is_active {
             continue;
         }
@@ -235,7 +237,7 @@ pub(super) fn isolate_cards(
             *layers = desired;
         }
         active.push(Route {
-            camera: Some(entity),
+            room: frames.as_deref().and_then(|frames| frames.of(view.0)).map(|frame| frame.room),
             mask: mask.unwrap_or(&world),
             slot,
             #[cfg(feature = "portal_render")]
@@ -244,9 +246,9 @@ pub(super) fn isolate_cards(
     }
     #[cfg(feature = "portal_render")]
     if let Some(captures) = captures {
-        for (plane, slot, clip) in captures.routes() {
+        for (plane, slot, room, clip) in captures.routes() {
             if let Ok(mask) = sources.get(plane) {
-                active.push(Route { camera: None, mask: mask.unwrap_or(&world), slot, clip });
+                active.push(Route { room: Some(room), mask: mask.unwrap_or(&world), slot, clip });
             }
         }
     }
@@ -270,7 +272,7 @@ pub(super) fn isolate_cards(
                     }
                     true
                 }
-                CardScope::Camera(owner) => Some(*owner) == route.camera,
+                CardScope::Backdrop(room) => room.is_none() || *room == route.room,
             };
             if shown {
                 memberships.push(route.slot);
@@ -456,7 +458,7 @@ mod tests {
             world.query_filtered::<(Entity, &CardScope), With<CardDrawing>>().iter(world)
                 .map(|(entity, scope)| match *scope {
                     CardScope::Source(source) => (source, entity),
-                    CardScope::Camera(_) => unreachable!(),
+                    CardScope::Backdrop(_) => unreachable!(),
                 }).collect::<std::collections::BTreeMap<_, _>>()
         };
         let retained = drawings(world);

@@ -187,7 +187,7 @@ struct View<'a> {
     occluders: &'a [ae::Aabb],
     placement: crate::PortalPlacement,
     seed: Seed,
-    basis: Mat2,
+    view_map: Affine3A,
     target_size: UVec2,
 }
 
@@ -249,7 +249,7 @@ pub(crate) fn sync(
                     occluders: &viewer.occluders,
                     placement,
                     seed: seed.clone(),
-                    basis: rig.view_basis,
+                    view_map: rig.view_map,
                     target_size: rig.target_size,
                 };
                 Some((viewer.eye.distance_squared(enter.frame.origin), view))
@@ -345,7 +345,7 @@ pub(crate) fn sync(
                 let held = retained.remove(&key);
                 let previous = held.map_or(UVec2::ZERO, |(_, rig, _)| rig.target_size);
                 let size = render.crop_capture(full, previous);
-                let basis = render_view_basis(&enter, &exit, convention) * parent.basis;
+                let view_map = render_view_map(&frame, &enter, &exit, convention) * parent.view_map;
                 let slot =
                     held.map_or_else(|| slots.next().unwrap(), |(_, rig, _)| rig.backdrop_slot);
                 let layer = PrivateCameraLayer::PortalBackdrop.at(slot);
@@ -424,7 +424,7 @@ pub(crate) fn sync(
                         observer: parent.viewer.observer,
                         drawn_for: None,
                         channel: portal.channel,
-                        view_basis: basis,
+                        view_map,
                         exit_plane: crate::clip_plane_render(
                             &frame,
                             exit.frame.origin,
@@ -459,7 +459,7 @@ pub(crate) fn sync(
                         viewer: transport(&parent.viewer, &enter, &exit, convention),
                         occluders: parent.occluders,
                         placement: parent.placement,
-                        basis,
+                        view_map,
                         target_size: size,
                         seed: Seed {
                             polygon: render.mapped_source_vertices,

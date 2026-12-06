@@ -14,7 +14,6 @@
 //! The orbit turns about the axes of the view's own gravity-relative frame
 //! (its roll), so a drag across always turns the picture across the screen.
 //! It cannot turn the play plane edge-on or show its back ([`MIN_FACING`]).
-//! `SideOn` ignores it: that mode stays the exact 2D reference.
 
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
@@ -157,9 +156,7 @@ pub(super) fn orbit_card_views(
     if buttons.just_released(MouseButton::Middle) || !buttons.pressed(MouseButton::Middle) {
         drag.view = None;
     }
-    // `SideOn` is the exact 2D reference and `Plane` shows no card: neither
-    // orbits.
-    if matches!(settings.mode, CardViewMode::SideOn | CardViewMode::Plane) {
+    if settings.mode == CardViewMode::Plane {
         drag.view = None;
         return;
     }

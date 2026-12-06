@@ -643,7 +643,7 @@ mod tests {
                 .iter(world)
                 .filter_map(|(scope, mesh, place)| match scope {
                     CardScope::Source(source) => Some((*source, (mesh.0.clone(), place.translation))),
-                    CardScope::Camera(_) => None,
+                    CardScope::Backdrop(_) => None,
                 })
                 .collect::<HashMap<_, _>>()
         };
@@ -889,7 +889,7 @@ mod tests {
                 .iter(world)
                 .filter_map(|(scope, place, paint)| match scope {
                     CardScope::Source(source) => Some((*source, paint.0, *place)),
-                    CardScope::Camera(_) => None,
+                    CardScope::Backdrop(_) => None,
                 })
                 .collect::<Vec<_>>()
         };

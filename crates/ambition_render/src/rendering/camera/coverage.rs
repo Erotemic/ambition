@@ -6,14 +6,14 @@ use bevy::math::Affine3A;
 use bevy::prelude::Mat2;
 use bevy::prelude::{
     Camera, Camera2d, Component, Entity, Has, OrthographicProjection, Projection,
-    Query, Rect, Res, Transform, UVec2, Vec2, Vec3, With,
+    Mat4, Query, Rect, Res, Transform, UVec2, Vec2, Vec3, With,
 };
 
 use super::PresentedViewFrame;
 use super::PresentedViewFrames;
 #[cfg(feature = "card_view")]
 use crate::rendering::card_view::{
-    card_camera_projection, card_camera_transform, CardViewMode, CardViewSettings,
+    card_camera_transform, CardViewMode, CardViewSettings,
 };
 
 /// The plane output that supplies layout data while a card camera draws.
@@ -63,9 +63,7 @@ pub(in crate::rendering) struct OutputFootprint {
     plane: PlayPlane,
     pub logical_size: Vec2,
     #[cfg(feature = "card_view")]
-    view_from_world: Affine3A,
-    #[cfg(feature = "card_view")]
-    area: Rect,
+    clip_from_world: Mat4,
     #[cfg(feature = "portal_render")]
     pixels: UVec2,
 }
@@ -94,17 +92,21 @@ impl OutputFootprint {
     /// Test a flat local rectangle in the output's own projection.
     #[cfg(feature = "card_view")]
     pub fn sees_quad(&self, place: &Transform, bounds: Rect) -> bool {
-        let center = self.view_from_world.transform_point3(
-            place.transform_point(bounds.center().extend(0.0)),
-        ).truncate();
-        let half = bounds.half_size() * place.scale.truncate();
-        let right = self.view_from_world.transform_vector3(place.rotation * (Vec3::X * half.x));
-        let up = self.view_from_world.transform_vector3(place.rotation * (Vec3::Y * half.y));
-        let reach = right.truncate().abs() + up.truncate().abs();
-        // Include the samples at the edge of the viewport.
-        let pad = self.area.size() / self.logical_size;
-        !(center - reach).cmpgt(self.area.max + pad).any()
-            && !(center + reach).cmplt(self.area.min - pad).any()
+        let clip_from_local = self.clip_from_world * place.to_matrix();
+        let corners = rectangle_corners(bounds).map(|corner| {
+            clip_from_local * corner.extend(0.0).extend(1.0)
+        });
+        let pad = 1.0 + 2.0 / self.logical_size;
+        !corners.iter().all(|p| p.w <= 0.0)
+            && !corners.iter().all(|p| p.x > p.w * pad.x)
+            && !corners.iter().all(|p| p.x < -p.w * pad.x)
+            && !corners.iter().all(|p| p.y > p.w * pad.y)
+            && !corners.iter().all(|p| p.y < -p.w * pad.y)
+    }
+
+    #[cfg(feature = "card_view")]
+    pub fn bounds_at_depth(&self, depth: f32) -> Option<Rect> {
+        Some(plane_in_frustum(self.clip_from_world, depth)?.bounds(Vec2::X))
     }
 
     /// Get the pixel density along two axes in the play plane.
@@ -276,9 +278,53 @@ pub(in crate::rendering) fn footprint_in_chart(
         plane,
         logical_size: viewport,
         #[cfg(feature = "card_view")]
-        view_from_world: chart_from_world,
-        #[cfg(feature = "card_view")]
-        area: projection.area,
+        clip_from_world: projection.get_clip_from_view() * Mat4::from(chart_from_world),
+        #[cfg(feature = "portal_render")]
+        pixels,
+    })
+}
+
+#[cfg(feature = "card_view")]
+fn rectangle_corners(area: Rect) -> [Vec2; 4] {
+    [area.min, area.max, Vec2::new(area.min.x, area.max.y), Vec2::new(area.max.x, area.min.y)]
+}
+
+#[cfg(feature = "card_view")]
+fn plane_in_frustum(clip_from_world: Mat4, depth: f32) -> Option<PlayPlane> {
+    let world_from_clip = clip_from_world.inverse();
+    let mut points = [Vec2::ZERO; 4];
+    let screen = Rect::from_corners(-Vec2::ONE, Vec2::ONE);
+    for (point, corner) in points.iter_mut().zip(rectangle_corners(screen)) {
+        let near = world_from_clip * corner.extend(1.0).extend(1.0);
+        let far = world_from_clip * corner.extend(0.0).extend(1.0);
+        // A perspective far point can be at infinity. Intersect in homogeneous space.
+        let hit = near * (far.z - depth * far.w) - far * (near.z - depth * near.w);
+        let world = hit.truncate() / hit.w;
+        if !world.is_finite() || (clip_from_world * world.extend(1.0)).w <= 0.0 {
+            return None;
+        }
+        *point = world.truncate();
+    }
+    Some(PlayPlane(points))
+}
+
+#[cfg(feature = "card_view")]
+pub(in crate::rendering) fn projected_footprint(
+    projection: &mut dyn CameraProjection,
+    pixels: UVec2,
+    scale_factor: f32,
+    place: Transform,
+) -> Option<OutputFootprint> {
+    if pixels.min_element() == 0 || !scale_factor.is_finite() || scale_factor <= 0.0 {
+        return None;
+    }
+    let logical_size = pixels.as_vec2() / scale_factor;
+    projection.update(logical_size.x, logical_size.y);
+    let clip_from_world = projection.get_clip_from_view() * place.to_matrix().inverse();
+    Some(OutputFootprint {
+        plane: plane_in_frustum(clip_from_world, 0.0)?,
+        logical_size,
+        clip_from_world,
         #[cfg(feature = "portal_render")]
         pixels,
     })
@@ -292,12 +338,9 @@ fn card_footprint(
     pixels: UVec2,
     scale_factor: f32,
 ) -> Option<OutputFootprint> {
-    let projection = OrthographicProjection {
-        scale: settings.projection_scale(frame.orthographic_scale),
-        ..card_camera_projection()
-    };
-    footprint(
-        projection,
+    let mut projection = settings.lens(frame.orthographic_scale, pixels.y as f32 / scale_factor);
+    projected_footprint(
+        &mut *projection,
         pixels,
         scale_factor,
         card_camera_transform(frame, settings, orbit),

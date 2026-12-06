@@ -26,8 +26,11 @@ use ambition_portal2d::{
 ///   exit instead of drawing a line across the room;
 /// - inserts the [`PortalEmission`] emergence guard (held input cannot push
 ///   back into the exit wall for a short time); and
-/// - inserts the [`PortalInputWarp`] held-input warp when the convention's map
-///   flips horizontal movement and a movement input is held.
+/// - inserts the [`PortalInputWarp`] held-input warp when a movement input is
+///   held and the crossing's accepted map turns the body's side axis around,
+///   in the body's resolved control frame ([`held_side_travel_flips`]).
+///
+/// [`held_side_travel_flips`]: ambition_portal2d::held_side_travel_flips
 ///
 /// These are seat facts: the portal core names no seat and no input. It runs
 /// in `PortalSet::Transited`, before the controller of the next tick.
@@ -43,12 +46,15 @@ pub fn guard_the_driven_body_after_portal_transit(
     rollback: Option<Res<ambition_platformer2d_shared_tangle::schedule::SimulationReplayState>>,
     slots: Res<ambition_characters::control::SlotControls>,
     raw: Res<ambition_characters::control::SeatRawFrames>,
-    drivers: Query<&ambition_characters::control::DrivingParticipant>,
+    drivers: Query<(
+        &ambition_characters::control::DrivingParticipant,
+        Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
+    )>,
 ) {
     for ev in transited.read() {
         // Only a driven body has input and trace side effects. The seat is read off
         // the body that transited, so any seat's hold is warped.
-        let Ok(driver) = drivers.get(ev.body) else {
+        let Ok((driver, resolved)) = drivers.get(ev.body) else {
             continue;
         };
         let frame = ambition_platformer2d_actor::control::seat_frame_this_tick(
@@ -74,11 +80,14 @@ pub fn guard_the_driven_body_after_portal_transit(
             exit_normal: ev.transfer.exit.frame.normal,
             timer: tuning.emission_time_s,
         });
-        // Warp held input only when the active portal map keeps ordinary
-        // horizontal movement expressible and flips it. A floor↔wall 90° turn
-        // would rotate a horizontal hold into "up", which the controller can't
-        // use as ordinary movement.
-        if ev.input_warp && held.length() > tuning.input_held_epsilon {
+        // Warp held input only when the accepted map turns the body's side
+        // axis around, in its resolved control frame (the frame the warp is
+        // applied in). A quarter turn would send a side hold to the body's up,
+        // which a walker cannot use as travel.
+        let side = resolved.copied().unwrap_or_default().basis().to_world(Vec2::X);
+        if held.length() > tuning.input_held_epsilon
+            && ambition_portal2d::held_side_travel_flips(ev.transfer.map.orthogonal(), side)
+        {
             commands.entity(ev.body).insert(PortalInputWarp {
                 map: ev.transfer.map.orthogonal(),
                 anchor: held,

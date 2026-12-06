@@ -502,8 +502,6 @@ fn came_out_at(app: &mut App, body: Entity, at: ae::Vec2) {
             &crate::PlacedPortal::fixed(crate::PortalChannel::Gun(crate::PortalGunColor::ORANGE), at, ae::Vec2::Y, 40.0).unwrap(),
             &crate::PortalTuning::default(), ae::frame::thread::ClockRate::SHARED
         ).unwrap(),
-
-        input_warp: false,
         tick: 0,
     });
 }

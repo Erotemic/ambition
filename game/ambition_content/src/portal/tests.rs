@@ -511,48 +511,37 @@ fn n_pairs_transit_routes_to_the_matching_partner() {
 
 
 #[test]
-fn held_input_warp_gate_is_convention_aware() {
-    let up = Vec2::new(0.0, -1.0); // floor
-    let left = Vec2::new(-1.0, 0.0); // right-wall normal
+fn held_input_warp_gate_reads_the_body_control_frame() {
+    use ambition_platformer2d_core::frame::{PortalAperture, PortalFrame, Sim2};
+    use ambition_portal2d::held_side_travel_flips as flips;
+    let aperture = |normal: Vec2, at: Vec2| PortalAperture { frame: PortalFrame::fixed(at, normal), half_length: 40.0 };
+    let map = |convention, n_in: Vec2, n_out: Vec2| {
+        Sim2::through(&aperture(n_in, Vec2::ZERO), &aperture(n_out, Vec2::new(500.0, 0.0)), convention).unwrap().orthogonal()
+    };
+    let floor = Vec2::new(0.0, -1.0);
+    let right_wall = Vec2::new(-1.0, 0.0);
+    use MapConvention::{Reflection, Rotation};
 
-    // Reflection: same-wall flips horizontal movement; floor↔floor preserves it.
-    assert!(portal_input_warp_flips_horizontal_for_convention(
-        MapConvention::Reflection,
-        left,
-        left
-    ));
-    assert!(!portal_input_warp_flips_horizontal_for_convention(
-        MapConvention::Reflection,
-        up,
-        up
-    ));
+    // Gravity down: the body's side is world X.
+    let side = Vec2::X;
+    // Reflection: a same-wall pair turns side travel around; floor to floor
+    // keeps it.
+    assert!(flips(map(Reflection, right_wall, right_wall), side));
+    assert!(!flips(map(Reflection, floor, floor), side));
+    // Rotation: same wall and floor to floor are half turns.
+    assert!(flips(map(Rotation, right_wall, right_wall), side));
+    assert!(flips(map(Rotation, floor, floor), side));
+    // A quarter turn sends side travel to the body's up: no warp.
+    assert!(!flips(map(Rotation, floor, right_wall), side));
+    assert!(!flips(map(Reflection, floor, right_wall), side));
 
-    // Rotation: both same-wall and floor↔floor are proper 180-degree rotations,
-    // so held horizontal movement must flip to keep helping the transformed
-    // velocity instead of fighting it.
-    assert!(portal_input_warp_flips_horizontal_for_convention(
-        MapConvention::Rotation,
-        left,
-        left
-    ));
-    assert!(portal_input_warp_flips_horizontal_for_convention(
-        MapConvention::Rotation,
-        up,
-        up
-    ));
-
-    // A 90-degree floor→wall turn maps horizontal input to vertical; the
-    // platformer movement controller cannot express that as ordinary movement.
-    assert!(!portal_input_warp_flips_horizontal_for_convention(
-        MapConvention::Rotation,
-        up,
-        left
-    ));
-    assert!(!portal_input_warp_flips_horizontal_for_convention(
-        MapConvention::Reflection,
-        up,
-        left
-    ));
+    // ⭐ Gravity turned a quarter (down is +x): the body's side is world Y,
+    // and the wall with normal -x is its floor. A reflecting pair on that
+    // floor keeps its side travel, though it turns world X around; a rotating
+    // one turns it around. A world-X test answers both wrong.
+    let side = Vec2::Y;
+    assert!(!flips(map(Reflection, right_wall, right_wall), side));
+    assert!(flips(map(Rotation, right_wall, right_wall), side));
 }
 
 

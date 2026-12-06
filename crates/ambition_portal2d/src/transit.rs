@@ -336,9 +336,6 @@ pub struct PortalBodyTransited {
     /// The body that just transferred to a portal exit.
     pub body: Entity,
     pub transfer: super::placement::PortalTransfer,
-    /// True when held horizontal movement maps to the opposite horizontal
-    /// direction under the active portal convention.
-    pub input_warp: bool,
     /// The sim step it crossed in (`SimTick`; 0 in an app that counts none).
     /// A frame that runs several steps reads the crossings of all of them.
     pub tick: u64,
@@ -350,12 +347,11 @@ pub struct PreparedPortalTransfer {
     body: BodyKinematics,
     acceleration: Option<Vec2>,
     transfer: super::placement::PortalTransfer,
-    input_warp: bool,
 }
 
 impl PreparedPortalTransfer {
     pub fn new(body:BodyKinematics, acceleration:Option<Vec2>,
-        transfer:super::placement::PortalTransfer, input_warp:bool,
+        transfer:super::placement::PortalTransfer,
     ) -> Result<Self,ae::frame::NumericFault> {
         if !transfer.exit_pos.is_finite() || !transfer.exit_vel.is_finite() {
             return Err(ae::frame::NumericFault::NonFinite);
@@ -364,7 +360,7 @@ impl PreparedPortalTransfer {
             material:body.material.carried(transfer.map)?,..body};
         ae::frame::thread::map_volume(&body.canonical_material()?,&body.material_map()?)?;
         let acceleration=acceleration.map(|value|transfer.map.vector(value)).transpose()?;
-        Ok(Self {body,acceleration,transfer,input_warp})
+        Ok(Self {body,acceleration,transfer})
     }
 
     pub fn body(&self) -> &BodyKinematics { &self.body }
@@ -395,9 +391,7 @@ pub fn prepare_body_crossing(
         return Err(Refusal {path:vec![],link:Some(forward.key),reason:RefusalReason::HopLimit});
     }
     let transfer=crate::PortalTransfer::at_crossing(crossing,body.pos,body.vel,body.material,tuning,policy.span.clock).map_err(numeric)?;
-    let input_warp=crate::portal_input_warp_flips_horizontal_for_convention(
-        forward.convention,transfer.enter.frame.normal,transfer.exit.frame.normal);
-    let prepared=PreparedPortalTransfer::new(body,acceleration,transfer,input_warp).map_err(numeric)?;
+    let prepared=PreparedPortalTransfer::new(body,acceleration,transfer).map_err(numeric)?;
     let body=*prepared.body();
     let domain=body.canonical_material().map_err(numeric)?;
     let cast=ae::frame::material_cast::MaterialCast::new(MaterialPrimitive {
@@ -416,14 +410,14 @@ pub fn commit_body_transfer(
 ) {
     if let Some((acceleration,mapped))=acceleration.zip(prepared.acceleration) {acceleration.0=mapped;}
     *body=prepared.body;
-    publish_body_transfer(commands,entity,transit,prepared.transfer,prepared.input_warp,cooldown);
+    publish_body_transfer(commands,entity,transit,prepared.transfer,cooldown);
 }
 
 /// What a root crossing leaves behind, whoever moved the root: the latch on
 /// the pair, the body straddling the exit, the crossing's message.
 fn publish_body_transfer(
     commands:&mut Commands, entity:Entity, transit:Option<&mut PortalTransit>,
-    transfer:super::placement::PortalTransfer, input_warp:bool, cooldown:f32,
+    transfer:super::placement::PortalTransfer, cooldown:f32,
 ) {
     commands.entity(entity).remove::<PortalBackside>().insert(PortalTransitCooldown {
         remaining:cooldown,pair:transfer.exit_channel,
@@ -432,7 +426,7 @@ fn publish_body_transfer(
     commands.queue(move |world:&mut bevy::prelude::World| {
         if let Some(mut log)=world.get_resource_mut::<ClassBRemapLog>() {log.record(entity,ClassBRemap::PortalTransit);}
         let tick=world.get_resource::<ambition_time::SimTick>().map_or(0,|tick| tick.get());
-        world.write_message(PortalBodyTransited {body:entity,transfer,input_warp,tick});
+        world.write_message(PortalBodyTransited {body:entity,transfer,tick});
     });
 }
 
@@ -448,7 +442,7 @@ fn publish_kernel_crossings(
     acceleration:Option<&mut CarriedAcceleration>, transit:Option<&mut PortalTransit>,
     all:&[PlacedPortal], changes:&[ae::movement::ChartChange], tuning:&PortalTuning,
 ) {
-    let mut composed:Option<(super::placement::PortalTransfer,bool)>=None;
+    let mut composed:Option<super::placement::PortalTransfer>=None;
     let mut legs=Vec::new();
     for change in changes {
         let (Some(enter),Some(exit))=(
@@ -460,8 +454,6 @@ fn publish_kernel_crossings(
             return;
         };
         legs.push(change.before);
-        let warp=crate::portal_input_warp_flips_horizontal_for_convention(change.link.convention,
-            change.pose.enter.frame.normal,change.pose.exit.frame.normal);
         let hop=super::placement::PortalTransfer {
             map:change.transfer.map, enter:change.pose.enter, exit:change.pose.exit,
             entry_channel:enter.channel, exit_channel:exit.channel,
@@ -471,24 +463,24 @@ fn publish_kernel_crossings(
             arrival_point:change.transfer.exit_pos, arrival_time:change.world_time,
         };
         composed=Some(match composed {
-            None=>(hop,warp),
-            Some((first,input_warp))=>{
+            None=>hop,
+            Some(first)=>{
                 let Ok(map)=first.map.then(hop.map) else { return; };
-                (super::placement::PortalTransfer {
+                super::placement::PortalTransfer {
                     map, exit:hop.exit, exit_channel:hop.exit_channel,
                     arrival_point:hop.arrival_point, arrival_time:hop.arrival_time, ..first
-                },input_warp^warp)
+                }
             }
         });
     }
-    let Some((transfer,input_warp))=composed else { return; };
+    let Some(transfer)=composed else { return; };
     if let Some(acceleration)=acceleration {
         if let Ok(mapped)=transfer.map.vector(acceleration.0) { acceleration.0=mapped; }
     }
     if let Some(crossed)=(!legs.is_empty()).then(|| ae::CrossedTravel(legs)) {
         commands.entity(entity).insert(crossed);
     }
-    publish_body_transfer(commands,entity,transit,transfer,input_warp,tuning.teleport_cooldown_s);
+    publish_body_transfer(commands,entity,transit,transfer,tuning.teleport_cooldown_s);
 }
 
 /// The generic transit algorithm: drive every body through a portal aperture

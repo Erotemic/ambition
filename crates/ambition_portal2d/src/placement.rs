@@ -62,18 +62,20 @@ pub fn raycast_through_portals_tuned(
     )
 }
 
-/// Whether held horizontal input is mapped through the portal for a short
-/// time after a transfer. True only when the map sends screen-horizontal to
-/// the opposite horizontal direction. Floor↔wall turns map horizontal to
-/// vertical, which the controller cannot express, so they rely on the
-/// emergence guard only.
-pub fn portal_input_warp_flips_horizontal_for_convention(
-    convention: MapConvention,
-    n_in: Vec2,
-    n_out: Vec2,
-) -> bool {
-    let mapped = pp::portal_map_vec(Vec2::X, n_in, n_out, convention);
-    mapped.x < -0.5 && mapped.y.abs() < 0.5
+/// Does an accepted portal map turn a held SIDE stick around: does it send
+/// `side`, the world direction of the body's side axis in its resolved
+/// control frame, to the opposite side? Only then does a held side stick
+/// continue by warping through the map (`PortalInputWarp`). A turn to the
+/// body's own up or down is not side travel, which the walker cannot command,
+/// so it relies on the emergence guard alone.
+///
+/// ⛔ The control frame, never world X: under a gravity turned a quarter, a
+/// body's side is world Y, and a world-X test reads its turn-around as a turn
+/// to vertical and its quarter turn as a flip.
+pub fn held_side_travel_flips(map: Mat2, side: Vec2) -> bool {
+    let side = side.normalize_or_zero();
+    let mapped = (map * side).normalize_or_zero();
+    mapped.dot(side) < -0.5 && mapped.perp_dot(side).abs() < 0.5
 }
 
 /// Measure the body's width along the authored opening.

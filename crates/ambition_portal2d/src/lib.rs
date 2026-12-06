@@ -65,7 +65,7 @@ pub use messages::{
 };
 pub use placement::{
     first_portal_crossing, first_portal_crossing_through, host_material_depth, measure_host_depth, portal_fits,
-    portal_input_warp_flips_horizontal_for_convention,
+    held_side_travel_flips,
     raycast_through_portals, raycast_through_portals_tuned,
     transit_step, transit_step_with_record, PortalCrossing, CrossingRefusal, PortalTransfer, TransitStep,
 };

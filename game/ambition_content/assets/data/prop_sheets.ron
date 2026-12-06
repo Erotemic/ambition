@@ -8,6 +8,15 @@
 // kind has no row is not drawn from a sheet. An edit here is drawn at the next
 // start or content reload, with no Rust build.
 {
+    // Axle-centered circular saw hazards; the idle row spins in place.
+    "circular_saw_steel": (),
+    "circular_saw_fantasy": (),
+    "circular_saw_western": (),
+    "circular_saw_authority": (),
+    "circular_saw_automaton": (),
+    "circular_saw_science": (),
+    "circular_saw_math": (),
+    "circular_saw_void": (),
     // Ordinary (unpossessed) appliances, sharing art with the Barrows enemies.
     // Opposite views are independently projected to preserve physical chirality.
     "household_toaster": (),

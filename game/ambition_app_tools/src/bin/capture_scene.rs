@@ -245,6 +245,9 @@ struct SceneCaptureConfig {
     player_flash_from: Option<u64>,
     /// The renderer for the gameplay view.
     renderer: CardViewMode,
+    /// Every view's card orbit, in degrees (`--card-orbit YAW,PITCH`), as a
+    /// middle drag would leave it.
+    card_orbit: Option<Vec2>,
     /// The fog in front of the sky of the two-state room look
     /// (`--look-depth FOG,PATCHES`), to tune it with photographs: the numbers
     /// of `RoomLookDepth`, in its field order.
@@ -446,6 +449,8 @@ OPTIONS:
                         2D view, in the lower right of the same window
     --renderer KIND     draw the gameplay view in plane (default), side-on,
                         or oblique. Works for rooms and gameplay routes.
+    --card-orbit Y,P    orbit every card view by YAW,PITCH degrees, as a
+                        middle drag would (limited the same way)
     --at-tick TICK      take the first shot at this simulation tick. Take
                         later shots by --stride ticks. Enables --tick-per-frame.
     --measure-from TICK record wall time per frame up to the single --at-tick
@@ -721,6 +726,25 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
     if config.renderer != CardViewMode::Plane || config.measure_from.is_some() {
         app.insert_resource(CardViewSettings::for_game(config.renderer));
         app.add_plugins(CardViewPlugin);
+        if let Some(degrees) = config.card_orbit {
+            // As a middle drag would leave every view: through the same
+            // admission, so the film shows what a player can reach.
+            let orbit_every_view = move |mut commands: Commands, settings: Res<CardViewSettings>,
+                frames: Res<ambition_platformer2d::render::rendering::PresentedViewFrames>,
+                views: Query<Entity, (With<ambition_platformer2d::sim_view::LocalView>,
+                    Without<ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit>)>| {
+                use ambition_platformer2d::render::rendering::card_view::{card_camera_base_rotation, orbit::CardViewOrbit};
+                for view in &views {
+                    let roll = frames.of(view).map_or(0.0, |frame| frame.roll_radians);
+                    let base = card_camera_base_rotation(&settings, roll);
+                    let orbit = CardViewOrbit::default().dragged(
+                        Vec2::new(degrees.x.to_radians(), degrees.y.to_radians()), base, roll);
+                    eprintln!("capture_scene: card orbit {orbit:?}");
+                    commands.entity(view).insert(orbit);
+                }
+            };
+            app.add_systems(Update, orbit_every_view);
+        }
     }
     if let Some((start, end)) = config.measure_from.zip(config.at_tick) {
         frame_timing::install(app, start, end, config.output.with_extension("frame-ms.json"));
@@ -2134,6 +2158,7 @@ impl SceneCaptureConfig {
         let mut boss_blows: Vec<(u64, i32)> = Vec::new();
         let mut player_flash_from: Option<u64> = None;
         let mut renderer = CardViewMode::Plane;
+        let mut card_orbit = None;
         let mut look_depth: Option<[f32; 2]> = None;
         let mut camera_zoom = None;
         let mut camera_roll = None;
@@ -2473,6 +2498,16 @@ impl SceneCaptureConfig {
                 "--card-view" => {
                     renderer = CardViewMode::Inset;
                     1
+                }
+                "--card-orbit" => {
+                    let value = args.get(i + 1).ok_or("--card-orbit requires YAW,PITCH in degrees")?;
+                    let parts: Vec<f32> = value.split(',').map(|part| part.trim().parse::<f32>()).collect::<Result<_, _>>()
+                        .map_err(|_| format!("--card-orbit wants YAW,PITCH in degrees, got '{value}'"))?;
+                    let [yaw, pitch] = parts[..] else {
+                        return Err(format!("--card-orbit wants YAW,PITCH in degrees, got '{value}'"));
+                    };
+                    card_orbit = Some(Vec2::new(yaw, pitch));
+                    2
                 }
                 "--renderer" => {
                     renderer = match args.get(i + 1).map(String::as_str) {
@@ -2966,6 +3001,7 @@ impl SceneCaptureConfig {
                 boss_blows: Vec::new(),
                 player_flash_from: None,
                 renderer,
+                card_orbit: None,
                 look_depth,
                 camera_zoom,
                 camera_roll,
@@ -3031,6 +3067,7 @@ impl SceneCaptureConfig {
             boss_blows,
             player_flash_from,
             renderer,
+            card_orbit,
             look_depth,
             camera_zoom,
             camera_roll,
@@ -3702,7 +3739,6 @@ fn apply_capture_snapshot(
         ResMut<ambition_platformer2d::portal_presentation::PortalObserverViews>,
     >,
     portals: Query<&ambition_platformer2d::portal::PlacedPortal>,
-    tuning: Option<Res<ambition_platformer2d::portal::PortalTuning>>,
 ) {
     // Player focus retains the live camera and its presentation effects.
     if config.follow_player && !config.fit_room && config.seam.is_none() {

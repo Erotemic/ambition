@@ -84,6 +84,7 @@ mod asset_cache;
 mod drawings;
 mod gameplay;
 mod labels;
+pub mod orbit;
 mod paint_order;
 #[cfg(feature = "portal_render")]
 mod spatial_portals;
@@ -451,6 +452,7 @@ impl Plugin for CardViewPlugin {
         app.init_resource::<CardViewSettings>();
         app.init_resource::<CardMeshes>();
         app.init_resource::<CardRootDepths>();
+        app.init_resource::<orbit::CardOrbitPointerCaptured>();
         paint_order::install(app);
         world_mesh::install(app);
         #[cfg(feature = "portal_render")]
@@ -462,6 +464,7 @@ impl Plugin for CardViewPlugin {
             Update,
             (
                 present_card_view_rigs,
+                orbit::orbit_card_views,
                 place_card_view_cameras,
                 realize_card_bodies,
                 realize_card_sprite_bodies,
@@ -624,10 +627,12 @@ pub(super) fn card_camera_projection() -> OrthographicProjection {
     }
 }
 
-/// Set the card camera's pose and scale from the view's presented frame.
+/// Set the card camera's pose and scale from the view's presented frame and
+/// the view's own orbit, if it has one.
 pub fn place_card_view_cameras(
     frames: Res<PresentedViewFrames>,
     settings: Res<CardViewSettings>,
+    orbits: Query<&orbit::CardViewOrbit>,
     mut cameras: Query<
         (&mut Transform, &mut Projection, &ambition_sim_view::PresentsView),
         With<CardViewCamera>,
@@ -637,7 +642,8 @@ pub fn place_card_view_cameras(
         let Some(frame) = frames.of(presents.0) else {
             continue;
         };
-        *transform = card_camera_transform(frame, &settings);
+        let orbit = orbits.get(presents.0).copied().unwrap_or_default();
+        *transform = card_camera_transform(frame, &settings, orbit);
         if let Projection::Orthographic(orthographic) = &mut *projection {
             orthographic.scale = settings.projection_scale(frame.orthographic_scale);
         }
@@ -645,16 +651,27 @@ pub fn place_card_view_cameras(
 }
 
 /// The card camera's place for a frame: turned and tilted about the frame's
-/// centre on the play plane, rolled as the frame is.
-pub fn card_camera_transform(frame: &PresentedViewFrame, settings: &CardViewSettings) -> Transform {
+/// centre on the play plane, rolled as the frame is, then orbited by the
+/// view's [`orbit::CardViewOrbit`] about the frame's own axes. `SideOn` is
+/// square on, orbit or none: the exact 2D reference.
+pub fn card_camera_transform(
+    frame: &PresentedViewFrame, settings: &CardViewSettings, orbit: orbit::CardViewOrbit,
+) -> Transform {
     let target = frame.plane_center.extend(PLAY_PLANE_Z);
+    let base = card_camera_base_rotation(settings, frame.roll_radians);
+    let rotation = if settings.mode == CardViewMode::SideOn { base } else { orbit.applied(base, frame.roll_radians) };
+    Transform::from_translation(target + rotation * Vec3::Z * CAMERA_DISTANCE).with_rotation(rotation)
+}
+
+/// The card camera's rotation before any orbit: the settings' turn and tilt,
+/// rolled as the frame is (square on in `SideOn`).
+pub fn card_camera_base_rotation(settings: &CardViewSettings, roll: f32) -> Quat {
     let (yaw, pitch) = if settings.mode == CardViewMode::SideOn {
         (0.0, 0.0)
     } else {
         (settings.yaw_radians, settings.pitch_radians)
     };
-    let rotation = Quat::from_euler(EulerRot::YXZ, yaw, -pitch, frame.roll_radians);
-    Transform::from_translation(target + rotation * Vec3::Z * CAMERA_DISTANCE).with_rotation(rotation)
+    Quat::from_euler(EulerRot::YXZ, yaw, -pitch, roll)
 }
 
 /// The paint key of a body on the play plane or in a vessel.

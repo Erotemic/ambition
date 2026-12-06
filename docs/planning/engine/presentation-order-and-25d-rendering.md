@@ -336,6 +336,18 @@ model. Apply the gameplay-to-Bevy axis conversion once. Logical ordering,
 physical XY material scale and authored visual thickness have different
 units; do not reinterpret old global z bands as mesh dimensions.
 
+**Inspection orbit (2026-12-05).** A middle-button drag over a card view
+orbits that view's camera. The offset lives on the view as `CardViewOrbit`,
+so each split-screen view has its own. A double middle click resets it.
+`card_camera_transform` composes the orbit about the view's gravity-relative
+axes, after the settings' turn and tilt. A zero orbit is the settings camera
+exactly. Portal captures, coverage, the backdrop and the paint order all
+place from that transform or from the camera's pose. The orbit cannot turn
+the play plane edge-on or away. It does not start while egui holds the
+pointer (`CardOrbitPointerCaptured`) or over a hovered UI node. `SideOn`
+ignores it and stays the exact 2D reference. `capture_scene --card-orbit
+YAW,PITCH` films an orbited view. Guards: `card_view::orbit::tests`.
+
 The existing cube menu already composes 3D and 2D cameras. Preserve its
 target format, MSAA, clear/order and color-composition lessons. Prove the
 pilot in one real window with both views; separate offscreen images alone

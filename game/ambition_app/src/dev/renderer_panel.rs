@@ -11,6 +11,26 @@ pub(super) fn install(app: &mut App) {
         EguiPrimaryContextPass,
         renderer_panel.run_if(inspector_visible),
     );
+    #[cfg(feature = "card_view")]
+    app.add_systems(Update, say_when_egui_holds_the_pointer);
+}
+
+/// A card view orbit (middle drag) does not start over an egui panel, or
+/// while egui drags something. egui answers in its own pass, so the answer is
+/// a frame old, which is the frame the press began in.
+#[cfg(feature = "card_view")]
+fn say_when_egui_holds_the_pointer(
+    mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>,
+    captured: Option<ResMut<ambition_platformer2d::render::rendering::card_view::orbit::CardOrbitPointerCaptured>>,
+) {
+    let Some(mut captured) = captured else { return };
+    let holds = contexts.iter_mut().any(|mut context| {
+        let context = context.get_mut();
+        context.egui_wants_pointer_input() || context.is_pointer_over_egui()
+    });
+    if captured.0 != holds {
+        captured.0 = holds;
+    }
 }
 
 fn renderer_panel(
@@ -55,6 +75,7 @@ fn renderer_panel(
                     {
                         settings.pitch_radians = pitch.to_radians();
                     }
+                    ui.label("Orbit a view: hold the middle button and drag. Double middle click resets it.");
                 }
                 return;
             }

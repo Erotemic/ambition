@@ -151,6 +151,9 @@ pub struct GameplayOutputs<'w, 's> {
     >,
     #[cfg(feature = "card_view")]
     cards: Option<Res<'w, CardViewSettings>>,
+    /// Each view's own orbit, which its card camera shows.
+    #[cfg(feature = "card_view")]
+    orbits: Query<'w, 's, &'static crate::rendering::card_view::orbit::CardViewOrbit>,
     #[cfg(all(feature = "card_view", feature = "portal_render"))]
     spatial_portals: Option<Res<'w, crate::rendering::card_view::portal_windows::SpatialPortalCaptures>>,
 }
@@ -172,6 +175,8 @@ impl GameplayOutputs<'_, '_> {
                     return None;
                 };
                 let pixels = camera.physical_viewport_size()?;
+                #[cfg(feature = "card_view")]
+                let orbit = self.orbits.get(observer).copied().unwrap_or_default();
                 let factor = camera.target_scaling_factor()?;
                 let plane = || footprint(projection.clone(), pixels, factor, *place);
                 #[cfg(not(feature = "card_view"))]
@@ -179,14 +184,14 @@ impl GameplayOutputs<'_, '_> {
                 #[cfg(feature = "card_view")]
                 let (plane, cards) = match self.cards.as_deref() {
                     Some(settings) if settings.mode.replaces_plane() => {
-                        (None, card_footprint(settings, frame, pixels, factor))
+                        (None, card_footprint(settings, frame, orbit, pixels, factor))
                     }
                     Some(settings)
                         if settings.mode == CardViewMode::Inset
                             && *_view_id == LocalViewId::FIRST =>
                     {
                         let inset = settings.inset_size(pixels).and_then(|size| {
-                            card_footprint(settings, frame, size, factor)
+                            card_footprint(settings, frame, orbit, size, factor)
                         });
                         (plane(), inset)
                     }
@@ -283,6 +288,7 @@ pub(in crate::rendering) fn footprint_in_chart(
 fn card_footprint(
     settings: &CardViewSettings,
     frame: &PresentedViewFrame,
+    orbit: crate::rendering::card_view::orbit::CardViewOrbit,
     pixels: UVec2,
     scale_factor: f32,
 ) -> Option<OutputFootprint> {
@@ -294,7 +300,7 @@ fn card_footprint(
         projection,
         pixels,
         scale_factor,
-        card_camera_transform(frame, settings),
+        card_camera_transform(frame, settings, orbit),
     )
 }
 
@@ -357,7 +363,7 @@ mod tests {
             Transform::IDENTITY,
         )
         .unwrap();
-        let inset = card_footprint(&settings, &frame, settings.inset_size(pixels).unwrap(), 2.0)
+        let inset = card_footprint(&settings, &frame, Default::default(), settings.inset_size(pixels).unwrap(), 2.0)
             .unwrap();
 
         assert!(plane.bounds(Vec2::X).contains(inset.bounds(Vec2::X).max));

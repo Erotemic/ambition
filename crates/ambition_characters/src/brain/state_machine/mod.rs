@@ -877,8 +877,15 @@ impl SkirmisherCfg {
 }
 
 /// A controller's volley phase. Timers use simulation delta time only.
-/// The firing direction is fixed when the windup begins. The player can dodge
+/// The point fired at is fixed when the windup begins. The player can dodge
 /// the stream by leaving that lane.
+///
+/// `aim` is the foe's place from the body when the warning began (an offset,
+/// not a unit direction; the body holds still through a volley, so body +
+/// `aim` is the warned point). The shots are fired AT that point, so each one
+/// leaves its own muzzle toward it: a direction taken from the body's centre
+/// and sent from a mouth or a hand above it passes the point by the muzzle's
+/// offset, over a foe shorter than the shooter.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum RangedVolleyPhase {
     #[default]
@@ -925,7 +932,7 @@ fn tick_ranged_volley(
     volley: super::RangedVolley,
     state: &mut SkirmisherState,
     dt: f32,
-    aim: ae::Vec2,
+    (body, aim): (ae::Vec2, ae::Vec2),
     out: &mut crate::actor::control::ActorControlFrame,
 ) {
     use crate::actor::ai::CharacterAiMode as Mode;
@@ -962,7 +969,7 @@ fn tick_ranged_volley(
                 };
                 state.mode = Mode::Attack;
                 out.ranged_aim_held = true;
-                out.fire = Some(crate::actor::control::ActorFireRequest::world_space(aim));
+                out.fire = Some(crate::actor::control::ActorFireRequest::world_point(body, body + aim));
             }
         }
         Phase::Firing { remaining, aim } => {
@@ -971,7 +978,7 @@ fn tick_ranged_volley(
                 state.volley_phase = Phase::Firing { remaining, aim };
                 state.mode = Mode::Attack;
                 out.ranged_aim_held = true;
-                out.fire = Some(crate::actor::control::ActorFireRequest::world_space(aim));
+                out.fire = Some(crate::actor::control::ActorFireRequest::world_point(body, body + aim));
             } else {
                 state.volley_phase = Phase::Recovery { remaining: volley.recovery_s.max(0.0) };
                 state.mode = Mode::Recover;
@@ -1106,7 +1113,7 @@ fn tick_skirmisher(
         let approaching = matches!(state.volley_phase, RangedVolleyPhase::Ready)
             && state.cooldown_remaining > 0.0;
         let approach_frame = *out;
-        tick_ranged_volley(volley, state, snapshot.dt, aim_dir, out);
+        tick_ranged_volley(volley, state, snapshot.dt, (snapshot.actor_pos, to_target_raw), out);
         if approaching {
             out.locomotion = approach_frame.locomotion;
             out.velocity_target = approach_frame.velocity_target;
@@ -1132,7 +1139,7 @@ fn tick_skirmisher(
             _ => None,
         };
         if let Some(aim) = committed_aim {
-            let local_aim = snapshot.acceleration_frame().to_local(aim);
+            let local_aim = snapshot.acceleration_frame().to_local(aim.normalize_or_zero());
             out.facing = snapshot.face_toward(local_aim.x);
             // The held gun reads this same direction during the warning and
             // every shot. Do not let its visual aim track the moving target.

@@ -7,7 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`planar`](src/planar.rs) | Prepared planar surfaces and their plane-camera draw bindings. |
-| [`prepared_frame`](src/prepared_frame.rs) | _(no `//!` header — see D-B navigability standard)_ |
+| [`prepared_frame`](src/prepared_frame.rs) | The selected sprite frame an entity draws: its raster and pivot, which the plane draw and the mesh draw both read. |
 | [`quad`](src/quad.rs) | The quad a mesh effect draws over a sprite: its corners and its transform, from the sprite's size and normalized anchor. |
 | [`source_frame`](src/source_frame.rs) | Sample a sprite for subdivision into planar pieces. |
 | [`subdivision`](src/subdivision.rs) | Clip convex material in its source coordinates and retain its texture samples. |

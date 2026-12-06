@@ -1,3 +1,6 @@
+//! The selected sprite frame an entity draws: its raster and pivot, which the
+//! plane draw and the mesh draw both read.
+
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 

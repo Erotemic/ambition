@@ -122,6 +122,7 @@ fn a_restore_uses_its_exact_key_and_never_falls_back_to_live_inputs() {
                 occurrences: baseline,
                 custody: Default::default(),
                 spared: Vec::new(),
+                minted: None,
             }),
             domains: Default::default(),
             facts: None,
@@ -284,7 +285,7 @@ fn captured_restore_checksums_exclude_host_local_scope_values() {
 
 #[test]
 fn delayed_preparation_keeps_the_mint_descriptions_selected_at_admission() {
-    use ambition_platformer2d_items::pickup::minted_horizon::{
+    use ambition_platformer2d_shared_tangle::lifecycle::{
         MintedItemBaseline, MintedItemDescription, RetainedMintRecipes,
     };
     use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;

@@ -162,7 +162,7 @@ pub struct CandidateDurableHorizon {
     /// deciding whether candidate B's world can be CONSTRUCTED comes from B's
     /// horizon. `OwnedItemsBaseline`, the wallet and the rest do not participate
     /// in candidate room construction and are not pulled in here.
-    minted: ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline,
+    minted: ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline,
     /// What the save says about the bodies of the first room (dead, provoked,
     /// cleared). The third value that construction reads from a save. It is
     /// not installed: the first room commit reads it and no resource holds it.
@@ -196,7 +196,7 @@ impl CandidateDurableHorizon {
     }
 
     /// What the candidate's construction reads to rebuild a runtime mint.
-    pub fn minted(&self) -> &ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline {
+    pub fn minted(&self) -> &ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline {
         &self.minted
     }
 
@@ -241,7 +241,7 @@ impl CandidateDurableHorizon {
 pub struct CandidateCheckpointBaselines {
     occurrences: AuthoredOccurrences,
     custody: BTreeMap<SimId, SimId>,
-    minted: ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline,
+    minted: ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline,
 }
 
 impl CandidateCheckpointBaselines {
@@ -265,7 +265,7 @@ impl CandidateCheckpointBaselines {
             baseline.adopt(custody);
         }
         if let Some(mut baseline) = session_world_component_mut_at::<
-            ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline,
+            ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline,
         >(world, root)
         {
             *baseline = minted;

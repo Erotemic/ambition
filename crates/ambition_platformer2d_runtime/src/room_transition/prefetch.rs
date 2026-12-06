@@ -216,7 +216,7 @@ impl RoomConstructionPlanPrefetch {
         identity: &PrefetchIdentity,
         target: &RoomSpec,
         outlook: &RoomOccurrenceOutlook,
-        minted: Option<&ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline>,
+        minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
         // The save's flags now: a plan whose `present_when` placements were
         // answered otherwise is a miss, and the door prepares a fresh one.
         world_flags: Option<&dyn Fn(&str) -> bool>,

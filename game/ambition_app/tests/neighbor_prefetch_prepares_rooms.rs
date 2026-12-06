@@ -343,6 +343,7 @@ fn cross_into_a_cached_neighbour(as_checkpoint_restore: bool) -> bool {
                     occurrences,
                     custody: Default::default(),
                     spared: Vec::new(),
+                    minted: None,
                 }),
                 domains: Default::default(),
                 facts: None,

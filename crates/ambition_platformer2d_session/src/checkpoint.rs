@@ -167,6 +167,7 @@ pub fn restore_checkpoint_on_session_start(
         Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::CustodyBaseline,
             >,
         >,
+        Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>>,
     ),
 ) {
     let Some(room_set) = room_set.as_ref() else {
@@ -295,12 +296,12 @@ pub fn restore_checkpoint_on_session_start(
         // load had just written the file's ledger into it. The domains pin
         // their halves next ([`pin_the_accepted_restore`]); with no replay,
         // each pins its baseline as it stands.
-        let (occurrences, custody) = baselines;
+        let (occurrences, custody, minted) = baselines;
         accepted.accept_unpinned(AcceptedRestore {
             key,
             frame,
             intent,
-            lifecycle: pin_lifecycle_inputs(occurrences, custody),
+            lifecycle: pin_lifecycle_inputs(occurrences, custody, minted),
             domains: Default::default(),
             // The load has just applied the file's facts.
             facts: None,
@@ -461,6 +462,7 @@ pub fn resume_at_checkpoint_on_reset(
         Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::CustodyBaseline,
             >,
         >,
+        Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>>,
         // The flags and quest steps of the checkpoint (Q164).
         Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<crate::fact_horizon::FactsBaseline>>,
     ),
@@ -624,7 +626,7 @@ pub fn resume_at_checkpoint_on_reset(
         return;
     };
     outstanding.0.take();
-    let (occurrences, custody, facts_baseline) = baselines;
+    let (occurrences, custody, minted, facts_baseline) = baselines;
     let fresh = restore_to == RestoreTo::NewGame;
     // ⭐ A DEATH IS LOCAL TO ITS PARTICIPANT AND ROOM (Q151). The rooms other
     // participants hold keep what was won in them since the checkpoint. A New
@@ -666,10 +668,13 @@ pub fn resume_at_checkpoint_on_reset(
     // `None`: absent is not empty. The domains pin their halves in the step
     // that follows, where the item domain also corrects these rows for the
     // objects a spared room keeps.
-    let lifecycle = pin_lifecycle_inputs(occurrences, custody).map(|mut inputs| {
+    let lifecycle = pin_lifecycle_inputs(occurrences, custody, minted).map(|mut inputs| {
         if fresh {
             inputs.occurrences = Default::default();
             inputs.custody = Default::default();
+            if inputs.minted.is_some() {
+                inputs.minted = Some(Default::default());
+            }
         } else {
             // The rooms this restore keeps, so the custody restore resolves a
             // custodian that stood in one of them there, and no other there.
@@ -835,6 +840,8 @@ impl SessionCheckpointOperations {
 /// baselines on the session root together, so one without the other is a
 /// composition error. It pins
 /// `None` and logs it, and does not fill the missing half with an empty one.
+/// The mint recipes are a third baseline, present where an item domain
+/// captures them.
 fn pin_lifecycle_inputs(
     occurrences: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::OccurrenceBaseline,
         >,
@@ -842,6 +849,7 @@ fn pin_lifecycle_inputs(
     custody: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::CustodyBaseline,
         >,
     >,
+    minted: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>>,
 ) -> Option<ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs> {
     if occurrences.is_some() != custody.is_some() {
         bevy::log::error!(
@@ -855,6 +863,7 @@ fn pin_lifecycle_inputs(
             occurrences: (**occurrences).clone(),
             custody: (**custody).clone(),
             spared: Vec::new(),
+            minted: minted.map(|minted| ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline::clone(&minted)),
         }
     })
 }
@@ -1007,6 +1016,13 @@ impl AcceptedRestore {
                 put_u8(&mut bytes, 1);
                 put_u64(&mut bytes, lifecycle.occurrences.checksum());
                 put_u64(&mut bytes, lifecycle.custody.checksum());
+                match &lifecycle.minted {
+                    None => put_u8(&mut bytes, 0),
+                    Some(minted) => {
+                        put_u8(&mut bytes, 1);
+                        put_u64(&mut bytes, minted.checksum());
+                    }
+                }
             }
         }
         put_u64(&mut bytes, domains.checksum());

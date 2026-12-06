@@ -346,7 +346,7 @@ impl RoomConstructionPlan {
     /// Check the mutable inputs used to construct this destination.
     pub fn matches_continuity(&self,
         outlook: &ambition_platformer2d_shared_tangle::lifecycle::RoomOccurrenceOutlook,
-        minted: Option<&ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline>,
+        minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
     ) -> bool {
         self.features.matches_continuity(outlook, minted)
     }
@@ -3110,7 +3110,7 @@ mod tests {
     fn prepare_in_world_with_minted(sprite_content: &ambition_sprite_sheet::SpriteContent,
         world: &[RoomSpec], index: usize,
         remembered: &ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences,
-        minted: Option<&ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline>,
+        minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
     ) -> Result<RoomConstructionPlan, RoomConstructionError> {
         let recipes = ambition_platformer2d_construction::engine_construction_registry();
         let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
@@ -3320,7 +3320,7 @@ mod tests {
     #[test]
     fn continuity_rechecks_the_recipe_of_a_reinstated_runtime_mint() {
         use ambition_platformer2d_shared_tangle::{lifecycle::AuthoredOccurrences, sim_id::SimId};
-        use ambition_platformer2d_items::pickup::minted_horizon::{MintedItemBaseline, MintedItemDescription};
+        use ambition_platformer2d_shared_tangle::lifecycle::{MintedItemBaseline, MintedItemDescription};
         let sprites = ambition_sprite_sheet::test_support::shared_sprites();
         let world = vec![empty_spec("east")];
         let id = SimId::placement("mint");

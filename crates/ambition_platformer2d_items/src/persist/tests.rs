@@ -247,7 +247,6 @@ fn a_new_game_does_not_write_the_old_runs_inventory_back_into_the_fresh_save() {
     let mut fresh = OwnedItemsBaseline::default();
     fresh.adopt(starter());
     app.world_mut().insert_resource(ItemCheckpointRestoreInputs {
-        minted: Default::default(),
         owned: fresh,
         grants: Default::default(),
         spends: Default::default(),

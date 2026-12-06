@@ -25,6 +25,8 @@ pub use object_scope::{owned_object_state_id, ObjectScopeOwner, object_scope_roo
 pub use object_refs::{LiveObjects, ObjectIndex, ObjectLookupError, object_reference, resolve_object};
 mod menu_pause;
 pub use menu_pause::{IslandMenuPause, LocalMenuPauseVotes, MenuPauseHold, MenuPauseRoster, MenuPauseRosterPublished, NetworkMenuPause};
+mod mint_recipes;
+pub use mint_recipes::{MintedItemBaseline, MintedItemDescription, RetainedMintRecipes};
 mod restore_pin;
 pub use restore_pin::{CheckpointDomainPin, DomainRestoreInputs, PinnedDomainInputs, RestoreUnderPin};
 mod room_pace;

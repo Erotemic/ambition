@@ -152,6 +152,11 @@ pub struct CheckpointRestoreInputs {
     /// resolves its custodian in one of them only when it stood there
     /// ([`CustodyBaseline::resolve`]). Empty for a New Game and a load.
     pub spared: Vec<super::LiveRoomInstance>,
+    /// How to remake the runtime mints the restored ledger and custody name:
+    /// the checkpoint's recipes, or none for a New Game. Room preparation
+    /// builds from them as it builds from `occurrences`. `None` in a
+    /// composition with no item domain to capture them (absent is not empty).
+    pub minted: Option<super::MintedItemBaseline>,
 }
 
 /// The committed restore begins a new run.
@@ -295,26 +300,31 @@ mod participant_tests {
     /// ⛔⛔ **THE INSTALLED INPUTS STAY LIFECYCLE-LAYER VALUES.** The exhaustive
     /// destructure is the guard: a field added to [`CheckpointRestoreInputs`]
     /// stops this compiling, which is the moment to ask which layer the new
-    /// value belongs to. What may live here is what a `shared_tangle` reducer
-    /// applies — an occurrence population, a custody relation. Item recipes and
-    /// entitlement quantities are the ITEM domain's and travel in its own
-    /// installed inputs; putting them here would make this crate the checkpoint
-    /// coordinator and force every domain to read a value it does not own.
+    /// value belongs to. What may live here is the continuity a room build
+    /// reads — an occurrence population, a custody relation, the recipes of the
+    /// runtime mints they name — because room preparation and construction read
+    /// it without naming a domain. Entitlement quantities are the ITEM domain's
+    /// and travel in its own pin; putting them here would make this crate the
+    /// checkpoint coordinator and force every domain to read a value it does
+    /// not own.
     #[test]
     fn the_installed_restore_inputs_carry_only_lifecycle_layer_values() {
         let inputs = super::CheckpointRestoreInputs {
             occurrences: Default::default(),
             custody: Default::default(),
             spared: Vec::new(),
+            minted: None,
         };
         let super::CheckpointRestoreInputs {
             occurrences,
             custody,
             spared,
+            minted,
         } = &inputs;
         assert_eq!(*occurrences, Default::default());
         assert_eq!(*custody, Default::default());
         assert!(spared.is_empty());
+        assert!(minted.is_none());
     }
 
     #[test]
@@ -347,6 +357,7 @@ mod participant_tests {
                 occurrences: Default::default(),
                 custody: Default::default(),
                 spared: Vec::new(),
+                minted: None,
             });
             if fresh {
                 app.world_mut().insert_resource(super::FreshRunRestore);

@@ -612,6 +612,7 @@ fn a_failed_preparation_is_ended_by_the_confirmed_host_too() {
                     occurrences: Default::default(),
                     custody: Default::default(),
                     spared: Vec::new(),
+                    minted: None,
                 },
             ),
                 domains: Default::default(),

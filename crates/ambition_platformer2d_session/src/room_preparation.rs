@@ -4,9 +4,8 @@ mod custody;
 
 use crate::checkpoint::AcceptedCheckpointRestore;
 use crate::lifecycle_commit::{PendingIntent, PendingLifecycleCommit};
-use ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    AuthoredOccurrences, SessionWorldMut, SessionWorldRef, SessionRoot,
+    AuthoredOccurrences, MintedItemBaseline, SessionWorldMut, SessionWorldRef, SessionRoot,
 };
 use bevy::prelude::*;
 use std::sync::Arc;
@@ -109,7 +108,7 @@ pub struct RoomContinuity<'w, 's> {
     ledger: Option<Res<'w, AuthoredOccurrences>>,
     // The item owner's retained recipes, live and dormant (IR2): never the
     // save's rows, which are only its export.
-    retained: Query<'w, 's, &'static ambition_platformer2d_items::pickup::minted_horizon::RetainedMintRecipes, With<SessionRoot>>,
+    retained: Query<'w, 's, &'static ambition_platformer2d_shared_tangle::lifecycle::RetainedMintRecipes, With<SessionRoot>>,
     custody: custody::CustodyEndingAtCommit<'w, 's>,
 }
 
@@ -182,7 +181,7 @@ fn select_continuity(
     checkpoint_operation: Option<crate::checkpoint::CheckpointOperationKey>,
     accepted: Option<&AcceptedCheckpointRestore>,
     live: Option<&AuthoredOccurrences>,
-    retained: Option<&ambition_platformer2d_items::pickup::minted_horizon::RetainedMintRecipes>,
+    retained: Option<&ambition_platformer2d_shared_tangle::lifecycle::RetainedMintRecipes>,
     custody: &custody::CustodyEndingAtCommit,
 ) -> Result<RoomContinuityInputs, RoomPreparationError> {
     let restore = checkpoint_operation
@@ -213,10 +212,7 @@ fn select_continuity(
         })
     };
     let minted = match restore {
-        Some(accepted) => accepted
-            .domains
-            .get::<ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs>()
-            .map(|item| item.minted.clone()),
+        Some(accepted) => accepted.lifecycle.as_ref().and_then(|lifecycle| lifecycle.minted.clone()),
         None => retained.map(|retained| retained.recipes().clone()),
     };
     Ok(RoomContinuityInputs {

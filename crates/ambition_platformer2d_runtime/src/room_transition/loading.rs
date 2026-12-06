@@ -2051,6 +2051,7 @@ mod checkpoint_failure_tests {
                     occurrences: Default::default(),
                     custody: Default::default(),
                     spared: Vec::new(),
+                    minted: None,
                 }),
                 domains: Default::default(),
                 facts: None,

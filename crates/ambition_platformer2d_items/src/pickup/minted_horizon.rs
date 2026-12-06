@@ -28,181 +28,26 @@ use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
 use super::{GroundItem, ItemCustody};
 
-/// Everything a restore needs to make one runtime-minted instance again, and
-/// deliberately nothing more: its provenance, its spec reference, and the
-/// canonical extent its mint chose (IR1). Without the extent a regrown 14 × 11
-/// coconut came back as a 36 × 36 body; the spec does not carry it, because
-/// two roads mint one spec at different sizes.
-#[derive(Clone, Debug, PartialEq)]
-pub struct MintedItemDescription {
-    /// Where it came from — carried forward verbatim so the rebuilt occurrence
-    /// states the same spawner the original did.
-    pub origin: SpawnOrigin,
-    /// The authored id of the item's spec: a reference into the item catalog,
-    /// resolved by [`held_spec_by_id`](super::held_spec_by_id) at restore time.
-    pub held_item: String,
-    /// The canonical half extent its mint chose ([`GroundItem::half_extent`]).
-    pub half_extent: Vec2,
+pub use ambition_platformer2d_shared_tangle::lifecycle::{
+    MintedItemBaseline, MintedItemDescription, RetainedMintRecipes,
+};
+
+/// The row's extent words: `None` for the default minted extent, which is what
+/// `None` reads back as. So a row loaded from an older save, rebuilt at the
+/// default, writes back the row it was read from, and loading a save does not
+/// change it.
+pub fn persisted_half_extent(description: &MintedItemDescription) -> Option<[u32; 2]> {
+    (description.half_extent != ambition_held_items::MINTED_ITEM_HALF_EXTENT)
+        .then(|| description.half_extent_words())
 }
 
-impl MintedItemDescription {
-    /// The persisted words of [`Self::half_extent`]: exact `f32` bits, so a
-    /// save compares equal to the value it was written from.
-    pub fn half_extent_words(&self) -> [u32; 2] {
-        [self.half_extent.x.to_bits(), self.half_extent.y.to_bits()]
-    }
-
-    /// The row's extent words: `None` for the default minted extent, which is
-    /// what `None` reads back as. So a row loaded from an older save, rebuilt
-    /// at the default, writes back the row it was read from, and loading a save
-    /// does not change it.
-    pub fn persisted_half_extent(&self) -> Option<[u32; 2]> {
-        (self.half_extent != ambition_held_items::MINTED_ITEM_HALF_EXTENT).then(|| self.half_extent_words())
-    }
-
-    /// The extent a persisted row names. A row written before v12 names none:
-    /// such a build rebuilt every mint at [`MINTED_ITEM_HALF_EXTENT`], and the
-    /// mint's own extent was never stored, so that is the value it keeps.
-    pub fn half_extent_of_row(words: Option<[u32; 2]>) -> Vec2 {
-        words.map_or(ambition_held_items::MINTED_ITEM_HALF_EXTENT, |[x, y]| {
-            Vec2::new(f32::from_bits(x), f32::from_bits(y))
-        })
-    }
-}
-
-/// How to rebuild each runtime-minted instance remembered at the last
-/// committed checkpoint, keyed by the occurrence's own identity.
-///
-/// The map is shared: a checkpoint's pinned restore inputs, a room's prepared
-/// inputs and each rollback snapshot clone the allocation, not the rows. Its
-/// checksum is kept with the allocation, so a quiet frame hashes no row.
-#[derive(Component, Clone, Debug, Default, PartialEq)]
-pub struct MintedItemBaseline {
-    minted: std::sync::Arc<Recipes>,
-}
-
-/// occurrence → how to make it again, with the checksum of exactly these rows.
-#[derive(Debug, Default)]
-struct Recipes {
-    rows: BTreeMap<SimId, MintedItemDescription>,
-    /// DERIVED, computed once per allocation. Every clone of the `Arc` holds
-    /// the same rows, so every clone may read it; a change makes a new `Arc`.
-    checksum: std::sync::OnceLock<u64>,
-}
-
-impl PartialEq for Recipes {
-    fn eq(&self, other: &Self) -> bool {
-        self.rows == other.rows
-    }
-}
-
-impl MintedItemBaseline {
-    /// How to rebuild `occurrence`, if the checkpoint saw it as a runtime mint.
-    ///
-    /// `None` is the ordinary answer for an authored occurrence, whose record is
-    /// the thing that rebuilds it.
-    pub fn description_of(&self, occurrence: &SimId) -> Option<&MintedItemDescription> {
-        self.minted.rows.get(occurrence)
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.minted.rows.is_empty()
-    }
-
-    pub fn len(&self) -> usize {
-        self.minted.rows.len()
-    }
-
-    /// Every description, in identity order — for the writer that puts this
-    /// value on disk.
-    pub fn rows(&self) -> impl Iterator<Item = (&SimId, &MintedItemDescription)> {
-        self.minted.rows.iter()
-    }
-
-    /// Adopt a set of descriptions — the one road that writes this outside a
-    /// [`CheckpointCommitted`].
-    ///
-    /// its single caller is a durable LOAD. A fresh process has no
-    /// checkpoint history, so what the save file described IS what a first death
-    /// can rebuild; without this the shipped restore would find a custody row it
-    /// has no recipe for and warn instead of putting the object back.
-    ///
-    /// whole-value, and still not a registry. Adopting a file's rows is
-    /// the same snapshot semantics the capture has — the map is replaced, never
-    /// accumulated.
-    pub fn adopt(&mut self, minted: BTreeMap<SimId, MintedItemDescription>) {
-        if self.minted.rows != minted {
-            *self = Self::from_rows(minted);
-        }
-    }
-
-    fn from_rows(rows: BTreeMap<SimId, MintedItemDescription>) -> Self {
-        Self { minted: std::sync::Arc::new(Recipes { rows, checksum: std::sync::OnceLock::new() }) }
-    }
-
-    /// The same allocation: a cache key that costs nothing on a quiet tick.
-    pub fn shares(&self, other: &Self) -> bool {
-        std::sync::Arc::ptr_eq(&self.minted, &other.minted)
-    }
-
-    /// The desync checksum — identities, a canonical provenance rendering,
-    /// and an authored id. No `Entity` appears in any of them, so this is
-    /// comparable between peers without a mapping pass.
-    pub fn checksum(&self) -> u64 {
-        *self.minted.checksum.get_or_init(|| self.rows_checksum())
-    }
-
-    fn rows_checksum(&self) -> u64 {
-        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_str, put_u64};
-        let mut bytes = Vec::new();
-        put_u64(&mut bytes, self.minted.rows.len() as u64);
-        // `BTreeMap`, so this walk is ordered by identity on every peer.
-        for (occurrence, description) in self.minted.rows.iter() {
-            put_str(&mut bytes, occurrence.as_str());
-            // The compatibility rendering, not `Debug`: `canonical_summary` is
-            // the spelling the plan dumps and snapshot blobs already use.
-            put_str(&mut bytes, &description.origin.canonical_summary());
-            put_str(&mut bytes, &description.held_item);
-            for word in description.half_extent_words() {
-                put_u64(&mut bytes, u64::from(word));
-            }
-        }
-        checksum_bytes(&bytes)
-    }
-}
-
-/// How to remake every runtime mint the session still retains: the live
-/// ones, in a hand or lying in a live room, and the dormant ones the
-/// occurrence ledger still has, placed in a room that is not live or carried
-/// by a body that is not (IR2).
-///
-/// The item owner's own record, so a dormant mint's recipe no longer lives
-/// only in the save's rows: room preparation, the checkpoint capture and a
-/// retracted boss defeat read this, and the durable save exports it. The
-/// save codec is read once, at adoption, into the checkpoint baseline, and
-/// [`retain_mint_recipes`] takes those recipes from there.
-///
-/// Rollback state on the session root. It is derived each tick only from
-/// state a restore brings back with it: the live mints, the ledger, the
-/// checkpoint baseline and its own previous value.
-#[derive(Component, Clone, Debug, Default, PartialEq)]
-pub struct RetainedMintRecipes(MintedItemBaseline);
-
-/// A composition or fixture that states the retained recipes directly.
-impl From<MintedItemBaseline> for RetainedMintRecipes {
-    fn from(recipes: MintedItemBaseline) -> Self {
-        Self(recipes)
-    }
-}
-
-impl RetainedMintRecipes {
-    pub fn recipes(&self) -> &MintedItemBaseline {
-        &self.0
-    }
-
-    pub fn checksum(&self) -> u64 {
-        self.0.checksum()
-    }
+/// The extent a persisted row names. A row written before v12 names none: such
+/// a build rebuilt every mint at `MINTED_ITEM_HALF_EXTENT`, and the mint's own
+/// extent was never stored, so that is the value it keeps.
+pub fn half_extent_of_row(words: Option<[u32; 2]>) -> Vec2 {
+    words.map_or(ambition_held_items::MINTED_ITEM_HALF_EXTENT, |[x, y]| {
+        Vec2::new(f32::from_bits(x), f32::from_bits(y))
+    })
 }
 
 /// Keep the session's mint recipes: each live mint's, and each earlier or
@@ -231,20 +76,20 @@ pub fn retain_mint_recipes(
         live: live_minted_descriptions(&live),
         ledger: ledger.as_deref().cloned(),
         checkpoint,
-        retained: retained.0.clone(),
+        retained: retained.recipes().clone(),
     };
     if retained_with.as_ref() == Some(&key_now) {
         return;
     }
-    let mut earlier = key_now.retained.minted.rows.clone();
+    let mut earlier = key_now.retained.row_map().clone();
     for (occurrence, description) in key_now.checkpoint.rows() {
         earlier.entry(occurrence.clone()).or_insert_with(|| description.clone());
     }
     let described = with_dormant_mints(key_now.live.clone(), earlier, key_now.ledger.as_ref());
-    if retained.0.minted.rows != described {
-        retained.0 = MintedItemBaseline::from_rows(described);
+    if retained.recipes().row_map() != &described {
+        **retained = RetainedMintRecipes::from(MintedItemBaseline::from_rows(described));
     }
-    *retained_with = Some(RetainKey { retained: retained.0.clone(), ..key_now });
+    *retained_with = Some(RetainKey { retained: retained.recipes().clone(), ..key_now });
 }
 
 /// The inputs [`retain_mint_recipes`] last built from: a cache of rollback
@@ -294,7 +139,7 @@ pub fn capture_minted_item_baseline(
     let (true, Some(mut baseline)) = (committed, baseline) else {
         return;
     };
-    let earlier = retained.map(|retained| retained.into_inner().0.minted.rows.clone()).unwrap_or_default();
+    let earlier = retained.map(|retained| retained.into_inner().recipes().row_map().clone()).unwrap_or_default();
     let minted = with_dormant_mints(live_minted_descriptions(&carried), earlier, ledger.as_deref());
     baseline.adopt(minted);
 }
@@ -349,10 +194,10 @@ pub fn start_counters_past_remembered_mints(
         }
     }
     let mut next: BTreeMap<&SimId, u64> = BTreeMap::new();
-    raise(&mut next, baselines.iter().flat_map(|baseline| baseline.into_inner().minted.rows.values().map(|description| &description.origin)));
+    raise(&mut next, baselines.iter().flat_map(|baseline| baseline.into_inner().row_map().values().map(|description| &description.origin)));
     let mut kept: BTreeMap<&SimId, u64> = BTreeMap::new();
     if materialized {
-        raise(&mut kept, retained.iter().flat_map(|recipes| recipes.0.minted.rows.values().map(|description| &description.origin)));
+        raise(&mut kept, retained.iter().flat_map(|recipes| recipes.recipes().row_map().values().map(|description| &description.origin)));
     }
     for (id, mut counter) in &mut spawners {
         let remembered = next.get(id).copied().unwrap_or(0);
@@ -472,13 +317,12 @@ pub fn capture_owned_items_baseline(
 ///
 /// ⛔ INSTALLED FOR THE DURATION OF `CheckpointDomainApply` AND REMOVED AFTER,
 /// exactly as the lifecycle layer's are. It is a SIBLING of
-/// `CheckpointRestoreInputs`, not a member of it: mint recipes and entitlement
-/// quantities are this domain's, and putting them in the shared value would make
-/// `shared_tangle` the checkpoint coordinator.
+/// `CheckpointRestoreInputs`, not a member of it: the entitlement quantities
+/// are this domain's. The mint recipes are a continuity input room preparation
+/// builds from, like the occurrence ledger, so they are the lifecycle inputs'
+/// (`CheckpointRestoreInputs::minted`).
 #[derive(Resource, Clone, Debug, PartialEq)]
 pub struct ItemCheckpointRestoreInputs {
-    /// How to remake the runtime mints the restored custody rows name.
-    pub minted: MintedItemBaseline,
     /// The stored quantities. The hand is not in it — custody is
     /// `restore_custody_to_checkpoint`'s.
     pub owned: OwnedItemsBaseline,
@@ -550,6 +394,8 @@ pub fn reduce_owned_items_to_baseline(
 pub fn start_the_item_domain_fresh(
     fresh: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>>,
     inputs: Option<Res<ItemCheckpointRestoreInputs>>,
+    // The mint recipes the restore pinned: none, for a New Game.
+    lifecycle: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs>>,
     // The baselines are the session root's. A world with no root still resets
     // the wallet: the fresh run is a fact about the body, not the root.
     minted: Option<SessionWorldMut<MintedItemBaseline>>,
@@ -565,14 +411,16 @@ pub fn start_the_item_domain_fresh(
     if let Ok(mut wallet) = wallets.single_mut() {
         *wallet = ambition_characters::actor::BodyWallet::default();
     }
+    if let (Some(mut minted), Some(pinned)) =
+        (minted, lifecycle.as_ref().and_then(|lifecycle| lifecycle.minted.as_ref()))
+    {
+        if **minted != *pinned {
+            **minted = pinned.clone();
+        }
+    }
     let Some(inputs) = inputs else {
         return;
     };
-    if let Some(mut minted) = minted {
-        if **minted != inputs.minted {
-            **minted = inputs.minted.clone();
-        }
-    }
     if let Some(mut owned) = owned {
         if **owned != inputs.owned {
             **owned = inputs.owned.clone();
@@ -1184,7 +1032,7 @@ pub fn adopt_checkpoint_baselines_from_save(
                             sequence: row.sequence,
                         },
                         held_item: row.held_item.clone(),
-                        half_extent: MintedItemDescription::half_extent_of_row(row.half_extent),
+                        half_extent: half_extent_of_row(row.half_extent),
                     },
                 )
             })
@@ -1239,7 +1087,7 @@ impl MintedItemRows<'_, '_> {
                     parent: parent.as_str().to_string(),
                     sequence: *sequence,
                     held_item: description.held_item.clone(),
-                    half_extent: description.persisted_half_extent(),
+                    half_extent: persisted_half_extent(description),
                 })
             })
             .collect();
@@ -1557,13 +1405,13 @@ mod tests {
         let described = minted_baseline(&app).description_of(&coconut).unwrap().clone();
         assert_eq!(described.half_extent, Vec2::new(7.0, 5.5), "the capture keeps the mint's extent");
         let words = described.half_extent_words();
-        assert_eq!(MintedItemDescription::half_extent_of_row(Some(words)), described.half_extent,
+        assert_eq!(half_extent_of_row(Some(words)), described.half_extent,
             "the persisted words are the exact extent");
-        assert_eq!(MintedItemDescription::half_extent_of_row(None), ambition_held_items::MINTED_ITEM_HALF_EXTENT,
+        assert_eq!(half_extent_of_row(None), ambition_held_items::MINTED_ITEM_HALF_EXTENT,
             "a row that names no extent keeps the default it was rebuilt at");
-        assert_eq!(described.persisted_half_extent(), Some(words), "a non-default extent is written");
+        assert_eq!(persisted_half_extent(&described), Some(words), "a non-default extent is written");
         let default = MintedItemDescription { half_extent: ambition_held_items::MINTED_ITEM_HALF_EXTENT, ..described };
-        assert_eq!(default.persisted_half_extent(), None,
+        assert_eq!(persisted_half_extent(&default), None,
             "the default writes the row an older save holds, so a load does not change the save");
     }
 

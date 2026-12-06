@@ -202,16 +202,19 @@ them. So the order is by column, not by row:
    to the defeats). It is now a step the domains contribute to, as they
    already did for the apply step and the consequences. The accepted
    operation stays the one store, so a cancelled or retired restore drops
-   every domain's pin with it. What the session still names of the item
-   crates (`--domain ambition_platformer2d_items --sites`, and the same for
-   `ambition_held_items`): the durable save horizon captures and restores
-   the minted rows by type, room preparation reads the pinned and the
-   retained mint recipes, and a participant's leave releases the items it
-   holds (a release can refuse, and then the leave is refused: that seam is
-   a prepare step with a veto, not a notification). The mint
-   recipes are the larger of these: a room is prepared from them, so they
-   are a continuity input like the occurrence ledger and may belong below
-   the item crate. Match activation is the session's own and stays.
+   every domain's pin with it. The mint recipes moved below the item crate
+   the same day: a room is prepared from them, so they are a continuity
+   input like the occurrence ledger (`lifecycle::{MintedItemBaseline,
+   RetainedMintRecipes}`). The session pins the checkpoint's recipes with
+   the ledger and custody (`CheckpointRestoreInputs::minted`, none for a New
+   Game); room preparation, construction and the runtime read them there;
+   the item domain captures and keeps them. What the session still names of
+   the item crates (`--domain ambition_platformer2d_items --sites`, and the
+   same for `ambition_held_items`): the durable save horizon captures and
+   restores the minted rows by type, and a participant's leave releases the
+   items it holds (a release can refuse, and then the leave is refused: that
+   seam is a prepare step with a veto, not a notification). Match activation
+   is the session's own and stays.
 2. **Construction and publication.** Read 2026-12-06 for bosses
    (`--domain ambition_boss_encounter --sites`). The recipe registry is
    already open: `ActorConstructionRegistry` maps a `RecipeId` to a function.

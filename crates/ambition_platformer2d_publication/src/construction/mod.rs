@@ -141,7 +141,7 @@ pub struct OccurrenceContinuity<'a> {
     /// the capture takes only `SpawnOrigin::Dynamic` rows and an authored record
     /// can never spell one. `None` is the honest answer for a composition with
     /// no checkpoint behind it.
-    pub minted: Option<&'a ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline>,
+    pub minted: Option<&'a ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
 }
 
 /// What construction planning needs beyond the room's authored content: the
@@ -1002,7 +1002,7 @@ impl RoomFeatureConstructionPlan {
 
     pub fn matches_continuity(&self,
         outlook: &ambition_platformer2d_shared_tangle::lifecycle::RoomOccurrenceOutlook,
-        minted: Option<&ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline>,
+        minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
     ) -> bool {
         self.continuity_dependencies.matches(&self.outlook, outlook, minted)
     }

@@ -218,7 +218,7 @@ fn a_load_seeds_every_domain_baseline_and_requests_the_resume() {
             },
             held_item: "javelin".into(),
             // The fixture's row names no extent (a pre-v12 row): the default.
-            half_extent: MintedItemDescription::half_extent_of_row(None),
+            half_extent: ambition_platformer2d_items::pickup::minted_horizon::half_extent_of_row(None),
         }),
         "the item-domain durable adopter restores provenance with the description",
     );

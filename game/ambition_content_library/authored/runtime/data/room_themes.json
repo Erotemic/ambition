@@ -3418,7 +3418,8 @@
     "hub_clean": "hub_corrupt"
   },
   "water_motion_sources": {
-    "primeval": null
+    "primeval": "liquid_primeval",
+    "noodly": "liquid_noodly"
   },
   "water_mattes": {
     "pirate_port": [

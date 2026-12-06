@@ -546,6 +546,14 @@
     // stage is a golden organ pipe with its note on it, and the chime of the
     // same note opens it.
     "art_chime": (),
+    // Reusable bronze instruments, supports, and padded striker.
+    "suspended_bell": (),
+    "bell_stand": (),
+    "bell_with_stand": (),
+    "temple_gong": (),
+    "gong_stand": (),
+    "gong_with_stand": (),
+    "gong_mallet": (),
     "art_concert_organ_case": (),
     "art_chord_bar_do": (),
     "art_chord_bar_mi": (),

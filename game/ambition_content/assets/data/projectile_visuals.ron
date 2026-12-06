@@ -93,7 +93,7 @@
         expiry_vfx: None,
     ),
     "manticore_spine": (
-        source: Sheet(target: "manticore_spine", animation: "travel", animate: false),
+        source: Sheet(target: "manticore_spine", animation: "travel", animate: true),
         size: FixedWidth(26.0),
         rotation: VelocityAligned,
         debug_tint: (0.85, 0.69, 0.46, 1.0),
@@ -1105,7 +1105,7 @@
         )),
     ),
     "lode_fault_wave": (
-        source: Sheet(target: "mine_fault_wave", animation: "idle", animate: false),
+        source: Sheet(target: "mine_fault_wave", animation: "idle", animate: true),
         size: FixedWidth(44.0),
         rotation: FlipToTravel,
         debug_tint: (0.46, 0.82, 0.71, 1.0),

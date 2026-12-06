@@ -14,7 +14,7 @@
 | [`clusters`](src/clusters.rs) | Authoritative boss ECS components and `BossMut` / `BossRef` views. |
 | [`conditions`](src/conditions.rs) | Authored boss conditions: "did the player beat this one?" |
 | [`conduct`](src/conduct.rs) | Conducted bosses (fast-iteration I7): the adapters of `ambition.boss.conduct`, `ambition.boss.conducted_pose`, `ambition.presentation.drawn_row` and `ambition.feedback.burst`. |
-| [`ecs`](src/ecs/mod.rs) | Boss encounter-phase projection, brain tick, and body integration systems. |
+| [`ecs`](src/ecs/mod.rs) | Boss encounter-phase projection, the pattern's situation and fire intent, and body integration systems. |
 | [`encounter_entity`](src/encounter_entity.rs) | The encounter as a first-class, optional entity. |
 | [`encounter_script`](src/encounter_script.rs) | Encounter-script execution and its actor-specific mechanics. |
 | [`events`](src/events.rs) | Boss-encounter presentation sink. |

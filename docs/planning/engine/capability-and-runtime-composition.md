@@ -389,14 +389,27 @@ them. So the order is by column, not by row:
      publishes every body by one order: withdrawn, authored hurtboxes, stated
      parts, the body box. The sleeping successor (Inugami in Wolfenstein's
      body) is the withdrawn case.
-   - *Brain.* The pattern is already a `Brain` arm (`StateMachineCfg::BossPattern`);
-     the boss tick builds a richer context (its encounter phase, its live
-     move, its front-wall clearance, its target's body) and publishes a
-     profile intent. Those are facts a common snapshot can carry, and the
-     intent is the boss domain's projection after the common tick.
-   - *Populations.* Crowd observation and perception exclude bosses; a boss
-     knows the fight (`KnowsTheFight`) and a crowd should count it or not by
-     a crowd rule, not by its kind.
+   - *Brain.* Done 2026-12-06. The pattern is a `Brain` arm
+     (`StateMachineCfg::BossPattern`), and `tick_actor_brains` ticks it with
+     every other brain through the common dispatch. What it reads beyond the
+     shared snapshot (encounter phase, room size, front-wall clearance, its
+     live move, its target's body, its HP pool) the encounter states on the
+     body before brains decide (`ambition_characters::brain::boss_pattern::PatternSituation`,
+     `ecs::state_boss_pattern_situations` in `ActorDecisionSet::Prepare`), and
+     the common tick copies it onto the snapshot. The fire intent is the
+     boss domain's projection after the frames are published
+     (`ecs::publish_boss_attack_intents`): the pattern's request, or for a
+     possessed boss its seat's frame mapped onto its repertoire. A possessed
+     boss is driven by the participant input like any driven body; its own
+     second player-brain tick is gone. A boss knows its fight
+     (`KnowsTheFight`), so it reads the global target as before.
+   - *Populations.* Done 2026-12-06. Crowd observation and the perception
+     readers take a boss like any body: the crowd counts a fighting body by
+     its crowd kind, not by what it is.
+
+   The kernel names no boss now: `--domain ambition_boss_encounter --sites`
+   lists the actor crate's remaining reads, which are the boss domain's own
+   systems and their schedule (the limb router, the steer slot).
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

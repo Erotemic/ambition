@@ -14,10 +14,10 @@
 //! `tick_boss_pattern` turns [`BossPatternCfg`] + [`BossPatternState`] +
 //! [`BossPatternContext`] into an [`crate::actor::control::ActorControlFrame`]
 //! plus [`BossAttackIntent`]. The matching move owns the execution timeline and
-//! projects [`BossAttackState`]. The boss tick is separate from
-//! [`crate::brain::BrainSnapshot`]
-//! because bosses need encounter phase, arena bounds, spawn anchors, and other
-//! boss-specific context that should not bloat every actor snapshot.
+//! projects [`BossAttackState`]. The pattern is ticked by the common brain
+//! dispatch; what it needs beyond the shared snapshot (encounter phase, arena
+//! bounds, its live move) rides on it as one optional [`PatternSituation`],
+//! so it does not bloat every actor snapshot.
 //!
 //! The named boss roster lives in content; this crate only defines reusable
 //! behavior vocabulary such as "floor slam" or "debris rain".
@@ -1023,8 +1023,8 @@ impl BossMacroTuning {
     }
 }
 
-/// The brain's per-tick OBSERVATION of its own live attack move — built by the
-/// boss tick system from the projected [`BossAttackState`] read-model (one
+/// The brain's per-tick OBSERVATION of its own live attack move — stated by the
+/// boss's encounter (`PatternSituation`) from the projected [`BossAttackState`] read-model (one
 /// frame stale, deterministically). The move is the ONE execution timeline;
 /// the brain reads it back instead of running a parallel windup/active clock:
 /// cycle mode sustains its request through the observed windup (an intent that
@@ -1039,8 +1039,30 @@ pub struct LiveBossAttack {
     pub striking: bool,
 }
 
-/// Per-tick read-only inputs to `tick_boss_pattern`. The boss tick
-/// system builds this from the boss entity's components.
+/// What a `BossPattern` brain reads that a body's shared snapshot does not
+/// carry, stated on the body by its encounter every tick before brains decide.
+///
+/// The common brain tick copies it onto the snapshot and names no kind of
+/// body; the pattern is ticked by the same dispatch as every other brain.
+#[derive(Component, Clone, Debug, Default, PartialEq)]
+pub struct PatternSituation {
+    /// The encounter's phase this tick.
+    pub encounter_phase: BossEncounterPhase,
+    /// The target's collision box (see [`BossPatternContext::target_body_size`]).
+    pub target_body_size: ae::Vec2,
+    /// The size of the live room the body is in.
+    pub world_size: ae::Vec2,
+    /// Distance to the first wall in the approach lane, if one is in probe range.
+    pub front_wall_clearance: Option<f32>,
+    /// The body's live HP pool.
+    pub hp_current: i32,
+    pub hp_max: i32,
+    /// The live attack move it observes (see [`LiveBossAttack`]).
+    pub live_attack: Option<LiveBossAttack>,
+}
+
+/// Per-tick read-only inputs to `tick_boss_pattern`, built from the shared
+/// snapshot and the encounter's [`PatternSituation`].
 #[derive(Default, Clone, Debug)]
 pub struct BossPatternContext {
     /// Boss encounter phase this tick (forwarded by the system from

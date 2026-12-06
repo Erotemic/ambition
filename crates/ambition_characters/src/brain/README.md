@@ -136,7 +136,8 @@ target's own policy on the way. That fact is `DrivingParticipant(slot)` now and
   (`BossPattern`/`BossPatternStep`) + legacy `Cycle` rhythm. Owns
   `BossMovementProfile`, `BossAttackProfile`, `BossPatternCfg`/`State`/`Context`,
   `BossAttackState`, and `tick_boss_pattern`. `BrainSnapshot`-free by design
-  (the boss tick system feeds encounter phase via `BossPatternContext`).
+  (the common brain tick hands it the encounter's `PatternSituation`, and
+  `tick_boss_pattern_via_state_machine` builds the `BossPatternContext`).
 
 ### Smash brawler pipeline (`smash/`)
 A 5-stage pure pipeline (each stage a pure fn of the previous output + cfg/state),

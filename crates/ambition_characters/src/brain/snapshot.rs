@@ -232,20 +232,11 @@ pub struct BrainSnapshot {
     /// Stun remaining (e.g. from a parry / pogo).
     pub stun_remaining: f32,
 
-    // --- BossPattern inputs ---
-    // The three fields a `BossPattern` brain needs beyond the shared
-    // `actor_pos`/`target_pos`/`dt`: its encounter phase, the world bounds for the
-    // soft movement clamp, and the front-wall probe. Filled by the boss tick
-    // system; `None`/`ZERO` for every non-boss body, which no other brain reads.
-    /// Boss encounter phase this tick (drives pattern selection + the
-    /// `is_attacking()` gate). `None` for non-boss bodies.
-    pub boss_encounter_phase: Option<crate::brain::boss_pattern::BossEncounterPhase>,
-    /// World size (px) for the BossPattern movement soft-clamp. `ZERO` for
-    /// non-bosses (the clamp is inert at zero extent).
-    pub world_size: ae::Vec2,
-    /// Distance to the first blocking wall in the boss's approach lane; `None` =
-    /// clear (or non-boss).
-    pub front_wall_clearance: Option<f32>,
+    /// What a `BossPattern` brain reads beyond the shared snapshot (its
+    /// encounter phase, its walls, its live move), as its encounter stated it
+    /// on the body this tick. `None` for every body that states none, which
+    /// no other brain reads.
+    pub pattern: Option<crate::brain::boss_pattern::PatternSituation>,
     /// Per-tick input snapshot for [`crate::brain::tick_player_brain`].
     /// `None` for non-player actors. The player-brain driver fills this directly
     /// from the [`SlotControls`](crate::control::SlotControls) entry named by the
@@ -396,9 +387,7 @@ impl BrainSnapshot {
             attack_active_remaining: 0.0,
             attack_recover_remaining: 0.0,
             stun_remaining: 0.0,
-            boss_encounter_phase: None,
-            world_size: ae::Vec2::ZERO,
-            front_wall_clearance: None,
+            pattern: None,
             player_input: None,
             own_move: None,
             crowding: None,

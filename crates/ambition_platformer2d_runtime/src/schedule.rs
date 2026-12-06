@@ -78,7 +78,7 @@ pub fn configure_platformer2d_simulation_phases(app: &mut App) {
     // CONTROL-SEAM ORDERING: `PlayerInput` runs BEFORE `WorldPrep`. This is the slot-input
     // invariant — `PlayerInput` finalizes this frame's device input, publishes it into
     // `SlotControls`, and resolves `ControlledSubject`; only THEN does `WorldPrep` tick the
-    // actor/boss brains (`update_ecs_actors` / `tick_boss_brains_system`). So a possessed body
+    // actor brains, bosses' among them (`tick_actor_brains`). So a possessed body
     // holding a seat reads THIS frame's input, not last frame's.
     app.configure_sets(
         sim,

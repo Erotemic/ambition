@@ -1262,8 +1262,9 @@ fn gnu_ton_rider_hand_slam_routes_both_giant_hands_downward_with_a_strike_edge()
 /// gnu_ton_rider boss aboard the giant, hold down+attack, and the giant's
 /// hands slam. The full chain in one headless app, every production system:
 ///
-///   controller (`SlotControls`) → possessed brain tick (the G5 verb map:
-///   `attack_down` → `hand_slam` intent) → `trigger_boss_attack_moves`
+///   controller (`SlotControls`) → the seat's control frame
+///   (`tick_controlled_brains`) → the boss's fire intent (the G5 verb map:
+///   `attack_down` → `hand_slam`, `publish_boss_attack_intents`) → `trigger_boss_attack_moves`
 ///   (starts the move at its strike edge) → `advance_move_playback` →
 ///   `project_boss_attack_state_from_move` (sim-owned read-model) →
 ///   `route_boss_strikes_to_limbs` (bridges the RidingOn/MountSlot link) →
@@ -1320,7 +1321,8 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
     app.add_systems(
         Update,
         (
-            ambition_boss_encounter::ecs::tick_boss_brains_system,
+            crate::control::tick_controlled_brains,
+            ambition_boss_encounter::ecs::publish_boss_attack_intents,
             ambition_boss_encounter::ecs::trigger_boss_attack_moves,
             ambition_combat::moveset::advance_move_playback,
             ambition_boss_encounter::ecs::project_boss_attack_state_from_move,
@@ -1444,6 +1446,11 @@ fn a_possessing_player_slams_the_giants_hands_via_the_verb_map() {
     app.world_mut()
         .entity_mut(giant)
         .insert(MountSlot { rider: Some(rider) });
+    // The frame its seat's stick is read in, as the frame phase publishes it.
+    app.world_mut().entity_mut(rider).insert((
+        ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame::default(),
+        ambition_platformer2d_core::BodyEffects::default(),
+    ));
 
     app.update();
 

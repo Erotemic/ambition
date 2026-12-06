@@ -1541,11 +1541,10 @@ fn a_distant_target_keeps_the_contact_chase_open_and_silent() {
 
 #[test]
 fn boss_pattern_via_state_machine_matches_the_direct_tick() {
-    // The BossPattern brain ticks through the universal `tick_state_machine`
-    // path. The boss tick fills the BossPattern fields
-    // (`boss_encounter_phase` / `world_size` / `front_wall_clearance`) onto
-    // the shared snapshot, so the universal path must produce exactly what a
-    // direct `tick_boss_pattern` call does: same frame, same profile intent.
+    // The BossPattern brain ticks through the common brain dispatch. Its
+    // encounter's `PatternSituation` rides on the shared snapshot, so the
+    // common path must produce exactly what a direct `tick_boss_pattern` call
+    // does: same frame, same profile intent.
     use super::tick_boss_pattern;
     use ambition_characters::brain::boss_pattern::{BossAttackIntent, BossPatternContext};
 
@@ -1586,9 +1585,11 @@ fn boss_pattern_via_state_machine_matches_the_direct_tick() {
     snap.actor_pos = actor_pos;
     snap.target_pos = target_pos;
     snap.dt = dt;
-    snap.boss_encounter_phase = Some(phase);
-    snap.world_size = world_size;
-    snap.front_wall_clearance = None;
+    snap.pattern = Some(ambition_characters::brain::boss_pattern::PatternSituation {
+        encounter_phase: phase,
+        world_size,
+        ..Default::default()
+    });
     let mut uni_frame = ambition_characters::actor::control::ActorControlFrame::neutral();
     uni_frame.melee_pressed = true; // pre-poison — the tick starts from a neutral frame
     // `tick_simple_state_machine` declines the boss arm, so the parity here is

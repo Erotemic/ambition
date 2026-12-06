@@ -62,9 +62,9 @@ pub enum StateMachineCfg {
         state: ChargeCrashState,
     },
     /// Scripted multi-phase boss policy. The cfg + state live in
-    /// `brain/boss_pattern/mod.rs`; this variant carries them but the
-    /// real tick driver is `tick_boss_brains_system` in
-    /// `ambition_boss_encounter/src/ecs/tick.rs` (see the dispatch fn below).
+    /// `brain/boss_pattern/mod.rs`; its tick lives in
+    /// `ambition_boss_encounter::pattern` and the common brain dispatch
+    /// (`ambition_platformer2d_actor::brain_tick`) calls it.
     BossPattern {
         cfg: super::BossPatternCfg,
         state: super::BossPatternState,

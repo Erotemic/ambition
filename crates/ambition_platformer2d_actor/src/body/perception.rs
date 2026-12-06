@@ -433,7 +433,6 @@ pub struct PerceptionReaders<'w, 's> {
         Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
         Without<ambition_characters::control::DrivingParticipant>,
         Without<super::dormancy::Dormant>,
-        Without<ambition_boss_encounter::BossConfig>,
     )>,
 }
 

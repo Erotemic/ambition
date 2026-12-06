@@ -92,14 +92,19 @@ impl BossSeed {
 /// which [`withdraw_contact_outside_the_fight`] derives from the phase every
 /// tick, and the reception facts `ecs::state_boss_reception_facts` states
 /// before every hit: its hurt silhouette, its health floor and how it takes a
-/// blow.
+/// blow. Its pattern's situation (`ecs::state_boss_pattern_situations`) is
+/// stated before brains decide, and a boss knows its fight
+/// (`KnowsTheFight`): it reads the global target and never loses its foe to
+/// distance.
 #[derive(Component, Clone, Debug)]
 #[require(
     ambition_combat::actor_tuning::ContactThreatWithdrawn,
     ambition_combat::components::HurtSilhouette,
     ambition_combat::components::HealthFloor,
     ambition_combat::components::TurnsBlows,
-    ambition_combat::components::PlaytestShotFloor
+    ambition_combat::components::PlaytestShotFloor,
+    ambition_combat::components::KnowsTheFight,
+    ambition_characters::brain::boss_pattern::PatternSituation
 )]
 pub struct BossEncounter {
     /// Sprite-driven body metrics, resolved at construction from the baked

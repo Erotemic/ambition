@@ -544,7 +544,7 @@ pub fn register_damage_facing_volume_publication(app: &mut bevy::prelude::App) {
     let sim = app.sim_schedule();
     // ⛔⛔ **BOSSES JOIN THE BARRIER, AND UNTIL A2a THEY DID NOT.** A boss
     // published its volumes exactly once, in `WorldPrep`, chained BEFORE
-    // `tick_boss_brains_system` / `project_boss_attack_state_from_move` /
+    // the boss brain / `project_boss_attack_state_from_move` /
     // `drive_boss_animators` — so the published value described the PREVIOUS
     // frame's attack state and animation frame, and every damage-side consumer
     // recomputed the geometry itself rather than read a stale publication.
@@ -1167,7 +1167,7 @@ mod actor_decision_phase_tests {
         let sim = app.sim_schedule();
         let schedules = app.world().resource::<Schedules>();
         let graph = schedules.get(sim).expect("sim schedule must exist").graph();
-        for leaf in ["update_ecs_bosses", "tick_boss_brains_system", "drive_boss_animators",
+        for leaf in ["update_ecs_bosses", "state_boss_pattern_situations", "publish_boss_attack_intents", "drive_boss_animators",
         ] {
             assert_membership(graph, leaf, CapabilitySet(Capability::BossEncounters));
         }

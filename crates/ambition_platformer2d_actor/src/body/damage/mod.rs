@@ -618,7 +618,7 @@ pub fn apply_feature_hit_events(
     // The live room each recipient is in: a broadcast strikes only the
     // attacker's room (OW1 cut 4). In this tuple for the same ceiling.
     (heavy_attackers, controlled_attackers, combat_sides, rooms): (
-        Query<(), With<ambition_boss_encounter::BossConfig>>,
+        Query<(), With<ambition_combat::components::HitsHeavy>>,
         Query<(), With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>>,
         // Whose side each body is on, read for the boss scan's relationship
         // check. Read-only and looked up by entity, so it may overlap the

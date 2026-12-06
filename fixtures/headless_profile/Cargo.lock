@@ -307,7 +307,6 @@ dependencies = [
 name = "ambition_damage"
 version = "0.1.0"
 dependencies = [
- "ambition_boss_encounter",
  "ambition_characters",
  "ambition_combat",
  "ambition_combat_port",

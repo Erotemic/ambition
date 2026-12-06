@@ -954,6 +954,15 @@ mod death_beat_tests {
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct KnowsTheFight;
 
+/// This body strikes heavy: what it hits is launched harder and stunned longer
+/// (`FeelTuning`'s boss knockback and hitstun). A fact about the striker, read
+/// off the attacker a hit names, not off the word its hit is filed under.
+///
+/// The boss assembly grants it. Any game may grant it to a body whose blows
+/// should land that way.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HitsHeavy;
+
 /// A body summoned as a COMPANION (`ambition_characters::summon::SummonCalling::Companion`): it
 /// wanders at its summoner's side rather than hunting. A summoner caps its
 /// companions by counting these, and a sandbox reset retires them.

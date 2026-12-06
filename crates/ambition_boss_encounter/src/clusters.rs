@@ -87,7 +87,12 @@ impl BossSeed {
 
 /// Mutable encounter-only boss state. Health, liveness, and hit flash live on
 /// the shared body components.
+///
+/// It requires the body's [`ContactThreatWithdrawn`](ambition_combat::actor_tuning::ContactThreatWithdrawn),
+/// which [`withdraw_contact_outside_the_fight`] derives from the phase every
+/// tick.
 #[derive(Component, Clone, Debug)]
+#[require(ambition_combat::actor_tuning::ContactThreatWithdrawn)]
 pub struct BossEncounter {
     /// Sprite-driven body metrics, resolved at construction from the baked
     /// sheet. `None` for a boss whose sheet publishes no `body_metrics` (then
@@ -122,6 +127,25 @@ pub struct BossEncounter {
     /// its room is, a flash, its name card. Presentation, so not in the
     /// cursor. Holds until its conductor changes it.
     pub stage: ambition_boss_special_port::BossStage,
+}
+
+/// A sleeping boss and its intro are not contact hazards: the boss's touch is
+/// withdrawn while its phase is `Dormant` or `Intro`. (sim, after integration,
+/// before the contact pass)
+///
+/// The encounter owns the boss's phase, so it is the one writer of this body's
+/// [`ContactThreatWithdrawn`](ambition_combat::actor_tuning::ContactThreatWithdrawn),
+/// as a fading body's tactics are of its own; the contact pass names no kind
+/// of body.
+pub fn withdraw_contact_outside_the_fight(
+    mut bosses: bevy::prelude::Query<(&BossEncounter, &mut ambition_combat::actor_tuning::ContactThreatWithdrawn)>,
+) {
+    for (boss, mut withdrawn) in &mut bosses {
+        let outside = matches!(boss.encounter_phase(), BossEncounterPhase::Dormant | BossEncounterPhase::Intro);
+        if withdrawn.0 != outside {
+            withdrawn.0 = outside;
+        }
+    }
 }
 
 impl BossEncounter {

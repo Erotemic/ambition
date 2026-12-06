@@ -454,7 +454,12 @@ mod tests {
             (channel, Vec2::new(500.0, 300.0), Vec2::NEG_X, 100.0),
             (channel.partner(), Vec2::new(800.0, 300.0), Vec2::X, 50.0),
         ] {
-            world.spawn(PlacedPortal::fixed(channel, position, normal, half_length).unwrap());
+            // The pair's connection reflects (stated: an authored pair
+            // rotates by default).
+            world.spawn(PlacedPortal {
+                convention: ambition_platformer2d_core::frame::MapConvention::Reflection,
+                ..PlacedPortal::fixed(channel, position, normal, half_length).unwrap()
+            });
         }
         let mesh = world
             .resource_mut::<Assets<Mesh>>()

@@ -31,7 +31,7 @@ use ambition_platformer2d_world::rooms::{
 pub fn run_gate_network(
     catalog: Option<Res<GateNetworkCatalog>>,
     mut state: ResMut<GateNetworkState>,
-    switches: Option<Res<ambition_encounter::switches::ResolvedSwitchActivations>>,
+    switches: Option<Res<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>>,
     mut intents: ReplayMessageReader<GateTerminalIntent>,
     (save, mut learned): (
         Res<ambition_persistence::save::AmbitionGameSave>,
@@ -53,7 +53,7 @@ pub fn run_gate_network(
         return;
     };
     for activation in switches.iter().flat_map(|switches| switches.0.iter()) {
-        if !matches!(activation.action, ambition_encounter::switches::SwitchAction::GateTerminal) {
+        if !matches!(activation.action, ambition_platformer2d_interaction::switches::SwitchAction::GateTerminal) {
             continue;
         }
         match catalog.ring_of_terminal(&activation.id) {
@@ -140,7 +140,7 @@ pub fn run_gate_network(
 /// or a network has no work for the network.
 pub fn the_gate_network_has_work(
     state: Option<Res<GateNetworkState>>,
-    switches: Option<Res<ambition_encounter::switches::ResolvedSwitchActivations>>,
+    switches: Option<Res<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>>,
     intents: Option<Res<bevy::ecs::message::Messages<GateTerminalIntent>>>,
 ) -> bool {
     let Some(state) = state else {

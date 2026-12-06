@@ -59,7 +59,7 @@ fn a_pigment_opens_its_own_door_of_the_colour_gate_and_no_other() {
 #[test]
 #[ignore = "dev check: change the rooms, people or mechanisms of the Art dimension"]
 fn the_lever_in_the_caverns_opens_the_plaza_drain() {
-    use ambition_platformer2d::encounter::switches::SwitchFeature;
+    use ambition_platformer2d::interaction_runtime::switches::SwitchFeature;
     use ambition_platformer2d::engine_core::AabbExt as _;
 
     // The control: a plaza with the lever never pulled has its grate.

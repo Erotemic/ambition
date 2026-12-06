@@ -21,7 +21,7 @@ use ambition_platformer2d_items::pickups::Collected;
 use ambition_combat::components::FeatureId;
 use ambition_world_items::containers::Opened;
 use ambition_platformer2d_items::pickups::PickupFeature;
-use ambition_encounter::switches::SwitchFeature;
+use ambition_platformer2d_interaction::switches::SwitchFeature;
 use ambition_combat::hazard_runtime::HazardFeature;
 use ambition_platformer2d_core::CenteredAabb;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
@@ -509,7 +509,7 @@ pub fn rebuild_feature_view_index(
         );
     }
     for (entity, id, aabb, switch) in &switches {
-        let action = ambition_encounter::switches::SwitchAction::parse(&switch.activation.action);
+        let action = ambition_platformer2d_interaction::switches::SwitchAction::parse(&switch.activation.action);
         index.insert_if_absent(
             id.as_str(),
             Some(entity),
@@ -531,8 +531,8 @@ pub fn rebuild_feature_view_index(
                 // A boss-life switch shows the boss's life (it stores none);
                 // every other switch shows its own persisted state.
                 switch_on: match action {
-                    ambition_encounter::switches::SwitchAction::BossLife => {
-                        ambition_encounter::switches::boss_life_switch_on(
+                    ambition_platformer2d_interaction::switches::SwitchAction::BossLife => {
+                        ambition_platformer2d_interaction::switches::boss_life_switch_on(
                             save.data(),
                             &switch.activation.target_encounter,
                         )

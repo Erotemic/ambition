@@ -59,7 +59,7 @@ fn press_the_switch(sim: &mut Platformer2dSimHarness, id: &str) {
         let world = sim.world_mut();
         world
             .query::<(
-                &ambition_platformer2d::encounter::switches::SwitchFeature,
+                &ambition_platformer2d::interaction_runtime::switches::SwitchFeature,
                 &ambition_platformer2d::engine_core::geometry::CenteredAabb,
             )>()
             .iter(world)

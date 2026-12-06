@@ -475,7 +475,9 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(ambition_dev_tools::DevToolsSimPlugin);
         #[cfg(feature = "dialogue")]
         let builder = builder.add(ambition_dialog::DialogSimStatePlugin);
-        let builder = builder.add(ambition_encounter::EncounterRegistryPlugin);
+        let builder = builder
+            .add(ambition_platformer2d_interaction::switches::SwitchPlugin)
+            .add(ambition_encounter::EncounterRegistryPlugin);
         // ⛔ THE MAP IS A CAPABILITY, so the chain breaks here rather than
         // naming it unconditionally. `ProgressionSet::Map` is `shared_tangle`'s
         // and stays configured either way, so a composition without the map

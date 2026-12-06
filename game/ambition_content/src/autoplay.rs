@@ -149,7 +149,7 @@ pub struct GateTravel<'w, 's> {
     phases: Res<'w, GatePortalPhases>,
     save: Res<'w, ambition_platformer2d::persistence::save::AmbitionGameSave>,
     intents: HostIntentWriter<'w, 's, GateTerminalIntent>,
-    terminals: Query<'w, 's, (Entity, &'static ambition_platformer2d::encounter::switches::SwitchFeature,
+    terminals: Query<'w, 's, (Entity, &'static ambition_platformer2d::interaction_runtime::switches::SwitchFeature,
         &'static ae::geometry::CenteredAabb)>,
 }
 

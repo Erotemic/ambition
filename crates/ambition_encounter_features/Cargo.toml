@@ -17,6 +17,7 @@ publish = false
 ambition_platformer2d_construction = { path = "../ambition_platformer2d_construction" }
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
 ambition_encounter = { path = "../ambition_encounter" }
+ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }

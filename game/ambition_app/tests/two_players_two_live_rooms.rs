@@ -429,7 +429,7 @@ fn a_wave_zooms_only_the_views_of_its_own_live_room() {
 /// whole world, and Bob's switch turned Alice upside down in her room.
 #[test]
 fn a_gravity_switch_turns_only_the_live_room_it_is_in() {
-    use ambition_platformer2d::encounter::switches::{QueuedSwitchActivation, SwitchActivationQueue};
+    use ambition_platformer2d::interaction_runtime::switches::{QueuedSwitchActivation, SwitchActivationQueue};
     let (mut sim, first) = alice_leaves_bob(Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
     let (alice, bob) = where_they_are(&mut sim);
     assert_eq!((alice, bob), (Some(first.next()), Some(Some(first))), "Alice in the hub, Bob in switch_lab");
@@ -440,7 +440,7 @@ fn a_gravity_switch_turns_only_the_live_room_it_is_in() {
         .0
         .push(QueuedSwitchActivation {
         subject: None,
-        activation: ambition_platformer2d::encounter::registry::SwitchActivation {
+        activation: ambition_platformer2d::interaction_runtime::switches::SwitchActivation {
             id: "ow1_bobs_flip".to_string(),
             action: "FlipGravity".to_string(),
             target_encounter: String::new(),
@@ -463,7 +463,7 @@ fn a_gravity_switch_turns_only_the_live_room_it_is_in() {
 /// Alice's waits. The authority: each room's `MovingPlatformSet`.
 #[test]
 fn a_lift_switch_sends_only_the_lift_in_its_own_live_room() {
-    use ambition_platformer2d::encounter::switches::{QueuedSwitchActivation, SwitchActivationQueue};
+    use ambition_platformer2d::interaction_runtime::switches::{QueuedSwitchActivation, SwitchActivationQueue};
     use ambition_platformer2d::platformer::lifecycle::LiveRoomInstance;
     use ambition_platformer2d::world::collision::MovingPlatformSet;
     use ambition_platformer2d::world::platforms::{LiftStage, MovingPlatformState};
@@ -498,7 +498,7 @@ fn a_lift_switch_sends_only_the_lift_in_its_own_live_room() {
         .0
         .push(QueuedSwitchActivation {
             subject: None,
-            activation: ambition_platformer2d::encounter::registry::SwitchActivation {
+            activation: ambition_platformer2d::interaction_runtime::switches::SwitchActivation {
                 id: "w2_call".to_string(),
                 action: "MoveLift".to_string(),
                 target_encounter: "w2_lift".to_string(),

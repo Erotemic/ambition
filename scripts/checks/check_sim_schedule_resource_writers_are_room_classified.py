@@ -161,7 +161,7 @@ DERIVED: dict[str, str] = {
     "SimDt": "\"Mirror of the host's sim clock\", written each frame by `mirror_sim_dt_into_runtime`",
     "ResolvedSwitchActivations": (
         "\"REPLACED each tick, never appended\": `drain_switch_activations` clears "
-        "it first and fills it from the drained queue (`ambition_encounter/src/switches.rs`)"
+        "it first and fills it from the drained queue (`ambition_platformer2d_interaction/src/switches.rs`)"
     ),
     "ControlFrame": (
         "the primary seat's mirror: both writers overwrite it whole from "

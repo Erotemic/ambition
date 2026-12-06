@@ -36,19 +36,19 @@ use bevy::prelude::{Commands, Entity, Query, Res, ResMut, With};
 /// tick).
 /// Run condition of [`apply_boss_life_switches`]: this tick's presses hold a
 /// boss-life switch.
-pub fn a_boss_life_switch_is_pressed(switches: Res<ambition_encounter::switches::ResolvedSwitchActivations>,
+pub fn a_boss_life_switch_is_pressed(switches: Res<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>,
 ) -> bool {
     switches
         .0
         .iter()
         .any(|activation| {
-        matches!(activation.action, ambition_encounter::switches::SwitchAction::BossLife)
+        matches!(activation.action, ambition_platformer2d_interaction::switches::SwitchAction::BossLife)
     })
 }
 
 pub fn apply_boss_life_switches(
     mut commands: Commands,
-    switches: Res<ambition_encounter::switches::ResolvedSwitchActivations>,
+    switches: Res<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
     chests: Query<(Entity, &ambition_combat::BossRewardChest), With<ambition_world_items::containers::ChestFeature>,
@@ -63,7 +63,7 @@ pub fn apply_boss_life_switches(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
 ) {
     for activation in &switches.0 {
-        if !matches!(activation.action, ambition_encounter::switches::SwitchAction::BossLife) {
+        if !matches!(activation.action, ambition_platformer2d_interaction::switches::SwitchAction::BossLife) {
             continue;
         }
         if activation.target_encounter.is_empty() {

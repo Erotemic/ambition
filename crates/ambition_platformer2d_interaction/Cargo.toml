@@ -12,4 +12,6 @@ ambition_interaction = { path = "../ambition_interaction" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
+ambition_persistence = { path = "../ambition_persistence" }
+ambition_time = { path = "../ambition_time" }
 bevy = { version = "0.19.1", default-features = false }

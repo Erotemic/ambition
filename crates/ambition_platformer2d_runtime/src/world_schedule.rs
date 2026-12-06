@@ -132,7 +132,7 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
                 crate::effect_bus::apply_quest_effects
                     .run_if(ambition_platformer2d_core::a_message_waits::<ambition_persistence::quest::QuestAdvanceRequested>),
                 crate::effect_bus::apply_switch_effects
-                    .run_if(ambition_platformer2d_core::a_message_waits::<ambition_encounter::switches::SwitchActivated>),
+                    .run_if(ambition_platformer2d_core::a_message_waits::<ambition_platformer2d_interaction::switches::SwitchActivated>),
                 // Deferred-challenge grace runs only in `Playing` (after the dialog
                 // box closes), then emits the `Challenged` stimulus the next system
                 // consumes.

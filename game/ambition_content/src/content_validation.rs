@@ -701,9 +701,9 @@ fn composed_quest_ids(
                 }
                 InteractionKindSpec::Custom(payload) => {
                     if let Some(switch) =
-                        ambition_encounter::SwitchActivation::parse_custom(payload)
+                        ambition_platformer2d_interaction::switches::SwitchActivation::parse_custom(payload)
                     {
-                        flags.insert(ambition_encounter::switches::switch_used_flag(&switch.id));
+                        flags.insert(ambition_platformer2d_interaction::switches::switch_used_flag(&switch.id));
                     }
                 }
                 _ => {}

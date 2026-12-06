@@ -59,24 +59,12 @@ where
         "derived.encounter_view",
         "presentation-intent read model republished each tick",
     );
-    // Both are REPUBLISHED every tick from state that is itself registered:
-    // the cleared list from the lifecycles, the resolved activations from the
-    // drained (registered) queue and the persisted switch it toggled.
+    // REPUBLISHED every tick from state that is itself registered: the
+    // cleared list, from the lifecycles.
     registrar.declare_rollback_derived_resource::<crate::rewards::ClearedEncounters>(
         OWNER,
         "derived.cleared_encounters",
         "which encounters are cleared this tick; rebuilt from the lifecycles after the reducer",
-    );
-    registrar.rollback_resource_clone_checksum::<crate::switches::SwitchPressesInRooms>(
-        OWNER,
-        "resource.switch_presses_in_rooms",
-        "the switch writes rooms' presses made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)",
-        crate::switches::SwitchPressesInRooms::checksum,
-    );
-    registrar.declare_rollback_derived_resource::<crate::switches::ResolvedSwitchActivations>(
-        OWNER,
-        "derived.resolved_switch_activations",
-        "this tick's drained switch activations with their post-toggle values; rebuilt every drain",
     );
     registrar
         .clear_message_on_rollback::<crate::EncounterCommand>(OWNER, "message.encounter_command");
@@ -87,34 +75,4 @@ where
     // Two spellings of one import read as two subjects, and the schema emitted a
     // single row for the single stable name, so nothing downstream could tell.
     registrar.clear_message_on_rollback::<crate::EncounterGate>(OWNER, "message.encounter_gate");
-    // ⭐ THE SWITCH STATE, MOVED HERE 2026-08-26 WITH THE TYPES IT DECLARES.
-    // This is the fourth thing a type move owes — the type, its consumers, any
-    // orphan-rule impls, and THE DECLARATION — and it is the only one nothing
-    // catches: a declaration compiles perfectly well in the crate the type
-    // left. ⛔ the STABLE NAMES are unchanged, so the wire did not move; only
-    // the OWNER string did, from the monolith to the crate that defines them.
-    // ⭐ CHECKSUMMED 2026-08-29. This type's own doc names the hazard it was
-    // registered for — "a rewind keeps predicted activations and resimulation
-    // pushes them again, double-applying an encounter reset" — and
-    // `rollback_resource_clone` prevents that (it restores) while installing a
-    // PRESENCE-ONLY probe, so the sync test could not SEE the case the author
-    // was worried about. A queue is the sharpest form of this: presence cannot
-    // distinguish one entry from five.
-    // A component of the session root (C03), under the same key.
-    registrar.rollback_component_clone_checksum::<crate::switches::SwitchActivationQueue>(
-        OWNER,
-        "resource.switch_activation_queue",
-        "queued switch activations with acting bodies and live rooms, in order",
-        crate::switches::SwitchActivationQueue::checksum,
-    );
-    registrar.rollback_component_clone::<crate::switches::SwitchFeature>(OWNER, "feature.switch");
-    registrar.clear_message_on_rollback::<crate::switches::SwitchActivated>(
-        OWNER,
-        "message.switch_activated",
-    );
-    registrar.declare_rollback_derived_resource::<crate::switches::EncounterSwitchIndex>(
-        OWNER,
-        "derived.encounter_switch_index",
-        "rebuilt from SwitchFeature and the save's switch map each frame",
-    );
 }

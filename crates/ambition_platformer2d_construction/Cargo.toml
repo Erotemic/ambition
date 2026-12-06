@@ -13,6 +13,7 @@ ambition_boss_encounter = { path = "../ambition_boss_encounter" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }
 ambition_encounter = { path = "../ambition_encounter" }
+ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 ambition_held_items = { path = "../ambition_held_items" }

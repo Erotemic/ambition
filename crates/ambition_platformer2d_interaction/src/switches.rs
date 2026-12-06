@@ -1,4 +1,10 @@
-//! Switch-arming gate for encounters. `EncounterSwitchIndex` is rebuilt each
+//! Switches: the typed `switch:<id>:<action>:<target>` payload a placed
+//! switch carries ([`SwitchActivation`], parsed once at spawn), the queue of
+//! presses, their one drain and what each resolved to. Every game's rooms
+//! press switches, so this is the core's; a domain reads the resolved
+//! activations for the actions that are its own.
+//!
+//! The switch-arming gate for encounters: `EncounterSwitchIndex` is rebuilt each
 //! frame from `SwitchFeature` and the save's switch map and answers
 //! `encounter_armed(id)` (semantics: off/red switch arms, green/on disables,
 //! unlinked = always armed, any one off switch arms a multi-switch fight).
@@ -10,7 +16,88 @@
 
 use bevy::prelude::Resource;
 
-use crate::registry::SwitchActivation;
+/// One activation request from a switch interaction.
+///
+/// Built once when an LDtk `Switch` entity is converted into an
+/// `ambition_interaction::Interactable` payload and spawned through
+/// the host crate's switch feature component. The encounter pipeline, switch
+/// activation queue, and switch index all consume the typed fields
+/// directly — only the engine-side `InteractionKind::Custom(String)`
+/// boundary still carries the wire format.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SwitchActivation {
+    pub id: String,
+    pub action: String,
+    pub target_encounter: String,
+}
+
+impl SwitchActivation {
+    /// Parse the `Custom("switch:<id>:<action>:<target>")` payload
+    /// produced by `entity_to_runtime` for `Switch` LDtk entities.
+    ///
+    /// Called exactly once per switch — at LDtk-to-ECS spawn — so
+    /// downstream systems can read the typed fields without re-parsing
+    /// the wire format every frame.
+    pub fn parse_custom(payload: &str) -> Option<Self> {
+        // The target is the rest of the payload: a construction identity can
+        // hold the separator.
+        let mut parts = payload.splitn(4, ':');
+        if parts.next()? != "switch" {
+            return None;
+        }
+        let id = parts.next()?.to_string();
+        let action = parts.next()?.to_string();
+        let target_encounter = parts.next().unwrap_or("").to_string();
+        Some(Self {
+            id,
+            action,
+            target_encounter,
+        })
+    }
+
+    /// Inverse of [`Self::parse_custom`]. Used by the LDtk converter to
+    /// keep the engine-boundary string format in sync with the typed
+    /// fields and by tests that round-trip through the payload form.
+    pub fn to_custom_payload(&self) -> String {
+        format!(
+            "switch:{}:{}:{}",
+            self.id, self.action, self.target_encounter
+        )
+    }
+}
+
+#[cfg(test)]
+mod activation_tests {
+    use super::*;
+
+    #[test]
+    fn switch_activation_round_trips_through_the_custom_payload() {
+        let s = SwitchActivation {
+            id: "gate_a".into(),
+            action: "open".into(),
+            target_encounter: "goblin_encounter".into(),
+        };
+        assert_eq!(
+            SwitchActivation::parse_custom(&s.to_custom_payload()),
+            Some(s)
+        );
+    }
+
+    #[test]
+    fn parse_custom_allows_an_empty_target() {
+        let parsed = SwitchActivation::parse_custom("switch:gate_a:open").unwrap();
+        assert_eq!(parsed.id, "gate_a");
+        assert_eq!(parsed.action, "open");
+        assert_eq!(parsed.target_encounter, "");
+    }
+
+    #[test]
+    fn parse_custom_rejects_non_switch_and_truncated_payloads() {
+        assert_eq!(SwitchActivation::parse_custom("door:gate_a:open:x"), None);
+        assert_eq!(SwitchActivation::parse_custom("switch:gate_a"), None);
+        assert_eq!(SwitchActivation::parse_custom(""), None);
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EncounterSwitchLink {
@@ -311,7 +398,7 @@ pub fn switch_used_flag(switch_id: &str) -> String {
 }
 
 #[derive(Component, Clone, Debug, PartialEq, Eq)]
-#[require(ambition_platformer2d_interaction::ActivationState)]
+#[require(crate::ActivationState)]
 pub struct SwitchFeature {
     pub activation: SwitchActivation,
 }
@@ -474,10 +561,7 @@ pub fn boss_life_switch_on(
     target: &str,
 ) -> Option<bool> {
     (!target.is_empty()).then(|| {
-        !matches!(
-            save.boss(target),
-            ambition_persistence::save_data::PersistedEncounterState::Cleared
-        )
+        !save.boss_is_cleared(target)
     })
 }
 
@@ -954,6 +1038,84 @@ mod switch_target_tests {
         assert_eq!(
             reset("hall").target_encounter_in("hall", ENCOUNTERS),
             Some("hall")
+        );
+    }
+}
+
+/// Installs the switch press pipeline: the resolved activations, the one
+/// drain of the queue ([`SwitchActivationDrained`]) and the retraction of a
+/// rewound room's presses.
+pub struct SwitchPlugin;
+
+impl bevy::prelude::Plugin for SwitchPlugin {
+    fn build(&self, app: &mut bevy::prelude::App) {
+        use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
+        use bevy::prelude::IntoScheduleConfigs;
+        let sim = app.sim_schedule();
+        app.init_resource::<ResolvedSwitchActivations>();
+        // A rewound room puts back the switches its presses wrote after the
+        // tick it was saved at (ISL-2d).
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<SwitchPressesInRooms>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
+            app,
+            "resource.switch_presses_in_rooms",
+            retract_room_switch_presses,
+        );
+        // THE one drain of the activation queue, published for every policy
+        // that used to read the queue itself. It owns the persisted switch
+        // write; see `drain_switch_activations`.
+        app.add_systems(
+            sim,
+            drain_switch_activations
+                .run_if(an_activation_is_queued_or_resolved)
+                .in_set(SwitchActivationDrained),
+        );
+    }
+}
+
+#[cfg(test)]
+mod plugin_tests {
+    use bevy::ecs::schedule::{NodeId, Schedules, SystemSet as _};
+    use bevy::prelude::App;
+
+    use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
+
+    /// Every system this plugin schedules must be inside a set it MEANT.
+    ///
+    /// ⛔ Consumers order `.after(SwitchActivationDrained)` to read
+    /// `ResolvedSwitchActivations`. A drain that fell out of its set would
+    /// still run and still fill the resource, and consumers would read LAST
+    /// tick's answer: an encounter re-armed a frame after the press. Nothing
+    /// would be red.
+    ///
+    /// ⚠ ASSERTED BY COUNTING MEMBERS, NOT BY NAMING SYSTEMS: `system.name()`
+    /// has no real names in this crate's test build.
+    #[test]
+    fn every_system_this_plugin_schedules_is_inside_the_set_it_meant() {
+        let mut app = App::new();
+        app.add_plugins(super::SwitchPlugin);
+        let sim = app.sim_schedule();
+        let schedules = app.world().resource::<Schedules>();
+        let graph = schedules.get(sim).expect("the plugin creates the sim schedule").graph();
+        let members_of = |set: bevy::ecs::schedule::InternedSystemSet| -> usize {
+            let Some(set_key) = graph.system_sets.get_key(set) else {
+                panic!("the set must be registered");
+            };
+            graph
+                .systems
+                .iter()
+                .filter(|(system_key, _, _)| {
+                    graph.hierarchy().graph().contains_edge(NodeId::Set(set_key), NodeId::System(*system_key))
+                })
+                .count()
+        };
+        assert_eq!(
+            (graph.systems.iter().count(), members_of(super::SwitchActivationDrained.intern())),
+            (2, 1),
+            "this plugin adds two systems to the simulation: the room write log's \
+             forgetter, which the lifecycle places in its own session set, and the \
+             switch drain, which must be inside SwitchActivationDrained because \
+             consumers order after that set to react to this tick's presses"
         );
     }
 }

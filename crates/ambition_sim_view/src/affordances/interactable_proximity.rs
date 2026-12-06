@@ -13,7 +13,7 @@ use super::variants::InteractVariant;
 #[cfg(feature = "simulation")]
 use ambition_combat::{ActorDisposition, ActorInteraction};
 #[cfg(feature = "simulation")]
-use ambition_encounter::switches::SwitchFeature;
+use ambition_platformer2d_interaction::switches::SwitchFeature;
 #[cfg(feature = "simulation")]
 use ambition_platformer2d_core::CenteredAabb;
 #[cfg(feature = "simulation")]

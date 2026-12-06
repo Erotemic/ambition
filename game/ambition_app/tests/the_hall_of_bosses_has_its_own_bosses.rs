@@ -241,7 +241,7 @@ fn boss_record(sim: &Platformer2dSimHarness, placement: &str) -> String {
 /// What the switch `id` shows (its published view): green while ON.
 fn shown(sim: &mut Platformer2dSimHarness, id: &str) -> bool {
     use ambition_platformer2d::combat::components::FeatureId;
-    use ambition_platformer2d::encounter::switches::SwitchFeature;
+    use ambition_platformer2d::interaction_runtime::switches::SwitchFeature;
     let world = sim.world_mut();
     let feature_id = world
         .query::<(&SwitchFeature, &FeatureId)>()
@@ -259,7 +259,7 @@ fn shown(sim: &mut Platformer2dSimHarness, id: &str) -> bool {
 fn switch_center(world: &mut bevy::prelude::World, id: &str) -> ambition_platformer2d::engine_core::Vec2 {
     world
         .query::<(
-            &ambition_platformer2d::encounter::switches::SwitchFeature,
+            &ambition_platformer2d::interaction_runtime::switches::SwitchFeature,
             &ambition_platformer2d::engine_core::geometry::CenteredAabb,
         )>()
         .iter(world)
@@ -330,12 +330,12 @@ fn a_boss_killed_in_a_fight_turns_its_switch_red() {
 }
 
 fn queue_life_press(sim: &mut Platformer2dSimHarness, target: &str) {
-    use ambition_platformer2d::encounter::switches::SwitchActivationQueue;
+    use ambition_platformer2d::interaction_runtime::switches::SwitchActivationQueue;
     ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<SwitchActivationQueue>(sim.world_mut())
         .expect("the live session root carries the switch queue")
         .0
         .push(
-            ambition_platformer2d::encounter::SwitchActivation {
+            ambition_platformer2d::interaction_runtime::switches::SwitchActivation {
                 id: MOCKINGBIRD_SWITCH.into(),
                 action: "BossLife".into(),
                 target_encounter: target.into(),

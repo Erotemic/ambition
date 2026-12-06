@@ -59,7 +59,7 @@ pub(crate) fn wearing(sim: &mut Platformer2dSimHarness, id: &str) -> usize {
 
 /// Stand on the lever `id` in the live room and press Interact once.
 pub(crate) fn press(sim: &mut Platformer2dSimHarness, id: &str) {
-    use ambition_platformer2d::encounter::switches::SwitchFeature;
+    use ambition_platformer2d::interaction_runtime::switches::SwitchFeature;
     let at = {
         let world = sim.world_mut();
         world

@@ -18,9 +18,8 @@ use ambition_app::AmbitionSim;
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 
 use ambition_content::encounters::{SYMMETRY_ATTUNEMENT_FLAG, SYMMETRY_ATTUNEMENT_ID};
-use ambition_platformer2d::encounter::{
-    Encounter, EncounterLifecycle, EncounterPhase, SwitchActivation,
-};
+use ambition_platformer2d::encounter::{Encounter, EncounterLifecycle, EncounterPhase};
+use ambition_platformer2d::interaction_runtime::switches::SwitchActivation;
 
 fn attunement_phase(sim: &mut Platformer2dSimHarness) -> EncounterPhase {
     let mut q = sim
@@ -35,7 +34,7 @@ fn attunement_phase(sim: &mut Platformer2dSimHarness) -> EncounterPhase {
 
 fn flip_kernel_face(sim: &mut Platformer2dSimHarness, switch_id: &str, action: &str) {
     sim.world_mut().write_message(
-        ambition_platformer2d::encounter::switches::SwitchActivated {
+        ambition_platformer2d::interaction_runtime::switches::SwitchActivated {
             subject: None,
             activation: SwitchActivation {
                 id: switch_id.to_string(),
@@ -110,7 +109,7 @@ fn the_noether_attunement_completes_through_the_generic_path() {
 /// `apply_switch_effects` (`features/ecs/effect_bus.rs`) PUSHES into
 /// `SwitchActivationQueue` inside
 /// `Platformer2dSimulationPhase::GameplayEffects`.
-/// `drain_switch_activations` (`ambition_encounter/src/switches.rs`) takes the
+/// `drain_switch_activations` (`ambition_platformer2d_interaction/src/switches.rs`) takes the
 /// whole queue with `std::mem::take`, registered `.in_set(SwitchActivationDrained)`
 /// — and that set is never `configure_sets`'d into any simulation phase.
 ///
@@ -154,10 +153,10 @@ fn a_switch_activation_is_drained_on_the_tick_after_it_was_pushed() {
     // resolved activations of their own and a non-empty reading would then say
     // nothing about THIS push.
     sim.world_mut()
-        .resource_mut::<ambition_platformer2d::encounter::switches::ResolvedSwitchActivations>()
+        .resource_mut::<ambition_platformer2d::interaction_runtime::switches::ResolvedSwitchActivations>()
         .0
         .clear();
-    ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<ambition_platformer2d::encounter::switches::SwitchActivationQueue>(sim.world_mut())
+    ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<ambition_platformer2d::interaction_runtime::switches::SwitchActivationQueue>(sim.world_mut())
         .expect("the live session root carries the switch queue")
         .0
         .clear();
@@ -202,13 +201,13 @@ fn a_switch_activation_is_drained_on_the_tick_after_it_was_pushed() {
 /// `(queued, resolved)` for the switch activation channel, in one place so the
 /// two readings in the arm above cannot drift apart.
 fn queue_and_resolved(sim: &mut Platformer2dSimHarness) -> (usize, usize) {
-    let queued = ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::encounter::switches::SwitchActivationQueue>(sim.world())
+    let queued = ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::interaction_runtime::switches::SwitchActivationQueue>(sim.world())
         .expect("the live session root carries the switch queue")
         .0
         .len();
     let resolved = sim
         .world_mut()
-        .resource::<ambition_platformer2d::encounter::switches::ResolvedSwitchActivations>()
+        .resource::<ambition_platformer2d::interaction_runtime::switches::ResolvedSwitchActivations>()
         .0
         .len();
     (queued, resolved)

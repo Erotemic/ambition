@@ -206,7 +206,7 @@ use ambition_platformer2d::combat::components::{
     {
         let mut q = sim.world_mut().query::<(
             &SimId,
-            &ambition_platformer2d::encounter::switches::SwitchFeature,
+            &ambition_platformer2d::interaction_runtime::switches::SwitchFeature,
         )>();
         let world = sim.world();
         let save = world.resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data();

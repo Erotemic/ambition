@@ -188,11 +188,9 @@ mod published_fact_guard {
     /// Every system this plugin schedules must be inside a set it MEANT.
     ///
     /// ⛔ Consumers order `.after(EncounterLifecycleSet)` to read
-    /// [`super::ClearedEncounters`], and `.after(SwitchActivationDrained)` to
-    /// read `ResolvedSwitchActivations`. A system that fell out of its set would
+    /// [`super::ClearedEncounters`]. A system that fell out of its set would
     /// still run and still fill its resource, and consumers would read LAST
-    /// tick's answer — a reward chest one tick late, an encounter re-armed a
-    /// frame after the press. Nothing would be red.
+    /// tick's answer: a reward chest one tick late. Nothing would be red.
     ///
     /// ⚠ ASSERTED BY COUNTING MEMBERS, NOT BY NAMING SYSTEMS. `system.name()`
     /// renders `"<Enable the debug feature to see the name>"` in this crate's
@@ -200,11 +198,8 @@ mod published_fact_guard {
     /// the actor kernel happens to enable and this crate does not. A name-keyed
     /// lookup passes vacuously here.
     ///
-    /// ⭐ THIS GUARD ALREADY EARNED ITS KEEP: it went red the moment the switch
-    /// drain was added to this plugin, with the message telling its author to
-    /// revisit rather than relax it. The counts below are the revisit — the
-    /// drain belongs to a DIFFERENT set on purpose, and saying so is stricter
-    /// than the total it replaced.
+    /// The switch drain has the same guard beside its own plugin
+    /// (`ambition_platformer2d_interaction::switches::SwitchPlugin`).
     #[test]
     fn every_system_this_plugin_schedules_is_inside_the_set_it_meant() {
         let mut app = App::new();
@@ -232,12 +227,6 @@ mod published_fact_guard {
 
         let scheduled = graph.systems.iter().count();
         let lifecycle = members_of(crate::EncounterLifecycleSet.intern());
-        let drained = members_of(crate::switches::SwitchActivationDrained.intern());
-        // The switch-press log is emptied when a session begins, in the
-        // session's own activation set.
-        let activation =
-            members_of(ambition_platformer2d_shared_tangle::lifecycle::SessionScopeSet::Activate.intern());
-
         assert_eq!(
             lifecycle, 2,
             "the lifecycle reducer and the cleared-list publisher must BOTH be \
@@ -245,17 +234,10 @@ mod published_fact_guard {
              cleared list that agrees with the phases the same tick settled"
         );
         assert_eq!(
-            drained, 1,
-            "the switch drain must be inside SwitchActivationDrained — it is the \
-             ONE drain, and consumers order after that set to react to this \
-             tick's presses"
-        );
-        assert_eq!(
-            scheduled,
-            lifecycle + drained + activation,
-            "every system this plugin schedules must be in one of those sets; a \
-             system in neither runs at an arbitrary point and its consumers read \
-             stale facts with nothing red"
+            scheduled, lifecycle,
+            "every system this plugin schedules must be in that set; a system \
+             outside it runs at an arbitrary point and its consumers read stale \
+             facts with nothing red"
         );
     }
 }

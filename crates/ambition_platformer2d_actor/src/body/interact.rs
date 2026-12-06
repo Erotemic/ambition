@@ -16,7 +16,7 @@
 use ambition_combat::components::{
     ActorDisposition, ActorIdentity, ActorInteraction, CenteredAabb, FeatureName,
 };
-use ambition_encounter::switches::{SwitchActivated, SwitchFeature};
+use ambition_platformer2d_interaction::switches::{SwitchActivated, SwitchFeature};
 use ambition_persistence::quest::QuestAdvanceRequested;
 use ambition_platformer2d_interaction::{InteractOperation, InteractReach, pose_interact};
 use ambition_vfx::vfx::VfxWriter;

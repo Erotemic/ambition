@@ -224,7 +224,7 @@ fn the_facts_that_are_one_per_session_stay_the_primarys_after_a_join() {
         let world = sim.world_mut();
         let mut switches = world.query_filtered::<
             &ambition_platformer2d::engine_core::CenteredAabb,
-            With<ambition_platformer2d::encounter::switches::SwitchFeature>,
+            With<ambition_platformer2d::interaction_runtime::switches::SwitchFeature>,
         >();
         let mut centers: Vec<Vec2> = switches.iter(world).map(|aabb| aabb.center).collect();
         centers.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));

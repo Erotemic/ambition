@@ -181,7 +181,7 @@ fn world_with_one_authored_switch(on_activate: Option<&str>) -> App {
     app.insert_resource(ActiveLdtkProject(project_with_one_switch(on_activate)));
     app.init_resource::<Bell>()
         .init_resource::<AuthoredSwitchCommands>()
-        .add_message::<ambition_encounter::switches::SwitchActivated>()
+        .add_message::<ambition_platformer2d_interaction::switches::SwitchActivated>()
         .add_message::<RunAuthoredCommand>()
         .publish_command(ring_descriptor(), ring);
     ambition_platformer2d_world::rooms::insert_room_set(
@@ -215,9 +215,9 @@ fn press_in(
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 ) {
     app.world_mut()
-        .write_message(ambition_encounter::switches::SwitchActivated {
+        .write_message(ambition_platformer2d_interaction::switches::SwitchActivated {
             subject: None,
-            activation: ambition_encounter::SwitchActivation {
+            activation: ambition_platformer2d_interaction::switches::SwitchActivation {
                 id: switch_id.to_string(),
                 action: "SetGravityDown".to_string(),
                 target_encounter: String::new(),

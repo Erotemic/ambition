@@ -2,12 +2,13 @@
 
 <!-- BEGIN generated module map (scripts/measure/modules_md.py) -->
 
-**ambition_platformer2d_interaction** — Live-room interaction reach and body gestures.
+**ambition_platformer2d_interaction** — Live-room interaction reach and body gestures, and the switches a press activates.
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`switches`](src/switches.rs) | Switches: the typed `switch:<id>:<action>:<target>` payload a placed switch carries ([`SwitchActivation`], parsed once at spawn), the queue of presses, their one drain and what each resolved to. |
 
-_0 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_1 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

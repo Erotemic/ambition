@@ -20,7 +20,7 @@ const LEVER: &str = "switch_lab_persist_switch";
 /// The lever as the save holds it and as the rebuilt switch shows it.
 fn lever(sim: &mut Platformer2dSimHarness) -> (bool, bool) {
     use ambition_platformer2d::combat::components::FeatureId;
-    use ambition_platformer2d::encounter::switches::SwitchFeature;
+    use ambition_platformer2d::interaction_runtime::switches::SwitchFeature;
     let world = sim.world_mut();
     let saved = world
         .resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
@@ -46,7 +46,7 @@ fn press_the_lever(sim: &mut Platformer2dSimHarness) {
         let world = sim.world_mut();
         world
             .query::<(
-                &ambition_platformer2d::encounter::switches::SwitchFeature,
+                &ambition_platformer2d::interaction_runtime::switches::SwitchFeature,
                 &ambition_platformer2d::engine_core::geometry::CenteredAabb,
             )>()
             .iter(world)

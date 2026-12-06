@@ -157,7 +157,7 @@ fn calibrate_targets(sim: &mut Platformer2dSimHarness) -> OracleTargets {
     let switches: Vec<(String, bool)> = {
         let mut q = world.query::<(
             &ambition_platformer2d::combat::components::FeatureId,
-            &ambition_platformer2d::encounter::switches::SwitchFeature,
+            &ambition_platformer2d::interaction_runtime::switches::SwitchFeature,
         )>();
         let rows: Vec<_> = q
             .iter(world)
@@ -247,7 +247,7 @@ fn observe(
     {
         let mut q = world.query::<(
             &ambition_platformer2d::combat::components::FeatureId,
-            &ambition_platformer2d::encounter::switches::SwitchFeature,
+            &ambition_platformer2d::interaction_runtime::switches::SwitchFeature,
         )>();
         let save = world.resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data();
         if q
@@ -344,7 +344,7 @@ fn target_positions(
     let switch = {
         let mut q = world.query::<(
             &ambition_platformer2d::combat::components::FeatureId,
-            &ambition_platformer2d::encounter::switches::SwitchFeature,
+            &ambition_platformer2d::interaction_runtime::switches::SwitchFeature,
             &ambition_platformer2d::engine_core::geometry::CenteredAabb,
         )>();
         q.iter(world)
@@ -448,7 +448,7 @@ fn every_presence_only_probe_is_named_with_its_reason() {
             "authored per-pose body table; immutable at runtime",
         ),
                 (
-            "ambition_encounter::switches::SwitchFeature",
+            "ambition_platformer2d_interaction::switches::SwitchFeature",
             "authored switch payload; the mutable half is SwitchOn, value-probed",
         ),
         (
@@ -1344,7 +1344,7 @@ fn which_population_does_the_rollback_divergence_need() {
                 }
                 "no_switch" => {
                     let mut q = world
-                        .query_filtered::<Entity, With<ambition_platformer2d::encounter::switches::SwitchFeature>>(
+                        .query_filtered::<Entity, With<ambition_platformer2d::interaction_runtime::switches::SwitchFeature>>(
                         );
                     q.iter(world).collect()
                 }

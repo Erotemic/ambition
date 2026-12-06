@@ -1424,7 +1424,7 @@ fn a_wave_cleared_only_before_the_rewind(retract: bool) -> [ClearReading; 3] {
     let read = |sim: &Platformer2dSimHarness| -> ClearReading {
         let world = sim.world();
         let switches = world
-            .resource::<ambition_platformer2d::encounter::switches::EncounterSwitchIndex>()
+            .resource::<ambition_platformer2d::interaction_runtime::switches::EncounterSwitchIndex>()
             .switch_ids_for_encounter(ARENA);
         let save = world.resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
         (

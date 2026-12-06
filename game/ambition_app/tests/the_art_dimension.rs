@@ -153,7 +153,7 @@ pub(crate) const LIFT_TOP: ae::Vec2 = ae::Vec2::new(1728.0, 920.0);
 
 /// Stand on the lever `id` in the live room and press Interact once.
 pub(crate) fn press(sim: &mut Platformer2dSimHarness, id: &str) {
-    use ambition_platformer2d::encounter::switches::SwitchFeature;
+    use ambition_platformer2d::interaction_runtime::switches::SwitchFeature;
     let at = centre_of::<SwitchFeature>(sim, id, |feature| feature.activation.id == id);
     sim.teleport_player(at);
     sim.step(base());

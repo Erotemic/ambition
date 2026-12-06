@@ -134,7 +134,7 @@ pub fn prepare_authored_switch_commands(
 pub fn request_authored_switch_commands(
     prepared: Res<AuthoredSwitchCommands>,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
-    mut activations: ReplayMessageReader<ambition_encounter::switches::SwitchActivated>,
+    mut activations: ReplayMessageReader<ambition_platformer2d_interaction::switches::SwitchActivated>,
     mut requests: MessageWriter<RunAuthoredCommand>,
 ) {
     for activation in activations.read() {

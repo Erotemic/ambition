@@ -15,7 +15,7 @@ use ambition_combat::components::{
     CenteredAabb, DamageableVolumes, FeatureId, FeatureName, PogoPolicy, PogoTargetContributor, PogoTargetVolumes,
 };
 use ambition_combat::events::{GameplayBanner, SetFlagsRequested};
-use ambition_encounter::switches::SwitchActivated;
+use ambition_platformer2d_interaction::switches::SwitchActivated;
 use ambition_persistence::quest::QuestAdvanceRequested;
 use ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;

@@ -52,6 +52,7 @@ ambition_cutscene = { path = "../ambition_cutscene" }
 # The generic encounter TIMELINE vocabulary (`EncounterBeat`/`EncounterScript`/
 # `EncounterTrigger`/`EncounterGate`) a boss script is authored in.
 ambition_encounter = { path = "../ambition_encounter" }
+ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 ambition_persistence = { path = "../ambition_persistence" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }

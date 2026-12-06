@@ -2,7 +2,7 @@
 
 use ambition_combat::events::{GameplaySfxRequested, SetFlagsRequested};
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
-use ambition_encounter::switches::SwitchActivated;
+use ambition_platformer2d_interaction::switches::SwitchActivated;
 use ambition_persistence::quest::QuestAdvanceRequested;
 use bevy::prelude::{Res, ResMut};
 
@@ -172,20 +172,20 @@ pub fn retract_room_quest_causes(
 }
 
 /// Switch activations are gameplay events too. The activation is already
-/// typed by the LDtk-to-ECS spawn path (see [`ambition_encounter::switches::SwitchFeature`]),
+/// typed by the LDtk-to-ECS spawn path (see [`ambition_platformer2d_interaction::switches::SwitchFeature`]),
 /// so this consumer just forwards it to the encounter queue and emits the
 /// click SFX.
 pub fn apply_switch_effects(
     mut effects: ReplayMessageReader<SwitchActivated>,
     mut switch_activations: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<
-        ambition_encounter::switches::SwitchActivationQueue,
+        ambition_platformer2d_interaction::switches::SwitchActivationQueue,
     >,
     mut sfx: ambition_sfx::SfxWriter,
 ) {
     for effect in effects.read() {
         switch_activations
             .0
-            .push(ambition_encounter::switches::QueuedSwitchActivation {
+            .push(ambition_platformer2d_interaction::switches::QueuedSwitchActivation {
                 subject: effect.subject.clone(),
                 activation: effect.activation.clone(),
                 room: effect.room,
@@ -229,7 +229,7 @@ mod tests {
         );
         let switch = SwitchActivated {
             subject: None,
-            activation: ambition_encounter::SwitchActivation {
+            activation: ambition_platformer2d_interaction::switches::SwitchActivation {
                 id: "goblin_encounter".into(),
                 action: "ResetEncounter".into(),
                 target_encounter: "goblin_encounter".into(),

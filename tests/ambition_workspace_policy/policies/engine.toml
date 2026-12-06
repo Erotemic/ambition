@@ -3188,6 +3188,9 @@ exact = false
 manifest = "crates/ambition_encounter_features/Cargo.toml"
 allow = ["ambition_platformer2d_actor_spawn", "ambition_platformer2d_construction", "ambition_world_items",
     "ambition_encounter",
+    # The switch vocabulary: a switch is an interaction, and an encounter is
+    # one of the things a pressed switch can address.
+    "ambition_platformer2d_interaction",
     "ambition_platformer2d_shared_tangle",
     "ambition_platformer2d_core",
     "ambition_platformer2d_world",

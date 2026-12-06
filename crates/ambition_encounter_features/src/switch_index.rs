@@ -6,7 +6,7 @@
 //! `ambition_encounter` deliberately does not link. A move that took the system
 //! too would have added a crate edge to carry one field read.
 
-use ambition_encounter::switches::{EncounterSwitchIndex, EncounterSwitchLink, SwitchFeature};
+use ambition_platformer2d_interaction::switches::{EncounterSwitchIndex, EncounterSwitchLink, SwitchFeature};
 use bevy::prelude::{Query, Res, ResMut};
 
 pub fn rebuild_encounter_switch_index(

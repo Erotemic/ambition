@@ -1,4 +1,7 @@
-//! Live-room interaction reach and body gestures.
+//! Live-room interaction reach and body gestures, and the switches a press
+//! activates.
+
+pub mod switches;
 
 use ambition_platformer2d_core::{AabbExt, CenteredAabb, snapshot::{SnapshotState, Reader, put_bytes}};
 use bevy::prelude::*;
@@ -391,4 +394,44 @@ pub struct ActivationCommitted {
 pub fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
     registrar.rollback_component_canonical::<ActivationState>(env!("CARGO_PKG_NAME"), "interaction.activation");
     registrar.clear_message_on_rollback::<ActivationCommitted>(env!("CARGO_PKG_NAME"), "message.activation_committed");
+    const OWNER: &str = env!("CARGO_PKG_NAME");
+    // The switch state. The resolved activations are republished at every
+    // drain from the drained (registered) queue and the persisted switch it
+    // toggled.
+    registrar.rollback_resource_clone_checksum::<switches::SwitchPressesInRooms>(
+        OWNER,
+        "resource.switch_presses_in_rooms",
+        "the switch writes rooms' presses made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)",
+        switches::SwitchPressesInRooms::checksum,
+    );
+    registrar.declare_rollback_derived_resource::<switches::ResolvedSwitchActivations>(
+        OWNER,
+        "derived.resolved_switch_activations",
+        "this tick's drained switch activations with their post-toggle values; rebuilt every drain",
+    );
+    // ⭐ CHECKSUMMED 2026-08-29. This type's own doc names the hazard it was
+    // registered for — "a rewind keeps predicted activations and resimulation
+    // pushes them again, double-applying an encounter reset" — and
+    // `rollback_resource_clone` prevents that (it restores) while installing a
+    // PRESENCE-ONLY probe, so the sync test could not SEE the case the author
+    // was worried about. A queue is the sharpest form of this: presence cannot
+    // distinguish one entry from five.
+    // A component of the session root (C03), under the same key.
+    registrar.rollback_component_clone_checksum::<switches::SwitchActivationQueue>(
+        OWNER,
+        "resource.switch_activation_queue",
+        "queued switch activations with acting bodies and live rooms, in order",
+        switches::SwitchActivationQueue::checksum,
+    );
+    registrar.rollback_component_clone::<switches::SwitchFeature>(OWNER, "feature.switch");
+    registrar.clear_message_on_rollback::<switches::SwitchActivated>(
+        OWNER,
+        "message.switch_activated",
+    );
+    registrar.declare_rollback_derived_resource::<switches::EncounterSwitchIndex>(
+        OWNER,
+        "derived.encounter_switch_index",
+        "rebuilt from SwitchFeature and the save's switch map each frame",
+    );
+
 }

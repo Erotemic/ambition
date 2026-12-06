@@ -77,7 +77,7 @@ impl bevy::prelude::Plugin for EncounterSimulationSchedulePlugin {
                     // to LAST tick's presses — an encounter re-armed a frame
                     // late, and on the tick a rewind re-pushed activations, one
                     // applied twice.
-                    .after(ambition_encounter::switches::SwitchActivationDrained)
+                    .after(ambition_platformer2d_interaction::switches::SwitchActivationDrained)
                     .run_if(bevy::ecs::prelude::any_with_component::<Encounter>)
                     .in_set(ENCOUNTERS),
             )

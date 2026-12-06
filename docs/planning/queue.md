@@ -569,7 +569,9 @@ G1–G6 work.
     come from registered `CommitFactSource`s; a checkpoint restore's
     inputs are pinned by each domain in `CheckpointDomainPin`). World
     returns installs itself, and the publication runs a retirement step
-    (`lifecycle::RoomRetirement`) instead of calling it. The
+    (`lifecycle::RoomRetirement`) instead of calling it. The switch
+    vocabulary is the interaction crate's (`switches::SwitchPlugin`), so
+    the kernel and the session no longer link the encounter crate. The
     remaining rows are one cluster that leaves by column: the session's
     checkpoint restore, then construction's catalog parameters, then the
     kernel's boss filters (the owner page has the order and why projectile
@@ -577,8 +579,8 @@ G1–G6 work.
     (the mint recipes in room preparation and the durable horizon, held
     items at a leave),
     then construction's catalog parameters, and
-    the split of the encounter vocabulary crate into its switch half and
-    its wave half. Read each domain's sites with
+    the four places the core still names the encounter vocabulary (the
+    owner page lists them). Read each domain's sites with
     `python3 scripts/measure/measure_core_domain_edges.py --domain <crate> --sites`
     before cutting; the owner page has the table of answers.
 

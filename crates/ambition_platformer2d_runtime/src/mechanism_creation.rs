@@ -241,7 +241,7 @@ fn create_mechanism(world: &mut World, caller: Entity, request: &CreateMechanism
             Works::Door(door) if switch.close_if_clear => ("ToggleDoorIfClear", &door_ids[door]),
             Works::Door(door) => ("ToggleDoor", &door_ids[door]),
         };
-        let payload = ambition_encounter::SwitchActivation {
+        let payload = ambition_platformer2d_interaction::switches::SwitchActivation {
             id: id.as_str().replace(':', "."),
             action: action.into(),
             target_encounter: target.as_str().to_string(),

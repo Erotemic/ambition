@@ -270,7 +270,6 @@ ambition_sfx = { path = "../ambition_sfx" }
 # Actor code still depends on it for character-catalog-aware loading and
 # authored hitbox/body-collision joins.
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }
-ambition_encounter = { path = "../ambition_encounter" }
 ambition_boss_encounter = { path = "../ambition_boss_encounter" }
 # The MOUNT PAIR, carved out of this crate (D33, 2026-08-26). This crate still
 # BUILDS pairs — construction and spawn name these components — which is an

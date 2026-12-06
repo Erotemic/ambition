@@ -306,7 +306,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_boss_encounter/src/life_switch.rs",
         "crates/ambition_boss_encounter/src/retraction.rs",
         "crates/ambition_boss_encounter/src/systems.rs",
-        "crates/ambition_encounter/src/switches.rs",
+        "crates/ambition_platformer2d_interaction/src/switches.rs",
         "crates/ambition_encounter_features/src/systems.rs",
         "crates/ambition_menu/src/map/systems.rs",
         "crates/ambition_persistence/src/npc_provocation.rs",
@@ -4261,7 +4261,7 @@ SESSION_WORLD_BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_app/src/app/dev_runtime.rs",
     ),
     "SwitchActivationQueue": (
-        "crates/ambition_encounter/src/switches.rs",
+        "crates/ambition_platformer2d_interaction/src/switches.rs",
         "crates/ambition_platformer2d_runtime/src/effect_bus.rs",
     ),
     "CustodyBaseline": (
@@ -4471,7 +4471,7 @@ SESSION_WORLD_ADJUDICATED: dict[str, str] = {
         "CORRECT — ONE PRODUCER, ONE CONSUMER, AND IT IS A CROSS-TICK CHANNEL BY "
         "CONSTRUCTION. `apply_switch_effects` (`features/ecs/effect_bus.rs`) "
         "PUSHES, inside `Platformer2dSimulationPhase::GameplayEffects`; "
-        "`drain_switch_activations` (`ambition_encounter/src/switches.rs`) "
+        "`drain_switch_activations` (`ambition_platformer2d_interaction/src/switches.rs`) "
         "`std::mem::take`s the whole queue, `.in_set(SwitchActivationDrained)`; the "
         "session-edge clear is deleted: since C03 (2026-10-08) the queue is a "
         "component of the session root, and a new root is born empty. One "

@@ -143,7 +143,7 @@ fn the_damaged_spur_has_foes_and_a_breaker() {
     let breaker = {
         let world = sim.world_mut();
         world
-            .query::<&ambition_platformer2d::encounter::switches::SwitchFeature>()
+            .query::<&ambition_platformer2d::interaction_runtime::switches::SwitchFeature>()
             .iter(world)
             .any(|feature| feature.activation.id == "orbital_spur_breaker")
     };

@@ -68,7 +68,7 @@ use ambition_combat::components::{
     ActorAggression, BossPhase, CenteredAabb, DeathBeat,
     DamageableVolumes, EncounterMob, FeatureId, FeatureName, PogoPolicy,
 };
-use ambition_encounter::switches::SwitchFeature;
+use ambition_platformer2d_interaction::switches::SwitchFeature;
 use ambition_platformer2d_core::body_clusters::BodyKinematics;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_platformer2d_shared_tangle::lifecycle::{
@@ -2113,7 +2113,7 @@ pub fn spawn_interactable_into(sprite_content: &ambition_sprite_sheet::SpriteCon
         }
         plan.spawn_into(&sprite_content, &mut scope.reborrow(), prepared);
     } else if let ambition_interaction::InteractionKind::Custom(payload) = &interactable.kind {
-        if let Some(activation) = ambition_encounter::SwitchActivation::parse_custom(payload) {
+        if let Some(activation) = ambition_platformer2d_interaction::switches::SwitchActivation::parse_custom(payload) {
             scope.insert_session_scoped((
                     Name::new(format!("Feature switch: {authored_name}")),
                     FeatureSimEntity,

@@ -11,7 +11,7 @@
 //! mount domain would let this body board it.
 
 use ambition_combat::components::CenteredAabb;
-use ambition_encounter::switches::SwitchFeature;
+use ambition_platformer2d_interaction::switches::SwitchFeature;
 use ambition_platformer2d_interaction::{
     InteractCandidate, InteractKind, InteractOperation, InteractReach, InteractSelected, InteractSelection, interact_order,
 };

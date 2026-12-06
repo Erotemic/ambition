@@ -210,7 +210,7 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
                 crate::life_switch::apply_boss_life_switches
                     .run_if(crate::life_switch::a_boss_life_switch_is_pressed)
                     // ⛔ AFTER THE ONE DRAIN: it reads this tick's presses.
-                    .after(ambition_encounter::switches::SwitchActivationDrained),
+                    .after(ambition_platformer2d_interaction::switches::SwitchActivationDrained),
                 update_boss_encounters,
                 // The slow-motion finish asks for its hang from the death
                 // this tick counted (`apply_clock_scale_requests` reduces by

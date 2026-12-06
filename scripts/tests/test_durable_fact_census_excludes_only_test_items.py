@@ -2,7 +2,7 @@
 
 ⛔⛔ THE BUG THIS PINS WAS LIVE AND IT MADE THE CENSUS FALSE.
 `scripts/measure/durable_fact_writers.py` originally truncated each file at its first
-`#[cfg(test)]`. `crates/ambition_encounter/src/switches.rs` opens an inline
+`#[cfg(test)]`. `crates/ambition_platformer2d_interaction/src/switches.rs` opens an inline
 `mod queue_checksum_tests` at line 123 and then continues with real systems —
 `drain_switch_activations` holds the canonical persisted switch writes at :401,
 :406 and :410. The census reported `switch` had TWO writers when it has FIVE,
@@ -102,7 +102,7 @@ def test_braces_inside_a_string_literal_do_not_open_a_block():
 def test_the_shipped_corpus_really_contains_the_shape():
     """⛔ ANTI-VACUITY: the fixtures above are synthetic. If no shipped file has
     production code after an inline test module, they guard nothing real."""
-    path = REPO / "crates/ambition_encounter/src/switches.rs"
+    path = REPO / "crates/ambition_platformer2d_interaction/src/switches.rs"
     text = path.read_text(encoding="utf-8")
     lines, unclosed = _mod.production_lines(text)
     assert unclosed == []

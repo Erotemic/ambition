@@ -6,12 +6,12 @@
 #![cfg(feature = "rl_sim")]
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
 use ambition_platformer2d::{
-    encounter::switches::SwitchFeature,
     engine_core::geometry::CenteredAabb,
     extension::{
         sdk::{FieldRef, SchemaKey, Value},
         BodyRecords,
     },
+    interaction_runtime::switches::SwitchFeature,
     platformer::lifecycle::RoomInstanceRoot,
     world::{collision::MovingPlatformSet, platforms::LiftStage},
 };

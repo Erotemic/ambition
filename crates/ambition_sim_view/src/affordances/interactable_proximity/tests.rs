@@ -152,7 +152,7 @@ fn prompt(arm: Arm) -> InteractVariant {
             .id(),
         Thing::Switch | Thing::GatedSwitch => app
             .world_mut()
-            .spawn(SwitchFeature::new(ambition_encounter::SwitchActivation {
+            .spawn(SwitchFeature::new(ambition_platformer2d_interaction::switches::SwitchActivation {
                 id: "switch".into(),
                 action: "open".into(),
                 target_encounter: String::new(),

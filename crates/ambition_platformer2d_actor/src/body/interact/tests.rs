@@ -1,7 +1,7 @@
 use super::*;
 use ambition_vfx::vfx::VfxInRoom;
 use ambition_combat::components::{CenteredAabb, FeatureId, FeatureName};
-use ambition_encounter::switches::SwitchFeature;
+use ambition_platformer2d_interaction::switches::SwitchFeature;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use bevy::prelude::{App, NextState, Update};
@@ -97,7 +97,7 @@ fn buffered_interact_toggles_an_adjacent_switch() {
             FeatureId::new("gate_switch"),
             FeatureName::new("Gate Switch"),
             CenteredAabb::from_center_size(center, ae::Vec2::new(24.0, 24.0)),
-            SwitchFeature::new(ambition_encounter::SwitchActivation {
+            SwitchFeature::new(ambition_platformer2d_interaction::switches::SwitchActivation {
                 id: "gate_switch".into(),
                 action: "open".into(),
                 target_encounter: String::new(),
@@ -182,7 +182,7 @@ fn interact_lands_on_the_controlled_subject_not_the_vacated_home_avatar() {
             FeatureId::new("subject_switch"),
             FeatureName::new("Subject Switch"),
             CenteredAabb::from_center_size(subject_pos, ae::Vec2::new(24.0, 24.0)),
-            SwitchFeature::new(ambition_encounter::SwitchActivation {
+            SwitchFeature::new(ambition_platformer2d_interaction::switches::SwitchActivation {
                 id: "subject_switch".into(),
                 action: "open".into(),
                 target_encounter: String::new(),
@@ -198,7 +198,7 @@ fn interact_lands_on_the_controlled_subject_not_the_vacated_home_avatar() {
             FeatureId::new("home_switch"),
             FeatureName::new("Home Switch"),
             CenteredAabb::from_center_size(home_pos, ae::Vec2::new(24.0, 24.0)),
-            SwitchFeature::new(ambition_encounter::SwitchActivation {
+            SwitchFeature::new(ambition_platformer2d_interaction::switches::SwitchActivation {
                 id: "home_switch".into(),
                 action: "open".into(),
                 target_encounter: String::new(),
@@ -483,7 +483,7 @@ fn spawn_switch(app: &mut App, id: &str, pos: ae::Vec2) -> Entity {
             FeatureId::new(id),
             FeatureName::new(id),
             CenteredAabb::from_center_size(pos, ae::Vec2::new(24.0, 24.0)),
-            SwitchFeature::new(ambition_encounter::SwitchActivation {
+            SwitchFeature::new(ambition_platformer2d_interaction::switches::SwitchActivation {
                 id: id.into(),
                 action: "open".into(),
                 target_encounter: String::new(),

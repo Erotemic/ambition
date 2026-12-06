@@ -2542,7 +2542,7 @@ pub fn placement_requests(
                     true
                 }
                 InteractionKindSpec::Custom(payload) => {
-                    ambition_encounter::SwitchActivation::parse_custom(payload).is_some()
+                    ambition_platformer2d_interaction::switches::SwitchActivation::parse_custom(payload).is_some()
                 }
                 InteractionKindSpec::Door { .. }
                 | InteractionKindSpec::Chest

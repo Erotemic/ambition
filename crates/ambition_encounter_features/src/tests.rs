@@ -4,12 +4,12 @@
 //! fixture, reward-chest placement, and lock-wall sync.
 
 use crate::*;
-use ambition_encounter::switches::{EncounterSwitchIndex, EncounterSwitchLink};
+use ambition_platformer2d_interaction::switches::{EncounterSwitchIndex, EncounterSwitchLink};
 use ambition_encounter::{
     ENCOUNTER_INTER_WAVE_DELAY_SECONDS, Encounter, EncounterCommandKind,
     EncounterEvent, EncounterLifecycle, EncounterMobSpec, EncounterParticipant,
     EncounterParticipants, EncounterPhase, EncounterRole, EncounterSpec,
-    EncounterWaveSpec, EncounterWaves, LockWallSpec, SwitchActivation, WAVES_EXHAUSTED_SIGNAL, active_encounter_camera_zoom, encounter_reward_chest_pos,
+    EncounterWaveSpec, EncounterWaves, LockWallSpec, WAVES_EXHAUSTED_SIGNAL, active_encounter_camera_zoom, encounter_reward_chest_pos,
 };
 use ambition_entity_catalog::placements::PlacementSchema;
 use ambition_persistence::save_data::PersistedEncounterState;
@@ -263,29 +263,6 @@ fn hud_summary_shows_wave_progress() {
     assert!(summary.contains("1 left"), "got: {summary}");
 }
 
-// ── SwitchActivation parsing ──────────────────────────────────
-
-#[test]
-fn switch_activation_parses_full_payload() {
-    let act =
-        SwitchActivation::parse_custom("switch:reset:ResetEncounter:goblin_encounter").unwrap();
-    assert_eq!(act.id, "reset");
-    assert_eq!(act.action, "ResetEncounter");
-    assert_eq!(act.target_encounter, "goblin_encounter");
-}
-
-#[test]
-fn switch_activation_tolerates_empty_target() {
-    let act = SwitchActivation::parse_custom("switch:reset:ResetEncounter:").unwrap();
-    assert_eq!(act.target_encounter, "");
-}
-
-#[test]
-fn switch_activation_rejects_non_switch_payload() {
-    assert!(SwitchActivation::parse_custom("door:foo:bar").is_none());
-    assert!(SwitchActivation::parse_custom("switch").is_none());
-}
-
 #[test]
 fn active_camera_zoom_picks_active_encounter() {
     let mut spec = lab_spec();
@@ -407,7 +384,7 @@ fn ldtk_switch_runtime_id_matches_activation_payload() {
         },
         _ => panic!("switch placement schema"),
     };
-    let activation = SwitchActivation::parse_custom(&payload).expect("parse");
+    let activation = ambition_platformer2d_interaction::switches::SwitchActivation::parse_custom(&payload).expect("parse");
     assert_eq!(
         switch_object.id.as_str(),
         activation.id,
@@ -1172,7 +1149,7 @@ fn a_player_in_either_live_room_starts_only_that_rooms_encounter() {
         app.add_message::<ambition_combat::events::SetFlagsRequested>();
         app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
         app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
-        app.init_resource::<ambition_encounter::switches::ResolvedSwitchActivations>();
+        app.init_resource::<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>();
         app.insert_resource(switch_index(&[]));
         app.init_resource::<ambition_persistence::quest::QuestRegistry>();
         ambition_platformer2d_world::rooms::insert_room_set(
@@ -1253,7 +1230,7 @@ fn a_death_fails_only_the_encounter_of_its_own_live_room() {
         app.add_message::<ambition_combat::events::SetFlagsRequested>();
         app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
         app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
-        app.init_resource::<ambition_encounter::switches::ResolvedSwitchActivations>();
+        app.init_resource::<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>();
         app.insert_resource(switch_index(&[]));
         app.init_resource::<ambition_persistence::quest::QuestRegistry>();
         ambition_platformer2d_world::rooms::insert_room_set(
@@ -1366,7 +1343,7 @@ fn two_live_rooms_of_one_room_run_their_encounters_apart() {
     app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
     app.insert_resource(ambition_platformer2d_shared_tangle::time::SimDt { dt: 1.0 / 60.0 });
     app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
-    app.init_resource::<ambition_encounter::switches::ResolvedSwitchActivations>();
+    app.init_resource::<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>();
     app.insert_resource(switch_index(&[]));
     app.init_resource::<ambition_persistence::quest::QuestRegistry>();
     ambition_platformer2d_world::rooms::insert_room_set(
@@ -1526,7 +1503,7 @@ fn liveness_by_room(dead: usize,
     app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
     app.insert_resource(ambition_platformer2d_shared_tangle::time::SimDt { dt: 1.0 / 60.0 });
     app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
-    app.init_resource::<ambition_encounter::switches::ResolvedSwitchActivations>();
+    app.init_resource::<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>();
     app.insert_resource(switch_index(&[]));
     app.init_resource::<ambition_persistence::quest::QuestRegistry>();
     ambition_platformer2d_world::rooms::insert_room_set(
@@ -1658,11 +1635,11 @@ fn a_switch_dates_the_flags_it_turns_on_in_its_own_room() {
     app.insert_resource(ambition_time::WorldTime::new(1.0 / 60.0, 1.0 / 60.0));
     app.insert_resource(ambition_time::SimTick(42));
     app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
-    app.insert_resource(ambition_encounter::switches::ResolvedSwitchActivations(vec![
-        ambition_encounter::switches::ResolvedSwitchActivation {
+    app.insert_resource(ambition_platformer2d_interaction::switches::ResolvedSwitchActivations(vec![
+        ambition_platformer2d_interaction::switches::ResolvedSwitchActivation {
             subject: None,
             id: "lever".into(),
-            action: ambition_encounter::switches::SwitchAction::ToggleFlag,
+            action: ambition_platformer2d_interaction::switches::SwitchAction::ToggleFlag,
             target_encounter: String::new(),
             room: Some(room),
             on: true,
@@ -1706,7 +1683,7 @@ fn a_switch_dates_the_flags_it_turns_on_in_its_own_room() {
         written(&app),
         [
             ("test_switch_toggled".to_string(), dated),
-            (ambition_encounter::switches::switch_used_flag("lever"), dated),
+            (ambition_platformer2d_interaction::switches::switch_used_flag("lever"), dated),
         ],
         "the switch's flags are not its room's writes"
     );
@@ -1714,7 +1691,7 @@ fn a_switch_dates_the_flags_it_turns_on_in_its_own_room() {
     {
         let mut save = app.world_mut().resource_mut::<ambition_persistence::save::AmbitionGameSave>();
         save.data_mut().set_flag("test_switch_toggled", true);
-        save.data_mut().set_flag(ambition_encounter::switches::switch_used_flag("lever"), true);
+        save.data_mut().set_flag(ambition_platformer2d_interaction::switches::switch_used_flag("lever"), true);
     }
     app.update();
     assert!(written(&app).iter().all(|(_, written)| written.is_none()), "{:?}", written(&app));

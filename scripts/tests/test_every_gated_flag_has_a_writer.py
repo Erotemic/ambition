@@ -128,7 +128,7 @@ def _writable() -> set[str]:
                 for entity in layer.get("entityInstances") or []:
                     # A `Switch` with the id `<id>` sets `switch_<id>_used`
                     # when it is pressed, and nothing clears it
-                    # (`switch_used_flag` in `ambition_encounter::switches`).
+                    # (`switch_used_flag` in `ambition_platformer2d_interaction::switches`).
                     # The name is made of the id, so no file has it as a
                     # literal: the switch in the world is its writer.
                     if entity.get("__identifier") == "Switch":

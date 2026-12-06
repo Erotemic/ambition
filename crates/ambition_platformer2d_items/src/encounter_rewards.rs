@@ -193,7 +193,7 @@ impl bevy::prelude::Plugin for EncounterRewardSyncPlugin {
                 .in_set(
                     ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Progression,
                 )
-                .after(ambition_encounter::switches::SwitchActivationDrained)
+                .after(ambition_platformer2d_interaction::switches::SwitchActivationDrained)
                 .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(
                     ambition_platformer2d_shared_tangle::capability::Capability::Encounters,
                 )),
@@ -222,7 +222,7 @@ impl bevy::prelude::Plugin for EncounterRewardSyncPlugin {
 pub fn retire_rewards_for_rearmed_encounters(
     mut commands: bevy::prelude::Commands,
     mut save: bevy::prelude::ResMut<ambition_persistence::save::AmbitionGameSave>,
-    switches: bevy::prelude::Res<ambition_encounter::switches::ResolvedSwitchActivations>,
+    switches: bevy::prelude::Res<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     chests: bevy::prelude::Query<
         (Entity, &EncounterRewardChest, &FeatureId, Option<&Opened>),
@@ -247,7 +247,7 @@ pub fn retire_rewards_for_rearmed_encounters(
     for activation in &switches.0 {
         if !matches!(
             activation.action,
-            ambition_encounter::switches::SwitchAction::ResetEncounter
+            ambition_platformer2d_interaction::switches::SwitchAction::ResetEncounter
         ) || activation.on
         {
             continue;
@@ -291,7 +291,7 @@ pub fn retire_rewards_for_rearmed_encounters(
 mod retire_on_rearm_tests {
     use super::*;
 
-    use ambition_encounter::switches::{
+    use ambition_platformer2d_interaction::switches::{
         ResolvedSwitchActivation, ResolvedSwitchActivations, SwitchAction,
     };
     use ambition_persistence::save::AmbitionGameSave;

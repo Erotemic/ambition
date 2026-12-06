@@ -62,7 +62,7 @@ def production_lines(text: str) -> tuple[list[tuple[int, str]], list[int]]:
     ⛔⛔ THE FIRST VERSION TRUNCATED THE FILE AT THE FIRST `#[cfg(test)]`, AND
     THAT IS NOT "EXCLUDE TEST CODE" — it is "discard everything after the first
     test module". Measured 2026-09-05:
-    `crates/ambition_encounter/src/switches.rs` opens an inline
+    `crates/ambition_platformer2d_interaction/src/switches.rs` opens an inline
     `mod queue_checksum_tests` at :123 and then continues with real systems —
     `drain_switch_activations` at :384 holds the canonical persisted switch
     writes at :401, :406, :410. The census reported `switch` had TWO writers

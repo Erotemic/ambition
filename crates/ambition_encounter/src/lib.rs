@@ -23,7 +23,6 @@ pub mod rewards;
 mod snapshot_impls;
 pub mod spec;
 pub mod staging;
-pub mod switches;
 pub mod timeline;
 pub mod waves;
 
@@ -39,7 +38,7 @@ pub use participants::{
     EncounterCleanupPolicy, EncounterParticipant, EncounterParticipants, EncounterRole, Ownership,
     SpawnedCleanup,
 };
-pub use registry::{EncounterRegistryPlugin, SwitchActivation};
+pub use registry::EncounterRegistryPlugin;
 pub use rewards::{
     encounter_chest_feature_id, encounter_id_from_chest_feature_id, encounter_reward_chest_pos,
     encounter_reward_looted_flag,

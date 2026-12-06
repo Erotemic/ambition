@@ -31,7 +31,7 @@ use ambition_encounter::{
 };
 
 use crate::load_encounter_specs_from_rooms;
-use ambition_encounter::switches::EncounterSwitchIndex;
+use ambition_platformer2d_interaction::switches::EncounterSwitchIndex;
 
 /// Build each live room's encounter OCCURRENCES: for every live room, the
 /// occurrence of each encounter its room authors, stamped into that room
@@ -172,8 +172,8 @@ pub fn drive_wave_encounters(
     save: Res<ambition_persistence::save::AmbitionGameSave>,
     // ⭐ THE QUEUE IS NOT DRAINED HERE ANY MORE. This reads what the switch
     // domain published; the drain, the parse and the persisted toggle all
-    // belong to `ambition_encounter::switches::drain_switch_activations`.
-    resolved_switches: Res<ambition_encounter::switches::ResolvedSwitchActivations>,
+    // belong to `ambition_platformer2d_interaction::switches::drain_switch_activations`.
+    resolved_switches: Res<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>,
     switch_index: Res<EncounterSwitchIndex>,
     player_body_q: Query<
         (Entity, &ambition_platformer2d_core::BodyKinematics),
@@ -399,7 +399,7 @@ pub fn drive_wave_encounters(
     //    that owns body construction decides how.
 
     // 5. Switch REACTIONS. The queue is drained ONCE, by
-    //    `ambition_encounter::switches::drain_switch_activations`, which parses
+    //    `ambition_platformer2d_interaction::switches::drain_switch_activations`, which parses
     //    each action into a typed `SwitchAction` and owns the persisted switch
     //    write. This reads the published result.
     //
@@ -417,7 +417,7 @@ pub fn drive_wave_encounters(
         // (ISL-2d) and queues its `FlagSet` step under that write. Only a
         // write that changes the flag is dated: the log keeps what a rewind
         // must put back.
-        for flag in ["test_switch_toggled".to_string(), ambition_encounter::switches::switch_used_flag(&activation.id)] {
+        for flag in ["test_switch_toggled".to_string(), ambition_platformer2d_interaction::switches::switch_used_flag(&activation.id)] {
             let written = activation
                 .room
                 .filter(|_| !save.data().flag(&flag))
@@ -433,7 +433,7 @@ pub fn drive_wave_encounters(
             // A gravity switch turns the ambient of the live room it is in,
             // and of no other (customer 2): Bob's switch does not turn Alice's
             // world. An activation that names no room is the sole live room's.
-            ambition_encounter::switches::SwitchAction::FlipGravity => {
+            ambition_platformer2d_interaction::switches::SwitchAction::FlipGravity => {
                 let room = activation.room;
                 commands.queue(move |world: &mut bevy::prelude::World| {
                     let room = room.or_else(|| {
@@ -447,7 +447,7 @@ pub fn drive_wave_encounters(
             }
             // Cardinal gravity switch (Noether Chamber kernel faces): the face
             // becomes the new "down". Deferred world command (tuple limit).
-            ambition_encounter::switches::SwitchAction::SetGravity(face) => {
+            ambition_platformer2d_interaction::switches::SwitchAction::SetGravity(face) => {
                 let [x, y] = face.direction();
                 let dir = bevy::prelude::Vec2::new(x, y);
                 let room = activation.room;
@@ -461,7 +461,7 @@ pub fn drive_wave_encounters(
                     turn_gravity_from_switch(world, room, |_| dir);
                 });
             }
-            ambition_encounter::switches::SwitchAction::ResetEncounter => {
+            ambition_platformer2d_interaction::switches::SwitchAction::ResetEncounter => {
                 if !activation.on {
                     // Re-arming: Reset the encounter (the reducer refuses Start
                     // from a terminal phase, so a stale Completed/Failed must
@@ -520,16 +520,16 @@ pub fn drive_wave_encounters(
             // is a latent report for the first typo, not noise -- which is why it
             // is a warning and not an error.
             // The persisted toggle is the whole effect, and the drain made it.
-            ambition_encounter::switches::SwitchAction::ToggleFlag => {}
+            ambition_platformer2d_interaction::switches::SwitchAction::ToggleFlag => {}
             // Native interaction retains activation evidence on the occurrence.
-            ambition_encounter::switches::SwitchAction::Activate => {}
+            ambition_platformer2d_interaction::switches::SwitchAction::Activate => {}
             // The boss domain carries it out (`apply_boss_life_switches`).
-            ambition_encounter::switches::SwitchAction::BossLife => {}
+            ambition_platformer2d_interaction::switches::SwitchAction::BossLife => {}
             // The gate network opens the terminal (`run_gate_network`).
-            ambition_encounter::switches::SwitchAction::GateTerminal => {}
+            ambition_platformer2d_interaction::switches::SwitchAction::GateTerminal => {}
             // The lift the target names, in the switch's own live room: the
             // platform domain sends it to its other stop.
-            ambition_encounter::switches::SwitchAction::MoveLift => {
+            ambition_platformer2d_interaction::switches::SwitchAction::MoveLift => {
                 let room = activation.room;
                 let lift = activation.target_encounter.clone();
                 let switch = activation.id.clone();
@@ -537,7 +537,7 @@ pub fn drive_wave_encounters(
             }
             // The door the target names, in the switch's own live room: it
             // opens or shuts, and its own state says which.
-            ambition_encounter::switches::SwitchAction::ToggleDoor { if_clear } => {
+            ambition_platformer2d_interaction::switches::SwitchAction::ToggleDoor { if_clear } => {
                 let room = activation.room;
                 let door = activation.target_encounter.clone();
                 let switch = activation.id.clone();
@@ -550,14 +550,14 @@ pub fn drive_wave_encounters(
             }
             // The key locks the target names, or those of the switch's own
             // live room: each wants its key again.
-            ambition_encounter::switches::SwitchAction::ResetDoorLocks => {
+            ambition_platformer2d_interaction::switches::SwitchAction::ResetDoorLocks => {
                 let room = activation.room;
                 let target = activation.target_encounter.clone();
                 commands.queue(move |world: &mut bevy::prelude::World| reset_door_locks_from_switch(world, room, &target));
             }
-            ambition_encounter::switches::SwitchAction::Unhandled(action) => {
+            ambition_platformer2d_interaction::switches::SwitchAction::Unhandled(action) => {
                 bevy::log::warn!(
-                    target: "ambition_encounter::switches",
+                    target: "ambition_platformer2d_interaction::switches",
                     "switch {} names action {:?}, which this engine does not act on \
                      -- the switch will toggle and do nothing",
                     activation.id,
@@ -869,11 +869,11 @@ fn send_lift_from_switch(
         .find(|(at, _)| Some(**at) == room)
         .and_then(|(_, set)| set.into_inner().0.iter_mut().find(|platform| platform.id == lift))
     else {
-        bevy::log::warn!(target: "ambition_encounter::switches", "switch {switch} sends lift {lift:?}, which its room does not have");
+        bevy::log::warn!(target: "ambition_platformer2d_interaction::switches", "switch {switch} sends lift {lift:?}, which its room does not have");
         return;
     };
     if !platform.send() {
-        bevy::log::debug!(target: "ambition_encounter::switches", "switch {switch}: lift {lift:?} is not waiting for a switch");
+        bevy::log::debug!(target: "ambition_platformer2d_interaction::switches", "switch {switch}: lift {lift:?} is not waiting for a switch");
     }
 }
 
@@ -891,11 +891,11 @@ fn toggle_door_from_switch(
     });
     match toggle_door(world, room, door, close) {
         None => {
-            bevy::log::warn!(target: "ambition_encounter::switches", "switch {switch} toggles door {door:?}, which its room does not have");
+            bevy::log::warn!(target: "ambition_platformer2d_interaction::switches", "switch {switch} toggles door {door:?}, which its room does not have");
         }
         // A refusal is terminal: the next press asks again.
         Some(DoorOutcome::Occupied(body)) => {
-            bevy::log::debug!(target: "ambition_encounter::switches", "switch {switch}: door {door:?} stays open, {body:?} is in its space");
+            bevy::log::debug!(target: "ambition_platformer2d_interaction::switches", "switch {switch}: door {door:?} stays open, {body:?} is in its space");
         }
         Some(DoorOutcome::Opened | DoorOutcome::Shut | DoorOutcome::Unchanged) => {}
     }
@@ -932,7 +932,7 @@ fn reset_door_locks_from_switch(
         .map(|zone| (key_lock_open_flag(zone), false))
         .collect();
     if changes.is_empty() {
-        bevy::log::warn!(target: "ambition_encounter::switches", "a door-lock reset switch names no key lock ({target:?})");
+        bevy::log::warn!(target: "ambition_platformer2d_interaction::switches", "a door-lock reset switch names no key lock ({target:?})");
         return;
     }
     let written = room

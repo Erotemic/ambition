@@ -248,9 +248,20 @@ them. So the order is by column, not by row:
    kernel for real integration (a rider's pose, a carried item crossing a
    room) and need their own seams.
 
-The encounter vocabulary (`ambition_encounter`: specs, the lifecycle reducer,
-the switch types) splits before it can leave: its switch half is the core's
-and its wave half belongs with `ambition_encounter_features`. Cutscenes are
+The encounter vocabulary (`ambition_encounter`) held two things. Its switch
+half is the core's and moved 2026-12-06 to
+`ambition_platformer2d_interaction::switches` (the feature, the activation
+queue and its drain, the per-room press log, the on/off tests and their
+rollback rows, installed by `SwitchPlugin`): a switch is an interaction, and
+an encounter is one of the things a pressed switch can address. The actor
+kernel and the session no longer link the encounter crate. What remains in
+it is orchestration (specs, the lifecycle reducer, objectives, rewards, the
+music request) that wave encounters and boss fights both build on. It is
+those domains' shared vocabulary, not the core's, and the core still names
+it in four places (`--domain ambition_encounter --sites`): the wave mob's
+seed in the spawn crate, `EncounterScriptError` in construction's preflight,
+`EncounterView` in the camera snapshot (an encounter's zoom), and the
+runtime's installation, release quarantine and music request. Cutscenes are
 a value contract with a native adapter in the runtime; making that adapter a
 selected contribution is L3 of capability linking.
 

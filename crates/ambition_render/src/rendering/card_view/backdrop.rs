@@ -56,12 +56,12 @@ pub(super) fn realize(
     #[cfg(feature = "portal_render")] captures: Option<Res<super::portal_windows::SpatialPortalCaptures>>,
 ) {
     by_source.reconcile(&mut commands, |source| layers.contains(*source));
-    let mut views: Vec<(LiveRoomInstance, OutputFootprint)> = outputs.coverage()
-        .filter_map(|output| Some((output.frame.room, output.cards?))).collect();
+    let local_views = outputs.coverage().filter_map(|output| Some((output.frame.room, output.cards?)));
     #[cfg(feature = "portal_render")]
-    if let Some(captures) = captures {
-        views.extend(captures.room_footprints());
-    }
+    let portal_views = captures.as_deref().into_iter().flat_map(|captures| captures.room_footprints());
+    #[cfg(not(feature = "portal_render"))]
+    let portal_views = std::iter::empty();
+    let views: Vec<(LiveRoomInstance, OutputFootprint)> = local_views.chain(portal_views).collect();
     for (source, panel, layer, tiled, wrap) in &layers {
         let room = rooms.of(source);
         let image_size = if panel.image == Handle::default() {

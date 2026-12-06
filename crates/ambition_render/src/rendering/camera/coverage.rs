@@ -6,8 +6,10 @@ use bevy::math::Affine3A;
 use bevy::prelude::Mat2;
 use bevy::prelude::{
     Camera, Camera2d, Component, Entity, Has, OrthographicProjection, Projection,
-    Mat4, Query, Rect, Res, Transform, UVec2, Vec2, Vec3, With,
+    Query, Rect, Res, Transform, UVec2, Vec2, Vec3, With,
 };
+#[cfg(feature = "card_view")]
+use bevy::prelude::Mat4;
 
 use super::PresentedViewFrame;
 use super::PresentedViewFrames;

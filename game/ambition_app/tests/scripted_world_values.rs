@@ -353,10 +353,10 @@ fn a_world_count_from_a_rewinding_room_applies_once_when_confirmed() {
 
 /// ⭐ A ROOM THAT REPLAYS A TICK BEFORE A WORLD WRITE APPLIED READS THE VALUE
 /// IT READ LIVE (CW3). Bob's held count applies on a live tick; a late input of
-/// his then rewinds his room to before that tick. Every replayed tick before it
-/// reads no count, as it did live, and every tick from it reads the count. The
-/// save holds the count throughout: the replay reads the value the write
-/// replaced, not the latest one.
+/// his then rewinds his room to before that tick. Every replayed tick up to it
+/// reads no count, as it did live (a write is read from the tick after it
+/// applies), and every later tick reads the count. The save holds the count
+/// throughout: the replay reads the value the write replaced, not the latest.
 #[test]
 fn a_room_replaying_before_a_world_write_applied_reads_what_it_read_live() {
     use ambition_hosted_world::bevy_replicon::prelude::{ClientId, FromClient};
@@ -472,7 +472,7 @@ fn a_room_replaying_before_a_world_write_applied_reads_what_it_read_live() {
     let replayed: Vec<_> = host.world().resource::<Read>().0.iter().filter(|(_, replay, _)| *replay).copied().collect();
     assert!(replayed.iter().any(|(tick, ..)| *tick < applied_at), "the premise: the replay ran a tick before the count applied: {replayed:?}");
     for (tick, _, count) in &replayed {
-        let read_live = (*tick >= applied_at).then_some(1);
+        let read_live = (*tick > applied_at).then_some(1);
         assert_eq!(*count, read_live, "tick {tick} (applied at {applied_at}) reads what it read live: {replayed:?}");
     }
     let faults = host.world().resource::<ExtensionFaults>();

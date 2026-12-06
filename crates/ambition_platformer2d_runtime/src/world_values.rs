@@ -18,12 +18,12 @@
 //! component of the session root, and the next actor read cut invokes the
 //! entries whose `world_value_changed` selector is the key, at the session.
 //!
-//! A held write applies at the start of a live tick, so every reader of that
-//! tick sees it. A room that rewinds alone and replays a tick before it reads
+//! A held write is read from the tick after it applies, by every reader and in
+//! every history. A room that rewinds alone and replays a tick up to it reads
 //! the value it read live (CW3): the world keeps what each applied write
-//! replaced for as long as a room can rewind, and a read in a replay asks for
-//! the value as of the replayed tick ([`value_as_read`]). So a replay meets
-//! the original sequence, not the latest value another room has since made.
+//! replaced for as long as a room can rewind, and a read asks for the value as
+//! of its tick ([`value_as_read`]). So a replay meets the original sequence,
+//! not the latest value another room has since made.
 
 use ambition_extension_sdk::{action::ActionStage, phases::ACTOR_THINK, script::ScriptValue};
 use ambition_platformer2d_core::{ConfirmedFrameBoundary, snapshot::{Reader, SnapshotState, put_bytes}};
@@ -181,19 +181,16 @@ fn decode(bytes: &[u8]) -> ScriptValue {
     ambition_extension_sdk::wire::decode_all(bytes, ambition_extension_sdk::structure::read).unwrap_or(ScriptValue::Unit)
 }
 
-/// The stored row of `key` as this tick reads it: the save's, or in a room
-/// replay of a tick before a held write applied, the row that write replaced.
+/// The stored row of `key` as this tick reads it: the save's, or the row the
+/// first held write applied on this tick or later replaced. A held write
+/// applies in `GameplayEffects` and is read from the next tick, so a tick reads
+/// one value from its first phase to its last, live and in a replay alike.
 fn row_as_read(world: &World, key: &str) -> Option<(Vec<u8>, u64)> {
     let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>()?;
     let current = || save.data().world_value(key).map(|row| (row.value.clone(), row.revision));
-    if !world.contains_resource::<RoomReplay>() {
-        return current();
-    }
-    let now = world.resource::<ambition_time::SimTick>().0;
-    // The first write applied after the replayed tick: what it replaced is
-    // what this tick read live.
+    let Some(now) = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0) else { return current(); };
     match world.get_resource::<HeldWorldWrites>()
-        .and_then(|store| store.replaced.iter().find(|row| row.tick > now && row.key == key))
+        .and_then(|store| store.replaced.iter().find(|row| row.tick >= now && row.key == key))
     {
         Some(row) => row.before.clone(),
         None => current(),
@@ -209,10 +206,8 @@ pub fn value_as_read(world: &World, key: &str) -> Option<(ScriptValue, u32)> {
 pub fn world_values(world: &World) -> WorldValues {
     let Some(save) = world.get_resource::<ambition_persistence::save::AmbitionGameSave>() else { return WorldValues::default(); };
     let mut keys: std::collections::BTreeSet<String> = save.data().world_values().iter().map(|row| row.key.clone()).collect();
-    if world.contains_resource::<RoomReplay>() {
-        if let Some(store) = world.get_resource::<HeldWorldWrites>() {
-            keys.extend(store.replaced.iter().map(|row| row.key.clone()));
-        }
+    if let Some(store) = world.get_resource::<HeldWorldWrites>() {
+        keys.extend(store.replaced.iter().map(|row| row.key.clone()));
     }
     WorldValues {values: keys.into_iter()
         .filter_map(|key| value_as_read(world, &key).map(|(value, revision)| WorldValue {key, value, revision})).collect()}
@@ -506,10 +501,8 @@ pub(crate) fn install(app: &mut App) {
     app.add_message::<SessionScopeActivated>();
     app.add_systems(Update, forget_held_writes.in_set(SessionScopeSet::Activate).run_if(on_message::<SessionScopeActivated>));
     let schedule = app.sim_schedule();
-    // At the start of the tick, so every reader of the tick a write applies on
-    // sees it, and a replay of that tick reads it from its first phase too.
     app.add_systems(schedule, (
         apply_confirmed_writes.run_if(not(resource_exists::<RoomReplay>)),
         retell_in_replay.run_if(resource_exists::<RoomReplay>),
-    ).in_set(Platformer2dSimulationPhase::CoreSimulation).before(Platformer2dSimulationPhase::PlayerInput));
+    ).in_set(Platformer2dSimulationPhase::GameplayEffects));
 }

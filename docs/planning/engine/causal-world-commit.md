@@ -673,9 +673,10 @@ roads; a write is still decided once.
 **Flags, done 2026-12-06.** Where rooms rewind alone (`SimulationIslands`,
 now a fact the hosted world keeps from its mode rather than a policy
 function, so an ordinary system can read it), a flag write from a room is
-held (`ambition_combat::events::HeldFlagWrites`, through `FlagHold`) instead
+held (`lifecycle::HeldSaveWrites`, through `SaveWriteHold`; it held flags
+alone as `HeldFlagWrites` until the switches joined) instead
 of written and logged for undo. A rewind of the room drops what it held
-after its save. At the end of a live tick (`settle_held_flag_writes`, after
+after its save. At the end of a live tick (`settle_held_room_writes`, after
 `ResetProcessing`, never in a replay) the writes whose tick is confirmed
 apply in the order written, each with its quest advance, uncaused because
 nothing can take it back; each keeps the value it replaced for the rewind
@@ -698,12 +699,33 @@ bus holds such an event (`effect_bus::HeldQuestEvents`); the same settle
 step applies it, uncaused, once its tick is confirmed, after the tick's held
 flags. `QuestCausesInRooms`, its rollback row and its retractor are removed.
 Witness: `a_rewound_room_drops_the_quest_event_of_the_pickup_its_replay_does_not_take`.
-Still on room-write logs: encounter clears (`ambition_encounter_features`'
-room writes) and the boss defeats' caused quest advances. A clear cannot be
-held the same way yet: the clearing room reads its own switch write on the
-next tick (`encounter_armed` arms on any red link), so a held greening would
-re-start the fight it just completed. It needs the room to read its own
-held writes, which no store offers today.
+
+**Switches, done 2026-12-06.** A save switch is written by a press
+(`drain_switch_activations`) and by a wave clear, which greens the
+encounter's linked switches (`apply_wave_encounter_effects`). Where rooms
+rewind alone both are held in the same store as the flags
+(`SaveBit::Switch`), settle in the same step, and a replay reads them as of
+each tick. Unlike a flag, a switch is read by systems that know their room,
+and the writing room must read its own write: the clearing room arms its
+encounter on any red link, so a held greening it could not see would
+restart the fight it completed, and a second press must toggle the first.
+So the writing room reads its own held writes (`HeldSaveWrites::own`,
+through `HeldSaveView`): the encounter switch index (each link carries its
+switch's room, `encounter_armed_in`), the press drain, the switch sprite
+and the gate portal its room commands. Every other room, and every
+condition that asks no room (`world.switch_on`), reads the save. In a
+replay the room's own settled writes stand
+(`HeldSaveWrites::present_as_of`), since it read them when it wrote them
+and a confirmed tick is never replayed. The clear's `EncounterCleared` is
+held as a room quest event. Removed: `EncounterClearsInRooms`,
+`SwitchPressesInRooms`, their rollback rows and retractors. Witness:
+`a_rewound_room_drops_the_wave_clear_its_replay_does_not_make` (the clear
+is held, the arena reads the wave disarmed, and after the rewind and full
+confirmation nothing settled). The press has no witness of its own.
+
+Still on a room-write log: the boss defeats' caused quest advances
+(`BossDefeatsSinceCheckpoint`, which also serves the checkpoint replay
+rule, Q56).
 
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.

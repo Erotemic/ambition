@@ -42,7 +42,12 @@ use ambition_time::WorldTime;
 /// before the replay runs them again.
 pub fn tick_portal_phases_system(
     world_time: Res<WorldTime>,
-    save: Res<ambition_persistence::save::AmbitionGameSave>,
+    // A switch as the portal's room reads it: its own held write where
+    // rooms rewind alone (CW3), or the save's.
+    (save, held_save): (
+        Res<ambition_persistence::save::AmbitionGameSave>,
+        ambition_platformer2d_shared_tangle::lifecycle::HeldSaveView,
+    ),
     portals: Res<GatePortalRegistry>,
     network: Res<ambition_platformer2d_world::rooms::GateNetworkState>,
     mut phases: ResMut<GatePortalPhases>,
@@ -75,9 +80,11 @@ pub fn tick_portal_phases_system(
             continue;
         }
         let commanded_on = match &config.command {
-            ambition_platformer2d_world::rooms::GatePortalCommand::Switch(switch) => {
-                save.data().switch(switch)
-            }
+            ambition_platformer2d_world::rooms::GatePortalCommand::Switch(switch) => held_save.read_in(
+                owner,
+                &ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Switch(switch.clone()),
+                save.data().switch(switch),
+            ),
             ambition_platformer2d_world::rooms::GatePortalCommand::Dialed => {
                 network.holds_open(zone_id)
             }

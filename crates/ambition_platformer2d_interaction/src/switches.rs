@@ -103,7 +103,11 @@ mod activation_tests {
 pub struct EncounterSwitchLink {
     pub switch_id: String,
     pub target_encounter: String,
+    /// The value as the switch's room reads it: the save's, or the room's
+    /// own held write where rooms rewind alone (`HeldSaveView::read_in`).
     pub on: bool,
+    /// The live room the switch stands in; `None`: in no live room.
+    pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 }
 
 /// Cached ECS switch state used by the encounter state machine.
@@ -118,9 +122,23 @@ impl EncounterSwitchIndex {
     /// Whether `encounter_id` is armed. Off/red switches arm their target;
     /// no linked switch means the encounter is always armed.
     pub fn encounter_armed(&self, encounter_id: &str) -> bool {
+        self.encounter_armed_in(None, encounter_id)
+    }
+
+    /// [`Self::encounter_armed`] for the occurrence in live room `room`, by
+    /// that room's switches: a room reads its own held greens, which another
+    /// room's link of the same switch does not show. `None` reads every link.
+    pub fn encounter_armed_in(
+        &self,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        encounter_id: &str,
+    ) -> bool {
         let mut found = false;
         for link in &self.links {
             if link.target_encounter != encounter_id {
+                continue;
+            }
+            if room.is_some() && link.room.is_some() && link.room != room {
                 continue;
             }
             found = true;
@@ -301,6 +319,7 @@ mod switch_index_tests {
 
     fn link(switch: &str, target: &str, on: bool) -> EncounterSwitchLink {
         EncounterSwitchLink {
+            room: None,
             switch_id: switch.into(),
             target_encounter: target.into(),
             on,
@@ -615,59 +634,6 @@ impl ResolvedSwitchActivation {
 #[derive(bevy::prelude::Resource, Default, Clone, Debug)]
 pub struct ResolvedSwitchActivations(pub Vec<ResolvedSwitchActivation>);
 
-/// The save switches presses wrote within the rewind horizon, each with its
-/// room, its tick and the value it replaced (ISL-2d). The save is shared by
-/// rooms and a replay presses the switch again, so a toggle the rewind kept
-/// would be toggled back. Bookkeeping for a rewind, not a fact.
-#[derive(Resource, Clone, Debug, Default)]
-pub struct SwitchPressesInRooms {
-    writes: Vec<(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, String, bool)>,
-}
-
-impl SwitchPressesInRooms {
-    fn record(&mut self, written: ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, id: &str, replaced: bool) {
-        self.writes.retain(|(write, ..)| !write.beyond_the_horizon(written.tick));
-        self.writes.push((written, id.to_owned(), replaced));
-    }
-
-    /// Entity-free value projection, in write order.
-    pub fn checksum(&self) -> u64 {
-        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_bool, put_str, put_u64};
-        let mut bytes = Vec::new();
-        put_u64(&mut bytes, self.writes.len() as u64);
-        for (written, id, replaced) in &self.writes {
-            put_u64(&mut bytes, u64::from(written.room.ordinal()));
-            put_u64(&mut bytes, written.tick);
-            put_str(&mut bytes, id);
-            put_bool(&mut bytes, *replaced);
-        }
-        checksum_bytes(&bytes)
-    }
-}
-
-/// The room retractor: `room` rewinds to `saved_at`, so the switches its
-/// presses wrote after that tick are put back, newest first.
-pub fn retract_room_switch_presses(
-    world: &mut bevy::prelude::World,
-    room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
-    saved_at: u64,
-) {
-    let Some(log) = world.get_resource_mut::<SwitchPressesInRooms>() else {
-        return;
-    };
-    let taken = ambition_platformer2d_shared_tangle::lifecycle::take_rewound(
-        log.map_unchanged(|log| &mut log.writes), room, saved_at, |(write, ..)| *write);
-    if taken.is_empty() {
-        return;
-    }
-    let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else {
-        return;
-    };
-    for (_, id, replaced) in taken {
-        save.data_mut().set_switch(&id, replaced);
-    }
-}
-
 /// The set [`drain_switch_activations`] runs in.
 ///
 /// Consumers of [`ResolvedSwitchActivations`] order `.after()` this rather than
@@ -699,25 +665,30 @@ pub fn drain_switch_activations(
     mut queue: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<SwitchActivationQueue>,
     mut resolved: bevy::prelude::ResMut<ResolvedSwitchActivations>,
     mut save: bevy::prelude::ResMut<ambition_persistence::save::AmbitionGameSave>,
-    // Each press's write, with its room and tick, for a rewind of the room.
-    mut presses: Option<bevy::prelude::ResMut<SwitchPressesInRooms>>,
+    // A press is its room's act: where rooms rewind alone its write is held
+    // until its tick is confirmed (CW3), and its room reads it meanwhile.
+    mut hold: ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
     tick: Option<bevy::prelude::Res<ambition_time::SimTick>>,
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
+    use ambition_platformer2d_shared_tangle::lifecycle::SaveBit;
     resolved.0.clear();
     if queue.0.is_empty() {
         return;
     }
     for QueuedSwitchActivation { activation, room, subject } in std::mem::take(&mut queue.0) {
         let action = SwitchAction::parse(&activation.action);
-        if matches!(action, SwitchAction::ResetEncounter | SwitchAction::ToggleFlag | SwitchAction::FlipGravity | SwitchAction::SetGravity(_)) {
-            if let (Some(presses), Some(room), Some(tick)) =
-                (presses.as_deref_mut(), room.or_else(|| live.sole()), tick.as_deref())
-            {
-                let written = ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 };
-                presses.record(written, &activation.id, save.data().switch(&activation.id));
+        let pressed_in = room.or_else(|| live.sole());
+        let written = pressed_in
+            .zip(tick.as_deref())
+            .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 });
+        let bit = SaveBit::Switch(activation.id.clone());
+        let current = hold.read_in(pressed_in, &bit, save.data().switch(&activation.id));
+        let mut write = |on: bool| {
+            if let Some((_, on)) = hold.hold_or_apply(bit.clone(), on, written) {
+                save.data_mut().set_switch(&activation.id, on);
             }
-        }
+        };
         // THIS ROAD'S persisted write, in its one place: three arms of one
         // match, so an action's meaning and its durable consequence cannot
         // drift apart. `ResetEncounter` TOGGLES; the gravity kinds latch ON so
@@ -732,18 +703,12 @@ pub fn drain_switch_activations(
         // copy of its own; the room now reads the save instead, and
         // `a_spout_switch_toggles_once_per_press_and_the_switch_shows_it` pins it.
         let on = match &action {
-            SwitchAction::ResetEncounter | SwitchAction::ToggleFlag => {
-                let next = !save.data().switch(&activation.id);
-                save.data_mut().set_switch(&activation.id, next);
-                next
-            }
-            SwitchAction::FlipGravity => {
-                let next = !save.data().switch(&activation.id);
-                save.data_mut().set_switch(&activation.id, next);
-                next
+            SwitchAction::ResetEncounter | SwitchAction::ToggleFlag | SwitchAction::FlipGravity => {
+                write(!current);
+                !current
             }
             SwitchAction::SetGravity(_) => {
-                save.data_mut().set_switch(&activation.id, true);
+                write(true);
                 true
             }
             // The boss's record is the switch's state, and the boss domain
@@ -759,7 +724,7 @@ pub fn drain_switch_activations(
             | SwitchAction::MoveLift
             | SwitchAction::ToggleDoor { .. }
             | SwitchAction::ResetDoorLocks
-            | SwitchAction::Unhandled(_) => save.data().switch(&activation.id),
+            | SwitchAction::Unhandled(_) => current,
         };
         resolved.0.push(ResolvedSwitchActivation {
             subject,
@@ -1042,9 +1007,8 @@ mod switch_target_tests {
     }
 }
 
-/// Installs the switch press pipeline: the resolved activations, the one
-/// drain of the queue ([`SwitchActivationDrained`]) and the retraction of a
-/// rewound room's presses.
+/// Installs the switch press pipeline: the resolved activations and the one
+/// drain of the queue ([`SwitchActivationDrained`]).
 pub struct SwitchPlugin;
 
 impl bevy::prelude::Plugin for SwitchPlugin {
@@ -1053,14 +1017,6 @@ impl bevy::prelude::Plugin for SwitchPlugin {
         use bevy::prelude::IntoScheduleConfigs;
         let sim = app.sim_schedule();
         app.init_resource::<ResolvedSwitchActivations>();
-        // A rewound room puts back the switches its presses wrote after the
-        // tick it was saved at (ISL-2d).
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<SwitchPressesInRooms>(app);
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
-            app,
-            "resource.switch_presses_in_rooms",
-            retract_room_switch_presses,
-        );
         // THE one drain of the activation queue, published for every policy
         // that used to read the queue itself. It owns the persisted switch
         // write; see `drain_switch_activations`.
@@ -1111,11 +1067,10 @@ mod plugin_tests {
         };
         assert_eq!(
             (graph.systems.iter().count(), members_of(super::SwitchActivationDrained.intern())),
-            (2, 1),
-            "this plugin adds two systems to the simulation: the room write log's \
-             forgetter, which the lifecycle places in its own session set, and the \
-             switch drain, which must be inside SwitchActivationDrained because \
-             consumers order after that set to react to this tick's presses"
+            (1, 1),
+            "this plugin adds one system to the simulation, the switch drain, which \
+             must be inside SwitchActivationDrained because consumers order after \
+             that set to react to this tick's presses"
         );
     }
 }

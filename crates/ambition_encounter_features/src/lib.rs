@@ -100,15 +100,6 @@ impl bevy::prelude::Plugin for EncounterSimulationSchedulePlugin {
                 ambition_platformer2d_shared_tangle::schedule::FeatureInteractionSet::SwitchIndex,
             ),
         );
-        // The wave encounters rooms cleared: a rewound room puts back the
-        // switches and quest steps its clears wrote after the tick it was
-        // saved at (ISL-2d).
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<room_writes::EncounterClearsInRooms>(app);
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
-            app,
-            "resource.encounter_clears_in_rooms",
-            room_writes::retract_room_encounter_clears,
-        );
         app.add_systems(
             ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
             forget_wave_encounters_on_fresh_run
@@ -180,8 +171,6 @@ fn forget_wave_encounters_on_fresh_run(world: &mut bevy::prelude::World) {
 #[cfg(test)]
 mod tests;
 
-mod rollback_registration;
-pub mod room_writes;
 
 pub mod spawn_service;
 
@@ -193,9 +182,9 @@ pub use spawn_service::EncounterSpawnServicePlugin;
 pub struct WaveEncounterPlugins;
 
 impl ambition_platformer2d_core::snapshot::RollbackRows for WaveEncounterPlugins {
-    fn register_rollback_state<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
-        rollback_registration::register_rollback_state(registrar);
-    }
+    /// None of its own: a clear's writes are held outside rollback state
+    /// (`HeldSaveWrites`), and its lifecycle rewinds with its room.
+    fn register_rollback_state<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(_registrar: &mut R) {}
 }
 
 impl bevy::app::PluginGroup for WaveEncounterPlugins {

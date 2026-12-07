@@ -17,7 +17,7 @@ pub fn apply_flag_effects(
     mut effects: ReplayMessageReader<SetFlagsRequested>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
-    mut held: ambition_combat::events::FlagHold,
+    mut held: ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
 ) {
     for effect in effects.read() {
         if !replies.is_pending(effect.reply.as_ref()) { continue; }
@@ -32,19 +32,19 @@ pub fn apply_flag_effects(
 }
 
 /// Write one flag, and its quest advance, unless it is held
-/// ([`ambition_combat::events::FlagHold`]): where rooms rewind alone, a write
+/// ([`ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold`]): where rooms rewind alone, a write
 /// from a room waits until its tick is confirmed ([`settle_held_room_writes`]),
 /// because a room may simulate that tick again and another room may act on
 /// the flag meanwhile, which no undo could take back (CW3).
 pub fn write_flag(
     save: &mut ambition_persistence::save::AmbitionGameSave,
     quests: &mut ambition_persistence::quest::QuestRegistry,
-    hold: &mut ambition_combat::events::FlagHold,
+    hold: &mut ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
     id: String,
     on: bool,
     written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite>,
 ) {
-    if let Some((id, on)) = hold.hold_or_apply(id, on, written) {
+    if let Some((_, on)) = hold.hold_or_apply(ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Flag(id.clone()), on, written) {
         ambition_persistence::quest::write_flag_caused_by(save, quests, id, on, None);
     }
 }
@@ -55,7 +55,7 @@ pub fn apply_npc_provocations(
     mut changes: ReplayMessageReader<ambition_persistence::npc_provocation::NpcProvocationChanged>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
-    mut held: ambition_combat::events::FlagHold,
+    mut held: ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
     tick: Option<Res<ambition_time::SimTick>>,
 ) {
     let now = tick.map_or(0, |tick| tick.0);
@@ -69,8 +69,8 @@ pub fn apply_npc_provocations(
     }
 }
 
-/// At the end of a live tick: apply the held flag writes whose tick is
-/// confirmed, in the order written, each with its quest advance, then the
+/// At the end of a live tick: apply the held save writes whose tick is
+/// confirmed, in the order written (a flag with its quest advance), then the
 /// held quest events whose tick is confirmed, and keep
 /// what each replaced for a replay of an earlier tick. Applied after the
 /// tick's gameplay, so the flag is read from the next tick, live and in a
@@ -80,7 +80,7 @@ pub fn apply_npc_provocations(
 /// the same way: no flag decision crosses the link, and the host settles
 /// its save from the input it executes.
 pub fn settle_held_room_writes(
-    mut held: ResMut<ambition_combat::events::HeldFlagWrites>,
+    mut held: ResMut<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>,
     mut events: ResMut<HeldQuestEvents>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
@@ -90,9 +90,13 @@ pub fn settle_held_room_writes(
     let now = tick.0;
     let confirmed = |at: u64| boundary.as_ref().is_none_or(|boundary| boundary.is_confirmed(at as i32));
     let settled = held.take_settled(now, confirmed);
-    for (id, on) in settled {
-        held.note_replaced(now, id.clone(), save.data().flag(&id));
-        ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None);
+    for (written, bit, on) in settled {
+        use ambition_platformer2d_shared_tangle::lifecycle::SaveBit;
+        held.note_replaced(now, written, bit.clone(), save_bit(save.data(), &bit));
+        match bit {
+            SaveBit::Flag(id) => ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None),
+            SaveBit::Switch(id) => save.data_mut().set_switch(id, on),
+        }
     }
     if !events.0.is_empty() {
         let (ready, waiting) = std::mem::take(&mut events.0).into_iter().partition(|(written, _)| confirmed(written.tick));
@@ -103,37 +107,55 @@ pub fn settle_held_room_writes(
     }
 }
 
+/// A save bit's value in `data`.
+fn save_bit(
+    data: &ambition_persistence::save_data::AmbitionGameSaveData,
+    bit: &ambition_platformer2d_shared_tangle::lifecycle::SaveBit,
+) -> bool {
+    use ambition_platformer2d_shared_tangle::lifecycle::SaveBit;
+    match bit {
+        SaveBit::Flag(id) => data.flag(id),
+        SaveBit::Switch(id) => data.switch(id),
+    }
+}
+
 /// Whether [`settle_held_room_writes`] has work.
 pub fn room_writes_wait(
-    held: Option<Res<ambition_combat::events::HeldFlagWrites>>,
+    held: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>>,
     events: Option<Res<HeldQuestEvents>>,
 ) -> bool {
     held.is_some_and(|held| held.has_work()) || events.is_some_and(|events| !events.is_empty())
 }
 
-/// A rewind of `room` to `saved_at` drops the flag writes it held after it.
-pub fn retract_held_flag_writes(
+/// A rewind of `room` to `saved_at` drops the save writes it held after it.
+pub fn retract_held_save_writes(
     world: &mut bevy::prelude::World,
     room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
     saved_at: u64,
 ) {
-    if let Some(mut held) = world.get_resource_mut::<ambition_combat::events::HeldFlagWrites>() {
+    if let Some(mut held) = world.get_resource_mut::<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>() {
         held.retract_room(room, saved_at);
     }
 }
 
-/// A room replay presents the save's flags as of each replayed tick, and
-/// puts the live values back after (`None`).
-pub fn present_flags_for_replay(world: &mut bevy::prelude::World, tick: Option<u64>) {
-    world.resource_scope(|world, mut held: bevy::prelude::Mut<ambition_combat::events::HeldFlagWrites>| {
+/// A room replay presents the save's flags and switches as of each replayed
+/// tick, and puts the live values back after (`None`).
+pub fn present_save_for_replay(world: &mut bevy::prelude::World, tick: Option<u64>) {
+    use ambition_platformer2d_shared_tangle::lifecycle::{HeldSaveWrites, RoomReplay, SaveBit};
+    let room = world.get_resource::<RoomReplay>().map(|replay| replay.room);
+    world.resource_scope(|world, mut held: bevy::prelude::Mut<HeldSaveWrites>| {
         let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else { return };
         let values = match tick {
-            Some(tick) => held.present_as_of(tick, |id| save.data().flag(id)),
+            Some(tick) => held.present_as_of(room, tick, |bit| save_bit(save.data(), bit)),
             None => held.live_values(),
         };
-        for (id, on) in values {
-            if save.data().flag(&id) != on {
-                save.data_mut().set_flag(id, on);
+        for (bit, on) in values {
+            if save_bit(save.data(), &bit) == on {
+                continue;
+            }
+            match bit {
+                SaveBit::Flag(id) => save.data_mut().set_flag(id, on),
+                SaveBit::Switch(id) => save.data_mut().set_switch(id, on),
             }
         }
     });

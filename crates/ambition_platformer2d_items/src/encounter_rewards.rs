@@ -231,7 +231,7 @@ pub fn retire_rewards_for_rearmed_encounters(
     // The looted flag is cleared by the switch's room: held there where
     // rooms rewind alone, until its tick is confirmed (CW3).
     (mut hold, tick): (
-        ambition_combat::events::FlagHold,
+        ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
         Option<bevy::prelude::Res<ambition_time::SimTick>>,
     ),
 ) {
@@ -264,7 +264,7 @@ pub fn retire_rewards_for_rearmed_encounters(
         let room = ambition_encounter::occurrence::message_room(rooms.live(), activation.room);
         let flag = ambition_encounter::encounter_reward_looted_flag(target_id);
         let written = room.map(|room| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: now });
-        if let Some((flag, on)) = hold.hold_or_apply(flag, false, written) {
+        if let Some((_, on)) = hold.hold_or_apply(ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Flag(flag.clone()), false, written) {
             save.data_mut().set_flag(flag, on);
         }
         clear_encounter_reward_ecs(

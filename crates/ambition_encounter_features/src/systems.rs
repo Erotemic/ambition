@@ -286,7 +286,7 @@ pub fn drive_wave_encounters(
         if !is_live(room) || !triggered_rooms.insert(room) {
             continue;
         }
-        if !lifecycle.phase().in_flight() && switch_index.encounter_armed(&enc.id) {
+        if !lifecycle.phase().in_flight() && switch_index.encounter_armed_in(room, &enc.id) {
             // Iterate every player so any player walking into the trigger
             // fires the encounter — single-player behavior preserved because
             // the iterator has one entity today. OVERNIGHT-TODO #17.8.
@@ -605,11 +605,13 @@ pub fn apply_wave_encounter_effects(
     )>,
     // The live room of each staged encounter.
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    // Each clear from a room, with the tick: a rewind of that room puts back
-    // what it wrote (ISL-2d).
-    (sim_tick, mut clears): (
+    // A clear is its room's act: where rooms rewind alone, its switch greens
+    // and its quest event are held until its tick is confirmed (CW3), and
+    // its room reads the greens meanwhile (`rebuild_encounter_switch_index`).
+    (sim_tick, mut hold, mut quest_requests): (
         Option<Res<ambition_time::SimTick>>,
-        Option<ResMut<crate::room_writes::EncounterClearsInRooms>>,
+        ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
+        Option<ResMut<bevy::ecs::message::Messages<ambition_persistence::quest::QuestAdvanceRequested>>>,
     ),
 ) {
     // ⭐ THIS ADAPTER NO LONGER SPAWNS ANYTHING. The reward-chest sync it used to
@@ -655,14 +657,15 @@ pub fn apply_wave_encounter_effects(
         let written = room.zip(sim_tick.as_deref()).map(|(room, tick)| {
             ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
         });
-        let mut greened = Vec::new();
         // ⛔ ALL of them, not the first. `encounter_armed` arms on ANY red link,
         // so greening one switch of two leaves the encounter armed and the
         // driver re-starts the fight it just completed. See
         // `EncounterSwitchIndex::switch_ids_for_encounter`.
         for switch_id in switch_index.switch_ids_for_encounter(encounter_id) {
-            greened.push((switch_id.clone(), save.data().switch(&switch_id)));
-            save.data_mut().set_switch(&switch_id, true);
+            let bit = ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Switch(switch_id.clone());
+            if let Some((_, on)) = hold.hold_or_apply(bit, true, written) {
+                save.data_mut().set_switch(&switch_id, on);
+            }
         }
         banner_requests.write(ambition_combat::events::GameplayBannerRequested::in_room(
             *room,
@@ -670,13 +673,14 @@ pub fn apply_wave_encounter_effects(
             3.0,
         ));
         let event = ambition_persistence::quest::QuestAdvanceEvent::EncounterCleared(encounter_id.clone());
-        match (written, clears.as_deref_mut()) {
-            (Some(written), Some(clears)) => {
-                let clear = crate::room_writes::EncounterClear { written, encounter: encounter_id.clone(), switches: greened };
-                quests.push_event_caused_by(event, clear.quest_cause());
-                for old in clears.record(clear) {
-                    quests.forget_cause(&old.quest_cause());
-                }
+        // Held with the greens: the effect bus holds a room's quest event
+        // until its tick is confirmed.
+        match (written.filter(|_| hold.holds(written)), quest_requests.as_deref_mut()) {
+            (Some(written), Some(requests)) => {
+                requests.write(ambition_persistence::quest::QuestAdvanceRequested(
+                    event,
+                    Some((written.room.ordinal(), written.tick)),
+                ));
             }
             _ => quests.push_event(event),
         }

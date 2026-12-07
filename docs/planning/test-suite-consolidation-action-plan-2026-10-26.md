@@ -365,7 +365,7 @@ suite member").
 | cells a body used | `…_puts_back_the_cell_…` | `…_the_cell_stays_spent` |
 | a conversation's grant | `…_takes_back_the_grant_its_conversation_gave` | `…_the_given_cell_stays` |
 | save flags and the quest steps they moved | `…_puts_back_the_flag_and_quest_step_…` | `…_the_flag_stays_set` |
-| switches a clear greened, and its quest step | `…_puts_back_the_wave_clear_…` | `…_the_wave_stays_cleared` |
+| switches a clear greened, and its quest step | `…_drops_the_wave_clear_…` | `…_the_held_wave_clear_settles` |
 | a pickup event's quest step | `…_puts_back_the_quest_step_of_the_pickup_…` | `…_the_collected_step_stays` |
 | bookings of a held life | `…_books_its_replayed_hold_once` | `…_booked_twice` |
 | a conversation opened, or not left, in the window | `…_takes_back_the_conversation_…_not_open`, `…_puts_back_the_conversation_…_not_leave` | `…_keeps_the_window_s_change` (one control for both) |

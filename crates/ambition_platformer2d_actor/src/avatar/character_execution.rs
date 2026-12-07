@@ -31,7 +31,7 @@ pub struct HomeBodyAbilities(pub ambition_platformer2d_core::MatchAbilities);
 impl Default for HomeBodyAbilities {
     fn default() -> Self {
         Self(ambition_platformer2d_core::MatchAbilities::at_most(
-            ambition_platformer2d_core::AbilitySet::sandbox_all(),
+            ambition_platformer2d_core::AbilitySet::ALL,
         ))
     }
 }
@@ -41,7 +41,7 @@ impl HomeBodyAbilities {
     pub const fn granting(kit: ambition_platformer2d_core::AbilitySet) -> Self {
         Self(ambition_platformer2d_core::MatchAbilities {
             granted: kit,
-            permitted: ambition_platformer2d_core::AbilitySet::sandbox_all(),
+            permitted: ambition_platformer2d_core::AbilitySet::ALL,
         })
     }
 

@@ -1602,6 +1602,13 @@ pub enum MoveEventKind {
         /// row itself; use `Some` only when presentation should sound different.
         #[serde(default)]
         sfx: Option<String>,
+        /// Does the effect ride the body that threw it? `false` (the default):
+        /// it stays where it opened, as a puff of dust or a crack in the floor
+        /// should. `true`: it keeps its offset from where the body is DRAWN for
+        /// its whole life, as a swing trail of an aerial must, or a fighter
+        /// drifting through his own neutral air leaves its circle behind.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        follows: bool,
     },
     /// Emit a content-defined effect (the `Effect` vocabulary / technique seam
     /// resolves it), carrying its opaque params.

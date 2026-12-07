@@ -101,6 +101,15 @@ pub struct EffectVisual {
     fade: ambition_sprite_sheet::fx::FxFade,
 }
 
+/// An effect that rides a body ([`VfxMessage::EffectOn`]). The offset is
+/// taken on its first update, from where it opened to where the body is drawn
+/// then, and kept: the effect moves with the body, not toward it.
+#[derive(Component)]
+pub struct RidesBody {
+    owner: Entity,
+    offset: Option<ae::Vec2>,
+}
+
 #[derive(Component)]
 pub struct FireworkSequence {
     /// The live room each burst of the sequence is drawn in.
@@ -162,17 +171,24 @@ pub fn process_fx_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
     mut sfx: SfxWriter,
 ) {
     for request in requests.read() {
-        vfx.write_in(
-            request.room,
-            VfxMessage::Effect {
+        // The requester's pose: the route a move's committed facing takes to
+        // the art.
+        let effect = match request.follows {
+            Some(owner) => VfxMessage::EffectOn {
+                owner,
                 pos: request.pos,
                 fx: request.fx,
                 scale: request.scale,
-                // The requester's pose: the route a move's committed facing takes
-                // to the art.
                 pose: request.pose,
             },
-        );
+            None => VfxMessage::Effect {
+                pos: request.pos,
+                fx: request.fx,
+                scale: request.scale,
+                pose: request.pose,
+            },
+        };
+        vfx.write_in(request.room, effect);
         // The override if there is one, otherwise the cue that the effect's
         // name addresses. `unscoped` is the default: the active context's
         // primary source decides.
@@ -473,6 +489,26 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                     pose,
                 );
             }
+            VfxMessage::EffectOn {
+                owner,
+                pos,
+                fx,
+                scale,
+                pose,
+            } => {
+                if let Some(effect) = spawn_effect(&sprite_content,
+                    &mut commands,
+                    spawn_scope,
+                    world,
+                    assets.as_deref(),
+                    pos,
+                    fx,
+                    scale,
+                    pose,
+                ) {
+                    commands.entity(effect).insert(RidesBody { owner, offset: None });
+                }
+            }
             VfxMessage::BlinkEffects {
                 from,
                 to,
@@ -554,18 +590,14 @@ fn spawn_effect(sprite_content: &ambition_sprite_sheet::SpriteContent,
     fx: FxId,
     scale: f32,
     pose: ambition_vfx::FxPose,
-) {
-    let Some(session_scope) = session_scope else {
-        return;
-    };
+) -> Option<Entity> {
+    let session_scope = session_scope?;
     if authored_effect_for(&sprite_content, fx).is_none() {
         note_effect_miss(&sprite_content, fx);
     }
-    let Some((effect, asset, slot)) = resolve_drawable(&sprite_content, assets, fx) else {
-        // An unavailable effect must not draw a different effect.
-        return;
-    };
-    draw_effect_clip(
+    // An unavailable effect must not draw a different effect.
+    let (effect, asset, slot) = resolve_drawable(&sprite_content, assets, fx)?;
+    Some(draw_effect_clip(
         commands,
         session_scope,
         world,
@@ -575,7 +607,7 @@ fn spawn_effect(sprite_content: &ambition_sprite_sheet::SpriteContent,
         slot,
         scale,
         pose,
-    );
+    ))
 }
 
 /// The generic hit marker: what an ordinary impact looks like.
@@ -684,7 +716,7 @@ fn draw_effect_clip(
     slot: usize,
     scale: f32,
     pose: ambition_vfx::FxPose,
-) {
+) -> Entity {
     let scale = scale.max(0.1);
     let render_size = BVec2::splat(FX_DEFAULT_WORLD_SIZE * scale);
     // Not `build_character_sprite_with_render_size`: that opens on
@@ -729,7 +761,8 @@ fn draw_effect_clip(
                 fade: effect.fade,
             },
         ),
-    );
+    )
+    .id()
 }
 
 impl SpeechBubbleVisual {
@@ -830,6 +863,7 @@ fn update_effects(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
+    owners: Query<&ambition_sim_view::presented_pose::PresentedPose>,
     mut query: Query<(
         Entity,
         &mut EffectVisual,
@@ -838,10 +872,20 @@ fn update_effects(
         Option<&mut Sprite>,
         &mut CharacterAnimator,
         Option<&mut bevy::sprite::Anchor>,
+        Option<&mut RidesBody>,
     )>,
 ) {
     let dt = time.delta_secs();
-    for (entity, mut fx, mut transform, mut art, plane, mut animator, plane_anchor) in &mut query {
+    for (entity, mut fx, mut transform, mut art, plane, mut animator, plane_anchor, rides) in &mut query {
+        // A ridden effect keeps its offset from where its body is drawn; a
+        // body that is gone leaves it where it last was.
+        if let Some(mut rides) = rides {
+            if let Ok(body) = owners.get(rides.owner) {
+                let at = body.presented();
+                let offset = *rides.offset.get_or_insert(fx.pos - at);
+                fx.pos = at + offset;
+            }
+        }
         fx.age += dt;
         if fx.age >= fx.duration {
             commands.entity(entity).despawn();

@@ -57,7 +57,7 @@ pub fn dispatch_move_events(
                 }
             }
             MoveEventKind::Vfx {
-                effect, scale, sfx, ..
+                effect, scale, sfx, follows, ..
             } => {
                 // CM5 per-move cosmetic effect. there is no table here any
                 // more: the authored NAME goes on the wire as its hash, and
@@ -90,6 +90,9 @@ pub fn dispatch_move_events(
                         .with_pose(ev.world_pose);
                 if let Some(cue) = sfx {
                     request = request.with_sfx(SfxId::new(cue));
+                }
+                if *follows {
+                    request = request.following(ev.owner);
                 }
                 fx_requests.write(request);
             }

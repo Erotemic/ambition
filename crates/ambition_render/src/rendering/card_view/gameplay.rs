@@ -1,7 +1,6 @@
 use std::{any::TypeId, collections::HashSet};
 
 use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, PrivateCameraLayer};
-use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 use ambition_sim_view::{LocalView, LocalViewId, PresentsView, ViewsOnHand};
 use bevy::camera::visibility::{RenderLayers, VisibleEntities};
 use bevy::camera::{CameraMainTextureUsages, ClearColorConfig, CompositingSpace, MsaaWriteback, RenderTarget, Viewport};
@@ -20,7 +19,10 @@ use crate::screen_effects::{ScreenEffectCamera, ScreenEffectSettings};
 #[derive(Component, PartialEq, Eq)]
 pub(super) enum CardScope {
     Source(Entity),
-    Backdrop(Option<LiveRoomInstance>),
+    /// A card of a backdrop panel. The outputs that draw the panel in 2D draw
+    /// the card. A capture does not cut it at its exit plane: the panel is
+    /// composed for that capture.
+    Backdrop(Entity),
 }
 
 /// Read the sources of cards that the gameplay cameras show.
@@ -200,7 +202,6 @@ type OriginalCard = Without<CardViewCamera>;
 /// Use the plane camera's isolation mask to select cards in its view.
 pub(super) fn isolate_cards(
     views: Query<(Entity, &LocalViewId), With<LocalView>>,
-    frames: Option<Res<PresentedViewFrames>>,
     mut card_cameras: Query<
         (Entity, &PresentsView, &PlaneCameraForCard, &Camera, &mut RenderLayers),
         (With<CardViewCamera>, Without<CardScope>),
@@ -212,7 +213,6 @@ pub(super) fn isolate_cards(
     #[cfg(feature = "portal_render")] mut clips: PortalMeshClips,
 ) {
     struct Route<'a> {
-        room: Option<LiveRoomInstance>,
         mask: &'a RenderLayers,
         slot: usize,
         #[cfg(feature = "portal_render")]
@@ -237,7 +237,6 @@ pub(super) fn isolate_cards(
             *layers = desired;
         }
         active.push(Route {
-            room: frames.as_deref().and_then(|frames| frames.of(view.0)).map(|frame| frame.room),
             mask: mask.unwrap_or(&world),
             slot,
             #[cfg(feature = "portal_render")]
@@ -246,9 +245,9 @@ pub(super) fn isolate_cards(
     }
     #[cfg(feature = "portal_render")]
     if let Some(captures) = captures {
-        for (plane, slot, room, clip) in captures.routes() {
+        for (plane, slot, clip) in captures.routes() {
             if let Ok(mask) = sources.get(plane) {
-                active.push(Route { room: Some(room), mask: mask.unwrap_or(&world), slot, clip });
+                active.push(Route { mask: mask.unwrap_or(&world), slot, clip });
             }
         }
     }
@@ -272,7 +271,9 @@ pub(super) fn isolate_cards(
                     }
                     true
                 }
-                CardScope::Backdrop(room) => room.is_none() || *room == route.room,
+                CardScope::Backdrop(panel) => {
+                    sources.get(*panel).is_ok_and(|layers| route.mask.intersects(layers.unwrap_or(&world)))
+                }
             };
             if shown {
                 memberships.push(route.slot);

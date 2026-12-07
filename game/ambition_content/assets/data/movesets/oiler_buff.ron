@@ -967,7 +967,7 @@
                             ],
                             events: [
                                 (
-                                    at_s: 0.16,
+                                    at_s: 0.17,
                                     kind: Vfx(
                                         effect: "log_spiral",
                                         at: (62.0, -1.0),

@@ -1,7 +1,7 @@
 # Oiler, a two-sided Smash fighter
 
 Lane opened 2026-12-07. Status: mechanics, both kits, their effects and
-the max-power poses are built and published; the sounds await Jon's pick;
+the max-power poses are built and published; Jon's sound picks ship;
 the quality pass is open.
 
 ## Rulings (Jon, 2026-12-07)
@@ -106,14 +106,18 @@ placed from the solved limbs.
 
 ## Open
 
-1. Sounds: three candidates per cue and reels in
-   `untracked/sfx-candidates/oiler/` (`INDEX.md`); none ships until Jon
-   picks, then the pick is ported sample-exact and wired.
+1. Sounds: DONE. Jon's 13 picks from `untracked/sfx-candidates/oiler/`
+   ship as `sounds/active/oiler_buff.*` and `oiler.*` (each render is
+   sample-exact to its audition) and the movesets play them. Open: the
+   engine has no hook that holds a looping cue while a charge is held, so
+   `oiler_buff.steam.charge.loop` and `oiler.pressure_build.loop` play one
+   cycle at the move's start.
 2. Throws: the foe rides at the grab's hold point until each throw's release
    (no throw bone); the suplex flings it from in front. `smash.capture_carry`
    can move a captive mid-move, but it changes the captor's state; try it
    as a throw keyframe before anything new.
-3. `armor_hiss` needs an engine hook for an absorbed hit; the slick
+3. `armor_hiss` and the cue `oiler_buff.armor.absorb` (rendered, not
+   played) need an engine hook for an absorbed hit; the slick
    (`oil_slick_idle`) is drawn only when it lands and throws.
 4. The caster's normals, aerials and specials have not had this pass.
 5. Live play: the match test (`smash_change_form`), the clamp end to end,

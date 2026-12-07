@@ -113,7 +113,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     (
                                         shape: Circle(
@@ -127,7 +127,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -228,7 +228,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     (
                                         shape: Circle(
@@ -242,7 +242,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -343,7 +343,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_fall"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -366,7 +366,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_fall"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     (
                                         shape: Circle(
@@ -380,7 +380,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_fall"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -468,7 +468,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     (
                                         shape: Circle(
@@ -482,7 +482,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -570,7 +570,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     (
                                         shape: Circle(
@@ -584,7 +584,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -607,7 +607,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -630,7 +630,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -717,7 +717,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -740,7 +740,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -817,7 +817,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -840,7 +840,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -936,7 +936,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     (
                                         shape: Circle(
@@ -950,7 +950,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1052,7 +1052,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     (
                                         shape: Circle(
@@ -1066,7 +1066,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1088,7 +1088,7 @@
                                         effect: "polyhedron_burst",
                                         at: (0.0, -70.0),
                                         scale: 1.5,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.steam.release"),
                                     ),
                                 ),
                             ],
@@ -1160,7 +1160,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("world.rock.hit"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                     (
                                         shape: Circle(
@@ -1174,7 +1174,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("world.rock.hit"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1197,7 +1197,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("world.rock.hit"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                     (
                                         shape: Rect(
@@ -1211,7 +1211,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("world.rock.hit"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1306,7 +1306,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1329,7 +1329,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1416,7 +1416,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_fall"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1439,7 +1439,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_fall"),
-                                        hit_sfx: Some("world.rock.hit"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                     (
                                         shape: Circle(
@@ -1453,7 +1453,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_fall"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1540,7 +1540,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1563,7 +1563,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1650,7 +1650,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     (
                                         shape: Circle(
@@ -1664,7 +1664,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1687,7 +1687,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1774,7 +1774,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_fall"),
-                                        hit_sfx: Some("world.rock.hit"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -1797,7 +1797,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_fall"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -2056,7 +2056,7 @@
                                         effect: "piston_knuckle_burst",
                                         at: (30.0, -18.0),
                                         scale: 0.5,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.punch.light"),
                                     ),
                                 ),
                             ],
@@ -2143,8 +2143,12 @@
                             equips: None,
                             flow: None,
                         ),
-                        // BACK THROW: BOILER SUPLEX. He arches back and drives the foe into the
-                        // floor behind him. His kill throw: the slowest beat of the four.
+                        // BACK THROW: BOILER SUPLEX. He heaves the foe up against his chest, arches
+                        // back over his heels and drives it into the floor behind him. The foe
+                        // rides his hands the whole way: a carry every two ticks moves the hold
+                        // along the arc (front, over his head, behind, then down into the floor)
+                        // and the release launches it from there. His kill throw: the slowest
+                        // beat of the four.
                         (
                             id: "max_throw_back",
                             display_name: Some("Boiler Suplex"),
@@ -2159,6 +2163,114 @@
                             duration_s: 0.5,
                             windows: [],
                             events: [
+                                (
+                                    at_s: 0.0333,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                34.2,
+                                                -1.8,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.0666,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                32.4,
+                                                -3.6,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.0999,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                33.0,
+                                                -14.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.1332,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                31.4,
+                                                -28.6,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.1665,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                20.7,
+                                                -47.2,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.1998,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                5.1,
+                                                -55.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.2331,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                -13.2,
+                                                -55.7,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.2664,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                -34.5,
+                                                -46.4,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.2833,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                -48.0,
+                                                4.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
                                 (
                                     at_s: 0.3,
                                     kind: Effect((
@@ -2178,7 +2290,7 @@
                                     at_s: 0.3,
                                     kind: Vfx(
                                         effect: "floor_slam_crack",
-                                        at: (-30.0, 40.0),
+                                        at: (-48.0, 40.0),
                                         scale: 1.0,
                                         sfx: None,
                                     ),
@@ -2305,7 +2417,7 @@
                                         effect: "floor_slam_crack",
                                         at: (24.0, 40.0),
                                         scale: 1.0,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                 ),
                             ],
@@ -2383,7 +2495,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     (
                                         shape: Circle(
@@ -2397,7 +2509,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -2424,7 +2536,7 @@
                                 (
                                     at_s: 0.0167,
                                     kind: Sfx(
-                                        cue: "player.attack.charge",
+                                        cue: "oiler_buff.steam.charge.loop",
                                     ),
                                 ),
                                 (
@@ -2455,7 +2567,7 @@
                                         effect: "impulse_release",
                                         at: (36.0, -12.0),
                                         scale: 1.9,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.steam.release"),
                                     ),
                                 ),
                             ],
@@ -2536,7 +2648,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     (
                                         shape: Circle(
@@ -2550,7 +2662,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_poke"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -2577,7 +2689,7 @@
                                 (
                                     at_s: 0.0167,
                                     kind: Sfx(
-                                        cue: "player.attack.charge",
+                                        cue: "oiler_buff.steam.charge.loop",
                                     ),
                                 ),
                                 (
@@ -2608,7 +2720,7 @@
                                         effect: "impulse_release",
                                         at: (36.0, -12.0),
                                         scale: 1.9,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.steam.release"),
                                     ),
                                 ),
                             ],
@@ -2709,7 +2821,7 @@
                                 (
                                     at_s: 0.0667,
                                     kind: Sfx(
-                                        cue: "swing.heavy",
+                                        cue: "oiler_buff.swing.heavy",
                                     ),
                                 ),
                                 (
@@ -2731,7 +2843,7 @@
                                         effect: "pressure_vent",
                                         at: (-10.0, -16.0),
                                         scale: 0.7,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.clamp.bite"),
                                     ),
                                 ),
                                 (
@@ -2749,7 +2861,7 @@
                                         effect: "clamp_bite",
                                         at: (36.0, 0.0),
                                         scale: 0.6,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.punch.light"),
                                     ),
                                 ),
                                 (
@@ -2773,7 +2885,7 @@
                                         effect: "floor_slam_crack",
                                         at: (36.0, 40.0),
                                         scale: 1.0,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                 ),
                             ],
@@ -2841,7 +2953,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_arc"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -2975,7 +3087,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     (
                                         shape: Circle(
@@ -2989,7 +3101,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("cutscene.impact.heavy"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -3012,7 +3124,7 @@
                                         reaction: None,
                                         on_hit: None,
                                         vfx: Some("slash_rise"),
-                                        hit_sfx: Some("player.hit"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
                                     ),
                                     ],
                                     motion_scale: 1.0,
@@ -3041,7 +3153,7 @@
                                         effect: "rising_vector",
                                         at: (0.0, 30.0),
                                         scale: 2.1,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.steam.release"),
                                     ),
                                 ),
                             ],
@@ -3099,7 +3211,7 @@
                                         effect: "vent_down",
                                         at: (0.0, -20.0),
                                         scale: 1.0,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.power_down"),
                                     ),
                                 ),
                                 (
@@ -3155,6 +3267,12 @@
                                 ),
                             ],
                             events: [
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "oiler_buff.taunt.roar",
+                                    ),
+                                ),
                                 (
                                     at_s: 0.1667,
                                     kind: Vfx(

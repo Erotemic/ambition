@@ -417,7 +417,7 @@
                             ],
                             events: [
                                 (at_s: 0.04, kind: Vfx(effect: "bearing_ping", at: (20.0, -14.0), scale: 0.5)),
-                                (at_s: 0.25, kind: Vfx(effect: "wrench_strike", at: (24.0, -14.0), scale: 0.7)),
+                                (at_s: 0.25, kind: Vfx(effect: "wrench_strike", at: (24.0, -14.0), scale: 0.7, sfx: Some("oiler.cog_toss.flick"))),
                                 (at_s: 0.25, kind: Effect((
                                     key: "smash.seeker",
                                     params: ({
@@ -459,6 +459,7 @@
                                 (start_s: 0.4667, end_s: 0.9667, tag: Recovery, motion_scale: 0.4),
                             ],
                             events: [
+                                (at_s: 0.0, kind: Sfx(cue: "oiler.pressure_build.loop")),
                                 (at_s: 0.02, kind: Vfx(effect: "gauge_sweep", at: (0.0, -40.0), scale: 0.7)),
                                 (at_s: 0.1, kind: Vfx(effect: "tolerance_brackets", at: (124.0, -14.0))),
                                 (at_s: 0.36, kind: Vfx(effect: "pressure_vent", at: (24.0, -12.0), scale: 0.9)),
@@ -539,6 +540,7 @@
                                 (start_s: 0.0, end_s: 0.36, tag: Startup, motion_scale: 0.4),
                             ],
                             events: [
+                                (at_s: 0.0, kind: Sfx(cue: "oiler.power_up")),
                                 (at_s: 0.06, kind: Vfx(effect: "pressure_vent")),
                                 (at_s: 0.34, kind: Effect((key: "smash.change_form", params: ({"into": "npc_oiler_buff"})))),
                             ],

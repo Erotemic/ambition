@@ -138,7 +138,8 @@ fn move_of(app: &App, body: Entity, verb: &str) -> ambition_platformer2d::entity
         .unwrap_or_else(|| panic!("the fighter answers `{verb}`"))
 }
 
-/// THE SUPLEX CARRIES THE FOE OVER HIS HEAD. Max power grabs a rival standing
+/// THE SUPLEX CARRIES THE FOE OVER HIS HEAD. Max power grabs (with his own
+/// grab) a rival standing
 /// in front of him and back-throws it: until the release the rival rides the
 /// throw's carries up over his head and down behind him, so it leaves from
 /// behind him, where his pose has put it (`max_throw_back`).
@@ -161,20 +162,12 @@ fn max_powers_suplex_carries_the_foe_over_his_head_and_down_behind_him() {
         app.update();
     }
 
-    // Caught where his grab holds (`max_grab`'s `hold_offset`); what is
-    // under test is the throw, not the catch.
-    let hold = (36.0, 0.0);
+    // His own grab catches the rival (a grab that catches nobody is the
+    // first thing this would show).
+    let grab = move_of(&app, body, "grab");
+    app.world_mut().entity_mut(body).insert(MovePlayback::new(std::sync::Arc::new(grab), 1.0));
     let mut caught = false;
-    for _ in 0..10 {
-        app.world_mut().write_message(ambition_platformer2d::combat::capture::CaptureAttemptRequested {
-            captor: body,
-            offset: bevy::math::Vec2::ZERO,
-            half_extents: bevy::math::Vec2::splat(60.0),
-            hold_offset: bevy::math::Vec2::new(hold.0, hold.1),
-            move_instance: None,
-            target: Some(rival),
-            replaces_reaction: false,
-        });
+    for _ in 0..60 {
         app.update();
         if app.world().get::<CapturedBy>(rival).is_some_and(|held| held.captor == body) {
             caught = true;

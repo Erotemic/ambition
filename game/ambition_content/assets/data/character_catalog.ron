@@ -19228,6 +19228,19 @@
             ),
             hall_dialogue_id: Some("hall_npc_authority_baggage"),
         ),
+        "npc_authority_first_commissioner": (
+            display_name: "First Commissioner",
+            cast: (importance: Primary),
+            manifest: "sprites/full/authority_first_commissioner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 184 cm.
+            standing_height: Some(71.3),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "faction_leader", "ga_duty_civilian_command"],
+        ),
         "npc_authority_gatekeeper": (
             display_name: "Gatekeeper Imre",
             // On duty in Authority Plaza, in the navy and gold of the Gate Authority.

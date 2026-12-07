@@ -819,6 +819,39 @@ pub fn retract_mints_of_retracted_boss_defeats(
     }
 }
 
+/// Publish where each item lying in a live room is now, for the save file
+/// (IR4). The simulation's save holds each `Placed` row as of its last cut
+/// (IR3); the writer joins these positions at output, so motion changes no
+/// rollback value and the file still learns where things lie.
+///
+/// Host-side and confirmed-only: a prediction never reaches the overlay, so
+/// it never reaches the disk. In the file's integer pixels, so a sub-pixel
+/// move changes nothing. The item domain's: it knows where its items rest
+/// (`RestingItemPoses`), and the session's mirror names no item type.
+pub fn publish_durable_pose_overlay(
+    occurrences: Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
+    resting: ambition_held_items::RestingItemPoses,
+    owner: Option<bevy::prelude::Res<ambition_persistence::save::SaveOwner>>,
+    overlay: Option<bevy::prelude::ResMut<ambition_persistence::save::DurablePoseOverlay>>,
+) {
+    let (Some(occurrences), Some(owner), Some(mut overlay)) = (occurrences, owner, overlay) else {
+        return;
+    };
+    let positions: ambition_persistence::save::PlacedPositions = resting
+        .of(&occurrences)
+        .into_iter()
+        .flat_map(|(room, placed)| {
+            placed.into_iter().map(move |(sim_id, at)| {
+                (sim_id.as_str().to_owned(), (room.clone(), at.x.round() as i32, at.y.round() as i32))
+            })
+        })
+        .collect();
+    let next = ambition_persistence::save::DurablePoseOverlay::new(owner.current(), positions);
+    if *overlay != next {
+        *overlay = next;
+    }
+}
+
 /// The item domain's checkpoint contribution: its two private baseline values,
 /// their captures, and the item-specific restore of the generic custody
 /// relation.
@@ -831,6 +864,13 @@ pub struct ItemCheckpointHorizonPlugin;
 impl Plugin for ItemCheckpointHorizonPlugin {
     fn build(&self, app: &mut App) {
         let sim = app.sim_schedule();
+        // Host-side, before the autosave reads it (IR4).
+        app.add_systems(
+            bevy::prelude::Update,
+            publish_durable_pose_overlay
+                .run_if(ambition_platformer2d_core::world_state_is_confirmed)
+                .before(ambition_persistence::save::autosave_sandbox_save),
+        );
         // A room rewound takes back the grants it wrote after the tick it
         // was saved at, and the throws it spent from the bag (ISL-2d). The
         // bag is shared: Bob's pickup in another room in the window stays,

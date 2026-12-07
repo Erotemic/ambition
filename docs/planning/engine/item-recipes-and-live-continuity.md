@@ -315,8 +315,8 @@ reaches the disk. Every write joins the current poses, so a prompt write also
 carries the pending pose. The interval uses `Time<Real>`, outside rollback and
 checksums; with no host clock it does not hold anything back.
 
-**Where the poses come from.** `publish_durable_pose_overlay` (session,
-`Update`, confirmed frames only) publishes `DurablePoseOverlay`: each placed
+**Where the poses come from.** `publish_durable_pose_overlay` (the item
+domain's `ItemCheckpointHorizonPlugin`, `Update`, confirmed frames only) publishes `DurablePoseOverlay`: each placed
 item in a live room, in the file's integer pixels, tagged with the save owner
 it was read for. `AmbitionGameSaveData::with_placed_positions` joins it into a
 copy at output; a row is changed only where it is `Placed` in the named room.

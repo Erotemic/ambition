@@ -500,13 +500,6 @@ pub fn install_durable_save_horizon(app: &mut App) {
             .after(ambition_platformer2d_shared_tangle::schedule::ResidencyStep::Project),
     );
     app.add_systems(sim, persist_occurrence_horizon_to_save.in_set(DurableHorizonSet::SessionMirror));
-    // Host-side, before the autosave reads it (IR4).
-    app.add_systems(
-        Update,
-        publish_durable_pose_overlay
-            .run_if(ambition_platformer2d_core::world_state_is_confirmed)
-            .before(ambition_persistence::save::autosave_sandbox_save),
-    );
     #[cfg(feature = "dialogue")]
     app.add_systems(
         sim,
@@ -622,38 +615,6 @@ pub fn count_the_dialogue_visit_when_a_conversation_opens(
     }
 }
 
-/// Publish where each item lying in a live room is now, for the save file
-/// (IR4). The simulation's save holds each `Placed` row as of its last cut
-/// (IR3); the writer joins these positions at output, so motion changes no
-/// rollback value and the file still learns where things lie.
-///
-/// Host-side and confirmed-only: a prediction never reaches the overlay, so
-/// it never reaches the disk. In the file's integer pixels, so a sub-pixel
-/// move changes nothing.
-pub fn publish_durable_pose_overlay(
-    occurrences: Option<Res<AuthoredOccurrences>>,
-    resting: ambition_held_items::RestingItemPoses,
-    owner: Option<Res<ambition_persistence::save::SaveOwner>>,
-    overlay: Option<ResMut<ambition_persistence::save::DurablePoseOverlay>>,
-) {
-    let (Some(occurrences), Some(owner), Some(mut overlay)) = (occurrences, owner, overlay) else {
-        return;
-    };
-    let positions: ambition_persistence::save::PlacedPositions = resting
-        .of(&occurrences)
-        .into_iter()
-        .flat_map(|(room, placed)| {
-            placed.into_iter().map(move |(sim_id, at)| {
-                (sim_id.as_str().to_owned(), (room.clone(), at.x.round() as i32, at.y.round() as i32))
-            })
-        })
-        .collect();
-    let next = ambition_persistence::save::DurablePoseOverlay::new(owner.current(), positions);
-    if *overlay != next {
-        *overlay = next;
-    }
-}
-
 /// Mirror the current occurrence horizon into the save after restore completes. Writes are
 /// value-compared so an unchanged horizon does not retrigger autosave.
 ///
@@ -684,10 +645,11 @@ pub fn persist_occurrence_horizon_to_save(
     occurrences: Option<Res<AuthoredOccurrences>>,
     carried: Query<(&SimId, &InCustodyOf), With<RoomScopedEntity>>,
     custodians: Query<(&SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
-    // The occurrences whose custody survives a process boundary, because the item
-    // domain saves `ItemCustody` and applies it again on load.
+    // The occurrences whose custody survives a process boundary, because their
+    // domain saves it and applies it again on load (`CustodyRestoredOnLoad`,
+    // which the item domain's `ItemCustody` requires).
     //
-    // ⚠ THIS MATCHES THE COMPONENT, NOT THE `Held` VARIANT, and the two readings differ:
+    // ⚠ THIS MATCHES THE MARKER, NOT THE `Held` VARIANT, and the two readings differ:
     // `ItemCustody` is an enum with `InWorld` as well as `Held { holder }`, so this set
     // also contains items lying on the ground. That is WIDER than the filter comment
     // below claims ("a hand it can reconstruct"), and wider is the safe direction — it
@@ -695,7 +657,7 @@ pub fn persist_occurrence_horizon_to_save(
     // whose occurrence went missing. ⇒ Recorded rather than tightened: narrowing this to
     // `Held` would change what the save omits, which is a durability decision and not a
     // tidy-up. See `docs/planning/engine/item-custody-and-accounting.md`.
-    durably_held: Query<&SimId, With<ambition_held_items::ItemCustody>>,
+    durably_held: Query<&SimId, With<ambition_platformer2d_shared_tangle::lifecycle::CustodyRestoredOnLoad>>,
     // How to remake each runtime mint, which the item domain describes. Written
     // in the same call as the occurrence rows it is keyed by.
     mut minted: MintedItemRows,

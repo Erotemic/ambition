@@ -173,7 +173,7 @@ fn the_file(sim: &mut Platformer2dSimHarness) -> AmbitionGameSaveData {
     world.init_resource::<SaveOwner>();
     world.init_resource::<DurablePoseOverlay>();
     world
-        .run_system_once(ambition_platformer2d::session::publish_durable_pose_overlay)
+        .run_system_once(ambition_platformer2d::item_runtime::pickup::minted_horizon::publish_durable_pose_overlay)
         .expect("the overlay publishes");
     let owner = world.resource::<SaveOwner>().current().to_owned();
     let save = world.resource::<AmbitionGameSave>().data();

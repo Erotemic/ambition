@@ -173,6 +173,14 @@ impl RoomOccurrenceOutlook {
     }
 }
 
+/// An occurrence whose custody its owning domain saves and applies again on
+/// load, so the file may say it is in custody: the session's durable mirror
+/// keeps the `InCustody` row of such an occurrence and drops any other
+/// (`persist_occurrence_horizon_to_save`). The owning domain states it; the
+/// item domain's `ItemCustody` requires it.
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CustodyRestoredOnLoad;
+
 /// THE authoritative owner of occurrence whereabouts — horizon 1 of the
 /// three in this module's header.
 ///

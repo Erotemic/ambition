@@ -112,6 +112,9 @@ pub fn gate_gnu_ton_arena_ladder(
         >,
     >,
     save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+    // A member's cleared row as the arena reads it: its own held defeat
+    // where rooms rewind alone (CW3), or the save's.
+    held_save: ambition_platformer2d_shared_tangle::lifecycle::HeldSaveView,
     live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
     bosses: Query<(Entity, BossClusterRef)>,
     mut overlays: ambition_platformer2d::world::RoomOverlays,
@@ -140,7 +143,16 @@ pub fn gate_gnu_ton_arena_ladder(
         // No member is no outcome: a fight that is not built yet is not won.
         let completed = !members.is_empty()
             && save.as_deref().is_some_and(|save| {
-                members.iter().all(|id| ambition_boss_encounter::placement_is_cleared(save.data(), id))
+                members.iter().all(|id| {
+                    held_save.read_in(
+                        Some(*room),
+                        &ambition_platformer2d_shared_tangle::lifecycle::SaveBit::BossCleared {
+                            placement: id.clone(),
+                            defeat_quest: None,
+                        },
+                        ambition_boss_encounter::placement_is_cleared(save.data(), id),
+                    )
+                })
             });
         let Some(overlay) = overlays.for_room(Some(&ambition_platformer2d::platformer::lifecycle::InRoomInstance(*room))) else {
             continue;

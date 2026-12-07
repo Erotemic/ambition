@@ -89,5 +89,10 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         },
     );
     registrar.rollback_map_entities::<crate::ItemCustody>(OWNER, "map.item_custody");
+    registrar.declare_rollback_derived_component::<ambition_platformer2d_shared_tangle::lifecycle::CustodyRestoredOnLoad>(
+        OWNER,
+        "derived.custody_restored_on_load",
+        "required by `ItemCustody`: present exactly where it is, and inserted again with it",
+    );
 
 }

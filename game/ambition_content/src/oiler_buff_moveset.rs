@@ -455,9 +455,18 @@ fn each_special_pays_a_read_in_its_own_way() {
         .frame_data()
         .lift_speed;
     let lift = up_b.frame_data().lift_speed;
+    // The climb, not the launch: max power falls much harder, so a faster
+    // launch can still climb less (v^2 / 2g under each form's own gravity).
+    let gravity = |id: &str| {
+        ambition_characters::smash_fighter::content_schema::facet(crate::pack::shipped(), id)
+            .and_then(|facet| facet.body.as_ref().and_then(|body| body.gravity))
+            .unwrap_or_else(|| panic!("`{id}`'s facet states its gravity"))
+    };
+    let climb = lift * lift / (2.0 * gravity(BUFF));
+    let caster_climb = caster_lift * caster_lift / (2.0 * gravity(CASTER));
     assert!(
-        lift > 0.0 && lift < caster_lift,
-        "his climb ({lift}) is a heavy's, under the caster's ({caster_lift})"
+        climb > 0.0 && climb < caster_climb,
+        "his climb ({climb:.0}) is a heavy's, under the caster's ({caster_climb:.0})"
     );
     let shoulder = by_verb(&set, "special_air_forward").expect("an air side-B");
     assert_eq!(shoulder.gates.grounded, Some(false));

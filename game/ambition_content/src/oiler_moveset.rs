@@ -21,7 +21,7 @@ const GEYSER_ENDS_S: f32 = 1.20;
 /// Applied with `ImpulseMode::Set`, so a falling Oiler gets the same climb as a
 /// standing one.
 #[cfg(test)]
-const GEYSER_SPEED: f32 = 980.0;
+const GEYSER_SPEED: f32 = 780.0;
 
 #[cfg(test)]
 mod tests {
@@ -328,7 +328,7 @@ mod tests {
         }
     }
 
-    /// Every plate he leaves (the geyser's pool, the down smash's slick) throws
+    /// Every plate he leaves (the down smash's slick) throws
     /// straight up. A plate's launch is world-fixed, not mirrored by his facing,
     /// so a sideways one would throw toward one side of the stage whichever way
     /// he faced.
@@ -347,7 +347,7 @@ mod tests {
                 })
             })
             .collect();
-        assert!(plates.len() >= 2, "the geyser's pool and the slick: {plates:?}");
+        assert!(!plates.is_empty(), "the down smash's slick: {plates:?}");
         for (id, plate) in plates {
             assert!(
                 plate.launch.0 == 0.0 && plate.launch.1 < 0.0,
@@ -357,32 +357,18 @@ mod tests {
         }
     }
 
-    /// The geyser leaves a pool, and it must not be a second way home: its
-    /// launch is weaker than his own climb, or the recovery would improve with
-    /// repeated use.
+    /// The geyser leaves no plate. A plate throws whoever touches it, its
+    /// dropper too, and one left at the crest sat under him as he started to
+    /// fall: it threw him a second time, from the stage through the ceiling
+    /// blast line (`smash_change_form::neither_forms_up_b_*` measures the climb).
     #[test]
-    fn the_geysers_pool_throws_less_hard_than_the_geyser_itself() {
-        use ambition_entity_catalog::smash_spring::{PlaceSpringParams, PLACE_SPRING};
+    fn the_geyser_leaves_no_plate_in_its_own_path() {
+        use ambition_entity_catalog::smash_spring::PLACE_SPRING;
         let up = find(&oiler(), "oil_geyser");
-        let (at_s, params) = up
-            .events
-            .iter()
-            .find_map(|e| match &e.kind {
-                MoveEventKind::Effect(effect) if effect.key == PLACE_SPRING => {
-                    Some((e.at_s, effect.params.hydrate::<PlaceSpringParams>()))
-                }
-                _ => None,
-            })
-            .expect("the geyser leaves a pool");
-        let params = params.expect("the pool's params hydrate");
         assert!(
-            -params.launch.1 < GEYSER_SPEED,
-            "the pool throws at {} against the geyser's own {GEYSER_SPEED}",
-            -params.launch.1
+            !up.events.iter().any(|e| matches!(&e.kind, MoveEventKind::Effect(effect) if effect.key == PLACE_SPRING)),
+            "the geyser drops a plate in its own path"
         );
-        // At the crest, where `oil_geyser_impact` draws, not under him at the press.
-        assert!(at_s > 0.5, "the pool is placed at {at_s}s, before the column has finished climbing");
-        assert_eq!(params.uses, 1, "a multi-use geyser pool is a platform");
     }
 
     /// The geyser is a save, not a flight. He cannot re-press while it plays (no

@@ -11,9 +11,10 @@
 //!
 //! A body the guest did not build (one the host spawned, or one of a room the
 //! guest has not built) arrives with its spawn row ([`SpawnRow`]): its
-//! `SimId`, feature id, name, character and size. The guest builds it through
-//! the engine's staged-actor road into the replicated entity, so its rows land
-//! on it like on any other body. Its brain does not run there: the guest
+//! `SimId`, feature id, name, character and size. The guest builds it as a
+//! staged-actor row, committed by the construction executor onto the entity
+//! replication allocated for it (`commit_replicated`), so its rows land on it
+//! like on any other body. Its brain does not run there: the guest
 //! simulates nothing. A player's body (its row names its seat) comes back
 //! into a guest's view this way too, built by the guest session's home-body
 //! recipe instead.
@@ -582,13 +583,16 @@ struct HomeBodyRecipe<'w, 's> {
 
 /// Build each replicated body the guest does not hold from its spawn row,
 /// into the replicated entity: a player's through its session's home-body
-/// recipe, any other through the engine's staged-actor road.
+/// recipe, any other as a staged-actor row committed by the construction
+/// executor onto the root replication allocated for it.
 #[allow(clippy::too_many_arguments)]
 fn build_spawned_bodies(
     mut commands: Commands,
     rows: Query<(Entity, &SpawnRow, Option<&BodyRow>), (With<Remote>, Without<BodyKinematics>, Without<BuiltFromSpawnRow>)>,
     sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     authored_sheets: Res<ambition_sprite_sheet::character::sheets::AuthoredSheets>,
+    characters: Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
+    registry: Option<Res<ambition_platformer2d_construction::ActorConstructionRegistry>>,
     prepared: ambition_characters::prepared::SessionCast,
     active_session: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>>,
     home: HomeBodyRecipe,
@@ -598,7 +602,7 @@ fn build_spawned_bodies(
     else {
         return;
     };
-    let empty_cast = ambition_characters::prepared::PreparedCharacterRegistry::default();
+    let mut staged = Vec::new();
     for (root, row, at) in &rows {
         if let Some(seat) = row.seat {
             if build_player_body(&mut commands, &sprite_content, session, active_session.as_deref(), &home, root, row, seat, at) {
@@ -615,23 +619,72 @@ fn build_spawned_bodies(
             half_size: Vec2::from(row.half_size),
             faction: if row.npc { ActorFaction::Npc } else { ActorFaction::Enemy },
             grudge_against: None,
+            // A spawn row builds an enemy or a person, never a boss.
             kind: ambition_platformer2d_actor_spawn::SpawnActorKind::Enemy {
                 brain: ambition_entity_catalog::placements::CharacterBrain::Passive,
                 character: ambition_entity_catalog::CharacterId::from(row.character.as_str()),
             },
         };
-        ambition_platformer2d_actor_spawn::spawn_staged_actor_into(
-            &sprite_content,
-            &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(&mut commands, session, root),
-            &authored_sheets,
-            prepared.get().unwrap_or(&empty_cast),
-            // A spawn row builds an enemy or a person, never a boss.
-            &request,
-            ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored,
-        );
-        commands
-            .entity(root)
-            .insert((SimId::from_snapshot(row.sim_id.clone()), BuiltFromSpawnRow));
+        // Each replicated row is built once, built or refused.
+        commands.entity(root).insert(BuiltFromSpawnRow);
+        staged.push((root, SimId::from_snapshot(row.sim_id.clone()), request));
+    }
+    if staged.is_empty() {
+        return;
+    }
+    let Some(registry) = registry else {
+        bevy::log::error!("a guest received spawn rows, but the construction capability is not installed");
+        return;
+    };
+    use ambition_platformer2d_shared_tangle::construction as c;
+    let mut context = ambition_platformer2d_construction::placements::ActorPlacementContext::new(
+        &sprite_content,
+        &characters,
+        &authored_sheets,
+    );
+    if let Some(cast) = prepared.get() {
+        context = context.with_prepared(cast);
+    }
+    let services = ambition_platformer2d_construction::ActorConstructionServices { context };
+    // The rows are the host's: their identity is the host's, and the host
+    // planned any hands as rows of their own, so each row is one body.
+    let roots: std::collections::BTreeMap<SimId, Entity> =
+        staged.iter().map(|(root, id, _)| (id.clone(), *root)).collect();
+    let rows: Vec<_> = staged
+        .into_iter()
+        .map(|(_, sim_id, request)| ambition_platformer2d_construction::ActorConstructionRequest {
+            origin: c::SpawnOrigin::ProviderStaged {
+                provider: "hosted-guest".to_owned(),
+                room: "-".to_owned(),
+                instance: sim_id.as_str().to_owned(),
+            },
+            sim_id,
+            parameters: ambition_platformer2d_construction::ActorConstructionParams::StagedActor(request),
+            relations: Vec::new(),
+        })
+        .collect();
+    let scope = c::ConstructionScope::in_generation(c::ContentBinding::RuntimeDynamic, None);
+    let built = ambition_platformer2d_construction::ActorConstructionPlan::prepare_in_lane(
+        scope.clone(),
+        c::ConstructionLane::named("hosted-guest"),
+        rows,
+        &std::collections::BTreeSet::new(),
+        &registry,
+    )
+    .and_then(|plan| {
+        plan.commit_replicated(
+            &roots,
+            &mut c::ConstructionExecCtx {
+                commands: &mut commands,
+                scope: &scope,
+                session,
+                services: &services,
+                facts: &ambition_platformer2d_construction::PersistedFates::unrecorded(),
+            },
+        )
+    });
+    if let Err(error) = built {
+        bevy::log::error!("a guest could not build the host's spawn rows: {error}");
     }
 }
 

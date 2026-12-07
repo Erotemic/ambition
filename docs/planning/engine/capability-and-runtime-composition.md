@@ -399,13 +399,27 @@ them. So the order is by column, not by row:
      (`runtime::construct_staged_in_room`: a `RuntimeConstruction` whose
      source is the room, the rows naming their own placement identities,
      built as the save recorded them). A programmatic giant now builds with
-     its hands, and a grudge is a planned relation. Two roads stay outside
-     the executor on purpose: an experience's session contents
-     (`SessionContents::stage_actor`) build session-level bodies inside the
-     session's own construction transaction, before any room is live; and a
-     hosted guest materializes the host's replicated rows onto the entities
-     replication allocated, so its bodies are the host's construction, not
-     its own.
+     its hands, and a grudge is a planned relation. The roads that stayed beside
+     it are construction too (2026-12-07):
+     - an experience's session contents (`SessionContents::stage_actor`)
+       plan the same staged rows and commit them inside the candidate
+       session (`runtime::construct_in_session_candidate`, the candidate's
+       own save for fates);
+     - a hosted guest commits the host's replicated spawn rows onto the
+       entities replication allocated (`ConstructionPlan::commit_replicated`,
+       the one executor with the root given instead of spawned);
+     - an encounter wave's mobs are `EncounterMob` rows committed into the
+       live room the wave asked for (`ambition.encounter-mob`);
+     - a dividing body's halves are summoned rows of calling `Offspring`,
+       created by the dying body (`RuntimeConstruction::prepare`, its
+       identity their parent);
+     - the cut-rope victory NPC is an interactable-NPC placement row the
+       content stages into its room (`construct_staged_in_room` with an
+       initializer for the celebrant's own facts).
+     `spawn_staged_actor`, `spawn_staged_boss`, `spawn_runtime_minion` and
+     `spawn_encounter_mob` are deleted. A participant's body (a home body, a
+     joining seat, a match seat) is built by the seat road, which states who
+     drives it; it is not an occupant of a room's plan.
 
    **A staged request is a second door.** `SpawnActorKind::Boss` carries
    `BossOverrides`, and `spawn_staged_actor_into` calls the same assembly
@@ -533,7 +547,7 @@ it is orchestration (specs, the lifecycle reducer, objectives, rewards, the
 music request) that wave encounters and boss fights both build on. It is
 those domains' shared vocabulary, not the core's. Two of the core's four
 names for it went the same day. The wave mob's seed is the spawn crate's
-(`EncounterMobSeed` sits beside `spawn_encounter_mob`, the function that
+(`EncounterMobSeed` sits beside `spawn_encounter_mob_into`, the function that
 takes it: the caller is above and already names the callee). An
 encounter's zoom is a request in the core's camera vocabulary
 (`camera_ease::RoomZoomRequests`: a domain publishes its rooms' zooms under

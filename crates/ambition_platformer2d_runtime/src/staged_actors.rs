@@ -65,7 +65,7 @@ pub fn construct_spawn_actor_requests(
     };
     let built = rows
         .map_err(|error| error.to_string())
-        .and_then(|rows| ambition_platformer2d_construction::runtime::construct_staged_in_room(world, room, &spec, rows));
+        .and_then(|rows| ambition_platformer2d_construction::runtime::construct_staged_in_room(world, room, &spec, rows, |_, _| {}));
     if let Err(error) = built {
         bevy::log::error!(
             "the spawn request(s) {:?} were refused in room `{}`: {error}",

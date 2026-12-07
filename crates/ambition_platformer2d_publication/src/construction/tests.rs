@@ -2,7 +2,6 @@
 //! encounter mobs, and mounted-rider archetypes (ADR 0020).
 
 use super::*;
-use ambition_platformer2d_actor_spawn::spawn_encounter_mob;
 use ambition_characters::actor::{BodyCombat, BodyHealth};
 use ambition_characters::brain::{
     ActionSet, Brain, MeleeActionSpec, MoveStyleSpec, StateMachineCfg,
@@ -269,11 +268,11 @@ fn encounter_mob_brain_comes_from_its_characters_profile() {
     app.add_systems(
         Update,
         { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-            spawn_encounter_mob(&sprite_content,
-                &mut commands,
+            let mob_root = commands.spawn_empty().id();
+            ambition_platformer2d_actor_spawn::spawn_encounter_mob_into(&sprite_content,
+                &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(&mut commands, ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED, mob_root),
                 &Default::default(),
                 &smash_fixture_cast(),
-                ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
                 "test_encounter",
                 ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "test_mob".to_string(),
@@ -308,11 +307,11 @@ fn an_encounter_mob_persists_no_death() {
     app.add_systems(
         Update,
         { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-            spawn_encounter_mob(&sprite_content,
-                &mut commands,
+            let mob_root = commands.spawn_empty().id();
+            ambition_platformer2d_actor_spawn::spawn_encounter_mob_into(&sprite_content,
+                &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(&mut commands, ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED, mob_root),
                 &Default::default(),
                 &smash_fixture_cast(),
-                ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
                 "test_encounter",
                 ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "encounter:test_encounter:w0:1".to_string(),
@@ -472,11 +471,11 @@ fn encounter_mob_spawns_with_brain_components() {
     app.add_systems(
         Update,
         { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-            spawn_encounter_mob(&sprite_content,
-                &mut commands,
+            let mob_root = commands.spawn_empty().id();
+            ambition_platformer2d_actor_spawn::spawn_encounter_mob_into(&sprite_content,
+                &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(&mut commands, ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED, mob_root),
                 &Default::default(),
                 &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
-                ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
                 "test_encounter",
                 ambition_platformer2d_actor_spawn::EncounterMobSeed {
                     id: "test_mob".to_string(),

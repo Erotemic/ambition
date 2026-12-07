@@ -634,7 +634,7 @@ fn the_authored_spark_arcs_bounces_and_expires() {
 fn her_spark_damages_a_snake_through_the_shared_hit_pipeline() {
     let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
     use ambition_platformer2d::actors::body::apply_feature_hit_events;
-use ambition_platformer2d::actor::spawn_encounter_mob;
+use ambition_platformer2d::actor::spawn_encounter_mob_into;
     use ambition_platformer2d::combat::components::ActorIdentity;
     use ambition_platformer2d::combat::events::{GameplayBanner, HitEvent, SetFlagsRequested};
     use ambition_platformer2d::world::FeatureEcsWorldOverlay;
@@ -727,11 +727,11 @@ use ambition_platformer2d::actor::spawn_encounter_mob;
             .cloned()
             .unwrap_or_default();
         let mut commands = world.commands();
-        spawn_encounter_mob(&sprite_content,
-            &mut commands,
+        let mob_root = commands.spawn_empty().id();
+        spawn_encounter_mob_into(&sprite_content,
+            &mut ambition_platformer2d::platformer::construction::RootScope::new(&mut commands, SessionSpawnScope::UNSCOPED, mob_root),
             &Default::default(),
             &world_prepared,
-            SessionSpawnScope::UNSCOPED,
             "mary_o_spark_range",
             EncounterMobSeed {
                 id: "snake_under_fire".into(),

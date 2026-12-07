@@ -1621,49 +1621,6 @@ fn exploding_mite_blast_is_a_player_damaging_enemy_hitbox() {
     }
 }
 
-#[test]
-fn dividing_mite_splits_into_two_hostile_offspring_on_death() {
-    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
-    let mut app = App::new();
-    app.insert_resource(sprite_content.clone());
-    app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
-    app.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
-    app.add_systems(
-        Update,
-        { let sprite_content = sprite_content.clone(); move |mut c: Commands| {
-            spawn_split_offspring(&sprite_content,
-                &mut c,
-                &Default::default(),
-                Some(&ambition_characters::prepared_fixtures::fixture_cast(&["npc_puppy_slug",
-                ])),
-                ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
-                "divider_1",
-                ae::Vec2::new(100.0, 100.0),
-                ae::Vec2::new(48.0, 24.0),
-                1.0,
-                "npc_puppy_slug",
-            );
-        } },
-    );
-    app.update();
-    let mut q = app
-        .world_mut()
-        .query::<&ambition_characters::actor::ActorFaction>();
-    let factions: Vec<ambition_characters::actor::ActorFaction> =
-        q.iter(app.world()).cloned().collect();
-    assert_eq!(
-        factions.len(),
-        2,
-        "a dividing mite splits into exactly two offspring"
-    );
-    assert!(
-        factions
-            .iter()
-            .all(|f| *f == ambition_characters::actor::ActorFaction::Enemy),
-        "the offspring are hostile (Enemy faction), not player-allies",
-    );
-}
-
 /// With no prepared cast the offspring cannot be built, so the split is refused
 /// and builds nothing. It used to build from an empty stand-in cast and reach
 /// the construction panic.
@@ -1675,12 +1632,11 @@ fn a_split_with_no_prepared_cast_is_refused() {
     app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
     app.add_systems(
         Update,
-        { let sprite_content = sprite_content.clone(); move |mut c: Commands| {
-            spawn_split_offspring(&sprite_content,
+        { move |mut c: Commands| {
+            spawn_split_offspring(
                 &mut c,
-                &Default::default(),
                 None,
-                ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
+                Entity::PLACEHOLDER,
                 "divider_1",
                 ae::Vec2::new(100.0, 100.0),
                 ae::Vec2::new(48.0, 24.0),

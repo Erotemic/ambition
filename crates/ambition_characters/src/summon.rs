@@ -63,6 +63,9 @@ pub enum SummonCalling {
     /// encounter to be stable in, so [`SummonSpec::id`] names its kind and the
     /// executor names the body under the identity it derives for it.
     Companion,
+    /// Born of a body that fell in the fight (a dividing body's halves). It
+    /// fights along faction lines and perceives as its parent did.
+    Offspring,
 }
 
 /// The summoner rides what it makes, for this long.

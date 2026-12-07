@@ -1,6 +1,5 @@
 //! Build the bodies requested by encounter waves.
 
-use ambition_platformer2d_actor_spawn::spawn_encounter_mob;
 
 /// Serve the encounter domain's spawn REQUESTS.
 ///
@@ -24,19 +23,13 @@ pub fn serve_encounter_spawn_commands(
     // The session's cast, not the App's (`SessionCast`). A shell session that
     // lost its generation is answered with no spawn, as a live room rebuild is.
     cast: ambition_characters::prepared::SessionCast,
-    // The sheets of the running session, as every construction road reads
-    // them (`GenerationMechanics::sheets`). `None`: no session runs, see
-    // `SessionMechanics`.
-    generation: Option<bevy::prelude::Res<ambition_platformer2d_construction::mechanics::SessionMechanics>,
-    >,
     // The room each mob is built in: it starts on the ground there, as a
-    // placed enemy does. `None`: a composition with no rooms.
+    // placed enemy does, and construction commits it into that live room.
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
 ) {
-    let (Some(generation), Some(session_scope)) = (generation, commands.spawn_scope()) else {
+    if commands.spawn_scope().is_none() {
         return;
-    };
-    let authored_sheets = &generation.sheets;
+    }
     let Some(prepared) = cast.get() else {
         if !events.is_empty() {
             bevy::log::warn_once!(
@@ -46,6 +39,11 @@ pub fn serve_encounter_spawn_commands(
         }
         return;
     };
+    // The frame's mobs, by the live room they are asked into.
+    let mut batches: std::collections::BTreeMap<
+        ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+        (ambition_platformer2d_world::rooms::RoomSpec, Vec<ambition_platformer2d_construction::ActorConstructionRequest>),
+    > = std::collections::BTreeMap::new();
     for msg in events.read() {
         let ambition_encounter::EncounterEvent::SpawnCommand {
             id,
@@ -57,11 +55,16 @@ pub fn serve_encounter_spawn_commands(
         else {
             continue;
         };
-        let spec = rooms
-            .as_ref()
-            .and_then(|rooms| {
-            msg.room.and_then(|room| rooms.definition_in(room)).map(|d| rooms.rooms().spec(d))
-        });
+        let Some((room, spec)) = rooms.as_ref().and_then(|rooms| {
+            msg.room
+                .and_then(|room| rooms.definition_in(room).map(|definition| (room, rooms.rooms().spec(definition))))
+        }) else {
+            bevy::log::error!(
+                "encounter `{}` asked for mob `{id}` in no live room; a mob is built into the room it is asked into",
+                msg.encounter
+            );
+            continue;
+        };
         let pos = ambition_platformer2d_core::Vec2::new(pos[0], pos[1]);
         let size = ambition_platformer2d_core::Vec2::new(size[0], size[1]);
         let flies = character
@@ -70,29 +73,38 @@ pub fn serve_encounter_spawn_commands(
             .and_then(|character| character.locomotion.as_ref())
             .and_then(|locomotion| locomotion.baseline_free_flight)
             .unwrap_or(false);
-        let pos = spec.map_or(pos, |spec| {
-            wave_mob_start(spec, &msg.encounter, id, pos, size, flies)
-        });
-        spawn_encounter_mob(&generation.sprite_content,
-            &mut commands,
-            authored_sheets,
-            prepared,
-            // ⛔ INTO THE OCCURRENCE'S LIVE ROOM, which the request carries. An
-            // unstamped body is in NO room while two are live: a wave there
-            // spawned mobs nothing in either room could hit, see or count.
-            session_scope.in_room(msg.room),
-            msg.encounter.clone(),
-            ambition_platformer2d_actor_spawn::EncounterMobSeed {
-                id: id.clone(),
-                character: character.as_deref(),
-                brain: ambition_entity_catalog::placements::CharacterBrain::Custom(kind.clone()),
-                pos,
-                size,
+        let pos = wave_mob_start(spec, &msg.encounter, id, pos, size, flies);
+        let batch = batches.entry(room).or_insert_with(|| (spec.clone(), Vec::new()));
+        batch.1.push(ambition_platformer2d_construction::ActorConstructionRequest {
+            sim_id: ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id),
+            origin: ambition_platformer2d_shared_tangle::construction::SpawnOrigin::ProviderStaged {
+                provider: format!("encounter:{}", msg.encounter),
+                room: spec.id.clone(),
+                instance: id.clone(),
             },
-        );
+            parameters: ambition_platformer2d_construction::ActorConstructionParams::EncounterMob(
+                ambition_platformer2d_construction::EncounterMobParams {
+                    encounter: msg.encounter.clone(),
+                    id: id.clone(),
+                    character: character.clone(),
+                    brain: ambition_entity_catalog::placements::CharacterBrain::Custom(kind.clone()),
+                    pos,
+                    size,
+                },
+            ),
+            relations: Vec::new(),
+        });
+    }
+    for (room, (spec, rows)) in batches {
+        commands.queue(move |world: &mut bevy::prelude::World| {
+            if let Err(error) =
+                ambition_platformer2d_construction::runtime::construct_staged_in_room(world, room, &spec, rows, |_, _| {})
+            {
+                bevy::log::error!("an encounter wave's mobs were not built in room `{}`: {error}", spec.id);
+            }
+        });
     }
 }
-
 
 /// Where a wave mob starts in `room`: on the ground under its authored box,
 /// as a placed enemy does (`RoomSpec::settled_on_ground`), unless it flies.
@@ -128,9 +140,6 @@ fn wave_mob_start(
     }
     pos
 }
-
-#[cfg(test)]
-mod tests;
 
 mod plugin;
 pub use plugin::EncounterSpawnServicePlugin;

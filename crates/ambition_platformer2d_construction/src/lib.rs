@@ -31,6 +31,7 @@ pub const RECIPE_AUTHORED_GROUND_ITEM: &str = "ambition.authored-ground-item";
 pub const RECIPE_STAGED_ACTOR: &str = "ambition.staged-actor";
 /// A minion the running simulation summoned.
 pub const RECIPE_SUMMONED_MINION: &str = "ambition.summoned-minion";
+pub const RECIPE_ENCOUNTER_MOB: &str = "ambition.encounter-mob";
 /// A limbed host (a character with hands) — an authored enemy that carries a rig.
 pub const RECIPE_GIANT_HOST: &str = "ambition.giant-host";
 /// One hand of a giant host.
@@ -72,6 +73,9 @@ pub fn recipe_staged_actor() -> RecipeId {
 }
 pub fn recipe_summoned_minion() -> RecipeId {
     RecipeId::new(RECIPE_SUMMONED_MINION)
+}
+pub fn recipe_encounter_mob() -> RecipeId {
+    RecipeId::new(RECIPE_ENCOUNTER_MOB)
 }
 pub fn recipe_giant_host() -> RecipeId {
     RecipeId::new(RECIPE_GIANT_HOST)
@@ -229,6 +233,8 @@ pub enum ActorConstructionParams {
     /// A staged request for an enemy body.
     StagedActor(SpawnActorRequest),
     SummonedMinion(SummonedMinionParams),
+    /// A body an encounter wave asked for in its live room.
+    EncounterMob(EncounterMobParams),
     /// A limbed host (a character with hands): an ordinary authored enemy body plus the host-side rig state
     /// its hands' limb relations attach to.
     GiantHost {
@@ -325,6 +331,19 @@ pub struct SummonedMinionParams {
     /// Whether this occurrence keeps the character's authored contact hazard.
     /// See `ambition_characters::summon::SummonSpec::keeps_contact_damage`.
     pub keeps_contact_damage: bool,
+}
+
+/// A mob an encounter wave asked for (`EncounterEvent::SpawnCommand`).
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct EncounterMobParams {
+    /// The encounter that asked for it, which owns its life.
+    pub encounter: String,
+    /// The wave director's id for it (`encounter:<trigger>:w<wave>:<n>`).
+    pub id: String,
+    pub character: Option<String>,
+    pub brain: ambition_entity_catalog::placements::CharacterBrain,
+    pub pos: ambition_platformer2d_core::Vec2,
+    pub size: ambition_platformer2d_core::Vec2,
 }
 
 /// Frozen catalogs the actor recipes read at execution time.
@@ -543,6 +562,10 @@ impl ConstructionDomain for ActorConstruction {
                 recipe: recipe_summoned_minion(),
                 construct: construct_summoned_minion,
             },
+            ActorConstructionParams::EncounterMob(_) => RecipeDispatch {
+                recipe: recipe_encounter_mob(),
+                construct: construct_encounter_mob,
+            },
             ActorConstructionParams::GiantHost { .. } => RecipeDispatch {
                 recipe: recipe_giant_host(),
                 construct: construct_giant_host,
@@ -621,6 +644,9 @@ impl ConstructionDomain for ActorConstruction {
             ),
             ActorConstructionParams::SummonedMinion(minion) => {
                 format!("minion {} {}", minion.feature_id, minion.character_id)
+            }
+            ActorConstructionParams::EncounterMob(mob) => {
+                format!("encounter-mob {} {} {}", mob.encounter, mob.id, mob.character.as_deref().unwrap_or("-"))
             }
             ActorConstructionParams::GiantHost { authored, .. } => {
                 format!("giant-host {} {}", authored.id, authored.name)
@@ -946,7 +972,8 @@ fn construct_summoned_minion(
         minion.encounter_id.clone(),
         minion.faction,
         match minion.calling {
-            ambition_characters::summon::SummonCalling::Fight => ambition_combat::components::ActorAggression::hostile(),
+            ambition_characters::summon::SummonCalling::Fight
+            | ambition_characters::summon::SummonCalling::Offspring => ambition_combat::components::ActorAggression::hostile(),
             // On its summoner's side by faction, and it hunts nobody: the
             // `can_damage` matrix still lets it hurt the summoner's foes.
             ambition_characters::summon::SummonCalling::Companion => ambition_combat::components::ActorAggression::passive(),
@@ -962,7 +989,33 @@ fn construct_summoned_minion(
         ambition_characters::summon::SummonCalling::Companion => {
             ctx.root_scope().insert(ambition_combat::components::SummonedCompanion);
         }
+        // Born where its parent fell: it perceives the fight as its parent did.
+        ambition_characters::summon::SummonCalling::Offspring => {}
     }
+}
+
+fn construct_encounter_mob(
+    parameters: &ActorConstructionParams,
+    ctx: &mut RootCtx<'_, '_, '_>,
+) {
+    let ActorConstructionParams::EncounterMob(mob) = parameters else {
+        unreachable!("dispatch pairs this fn with EncounterMob parameters")
+    };
+    let services = ctx.services;
+    ambition_platformer2d_actor_spawn::spawn_encounter_mob_into(
+        &services.context.sprite_content,
+        &mut ctx.root_scope(),
+        &services.context.sheets,
+        &services.context.prepared,
+        mob.encounter.clone(),
+        ambition_platformer2d_actor_spawn::EncounterMobSeed {
+            id: mob.id.clone(),
+            character: mob.character.as_deref(),
+            brain: mob.brain.clone(),
+            pos: mob.pos,
+            size: mob.size,
+        },
+    );
 }
 
 fn construct_giant_host(
@@ -1541,6 +1594,7 @@ pub fn install_actor_construction_recipes(
     )?;
     registry.try_register_recipe(recipe_staged_actor(), OWNER, "content-staging", SCHEMA)?;
     registry.try_register_recipe(recipe_summoned_minion(), OWNER, "summon-effect", SCHEMA)?;
+    registry.try_register_recipe(recipe_encounter_mob(), OWNER, "encounter-wave", SCHEMA)?;
     registry.try_register_recipe(recipe_giant_host(), OWNER, "authored-room", SCHEMA)?;
     registry.try_register_recipe(recipe_giant_hand(), OWNER, "authored-room", SCHEMA)?;
     registry.try_register_recipe(recipe_character_body(), OWNER, "character-body", SCHEMA)?;
@@ -1607,6 +1661,8 @@ pub fn mount_capabilities_of(
         ActorConstructionParams::SummonedMinion(minion) => authored_mount_capabilities(
             prepared.and_then(|cast| cast.get(minion.character_id.as_str())),
         ),
+        // A wave mob is built with no mount role (`spawn_encounter_mob_into`).
+        ActorConstructionParams::EncounterMob(_) => PlannedMountCapabilities::default(),
         // A giant host may be a mount when its prepared character authors that
         // capability; its hands are neither mount nor pilot.
         // A facet answers from what its row resolved (a boss pilots what its
@@ -1666,6 +1722,7 @@ fn family_of(parameters: &ActorConstructionParams) -> &'static str {
         ActorConstructionParams::GroundItem { .. } => "ground-item",
         ActorConstructionParams::StagedActor(_) => "staged-actor",
         ActorConstructionParams::SummonedMinion(_) => "summoned-minion",
+        ActorConstructionParams::EncounterMob(_) => "encounter-mob",
         ActorConstructionParams::GiantHost { .. } => "giant-host",
         ActorConstructionParams::GiantHand { .. } => "giant-hand",
         ActorConstructionParams::CharacterBody { facet: Some(facet), .. } => facet.0.family(),
@@ -1700,6 +1757,7 @@ fn planned_body_character(parameters: &ActorConstructionParams) -> Option<&str> 
             ambition_platformer2d_actor_spawn::SpawnActorKind::Boss { .. } => None,
         },
         ActorConstructionParams::SummonedMinion(minion) => Some(minion.character_id.as_str()),
+        ActorConstructionParams::EncounterMob(mob) => mob.character.as_deref(),
         ActorConstructionParams::Placement { .. }
         | ActorConstructionParams::GroundItem { .. }
         | ActorConstructionParams::Shrine { .. }
@@ -1808,8 +1866,10 @@ pub fn preflight_planned_bodies(
         // (`spawn_runtime_minion_into`). Asked there it ran after the root had
         // its `SimId` and the counter had advanced, so the batch reported a
         // birth with no body.
-        if matches!(request.parameters, ActorConstructionParams::SummonedMinion(_))
-            && ambition_platformer2d_actor_spawn::is_limbed_host(Some(definition))
+        if matches!(
+            request.parameters,
+            ActorConstructionParams::SummonedMinion(_) | ActorConstructionParams::EncounterMob(_)
+        ) && ambition_platformer2d_actor_spawn::is_limbed_host(Some(definition))
         {
             return Err(ActorConstructionError::SummonedLimbedHost {
                 sim_id: request.sim_id.clone(),

@@ -55,16 +55,13 @@ use ambition_platformer2d_core as ae;
 use ae::AabbExt as _;
 use ambition_platformer2d_shared_tangle::construction::{EntityScope, RootScope};
 use ambition_platformer2d_shared_tangle::lifecycle::RoomVisual;
-use bevy::prelude::{warn, Commands, Entity};
+use bevy::prelude::{warn, Entity};
 use ambition_characters::boss_encounter::BossOverrides;
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_characters::actor::limb::LimbSlot;
 use ambition_combat::components::{CenteredAabb, EncounterMob, FeatureId, FeatureName};
 use ambition_platformer2d_interaction::switches::SwitchFeature;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
-use ambition_platformer2d_shared_tangle::lifecycle::{
-    SessionSpawnScope,
-};
 use bevy::prelude::{Message, Name};
 
 /// Programmatic actor-spawn request — the public seam for dropping a specific
@@ -162,65 +159,6 @@ pub enum RecordedFate {
     Provoked,
 }
 
-/// Materialize one staged actor, or refuse WITHOUT allocating anything.
-///
-/// An experience's session contents (`SessionContents::stage_actor` in
-/// `ambition_platformer2d_provider`) call it to build the session's own cast
-/// inside the session's construction, before any room is live. The
-/// `ambition.staged-actor` construction recipe calls [`spawn_staged_actor_into`]
-/// directly with a root the plan executor owns. `None` means the request was
-/// refused — validation runs BEFORE `spawn_empty`, because a refused request
-/// must produce no entity at all.
-pub fn spawn_staged_actor(sprite_content: &ambition_sprite_sheet::SpriteContent,
-    commands: &mut Commands,
-    authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
-    prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
-    session_scope: SessionSpawnScope,
-    req: &SpawnActorRequest,
-    fate: RecordedFate,
-) -> Option<bevy::ecs::entity::Entity> {
-    // The programmatic path does not lower through the planner, so it cannot
-    // mint a giant's host + two hand rows — refuse a limbed host like
-    // every other runtime origin, instead of silently producing a handless
-    // host.
-    if matches!(req.kind, SpawnActorKind::Boss { .. }) {
-        bevy::log::error!("staged boss `{}` is the boss domain's to build (`ambition_boss_encounter::assembly`); refused", req.id);
-        return None;
-    }
-    if let SpawnActorKind::Enemy { character, .. } = &req.kind {
-        //  ASK THE CHARACTER, because this path HAS one. The doc on
-        // `spec_is_limbed_host` says the runtime refusals cannot be
-        // character-aware because *"making the refusal character-aware means
-        // giving those paths a placement, which they do not have"* — true of
-        // summons and encounter waves, and NOT true here: a staged request has
-        // carried a `character` since P1.12. A character that authors a
-        // non-giant mount was still being refused by whatever archetype its
-        // brain key happened to name.
-        if reject_runtime_giant(
-            //  ONE question, asked of the CHARACTER. This resolved the
-            // character AND the placement's brain key against the roster and
-            // merged the two answers, so a body whose character said nothing
-            // inherited whatever archetype its brain key happened to name — and a
-            // misspelled key inherited the reserved `combatant` row's limb answer.
-            // A character is the only thing that states limbs now.
-            is_limbed_host(prepared.get(character.as_str())),
-            "programmatic staged actor",
-            &req.id,
-        ) {
-            return None;
-        }
-    }
-    let root = commands.spawn_empty().id();
-    spawn_staged_actor_into(&sprite_content,
-        &mut RootScope::new(commands, session_scope, root),
-        authored_sheets,
-        prepared,
-        req,
-        fate,
-    );
-    Some(root)
-}
-
 /// Populate a staged enemy onto a root the construction executor allocated.
 /// A staged boss is the boss domain's (`ambition_boss_encounter::assembly`).
 #[allow(clippy::too_many_arguments)]
@@ -238,12 +176,10 @@ pub fn spawn_staged_actor_into(sprite_content: &ambition_sprite_sheet::SpriteCon
             bevy::log::error!("staged boss `{}` is the boss domain's to build; refused", req.id);
         }
         SpawnActorKind::Enemy { brain, character } => {
-            // The programmatic path already refused BEFORE allocating the root
-            // (`spawn_staged_actor`), so leaving the caller-owned root empty here is deliberate — a
-            // plan row left unbuilt is exactly what the room transaction's roster verification
-            // exists to flag. Same character-first question as `spawn_staged_actor`'s — the two
-            // refusals must agree, or the programmatic path would allocate a root the recipe then
-            // refuses to fill.
+            // A stager plans a limbed host as a host row and its hand rows
+            // (`staged_actor_requests`), so this row is never one. Leaving the
+            // executor's root empty here is deliberate: a plan row left unbuilt
+            // is what roster verification exists to flag.
             if reject_runtime_giant(
                 // See the twin above: the character is the only authority on
                 // limbs, so the two refusals cannot drift apart.
@@ -367,14 +303,6 @@ impl EnemyActorSpawnPlan {
     ) -> Self {
         self.aggression = aggression;
         self
-    }
-
-    /// Spawn onto a freshly allocated entity. Kept for the room loops that have
-    /// not moved onto the construction planner yet.
-    pub(super) fn spawn(self, commands: &mut Commands, session_scope: SessionSpawnScope) -> Entity {
-        let root = commands.spawn_empty().id();
-        self.spawn_into(&mut RootScope::new(commands, session_scope, root));
-        root
     }
 
     /// Populate a root someone else allocated — the shape the construction
@@ -726,12 +654,10 @@ impl NpcActorSpawnPlan {
 /// The cast a direct summon of `character_id` builds from, or why it cannot be
 /// built at all.
 ///
-/// [`spawn_runtime_minion`] bypasses the construction executor, so nothing has
-/// preflighted its character; asking here, BEFORE the caller mints an identity
-/// or allocates a root, turns an unbuildable summon into a refusal with nothing
-/// spent. An absent registry is not an empty one to build from: the two direct
-/// callers used to substitute an empty cast, which reached the construction
-/// panic below instead of refusing.
+/// A summon is planned from a running body, outside any room preflight; asking
+/// here, BEFORE the caller queues its construction (which mints an identity and
+/// allocates a root), turns an unbuildable summon into a refusal with nothing
+/// spent. An absent registry is not an empty one to build from.
 pub fn summon_cast<'a>(
     prepared: Option<&'a ambition_characters::prepared::PreparedCharacterRegistry>,
     character_id: &str,
@@ -749,59 +675,6 @@ pub fn summon_cast<'a>(
         Some(Err(missing)) => Err(format!("a summon of `{character_id}` was refused: {missing}")),
         Some(Ok(_)) => Ok(cast),
     }
-}
-
-/// Runtime minion spawner — used by boss EFFECTS consumers (e.g.
-/// PitTrap puppy_slug spawn, MinionCascade slop adds). Mirrors
-/// `spawn_encounter_mob` but takes plain values from a Bevy system
-/// so callers don't have to wrap them in an `Authored<CharacterBrain>`.
-/// The resulting entity carries the same component set as authored
-/// encounter mobs — crucially including the `EncounterMob` marker
-/// so `spawn_dynamic_feature_visuals` picks it up next frame and
-/// attaches the right sprite. Without that marker the minion would
-/// spawn invisibly (ECS-only).
-///
-/// An id that names no prepared character fails construction, and fails it at PREPARATION
-/// (`construction::preflight_planned_bodies`), so a refused summon batch has built nothing.
-/// `half_size` is the spawn AABB half-extent. `id` should be unique per spawn so per-entity
-/// systems don't collide on identity. `encounter_id` scopes the minion to a parent encounter so
-/// room reset / boss despawn cleans it up alongside the boss.
-#[allow(clippy::too_many_arguments)]
-#[allow(clippy::too_many_arguments)]
-pub fn spawn_runtime_minion(sprite_content: &ambition_sprite_sheet::SpriteContent,
-    commands: &mut Commands,
-    authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
-    prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
-    session_scope: SessionSpawnScope,
-    id: impl Into<String>,
-    world_pos: ae::Vec2,
-    half_size: ae::Vec2,
-    character_id: &str,
-    encounter_id: impl Into<String>,
-    // Allegiance of the spawned minion. Boss adds pass `Enemy` +
-    // `hostile_to_player`; the puppy-slug-gun passes `Player` + `passive` so the
-    // summon damages the player's enemies (via the `can_damage` matrix) but never
-    // the player, and just wanders rather than targeting.
-    faction: ambition_characters::actor::ActorFaction,
-    aggression: ambition_combat::components::ActorAggression,
-) -> bevy::ecs::entity::Entity {
-    let root = commands.spawn_empty().id();
-    spawn_runtime_minion_into(&sprite_content,
-        &mut RootScope::new(commands, session_scope, root),
-        authored_sheets,
-        prepared,
-        id,
-        world_pos,
-        half_size,
-        character_id,
-        encounter_id,
-        faction,
-        aggression,
-        // A boss minion keeps the vitals its character authored, hazard and all.
-        None,
-        true,
-    );
-    root
 }
 
 /// Populate a summoned minion onto a root the construction executor allocated.
@@ -1605,17 +1478,17 @@ pub fn spawn_interactable_into(sprite_content: &ambition_sprite_sheet::SpriteCon
     }
 }
 
-/// Spawn one hostile actor for an encounter wave.
+/// Populate one hostile actor of an encounter wave onto a root the
+/// construction executor allocated (`ActorConstructionParams::EncounterMob`).
 ///
 /// The encounter system still owns wave timing, but the mob itself is a normal
 /// feature entity queried by actor, projectile, rendering, and health systems.
-pub fn spawn_encounter_mob(sprite_content: &ambition_sprite_sheet::SpriteContent,
-    commands: &mut Commands,
+pub fn spawn_encounter_mob_into(sprite_content: &ambition_sprite_sheet::SpriteContent,
+    scope: &mut RootScope,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     // The prepared cast — the body authority for every encounter mob that
     // names a character. `kind` is controller policy, not an alternate body key.
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
-    session_scope: SessionSpawnScope,
     encounter_id: impl Into<String>,
     mob: crate::EncounterMobSeed<'_>,
 ) {
@@ -1708,39 +1581,34 @@ pub fn spawn_encounter_mob(sprite_content: &ambition_sprite_sheet::SpriteContent
     // The geometry this body was BUILT from, read before the seed moves into
     // the plan: the quad from the same resolution that sized its collider.
     let (render, sprite_offset) = (enemy.render_size, enemy.posed.map(|geometry| geometry.sprite_offset));
-    let entity = EnemyActorSpawnPlan::hostile(
+    EnemyActorSpawnPlan::hostile(
         format!("Encounter mob: {id}"),
         id.clone(),
         label,
         enemy,
     )
-    .spawn(commands, session_scope);
+    .spawn_into(&mut scope.reborrow());
     // The mob wears its authored character, so identity/kit state follows the
     // same character seam used by the other body-construction roads.
     if let Some(definition) = definition {
-        initialize_prepared_character(&sprite_content,
-            &mut RootScope::new(commands, session_scope, entity), definition, prepared.generation());
+        initialize_prepared_character(&sprite_content, &mut scope.reborrow(), definition, prepared.generation());
         if definition.autonomous_profile.is_some() {
             use ambition_characters::control::brain_binding::{AuthoredBrainContext, BrainBinding};
-            commands.entity(entity).insert((
+            scope.insert((
                 BrainBinding::from_character_profile(),
                 AuthoredBrainContext::from_placement(pos.x, 0.0),
             ));
         }
     }
-    commands.entity(entity).insert((
+    scope.insert((
         EncounterMob::new(encounter_id),
         ambition_platformer2d_shared_tangle::gameplay_presentation::ActorEntrance::FadeIn,
     ));
     if let Some(rs) = render {
-        commands
-            .entity(entity)
-            .insert(ambition_combat::components::ActorRenderSize(rs));
+        scope.insert(ambition_combat::components::ActorRenderSize(rs));
     }
     if let Some(offset) = sprite_offset {
-        commands
-            .entity(entity)
-            .insert(ambition_combat::components::ActorSpriteOffset(offset));
+        scope.insert(ambition_combat::components::ActorSpriteOffset(offset));
     }
 }
 

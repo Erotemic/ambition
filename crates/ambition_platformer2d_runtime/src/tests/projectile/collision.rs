@@ -65,7 +65,7 @@ fn a_shot_across_live_rooms(sprite_content: &ambition_sprite_sheet::SpriteConten
     app.add_systems(
         Startup,
         { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-            ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+            spawn_test_mob(&sprite_content,
                 &mut commands,
                 &Default::default(),
                 &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -350,7 +350,7 @@ fn fireball_damages_enemy_on_intersect() {
     app.add_systems(
         Startup,
         { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-            ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+            spawn_test_mob(&sprite_content,
                 &mut commands,
                 &Default::default(),
                 &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -627,7 +627,7 @@ fn a_shot_reaching_two_bodies_hits_the_nearer_one_whichever_was_spawned_first() 
             Startup,
             { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
                 for (id, x) in order {
-                    ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+                    spawn_test_mob(&sprite_content,
                         &mut commands,
                         &Default::default(),
                         &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -718,7 +718,7 @@ fn a_shot_does_not_damage_a_victim_standing_behind_a_wall() {
     app.add_systems(
         Startup,
         { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-            ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+            spawn_test_mob(&sprite_content,
                 &mut commands,
                 &Default::default(),
                 &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -903,7 +903,7 @@ fn the_earliest_contact_wins_whether_it_is_a_body_or_a_crate() {
         app.add_systems(
             Startup,
             { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-                ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+                spawn_test_mob(&sprite_content,
                     &mut commands,
                     &Default::default(),
                     &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -1028,7 +1028,7 @@ fn a_wall_inside_a_wide_body_past_its_near_face_does_not_stop_the_hit() {
     app.add_systems(
         Startup,
         { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-            ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+            spawn_test_mob(&sprite_content,
                 &mut commands,
                 &Default::default(),
                 &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -1113,7 +1113,7 @@ fn a_fast_shot_hits_a_thin_body_it_crosses_within_one_tick() {
         app.add_systems(
             Startup,
             { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-                ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+                spawn_test_mob(&sprite_content,
                     &mut commands,
                     &Default::default(),
                     &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -1655,7 +1655,7 @@ fn a_one_way_stops_a_bouncing_shot_descending_onto_it_and_not_one_rising_through
         app.add_systems(
             Startup,
             { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-                ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+                spawn_test_mob(&sprite_content,
                     &mut commands,
                     &Default::default(),
                     &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -1751,7 +1751,7 @@ fn a_one_way_blocks_the_shot_whose_policy_says_it_should_and_no_other() {
         app.add_systems(
             Startup,
             { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
-                ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+                spawn_test_mob(&sprite_content,
                     &mut commands,
                     &Default::default(),
                     &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -1994,7 +1994,7 @@ fn the_body_a_stacked_shot_strikes(sprite_content: &ambition_sprite_sheet::Sprit
         Startup,
         { let sprite_content = sprite_content.clone(); move |mut commands: Commands| {
             for id in spawn_order {
-                ambition_platformer2d_actor_spawn::spawn_encounter_mob(&sprite_content,
+                spawn_test_mob(&sprite_content,
                     &mut commands,
                     &Default::default(),
                     &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
@@ -3194,7 +3194,7 @@ fn a_projectile_damages_a_bodys_far_side_hurt_cap_and_keeps_its_contact_chart() 
     app.add_systems(Update, record.after(ambition_projectile_combat::step_projectiles));
     app.add_systems(Startup, |mut commands: Commands,
         sprites: Res<ambition_sprite_sheet::SpriteContent>| {
-        ambition_platformer2d_actor_spawn::spawn_encounter_mob(
+        spawn_test_mob(
             &sprites, &mut commands, &Default::default(),
             &ambition_characters::prepared_fixtures::fixture_cast(&["fixture_striker"]),
             ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::UNSCOPED,
@@ -3286,4 +3286,25 @@ fn overlapping_room_ordinals_do_not_let_a_shot_hit_a_body_in_another_session() {
             .filter(|hit| hit.target == HitTarget::Body(target)).count();
         assert_eq!(hits, usize::from(target_session == 1));
     }
+}
+
+/// A wave mob's body on a fresh root, as the encounter-mob recipe builds it.
+fn spawn_test_mob(
+    sprite_content: &ambition_sprite_sheet::SpriteContent,
+    commands: &mut Commands,
+    sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
+    prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
+    scope: ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope,
+    encounter: &str,
+    mob: ambition_platformer2d_actor_spawn::EncounterMobSeed<'_>,
+) {
+    let root = commands.spawn_empty().id();
+    ambition_platformer2d_actor_spawn::spawn_encounter_mob_into(
+        sprite_content,
+        &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(commands, scope, root),
+        sheets,
+        prepared,
+        encounter,
+        mob,
+    );
 }

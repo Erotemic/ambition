@@ -17,7 +17,7 @@
 
 use std::collections::BTreeMap;
 
-use ambition_platformer2d_actor_spawn::{RecordedFate, SpawnActorRequest};
+use ambition_platformer2d_actor_spawn::SpawnActorRequest;
 use ambition_platformer2d_shared_tangle::lifecycle::{SessionSpawnScope, SpawnSessionScopedExt};
 use bevy::ecs::system::EntityCommands;
 use bevy::prelude::{Bundle, Commands, Entity, Resource};
@@ -67,13 +67,18 @@ pub struct SessionContents<'a, 'w, 's> {
     pub(crate) actors: StagedActorAuthorities<'a>,
 }
 
-/// What the staged-actor constructor reads, from the generation being built.
+/// What construction reads to build a staged actor into the session being
+/// built: the generation's frozen services, the candidate's own save, and the
+/// room the session opens in.
 pub(crate) struct StagedActorAuthorities<'a> {
-    pub(crate) sprite_content: &'a ambition_sprite_sheet::SpriteContent,
-    pub(crate) sheets: &'a ambition_sprite_sheet::character::sheets::AuthoredSheets,
-    pub(crate) characters: Option<&'a ambition_characters::prepared::PreparedCharacterRegistry>,
+    pub(crate) experience: &'a str,
+    pub(crate) registry: &'a ambition_platformer2d_construction::ActorConstructionRegistry,
+    pub(crate) services: ambition_platformer2d_construction::ActorConstructionServices,
+    pub(crate) binding: ambition_platformer2d_shared_tangle::construction::ContentBinding,
+    pub(crate) facts: ambition_platformer2d_construction::PersistedFates,
+    pub(crate) room: &'a ambition_platformer2d_world::rooms::RoomSpec,
     /// `None` in a composition without the boss domain.
-    pub(crate) bosses: Option<&'a ambition_boss_encounter::BossCatalog>,
+    pub(crate) bosses: Option<&'a dyn ambition_platformer2d_construction::RoleRowPlanner>,
 }
 
 impl<'w, 's> SessionContents<'_, 'w, 's> {
@@ -92,50 +97,43 @@ impl<'w, 's> SessionContents<'_, 'w, 's> {
         self.commands.spawn_session_scoped(self.scope, bundle)
     }
 
-    /// Build an actor through the staged-actor constructor, the same one a
-    /// [`SpawnActorRequest`] reaches, and give it back to add to.
+    /// Build an actor through construction, as the row a stager plans for
+    /// `request` (a limbed host with its hands, a boss with its facet), and give
+    /// back its body to add to. It is owned by the session, not a room.
     ///
-    /// `None` when the constructor refuses the request, or when the
-    /// generation has no prepared cast to build it from. Both are reported.
+    /// `None` when construction refuses the request; the refusal is reported.
     pub fn stage_actor(&mut self, request: &SpawnActorRequest) -> Option<EntityCommands<'_>> {
-        let Some(characters) = self.actors.characters else {
-            bevy::log::error!(
-                "session contents staged actor `{}`, but the generation has no prepared \
-                 cast to build it from",
-                request.id
-            );
-            return None;
-        };
-        let entity = match &request.kind {
-            ambition_platformer2d_actor_spawn::SpawnActorKind::Boss { .. } => {
-                let Some(bosses) = self.actors.bosses else {
-                    bevy::log::error!(
-                        "session contents staged boss `{}`, but the composition has no boss domain",
-                        request.id
-                    );
-                    return None;
-                };
-                ambition_boss_encounter::assembly::spawn_staged_boss(self.actors.sprite_content,
-                    self.commands,
-                    self.actors.sheets,
-                    characters,
-                    bosses,
-                    self.scope,
-                    request,
-                    RecordedFate::AsAuthored,
-                )?
+        let actors = &self.actors;
+        let built = ambition_platformer2d_construction::staged_actor_requests(
+            &actors.room.id,
+            &format!("session-contents:{}", actors.experience),
+            std::slice::from_ref(request),
+            Some(&actors.services.context.prepared),
+            actors.bosses,
+        )
+        .map_err(|error| error.to_string())
+        .and_then(|rows| {
+            ambition_platformer2d_construction::runtime::construct_in_session_candidate(
+                self.commands,
+                self.scope,
+                actors.binding,
+                actors.registry,
+                &actors.services,
+                &actors.facts,
+                actors.room,
+                rows,
+            )
+        });
+        let host = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(&request.id);
+        match built {
+            Ok(bodies) => {
+                let entity = bodies.into_iter().find(|(id, _)| *id == host).map(|(_, entity)| entity)?;
+                Some(self.commands.entity(entity))
             }
-            ambition_platformer2d_actor_spawn::SpawnActorKind::Enemy { .. } => {
-                ambition_platformer2d_actor_spawn::spawn_staged_actor(self.actors.sprite_content,
-                    self.commands,
-                    self.actors.sheets,
-                    characters,
-                    self.scope,
-                    request,
-                    RecordedFate::AsAuthored,
-                )?
+            Err(error) => {
+                bevy::log::error!("session contents could not stage actor `{}`: {error}", request.id);
+                None
             }
-        };
-        Some(self.commands.entity(entity))
+        }
     }
 }

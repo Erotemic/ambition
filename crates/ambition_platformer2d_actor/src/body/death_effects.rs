@@ -1,7 +1,6 @@
 //! Attacks and offspring produced by a body death.
 
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope;
 use bevy::prelude::*;
 
 /// Half-extent (px) of an `ExplodingMite`'s death blast — a wide, readable boom.
@@ -60,7 +59,6 @@ const DEATH_BLAST_SHAKE_PX: f32 = 7.0;
 /// not. Runs after `advance_death_beats` in the same tick, so the finale and a
 /// `Gone` body leaving the view land on one tick.
 pub fn run_death_row_finales(
-    sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     catalogs: super::damage::FeatureHitCatalogs,
     mut bodies: Query<(
         Entity,
@@ -83,13 +81,11 @@ pub fn run_death_row_finales(
         if caps.explodes_on_death {
             detonate_corpse(&mut writers, bursts.as_mut(), entity, kin.pos, scope.room());
         }
-        if let (Some(offspring), Some(generation)) = (caps.divides_into.as_deref(), catalogs.generation.as_deref()) {
+        if let Some(offspring) = caps.divides_into.as_deref() {
             spawn_split_offspring(
-                &sprite_content,
                 &mut writers.commands,
-                &generation.sheets,
                 catalogs.prepared.get(),
-                scope,
+                entity,
                 &identity.id,
                 kin.pos,
                 kin.size(),
@@ -134,19 +130,20 @@ fn detonate_corpse(
 /// A dividing body splits into two offspring at the end of its death row, one
 /// where each half of it stood: a quarter of its width out from its middle,
 /// the front half on its front, each half facing away from the other, as its
-/// death row leaves them. Through the runtime-minion spawner. What it splits
-/// into is the parent's own `divides_into` (a Dividing Mite into its two
-/// halves). The offspring do not divide, so the split is exactly one level
+/// death row leaves them. The parent creates them through construction (two
+/// summoned rows of calling `Offspring`, identified under the parent). What
+/// it splits into is the parent's own `divides_into` (a Dividing Mite into its
+/// two halves). The offspring do not divide, so the split is exactly one level
 /// deep: kill the slow parent, then handle two quick children.
 ///
 /// Each child is born in its post-hit grace ([`SPLIT_GRACE_S`]).
-pub(super) fn spawn_split_offspring(sprite_content: &ambition_sprite_sheet::SpriteContent,
+#[allow(clippy::too_many_arguments)]
+pub(super) fn spawn_split_offspring(
     commands: &mut Commands,
-    authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     // The offspring are a CHARACTER when one is registered for them — the same
     // resolution every other spawn road does.
     prepared: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
-    session_scope: SessionSpawnScope,
+    parent: Entity,
     parent_id: &str,
     pos: ae::Vec2,
     parent_size: ae::Vec2,
@@ -154,38 +151,58 @@ pub(super) fn spawn_split_offspring(sprite_content: &ambition_sprite_sheet::Spri
     // AC5.4: WHAT it splits into, from the parent character's own `divides_into`.
     offspring: &str,
 ) {
+    use ambition_platformer2d_construction::{ActorConstructionParams, ActorConstructionRequest, SummonedMinionParams};
     let forward = if parent_facing < 0.0 { -1.0 } else { 1.0 };
-    let cast = match ambition_platformer2d_actor_spawn::summon_cast(prepared, offspring) {
-        Ok(cast) => cast,
-        Err(refusal) => {
-            bevy::log::error!("{refusal}");
-            return;
-        }
-    };
-    for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
-        let child = ambition_platformer2d_actor_spawn::spawn_runtime_minion(&sprite_content,
-            commands,
-            authored_sheets,
-            cast,
-            session_scope,
-            format!("{parent_id}:split{i}"),
-            pos + ae::Vec2::new(side * forward * parent_size.x * 0.25, 0.0),
-            // Half the parent's box, so a half stands on the parent's feet
-            // until its own sheet sizes it.
-            ae::Vec2::new(parent_size.x * 0.25, parent_size.y * 0.5),
-            offspring,
-            format!("{parent_id}:split"),
-            ambition_characters::actor::ActorFaction::Enemy,
-            ambition_combat::components::ActorAggression::hostile(),
-        );
-        // Queued after the spawn's own commands, so it finds the built body.
-        commands.entity(child).queue(move |mut child: EntityWorldMut| {
-            if let Some(mut combat) = child.get_mut::<ambition_characters::actor::BodyCombat>() {
-                combat.damage_invuln_timer = combat.damage_invuln_timer.max(SPLIT_GRACE_S);
-            }
-            if let Some(mut kin) = child.get_mut::<ae::BodyKinematics>() {
-                kin.facing = side * forward;
-            }
-        });
+    if let Err(refusal) = ambition_platformer2d_actor_spawn::summon_cast(prepared, offspring) {
+        bevy::log::error!("{refusal}");
+        return;
     }
+    let (parent_id, offspring) = (parent_id.to_owned(), offspring.to_owned());
+    commands.queue(move |world: &mut World| {
+        let context = match ambition_platformer2d_construction::runtime::RuntimeConstruction::prepare(world, parent, 2) {
+            Ok(context) => context,
+            Err(error) => {
+                bevy::log::error!("`{parent_id}` could not split: {error}");
+                return;
+            }
+        };
+        let mut facings = std::collections::BTreeMap::new();
+        let rows: Vec<_> = [-1.0f32, 1.0]
+            .into_iter()
+            .enumerate()
+            .map(|(i, side)| {
+                facings.insert(context.id(i), side * forward);
+                ActorConstructionRequest {
+                    sim_id: context.id(i),
+                    origin: context.origin(i),
+                    parameters: ActorConstructionParams::SummonedMinion(SummonedMinionParams {
+                        feature_id: format!("{parent_id}:split{i}"),
+                        pos: pos + ae::Vec2::new(side * forward * parent_size.x * 0.25, 0.0),
+                        // Half the parent's box, so a half stands on the parent's
+                        // feet until its own sheet sizes it.
+                        half_size: ae::Vec2::new(parent_size.x * 0.25, parent_size.y * 0.5),
+                        character_id: offspring.clone(),
+                        encounter_id: format!("{parent_id}:split"),
+                        faction: ambition_characters::actor::ActorFaction::Enemy,
+                        calling: ambition_characters::summon::SummonCalling::Offspring,
+                        health: None,
+                        keeps_contact_damage: true,
+                    }),
+                    relations: Vec::new(),
+                }
+            })
+            .collect();
+        let states: std::collections::BTreeMap<_, &()> = std::collections::BTreeMap::new();
+        let built = context.commit(world, rows, &std::collections::BTreeMap::new(), &states, |id, root| {
+            let facing = facings[id];
+            let mut root = root.entity_scope();
+            root.queue_component_mut::<ambition_characters::actor::BodyCombat>(|combat| {
+                combat.damage_invuln_timer = combat.damage_invuln_timer.max(SPLIT_GRACE_S);
+            });
+            root.queue_component_mut::<ae::BodyKinematics>(move |kin| kin.facing = facing);
+        });
+        if let Err(error) = built {
+            bevy::log::error!("`{parent_id}` could not split: {error}");
+        }
+    });
 }

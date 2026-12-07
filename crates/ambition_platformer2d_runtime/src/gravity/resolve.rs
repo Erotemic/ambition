@@ -7,10 +7,10 @@
 //! in `PlayerInput`, actor/possessed brains in `WorldPrep`), body integration,
 //! and every combat/ability consumer read the SAME value for the tick.
 //!
-//! One system, one composition rule ([`FrameEnv::resolve`]), three archetype
-//! queries — player bodies (primary + clones), actors, and bosses differ only in
-//! where their authored gravity response lives, never in how the frame is
-//! composed. No driver, brain, or combat system resolves a frame itself.
+//! One system, one composition rule ([`FrameEnv::resolve`]), two archetype
+//! queries — player bodies (primary + clones) and actors (bosses among them)
+//! differ only in where their authored gravity response lives, never in how the
+//! frame is composed. No driver, brain, or combat system resolves a frame itself.
 
 use bevy::prelude::*;
 
@@ -18,7 +18,6 @@ use ambition_platformer2d_shared_tangle::frame_env::{FrameEnv, ResolvedMotionFra
 
 use ambition_platformer2d_core::body_clusters::ActorSurfaceState;
 use ambition_platformer2d_shared_tangle::gravity::{BaseGravity, GravityField};
-use ambition_boss_encounter::BossConfig;
 use ambition_combat::actor_tuning::ActorConfig;
 
 /// Resolve and publish the frame for every integrated body.
@@ -140,12 +139,6 @@ pub fn gravity_scale_of(surface: &ActorSurfaceState, alive: bool) -> f32 {
         1.0
     }
 }
-
-/// Compile-time reminder that bosses resolve through the actor query above:
-/// a boss carries the unified actor cluster (`ActorConfig` + surface), so the
-/// `Without<PlayerEntity>` query matches it — no third arm exists.
-#[allow(dead_code)]
-fn bosses_resolve_through_the_actor_arm(_: &BossConfig) {}
 
 #[cfg(test)]
 mod tests {

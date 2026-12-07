@@ -166,7 +166,8 @@ pub fn apply_summon_effects(
         // named under the identity derived here, so each one is distinct and
         // its name rewinds with its summoner's counter.
         let feature_id = match s.calling {
-            ambition_characters::summon::SummonCalling::Fight => s.id.clone(),
+            ambition_characters::summon::SummonCalling::Fight
+            | ambition_characters::summon::SummonCalling::Offspring => s.id.clone(),
             ambition_characters::summon::SummonCalling::Companion => format!(
                 "{}:{}",
                 s.id,

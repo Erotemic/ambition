@@ -2650,10 +2650,26 @@ impl PlatformerSessionBuilder<'_, '_> {
                 root: world,
                 home_body: built.player,
                 actors: crate::session_contents::StagedActorAuthorities {
-                    sprite_content: &mechanical.sprite_content,
-                    sheets: &mechanical.sheets,
-                    characters: cast.cast(),
-                    bosses: bosses.map(|bosses| &bosses.0),
+                    experience: experience_id.as_str(),
+                    registry: &self.construction_recipes,
+                    services: session_contents_services(
+                        mechanical,
+                        cast,
+                        candidate_catalog
+                            .map_or(&*self.character_catalog, |candidate| &candidate.assembled.catalog),
+                        candidate_catalog
+                            .map(|candidate| &candidate.assembled.brain_profiles)
+                            .or(self.brain_profiles.as_deref()),
+                    ),
+                    binding: ambition_platformer2d_shared_tangle::construction::ContentBinding::content(
+                        prepared_identity.epoch,
+                        ambition_platformer2d_core::PeerContentIdentity::from_bytes(
+                            *prepared_identity.fingerprint.as_bytes(),
+                        ),
+                    ),
+                    facts: horizon.first_room_fates(),
+                    room: &room_set.rooms[room_set.activation()],
+                    bosses: bosses.map(|bosses| bosses as &dyn ambition_platformer2d_construction::RoleRowPlanner),
                 },
             });
         }
@@ -2673,6 +2689,29 @@ impl PlatformerSessionBuilder<'_, '_> {
             bosses: bosses.cloned(),
         }
     }
+}
+
+/// The services a session's own contents are constructed with: the ones its
+/// first room's plan freezes, from the same generation.
+fn session_contents_services(
+    mechanical: &SessionMechanics,
+    cast: &ambition_characters::prepared::ActiveSessionCast,
+    characters: &ambition_characters::actor::character_catalog::CharacterCatalog,
+    brain_profiles: Option<&ambition_characters::actor::character_catalog::BrainProfileRegistry>,
+) -> ambition_platformer2d_construction::ActorConstructionServices {
+    let mut context = ambition_platformer2d_construction::placements::ActorPlacementContext::new(
+        &mechanical.sprite_content,
+        characters,
+        &mechanical.sheets,
+    )
+    .with_forced_brains(&mechanical.forced_brains);
+    if let Some(prepared) = cast.cast() {
+        context = context.with_prepared(prepared);
+    }
+    if let Some(profiles) = brain_profiles {
+        context = context.with_brain_profiles(profiles);
+    }
+    ambition_platformer2d_construction::ActorConstructionServices { context }
 }
 
 /// ⛔⛤ **ONE AGGREGATE, NOT FOUR `PendingFoo` GLOBALS.** Everything a prepared

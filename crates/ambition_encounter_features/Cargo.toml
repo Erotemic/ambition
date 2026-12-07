@@ -15,7 +15,6 @@ publish = false
 # above it"), which is why this is a sibling crate rather than a module there.
 [dependencies]
 ambition_platformer2d_construction = { path = "../ambition_platformer2d_construction" }
-ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
 ambition_encounter = { path = "../ambition_encounter" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }

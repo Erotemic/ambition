@@ -1439,6 +1439,8 @@ pub enum ConstructionError {
     },
     /// A single-row re-execution named an identity this plan does not contain.
     NotInPlan { sim_id: SimId },
+    /// A replicated commit has no replicated root for a planned row.
+    NoReplicatedRoot { sim_id: SimId },
     /// A partial commit would have cut a relation: exactly one of its two ends
     /// is being rebuilt.
     ///
@@ -1491,6 +1493,9 @@ impl std::fmt::Display for ConstructionError {
             ),
             Self::NotInPlan { sim_id } => {
                 write!(f, "this plan contains no entity `{sim_id}`")
+            }
+            Self::NoReplicatedRoot { sim_id } => {
+                write!(f, "replication allocated no root for `{sim_id}`")
             }
             Self::RelationCutBySubset { from, kind, to } => write!(
                 f,
@@ -2015,7 +2020,7 @@ impl<D: ConstructionDomain> ConstructionPlan<D> {
         ctx: &mut ConstructionExecCtx<'_, '_, '_, D>,
         hidden: bool,
     ) -> ConstructionReceipt {
-        self.execute(None, ctx, hidden).unwrap_or_else(|error| {
+        self.execute(None, ctx, hidden, None).unwrap_or_else(|error| {
             unreachable!(
                 "committing a plan in full names only its own rows and encloses every relation, \
                  so it cannot be refused: {error}"
@@ -2079,7 +2084,7 @@ impl<D: ConstructionDomain> ConstructionPlan<D> {
             // stamps the marker in the same batch as the root's identity, before
             // the recipe runs.
             let receipt = self
-                .execute(None, &mut ctx, true)
+                .execute(None, &mut ctx, true, None)
                 .unwrap_or_else(|error| {
                     unreachable!("a full commit cannot cut a relation: {error}")
                 });
@@ -2087,6 +2092,23 @@ impl<D: ConstructionDomain> ConstructionPlan<D> {
             receipt
         };
         Ok(receipt)
+    }
+
+    /// [`Self::commit`] onto the roots replication allocated: a guest builds
+    /// the host's replicated rows onto the entities its replication made for
+    /// them, so the replicated state keeps arriving on the body. Each root must
+    /// be one replication allocated for that identity and hold nothing a
+    /// recipe writes; the executor stamps identity, provenance and ownership
+    /// and runs the row's recipe and relations on it as on a spawned root.
+    pub fn commit_replicated(
+        &self,
+        roots: &BTreeMap<SimId, Entity>,
+        ctx: &mut ConstructionExecCtx<'_, '_, '_, D>,
+    ) -> Result<ConstructionReceipt, ConstructionError> {
+        if let Some(missing) = self.entities.iter().find(|entity| !roots.contains_key(&entity.sim_id)) {
+            return Err(ConstructionError::NoReplicatedRoot { sim_id: missing.sim_id.clone() });
+        }
+        self.execute(None, ctx, false, Some(roots))
     }
 
     /// Construct the named rows, and wire exactly the relations that lie wholly
@@ -2114,7 +2136,7 @@ impl<D: ConstructionDomain> ConstructionPlan<D> {
         ids: &BTreeSet<SimId>,
         ctx: &mut ConstructionExecCtx<'_, '_, '_, D>,
     ) -> Result<ConstructionReceipt, ConstructionError> {
-        self.execute(Some(ids), ctx, false)
+        self.execute(Some(ids), ctx, false, None)
     }
 
     /// `None` means every row — which is why a full commit allocates nothing to
@@ -2139,6 +2161,7 @@ impl<D: ConstructionDomain> ConstructionPlan<D> {
         subset: Option<&BTreeSet<SimId>>,
         ctx: &mut ConstructionExecCtx<'_, '_, '_, D>,
         hidden: bool,
+        replicated: Option<&BTreeMap<SimId, Entity>>,
     ) -> Result<ConstructionReceipt, ConstructionError> {
         let included = |id: &SimId| subset.is_none_or(|ids| ids.contains(id));
         if let Some(ids) = subset {
@@ -2171,7 +2194,7 @@ impl<D: ConstructionDomain> ConstructionPlan<D> {
         }
         let mut receipt = ConstructionReceipt::default();
         for planned in self.entities.iter().filter(|e| included(&e.sim_id)) {
-            let entity = self.commit_entity(planned, ctx, hidden);
+            let entity = self.commit_entity(planned, ctx, hidden, replicated);
             receipt.committed.insert(planned.sim_id.clone(), entity);
         }
         for state in self.owned_states.iter().filter(|state| included(&state.owner)) {
@@ -2230,8 +2253,17 @@ impl<D: ConstructionDomain> ConstructionPlan<D> {
         planned: &PlannedEntity<D>,
         ctx: &mut ConstructionExecCtx<'_, '_, '_, D>,
         hidden: bool,
+        replicated: Option<&BTreeMap<SimId, Entity>>,
     ) -> Entity {
-        let root = ctx.commands.spawn_empty().id();
+        // A replicated root was allocated by replication for this identity
+        // and holds only the host's rows: as fresh to construction as a
+        // spawned one. See `commit_replicated`.
+        let root = match replicated {
+            Some(roots) => *roots
+                .get(&planned.sim_id)
+                .unwrap_or_else(|| unreachable!("commit_replicated checked every row has its root")),
+            None => ctx.commands.spawn_empty().id(),
+        };
         // Identity, provenance, and transaction ownership go on before the
         // recipe runs, so a recipe cannot forget them and reconstruction never
         // sees a body without provenance. A recipe that inspects its own root

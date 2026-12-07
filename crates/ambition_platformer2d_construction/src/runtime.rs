@@ -573,12 +573,14 @@ impl RuntimeConstruction {
 /// are the ones the room's own plan gives its rows, and the bodies are built
 /// as the save recorded them. The rows are a stager's (`staged_actor_requests`
 /// of the room's `spec`), so the room's next rebuild plans the same bodies.
+/// `initialize` adds to each built root what the stager states beyond its row.
 /// Publishes the whole batch or nothing.
 pub fn construct_staged_in_room(
     world: &mut World,
     room: LiveRoomInstance,
     spec: &ambition_platformer2d_world::rooms::RoomSpec,
     rows: Vec<ActorConstructionRequest>,
+    initialize: impl FnMut(&SimId, &mut RootScope<'_, '_, '_>),
 ) -> Result<Vec<(SimId, Entity)>, String> {
     if rows.is_empty() {
         return Ok(Vec::new());
@@ -597,10 +599,52 @@ pub fn construct_staged_in_room(
     crate::preflight_facets(spec, &rows).map_err(|e| e.to_string())?;
     let context = RuntimeConstruction::prepare_in_room(world, room)?;
     let states: BTreeMap<SimId, &()> = BTreeMap::new();
-    let receipt = context.commit(world, rows, &BTreeMap::new(), &states, |_, _| {})?;
+    let receipt = context.commit(world, rows, &BTreeMap::new(), &states, initialize)?;
     Ok(receipt
         .committed_ids()
         .iter()
         .map(|id| (id.clone(), receipt.entity(id).expect("the committed batch has every root")))
+        .collect())
+}
+
+/// Build `rows` into a session that is still being built, through the
+/// construction executor: the session's own contents, which no room places.
+/// `session` is the candidate's spawn scope, so the bodies are hidden with
+/// the rest of the candidate and its admission publishes them; `facts` is the
+/// candidate's own save. `room` is the room the session opens in, which a
+/// facet's preflight reads.
+pub fn construct_in_session_candidate(
+    commands: &mut Commands,
+    session: SessionSpawnScope,
+    binding: ContentBinding,
+    registry: &ActorConstructionRegistry,
+    services: &ActorConstructionServices,
+    facts: &PersistedFates,
+    room: &ambition_platformer2d_world::rooms::RoomSpec,
+    rows: Vec<ActorConstructionRequest>,
+) -> Result<Vec<(SimId, Entity)>, String> {
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+    let cast = &services.context.prepared;
+    crate::preflight_planned_bodies(&rows, Some(cast), &services.context.characters).map_err(|e| e.to_string())?;
+    crate::preflight_actor_relations(&rows, Some(cast)).map_err(|e| e.to_string())?;
+    crate::preflight_facets(room, &rows).map_err(|e| e.to_string())?;
+    let first = rows.first().map(|row| row.sim_id.as_str()).unwrap_or_default();
+    let key: String = first.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let scope = ConstructionScope::in_generation(binding, None);
+    let plan = crate::ActorConstructionPlan::prepare_in_lane(
+        scope.clone(),
+        ConstructionLane::named(format!("session-contents:{key}")),
+        rows,
+        &BTreeSet::new(),
+        registry,
+    )
+    .map_err(|error| error.to_string())?;
+    let receipt = plan.commit(&mut ConstructionExecCtx { commands, scope: &scope, session, services, facts });
+    Ok(receipt
+        .committed_ids()
+        .iter()
+        .map(|id| (id.clone(), receipt.entity(id).expect("the committed plan has every root")))
         .collect())
 }

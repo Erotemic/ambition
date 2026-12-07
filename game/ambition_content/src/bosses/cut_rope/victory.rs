@@ -19,11 +19,10 @@ use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 /// hand, so no session owned it: it was in the world at the title after its
 /// session ended, and the next session had the same entity. Held by
 /// `shell_host_lifecycle::the_victory_npc_of_a_cleared_boss_ends_with_its_session`.
-pub fn spawn_cut_rope_victory_npc(sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
+pub fn spawn_cut_rope_victory_npc(
     mut commands: ambition_platformer2d::platformer::lifecycle::SessionCommands,
     rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
     save: Res<ambition_persistence::save::AmbitionGameSave>,
-    authored_sheets: Res<ambition_sprite_sheet::character::sheets::AuthoredSheets>,
     tuning: Res<crate::tuning::AmbitionTuning>,
     mut released: ReplayMessageReader<ambition_boss_encounter::PayloadReleased>,
     existing: Query<(Entity, &FeatureId), With<SmirkingBehemothVictoryNpc>>,
@@ -46,15 +45,15 @@ pub fn spawn_cut_rope_victory_npc(sprite_content: bevy::prelude::Res<ambition_pl
     released_hosts.extend(released.read().map(|m| m.host));
     // After the drain: with no session there is no room to spawn into, and
     // the release signal of this frame is still read.
-    let Some(session_scope) = commands.spawn_scope() else {
+    if commands.spawn_scope().is_none() {
         return;
-    };
+    }
     let arenas: Vec<_> = rooms
         .live_rooms()
         .filter(|(_, definition)| rooms.rooms().spec(*definition).id == CUT_ROPE_ROOM_ID)
-        .map(|(room, _)| room)
+        .map(|(room, definition)| (room, rooms.rooms().spec(definition).clone()))
         .collect();
-    for room in arenas {
+    for (room, spec) in arenas {
         let in_room = |entity: Entity| rooms.live().of(entity) == Some(room);
         if existing
             .iter()
@@ -90,100 +89,75 @@ pub fn spawn_cut_rope_victory_npc(sprite_content: bevy::prelude::Res<ambition_pl
         let boss_bottom_y = boss_aabb.center.y + boss_aabb.half_size.y;
         let npc = &tuning.0.cut_rope_victory;
         let spawn_pos = ae::Vec2::new(boss.kin.pos.x, boss_bottom_y - npc.height * 0.5);
-        spawn_victory_npc_entity(&sprite_content,
-            &mut commands,
-            session_scope.in_room(Some(room)),
-            &authored_sheets,
-            npc,
-            spawn_pos,
-        );
+        let npc = npc.clone();
+        commands.queue(move |world: &mut World| {
+            if let Err(error) = construct_victory_npc(world, room, &spec, &npc, spawn_pos) {
+                bevy::log::error!("the cut-rope victory NPC was not built: {error}");
+            }
+        });
     }
 }
 
-fn spawn_victory_npc_entity(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent,
-    commands: &mut Commands,
-    session_scope: ambition_platformer2d::platformer::lifecycle::SessionSpawnScope,
-    authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
+/// Build the victory NPC into `room` through construction: an interactable
+/// NPC placement staged by this content (the row an authored NPC is), then
+/// the facts that make it the behemoth's celebrant.
+fn construct_victory_npc(
+    world: &mut World,
+    room: ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+    spec: &ambition_platformer2d::world::rooms::RoomSpec,
     npc: &ambition_content_schemas::rules::VictoryNpc,
     pos: ae::Vec2,
-) {
+) -> Result<(), String> {
+    use ambition_entity_catalog::placements::{InteractableSpec, InteractionKindSpec, PlacementSchema};
+    use ambition_platformer2d::construction::{ActorConstructionParams, ActorConstructionRequest};
+    use ambition_platformer2d_world::placements::PlacementRecord;
     let size = ae::Vec2::new(npc.width, npc.height);
-    let aabb = ae::Aabb::new(pos, size * 0.5);
-    let interactable = ambition_interaction::Interactable {
-        id: CUT_ROPE_VICTORY_NPC_ID.to_string(),
-        prompt: "Talk".to_string(),
-        aabb,
-        kind: ambition_interaction::InteractionKind::Npc {
-            character_id: None,
-            dialogue_id: Some(npc.dialogue.clone()),
-            patrol_radius: 0.0,
-            patrol_path_id: None,
-            brain_override: None,
+    let mut record = PlacementRecord::new(
+        CUT_ROPE_VICTORY_NPC_ID,
+        PlacementSchema::Interactable(InteractableSpec::new(
+            "Talk",
+            InteractionKindSpec::Npc {
+                character_id: None,
+                dialogue_id: Some(npc.dialogue.clone()),
+                patrol_radius: 0.0,
+                patrol_path_id: None,
+                brain_override: None,
+            },
+        )),
+        ae::Aabb::new(pos, size * 0.5),
+    );
+    record.name = npc.name.clone();
+    let lower = world
+        .get_resource::<ambition_platformer2d::construction::placements::PlacementLoweringRegistry>()
+        .ok_or("the composition lowers no placements")?
+        .try_interpreter_for(&record, "cut-rope victory")
+        .map_err(|error| error.to_string())?;
+    let rows = vec![ActorConstructionRequest {
+        sim_id: ambition_platformer2d_shared_tangle::sim_id::SimId::placement(CUT_ROPE_VICTORY_NPC_ID),
+        origin: ambition_platformer2d_shared_tangle::construction::SpawnOrigin::ProviderStaged {
+            provider: "cut-rope-victory".to_owned(),
+            room: spec.id.clone(),
+            instance: CUT_ROPE_VICTORY_NPC_ID.to_owned(),
         },
-        requires_facing: false,
-    };
-    // Peaceful actors are the SAME unified cluster as enemies now — build the
-    // victory NPC through the shared peaceful seed.
-    let mut seed =
-        ambition_body_seed::ActorClusterSeed::new_peaceful_npc_in(&sprite_content,
-            authored_sheets,
-            // The victory NPC names no character, so nothing here can be decided by
-            // one — see the flight rule in `new_peaceful_npc_in`.
-            None,
-            CUT_ROPE_VICTORY_NPC_ID,
-            &npc.name,
-            aabb,
-            &interactable,
-            &[],
-        );
-    seed.kin.facing = -1.0;
-    // A victory NPC swings nothing and wears nothing: its repertoire baseline
-    // is empty, and saying so is the honest answer rather than a default kit.
-    let identity_kit = ambition_characters::brain::action_set::IdentityKit::default();
-    // Dialogue is a SHARED actor capability — carried on `ActorInteraction` so the
-    // interact / proximity systems (which key off the component, not an NPC type
-    // tag) still offer "Talk" on this runtime-spawned victory NPC.
-    let interaction = ambition_combat::components::ActorInteraction {
-        interactable: interactable.clone(),
-    };
-    let (disposition, combat) =
-        ambition_platformer2d_actor_spawn::conversion::actor_component_snapshot(
-            &seed,
-            ambition_combat::components::ActorDisposition::Peaceful,
-        );
-    let cluster_bundle = seed.into_components();
-    use ambition_platformer2d::platformer::lifecycle::SpawnSessionScopedExt as _;
-    commands.spawn_session_scoped(
-            session_scope,
-            (
+        parameters: ActorConstructionParams::Placement { record, paths: Vec::new(), lower },
+        relations: Vec::new(),
+    }];
+    ambition_platformer2d::construction::runtime::construct_staged_in_room(world, room, spec, rows, |_, root| {
+        // It stands where it crawled out, facing the player's side, and swings
+        // nothing: its repertoire is empty, and saying so is the honest answer
+        // rather than a default kit.
+        root.insert((
             Name::new("Post-boss NPC: Smirking Behemoth victory"),
             SmirkingBehemothVictoryNpc,
             PostBossNpc,
-            EnemyActorBundle {
-                base: FeatureRenderedBundle::new(
-                    CUT_ROPE_VICTORY_NPC_ID,
-                    &npc.name,
-                    CenteredAabb::from_aabb(aabb),
-                ),
-                disposition,
-                faction: ambition_characters::actor::ActorFaction::Npc,
-                target: ambition_combat::components::ActorTarget::default(),
-                motion_model: ambition_platformer2d_core::movement::MotionModel::default(),
-                identity_kit,
-                aggression: ambition_combat::components::ActorAggression::passive(),
-                combat,
-                damageable_volumes: DamageableVolumes::default(),
-                pogo_policy: PogoPolicy::FromDamageable,
-                anim: Default::default(),
-            },
-            cluster_bundle,
             ambition_characters::brain::Brain::stand_still(),
             ambition_characters::brain::ActionSet::peaceful(),
-            ambition_combat::moveset::ActorMoveset::default(),
-            ActorControl::default(),
-            interaction,
-            ),
-        );
+            ambition_characters::brain::action_set::IdentityKit::default(),
+        ));
+        root.entity_scope().queue_component_mut::<ae::BodyKinematics>(|kin| kin.facing = -1.0);
+    })
+    .map(|_| ())
 }
+
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SmirkingBehemothVictoryNpc;

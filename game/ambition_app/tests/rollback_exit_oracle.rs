@@ -506,7 +506,7 @@ fn every_presence_only_probe_is_named_with_its_reason() {
             "authored art id; immutable at runtime",
         ),
         (
-            "ambition_boss_encounter::clusters::BossOverrides",
+            "ambition_characters::boss_encounter::BossOverrides",
             "authored spawn overrides; immutable at runtime",
         ),
         (

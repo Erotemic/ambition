@@ -69,6 +69,7 @@ links to.
 - [`test-corpus-static-audit-findings-2026-10-26.md`](test-corpus-static-audit-findings-2026-10-26.md) — corrected historical test-audit evidence.
 - [`test-suite-consolidation-action-plan-2026-10-26.md`](test-suite-consolidation-action-plan-2026-10-26.md) — selected TEST-LANES fixture and diagnostic cleanup plan.
 - [`contextual-input-and-island-pause-2026-11-24.md`](contextual-input-and-island-pause-2026-11-24.md) — the contextual binding contract (what each control means per context) and island pause.
+- [`ambition-hazard-placement-campaign.md`](ambition-hazard-placement-campaign.md) — where the authored hazard art goes, room by room: a placement brief for content authoring.
 - [`treant-uproot-ground-strikes.md`](treant-uproot-ground-strikes.md) — authored flat-floor prototype and the remaining native ground-targeting contract.
 
 ### Game (`game/`)

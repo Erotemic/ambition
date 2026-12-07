@@ -1,8 +1,8 @@
 # Oiler, a two-sided Smash fighter
 
-Lane opened 2026-12-07. Status: mechanics built; both kits authored; their
-effects and sounds, the max-power attack poses, and the quality pass are
-open.
+Lane opened 2026-12-07. Status: mechanics, both kits, their effects and
+the max-power poses are built and published; the sounds await Jon's pick;
+the quality pass is open.
 
 ## Rulings (Jon, 2026-12-07)
 
@@ -57,29 +57,20 @@ open.
 
 ## Open
 
-1. Effects and sounds for both kits; each uses stand-ins today. Wanted
-   (generated from these descriptions, auditioned first):
-   - Running speed, effects: `cog_spin` (spinning brass cog and trail, Cog
-     Toss), `steam_burst` (round steam burst with brass shrapnel, Pressure
-     Burst), `oil_slick_idle` (the slick lying on the floor for its life,
-     down smash and geyser pool: invisible between landing and throw today),
-     `slide_rule_extend` (f-tilt), `tangent_line` (f-air),
-     `unit_circle_burst` (f-smash final), `governor_spin` (u-smash),
-     `steam_plume_up` (u-tilt, b-air), `oil_spray_floor` (d-tilt, d-smash).
-     Sounds: `cog_toss_flick`, `pressure_build` (loop while side-B is held).
-   - Max power, effects: `piston_knuckle_burst` (jabs, f-tilt, pummel),
-     `piston_drive` (f-smash, Pressure Punch, jab 3),
-     `pressure_gauge_charge` (charges, taunt), `armor_hiss` (armor absorbs a
-     hit), `clamp_bite`, `floor_slam_crack` (d-smash, b/d-throw, clamp slam,
-     d-air), `steam_jet_trail` (Steam Shoulder, Boiler Ram),
-     `boiler_burst_column` (up-B, u-smash), `blowoff_valve` (u-smash,
-     u-air), `anvil_meteor_spark` (d-air sweet spot), `vent_down` (Ease
-     Off), `redline_flex` (taunt). Sounds: `oiler_buff.punch.light`,
-     `.punch.heavy`, `.slam.floor`, `.steam.charge` (loop),
-     `.steam.release`, `.clamp.bite`, `.armor.absorb`, `.swing.heavy`,
-     `.power_down`, `.taunt.roar`.
-2. Max-power attack poses: his sheet draws the caster's wrench swings on the
-   bigger rig; punches, the clamp, the stomp and the uppercut need rows.
-3. Quality pass: frame data and knockback measured (`ko_envelope`), renders
-   of every move, the transform's commitment and its untouchable beat, the
-   CPU's use of the down-B, the clamp's grab-then-throw in a real match.
+1. Sounds: three candidates per cue and reels in
+   `untracked/sfx-candidates/oiler/` (`INDEX.md`); none ships until Jon
+   picks, then the pick is ported sample-exact and wired.
+2. Effects with no slot yet: knuckle bursts on jab 1-2 and the f-tilt, the
+   down-air meteor spark and slam, gauges on the smash charges (each needs
+   an event); `armor_hiss` needs an engine hook for an absorbed hit; the
+   slick (`oil_slick_idle`) is drawn only when it lands and throws, not for
+   its life (the spring would sustain its effect). The floor-slam dust reads
+   as lumps.
+3. Max-power art: jab and cross share the `jab` row (one hand); the Valve
+   Chop shares the shove's `attack_side`; several boxes reach past the pose
+   (u-tilt, d-smash, d-air, f-smash, Pressure Punch): tighten the boxes, not
+   the poses.
+4. Quality pass: the end-to-end match test (`smash_change_form`) and the
+   clamp's grab-then-throw in a live match; frame data and knockback
+   measured (`ko_envelope`); renders of every move; the transform's
+   commitment and its untouchable beat; the CPU's use of the down-B.

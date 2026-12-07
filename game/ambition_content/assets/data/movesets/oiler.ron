@@ -109,7 +109,7 @@
                             ],
                             events: [
                                 (at_s: 0.03, kind: Vfx(effect: "tolerance_brackets", at: (82.0, -4.0), scale: 0.6)),
-                                (at_s: 0.1167, kind: Vfx(effect: "wrench_strike", at: (40.0, -4.0), scale: 0.8)),
+                                (at_s: 0.1167, kind: Vfx(effect: "slide_rule_extend", at: (40.0, -4.0), scale: 0.8)),
                             ],
                             gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
@@ -130,7 +130,7 @@
                                 (start_s: 0.2, end_s: 0.4667, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1167, kind: Vfx(effect: "gauge_sweep", at: (6.0, -48.0), scale: 0.9)),
+                                (at_s: 0.1167, kind: Vfx(effect: "steam_plume_up", at: (6.0, -48.0), scale: 0.9)),
                             ],
                             gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
@@ -151,7 +151,7 @@
                             ],
                             events: [
                                 (at_s: 0.05, kind: Vfx(effect: "oil_drip", at: (18.0, 10.0), scale: 0.7)),
-                                (at_s: 0.1, kind: Vfx(effect: "oil_splash", at: (62.0, 18.0), scale: 0.8)),
+                                (at_s: 0.1, kind: Vfx(effect: "oil_spray_floor", at: (62.0, 18.0), scale: 0.8)),
                             ],
                             gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
@@ -206,7 +206,7 @@
                             events: [
                                 (at_s: 0.06, kind: Vfx(effect: "unit_circle_rotation", at: (80.0, -10.0))),
                                 (at_s: 0.2333, kind: Vfx(effect: "convergence_ticks", at: (80.0, -10.0), scale: 0.8)),
-                                (at_s: 0.3667, kind: Vfx(effect: "error_term_collapse", at: (80.0, -10.0), scale: 1.1)),
+                                (at_s: 0.3667, kind: Vfx(effect: "unit_circle_burst", at: (80.0, -10.0), scale: 1.1)),
                             ],
                             gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                             charge_mult: 1.4,
@@ -234,7 +234,7 @@
                                 (start_s: 0.3667, end_s: 0.7833, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.04, kind: Vfx(effect: "stabilizer_spinup", at: (0.0, -56.0), scale: 0.9)),
+                                (at_s: 0.04, kind: Vfx(effect: "governor_spin", at: (0.0, -56.0), scale: 0.9)),
                                 (at_s: 0.3167, kind: Vfx(effect: "stabilizer_lock", at: (0.0, -60.0), scale: 0.9)),
                             ],
                             gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
@@ -260,8 +260,8 @@
                                 (start_s: 0.2333, end_s: 0.8, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1667, kind: Vfx(effect: "oil_splash", at: (44.0, 22.0))),
-                                (at_s: 0.1667, kind: Vfx(effect: "oil_splash", at: (-40.0, 22.0))),
+                                (at_s: 0.1667, kind: Vfx(effect: "oil_spray_floor", at: (44.0, 22.0))),
+                                (at_s: 0.1667, kind: Vfx(effect: "oil_spray_floor", at: (-40.0, 22.0))),
                                 (at_s: 0.2333, kind: Effect((
                                     key: "smash.place_spring",
                                     params: ({
@@ -275,7 +275,7 @@
                                         "uses": 1,
                                         "arm_s": 0.4,
                                         "rearm_s": 0.25,
-                                        "vfx": "oil_slick",
+                                        "vfx": "oil_slick_idle",
                                     }),
                                 ))),
                             ],
@@ -325,7 +325,7 @@
                                 (start_s: 0.2333, end_s: 0.7333, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1833, kind: Vfx(effect: "curve_trace", at: (56.0, -6.0))),
+                                (at_s: 0.1833, kind: Vfx(effect: "tangent_line", at: (56.0, -6.0))),
                             ],
                             gates: (grounded: Some(false)),
                             landing_lag_s: Some(0.2),
@@ -346,7 +346,7 @@
                                 (start_s: 0.1667, end_s: 0.6, tag: Recovery),
                             ],
                             events: [
-                                (at_s: 0.1167, kind: Vfx(effect: "brass_spark", at: (-48.0, -4.0), scale: 1.2)),
+                                (at_s: 0.1167, kind: Vfx(effect: "steam_plume_up", at: (-48.0, -4.0), scale: 1.2)),
                             ],
                             gates: (grounded: Some(false)),
                             landing_lag_s: Some(0.1333),
@@ -432,7 +432,7 @@
                                         "radius": 9.0,
                                         "hit_s": 0.06,
                                         "offset": [24.0, -14.0],
-                                        "trail_vfx": "friction_tick",
+                                        "trail_vfx": "cog_spin",
                                         "trail_every_s": 0.08,
                                     }),
                                 ))),
@@ -462,7 +462,7 @@
                                 (at_s: 0.02, kind: Vfx(effect: "gauge_sweep", at: (0.0, -40.0), scale: 0.7)),
                                 (at_s: 0.1, kind: Vfx(effect: "tolerance_brackets", at: (124.0, -14.0))),
                                 (at_s: 0.36, kind: Vfx(effect: "pressure_vent", at: (24.0, -12.0), scale: 0.9)),
-                                (at_s: 0.4, kind: Vfx(effect: "pressure_vent", at: (110.0, -14.0), scale: 1.4)),
+                                (at_s: 0.4, kind: Vfx(effect: "steam_burst", at: (110.0, -14.0), scale: 1.4)),
                             ],
                             gates: (stops_at_ledge: true),
                             charge_mult: 1.5,
@@ -515,7 +515,7 @@
                                         "offset": [0.0, 18.0],
                                         "rearm_s": 0.25,
                                         "uses": 1,
-                                        "vfx": "oil_slick",
+                                        "vfx": "oil_slick_idle",
                                     }),
                                 ))),
                             ],

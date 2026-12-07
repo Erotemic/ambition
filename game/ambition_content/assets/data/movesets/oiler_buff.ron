@@ -30,9 +30,9 @@
 // attacks' clocks in `move_timing`, so the stage retime is the identity, and
 // adds their swing cues and the stage's knockback floor (`move_knockback`).
 //
-// Strike boxes are this table's own shapes (no `geometry: Sprite`): the
-// max-power sheet still draws the caster's poses on the larger rig, and his
-// reach is a design decision, not a property of that art.
+// Strike boxes are this table's own shapes (no `geometry: Sprite`): his
+// reach is a design decision, and his rows are posed to it
+// (renderer `scripts/oiler_buff_brawler.py` copies each Active window).
 (
     schema_version: 1,
     entities: [
@@ -309,7 +309,7 @@
                                 (
                                     at_s: 0.1,
                                     kind: Vfx(
-                                        effect: "steam_vent",
+                                        effect: "piston_drive",
                                         at: (18.0, -10.0),
                                         scale: 0.6,
                                         sfx: None,
@@ -634,7 +634,7 @@
                                 (
                                     at_s: 0.15,
                                     kind: Vfx(
-                                        effect: "dash_streak",
+                                        effect: "steam_jet_trail",
                                         at: (-10.0, 10.0),
                                         scale: 0.8,
                                         sfx: None,
@@ -728,7 +728,7 @@
                                 (
                                     at_s: 0.3,
                                     kind: Vfx(
-                                        effect: "pressure_vent",
+                                        effect: "piston_drive",
                                         at: (-14.0, -12.0),
                                         scale: 0.8,
                                         sfx: None,
@@ -821,7 +821,7 @@
                                 (
                                     at_s: 0.2,
                                     kind: Vfx(
-                                        effect: "steam_vent",
+                                        effect: "blowoff_valve",
                                         at: (0.0, -60.0),
                                         scale: 0.9,
                                         sfx: None,
@@ -928,7 +928,7 @@
                                 (
                                     at_s: 0.1333,
                                     kind: Vfx(
-                                        effect: "shockwave",
+                                        effect: "floor_slam_crack",
                                         at: (0.0, 40.0),
                                         scale: 0.9,
                                         sfx: None,
@@ -1294,7 +1294,7 @@
                                 (
                                     at_s: 0.1167,
                                     kind: Vfx(
-                                        effect: "pressure_vent",
+                                        effect: "blowoff_valve",
                                         at: (4.0, -50.0),
                                         scale: 0.5,
                                         sfx: None,
@@ -1620,7 +1620,7 @@
                                 (
                                     at_s: 0.1,
                                     kind: Vfx(
-                                        effect: "hit_hard",
+                                        effect: "piston_knuckle_burst",
                                         at: (30.0, -18.0),
                                         scale: 0.5,
                                         sfx: None,
@@ -1744,7 +1744,7 @@
                                 (
                                     at_s: 0.3,
                                     kind: Vfx(
-                                        effect: "shockwave",
+                                        effect: "floor_slam_crack",
                                         at: (-30.0, 40.0),
                                         scale: 1.0,
                                         sfx: None,
@@ -1869,7 +1869,7 @@
                                 (
                                     at_s: 0.25,
                                     kind: Vfx(
-                                        effect: "landing_puff",
+                                        effect: "floor_slam_crack",
                                         at: (24.0, 40.0),
                                         scale: 1.0,
                                         sfx: None,
@@ -1983,7 +1983,7 @@
                                 (
                                     at_s: 0.1,
                                     kind: Vfx(
-                                        effect: "pressure_vent",
+                                        effect: "pressure_gauge_charge",
                                         at: (-16.0, -10.0),
                                         scale: 0.7,
                                         sfx: None,
@@ -2005,7 +2005,7 @@
                                 (
                                     at_s: 0.2667,
                                     kind: Vfx(
-                                        effect: "steam_vent",
+                                        effect: "piston_drive",
                                         at: (40.0, -12.0),
                                         scale: 0.8,
                                         sfx: None,
@@ -2146,7 +2146,7 @@
                                 (
                                     at_s: 0.4333,
                                     kind: Vfx(
-                                        effect: "hit_metal",
+                                        effect: "clamp_bite",
                                         at: (36.0, 0.0),
                                         scale: 0.6,
                                         sfx: None,
@@ -2170,7 +2170,7 @@
                                 (
                                     at_s: 0.6,
                                     kind: Vfx(
-                                        effect: "shockwave",
+                                        effect: "floor_slam_crack",
                                         at: (36.0, 40.0),
                                         scale: 1.0,
                                         sfx: None,
@@ -2205,9 +2205,8 @@
                             id: "max_steam_shoulder",
                             display_name: Some("Steam Shoulder"),
                             clip: (
-                                clip: "special_side",
+                                clip: "dash_attack",
                                 fallbacks: [
-                                    "dash_attack",
                                     "air_forward",
                                     "idle",
                                 ],
@@ -2278,7 +2277,7 @@
                                 (
                                     at_s: 0.1667,
                                     kind: Vfx(
-                                        effect: "steam_vent",
+                                        effect: "steam_jet_trail",
                                         at: (-24.0, 0.0),
                                         scale: 0.8,
                                         sfx: None,
@@ -2395,7 +2394,7 @@
                                 (
                                     at_s: 0.1,
                                     kind: Vfx(
-                                        effect: "steam_vent",
+                                        effect: "boiler_burst_column",
                                         at: (0.0, 40.0),
                                         scale: 1.0,
                                         sfx: None,
@@ -2453,7 +2452,7 @@
                                 (
                                     at_s: 0.05,
                                     kind: Vfx(
-                                        effect: "pressure_vent",
+                                        effect: "vent_down",
                                         at: (0.0, -20.0),
                                         scale: 1.0,
                                         sfx: None,
@@ -2515,7 +2514,7 @@
                                 (
                                     at_s: 0.1667,
                                     kind: Vfx(
-                                        effect: "gauge_sweep",
+                                        effect: "redline_flex",
                                         at: (0.0, -50.0),
                                         scale: 0.8,
                                         sfx: None,

@@ -4314,7 +4314,9 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",
-            attack_vfx: Some("oiler_strike_fx"),
+            // A brawler's blows: brass and steam punches (`oiler_buff_strike_fx`),
+            // not the caster's chalk ribbons.
+            attack_vfx: Some("oiler_buff_strike_fx"),
             locomotion_preset: Some("hall_walk"),
             max_health: Some(4),
             form_of: Some("npc_oiler"),

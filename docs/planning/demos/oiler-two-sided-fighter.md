@@ -106,16 +106,17 @@ placed from the solved limbs.
 
 ## Open
 
-1. Sounds: DONE. Jon's 13 picks from `untracked/sfx-candidates/oiler/`
+1. Sounds: DONE. 13 picks (chosen by Claude at Jon's request, 2026-12-07) from `untracked/sfx-candidates/oiler/`
    ship as `sounds/active/oiler_buff.*` and `oiler.*` (each render is
    sample-exact to its audition) and the movesets play them. Open: the
    engine has no hook that holds a looping cue while a charge is held, so
    `oiler_buff.steam.charge.loop` and `oiler.pressure_build.loop` play one
    cycle at the move's start.
-2. Throws: the foe rides at the grab's hold point until each throw's release
-   (no throw bone); the suplex flings it from in front. `smash.capture_carry`
-   can move a captive mid-move, but it changes the captor's state; try it
-   as a throw keyframe before anything new.
+2. Throws: the suplex is DONE: carries every two ticks move the held foe
+   over his head and into the floor behind him before the release
+   (`smash_change_form::max_powers_suplex_*`). The forward, up and down
+   throws still release from the grab's hold point; the same carries can
+   shape them.
 3. `armor_hiss` and the cue `oiler_buff.armor.absorb` (rendered, not
    played) need an engine hook for an absorbed hit; the slick
    (`oil_slick_idle`) is drawn only when it lands and throws.

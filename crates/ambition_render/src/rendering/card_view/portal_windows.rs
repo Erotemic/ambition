@@ -6,7 +6,6 @@ mod readiness;
 
 use std::collections::{HashMap, HashSet};
 
-use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 use ambition_portal2d_presentation::{PortalCarrySet, PortalViewRig};
 use ambition_sim_view::PresentsView;
 use bevy::asset::AssetEventSystems;
@@ -37,7 +36,7 @@ struct Capture {
     clip: Option<Vec4>,
     projection: PortalProjection,
     pose: Transform,
-    room: LiveRoomInstance,
+    perspective: bool,
     factor: f32,
 }
 
@@ -54,22 +53,27 @@ impl SpatialPortalCaptures {
             .map(|capture| &capture.image)
     }
 
-    pub(super) fn routes(&self) -> impl Iterator<Item = (Entity, usize, LiveRoomInstance, Option<Vec4>)> + '_ {
-        self.by_rig
-            .iter()
-            .map(|(&rig, capture)| (rig, capture.layer, capture.room, capture.clip))
+    pub(super) fn routes(&self) -> impl Iterator<Item = (Entity, usize, Option<Vec4>)> + '_ {
+        self.by_rig.iter().map(|(&rig, capture)| (rig, capture.layer, capture.clip))
     }
 
     pub(in crate::rendering) fn footprints(&self) -> impl Iterator<Item = OutputFootprint> + '_ {
-        self.room_footprints().map(|(_, footprint)| footprint)
+        self.by_rig.values().filter_map(Capture::footprint)
     }
 
-    pub(super) fn room_footprints(&self) -> impl Iterator<Item = (LiveRoomInstance, OutputFootprint)> + '_ {
-        self.by_rig.values().filter_map(|capture| {
-            let mut projection = capture.projection.clone();
-            let footprint = projected_footprint(&mut projection, capture.size, capture.factor, capture.pose)?;
-            Some((capture.room, footprint))
+    /// The pose, the projection kind (true for perspective) and the
+    /// footprint of the capture of each rig.
+    pub(super) fn sights(&self) -> impl Iterator<Item = (Entity, Transform, bool, OutputFootprint)> + '_ {
+        self.by_rig.iter().filter_map(|(&rig, capture)| {
+            Some((rig, capture.pose, capture.perspective, capture.footprint()?))
         })
+    }
+}
+
+impl Capture {
+    fn footprint(&self) -> Option<OutputFootprint> {
+        let mut projection = self.projection.clone();
+        projected_footprint(&mut projection, self.size, self.factor, self.pose)
     }
 }
 
@@ -173,7 +177,7 @@ fn sync_captures(
                 clip,
                 projection: projection.clone(),
                 pose,
-                room: rig.room(),
+                perspective: settings.projection == CardProjection::Perspective,
                 factor,
             });
             if capture.size != size {
@@ -181,7 +185,7 @@ fn sync_captures(
                 capture.size = size;
             }
             capture.pose = pose;
-            capture.room = rig.room();
+            capture.perspective = settings.projection == CardProjection::Perspective;
             capture.projection = projection.clone();
             capture.window = window;
             capture.layer = layer;

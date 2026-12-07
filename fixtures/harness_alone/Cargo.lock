@@ -958,7 +958,6 @@ dependencies = [
  "ambition_combat",
  "ambition_conversation",
  "ambition_entity_catalog",
- "ambition_held_items",
  "ambition_input",
  "ambition_items",
  "ambition_match",

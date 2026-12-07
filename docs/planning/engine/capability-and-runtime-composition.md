@@ -222,10 +222,12 @@ them. So the order is by column, not by row:
    (`release_what_leaving_bodies_hold`); a release with nowhere to go
    refuses. The leave runs as one command of the session's system, where
    that system's commands applied before, so no exclusive system joins the
-   schedule. What the session still names of `ambition_held_items`: the
-   resting poses the save overlay publishes and the durable-custody marker
-   the occurrence mirror reads. Match activation is the session's own and
-   stays.
+   schedule. The session names nothing of `ambition_held_items` outside its
+   tests (2026-12-07): the save's pose overlay
+   (`publish_durable_pose_overlay`) is the item domain's, in its checkpoint
+   horizon plugin, and the occurrence mirror reads `CustodyRestoredOnLoad`,
+   a marker the item domain states by requiring it on `ItemCustody`. Match
+   activation is the session's own and stays.
 2. **Construction and publication.** Read 2026-12-06 for bosses
    (`--domain ambition_boss_encounter --sites`). The recipe registry is
    already open: `ActorConstructionRegistry` maps a `RecipeId` to a function.

@@ -236,7 +236,12 @@ pub const MINTED_ITEM_HALF_EXTENT: Vec2 =
 ///
 /// This is rollback state because restoring the wrong custody can duplicate an item
 /// between a holder and the world. The holder entity is remapped on rollback load.
+///
+/// The item domain saves custody and applies it again on load, so an item's
+/// custody may reach the file: it states that by requiring
+/// `CustodyRestoredOnLoad`, which the session's durable mirror reads.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[require(ambition_platformer2d_shared_tangle::lifecycle::CustodyRestoredOnLoad)]
 pub enum ItemCustody {
     /// Lying in the world: drawn, simulated by [`ground_item_physics`], and
     /// collectible.

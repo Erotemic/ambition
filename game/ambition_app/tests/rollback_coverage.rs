@@ -1056,6 +1056,18 @@ fn every_component_in_a_live_match_is_registered_derived_or_waived() {
 /// [`WAIVED`] apply here too; this list holds the resource-specific remainder.
 const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
+        "ambition_platformer2d_shared_tangle::lifecycle::held_save_writes::HeldSaveWrites",
+        "CW3: save flag and switch writes from rooms that rewind alone, held until their tick is confirmed. Installed with a single rollback authority too, where nothing is ever held; where rooms rewind alone a rewind drops a room's own held writes through its retractor, and what settles applies once, at a confirmed tick that no rewind reaches.",
+    ),
+    (
+        "ambition_platformer2d_runtime::effect_bus::HeldQuestEvents",
+        "CW3: quest events from acts in rooms that rewind alone, held until their tick is confirmed; empty under a single rollback authority. A room rewind drops its own through the retractor, and a settled event applies at a confirmed tick no rewind reaches.",
+    ),
+    (
+        "ambition_platformer2d_shared_tangle::lifecycle::room_writes::RoomReplayViews",
+        "The registry of views a room replay presents (registered when the app is built); simulation ticks read it and never change it.",
+    ),
+    (
         "ambition_platformer2d_shared_tangle::lifecycle::menu_pause::MenuPauseRoster",
         "The host's admitted pause roster, republished every frame in PreUpdate from the session's participants; the simulation never writes it, and a pause reaches the simulation only through the game mode it decides.",
     ),

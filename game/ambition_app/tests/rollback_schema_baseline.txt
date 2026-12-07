@@ -227,6 +227,7 @@ derived.contact_touchers	derived	ContactTouchers	written again in each tick's bo
 derived.control_frame	derived	ControlFrame	per-tick input frame regenerated from the synchronized input stream
 derived.controlled_subject	derived	ControlledSubject	resolved from the entity holding DrivingParticipant for the active slot
 derived.custody_residency	derived	InCustodyOf	room residency reprojected from ItemCustody every tick
+derived.custody_restored_on_load	derived	CustodyRestoredOnLoad	required by `ItemCustody`: present exactly where it is, and inserted again with it
 derived.cutscene_line_refusals	derived	CutsceneLineRefusals	the cutscene library's lines checked against the catalogs when the library changes; read by no tick
 derived.cutscene_wait_answer	derived	CutsceneWaitAnswer	the waiting beat's condition, asked again each tick before the playback ticks
 derived.encounter_progress	derived	EncounterProgress	recomputed from lifecycle and participant health every tick

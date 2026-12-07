@@ -29,7 +29,8 @@ use crate::render::{
 };
 use crate::selection::ActiveAudioSelection;
 use crate::spatial::{OneShotFamily, OneShotGroup, OneShotScope, SfxOneShots, SfxVoiceOutput};
-use crate::spec::SfxRegistry;
+use crate::spec::{SfxJitter, SfxRegistry};
+use crate::variation::SfxTakes;
 use crate::web_unlock::AUDIO_LOG_TARGET;
 
 /// Host-supplied provider-qualified asset path for one packed bank.
@@ -283,6 +284,7 @@ impl Plugin for SfxBankAssetPlugin {
             .init_resource::<ProviderSfxHandleCache>()
             .init_resource::<SfxPlaybackState>()
             .init_resource::<crate::SfxMix>()
+            .init_resource::<crate::SfxVariation>()
             .init_resource::<ambition_sfx::SfxListeners>()
             .init_resource::<crate::spatial::SfxOneShots>()
             .init_resource::<FailedSfxBankLoads>()
@@ -479,6 +481,7 @@ pub struct SfxSourceResolver<'w> {
     audio_sources: ResMut<'w, Assets<KiraAudioSource>>,
     pub(crate) playback: ResMut<'w, SfxPlaybackState>,
     audio_catalogs: Option<Res<'w, crate::catalog::AudioCatalogRegistry>>,
+    pub(crate) variation: ResMut<'w, crate::SfxVariation>,
 }
 
 /// A request the live audio context accepted, with its resolved clip.
@@ -505,8 +508,20 @@ impl SfxSourceResolver<'_> {
         source: &PresentationSourceId,
         id: SfxId,
     ) -> Option<AcceptedSfx> {
-        let owner = self.authorize(owner, source, id)?;
-        self.resolve(owner, source, id)
+        let (owner, takes) = self.authorize(owner, source, id)?;
+        let clip = self.variation.pick(takes);
+        self.resolve(owner, source, clip)
+    }
+
+    /// The variation `source`'s provider authors for `clip`.
+    pub(crate) fn jitter(&self, source: &PresentationSourceId, provider_id: &str, clip: SfxId) -> SfxJitter {
+        let Some(registry) = self.selection.sfx_for_source(source) else {
+            return SfxJitter::NONE;
+        };
+        let name = self.banks.name_for(provider_id, clip).or_else(|| {
+            registry.spec_for_id(clip).and_then(|spec| spec.id.as_deref())
+        });
+        registry.variation.jitter_for(name)
     }
 
     fn authorize(
@@ -514,17 +529,17 @@ impl SfxSourceResolver<'_> {
         owner: Option<AudioContextOwner>,
         source: &PresentationSourceId,
         id: SfxId,
-    ) -> Option<AudioContextOwner> {
+    ) -> Option<(AudioContextOwner, SfxTakes)> {
         let playback = &mut *self.playback;
         let Some(owner) = owner.filter(|owner| self.selection.accepts_request_owner(Some(*owner))) else {
             playback.rejected_wrong_owner = playback.rejected_wrong_owner.saturating_add(1);
             return None;
         };
-        if !self.selection.authorizes_sfx(source, id) {
+        let Some(takes) = self.selection.sfx_takes(source, id) else {
             playback.rejected_unauthorized = playback.rejected_unauthorized.saturating_add(1);
             return None;
-        }
-        Some(owner)
+        };
+        Some((owner, takes))
     }
 
     fn resolve(
@@ -603,6 +618,7 @@ struct OneShotCandidate<'a> {
     owned: &'a OwnedSfxMessage,
     owner: AudioContextOwner,
     id: SfxId,
+    takes: SfxTakes,
     emitter: SfxEmitter,
     gain: f32,
     priority: u8,
@@ -648,13 +664,13 @@ pub fn audio_play_sfx_messages(
             *first_play_logged = true;
         }
         let id = sfx_message_target_id(owned.request);
-        let Some(owner) = resolver.authorize(owned.owner, &owned.source, id) else {
+        let Some((owner, takes)) = resolver.authorize(owned.owner, &owned.source, id) else {
             continue;
         };
         // In the space it was made in: only that room's listeners hear it.
         let emitter = owned.request.emitter().in_space(owned.space);
         candidates.push(OneShotCandidate {
-            owned, owner, id, emitter,
+            owned, owner, id, takes, emitter,
             gain: output.gain(emitter) * owned.request.gain(),
             priority: owned.group.map_or(0, |group| group.priority),
         });
@@ -667,7 +683,7 @@ pub fn audio_play_sfx_messages(
     let mut missing = HashSet::new();
     for candidate in candidates {
         let group = candidate.group();
-        let OneShotCandidate { owned, owner, id, emitter, .. } = candidate;
+        let OneShotCandidate { owned, owner, id, takes, emitter, .. } = candidate;
         if !shots.can_start(owner, &group) {
             resolver.playback.suppressed_playbacks = resolver.playback.suppressed_playbacks.saturating_add(1);
             continue;
@@ -675,12 +691,23 @@ pub fn audio_play_sfx_messages(
         if missing.contains(&(&owned.source, id)) {
             continue;
         }
-        let Some(accepted) = resolver.resolve(owner, &owned.source, id) else {
+        let clip = resolver.variation.pick(takes);
+        let Some(accepted) = resolver.resolve(owner, &owned.source, clip) else {
             missing.insert((&owned.source, id));
             continue;
         };
+        let jitter = resolver.jitter(&owned.source, &accepted.provider_id, clip);
+        let draw = resolver.variation.draw(jitter);
         let duration = resolver.duration(&accepted.resolved.handle);
-        let voice = output.start(accepted.owner, accepted.resolved.handle, emitter, duration, None, owned.request.gain());
+        let voice = output.start(
+            accepted.owner,
+            accepted.resolved.handle,
+            emitter,
+            duration,
+            None,
+            owned.request.gain() * draw.gain,
+            draw.playback_rate,
+        );
         let gain = voice.gain;
         shots.track(voice, group);
         let playback = &mut *resolver.playback;
@@ -690,9 +717,11 @@ pub fn audio_play_sfx_messages(
             presentation_source: owned.source.clone(),
             provider_id: accepted.provider_id,
             id,
+            clip,
             source: accepted.resolved.source,
             emitter,
             gain,
+            playback_rate: draw.playback_rate,
         };
         playback.played_this_pass.push(record.clone());
         playback.last_played = Some(record);
@@ -767,6 +796,7 @@ mod tests {
     fn sfx_registry(cue: SoundCueKey) -> SfxRegistry {
         SfxRegistry {
             silent: Vec::new(),
+            variation: Default::default(),
             sample_rate: 44_100,
             sfx: vec![SfxSpec {
                 cue: Some(cue),

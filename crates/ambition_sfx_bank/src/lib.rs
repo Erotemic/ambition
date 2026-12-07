@@ -54,7 +54,14 @@ pub const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 /// compile-time hashes for `SfxId::from_static` etc.
 #[inline]
 pub const fn fnv1a_64(bytes: &[u8]) -> u64 {
-    let mut hash: u64 = FNV_OFFSET;
+    fnv1a_64_extend(FNV_OFFSET, bytes)
+}
+
+/// Continue an FNV-1a 64 hash over more bytes: `fnv1a_64_extend(fnv1a_64(a), b)`
+/// equals `fnv1a_64(a ++ b)`, so an id's suffixed relatives are derivable from
+/// its hash alone.
+#[inline]
+pub const fn fnv1a_64_extend(mut hash: u64, bytes: &[u8]) -> u64 {
     let mut i = 0;
     while i < bytes.len() {
         hash ^= bytes[i] as u64;

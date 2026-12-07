@@ -105,6 +105,7 @@ pub enum SettingsOptionId {
     MusicVolume,
     SfxVolume,
     Mute,
+    SfxVariation,
     // Controls.
     KeyboardPreset,
     ControllerProfile,
@@ -170,7 +171,7 @@ impl SettingsOptionId {
     /// This array is hand-kept. `scripts/checks/check_enum_all_constants_are_complete.py`
     /// checks it against the enum.
     /// alone would go stale silently.
-    pub const ALL: [Self; 71] = [
+    pub const ALL: [Self; 72] = [
         Self::AcceptLocalJoins,
         Self::CoopFriendlyFire,
         Self::CoopRespawnBesidePartner,
@@ -210,6 +211,7 @@ impl SettingsOptionId {
         Self::ResetControlFiltering,
         Self::RightStickDeadzone,
         Self::RightStickMode,
+        Self::SfxVariation,
         Self::SfxVolume,
         Self::ShaderCrtBloom,
         Self::ShaderCrtChroma,

@@ -311,10 +311,15 @@ pub struct SfxPlaybackRecord {
     pub owner: AudioContextOwner,
     pub presentation_source: PresentationSourceId,
     pub provider_id: String,
+    /// The requested cue.
     pub id: SfxId,
+    /// The clip that played: `id`, or one take of the take set `id` names.
+    pub clip: SfxId,
     pub source: SfxSourceIdentity,
     pub emitter: ambition_sfx::SfxEmitter,
     pub gain: f32,
+    /// 1.0 at authored pitch; variation moves it.
+    pub playback_rate: f64,
 }
 
 #[derive(Resource, Default, Clone, Debug)]
@@ -429,6 +434,7 @@ mod tests {
     fn registry(frequency: f32) -> SfxRegistry {
         SfxRegistry {
             silent: Vec::new(),
+            variation: Default::default(),
             sample_rate: 44_100,
             sfx: vec![SfxSpec {
                 cue: Some(SoundCueKey::Dash),

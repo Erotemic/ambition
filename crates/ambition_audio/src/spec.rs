@@ -30,6 +30,102 @@ pub struct SfxRegistry {
     /// choice.
     #[serde(default)]
     pub silent: Vec<String>,
+    /// How much this provider's one-shots vary from play to play. Absent, they
+    /// do not vary.
+    #[serde(default)]
+    pub variation: SfxVariationPolicy,
+}
+
+/// Per-play pitch and loudness variation for a provider's one-shot cues.
+///
+/// A cue takes the amounts of the longest `rules` prefix its id starts with,
+/// or `default`. Variation is presentation only: the player can switch it off,
+/// and it never reaches the simulation.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SfxVariationPolicy {
+    #[serde(default)]
+    pub default: SfxJitter,
+    #[serde(default)]
+    pub rules: Vec<SfxVariationRule>,
+}
+
+/// How far one play of a cue may stray from its authored sound.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SfxJitter {
+    /// Pitch lands within plus or minus this many semitones, clustered near
+    /// the authored pitch. The clip's length scales with it.
+    #[serde(default)]
+    pub pitch_semitones: f32,
+    /// Each play is up to this many dB quieter than authored. Never louder,
+    /// so a clip normalised near full scale keeps its headroom.
+    #[serde(default)]
+    pub volume_db: f32,
+}
+
+impl SfxJitter {
+    pub const NONE: Self = Self { pitch_semitones: 0.0, volume_db: 0.0 };
+
+    pub fn is_none(self) -> bool {
+        self.pitch_semitones <= 0.0 && self.volume_db <= 0.0
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SfxVariationRule {
+    /// A leading part of a cue id, such as `"ui."` or `"player.footstep"`.
+    pub prefix: String,
+    #[serde(default)]
+    pub pitch_semitones: f32,
+    #[serde(default)]
+    pub volume_db: f32,
+}
+
+impl SfxVariationPolicy {
+    /// The amounts for the cue named `name`; `default` when the name is unknown.
+    pub fn jitter_for(&self, name: Option<&str>) -> SfxJitter {
+        let Some(name) = name else {
+            return self.default;
+        };
+        self.rules
+            .iter()
+            .filter(|rule| name.starts_with(&rule.prefix))
+            .max_by_key(|rule| rule.prefix.len())
+            .map_or(self.default, |rule| SfxJitter {
+                pitch_semitones: rule.pitch_semitones,
+                volume_db: rule.volume_db,
+            })
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        let amounts = std::iter::once(("default", self.default))
+            .chain(self.rules.iter().map(|rule| {
+                (rule.prefix.as_str(), SfxJitter {
+                    pitch_semitones: rule.pitch_semitones,
+                    volume_db: rule.volume_db,
+                })
+            }));
+        for (name, jitter) in amounts {
+            if !(0.0..=12.0).contains(&jitter.pitch_semitones) {
+                return Err(format!("SFX variation '{name}': pitch_semitones must be in 0..=12"));
+            }
+            if !(0.0..=24.0).contains(&jitter.volume_db) {
+                return Err(format!("SFX variation '{name}': volume_db must be in 0..=24"));
+            }
+        }
+        let mut prefixes = HashSet::new();
+        for rule in &self.rules {
+            if rule.prefix.is_empty() {
+                return Err("an SFX variation rule needs a non-empty prefix".to_owned());
+            }
+            if !prefixes.insert(rule.prefix.as_str()) {
+                return Err(format!("SFX variation prefix '{}' appears twice", rule.prefix));
+            }
+        }
+        Ok(())
+    }
 }
 
 impl SfxRegistry {
@@ -55,7 +151,7 @@ impl SfxRegistry {
                 return Err(format!("SFX id {silent} is both authored and silent"));
             }
         }
-        Ok(())
+        self.variation.validate()
     }
 
     /// The [`SfxId`]s this registry authorizes through its procedural cue
@@ -277,6 +373,7 @@ mod open_sfx_id_tests {
             sample_rate: 44_100,
             sfx: vec![open_spec("ui.menu.move")],
             silent: Vec::new(),
+            variation: Default::default(),
         };
         registry.validate().unwrap();
         let id = SfxId::new("ui.menu.move");
@@ -294,6 +391,7 @@ mod open_sfx_id_tests {
                 ..open_spec("ignored")
             }],
             silent: Vec::new(),
+            variation: Default::default(),
         };
         assert!(both.validate().unwrap_err().contains("both cue and id"));
 
@@ -301,6 +399,7 @@ mod open_sfx_id_tests {
             sample_rate: 44_100,
             sfx: vec![open_spec("same"), open_spec("same")],
             silent: Vec::new(),
+            variation: Default::default(),
         };
         assert!(duplicate.validate().unwrap_err().contains("duplicate"));
     }

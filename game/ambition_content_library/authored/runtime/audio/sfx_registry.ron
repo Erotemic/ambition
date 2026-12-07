@@ -72,4 +72,24 @@
     // A body put back (a respawn, the start of a session, a manual reset)
     // makes no sound in Ambition: the shared bank's drop is refused here.
     silent: ["player.reset"],
+    // Every one-shot strays a little from its authored sound, so a repeated
+    // cue does not machine-gun. A cue that means something by its exact pitch
+    // stays exact: menus, dialogue voices, story and show stings. Footsteps
+    // and struck things vary most, because they repeat most. Settings > Audio
+    // > Sound Variation turns all of it off.
+    variation: (
+        default: (pitch_semitones: 0.35, volume_db: 1.5),
+        rules: [
+            (prefix: "ui."),
+            (prefix: "dialogue."),
+            (prefix: "story."),
+            (prefix: "cutscene."),
+            (prefix: "show."),
+            (prefix: "player.low_health"),
+            (prefix: "faction.goblin.cantina_sting"),
+            (prefix: "player.footstep", pitch_semitones: 1.0, volume_db: 3.0),
+            (prefix: "hit.", pitch_semitones: 0.6, volume_db: 2.0),
+            (prefix: "world.", pitch_semitones: 0.6, volume_db: 2.0),
+        ],
+    ),
 )

@@ -12,6 +12,7 @@ use ambition_sfx::{AudioContextOwner, PresentationSourceId, SfxId};
 use bevy::prelude::{Message, Resource};
 
 use crate::spec::{MusicRegistry, SfxRegistry};
+use crate::variation::SfxTakes;
 
 /// Exact transition between shell-owned audio contexts.
 ///
@@ -715,10 +716,11 @@ impl ActiveAudioSelection {
         self.sfx_authority_for_source(source)
     }
 
-    pub(crate) fn authorizes_sfx(&self, source: &PresentationSourceId, id: SfxId) -> bool {
-        self.current.as_ref()
-            .and_then(|authority| authority.sfx_sources.get(source))
-            .is_some_and(|source| source.authorized.contains(&id))
+    /// The authorized clips a request for `id` may play under `source`: `id`
+    /// itself, or the takes of the take set it names. `None` refuses it.
+    pub(crate) fn sfx_takes(&self, source: &PresentationSourceId, id: SfxId) -> Option<SfxTakes> {
+        let authorized = &self.current.as_ref()?.sfx_sources.get(source)?.authorized;
+        SfxTakes::resolve(id, |clip| authorized.contains(&clip))
     }
 
     pub fn sfx_authority_for_source(&self, source: &PresentationSourceId) -> SfxAuthority {
@@ -765,6 +767,7 @@ mod tests {
     fn sfx(cues: impl IntoIterator<Item = SoundCueKey>) -> SfxRegistry {
         SfxRegistry {
             silent: Vec::new(),
+            variation: Default::default(),
             sample_rate: 44_100,
             sfx: cues.into_iter().map(cue).collect(),
         }

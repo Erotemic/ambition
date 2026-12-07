@@ -130,6 +130,7 @@ pub fn apply_settings_option(id: SettingsOptionId, dir: i32, settings: &mut User
         SettingsOptionId::MusicVolume => settings.audio.nudge_music(s * AudioSettings::VOLUME_STEP),
         SettingsOptionId::SfxVolume => settings.audio.nudge_sfx(s * AudioSettings::VOLUME_STEP),
         SettingsOptionId::Mute => settings.audio.toggle_mute(),
+        SettingsOptionId::SfxVariation => tog!(settings.audio.sfx_variation),
 
         SettingsOptionId::KeyboardPreset => {
             // Cycle the preset index modulo the fixed preset count, matching the

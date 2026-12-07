@@ -33,6 +33,7 @@ pub struct SfxVoice {
     duration: Option<Duration>,
     applied_gain: f32,
     group: Option<OneShotGroup>,
+    playback_rate: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -138,8 +139,12 @@ impl SfxVoiceOutput<'_> {
         duration: Duration,
         loop_fade: Option<f32>,
         source_gain: f32,
+        playback_rate: f64,
     ) -> SfxVoice {
         let source_gain = if source_gain.is_finite() { source_gain.clamp(0.0, 1.0) } else { 0.0 };
+        let playback_rate = if playback_rate.is_finite() && playback_rate > 0.0 { playback_rate } else { 1.0 };
+        // A faster play ends sooner, and the voice's lifetime must say so.
+        let duration = duration.div_f64(playback_rate);
         let gain = self.gain(emitter) * source_gain;
         let state = if crate::output::emits_to_device(self.output.as_deref()) {
             VoiceOutput::Pending
@@ -159,6 +164,7 @@ impl SfxVoiceOutput<'_> {
             duration: loop_fade.is_none().then_some(duration),
             applied_gain: gain,
             group: None,
+            playback_rate,
         }
     }
 }
@@ -202,6 +208,9 @@ impl SfxVoice {
                 }
                 let mut command = output.channel.play(self.source.clone());
                 command.with_volume(amplitude_to_decibels(self.gain));
+                if self.playback_rate != 1.0 {
+                    command.with_playback_rate(self.playback_rate);
+                }
                 if let Some(fade) = self.loop_fade {
                     command
                         .looped()

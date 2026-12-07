@@ -133,6 +133,7 @@ pub fn audio_play_sfx_loops(
                     duration,
                     Some(fade_in_secs),
                     1.0,
+                    1.0,
                 );
                 loops.held.insert(
                     key,
@@ -185,6 +186,7 @@ mod tests {
     fn select(app: &mut App, owner: u64) {
         let registry = SfxRegistry {
             silent: Vec::new(),
+            variation: Default::default(),
             sample_rate: 44_100,
             sfx: vec![SfxSpec {
                 cue: None,
@@ -294,6 +296,7 @@ mod tests {
         let mut app = app();
         let registry = SfxRegistry {
             silent: Vec::new(),
+            variation: Default::default(),
             sample_rate: 44_100,
             sfx: vec![SfxSpec {
                 cue: Some(crate::spec::SoundCueKey::Land), id: None,
@@ -336,6 +339,7 @@ mod tests {
         let mut app = app();
         let registry = SfxRegistry {
             silent: Vec::new(),
+            variation: Default::default(),
             sample_rate: 44_100,
             sfx: vec![SfxSpec {
                 cue: Some(crate::spec::SoundCueKey::Land), id: None,

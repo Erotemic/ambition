@@ -258,6 +258,7 @@ fn system_screens_surface_every_player_facing_setting() {
         SettingsOptionId::MusicVolume,
         SettingsOptionId::SfxVolume,
         SettingsOptionId::Mute,
+        SettingsOptionId::SfxVariation,
     ] {
         assert!(audio.contains(&id), "Audio screen is missing {id:?}");
     }

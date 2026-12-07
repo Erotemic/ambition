@@ -1187,8 +1187,8 @@
                                     volumes: [
                                     (
                                         shape: Rect(
-                                            offset: (56.0, 38.0),
-                                            half_extents: (18.0, 6.0),
+                                            offset: (54.0, 38.0),
+                                            half_extents: (16.0, 6.0),
                                         ),
                                         damage: 10,
                                         knockback: 120.0,
@@ -1201,8 +1201,8 @@
                                     ),
                                     (
                                         shape: Rect(
-                                            offset: (-56.0, 38.0),
-                                            half_extents: (18.0, 6.0),
+                                            offset: (-54.0, 38.0),
+                                            half_extents: (16.0, 6.0),
                                         ),
                                         damage: 10,
                                         knockback: 120.0,
@@ -1432,7 +1432,7 @@
                                             offset: (39.0, 10.0),
                                             radius: 12.0,
                                         ),
-                                        damage: 12,
+                                        damage: 10,
                                         knockback: 100.0,
                                         knockback_growth: Some(2.1),
                                         launch_dir: Some((0.3, 1.0)),
@@ -2867,7 +2867,7 @@
                                 (
                                     at_s: 0.1667,
                                     kind: Impulse(
-                                        local: (400.0, -40.0),
+                                        local: (400.0, 0.0),
                                         mode: Set,
                                     ),
                                 ),
@@ -2889,7 +2889,7 @@
                                 (
                                     at_s: 0.2333,
                                     kind: Impulse(
-                                        local: (390.0, 40.0),
+                                        local: (380.0, 81.0),
                                         mode: Set,
                                     ),
                                 ),
@@ -2902,7 +2902,7 @@
                                 (
                                     at_s: 0.3,
                                     kind: Impulse(
-                                        local: (370.0, 120.0),
+                                        local: (350.0, 156.0),
                                         mode: Set,
                                     ),
                                 ),

@@ -71,6 +71,42 @@ no longer use them. A room look may composite two authored sky themes; see
 its room name. It never mirrors themes with an alternate/corrupted state,
 whose compositing requires fixed panel alignment.
 
+## Backdrops in the 2.5D views
+
+The 2D rule composes the backdrop of each view. The spatial renderer draws
+that composition; it does not compose the backdrop again
+(`card_view/backdrop.rs`).
+
+- Each panel of a view, and each portal capture's copy of a panel, is one
+  card. The card is a finite picture: it is never sampled outside its
+  texture, and its aspect ratio does not change.
+- The card stands at a distance from the play plane that comes from the
+  parallax factor of its layer. A layer that follows less of the camera is
+  further back. A flat backdrop stands with the sky. The foreground stands in
+  front of the play plane. `scenery_depth` scales these distances.
+- The card is on the line of sight of the camera before its orbit, through
+  the 2D place of the panel on the play plane. Thus a side-on orthographic or
+  perspective view shows the 2D composition: the same landmarks at the same
+  places, and the same slide as the camera crosses the room. A perspective
+  card is magnified by its distance, and an oblique orthographic card is moved
+  along the view direction.
+- An orbit turns the camera off that line of sight, so the layers separate by
+  depth. If a turned view sees more of the plane of a layer than the card
+  covers, the card grows about the centre of the view (at most four times). A
+  tiled card extends its texture region by the same growth.
+- A card is drawn by the outputs that draw its panel in 2D (the panel's
+  render layers). A portal capture draws its own copies and no foreground,
+  because the foreground is in front of the portal and not through it.
+- Scenery that belongs to the room, and not to a view, is a world sprite with
+  `SpatialSceneryDepth`. It stays at its place in the room for each
+  observer.
+
+The corrupted sky of a two-state room (`room_sky.wgsl`) uses the same rule.
+It samples each corrupted layer at the point of the play plane on the line of
+sight through the fragment, so in a side-on view the two states register in
+all three renderers. Under an orbit the layers are at different depths and
+the one overlay registers only approximately.
+
 ## Terrain and room fixtures
 
 `ambition_render/src/rendering/terrain_skin.rs` derives decoration from

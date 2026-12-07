@@ -16,7 +16,6 @@ use super::super::{
     paint_order::CardPaintDepth,
     spatial_portals::{bind_mesh, clip_mesh, mesh_local_plane, supports_clipping},
 };
-use crate::rendering::parallax::PortalCaptureParallaxLayerVisual;
 
 #[derive(Component)]
 pub(in crate::rendering::card_view) struct PortalCaptureCut;
@@ -49,7 +48,6 @@ pub(in crate::rendering::card_view) struct PortalMeshClips<'w, 's> {
             &'static InheritedVisibility,
         ),
     >,
-    backdrops: Query<'w, 's, (), With<PortalCaptureParallaxLayerVisual>>,
     by_source: Local<'s, RetainedEntities<CutKey>>,
     drawn: Local<'s, HashSet<CutKey>>,
     bounds: Local<'s, HashMap<AssetId<Mesh>, Option<Aabb>>>,
@@ -69,10 +67,6 @@ impl PortalMeshClips<'_, '_> {
         layer: usize,
         plane: Vec4,
     ) -> bool {
-        // The backdrop fills the picture at the capture's mapped anchor.
-        if self.backdrops.contains(source) {
-            return true;
-        }
         let (Some(meshes), Some(materials), Ok((mesh, place, visible))) =
             (&mut self.meshes, &self.materials, self.draws.get(card))
         else {

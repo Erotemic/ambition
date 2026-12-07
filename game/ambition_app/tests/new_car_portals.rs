@@ -16,6 +16,10 @@ use bevy::ecs::message::MessageCursor;
 use bevy::prelude::*;
 
 const DRIVE: SchemaKey = SchemaKey::new("new_car", "new_car.drive", 1);
+/// The stage's walls' faces: a wing (`make_specs.py` `STAGE_WING`) is past
+/// each 16 px wall.
+const WEST_FACE: f32 = 176.0;
+const EAST_FACE: f32 = 1584.0;
 
 /// The car's drive record, as `name=value` for the fields a trace reads.
 fn drive(sim: &Platformer2dSimHarness, car: Entity) -> String {
@@ -114,7 +118,7 @@ fn new_car_portal_trace() {
         if tick == 1800 { car_health_to(&mut sim, 0.6); }
         if tick == 3600 { car_health_to(&mut sim, 0.2); }
         if tick % 500 == 250 {
-            let x = if (tick / 500) % 2 == 0 { 300.0 } else { 1140.0 };
+            let x = if (tick / 500) % 2 == 0 { WEST_FACE + 284.0 } else { EAST_FACE - 284.0 };
             place_player(&mut sim, ae::Vec2::new(x, 700.0));
         }
         sim.step(AgentAction::default());
@@ -176,7 +180,7 @@ fn fight(sim: &mut Platformer2dSimHarness, ticks: usize, mut each: impl FnMut(&m
         if tick == 1800 { car_health_to(sim, 0.6); }
         if tick == 3600 { car_health_to(sim, 0.2); }
         if tick % 500 == 250 {
-            let x = if (tick / 500) % 2 == 0 { 300.0 } else { 1140.0 };
+            let x = if (tick / 500) % 2 == 0 { WEST_FACE + 284.0 } else { EAST_FACE - 284.0 };
             place_player(sim, ae::Vec2::new(x, 700.0));
         }
         sim.step(AgentAction::default());
@@ -209,7 +213,7 @@ fn the_cars_pairs_face_the_room_and_it_goes_through_them() {
             .filter(|(_, of, _)| of.0 == car).map(|(e, _, p)| (e, p.clone())).collect();
         for (end, portal) in &ends {
             let (at, n) = (portal.pos, portal.normal);
-            let faces_in = if at.x < 60.0 { n.x > 0.5 } else if at.x > 1380.0 { n.x < -0.5 }
+            let faces_in = if at.x < WEST_FACE + 44.0 { n.x > 0.5 } else if at.x > EAST_FACE - 44.0 { n.x < -0.5 }
                 else if at.y > 600.0 { n.y < -0.5 } else { n.y > 0.5 };
             if !faces_in { faults.push(format!("{tick}: end at {at:?} faces {n:?}, not into the room")); }
             if let Some(was) = normals.insert(*end, n) {
@@ -257,8 +261,8 @@ fn a_wall_pair_that_fizzles_stops_the_car_short_of_the_wall() {
     let room = *sim.world().get::<InRoomInstance>(car).expect("the car is in its room");
     // Authored, so no gun is needed to keep them (a gun's portals close
     // with their gun); a pair of their own, so neither is the car's.
-    for (index, at, normal) in [(250, ae::Vec2::new(19.0, 670.0), ae::Vec2::X),
-                                (251, ae::Vec2::new(1421.0, 670.0), -ae::Vec2::X)] {
+    for (index, at, normal) in [(250, ae::Vec2::new(WEST_FACE + 3.0, 670.0), ae::Vec2::X),
+                                (251, ae::Vec2::new(EAST_FACE - 3.0, 670.0), -ae::Vec2::X)] {
         let portal = PlacedPortal::fixed(PortalChannel::Authored(PortalChannelColor::Indexed(index)), at, normal, 70.0).unwrap();
         sim.world_mut().spawn((portal, room));
     }
@@ -276,7 +280,7 @@ fn a_wall_pair_that_fizzles_stops_the_car_short_of_the_wall() {
         was_fizzled = fizzled;
         let kin = sim.world().get::<ae::BodyKinematics>(car).unwrap();
         let half = kin.size().x * 0.5;
-        if kin.pos.x - half < -4.0 || kin.pos.x + half > 1444.0 {
+        if kin.pos.x - half < WEST_FACE - 20.0 || kin.pos.x + half > EAST_FACE + 20.0 {
             let (pos, vel) = (kin.pos, kin.vel);
             out_of_room.get_or_insert_with(|| (tick, pos, vel, drive(&sim, car)));
         }

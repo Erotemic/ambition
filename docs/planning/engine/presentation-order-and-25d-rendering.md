@@ -28,10 +28,14 @@ orthographic view. Use the Renderer panel in F3 to select 2D, either spatial
 projection, or the comparison inset. Middle drag orbits the selected view.
 Use `--renderer plane` or `--renderer perspective` to start with a different view.
 
-Draw a room's backdrop at a fixed depth in room coordinates. Use the same
-surfaces in gameplay cameras and portal captures. The 2D presentation uses
-the same artwork with its own parallax placement. Use `SpatialSceneryDepth`
-on a world sprite to give it a distance from the play plane.
+Draw each view's backdrop as the 2D parallax rule composes it. Each panel
+is a card at a depth that comes from its parallax factor, on the line of
+sight of the unorbited camera through the panel's 2D place, so a side-on
+view keeps the 2D composition and an orbit shows depth. A portal capture
+draws its own composed copies. A finite panel is never sampled outside its
+texture. See [backdrops in the 2.5D views](../../systems/parallax-backgrounds.md#backdrops-in-the-25d-views).
+Scenery that belongs to the room uses `SpatialSceneryDepth` on a world
+sprite. It keeps one place in the room for each observer.
 
 The [desktop measurements](../../../dev/ambition_dev_measurements/summaries/spatial-renderer-desktop-20261206.md)
 compare the plane and card outputs on a software adapter.
@@ -349,8 +353,8 @@ orbits that view's camera. The offset lives on the view as `CardViewOrbit`,
 so each split-screen view has its own. A double middle click resets it.
 `card_camera_transform` composes the orbit about the view's gravity-relative
 axes, after the settings' turn and tilt. A zero orbit is the settings camera
-exactly. Portal captures and coverage use that camera pose. The backdrop
-stays in room coordinates. The orbit cannot turn the play plane edge-on or
+exactly. Portal captures and coverage use that camera pose. A backdrop card
+stays where the unorbited camera put it, so the orbit shows its depth. The orbit cannot turn the play plane edge-on or
 away. It does not start while egui holds the pointer
 (`CardOrbitPointerCaptured`) or over a hovered UI node. The side-on view
 can orbit with either lens. `capture_scene --card-orbit YAW,PITCH` films an

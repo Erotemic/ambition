@@ -7426,8 +7426,8 @@
             max_health: Some(6),
             barks: (hall: ["I carry a little thread from each place I mend this coat."]),
         ),
-        "npc_frog": (
-            display_name: "Frog",
+        "npc_frog_fred": (
+            display_name: "Fredrick Frog",
             manifest: "sprites/full/frog_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7436,12 +7436,12 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "amphibian", "civilian", "frog"],
-            hall_dialogue_id: Some("hall_npc_frog"),
+            hall_dialogue_id: Some("hall_npc_frog_fred"),
             max_health: Some(3),
             barks: (hall: ["I took the river path. The puddles are the best part."]),
         ),
-        "npc_toad": (
-            display_name: "Toad",
+        "npc_toad_theo": (
+            display_name: "Theodore Toad",
             manifest: "sprites/full/toad_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -7450,7 +7450,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "amphibian", "civilian", "toad"],
-            hall_dialogue_id: Some("hall_npc_toad"),
+            hall_dialogue_id: Some("hall_npc_toad_theo"),
             max_health: Some(3),
             barks: (hall: ["The dry bank has a good spot for an afternoon nap."]),
         ),
@@ -19248,7 +19248,7 @@
         ),
         // Reusable Gate Authority uniform archetypes. Equipment is placed separately.
         "npc_authority_soldier": (
-            display_name: "GA Enforcement Trooper",
+            display_name: "GA Enforcement Trooper A",
             manifest: "sprites/full/authority_soldier_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -19259,7 +19259,7 @@
             tags: ["authority", "military", "humanoid"],
         ),
         "npc_authority_soldier_female": (
-            display_name: "GA Enforcement Trooper",
+            display_name: "GA Enforcement Trooper B",
             manifest: "sprites/full/authority_soldier_female_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

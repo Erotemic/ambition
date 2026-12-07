@@ -6573,14 +6573,14 @@ title: hall_dwarf_wayfarer
 Dwarf Wayfarer: I carry a little thread from each place I mend this coat.
 ===
 
-title: hall_npc_frog
+title: hall_npc_frog_fred
 ---
-Frog: I took the river path. The puddles are the best part.
+Fredrick Frog: I took the river path. The puddles are the best part.
 ===
 
-title: hall_npc_toad
+title: hall_npc_toad_theo
 ---
-Toad: The dry bank has a good spot for an afternoon nap.
+Theodore Toad: The dry bank has a good spot for an afternoon nap.
 ===
 
 title: hall_dodo

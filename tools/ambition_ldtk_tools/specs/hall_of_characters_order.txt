@@ -876,8 +876,8 @@ dwarf_innkeeper
 dwarf_miner
 dwarf_smith
 dwarf_wayfarer
-npc_frog
-npc_toad
+npc_frog_fred
+npc_toad_theo
 
 [Wildlife]
 dodo

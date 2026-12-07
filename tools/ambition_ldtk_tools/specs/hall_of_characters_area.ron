@@ -6463,6 +6463,114 @@
                 ),
             ),
             (
+                type: "NpcSpawn",
+                px: [
+                    432,
+                    160,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_soldier",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    560,
+                    160,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_soldier_female",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    688,
+                    160,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_heavy_trooper",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    816,
+                    160,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_officer",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    944,
+                    160,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_patrol",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
+                type: "NpcSpawn",
+                px: [
+                    1072,
+                    160,
+                ],
+                size: [
+                    32,
+                    48,
+                ],
+                fields: (
+                    character_id: "npc_authority_gate_specialist",
+                    prompt: "Inspect",
+                    dialogue_id: "",
+                    patrol_radius: 0,
+                    brain_override: "stand_still",
+                ),
+            ),
+            (
                 type: "CameraZone",
                 px: [
                     0,
@@ -14742,9 +14850,9 @@
                     48,
                 ],
                 fields: (
-                    character_id: "npc_frog",
+                    character_id: "npc_frog_fred",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_frog",
+                    dialogue_id: "hall_npc_frog_fred",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),
@@ -14760,9 +14868,9 @@
                     48,
                 ],
                 fields: (
-                    character_id: "npc_toad",
+                    character_id: "npc_toad_theo",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_toad",
+                    dialogue_id: "hall_npc_toad_theo",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),

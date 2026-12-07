@@ -357,6 +357,8 @@ pub fn retract_boss_defeats_on_replay(
     chests: Query<(Entity, &ambition_combat::BossRewardChest, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>), With<ambition_world_items::containers::ChestFeature>,
     >,
     mut retracted: MessageWriter<BossDefeatRetracted>,
+    // A defeat still held (CW3) is taken back before it settles.
+    mut held: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>>,
 ) {
     for replay in replays.read() {
         let taken = if replay.to_checkpoint {
@@ -377,6 +379,12 @@ pub fn retract_boss_defeats_on_replay(
         };
         for (placement, defeat) in taken {
             retract_defeat_records(save.data_mut(), &mut quests, &placement);
+            if let Some(held) = held.as_deref_mut() {
+                held.drop_value(&ambition_platformer2d_shared_tangle::lifecycle::SaveBit::BossCleared {
+                    placement: placement.clone(),
+                    defeat_quest: None,
+                });
+            }
             let replayed = replay.subject.as_ref().and_then(|subject| subject.room)
                 .or_else(|| rooms.live().sole());
             for (chest, reward, at) in &chests {

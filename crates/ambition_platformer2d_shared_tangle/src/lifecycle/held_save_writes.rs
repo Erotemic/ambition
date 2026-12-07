@@ -22,20 +22,37 @@ use bevy::prelude::*;
 
 use super::{LiveRoomInstance, RoomWrite, SimulationIslands};
 
-/// A save value a room writes: a flag or a switch, by id.
+/// A save value a room writes: a flag, a switch, or whether a boss placement
+/// is cleared, by id.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SaveBit {
     Flag(String),
     Switch(String),
+    /// A boss placement's cleared row. `defeat_quest` is the archetype whose
+    /// `BossDefeated` quest advance the defeat moves when it settles, caused
+    /// by the placement so a checkpoint restore can take it back (Q56);
+    /// `None` for a practice copy, which advances no quest.
+    BossCleared { placement: String, defeat_quest: Option<String> },
 }
 
 impl SaveBit {
     /// Whether the room that writes it reads its own held write
     /// ([`HeldSaveWrites::own`]). A switch's readers in a room (the encounter
-    /// it arms, the press that toggles it) know their room. A flag is read
-    /// by conditions that ask no room, so every room reads the save.
+    /// it arms, the press that toggles it) and a boss row's (the defeat edge,
+    /// a successor that wakes after it, the arena it opens) know their room.
+    /// A flag is read by conditions that ask no room, so every room reads
+    /// the save.
     pub fn writer_reads_own(&self) -> bool {
-        matches!(self, Self::Switch(_))
+        !matches!(self, Self::Flag(_))
+    }
+
+    /// Whether `other` names the same save value (a boss row by its
+    /// placement alone).
+    pub fn same_value(&self, other: &SaveBit) -> bool {
+        match (self, other) {
+            (Self::BossCleared { placement, .. }, Self::BossCleared { placement: other, .. }) => placement == other,
+            _ => self == other,
+        }
     }
 }
 
@@ -77,12 +94,21 @@ impl HeldSaveWrites {
         if !bit.writer_reads_own() {
             return None;
         }
-        self.held.iter().rev().find(|(written, held, _)| written.room == room && held == bit).map(|(.., on)| *on)
+        self.held.iter().rev().find(|(written, held, _)| written.room == room && held.same_value(bit)).map(|(.., on)| *on)
     }
 
     /// `room` rewinds to `saved_at`: drop what it held after that tick.
     pub fn retract_room(&mut self, room: LiveRoomInstance, saved_at: u64) {
         self.held.retain(|(written, ..)| !written.retracted_by(room, saved_at));
+    }
+
+    /// Drop every held write of `bit`'s value: its owner takes back the act
+    /// that wrote it before it settled (a checkpoint restore retracting a
+    /// boss defeat).
+    pub fn drop_value(&mut self, bit: &SaveBit) {
+        if self.held.iter().any(|(_, held, _)| held.same_value(bit)) {
+            self.held.retain(|(_, held, _)| !held.same_value(bit));
+        }
     }
 
     /// Take the held writes `confirmed` says no room can simulate again, in
@@ -117,7 +143,7 @@ impl HeldSaveWrites {
         let live = self.live.get_or_insert_with(|| {
             let mut bits: Vec<SaveBit> = self.replaced.iter().map(|(_, _, bit, _)| bit.clone()).collect();
             bits.sort();
-            bits.dedup();
+            bits.dedup_by(|a, b| a.same_value(b));
             bits.into_iter().map(|bit| { let on = current(&bit); (bit, on) }).collect()
         });
         live.iter()
@@ -127,7 +153,7 @@ impl HeldSaveWrites {
                     .iter()
                     .find(|(at, written, replaced, _)| {
                         let its_own = replaced.writer_reads_own() && Some(written.room) == room;
-                        *at >= tick && replaced == bit && !its_own
+                        *at >= tick && replaced.same_value(bit) && !its_own
                     })
                     .map_or(*on, |(.., before)| *before);
                 (bit.clone(), then)

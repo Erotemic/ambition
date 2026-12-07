@@ -96,6 +96,17 @@ pub fn settle_held_room_writes(
         match bit {
             SaveBit::Flag(id) => ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None),
             SaveBit::Switch(id) => save.data_mut().set_switch(id, on),
+            SaveBit::BossCleared { placement, defeat_quest } => {
+                set_boss_cleared(save.data_mut(), &placement, on);
+                // Caused by the placement, so a checkpoint restore that
+                // retracts the defeat retracts the step it moved (Q56).
+                if let Some(archetype) = defeat_quest.filter(|_| on) {
+                    quests.push_event_caused_by(
+                        ambition_persistence::quest::QuestAdvanceEvent::BossDefeated(archetype),
+                        placement,
+                    );
+                }
+            }
         }
     }
     if !events.0.is_empty() {
@@ -116,6 +127,18 @@ fn save_bit(
     match bit {
         SaveBit::Flag(id) => data.flag(id),
         SaveBit::Switch(id) => data.switch(id),
+        SaveBit::BossCleared { placement, .. } => data.boss_is_cleared(placement),
+    }
+}
+
+/// Write a boss placement's cleared row as a bit: `false` puts a cleared row
+/// back to `Untouched` and leaves any other row as it is.
+fn set_boss_cleared(data: &mut ambition_persistence::save_data::AmbitionGameSaveData, placement: &str, on: bool) {
+    use ambition_persistence::save_data::PersistedEncounterState;
+    if on {
+        data.set_boss(placement, PersistedEncounterState::Cleared);
+    } else if data.boss_is_cleared(placement) {
+        data.set_boss(placement, PersistedEncounterState::Untouched);
     }
 }
 
@@ -138,8 +161,8 @@ pub fn retract_held_save_writes(
     }
 }
 
-/// A room replay presents the save's flags and switches as of each replayed
-/// tick, and puts the live values back after (`None`).
+/// A room replay presents the save's flags, switches and boss rows as of
+/// each replayed tick, and puts the live values back after (`None`).
 pub fn present_save_for_replay(world: &mut bevy::prelude::World, tick: Option<u64>) {
     use ambition_platformer2d_shared_tangle::lifecycle::{HeldSaveWrites, RoomReplay, SaveBit};
     let room = world.get_resource::<RoomReplay>().map(|replay| replay.room);
@@ -156,6 +179,7 @@ pub fn present_save_for_replay(world: &mut bevy::prelude::World, tick: Option<u6
             match bit {
                 SaveBit::Flag(id) => save.data_mut().set_flag(id, on),
                 SaveBit::Switch(id) => save.data_mut().set_switch(id, on),
+                SaveBit::BossCleared { placement, .. } => set_boss_cleared(save.data_mut(), &placement, on),
             }
         }
     });

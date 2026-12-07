@@ -723,9 +723,23 @@ held as a room quest event. Removed: `EncounterClearsInRooms`,
 is held, the arena reads the wave disarmed, and after the rewind and full
 confirmation nothing settled). The press has no witness of its own.
 
-Still on a room-write log: the boss defeats' caused quest advances
-(`BossDefeatsSinceCheckpoint`, which also serves the checkpoint replay
-rule, Q56).
+**Boss defeats, done 2026-12-07.** A defeat's save row is a held write of
+the same store (`SaveBit::BossCleared`), carrying the archetype whose
+`BossDefeated` advance it moves: where rooms rewind alone the row and the
+advance settle together once the tick is confirmed, the advance caused by
+the placement so a later checkpoint restore can still take the step back
+(Q56). The boss's room reads its own held row: the defeat edge fires once,
+the corpse stays down, a successor that wakes after it wakes, and the
+Gnu-ton arena opens. A checkpoint restore that retracts the defeat drops a
+row still held (`HeldSaveWrites::drop_value`). `BossDefeatsSinceCheckpoint`
+stays: it is the Q56 checkpoint delta, not a rewind log, and its room-rewind
+retractor now finds no settled row to put back and keeps only the reward
+chest and the mints (`BossDefeatRetracted`), which are the room's and the
+item domain's. Witness:
+`a_rewound_room_takes_back_the_boss_defeat_its_replay_does_not_make`, now
+in island mode. Known limit: the Hall of Bosses' life switches and the
+cut-rope re-fight write the row at once, as world facts of their own; a
+held defeat of the same placement that settles after one of them wins.
 
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.

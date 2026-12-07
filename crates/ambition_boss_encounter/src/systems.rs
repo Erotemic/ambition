@@ -146,7 +146,9 @@ pub fn update_boss_encounters(
     // And where the players are, for a boss that sleeps until one comes near
     // (`BossEncounterSpec::wake_radius`).
     // And each boss's room pace, which its phase clocks run at.
-    (mut since_checkpoint, rooms, drivers, sim_tick, catalog, players, freeze, cast, (mut vfx, mut debris)): (
+    // And where a defeat's save row goes: held until its tick is confirmed
+    // where rooms rewind alone (CW3), its room reading it meanwhile.
+    (mut since_checkpoint, rooms, drivers, sim_tick, catalog, players, freeze, cast, (mut vfx, mut debris), mut hold): (
         ResMut<crate::retraction::BossDefeatsSinceCheckpoint>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
@@ -164,6 +166,7 @@ pub fn update_boss_encounters(
         ambition_characters::prepared::SessionCast,
         // A boss its blows killed falls in a burst of sparks and a ragdoll.
         (ambition_vfx::vfx::VfxWriter, MessageWriter<ambition_vfx::vfx::DebrisBurstMessage>),
+        ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
     ),
     mut bosses: Query<
         (
@@ -230,6 +233,19 @@ pub fn update_boss_encounters(
         let dt = shared_dt * freeze.scale_of(boss_entity);
         let archetype_id = feature.config.behavior.id.clone();
         let runtime_id = feature.config.id.clone();
+        // A placement's cleared row as this boss's room reads it: its own
+        // held defeat, or the save's.
+        let boss_room = rooms.live().of(boss_entity);
+        let cleared_here = |placement: &str| {
+            hold.read_in(
+                boss_room,
+                &ambition_platformer2d_shared_tangle::lifecycle::SaveBit::BossCleared {
+                    placement: placement.to_owned(),
+                    defeat_quest: None,
+                },
+                crate::placement_is_cleared(save.data(), placement),
+            )
+        };
 
         // The encounter this boss was built with (`BossConfig::seed`, from the
         // generation's catalog).
@@ -276,7 +292,7 @@ pub fn update_boss_encounters(
         // cleared placement renders defeated and is otherwise inert. The
         // predicate (`boss_is_cleared`) is shared with construction, so they
         // agree.
-        if crate::boss_is_cleared(&save, &feature.config) {
+        if cleared_here(&feature.config.id) {
             if retreats {
                 commands.entity(boss_entity).despawn();
                 continue;
@@ -334,7 +350,7 @@ pub fn update_boss_encounters(
                 .wakes_after
                 .as_deref()
                 .is_none_or(|predecessor| {
-                    crate::placement_is_cleared(save.data(), predecessor) || calling.contains(predecessor)
+                    cleared_here(predecessor) || calling.contains(predecessor)
                 });
             // A boss with a `wakes_when` sleeps until its flag condition
             // holds, then wakes wherever the player stands: its reveal is
@@ -355,7 +371,7 @@ pub fn update_boss_encounters(
             if alive
                 && spec.escort
                 && !matches!(phase.phase, crate::BossEncounterPhase::Death)
-                && feature.config.wakes_after.as_deref().is_some_and(|predecessor| crate::placement_is_cleared(save.data(), predecessor))
+                && feature.config.wakes_after.as_deref().is_some_and(|predecessor| cleared_here(predecessor))
             {
                 phase_events.extend(phase.kill());
             }
@@ -440,11 +456,26 @@ pub fn update_boss_encounters(
             // again, so the record can be retracted while
             // the corpse stands. `boss_is_cleared` still guards the quest
             // event, which fires once per placement.
-            if !death_was_already_settled && !crate::boss_is_cleared(&save, &feature.config) {
-                save.data_mut().set_boss(
-                    &runtime_id,
-                    ambition_persistence::save_data::PersistedEncounterState::Cleared,
-                );
+            if !death_was_already_settled && !cleared_here(&runtime_id) {
+                // Where rooms rewind alone the row and its quest advance are
+                // held until this tick is confirmed (CW3) and settle together
+                // (`SaveBit::BossCleared`); this room reads the row meanwhile.
+                let bit = ambition_platformer2d_shared_tangle::lifecycle::SaveBit::BossCleared {
+                    placement: runtime_id.clone(),
+                    // A practice copy advances no quest: the story's boss is
+                    // another placement.
+                    defeat_quest: (!feature.config.practice).then(|| archetype_id.clone()),
+                };
+                let written = boss_room.zip(sim_tick.as_deref()).map(|(room, tick)| {
+                    ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
+                });
+                let applied_now = hold.hold_or_apply(bit, true, written).is_some();
+                if applied_now {
+                    save.data_mut().set_boss(
+                        &runtime_id,
+                        ambition_persistence::save_data::PersistedEncounterState::Cleared,
+                    );
+                }
                 // A defeat after the last checkpoint: a replay of this room
                 // retracts it (Q56).
                 if let Some(definition) = rooms.definition_of(boss_entity) {
@@ -470,7 +501,7 @@ pub fn update_boss_encounters(
                 // Caused by the placement, so a replay that retracts this
                 // defeat retracts the quest step it advanced. A practice copy
                 // advances no quest: the story's boss is another placement.
-                if !feature.config.practice {
+                if applied_now && !feature.config.practice {
                     quests.push_event_caused_by(
                         ambition_persistence::quest::QuestAdvanceEvent::BossDefeated(
                             archetype_id.clone(),

@@ -690,14 +690,17 @@ fn without_the_retraction_the_throw_stays_spent() {
 }
 
 /// What the world says of the boss: (its save row cleared, alive, defeats
-/// since the checkpoint, the occurrence ledger's rows).
-type BossReading = (bool, Option<bool>, usize, usize);
+/// since the checkpoint, the occurrence ledger's rows, the room save writes
+/// held).
+type BossReading = (bool, Option<bool>, usize, usize, usize);
 
-/// ISL-2d, a keyed store one room owns: a mockingbird in Alice's room
-/// (`basement_breakables`, Bob in the hub) is killed in the window, which
-/// clears its save row and records the defeat. The room rewinds to before the
-/// kill and replays WITHOUT it. Returns the readings at N, after the kill, and
-/// after the replay.
+/// CW3, a boss defeat: a mockingbird in Alice's room (`basement_breakables`,
+/// Bob in the hub, rooms rewinding alone) is killed in the window, while the
+/// host has confirmed no tick of it. The kill records the defeat and holds
+/// its save row, which the room reads meanwhile, so the boss stays down. The
+/// room rewinds to before the kill and replays WITHOUT it; then the boundary
+/// confirms every tick. Returns the readings at N, after the kill, and after
+/// the replay and the confirmation.
 fn a_boss_killed_only_before_the_rewind(retract: bool) -> [BossReading; 3] {
     use crate::boss_lifecycle::{boss_alive, boss_cleared, force_kill_boss, spawn_mockingbird};
     use crate::pickup_regrowth_across_rooms::{HUB, ROOM as BOSS_ROOM};
@@ -735,6 +738,7 @@ fn a_boss_killed_only_before_the_rewind(retract: bool) -> [BossReading; 3] {
             boss_alive(sim.world_mut(), BOSS),
             sim.world().resource::<ambition_platformer2d::boss_encounter::BossDefeatsSinceCheckpoint>().defeats().count(),
             sim.world().resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>().rows().count(),
+            sim.world().resource::<ambition_platformer2d::platformer::lifecycle::HeldSaveWrites>().len(),
         )
     };
 
@@ -743,6 +747,12 @@ fn a_boss_killed_only_before_the_rewind(retract: bool) -> [BossReading; 3] {
     let mut saved = rows.save(sim.world(), &entities);
     let at_n = clock(sim.world());
     let at_n_reading = read(&mut sim);
+    // Rooms rewind alone from here, and nothing after N is confirmed.
+    let tick_n = at_n.0 .0 as i32;
+    sim.world_mut().insert_resource(ambition_platformer2d::platformer::lifecycle::SimulationIslands);
+    sim.world_mut().insert_resource(ambition_platformer2d::engine_core::ConfirmedFrameBoundary {
+        current: tick_n, confirmed: tick_n, session: 0,
+    });
 
     force_kill_boss(&mut sim, BOSS);
     for _ in 0..120 {
@@ -767,29 +777,40 @@ fn a_boss_killed_only_before_the_rewind(retract: bool) -> [BossReading; 3] {
     for entity in &hidden {
         sim.world_mut().entity_mut(*entity).remove::<Disabled>();
     }
+    // Every tick is confirmed now: what is still held settles.
+    sim.world_mut().remove_resource::<ambition_platformer2d::engine_core::ConfirmedFrameBoundary>();
+    for _ in 0..3 {
+        sim.step(crate::common::base());
+    }
     let after_replay = read(&mut sim);
     sim.world_mut().insert_resource(rows);
     [at_n_reading, after_kill, after_replay]
 }
 
-/// ISL-2d: a room that rewinds takes back the boss defeat it recorded after
-/// the tick it was saved at, with its save row. Without it (the control) the
-/// restored boss stays dead: its row still says `Cleared`.
+/// CW3: a room that rewinds alone holds a boss defeat's save row until its
+/// tick is confirmed, and reads it meanwhile, so the boss stays down. A
+/// rewind before then drops it with the defeat's record: the row never
+/// reaches the save, and no other room could have read it.
 #[test]
 fn a_rewound_room_takes_back_the_boss_defeat_its_replay_does_not_make() {
     let [at_n, after_kill, after_replay] = a_boss_killed_only_before_the_rewind(true);
-    assert_eq!(at_n, (false, Some(true), 0, 0), "premise: the boss is alive and uncleared at N");
-    assert_eq!((after_kill.0, after_kill.1, after_kill.2), (true, Some(false), 1), "premise: the kill clears it and records the defeat");
+    assert_eq!(at_n, (false, Some(true), 0, 0, 0), "premise: the boss is alive and uncleared at N");
+    assert_eq!(
+        (after_kill.0, after_kill.1, after_kill.2, after_kill.4),
+        (false, Some(false), 1, 1),
+        "premise: the kill records the defeat and holds its row, and the boss stays down"
+    );
     assert_eq!(after_replay, at_n, "the replay did not kill the boss, and the world says it did");
 }
 
-/// The control: without the retraction the defeat and its row stay. Run it
-/// beside the witness when the retraction changes; it is not a suite member.
+/// The control: without the retraction the held row settles once its tick is
+/// confirmed. Run it beside the witness when the hold changes; it is not a
+/// suite member.
 #[test]
-#[ignore = "control for the witness above; run with --ignored when the retraction changes"]
+#[ignore = "control for the witness above; run with --ignored when the hold changes"]
 fn without_the_retraction_the_boss_stays_defeated() {
     let [_, _, after_replay] = a_boss_killed_only_before_the_rewind(false);
-    assert_eq!((after_replay.0, after_replay.2), (true, 1), "the defeat went without the retraction");
+    assert_eq!((after_replay.0, after_replay.2, after_replay.4), (true, 1, 0), "the held defeat did not settle");
 }
 
 /// ISL-2d, the world-time schedule: (the regrowing heart's due time, the

@@ -138,18 +138,22 @@ pub enum ActorRelation {
     Mount,
 }
 
-/// A role a domain states over a body construction builds, resolved when its
-/// row was planned (a boss: its behaviour, encounter, sheet and kit). The
-/// domain builds the body and answers the planning questions a row is asked;
-/// construction calls it and names no domain.
-pub trait ActorRole: std::any::Any + Send + Sync + std::fmt::Debug {
+/// A facet a domain states over a character row (a boss), resolved when the
+/// row was planned (its behaviour, encounter, sheet and kit).
+///
+/// Construction builds the body from the row's character: it resolves the
+/// character and the recorded fate, spawns the character's seed and has the
+/// body wear its character (`CharacterBodyBuild`). The facet states what the
+/// body is beyond its character around those two steps, and answers the
+/// planning questions the row is asked. Construction names no domain.
+pub trait CharacterFacet: std::any::Any + Send + Sync + std::fmt::Debug {
     /// The recipe the row is built by.
     fn recipe(&self) -> RecipeId;
     /// The row's construction family, for diagnostics and family rules.
     fn family(&self) -> &'static str;
     /// The canonical summary line of the row.
     fn summary(&self) -> String;
-    /// The canonical bytes of everything the row is built from: the plan's
+    /// The canonical bytes of everything the facet is built from: the plan's
     /// identity covers them.
     fn payload(&self) -> Result<Vec<u8>, ambition_platformer2d_core::snapshot::canonical::Error>;
     /// What the body can ride and be ridden as once built.
@@ -160,28 +164,33 @@ pub trait ActorRole: std::any::Any + Send + Sync + std::fmt::Debug {
         room: &ambition_platformer2d_world::rooms::RoomSpec,
         sim_id: &SimId,
     ) -> Result<(), ActorConstructionError>;
-    /// Build the body onto the root the executor allocated.
-    fn construct(&self, ctx: &mut ActorRootCtx<'_, '_, '_>);
+    /// What the save recorded of the body placed as `id`.
+    fn fate(&self, facts: &PersistedFates, id: &str) -> ambition_platformer2d_actor_spawn::RecordedFate;
+    /// State the facet around the body construction builds from the character.
+    fn build<'w, 's, 'a>(
+        &self,
+        body: ambition_platformer2d_actor_spawn::character_body::CharacterBodyBuild<'w, 's, 'a, '_>,
+    ) -> ambition_platformer2d_actor_spawn::character_body::WornCharacterBody<'w, 's, 'a>;
 }
 
-/// A planned row's role: shared, since a plan, its prefetch and its dump
+/// A planned row's facet: shared, since a plan, its prefetch and its dump
 /// clone the rows.
 #[derive(Clone, Debug)]
-pub struct ActorRoleRow(pub std::sync::Arc<dyn ActorRole>);
+pub struct CharacterFacetRow(pub std::sync::Arc<dyn CharacterFacet>);
 
-impl ActorRoleRow {
-    pub fn new(role: impl ActorRole) -> Self {
-        Self(std::sync::Arc::new(role))
+impl CharacterFacetRow {
+    pub fn new(facet: impl CharacterFacet) -> Self {
+        Self(std::sync::Arc::new(facet))
     }
 
-    /// The role as the domain's own type, or `None` for another domain's.
-    pub fn downcast<T: ActorRole>(&self) -> Option<&T> {
+    /// The facet as the domain's own type, or `None` for another domain's.
+    pub fn downcast<T: CharacterFacet>(&self) -> Option<&T> {
         (&*self.0 as &dyn std::any::Any).downcast_ref()
     }
 }
 
-/// The plan identity reads a role row as its recipe and its payload bytes.
-impl serde::Serialize for ActorRoleRow {
+/// The plan identity reads a facet as its recipe and its payload bytes.
+impl serde::Serialize for CharacterFacetRow {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let payload = self.0.payload().map_err(serde::ser::Error::custom)?;
         (self.0.recipe().as_str(), payload).serialize(serializer)
@@ -219,10 +228,6 @@ pub enum ActorConstructionParams {
     },
     /// A staged request for an enemy body.
     StagedActor(SpawnActorRequest),
-    /// A body with a role a domain states over it (a boss), resolved when
-    /// the row was planned: the domain builds it and answers for it
-    /// ([`ActorRole`]); construction names no domain.
-    Role(ActorRoleRow),
     SummonedMinion(SummonedMinionParams),
     /// A limbed host (a character with hands): an ordinary authored enemy body plus the host-side rig state
     /// its hands' limb relations attach to.
@@ -247,13 +252,15 @@ pub enum ActorConstructionParams {
         /// the rider's. `None`: the hand is its host's own.
         conductor: Option<ambition_characters::actor::ActorFaction>,
     },
-    /// A character body built from its prepared definition and occurrence facts.
+    /// A character body built from its prepared definition and occurrence facts,
+    /// with the facet a domain states over it, if any (a boss).
     CharacterBody {
         faction: ambition_characters::actor::ActorFaction,
         authored: ambition_platformer2d_world::rooms::Authored<
             ambition_platformer2d_world::rooms::EnemySpawnSpec,
         >,
         paths: Vec<(String, ambition_platformer2d_core::KinematicPath)>,
+        facet: Option<CharacterFacetRow>,
     },
     /// One authored placement record beside its ALREADY-RESOLVED interpreter —
     /// the exact `(record, fn)` pair `PlacementLoweringPlan` froze at
@@ -532,10 +539,6 @@ impl ConstructionDomain for ActorConstruction {
                 recipe: recipe_staged_actor(),
                 construct: construct_staged_actor,
             },
-            ActorConstructionParams::Role(row) => RecipeDispatch {
-                recipe: row.0.recipe(),
-                construct: construct_role,
-            },
             ActorConstructionParams::SummonedMinion(_) => RecipeDispatch {
                 recipe: recipe_summoned_minion(),
                 construct: construct_summoned_minion,
@@ -548,8 +551,8 @@ impl ConstructionDomain for ActorConstruction {
                 recipe: recipe_giant_hand(),
                 construct: construct_giant_hand,
             },
-            ActorConstructionParams::CharacterBody { .. } => RecipeDispatch {
-                recipe: recipe_character_body(),
+            ActorConstructionParams::CharacterBody { facet, .. } => RecipeDispatch {
+                recipe: facet.as_ref().map_or_else(recipe_character_body, |facet| facet.0.recipe()),
                 construct: construct_character_body,
             },
             ActorConstructionParams::Placement { .. } => RecipeDispatch {
@@ -607,7 +610,6 @@ impl ConstructionDomain for ActorConstruction {
             ActorConstructionParams::GroundItem { spec, held } => {
                 format!("ground-item {} {}", spec.id, held.id)
             }
-            ActorConstructionParams::Role(row) => row.0.summary(),
             ActorConstructionParams::StagedActor(request) => format!(
                 "staged-actor {} {} {}",
                 request.id,
@@ -626,7 +628,8 @@ impl ConstructionDomain for ActorConstruction {
             ActorConstructionParams::GiantHand { authored, .. } => {
                 format!("giant-hand {}", authored.id)
             }
-            ActorConstructionParams::CharacterBody { authored, .. } => {
+            ActorConstructionParams::CharacterBody { facet: Some(facet), .. } => facet.0.summary(),
+            ActorConstructionParams::CharacterBody { authored, facet: None, .. } => {
                 format!("character-body {} {}", authored.id, authored.name)
             }
             ActorConstructionParams::Placement { record, .. } => {
@@ -749,13 +752,14 @@ pub enum ActorConstructionError {
         sim_id: SimId,
         character: String,
     },
-    /// A boss's encounter script names a prop the room does not author, or a
-    /// member its encounter does not have. At run time such an effect would
-    /// do nothing and still consume its beat.
-    EncounterScriptCannotRun {
+    /// A row's facet cannot stand in this room (a boss whose encounter script
+    /// names a prop the room does not author, or a member its encounter does
+    /// not have: at run time such an effect would do nothing and still consume
+    /// its beat). The facet states why.
+    FacetRefused {
         room: String,
-        boss: SimId,
-        error: ambition_encounter::EncounterScriptError,
+        body: SimId,
+        reason: String,
     },
     /// A room authors or stages a boss, and the composition has no boss
     /// catalog to resolve it from: the boss domain is not selected.
@@ -841,10 +845,9 @@ impl std::fmt::Display for ActorConstructionError {
                 "`{sim_id}` names character `{character}`, which is registered but cannot build a \
                  body: {missing}"
             ),
-            Self::EncounterScriptCannotRun { room, boss, error } => write!(
+            Self::FacetRefused { room, body, reason } => write!(
                 f,
-                "boss `{boss}` in room `{room}` has an encounter script that cannot run there: \
-                 {error}"
+                "`{body}` cannot stand in room `{room}`: {reason}"
             ),
             Self::BossWithoutBossDomain { sim_id } => write!(
                 f,
@@ -921,16 +924,6 @@ fn construct_staged_actor(
         request,
         fate,
     );
-}
-
-fn construct_role(
-    parameters: &ActorConstructionParams,
-    ctx: &mut RootCtx<'_, '_, '_>,
-) {
-    let ActorConstructionParams::Role(row) = parameters else {
-        unreachable!("dispatch pairs this fn with Role parameters")
-    };
-    row.0.construct(ctx);
 }
 
 fn construct_summoned_minion(
@@ -1070,9 +1063,33 @@ fn construct_character_body(
 ) {
     let sprite_content = &ctx.services.context.sprite_content;
     let services = ctx.services;
-    let ActorConstructionParams::CharacterBody { authored, paths, faction } = parameters else {
+    let ActorConstructionParams::CharacterBody { authored, paths, faction, facet } = parameters else {
         unreachable!("dispatch pairs this fn with CharacterBody parameters")
     };
+    if let Some(facet) = facet {
+        // The body is its character's; the facet states the rest around it.
+        let character = authored.payload.character_id.as_str();
+        let definition = services.context.prepared.get(character).unwrap_or_else(|| {
+            panic!(
+                "`{}` names character `{character}`, which this composition has not \
+                 prepared — and it reached construction, so the row was never \
+                 preflighted (see `ActorConstructionError::BodyCharacterNotRegistered`)",
+                authored.id,
+            )
+        });
+        let fate = facet.0.fate(ctx.facts, &authored.id);
+        facet.0.build(ambition_platformer2d_actor_spawn::character_body::CharacterBodyBuild::new(
+            sprite_content,
+            &services.context.sheets,
+            &services.context.prepared,
+            definition,
+            fate,
+            &authored.id,
+            authored.aabb,
+            ctx.root_scope(),
+        ));
+        return;
+    }
     let fate = ctx.facts.enemy_fate(authored);
     ambition_platformer2d_actor_spawn::spawn_enemy_with_faction_into(&sprite_content,
         &mut ctx.root_scope(),
@@ -1579,7 +1596,7 @@ pub fn mount_capabilities_of(
             SpawnActorKind::Enemy { character, .. } => {
                 authored_mount_capabilities(resolve_planned_character(prepared, character))
             }
-            // A staged boss is planned as a `Role` row.
+            // A staged boss is planned as a character row with its facet.
             SpawnActorKind::Boss { .. } => PlannedMountCapabilities::default(),
         },
         //  a summoned minion names its body by STRING, and a boss casting a
@@ -1592,8 +1609,11 @@ pub fn mount_capabilities_of(
         ),
         // A giant host may be a mount when its prepared character authors that
         // capability; its hands are neither mount nor pilot.
+        // A facet answers from what its row resolved (a boss pilots what its
+        // behaviour profile names and is never a mount).
+        ActorConstructionParams::CharacterBody { facet: Some(facet), .. } => facet.0.mount_capabilities(),
         ActorConstructionParams::GiantHost { authored, .. }
-        | ActorConstructionParams::CharacterBody { authored, .. } => authored_mount_capabilities(
+        | ActorConstructionParams::CharacterBody { authored, facet: None, .. } => authored_mount_capabilities(
             resolve_planned_character(prepared, &authored.payload.character_id),
         ),
         ActorConstructionParams::GiantHand { .. } => PlannedMountCapabilities::default(),
@@ -1605,21 +1625,18 @@ pub fn mount_capabilities_of(
         ActorConstructionParams::Shrine { .. }
         | ActorConstructionParams::MechanismLift { .. }
         | ActorConstructionParams::MechanismDoor { .. } => PlannedMountCapabilities::default(),
-        // A role answers from what its row resolved (a boss pilots what its
-        // behaviour profile names and is never a mount).
-        ActorConstructionParams::Role(row) => row.0.mount_capabilities(),
     }
 }
 
-/// Refuse a room a role row cannot run in (a boss whose encounter script
+/// Refuse a room a row's facet cannot stand in (a boss whose encounter script
 /// names a prop the room does not author), while the outgoing room is whole.
-pub fn preflight_encounter_scripts(
+pub fn preflight_facets(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
     requests: &[ActorConstructionRequest],
 ) -> Result<(), ActorConstructionError> {
     for request in requests {
-        if let ActorConstructionParams::Role(row) = &request.parameters {
-            row.0.preflight(room, &request.sim_id)?;
+        if let ActorConstructionParams::CharacterBody { facet: Some(facet), .. } = &request.parameters {
+            facet.0.preflight(room, &request.sim_id)?;
         }
     }
     Ok(())
@@ -1648,11 +1665,11 @@ fn family_of(parameters: &ActorConstructionParams) -> &'static str {
     match parameters {
         ActorConstructionParams::GroundItem { .. } => "ground-item",
         ActorConstructionParams::StagedActor(_) => "staged-actor",
-        ActorConstructionParams::Role(row) => row.0.family(),
         ActorConstructionParams::SummonedMinion(_) => "summoned-minion",
         ActorConstructionParams::GiantHost { .. } => "giant-host",
         ActorConstructionParams::GiantHand { .. } => "giant-hand",
-        ActorConstructionParams::CharacterBody { .. } => "character-body",
+        ActorConstructionParams::CharacterBody { facet: Some(facet), .. } => facet.0.family(),
+        ActorConstructionParams::CharacterBody { facet: None, .. } => "character-body",
         ActorConstructionParams::Placement { .. } => "placement",
         ActorConstructionParams::Shrine { .. } => "shrine",
         ActorConstructionParams::MechanismLift { .. } => "mechanism-lift",
@@ -1683,8 +1700,7 @@ fn planned_body_character(parameters: &ActorConstructionParams) -> Option<&str> 
             ambition_platformer2d_actor_spawn::SpawnActorKind::Boss { .. } => None,
         },
         ActorConstructionParams::SummonedMinion(minion) => Some(minion.character_id.as_str()),
-        ActorConstructionParams::Role(_)
-        | ActorConstructionParams::Placement { .. }
+        ActorConstructionParams::Placement { .. }
         | ActorConstructionParams::GroundItem { .. }
         | ActorConstructionParams::Shrine { .. }
         | ActorConstructionParams::MechanismLift { .. }
@@ -1778,7 +1794,10 @@ pub fn preflight_planned_bodies(
                 character: character.to_string(),
             });
         };
-        if let Err(missing) = definition.body_blueprint() {
+        // A facet states the body its role builds (a boss's role blueprint),
+        // so only a facet-less row needs the character's own.
+        let faceted = matches!(request.parameters, ActorConstructionParams::CharacterBody { facet: Some(_), .. });
+        if let (false, Err(missing)) = (faceted, definition.body_blueprint()) {
             return Err(ActorConstructionError::BodyCharacterIsIncomplete {
                 sim_id: request.sim_id.clone(),
                 character: character.to_string(),
@@ -2240,7 +2259,7 @@ pub fn staged_actor_requests(
 ///
 /// An ordinary enemy is one [`ActorConstructionParams::CharacterBody`] row; a limbed host
 /// (a character with hands) expands to one host row plus two hand rows joined by `ambition.limb` relations; a
-/// boss is one [`ActorConstructionParams::Role`] row, planned by the boss domain. Each row is built by the SAME
+/// boss is one [`ActorConstructionParams::CharacterBody`] row carrying the boss domain's facet, planned by that domain. Each row is built by the SAME
 /// populate function the deleted family loop called, so being planned changes who allocates the
 /// root, stamps identity/provenance/ownership, and wires/verifies relations — not what the actor
 /// is.
@@ -2296,6 +2315,7 @@ pub fn authored_actor_requests(
                     faction: ambition_characters::actor::ActorFaction::Enemy,
                     authored: enemy.clone(),
                     paths: paths.to_vec(),
+                    facet: None,
                 },
                 relations: Vec::new(),
             });

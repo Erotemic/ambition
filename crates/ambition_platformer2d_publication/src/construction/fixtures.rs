@@ -86,6 +86,8 @@ pub fn fixture_cast() -> &'static ambition_characters::prepared::PreparedCharact
             ("npc_clockwork_warden", None),
             // ...and the GNU-ton rider's profile names this one.
             ("npc_gnu_ton_boss", None),
+            // ...and the smirking behemoth's profile names this one.
+            ("npc_smirking_behemoth_boss", None),
             // The limbed host: a character with hands lowers to host + two hand
             // rows, and a CHARACTER is the only thing that says so now.
             ("fixture_giant", Some(("giant", &[][..]))),

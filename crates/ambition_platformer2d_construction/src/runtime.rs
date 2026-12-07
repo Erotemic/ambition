@@ -194,6 +194,7 @@ pub fn create_actors<Initialization: RuntimeInitialization>(
                     authored,
                     faction: actor.faction,
                     paths: Vec::new(),
+                    facet: None,
                 },
                 relations: Vec::new(),
             });

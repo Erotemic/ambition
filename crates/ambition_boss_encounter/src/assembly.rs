@@ -7,7 +7,8 @@ use crate::{BossClusterScratch, BossConfig, BossOverrides, ResolvedBoss};
 use ambition_combat::components::{
     ActorAggression, BossPhase, CenteredAabb, DamageableVolumes, DeathBeat, FeatureId, FeatureName, PogoPolicy,
 };
-use ambition_platformer2d_actor_spawn::{attach_character_mount_role, initialize_prepared_character_with, RecordedFate};
+use ambition_platformer2d_actor_spawn::character_body::{CharacterBodyBuild, WornCharacterBody};
+use ambition_platformer2d_actor_spawn::RecordedFate;
 use ambition_platformer2d_core::body_clusters::BodyKinematics;
 use ambition_platformer2d_shared_tangle::construction::RootScope;
 use ambition_platformer2d_shared_tangle::lifecycle::{FeatureSimEntity, RoomVisual};
@@ -73,14 +74,12 @@ fn compose_boss_role(
     seed.blows = ambition_combat::components::BlowResponse::Stands;
 }
 
-/// Populate a boss onto a root the construction executor allocated.
+/// Populate a boss onto a root its caller allocated, outside construction (a
+/// programmatic spawn): the same body [`build_boss_body`] builds for a plan row.
+#[allow(clippy::too_many_arguments)]
 pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::SpriteContent,
     scope: &mut RootScope,
-    // What it is built from, resolved from the boss catalog when its row was
-    // planned (`BossCatalog::resolve`): building reads no catalog.
     resolved: &ResolvedBoss,
-    // The cast the boss's character is prepared in, and the sheets a
-    // consumer authored: a boss is an instance of its character.
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     authored: &ambition_platformer2d_world::rooms::Authored<
@@ -88,11 +87,58 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     >,
     overrides: &BossOverrides,
     fate: RecordedFate,
+    practice: bool,
+    wakes_after: Option<String>,
+) {
+    // A boss is an instance of its character. The pack refused a profile that
+    // names no character, so a miss here is a composition that did not
+    // prepare it (a plan row is refused before this, by its preflight).
+    let character = prepared.get(&resolved.behavior.character).unwrap_or_else(|| {
+        panic!(
+            "boss `{}` is an instance of `{}`, which this composition has not prepared",
+            authored.id, resolved.behavior.character,
+        )
+    });
+    build_boss_body(
+        CharacterBodyBuild::new(
+            sprite_content,
+            authored_sheets,
+            prepared,
+            character,
+            fate,
+            &authored.id,
+            authored.aabb,
+            scope.reborrow(),
+        ),
+        resolved,
+        authored,
+        overrides,
+        practice,
+        wakes_after,
+    );
+}
+
+/// The boss role over its character's body: what a boss is that the
+/// character is not, written around the body construction builds from the
+/// character ([`CharacterBodyBuild`]).
+pub fn build_boss_body<'w, 's, 'a>(
+    mut body: CharacterBodyBuild<'w, 's, 'a, '_>,
+    // What it is built from, resolved from the boss catalog when its row was
+    // planned (`BossCatalog::resolve`): building reads no catalog.
+    resolved: &ResolvedBoss,
+    authored: &ambition_platformer2d_world::rooms::Authored<
+        ambition_entity_catalog::placements::BossBrain,
+    >,
+    overrides: &BossOverrides,
     // It stands in a practice room (`RoomMetadata::practice`).
     practice: bool,
     // The placement it sleeps until is cleared (`RoomSpec::boss_successions`).
     wakes_after: Option<String>,
-) {
+) -> WornCharacterBody<'w, 's, 'a> {
+    let sprite_content = body.sprite_content;
+    let authored_sheets = body.sheets;
+    let character = body.definition;
+    let fate = body.fate;
     // Not yet sized: its character sizes it below, once.
     let mut boss = BossClusterScratch::before_sizing(
         resolved,
@@ -104,14 +150,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     boss.config.practice = practice;
     boss.config.wakes_after = wakes_after;
     // A boss is an instance of its character: its body is the character's, at
-    // its encounter's scale. The pack refused a profile that names no
-    // character, so a miss here is a composition that did not prepare it.
-    let character = prepared.get(&boss.config.behavior.character).unwrap_or_else(|| {
-        panic!(
-            "boss `{}` is an instance of `{}`, which this composition has not prepared",
-            authored.id, boss.config.behavior.character,
-        )
-    });
+    // its encounter's scale.
     boss.size_from_character(sprite_content, authored_sheets, character, resolved);
     // A placement's authored size outranks the character's body. `kin.size` is
     // the collision body; the render basis stays in `status.render_size`.
@@ -235,24 +274,11 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
         baseline_free_flight: Some(crate::BOSS_BODY_FORM.free_flight),
         ..character.locomotion.clone().unwrap_or_default()
     };
-    let mut seed = ambition_body_seed::ActorClusterSeed::new_character_in(
-        sprite_content,
-        authored_sheets,
-        authored.id.clone(),
-        character.role_blueprint(role_locomotion),
-        authored.aabb,
-        ambition_entity_catalog::placements::CharacterBrain::Passive,
-        &[],
-    );
-    compose_boss_role(&mut seed, &boss.config, &boss.kin, &boss.health);
-    debug_assert_eq!(
-        seed.caps.corpse, corpse,
-        "the seed reads the corpse from the same death traits"
-    );
     let built_body = boss.kin.clone();
     let boss_render_envelope = ambition_combat::BodyEnvelope(boss.as_ref().render_size());
+    let (role_config, role_kin, role_health) = (boss.config.clone(), boss.kin.clone(), boss.health.clone());
     let (_, boss_config, boss_status, _) = boss.into_components();
-    scope.insert_session_scoped((
+    body.scope().insert_session_scoped((
             Name::new(format!("Feature boss: {}", authored.name)),
             FeatureSimEntity,
             RoomVisual,
@@ -270,9 +296,16 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
                 (boss_config, boss_status),
             ),
     ));
-    // The body and its health, from the seed. Inserted before the boss's own
+    // The body and its health, from the seed. Spawned before the boss's own
     // read models below, so its identity and death beat are the encounter's.
-    scope.insert(seed.into_components());
+    let mut body = body.seed(character.role_blueprint(role_locomotion), |seed| {
+        compose_boss_role(seed, &role_config, &role_kin, &role_health);
+        debug_assert_eq!(
+            seed.caps.corpse, corpse,
+            "the seed reads the corpse from the same death traits"
+        );
+    });
+    let mut scope = body.scope();
     // The role's free flight above is the boss's, not its character's: a
     // change of form keeps it (FORM-REBIND).
     scope.insert(ambition_body_seed::FlightStatedByRole);
@@ -332,17 +365,10 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
             .unwrap_or_default(),
     ));
     scope.insert(boss_attack_moves.unwrap_or_default());
-    // It wears its character: `CharacterForm`, its pose read model, its
-    // silhouette and movement feel, by the grant every character body takes.
-    // Its kit is its encounter's (the moveset above), so the grant writes none.
-    initialize_prepared_character_with(
-        sprite_content,
-        &mut scope.reborrow(),
-        character,
-        prepared.generation(),
-        ambition_platformer2d_actor_spawn::KitOwnership::CallerResolved,
-    );
-    attach_character_mount_role(sprite_content, &mut scope.entity_scope(), character, built_body.size());
+    // It wears its character, by the grant every character body takes. Its
+    // kit is its encounter's (the moveset above), so the grant writes none.
+    let mut body = body.wear(ambition_platformer2d_actor_spawn::KitOwnership::CallerResolved);
+    let mut scope = body.scope();
     // The shared body phase publishes this coarse envelope as `CenteredAabb`.
     // The collision box stays in `BodyKinematics`.
     scope.insert(boss_render_envelope);
@@ -402,6 +428,8 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
     // (`ambition_content::bosses::specials`), attached to every boss via
     // `register_required_components::<BossConfig, _>()` in the content plugin —
     // the engine spawn names no boss special.
+    drop(scope);
+    body
 }
 
 /// Populate a staged boss (`SpawnActorKind::Boss`) onto a root the caller

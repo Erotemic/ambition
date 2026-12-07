@@ -356,8 +356,9 @@ fn the_gnu_stands_on_the_floor_and_carries_a_person_sized_scholar() {
         s.giant.size()
     );
     assert!(
-        // His v2 sheet draws him 60x110: a person on a 440-wide giant.
-        (50.0..80.0).contains(&s.scholar.size().x) && (90.0..125.0).contains(&s.scholar.size().y),
+        // His consolidated multiview sheet (2026-12-05) draws him about 83x105
+        // (the v2 sheet drew 60x110): a person on a 440-wide giant.
+        (50.0..95.0).contains(&s.scholar.size().x) && (90.0..125.0).contains(&s.scholar.size().y),
         "the scholar is a person, not a speck: {:?}",
         s.scholar.size()
     );

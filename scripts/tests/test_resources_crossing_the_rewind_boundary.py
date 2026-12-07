@@ -82,10 +82,12 @@ def test_the_population_did_not_collapse():
     """A sweep that matches nothing prints a clean bill of health."""
     module = load()
     found = module.crossings()
-    assert len(found) >= 30, (
+    # 26 on 2026-12-07: 21 rollback-registered types left when the central
+    # session teardown became each installer's generic `reset_session_mirror`.
+    assert len(found) >= 20, (
         f"only {len(found)} resources cross the boundary. It was 52 when this "
-        "census was written; a collapse is the empty-corpus signature, not a "
-        "tidier codebase"
+        "census was written and 26 on 2026-12-07; a collapse is the "
+        "empty-corpus signature, not a tidier codebase"
     )
     assert len(module.resource_types()) >= 300, (
         "the `Resource` derive scan collapsed, so the filter that removes `App`, "

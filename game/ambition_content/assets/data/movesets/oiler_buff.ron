@@ -65,6 +65,7 @@
                         "smash_forward": "max_smash_forward",
                         "smash_up": "max_smash_up",
                         "special": "max_pressure_punch",
+                        "special_air": "max_pressure_punch_air",
                         "special_air_forward": "max_steam_shoulder",
                         "special_down": "oiler_power_down",
                         "special_forward": "max_hydraulic_clamp",
@@ -72,9 +73,9 @@
                         "taunt": "max_taunt",
                     },
                     moves: [
-                        // ATTACK: RIVET JAB. A short left from a guard held high: the fastest thing
-                        // he has, and his reach ends a fist past his own shoulder. It confirms into
-                        // the cross on hit only, so a blocked jab pays its own recovery.
+                        // ATTACK: RIVET JAB. The lead fist snapped out off a half step: the fastest
+                        // thing he has. Its boxes ride the fist and forearm. It confirms into the cross
+                        // on hit only, so a blocked jab pays its own recovery.
                         (
                             id: "max_jab",
                             display_name: Some("Rivet Jab"),
@@ -100,20 +101,34 @@
                                     end_s: 0.1,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, -14.0),
-                                                half_extents: (14.0, 12.0),
-                                            ),
-                                            damage: 3,
-                                            knockback: 50.0,
-                                            knockback_growth: Some(1.0),
-                                            launch_dir: Some((1.0, -0.1)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (38.0, -17.0),
+                                            radius: 10.0,
                                         ),
+                                        damage: 3,
+                                        knockback: 50.0,
+                                        knockback_growth: Some(1.0),
+                                        launch_dir: Some((1.0, -0.1)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (24.0, -15.0),
+                                            radius: 8.0,
+                                        ),
+                                        damage: 3,
+                                        knockback: 50.0,
+                                        knockback_growth: Some(1.0),
+                                        launch_dir: Some((1.0, -0.1)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -140,7 +155,17 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.0667,
+                                    kind: Vfx(
+                                        effect: "piston_knuckle_burst",
+                                        at: (40.0, -17.0),
+                                        scale: 0.4,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(true),
                                 recovery: r#None,
@@ -162,13 +187,16 @@
                             equips: None,
                             flow: None,
                         ),
-                        // The right cross. Bound to no verb: the jab's confirm reaches it.
+                        // RIVET CROSS: the rear fist, with the chest turned to the camera
+                        // (three-quarter) behind it and the rear heel pivoting; it fires from the
+                        // jab's returning hand. Bound to no verb: the jab's confirm reaches it.
                         (
                             id: "max_jab2",
                             display_name: Some("Rivet Cross"),
                             clip: (
-                                clip: "jab",
+                                clip: "jab_2",
                                 fallbacks: [
+                                    "jab",
                                     "attack_side",
                                     "idle",
                                 ],
@@ -188,20 +216,34 @@
                                     end_s: 0.1,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, -12.0),
-                                                half_extents: (15.0, 12.0),
-                                            ),
-                                            damage: 3,
-                                            knockback: 48.0,
-                                            knockback_growth: Some(0.9),
-                                            launch_dir: Some((1.0, -0.1)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (48.0, -9.0),
+                                            radius: 11.0,
                                         ),
+                                        damage: 3,
+                                        knockback: 48.0,
+                                        knockback_growth: Some(0.9),
+                                        launch_dir: Some((1.0, -0.1)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (30.0, -9.0),
+                                            radius: 9.0,
+                                        ),
+                                        damage: 3,
+                                        knockback: 48.0,
+                                        knockback_growth: Some(0.9),
+                                        launch_dir: Some((1.0, -0.1)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -228,7 +270,17 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.0667,
+                                    kind: Vfx(
+                                        effect: "piston_knuckle_burst",
+                                        at: (50.0, -9.0),
+                                        scale: 0.45,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(true),
                                 recovery: r#None,
@@ -250,55 +302,93 @@
                             equips: None,
                             flow: None,
                         ),
-                        // Both palms drive out like a piston and push the foe off him. The string
-                        // ends here (no cancel window), and the shove leaves both fighters at
-                        // neutral.
+                        // RIVET HAMMER: the payoff. The lead fist rises behind his head and comes
+                        // over the top onto the foe's crown, his weight dropping through the front
+                        // knee; two boxes follow the fist down the arc. The string ends here (no
+                        // cancel window) with the foe sent up and away.
                         (
                             id: "max_jab3",
-                            display_name: Some("Piston Shove"),
+                            display_name: Some("Rivet Hammer"),
                             clip: (
-                                clip: "attack_side",
+                                clip: "jab_3",
                                 fallbacks: [
                                     "jab",
                                     "idle",
                                 ],
                             ),
-                            duration_s: 0.5333,
+                            duration_s: 0.55,
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.1,
+                                    end_s: 0.1333,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.1,
-                                    end_s: 0.15,
+                                    start_s: 0.1333,
+                                    end_s: 0.1583,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (32.0, -10.0),
-                                                half_extents: (18.0, 16.0),
-                                            ),
-                                            damage: 5,
-                                            knockback: 95.0,
-                                            knockback_growth: Some(1.6),
-                                            launch_dir: Some((1.0, -0.5)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (20.0, -40.0),
+                                            radius: 12.0,
                                         ),
+                                        damage: 5,
+                                        knockback: 95.0,
+                                        knockback_growth: Some(1.6),
+                                        launch_dir: Some((1.0, -0.5)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_fall"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.15,
-                                    end_s: 0.5333,
+                                    start_s: 0.1583,
+                                    end_s: 0.1833,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (40.0, 2.0),
+                                            radius: 12.0,
+                                        ),
+                                        damage: 5,
+                                        knockback: 95.0,
+                                        knockback_growth: Some(1.6),
+                                        launch_dir: Some((1.0, -0.5)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_fall"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (28.0, -14.0),
+                                            radius: 9.0,
+                                        ),
+                                        damage: 5,
+                                        knockback: 95.0,
+                                        knockback_growth: Some(1.6),
+                                        launch_dir: Some((1.0, -0.5)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_fall"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1833,
+                                    end_s: 0.55,
                                     tag: Recovery,
                                     volumes: [],
                                     motion_scale: 1.0,
@@ -307,10 +397,10 @@
                             ],
                             events: [
                                 (
-                                    at_s: 0.1,
+                                    at_s: 0.1583,
                                     kind: Vfx(
-                                        effect: "piston_drive",
-                                        at: (18.0, -10.0),
+                                        effect: "rivet_flash",
+                                        at: (40.0, 2.0),
                                         scale: 0.6,
                                         sfx: None,
                                     ),
@@ -337,12 +427,13 @@
                             equips: None,
                             flow: None,
                         ),
-                        // FORWARD TILT: VALVE CHOP. A heavy forearm chop that turns a valve shut.
-                        // Slow for a tilt and short, but it hits nearly as hard as a forward air:
-                        // the close-range poke that wins a trade.
+                        // FORWARD TILT: MOMENT ARM. A stiff side kick: the knee chambers, then the leg
+                        // locks out as a lever from the hip and the heel swings up to level. Torque
+                        // grows with the arm, so the heel (the end of the lever) is the strong box and
+                        // the shin the weak one. Effect: the moment-arm diagram, pivot at the hip.
                         (
                             id: "max_tilt_forward",
-                            display_name: Some("Valve Chop"),
+                            display_name: Some("Moment Arm"),
                             clip: (
                                 clip: "attack_side",
                                 fallbacks: [
@@ -365,20 +456,34 @@
                                     end_s: 0.1833,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, -6.0),
-                                                half_extents: (20.0, 18.0),
-                                            ),
-                                            damage: 8,
-                                            knockback: 82.5,
-                                            knockback_growth: Some(1.5),
-                                            launch_dir: Some((1.0, -0.3)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (32.0, 6.0),
+                                            radius: 11.0,
                                         ),
+                                        damage: 9,
+                                        knockback: 88.0,
+                                        knockback_growth: Some(1.5),
+                                        launch_dir: Some((1.0, -0.3)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (16.0, 4.0),
+                                            radius: 9.0,
+                                        ),
+                                        damage: 7,
+                                        knockback: 75.0,
+                                        knockback_growth: Some(1.4),
+                                        launch_dir: Some((1.0, -0.3)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -392,7 +497,17 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.13,
+                                    kind: Vfx(
+                                        effect: "torque_arc_low",
+                                        at: (2.0, -2.0),
+                                        scale: 1.55,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(true),
                                 recovery: r#None,
@@ -414,12 +529,13 @@
                             equips: None,
                             flow: None,
                         ),
-                        // UP TILT: CRANE ARM. Both fists swing over his head from front to back,
-                        // like a crane's jib. His anti-air: it covers the space above him and a
-                        // little in front, and it pops the foe up into his up air.
+                        // UP TILT: HALF TURN. One straight arm swung through a semicircle from his front
+                        // over his head to his back (e^{i pi} = -1). Three boxes follow the hand round
+                        // the arc, so it covers his front, his head and his back in turn: an anti-air
+                        // and a combo starter. Effect: the half circle, +1 to -1.
                         (
                             id: "max_tilt_up",
-                            display_name: Some("Crane Arm"),
+                            display_name: Some("Half Turn"),
                             clip: (
                                 clip: "attack_up",
                                 fallbacks: [
@@ -439,23 +555,83 @@
                                 ),
                                 (
                                     start_s: 0.1333,
+                                    end_s: 0.1611,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (26.0, -38.0),
+                                            radius: 13.0,
+                                        ),
+                                        damage: 6,
+                                        knockback: 118.0,
+                                        knockback_growth: Some(3.6),
+                                        launch_dir: Some((0.3, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (14.0, -32.0),
+                                            radius: 9.0,
+                                        ),
+                                        damage: 6,
+                                        knockback: 118.0,
+                                        knockback_growth: Some(3.6),
+                                        launch_dir: Some((0.3, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1611,
+                                    end_s: 0.1889,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (0.0, -54.0),
+                                            radius: 13.0,
+                                        ),
+                                        damage: 6,
+                                        knockback: 118.0,
+                                        knockback_growth: Some(3.6),
+                                        launch_dir: Some((0.0, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1889,
                                     end_s: 0.2167,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (6.0, -54.0),
-                                                half_extents: (30.0, 20.0),
-                                            ),
-                                            damage: 6,
-                                            knockback: 118.0,
-                                            knockback_growth: Some(3.6),
-                                            launch_dir: Some((0.1, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_rise"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (-28.0, -36.0),
+                                            radius: 13.0,
                                         ),
+                                        damage: 6,
+                                        knockback: 118.0,
+                                        knockback_growth: Some(3.6),
+                                        launch_dir: Some((-0.3, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -469,7 +645,17 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.1333,
+                                    kind: Vfx(
+                                        effect: "half_turn_arc",
+                                        at: (4.0, -30.0),
+                                        scale: 1.3,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(true),
                                 recovery: r#None,
@@ -491,9 +677,9 @@
                             equips: None,
                             flow: None,
                         ),
-                        // DOWN TILT: CRANK SWEEP. A low forearm sweep at shin height. It lifts the
-                        // foe straight up a short way: the low-percent opener into his neutral air
-                        // or up tilt.
+                        // DOWN TILT: CRANK SWEEP. Down low with a hand on the floor as the pivot, the
+                        // near leg sweeps flat along the floor like a crank arm. Two boxes follow the
+                        // foot out. It pops the foe up for a follow-up.
                         (
                             id: "max_tilt_down",
                             display_name: Some("Crank Sweep"),
@@ -516,23 +702,46 @@
                                 ),
                                 (
                                     start_s: 0.1167,
+                                    end_s: 0.1417,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (22.0, 36.0),
+                                            radius: 10.0,
+                                        ),
+                                        damage: 5,
+                                        knockback: 65.0,
+                                        knockback_growth: Some(1.25),
+                                        launch_dir: Some((0.35, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1417,
                                     end_s: 0.1667,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (26.0, 34.0),
-                                                half_extents: (22.0, 10.0),
-                                            ),
-                                            damage: 5,
-                                            knockback: 65.0,
-                                            knockback_growth: Some(1.25),
-                                            launch_dir: Some((0.35, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (31.0, 37.0),
+                                            radius: 11.0,
                                         ),
+                                        damage: 5,
+                                        knockback: 65.0,
+                                        knockback_growth: Some(1.25),
+                                        launch_dir: Some((0.35, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -568,9 +777,9 @@
                             equips: None,
                             flow: None,
                         ),
-                        // DASH ATTACK: BOILER RAM. He lowers a shoulder and runs through the foe.
-                        // It travels on its own shove and stops at the ledge. Long recovery: a
-                        // whiff or a shield is a punish.
+                        // DASH ATTACK: BOILER RAM. A drive step off the run, then the shoulder rammed in
+                        // with the body near level behind it; his momentum carries him into a stumbling
+                        // catch step. Strong early on the shoulder, weaker late.
                         (
                             id: "max_dash_attack",
                             display_name: Some("Boiler Ram"),
@@ -593,23 +802,46 @@
                                 ),
                                 (
                                     start_s: 0.15,
+                                    end_s: 0.2,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (24.0, -6.0),
+                                            radius: 15.0,
+                                        ),
+                                        damage: 9,
+                                        knockback: 100.0,
+                                        knockback_growth: Some(1.5),
+                                        launch_dir: Some((0.9, -0.45)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.2,
                                     end_s: 0.2667,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (26.0, -6.0),
-                                                half_extents: (18.0, 26.0),
-                                            ),
-                                            damage: 8,
-                                            knockback: 97.3,
-                                            knockback_growth: Some(1.5),
-                                            launch_dir: Some((0.9, -0.45)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (22.0, -4.0),
+                                            radius: 13.0,
                                         ),
+                                        damage: 6,
+                                        knockback: 80.0,
+                                        knockback_growth: Some(1.2),
+                                        launch_dir: Some((0.9, -0.45)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -662,12 +894,14 @@
                             equips: None,
                             flow: None,
                         ),
-                        // FORWARD SMASH: PISTON STRAIGHT. He winds the arm back like a cocked piston
-                        // and fires a straight, stepping into it. His main kill move, and the most
-                        // committal: short for a smash and slow on both ends.
+                        // FORWARD SMASH: ANGULAR MOMENTUM. A coiled haymaker. He winds up in profile
+                        // (the charge holds here), then his whole body turns through three-quarter to
+                        // square on to the camera and the far fist arrives level at the end of a
+                        // straight arm: the turn is the blow. Fist strong, arm weaker. Effect: a
+                        // logarithmic spiral winding into the fist (e^{(a+i)t}).
                         (
                             id: "max_smash_forward",
-                            display_name: Some("Piston Straight"),
+                            display_name: Some("Angular Momentum"),
                             clip: (
                                 clip: "smash_forward",
                                 fallbacks: [
@@ -690,20 +924,34 @@
                                     end_s: 0.35,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (34.0, -12.0),
-                                                half_extents: (22.0, 18.0),
-                                            ),
-                                            damage: 16,
-                                            knockback: 155.0,
-                                            knockback_growth: Some(3.4),
-                                            launch_dir: Some((1.0, -0.3)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (62.0, -1.0),
+                                            radius: 13.0,
                                         ),
+                                        damage: 16,
+                                        knockback: 155.0,
+                                        knockback_growth: Some(3.4),
+                                        launch_dir: Some((1.0, -0.3)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (42.0, -3.0),
+                                            radius: 11.0,
+                                        ),
+                                        damage: 13,
+                                        knockback: 130.0,
+                                        knockback_growth: Some(3.0),
+                                        launch_dir: Some((1.0, -0.3)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -719,19 +967,19 @@
                             ],
                             events: [
                                 (
+                                    at_s: 0.17,
+                                    kind: Vfx(
+                                        effect: "log_spiral",
+                                        at: (62.0, -1.0),
+                                        scale: 1.75,
+                                        sfx: None,
+                                    ),
+                                ),
+                                (
                                     at_s: 0.2833,
                                     kind: Impulse(
                                         local: (140.0, 0.0),
                                         mode: Add,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.3,
-                                    kind: Vfx(
-                                        effect: "piston_drive",
-                                        at: (-14.0, -12.0),
-                                        scale: 0.8,
-                                        sfx: None,
                                     ),
                                 ),
                             ],
@@ -762,12 +1010,14 @@
                             equips: None,
                             flow: None,
                         ),
-                        // UP SMASH: BLOWOFF. A two-fisted heave from the hip to over his head, like
-                        // a blowoff valve letting go. The box starts at chest height in front of
-                        // him, so it also catches a grounded foe who stood too close.
+                        // UP SMASH: EULER'S POLYHEDRON. Squared to the camera he sinks into a deep
+                        // squat, fists between his knees (the charge), then drives both fists straight
+                        // up together on his toes. Effect: a wireframe icosahedron (V - E + F = 2)
+                        // flashes above his fists and bursts along its edges; the box over it is the
+                        // weaker tip of the launch.
                         (
                             id: "max_smash_up",
-                            display_name: Some("Blowoff"),
+                            display_name: Some("Euler's Polyhedron"),
                             clip: (
                                 clip: "smash_up",
                                 fallbacks: [
@@ -790,20 +1040,34 @@
                                     end_s: 0.2833,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (8.0, -46.0),
-                                                half_extents: (34.0, 30.0),
-                                            ),
-                                            damage: 14,
-                                            knockback: 150.0,
-                                            knockback_growth: Some(5.9),
-                                            launch_dir: Some((0.05, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_rise"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (1.0, -50.0),
+                                            radius: 22.0,
                                         ),
+                                        damage: 14,
+                                        knockback: 150.0,
+                                        knockback_growth: Some(5.9),
+                                        launch_dir: Some((0.05, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (0.0, -76.0),
+                                            radius: 15.0,
+                                        ),
+                                        damage: 12,
+                                        knockback: 140.0,
+                                        knockback_growth: Some(5.5),
+                                        launch_dir: Some((0.0, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -821,10 +1085,10 @@
                                 (
                                     at_s: 0.2,
                                     kind: Vfx(
-                                        effect: "blowoff_valve",
-                                        at: (0.0, -60.0),
-                                        scale: 0.9,
-                                        sfx: None,
+                                        effect: "polyhedron_burst",
+                                        at: (0.0, -70.0),
+                                        scale: 1.5,
+                                        sfx: Some("oiler_buff.steam.release"),
                                     ),
                                 ),
                             ],
@@ -855,12 +1119,13 @@
                             equips: None,
                             flow: None,
                         ),
-                        // DOWN SMASH: DROP FORGE. Both fists hammer the floor at his sides at once.
-                        // It covers both sides, so it is his answer to a roll; the long recovery
-                        // is the price.
+                        // DOWN SMASH: STANDING WAVE. Squared to the camera, fists raised (the charge),
+                        // then a sumo drop that hammers both fists into the floor on either side. The
+                        // fists hit first and hardest; then the floor carries a wave out both ways (the
+                        // weaker low boxes beyond the fists), drawn as damped crests.
                         (
                             id: "max_smash_down",
-                            display_name: Some("Drop Forge"),
+                            display_name: Some("Standing Wave"),
                             clip: (
                                 clip: "smash_down",
                                 fallbacks: [
@@ -880,37 +1145,74 @@
                                 ),
                                 (
                                     start_s: 0.1333,
+                                    end_s: 0.1833,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (32.0, 28.0),
+                                            radius: 13.0,
+                                        ),
+                                        damage: 13,
+                                        knockback: 140.0,
+                                        knockback_growth: Some(2.9),
+                                        launch_dir: Some((1.0, -0.45)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (-32.0, 28.0),
+                                            radius: 13.0,
+                                        ),
+                                        damage: 13,
+                                        knockback: 140.0,
+                                        knockback_growth: Some(2.9),
+                                        launch_dir: Some((-1.0, -0.45)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1833,
                                     end_s: 0.2333,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, 34.0),
-                                                half_extents: (24.0, 12.0),
-                                            ),
-                                            damage: 13,
-                                            knockback: 140.0,
-                                            knockback_growth: Some(2.9),
-                                            launch_dir: Some((1.0, -0.45)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("world.rock.hit"),
+                                    (
+                                        shape: Rect(
+                                            offset: (54.0, 38.0),
+                                            half_extents: (16.0, 6.0),
                                         ),
-                                        (
-                                            shape: Rect(
-                                                offset: (-30.0, 34.0),
-                                                half_extents: (24.0, 12.0),
-                                            ),
-                                            damage: 13,
-                                            knockback: 140.0,
-                                            knockback_growth: Some(2.9),
-                                            launch_dir: Some((-1.0, -0.45)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("world.rock.hit"),
+                                        damage: 10,
+                                        knockback: 120.0,
+                                        knockback_growth: Some(2.6),
+                                        launch_dir: Some((1.0, -0.6)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
+                                    ),
+                                    (
+                                        shape: Rect(
+                                            offset: (-54.0, 38.0),
+                                            half_extents: (16.0, 6.0),
                                         ),
+                                        damage: 10,
+                                        knockback: 120.0,
+                                        knockback_growth: Some(2.6),
+                                        launch_dir: Some((-1.0, -0.6)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -928,9 +1230,9 @@
                                 (
                                     at_s: 0.1333,
                                     kind: Vfx(
-                                        effect: "floor_slam_crack",
-                                        at: (0.0, 40.0),
-                                        scale: 0.9,
+                                        effect: "standing_wave",
+                                        at: (0.0, 44.0),
+                                        scale: 2.7,
                                         sfx: None,
                                     ),
                                 ),
@@ -962,9 +1264,10 @@
                             equips: None,
                             flow: None,
                         ),
-                        // NEUTRAL AIR: FLYWHEEL. He tucks and spins with both arms out. Strong when
-                        // it starts, weak while it lingers: his get-off-me in the air, and the
-                        // landing lag of a heavy if he lands in it.
+                        // NEUTRAL AIR: FLYWHEEL. One full forward turn of his whole body in the picture
+                        // plane, arms and legs flung out as four spokes. The early hit is the first
+                        // quarter turn, the late hit the rest; the disc is the spokes' sweep. Effect:
+                        // the unit circle traced by a turning radius (e^{i theta}).
                         (
                             id: "max_air_neutral",
                             display_name: Some("Flywheel"),
@@ -991,20 +1294,20 @@
                                     end_s: 0.1667,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Circle(
-                                                offset: (0.0, -4.0),
-                                                radius: 34.0,
-                                            ),
-                                            damage: 6,
-                                            knockback: 78.7,
-                                            knockback_growth: Some(1.5),
-                                            launch_dir: None,
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (0.0, -14.0),
+                                            radius: 36.0,
                                         ),
+                                        damage: 6,
+                                        knockback: 78.7,
+                                        knockback_growth: Some(1.5),
+                                        launch_dir: None,
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1014,20 +1317,20 @@
                                     end_s: 0.4333,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Circle(
-                                                offset: (0.0, -4.0),
-                                                radius: 30.0,
-                                            ),
-                                            damage: 5,
-                                            knockback: 54.7,
-                                            knockback_growth: Some(1.0),
-                                            launch_dir: None,
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (0.0, -14.0),
+                                            radius: 32.0,
                                         ),
+                                        damage: 5,
+                                        knockback: 54.7,
+                                        knockback_growth: Some(1.0),
+                                        launch_dir: None,
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1041,7 +1344,17 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.1,
+                                    kind: Vfx(
+                                        effect: "unit_circle",
+                                        at: (0.0, -14.0),
+                                        scale: 1.65,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(false),
                                 recovery: r#None,
@@ -1062,9 +1375,10 @@
                             equips: None,
                             flow: None,
                         ),
-                        // FORWARD AIR: TRIP HAMMER. A two-handed hammer fist brought down in front
-                        // of him. Slow to start and costly to land in; it rewards a read on a
-                        // jump, not a poke.
+                        // FORWARD AIR: TRIP HAMMER. Both fists locked together and swung over the top
+                        // from behind his head through the front and down past his knees. High in front
+                        // it knocks forward; the bottom of the arc is the meteor. Effect: a protractor
+                        // arc behind the swing.
                         (
                             id: "max_air_forward",
                             display_name: Some("Trip Hammer"),
@@ -1087,23 +1401,60 @@
                                 ),
                                 (
                                     start_s: 0.2333,
+                                    end_s: 0.2583,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (34.0, -30.0),
+                                            radius: 12.0,
+                                        ),
+                                        damage: 9,
+                                        knockback: 100.0,
+                                        knockback_growth: Some(1.95),
+                                        launch_dir: Some((1.0, -0.25)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_fall"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.2583,
                                     end_s: 0.2833,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, 4.0),
-                                                half_extents: (18.0, 22.0),
-                                            ),
-                                            damage: 9,
-                                            knockback: 100.0,
-                                            knockback_growth: Some(1.95),
-                                            launch_dir: Some((1.0, -0.25)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (39.0, 10.0),
+                                            radius: 12.0,
                                         ),
+                                        damage: 10,
+                                        knockback: 100.0,
+                                        knockback_growth: Some(2.1),
+                                        launch_dir: Some((0.3, 1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_fall"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (30.0, -8.0),
+                                            radius: 9.0,
+                                        ),
+                                        damage: 8,
+                                        knockback: 90.0,
+                                        knockback_growth: Some(1.8),
+                                        launch_dir: Some((1.0, -0.25)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_fall"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1117,7 +1468,17 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.2,
+                                    kind: Vfx(
+                                        effect: "protractor_arc",
+                                        at: (4.0, -26.0),
+                                        scale: 1.55,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(false),
                                 recovery: r#None,
@@ -1138,8 +1499,10 @@
                             equips: None,
                             flow: None,
                         ),
-                        // BACK AIR: BACK PISTON. Both feet kick straight back. The first frames are
-                        // the strong hit, his fastest aerial kill; late, it only pushes.
+                        // BACK AIR: BACK PISTON. The mule kick: the far knee comes up under him, then
+                        // the heel is driven straight out behind at hip height with his chest pitched
+                        // down over the front knee. The heel is strong early, weaker late. Effect: a
+                        // short impulse arrow off the heel.
                         (
                             id: "max_air_back",
                             display_name: Some("Back Piston"),
@@ -1165,20 +1528,20 @@
                                     end_s: 0.1833,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (-32.0, 4.0),
-                                                half_extents: (18.0, 16.0),
-                                            ),
-                                            damage: 11,
-                                            knockback: 129.2,
-                                            knockback_growth: Some(2.45),
-                                            launch_dir: Some((-1.0, -0.3)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (-34.0, 14.0),
+                                            radius: 12.0,
                                         ),
+                                        damage: 11,
+                                        knockback: 129.2,
+                                        knockback_growth: Some(2.45),
+                                        launch_dir: Some((-1.0, -0.3)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1188,20 +1551,20 @@
                                     end_s: 0.2167,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (-30.0, 4.0),
-                                                half_extents: (16.0, 15.0),
-                                            ),
-                                            damage: 8,
-                                            knockback: 92.3,
-                                            knockback_growth: Some(1.7),
-                                            launch_dir: Some((-1.0, -0.3)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (-32.0, 15.0),
+                                            radius: 10.0,
                                         ),
+                                        damage: 8,
+                                        knockback: 92.3,
+                                        knockback_growth: Some(1.7),
+                                        launch_dir: Some((-1.0, -0.3)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1215,7 +1578,17 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.15,
+                                    kind: Vfx(
+                                        effect: "heel_impulse",
+                                        at: (-34.0, 14.0),
+                                        scale: 1.4,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(false),
                                 recovery: r#None,
@@ -1236,11 +1609,13 @@
                             equips: None,
                             flow: None,
                         ),
-                        // UP AIR: PRESSURE CLAP. He claps both hands together over his head. A wide
-                        // box above him: the follow-up to the crank sweep and the crane arm.
+                        // UP AIR: CONVERGENCE CLAP. His arms swing up from front and back and meet over
+                        // his head in one clap: weak boxes on the hands on the way, the strong one where
+                        // they meet. Effect: two families of nested arcs closing on the point of the
+                        // clap.
                         (
                             id: "max_air_up",
-                            display_name: Some("Pressure Clap"),
+                            display_name: Some("Convergence Clap"),
                             clip: (
                                 clip: "air_up",
                                 fallbacks: [
@@ -1260,23 +1635,60 @@
                                 ),
                                 (
                                     start_s: 0.1167,
+                                    end_s: 0.15,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (19.0, -40.0),
+                                            radius: 10.0,
+                                        ),
+                                        damage: 5,
+                                        knockback: 70.0,
+                                        knockback_growth: Some(1.4),
+                                        launch_dir: Some((0.1, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (-20.0, -37.0),
+                                            radius: 10.0,
+                                        ),
+                                        damage: 5,
+                                        knockback: 70.0,
+                                        knockback_growth: Some(1.4),
+                                        launch_dir: Some((-0.1, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.15,
                                     end_s: 0.1833,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (4.0, -50.0),
-                                                half_extents: (26.0, 16.0),
-                                            ),
-                                            damage: 7,
-                                            knockback: 92.3,
-                                            knockback_growth: Some(1.85),
-                                            launch_dir: Some((0.1, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_rise"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (-1.0, -50.0),
+                                            radius: 13.0,
                                         ),
+                                        damage: 8,
+                                        knockback: 95.0,
+                                        knockback_growth: Some(1.9),
+                                        launch_dir: Some((0.0, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1292,11 +1704,11 @@
                             ],
                             events: [
                                 (
-                                    at_s: 0.1167,
+                                    at_s: 0.1,
                                     kind: Vfx(
-                                        effect: "blowoff_valve",
-                                        at: (4.0, -50.0),
-                                        scale: 0.5,
+                                        effect: "convergence",
+                                        at: (0.0, -52.0),
+                                        scale: 1.6,
                                         sfx: None,
                                     ),
                                 ),
@@ -1321,12 +1733,13 @@
                             equips: None,
                             flow: None,
                         ),
-                        // DOWN AIR: ANVIL STOMP. Both feet stamp down. The first three frames
-                        // drive the foe down (a meteor off the stage); after that it pops them up.
-                        // The worst landing lag he has.
+                        // DOWN AIR: BRACHISTOCHRONE. Knees hauled to his chest, then both heels driven
+                        // straight down: the soles are a meteor early, a weak hit late. Effect: the
+                        // cycloid (the fastest way down) traced to his soles, dots at equal times, and a
+                        // meteor spark.
                         (
                             id: "max_air_down",
-                            display_name: Some("Anvil Stomp"),
+                            display_name: Some("Brachistochrone"),
                             clip: (
                                 clip: "air_down",
                                 fallbacks: [
@@ -1349,20 +1762,20 @@
                                     end_s: 0.2167,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, 50.0),
-                                                half_extents: (18.0, 14.0),
-                                            ),
-                                            damage: 10,
-                                            knockback: 114.3,
-                                            knockback_growth: Some(2.1),
-                                            launch_dir: Some((0.0, 1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_fall"),
-                                            hit_sfx: Some("world.rock.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (3.0, 46.0),
+                                            radius: 12.0,
                                         ),
+                                        damage: 11,
+                                        knockback: 114.3,
+                                        knockback_growth: Some(2.1),
+                                        launch_dir: Some((0.0, 1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_fall"),
+                                        hit_sfx: Some("oiler_buff.slam.floor"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1372,20 +1785,20 @@
                                     end_s: 0.3333,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, 46.0),
-                                                half_extents: (22.0, 16.0),
-                                            ),
-                                            damage: 7,
-                                            knockback: 71.4,
-                                            knockback_growth: Some(1.4),
-                                            launch_dir: Some((0.4, -0.9)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_fall"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (3.0, 44.0),
+                                            radius: 14.0,
                                         ),
+                                        damage: 7,
+                                        knockback: 71.4,
+                                        knockback_growth: Some(1.4),
+                                        launch_dir: Some((0.4, -0.9)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_fall"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1399,7 +1812,26 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            events: [
+                                (
+                                    at_s: 0.12,
+                                    kind: Vfx(
+                                        effect: "cycloid_trail",
+                                        at: (3.0, 40.0),
+                                        scale: 2.0,
+                                        sfx: None,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.1667,
+                                    kind: Vfx(
+                                        effect: "anvil_meteor_spark",
+                                        at: (3.0, 46.0),
+                                        scale: 0.8,
+                                        sfx: None,
+                                    ),
+                                ),
+                            ],
                             gates: (
                                 grounded: Some(false),
                                 recovery: r#None,
@@ -1512,8 +1944,9 @@
                             id: "max_grab_dash",
                             display_name: Some("Running Clinch"),
                             clip: (
-                                clip: "grab",
+                                clip: "grab_dash",
                                 fallbacks: [
+                                    "grab",
                                     "attack",
                                     "idle",
                                 ],
@@ -1623,7 +2056,7 @@
                                         effect: "piston_knuckle_burst",
                                         at: (30.0, -18.0),
                                         scale: 0.5,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.punch.light"),
                                     ),
                                 ),
                             ],
@@ -1710,8 +2143,12 @@
                             equips: None,
                             flow: None,
                         ),
-                        // BACK THROW: BOILER SUPLEX. He arches back and drives the foe into the
-                        // floor behind him. His kill throw: the slowest beat of the four.
+                        // BACK THROW: BOILER SUPLEX. He heaves the foe up against his chest, arches
+                        // back over his heels and drives it into the floor behind him. The foe
+                        // rides his hands the whole way: a carry every two ticks moves the hold
+                        // along the arc (front, over his head, behind, then down into the floor)
+                        // and the release launches it from there. His kill throw: the slowest
+                        // beat of the four.
                         (
                             id: "max_throw_back",
                             display_name: Some("Boiler Suplex"),
@@ -1726,6 +2163,114 @@
                             duration_s: 0.5,
                             windows: [],
                             events: [
+                                (
+                                    at_s: 0.0333,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                34.2,
+                                                -1.8,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.0666,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                32.4,
+                                                -3.6,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.0999,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                33.0,
+                                                -14.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.1332,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                31.4,
+                                                -28.6,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.1665,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                20.7,
+                                                -47.2,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.1998,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                5.1,
+                                                -55.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.2331,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                -13.2,
+                                                -55.7,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.2664,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                -34.5,
+                                                -46.4,
+                                            ],
+                                        }),
+                                    )),
+                                ),
+                                (
+                                    at_s: 0.2833,
+                                    kind: Effect((
+                                        key: "smash.capture_carry",
+                                        params: ({
+                                            "hold_offset": [
+                                                -48.0,
+                                                4.0,
+                                            ],
+                                        }),
+                                    )),
+                                ),
                                 (
                                     at_s: 0.3,
                                     kind: Effect((
@@ -1745,7 +2290,7 @@
                                     at_s: 0.3,
                                     kind: Vfx(
                                         effect: "floor_slam_crack",
-                                        at: (-30.0, 40.0),
+                                        at: (-48.0, 40.0),
                                         scale: 1.0,
                                         sfx: None,
                                     ),
@@ -1872,7 +2417,7 @@
                                         effect: "floor_slam_crack",
                                         at: (24.0, 40.0),
                                         scale: 1.0,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                 ),
                             ],
@@ -1897,11 +2442,11 @@
                             equips: None,
                             flow: None,
                         ),
-                        // NEUTRAL SPECIAL: PRESSURE PUNCH. Hold to build pressure (rooted), let go
-                        // to fire a lunging straight. From the release to the end of the
-                        // punch he takes any hit under 10 damage without flinching: it beats a
-                        // jab or a poke thrown into it, and it loses to a smash, a grab or a
-                        // shield. It does not store; a brawler commits in front of you.
+                        // NEUTRAL SPECIAL: PRESSURE PUNCH. Rooted: the near fist is cocked at the hip
+                        // like a piston in its cylinder and held there while it charges, then fired
+                        // straight out along one line (no turn: that is the forward smash), armored
+                        // through the drive. Effect: impulses 1, 1/2, 1/4 ... stacked head to tail up to
+                        // the limit of the series, then their sum fired from the fist.
                         (
                             id: "max_pressure_punch",
                             display_name: Some("Pressure Punch"),
@@ -1938,20 +2483,34 @@
                                     end_s: 0.3333,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (36.0, -12.0),
-                                                half_extents: (22.0, 16.0),
-                                            ),
-                                            damage: 12,
-                                            knockback: 135.0,
-                                            knockback_growth: Some(2.5),
-                                            launch_dir: Some((1.0, -0.2)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (44.0, -12.0),
+                                            radius: 12.0,
                                         ),
+                                        damage: 12,
+                                        knockback: 135.0,
+                                        knockback_growth: Some(2.5),
+                                        launch_dir: Some((1.0, -0.2)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (26.0, -12.0),
+                                            radius: 9.0,
+                                        ),
+                                        damage: 10,
+                                        knockback: 120.0,
+                                        knockback_growth: Some(2.3),
+                                        launch_dir: Some((1.0, -0.2)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -1977,15 +2536,15 @@
                                 (
                                     at_s: 0.0167,
                                     kind: Sfx(
-                                        cue: "player.attack.charge",
+                                        cue: "oiler_buff.steam.charge.loop",
                                     ),
                                 ),
                                 (
                                     at_s: 0.1,
                                     kind: Vfx(
-                                        effect: "pressure_gauge_charge",
-                                        at: (-16.0, -10.0),
-                                        scale: 0.7,
+                                        effect: "impulse_series",
+                                        at: (-8.0, -14.0),
+                                        scale: 1.75,
                                         sfx: None,
                                     ),
                                 ),
@@ -2005,15 +2564,168 @@
                                 (
                                     at_s: 0.2667,
                                     kind: Vfx(
-                                        effect: "piston_drive",
-                                        at: (40.0, -12.0),
-                                        scale: 0.8,
-                                        sfx: None,
+                                        effect: "impulse_release",
+                                        at: (36.0, -12.0),
+                                        scale: 1.9,
+                                        sfx: Some("oiler_buff.steam.release"),
                                     ),
                                 ),
                             ],
                             gates: (
-                                grounded: None,
+                                grounded: Some(true),
+                                recovery: r#None,
+                                forbidden_while_held: false,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.6,
+                            move_charge: Some((
+                                hold_at_s: 0.1,
+                                max_hold_s: 1.2,
+                                stores: false,
+                                roots: true,
+                                sustain: WhileHeld,
+                            )),
+                            charge_gesture: Special,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // PRESSURE PUNCH IN THE AIR: the same piston with his legs carried (its own
+                        // row), so a planted stance never hangs in the air.
+                        (
+                            id: "max_pressure_punch_air",
+                            display_name: Some("Pressure Punch (air)"),
+                            clip: (
+                                clip: "special_air",
+                                fallbacks: [
+                                    "special",
+                                    "smash_forward",
+                                    "attack_side",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.75,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.2667,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1167,
+                                    end_s: 0.3333,
+                                    tag: ArmorUnder(
+                                        damage: 10,
+                                    ),
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.2667,
+                                    end_s: 0.3333,
+                                    tag: Active,
+                                    volumes: [
+                                    (
+                                        shape: Circle(
+                                            offset: (44.0, -12.0),
+                                            radius: 12.0,
+                                        ),
+                                        damage: 12,
+                                        knockback: 135.0,
+                                        knockback_growth: Some(2.5),
+                                        launch_dir: Some((1.0, -0.2)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (26.0, -12.0),
+                                            radius: 9.0,
+                                        ),
+                                        damage: 10,
+                                        knockback: 120.0,
+                                        knockback_growth: Some(2.3),
+                                        launch_dir: Some((1.0, -0.2)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_poke"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.3333,
+                                    end_s: 0.6333,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.6333,
+                                    end_s: 0.75,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 0.2,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.0167,
+                                    kind: Sfx(
+                                        cue: "oiler_buff.steam.charge.loop",
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.1,
+                                    kind: Vfx(
+                                        effect: "impulse_series",
+                                        at: (-8.0, -14.0),
+                                        scale: 1.75,
+                                        sfx: None,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.2333,
+                                    kind: Impulse(
+                                        local: (240.0, 0.0),
+                                        mode: Add,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.2333,
+                                    kind: HoldVelocity(
+                                        seconds: 0.0833,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.2667,
+                                    kind: Vfx(
+                                        effect: "impulse_release",
+                                        at: (36.0, -12.0),
+                                        scale: 1.9,
+                                        sfx: Some("oiler_buff.steam.release"),
+                                    ),
+                                ),
+                            ],
+                            gates: (
+                                grounded: Some(false),
                                 recovery: r#None,
                                 forbidden_while_held: false,
                                 roots_steering: false,
@@ -2109,7 +2821,7 @@
                                 (
                                     at_s: 0.0667,
                                     kind: Sfx(
-                                        cue: "swing.heavy",
+                                        cue: "oiler_buff.swing.heavy",
                                     ),
                                 ),
                                 (
@@ -2131,7 +2843,7 @@
                                         effect: "pressure_vent",
                                         at: (-10.0, -16.0),
                                         scale: 0.7,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.clamp.bite"),
                                     ),
                                 ),
                                 (
@@ -2149,7 +2861,7 @@
                                         effect: "clamp_bite",
                                         at: (36.0, 0.0),
                                         scale: 0.6,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.punch.light"),
                                     ),
                                 ),
                                 (
@@ -2173,7 +2885,7 @@
                                         effect: "floor_slam_crack",
                                         at: (36.0, 40.0),
                                         scale: 1.0,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.slam.floor"),
                                     ),
                                 ),
                             ],
@@ -2198,15 +2910,18 @@
                             equips: None,
                             flow: None,
                         ),
-                        // SIDE SPECIAL (AIR): STEAM SHOULDER. A jet of steam drives him forward
-                        // shoulder first, nearly flat, about 100 px. It is his way back from the
-                        // side and gains no height; the up special is the height.
+                        // SIDE SPECIAL (AIR): EULER STEP. He advances in three straight shoves of the
+                        // shoulder, each step's velocity set anew and turned about 12 degrees further
+                        // down than the last (Euler's method: a curve walked in straight steps). A
+                        // heavy's recovery: no height, a short reach. Its own row; effect: the step
+                        // polyline with a tangent tick at each node.
                         (
                             id: "max_steam_shoulder",
-                            display_name: Some("Steam Shoulder"),
+                            display_name: Some("Euler Step"),
                             clip: (
-                                clip: "dash_attack",
+                                clip: "special_air_side",
                                 fallbacks: [
+                                    "dash_attack",
                                     "air_forward",
                                     "idle",
                                 ],
@@ -2226,20 +2941,20 @@
                                     end_s: 0.3667,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (24.0, -4.0),
-                                                half_extents: (18.0, 24.0),
-                                            ),
-                                            damage: 9,
-                                            knockback: 110.0,
-                                            knockback_growth: Some(1.9),
-                                            launch_dir: Some((0.9, -0.45)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (26.0, -2.0),
+                                            radius: 15.0,
                                         ),
+                                        damage: 9,
+                                        knockback: 110.0,
+                                        knockback_growth: Some(1.9),
+                                        launch_dir: Some((0.9, -0.45)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_arc"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -2256,19 +2971,6 @@
                             events: [
                                 (
                                     at_s: 0.1667,
-                                    kind: Impulse(
-                                        local: (400.0, 0.0),
-                                        mode: SetSide,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.1667,
-                                    kind: HoldVelocity(
-                                        seconds: 0.2333,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.1667,
                                     kind: GravityModifier(
                                         scale: 0.35,
                                         seconds: 0.2333,
@@ -2276,11 +2978,50 @@
                                 ),
                                 (
                                     at_s: 0.1667,
+                                    kind: Impulse(
+                                        local: (400.0, 0.0),
+                                        mode: Set,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.1667,
+                                    kind: HoldVelocity(
+                                        seconds: 0.0667,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.1667,
                                     kind: Vfx(
-                                        effect: "steam_jet_trail",
-                                        at: (-24.0, 0.0),
-                                        scale: 0.8,
+                                        effect: "euler_steps",
+                                        at: (-20.0, 0.0),
+                                        scale: 2.2,
                                         sfx: None,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.2333,
+                                    kind: Impulse(
+                                        local: (380.0, 81.0),
+                                        mode: Set,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.2333,
+                                    kind: HoldVelocity(
+                                        seconds: 0.0667,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.3,
+                                    kind: Impulse(
+                                        local: (350.0, 156.0),
+                                        mode: Set,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.3,
+                                    kind: HoldVelocity(
+                                        seconds: 0.0667,
                                     ),
                                 ),
                             ],
@@ -2304,9 +3045,10 @@
                             equips: None,
                             flow: None,
                         ),
-                        // UP SPECIAL: BOILER UPPERCUT. A rising uppercut on a burst of steam: the
-                        // clean hit at the start is his fastest out-of-shield answer, and the
-                        // climb is short (a heavy's recovery). He falls helpless after it.
+                        // UP SPECIAL: BOILER UPPERCUT. A crouch, then the far fist driven up as his body
+                        // turns through three-quarter and leaves the floor behind it; out of shield it
+                        // is his fastest answer. A short climb, then he falls helpless. Effect: a rising
+                        // impulse arrow off a puff of steam.
                         (
                             id: "max_boiler_uppercut",
                             display_name: Some("Boiler Uppercut"),
@@ -2333,20 +3075,34 @@
                                     end_s: 0.1833,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (10.0, -24.0),
-                                                half_extents: (22.0, 30.0),
-                                            ),
-                                            damage: 9,
-                                            knockback: 104.0,
-                                            knockback_growth: Some(1.8),
-                                            launch_dir: Some((0.2, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_rise"),
-                                            hit_sfx: Some("cutscene.impact.heavy"),
+                                    (
+                                        shape: Circle(
+                                            offset: (24.0, -38.0),
+                                            radius: 13.0,
                                         ),
+                                        damage: 9,
+                                        knockback: 104.0,
+                                        knockback_growth: Some(1.8),
+                                        launch_dir: Some((0.2, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
+                                    (
+                                        shape: Circle(
+                                            offset: (10.0, -18.0),
+                                            radius: 14.0,
+                                        ),
+                                        damage: 9,
+                                        knockback: 104.0,
+                                        knockback_growth: Some(1.8),
+                                        launch_dir: Some((0.2, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.heavy"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -2356,20 +3112,20 @@
                                     end_s: 0.3667,
                                     tag: Active,
                                     volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (6.0, -30.0),
-                                                half_extents: (20.0, 30.0),
-                                            ),
-                                            damage: 5,
-                                            knockback: 85.0,
-                                            knockback_growth: Some(1.4),
-                                            launch_dir: Some((0.3, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_rise"),
-                                            hit_sfx: Some("player.hit"),
+                                    (
+                                        shape: Circle(
+                                            offset: (13.0, -48.0),
+                                            radius: 12.0,
                                         ),
+                                        damage: 5,
+                                        knockback: 85.0,
+                                        knockback_growth: Some(1.4),
+                                        launch_dir: Some((0.3, -1.0)),
+                                        reaction: None,
+                                        on_hit: None,
+                                        vfx: Some("slash_rise"),
+                                        hit_sfx: Some("oiler_buff.punch.light"),
+                                    ),
                                     ],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
@@ -2394,10 +3150,10 @@
                                 (
                                     at_s: 0.1,
                                     kind: Vfx(
-                                        effect: "boiler_burst_column",
-                                        at: (0.0, 40.0),
-                                        scale: 1.0,
-                                        sfx: None,
+                                        effect: "rising_vector",
+                                        at: (0.0, 30.0),
+                                        scale: 2.1,
+                                        sfx: Some("oiler_buff.steam.release"),
                                     ),
                                 ),
                             ],
@@ -2455,7 +3211,7 @@
                                         effect: "vent_down",
                                         at: (0.0, -20.0),
                                         scale: 1.0,
-                                        sfx: None,
+                                        sfx: Some("oiler_buff.power_down"),
                                     ),
                                 ),
                                 (
@@ -2511,6 +3267,12 @@
                                 ),
                             ],
                             events: [
+                                (
+                                    at_s: 0.0,
+                                    kind: Sfx(
+                                        cue: "oiler_buff.taunt.roar",
+                                    ),
+                                ),
                                 (
                                     at_s: 0.1667,
                                     kind: Vfx(

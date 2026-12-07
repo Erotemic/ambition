@@ -38,8 +38,8 @@
         "max_jab": (hit_s: 0.0667, last_s: 0.1, total_s: 0.3333, swing: Some("swing.light")),
         // attack (2nd): 4/6/22
         "max_jab2": (hit_s: 0.0667, last_s: 0.1, total_s: 0.3667, swing: Some("swing.light")),
-        // attack (3rd): 6/9/32
-        "max_jab3": (hit_s: 0.1, last_s: 0.15, total_s: 0.5333, swing: Some("swing.light")),
+        // attack (3rd): 8/11/33
+        "max_jab3": (hit_s: 0.1333, last_s: 0.1833, total_s: 0.55, swing: Some("swing.light")),
         // attack_forward: 9/11/35
         "max_tilt_forward": (hit_s: 0.15, last_s: 0.1833, total_s: 0.5833, swing: Some("swing.light")),
         // attack_up: 8/13/32
@@ -49,11 +49,11 @@
         // attack_dash: 9/16/44
         "max_dash_attack": (hit_s: 0.15, last_s: 0.2667, total_s: 0.7333, swing: Some("swing.light")),
         // smash_forward: 18/21/54
-        "max_smash_forward": (hit_s: 0.3, last_s: 0.35, total_s: 0.9, swing: Some("swing.heavy")),
+        "max_smash_forward": (hit_s: 0.3, last_s: 0.35, total_s: 0.9, swing: Some("oiler_buff.swing.heavy")),
         // smash_up: 12/17/48
-        "max_smash_up": (hit_s: 0.2, last_s: 0.2833, total_s: 0.8, swing: Some("swing.heavy")),
+        "max_smash_up": (hit_s: 0.2, last_s: 0.2833, total_s: 0.8, swing: Some("oiler_buff.swing.heavy")),
         // smash_down: 8/14/50
-        "max_smash_down": (hit_s: 0.1333, last_s: 0.2333, total_s: 0.8333, swing: Some("swing.heavy")),
+        "max_smash_down": (hit_s: 0.1333, last_s: 0.2333, total_s: 0.8333, swing: Some("oiler_buff.swing.heavy")),
         // attack_air: 6/26/48 L9
         "max_air_neutral": (hit_s: 0.1, last_s: 0.4333, total_s: 0.8, landing_lag_s: Some(0.15), swing: Some("swing.aerial")),
         // attack_air_forward: 14/17/54 L16

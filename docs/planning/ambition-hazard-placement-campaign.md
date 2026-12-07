@@ -108,3 +108,19 @@ These are follow-up design candidates, not a requirement to implement Rust durin
 5. Commit coherent room groups in the map submodule, relevant source changes in the sprite submodule only if necessary, and intended main-repo registration/pin changes in the superproject. Follow the repository's actual model attribution convention. Push according to the normal workflow if authorized; preserve concurrent changes and don't force-push. Commit frequently, not one giant placement dump. Report the room IDs, placements (look, box, path or visual), commits, actual playtest coverage, and deferred mechanics. Stop when additional placements would be worse than leaving the room alone.
 
 This campaign is successful when real rooms contain a modest number of well-integrated, visually readable environmental challenges and useful machinery. It is not successful merely because hundreds of prop IDs appear somewhere in the world.
+
+## Reviewer feedback (GPT hazard-placement review) — dispositions
+
+Five items were raised after B16. Standing constraint (guidance above): `spawn_feature_look`
+(`crates/ambition_render/src/rendering/world.rs`) draws a hazard `look` as a centered
+`PropDraw::Structure` that fills its authored box, so resizing a DamageVolume stretches its
+sprite. The fair-fix levers are a tighter art crop or a different placement — never a naive
+box resize.
+
+| # | Item | Room | Disposition |
+| --- | --- | --- | --- |
+| 1 | Circular saw + Climbable ladder | `math_mobius_mine` | **Done `2533805`** (map submodule, pushed): saw resized, Climbable ladder restored. |
+| 2 | Tape-room saw | automaton | **No change.** The tape carriage is a genuine alternate route, so the saw reads as a timing hazard on the main line with a safe detour. |
+| 3 | Caliper approach | `neural_weights` | West pad (x1472..1536, 160 tall) blocks a pure horizontal approach; the 83px gap (x1536..1619) admits a drop-in from above. Make the intended approach explicit, or narrow the span / widen the pit landing / reposition one pad. Design judgment — flagged, not changed blind. |
+| 4 | Thorn-runner over-coverage | `primeval_canopy` | The 192x64 box over-covers the narrow thorn (art contract: no collision at the root foliage). Do **not** resize the box — the look fills it, so a resize distorts the sprite. Fix = tighter art crop of `vegetation_thorn_runner_extended` (renderer + republish) or different placement; inspect hitboxes in-game first. Landing room on the ~176px platform is inherently limited by the ~156px thorn. |
+| 5 | Paper-cutter blade | `art_workshop_deeps` | The blade box (148x56 @ [1886,797]) sits inside the `paper_cutter` prop (192x192 @ [1864,768]); the nearest bridge (LockWall "the bridge", [1648,960]) is well clear. Reads as the machine's cutting region (guillotine geometry), not a hazard over a walkable landing. No change. |

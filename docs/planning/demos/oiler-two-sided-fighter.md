@@ -1,7 +1,7 @@
 # Oiler, a two-sided Smash fighter
 
 Lane opened 2026-12-07. Status: mechanics, both kits, their effects and
-the max-power poses are built and published; the sounds await Jon's pick;
+the max-power poses are built and published; Jon's sound picks ship;
 the quality pass is open.
 
 ## Rulings (Jon, 2026-12-07)
@@ -50,27 +50,77 @@ the quality pass is open.
   brawler. A three-hit jab string, a rooted armored Pressure Punch, a
   command-grab clamp that beats shields, a fast up-B out of shield, a
   longer grab, short heavy normals and a weak recovery.
-- Parity: each move sits inside the roster's band for its button, and the
-  two kits' total damage over the standard buttons stays within 15% of each
-  other (a guard). Both facets author their own clocks; `smash_retime.py`
+- Power: no move out-hits the roster's hardest on its button (a guard). The
+  summed-damage parity guard was dropped in the second pass: it ignored
+  reach, speed, combos and recovery. Both facets author their own clocks; `smash_retime.py`
   leaves them alone.
+
+## Max power, second pass (2026-12-07)
+
+Jon: "carefully audit and improve oiler's normal, special, and aerial
+movesets ... focus on pose and effect visuals so they don't read as generic,
+and they really evoke Leonhard Euler"; Melee is the bar.
+
+The first kit read as a generic heavy with brass decals: one arm for jab and
+cross, a shove for the f-tilt, four fists-overhead up moves, boxes that miss
+the limbs. The idea for this pass: the caster draws curves at range; at max
+power Oiler IS the rigid body. His strong moves are a rotation, a torque or a
+stepped impulse of his own mass, and the brass construction lines are the
+diagram of that motion, drawn by it and gone with it.
+
+Effect language: thin brass lines with steel-blue accents (compass arcs with
+ticks, radius vectors, pivot dots, step polylines, wireframe solids), a small
+knuckle spark for ordinary blows; steam only for exertion (charge, armor,
+landing). No standing equations.
+
+| Button | Move | Motion | Geometry / effect |
+|---|---|---|---|
+| jab 1 | Rivet Jab | lead (near) fist, half step | circles on fist and forearm; spark |
+| jab 2 | Rivet Cross | rear (far) fist; the body turns to three-quarter, rear heel up | circles on fist; spark |
+| jab 3 | Rivet Hammer | overhand hammer-fist over the top onto the crown | arc sub-windows; rivet flash |
+| f-tilt | Moment Arm | stiff-arm lever from the shoulder, high to level | hand sweet, forearm sour; pivot, radius, torque arc |
+| u-tilt | Half Turn | one arm through a semicircle front to back (e^{i&pi;}) | three sub-windows round the arc; semicircle +1 to -1 |
+| d-tilt | Crank Sweep | low, a hand on the floor, the leg sweeps the floor | foot sub-windows; floor scuff |
+| dash | Boiler Ram | drive step, shoulder ram, stumble out | shoulder strong then weak; steam trail |
+| f-smash | Angular Momentum | coiled haymaker; side to three-quarter at contact | fist sweet, arm sour; log spiral into the fist |
+| u-smash | Euler's Polyhedron | squat, double fist thrust up; front view | above the fists; a wireframe solid that bursts along its edges |
+| d-smash | Standing Wave | front view, fists into the floor both sides | fists strong, then the floor wave weaker; crests both ways |
+| nair | Flywheel | one full in-plane turn, limbs as spokes | early strong, late weak, on the turning spokes; unit circle with a turning radius |
+| fair | Trip Hammer | two-fist axe-handle over the top | sub-windows along the arc; bottom-front meteor; protractor arc |
+| bair | Back Piston | mule kick, torso pitched forward | heel strong then weak; short impulse arrow |
+| uair | Convergence Clap | arms from the sides meet overhead | strong where the hands meet; nested arcs closing on a point |
+| dair | Brachistochrone | knees gathered, heels driven down | sole meteor early, weak late; cycloid trail, meteor spark |
+| B | Pressure Punch | rooted charge, straight piston release (linear, vs the f-smash's rotation) | arrows 1, 1/2, 1/4 stacked head to tail to the charge limit |
+| side-B | Hydraulic Clamp | command grab; both hands visibly on the foe | as before, posed to its events |
+| side-B air | Euler Step | three straight impulses, each a little lower | its own row; step polyline with tangent ticks |
+| up-B | Boiler Uppercut | rising uppercut through the three-quarter turn | rising arrow, steam column |
+| down-B | Ease Off | as built | |
+
+Smash charge: no `smash_charge` row; a charging smash freezes in its own
+windup (`derived_charge_hold_at_s`, half the startup), Melee's model, so each
+smash's frame there is its loaded pose.
+
+Tooling: the brawler rows read their windows from the moveset (no copy), may
+change view per frame (side, three-quarter, front), and strike circles are
+placed from the solved limbs.
 
 ## Open
 
-1. Sounds: three candidates per cue and reels in
-   `untracked/sfx-candidates/oiler/` (`INDEX.md`); none ships until Jon
-   picks, then the pick is ported sample-exact and wired.
-2. Effects with no slot yet: knuckle bursts on jab 1-2 and the f-tilt, the
-   down-air meteor spark and slam, gauges on the smash charges (each needs
-   an event); `armor_hiss` needs an engine hook for an absorbed hit; the
-   slick (`oil_slick_idle`) is drawn only when it lands and throws, not for
-   its life (the spring would sustain its effect). The floor-slam dust reads
-   as lumps.
-3. Max-power art: jab and cross share the `jab` row (one hand); the Valve
-   Chop shares the shove's `attack_side`; several boxes reach past the pose
-   (u-tilt, d-smash, d-air, f-smash, Pressure Punch): tighten the boxes, not
-   the poses.
-4. Quality pass: the end-to-end match test (`smash_change_form`) and the
-   clamp's grab-then-throw in a live match; frame data and knockback
-   measured (`ko_envelope`); renders of every move; the transform's
-   commitment and its untouchable beat; the CPU's use of the down-B.
+1. Sounds: DONE. 13 picks (chosen by Claude at Jon's request, 2026-12-07) from `untracked/sfx-candidates/oiler/`
+   ship as `sounds/active/oiler_buff.*` and `oiler.*` (each render is
+   sample-exact to its audition) and the movesets play them. Open: the
+   engine has no hook that holds a looping cue while a charge is held, so
+   `oiler_buff.steam.charge.loop` and `oiler.pressure_build.loop` play one
+   cycle at the move's start.
+2. Throws: the suplex is DONE: carries every two ticks move the held foe
+   over his head and into the floor behind him before the release
+   (`smash_change_form::max_powers_suplex_*`). The forward, up and down
+   throws still release from the grab's hold point; the same carries can
+   shape them.
+3. `armor_hiss` and the cue `oiler_buff.armor.absorb` (rendered, not
+   played) need an engine hook for an absorbed hit; the slick
+   (`oil_slick_idle`) is drawn only when it lands and throws.
+4. The caster's normals, aerials and specials have not had this pass.
+5. Live play: the match test (`smash_change_form`), the clamp end to end,
+   frame data and knockback measured (`ko_envelope`), the CPU's use of
+   down-B.

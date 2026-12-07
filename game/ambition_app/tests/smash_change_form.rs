@@ -129,3 +129,85 @@ fn a_special_cannot_make_a_fighter_somebody_else() {
     }
     assert_eq!(side(&app, body).form, OILER, "a change into another character is refused");
 }
+
+/// The move his `verb` plays now.
+fn move_of(app: &App, body: Entity, verb: &str) -> ambition_platformer2d::entity_catalog::MoveSpec {
+    app.world()
+        .get::<ActorMoveset>(body)
+        .and_then(|moves| moves.0.move_for_verb(verb).cloned())
+        .unwrap_or_else(|| panic!("the fighter answers `{verb}`"))
+}
+
+/// THE SUPLEX CARRIES THE FOE OVER HIS HEAD. Max power grabs a rival standing
+/// in front of him and back-throws it: until the release the rival rides the
+/// throw's carries up over his head and down behind him, so it leaves from
+/// behind him, where his pose has put it (`max_throw_back`).
+#[test]
+fn max_powers_suplex_carries_the_foe_over_his_head_and_down_behind_him() {
+    use ambition_platformer2d::combat::capture::CapturedBy;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+
+    let (mut app, body) = oiler_on_the_stage();
+    down_b_into(&mut app, body, MAX_POWER);
+    settle(&mut app, body);
+    let rival = crate::common::smash::seat(&mut app, 1);
+    let here = *app.world().get::<BodyKinematics>(body).expect("a body");
+    {
+        let mut kin = app.world_mut().get_mut::<BodyKinematics>(rival).expect("a rival body");
+        kin.pos = here.pos + ae::Vec2::new(30.0 * here.facing, 0.0);
+        kin.vel = ae::Vec2::ZERO;
+    }
+    for _ in 0..30 {
+        app.update();
+    }
+
+    // Caught where his grab holds (`max_grab`'s `hold_offset`); what is
+    // under test is the throw, not the catch.
+    let hold = (36.0, 0.0);
+    let mut caught = false;
+    for _ in 0..10 {
+        app.world_mut().write_message(ambition_platformer2d::combat::capture::CaptureAttemptRequested {
+            captor: body,
+            offset: bevy::math::Vec2::ZERO,
+            half_extents: bevy::math::Vec2::splat(60.0),
+            hold_offset: bevy::math::Vec2::new(hold.0, hold.1),
+            move_instance: None,
+            target: Some(rival),
+            replaces_reaction: false,
+        });
+        app.update();
+        if app.world().get::<CapturedBy>(rival).is_some_and(|held| held.captor == body) {
+            caught = true;
+            break;
+        }
+    }
+    let gap = {
+        let him = app.world().get::<BodyKinematics>(body).expect("a body");
+        let it = app.world().get::<BodyKinematics>(rival).expect("a body");
+        (it.pos - him.pos, him.facing)
+    };
+    assert!(caught, "the grab catches a rival standing in front of him: {gap:?}");
+
+    let throw = move_of(&app, body, "capture_throw_back");
+    app.world_mut().entity_mut(body).insert(MovePlayback::new(std::sync::Arc::new(throw), 1.0));
+    // The rival's place in his frame (+x the way he faces, +y down) on each
+    // tick it is still held.
+    let mut path: Vec<ae::Vec2> = Vec::new();
+    for _ in 0..60 {
+        app.update();
+        if app.world().get::<CapturedBy>(rival).is_none() {
+            break;
+        }
+        let him = app.world().get::<BodyKinematics>(body).expect("a body");
+        let it = app.world().get::<BodyKinematics>(rival).expect("a body");
+        let d = it.pos - him.pos;
+        path.push(ae::Vec2::new(d.x * him.facing, d.y));
+    }
+    assert!(app.world().get::<CapturedBy>(rival).is_none(), "the throw lets go: {path:?}");
+    let first = path.first().copied().expect("the rival is held into the throw");
+    let last = path.last().copied().expect("the rival is held into the throw");
+    let highest = path.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+    assert!(first.x > 15.0, "it starts in front of him: {path:?}");
+    assert!(highest < -40.0, "it goes up over his head: {path:?}");
+    assert!(last.x < -30.0, "it is let go behind him: {path:?}");
+}

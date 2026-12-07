@@ -866,7 +866,8 @@ another room did after reading it. Where rooms rewind alone, a room's flag
 write is now held until its tick is confirmed (`HeldFlagWrites`, not
 rollback state), applied once at the end of a live tick with its quest
 advance, and a replay reads the flags as of each replayed tick. The log, its
-retractor and the flags' quest causes are gone; see
+retractor and the flags' quest causes are gone, and room quest events are
+held the same way (`HeldQuestEvents`, replacing `QuestCausesInRooms`); see
 [CW3](causal-world-commit.md#cw3--route-world-consequences-through-their-actual-owners).
 
 **Wave encounter clears (2026-11-10):** the quest events that are not flags,

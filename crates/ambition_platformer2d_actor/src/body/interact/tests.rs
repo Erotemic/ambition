@@ -875,7 +875,6 @@ fn a_talk_is_dated_in_the_talkers_room() {
     let center = ae::Vec2::new(100.0, 100.0);
     let mut app = dialogue_app(&["hall_first", "hall_second"]);
     app.insert_resource(ambition_time::SimTick(7));
-    app.init_resource::<ambition_combat::events::QuestCausesInRooms>();
     for (room, dialogue) in rooms.into_iter().zip(["hall_first", "hall_second"]) {
         app.world_mut().spawn((RoomInstanceRoot, room));
         let npc = spawn_pedestal(&mut app, center, "player_robot_v3", dialogue);
@@ -894,11 +893,11 @@ fn a_talk_is_dated_in_the_talkers_room() {
         .map(|flag| flag.written)
         .collect();
     assert!(!flags.is_empty() && flags.iter().all(|written| *written == dated), "the talk's flags were not dated in the talker's room: {flags:?}");
-    let caused: Vec<_> = app
+    let dated_events: Vec<_> = app
         .world()
         .resource::<bevy::ecs::message::Messages<QuestAdvanceRequested>>()
         .iter_current_update_messages()
-        .map(|request| request.1.is_some())
+        .map(|request| request.1)
         .collect();
-    assert_eq!(caused, [true], "the talk's quest step has no cause a rewind can take back");
+    assert_eq!(dated_events, [Some((rooms[1].ordinal(), 7))], "the talk's quest step was not dated in the talker's room");
 }

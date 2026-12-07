@@ -452,14 +452,14 @@ mod tests {
 }
 
 /// Feed a structured quest event into `QuestRegistry`: the event, and the
-/// cause it is queued under when a later retraction may take it back
-/// ([`QuestRegistry::push_event_caused_by`]); `None` for an event nothing
-/// retracts.
+/// live room (its ordinal) and tick of the act in a room it came from, when
+/// it was one. Where rooms rewind alone, the effect bus holds such an event
+/// until that tick is confirmed; `None` is an event no one room owns.
 #[derive(bevy::prelude::Message, Clone, Debug, PartialEq)]
-pub struct QuestAdvanceRequested(pub QuestAdvanceEvent, pub Option<String>);
+pub struct QuestAdvanceRequested(pub QuestAdvanceEvent, pub Option<(u32, u64)>);
 
 impl QuestAdvanceRequested {
-    /// An event nothing retracts.
+    /// An event no one room owns.
     pub fn new(event: QuestAdvanceEvent) -> Self {
         Self(event, None)
     }

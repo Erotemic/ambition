@@ -439,20 +439,19 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
         // tick; never inside a room replay, which settles nothing.
         app.add_systems(
             sim,
-            crate::effect_bus::settle_held_flag_writes
+            crate::effect_bus::settle_held_room_writes
                 .run_if(bevy::prelude::not(bevy::prelude::resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))
-                .run_if(|held: bevy::prelude::Res<ambition_combat::events::HeldFlagWrites>| held.has_work())
+                .run_if(crate::effect_bus::room_writes_wait)
                 .after(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::ResetProcessing)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::FeatureViewSync),
         );
-        // The quest events rooms queued (a pickup's `ItemCollected`): a
-        // rewound room retracts those it queued after the tick it was saved
-        // at (ISL-2d).
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<ambition_combat::events::QuestCausesInRooms>(app);
+        // The quest events acts in rooms queued (a pickup's `ItemCollected`),
+        // held like their flags where rooms rewind alone (CW3).
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<crate::effect_bus::HeldQuestEvents>(app);
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
             app,
-            "resource.quest_causes_in_rooms",
-            crate::effect_bus::retract_room_quest_causes,
+            "resource.held_quest_events",
+            crate::effect_bus::retract_held_quest_events,
         );
         // What a merchant's deal took from or added to the bag: a rewound
         // room puts back what it took after the tick it was saved at, and

@@ -300,14 +300,12 @@ pub fn interact_ecs_actors_and_switches(
     // the system is at Bevy's parameter ceiling.
     // The live rooms with their specs: a door the body stands in is nearer
     // than a body to talk to, or not.
-    // And the tick and the quest-cause log, which date a talk in the talker's
-    // room (ISL-2d).
-    (mut switch_activated, rooms, seats, tick, mut quest_causes, objects, mut committed, selection, geometry): (
+    // And the tick, which dates a talk in the talker's room.
+    (mut switch_activated, rooms, seats, tick, objects, mut committed, selection, geometry): (
         MessageWriter<SwitchActivated>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<&ambition_characters::control::DrivingParticipant>,
         Option<Res<ambition_time::SimTick>>,
-        Option<ResMut<ambition_combat::events::QuestCausesInRooms>>,
         ambition_platformer2d_shared_tangle::lifecycle::LiveObjects,
         MessageWriter<ambition_platformer2d_interaction::ActivationCommitted>,
         // What each body's press is selected for, at the input cut.
@@ -449,17 +447,16 @@ pub fn interact_ecs_actors_and_switches(
                 );
                 next_mode.set(ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue);
             }
-            // The talk is the talker's room's act, at this tick: a rewind of
-            // that room takes back its flags and the quest step it moved, and
-            // the replay talks again (ISL-2d). What the conversation then
+            // The talk is the talker's room's act, at this tick: where rooms
+            // rewind alone, its flags and the quest step it moves wait for
+            // that tick to be confirmed (CW3). What the conversation then
             // grants or sells is the conversation's (the one-conversation
             // coupling, ISL-1b), not this.
             let written = subject_room
                 .zip(tick.as_deref())
                 .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 });
             let event = ambition_persistence::quest::QuestAdvanceEvent::NpcTalked(identity.id.clone());
-            let cause = written.zip(quest_causes.as_deref_mut()).map(|(written, causes)| causes.record(written, event.label()));
-            quest_advance.write(QuestAdvanceRequested(event, cause));
+            quest_advance.write(QuestAdvanceRequested(event, written.map(|written| (written.room.ordinal(), written.tick))));
             set_flag.write(SetFlagsRequested {
                 changes: vec![("met_any_hub_npc".into(), true)],
                 reply: None,

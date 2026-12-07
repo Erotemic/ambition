@@ -300,7 +300,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 480 -> 481: the portal frame history changes rooms made, which a room
 // rewind puts back (`resource.portal_frames_in_rooms`).
 // 481 -> 482: the switch writes rooms' presses made, which a room rewind puts
-// back (`resource.switch_presses_in_rooms`).
+// back (`resource.switch_presses_in_rooms`; retired 2026-12-06: a room's
+// switch write is held until its tick is confirmed, `HeldSaveWrites`).
 // 482 -> 483: cutscene playback retains its selected game skip timing.
 // 483 -> 484: contact policy, hitlag SDI, and launch tech policy rewind with bodies and shots.
 // 484 -> 485: `AbilitySet` encodes `blink_slow`, the aim's time slow a worn

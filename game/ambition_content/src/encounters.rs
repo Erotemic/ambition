@@ -95,7 +95,7 @@ pub fn celebrate_symmetry_attunement(
     // The flag is the room's act: held where rooms rewind alone, until its
     // tick is confirmed (CW3).
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
-    mut hold: ambition_combat::events::FlagHold,
+    mut hold: ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
     tick: Option<Res<ambition_time::SimTick>>,
 ) {
     let attunement = &tuning.0.symmetry_attunement;

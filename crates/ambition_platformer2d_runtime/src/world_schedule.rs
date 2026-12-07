@@ -420,20 +420,20 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
         app.init_resource::<ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>();
         // The next session's file is its baseline.
         ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>(app);
-        // The save flags rooms that rewind alone wrote, held until their
-        // tick is confirmed (CW3): a rewound room drops those it held after
-        // the tick it was saved at, and a replay reads the flags as of each
-        // replayed tick.
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<ambition_combat::events::HeldFlagWrites>(app);
+        // The save flags and switches rooms that rewind alone wrote, held
+        // until their tick is confirmed (CW3): a rewound room drops those it
+        // held after the tick it was saved at, and a replay reads the save
+        // as of each replayed tick.
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>(app);
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
             app,
-            "resource.held_flag_writes",
-            crate::effect_bus::retract_held_flag_writes,
+            "resource.held_save_writes",
+            crate::effect_bus::retract_held_save_writes,
         );
         ambition_platformer2d_shared_tangle::lifecycle::register_room_replay_view(
             app,
-            "resource.held_flag_writes",
-            crate::effect_bus::present_flags_for_replay,
+            "resource.held_save_writes",
+            crate::effect_bus::present_save_for_replay,
         );
         // After the tick's gameplay, so a settled flag is read from the next
         // tick; never inside a room replay, which settles nothing.

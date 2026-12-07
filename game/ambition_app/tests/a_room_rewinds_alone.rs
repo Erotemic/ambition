@@ -1322,7 +1322,7 @@ fn a_flag_set_only_before_the_rewind(retract: bool) -> [FlagReading; 3] {
             save.data().flag(WITNESS_FLAG),
             world.resource::<QuestRegistry>().get(WITNESS_QUEST).expect("ensured above").step,
             save.data().quest(WITNESS_QUEST).1,
-            world.resource::<ambition_platformer2d::combat::events::HeldFlagWrites>().len(),
+            world.resource::<ambition_platformer2d::platformer::lifecycle::HeldSaveWrites>().len(),
         )
     };
 
@@ -1397,16 +1397,19 @@ fn without_the_retraction_the_held_flag_settles() {
 const CLEAR_QUEST: &str = "isl2d_a_room_rewinds_alone_clear_quest";
 
 /// What the save and the quests say of the goblin wave: (its linked switches
-/// that are on, of how many; the quest's step).
-type ClearReading = (usize, usize, u8);
+/// that are on in the save, of how many; the quest's step; whether the arena
+/// room reads the wave armed; the room save writes held).
+type ClearReading = (usize, usize, u8, bool, usize);
 
-/// ISL-2d, a wave encounter's clear: Alice (in `goblin_encounter`, Bob in the
-/// hub) clears the goblin wave in the window, which greens its linked
-/// switches in the save and moves a quest's step on. The clear is the
-/// encounter's `Completed` event, written as the reducer would: the effects
-/// it has on the shared stores are what is under test. The room rewinds to
-/// before it and replays WITHOUT it. Returns the readings at N, after the
-/// clear, and after the replay.
+/// CW3, a wave encounter's clear: Alice (in `goblin_encounter`, Bob in the
+/// hub, rooms rewinding alone) clears the goblin wave in the window, while
+/// the host has confirmed no tick of it. The clear greens the wave's linked
+/// switches and moves a quest's step; both are held, and the arena reads its
+/// own greens meanwhile. The clear is the encounter's `Completed` event,
+/// written as the reducer would: its effects on the shared stores are what
+/// is under test. The room rewinds to before it and replays WITHOUT it; then
+/// the boundary confirms every tick. Returns the readings at N, after the
+/// clear, and after the replay and the confirmation.
 fn a_wave_cleared_only_before_the_rewind(retract: bool) -> [ClearReading; 3] {
     use crate::pickup_regrowth_across_rooms::HUB;
     use ambition_platformer2d::persistence::quest::{QuestRegistry, QuestSpec, QuestStepCondition, QuestStepSpec};
@@ -1438,14 +1441,17 @@ fn a_wave_cleared_only_before_the_rewind(retract: bool) -> [ClearReading; 3] {
     }
     let read = |sim: &Platformer2dSimHarness| -> ClearReading {
         let world = sim.world();
-        let switches = world
-            .resource::<ambition_platformer2d::interaction_runtime::switches::EncounterSwitchIndex>()
-            .switch_ids_for_encounter(ARENA);
+        let index = world.resource::<ambition_platformer2d::interaction_runtime::switches::EncounterSwitchIndex>();
+        let mut switches = index.switch_ids_for_encounter(ARENA);
+        switches.sort();
+        switches.dedup();
         let save = world.resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
         (
             switches.iter().filter(|switch| save.data().switch(switch)).count(),
             switches.len(),
             world.resource::<QuestRegistry>().get(CLEAR_QUEST).expect("ensured above").step,
+            index.encounter_armed_in(Some(room), ARENA),
+            world.resource::<ambition_platformer2d::platformer::lifecycle::HeldSaveWrites>().len(),
         )
     };
 
@@ -1454,6 +1460,12 @@ fn a_wave_cleared_only_before_the_rewind(retract: bool) -> [ClearReading; 3] {
     let mut saved = rows.save(sim.world(), &entities);
     let at_n = clock(sim.world());
     let at_n_reading = read(&sim);
+    // Rooms rewind alone from here, and nothing after N is confirmed.
+    let tick_n = at_n.0 .0 as i32;
+    sim.world_mut().insert_resource(ambition_platformer2d::platformer::lifecycle::SimulationIslands);
+    sim.world_mut().insert_resource(ambition_platformer2d::engine_core::ConfirmedFrameBoundary {
+        current: tick_n, confirmed: tick_n, session: 0,
+    });
 
     sim.world_mut().write_message(ambition_platformer2d::encounter::EncounterEventMsg {
         encounter: ARENA.into(),
@@ -1482,29 +1494,43 @@ fn a_wave_cleared_only_before_the_rewind(retract: bool) -> [ClearReading; 3] {
     for entity in &hidden {
         sim.world_mut().entity_mut(*entity).remove::<Disabled>();
     }
+    // Every tick is confirmed now: what is still held settles.
+    sim.world_mut().remove_resource::<ambition_platformer2d::engine_core::ConfirmedFrameBoundary>();
+    for _ in 0..3 {
+        sim.app_mut().update();
+    }
     let after_replay = read(&sim);
     sim.world_mut().insert_resource(rows);
     [at_n_reading, after_clear, after_replay]
 }
 
-/// ISL-2d: a room that rewinds puts back the switches its clear greened after
-/// the tick it was saved at, and the quest step the clear moved.
+/// CW3: a room that rewinds alone holds the switch greens and the quest
+/// event of its clear until their tick is confirmed, and reads its own
+/// greens meanwhile, so the clear does not re-arm its fight. A rewind before
+/// then drops them: no switch and no quest step it would move reaches the
+/// save, and no other room could have read them.
 #[test]
-fn a_rewound_room_puts_back_the_wave_clear_its_replay_does_not_make() {
+fn a_rewound_room_drops_the_wave_clear_its_replay_does_not_make() {
     let [at_n, after_clear, after_replay] = a_wave_cleared_only_before_the_rewind(true);
-    assert!(at_n.1 > 0, "premise: the goblin wave has linked switches ({at_n:?})");
-    assert_eq!((at_n.0, at_n.2), (0, 0), "premise: no switch on and the quest at its first step at N ({at_n:?})");
-    assert_eq!((after_clear.0, after_clear.2), (after_clear.1, 1), "premise: the clear greens every switch and moves the quest");
-    assert_eq!((after_replay.0, after_replay.2), (0, 0), "the replay did not clear the wave, and the save says it did");
+    let linked = at_n.1;
+    assert!(linked > 0, "premise: the goblin wave has linked switches ({at_n:?})");
+    assert_eq!(at_n, (0, linked, 0, true, 0), "premise: no switch on, the wave armed, the quest at its first step at N");
+    assert_eq!(
+        after_clear,
+        (0, linked, 0, false, linked),
+        "premise: the clear is held, the save and the quest do not see it, and the arena reads its own greens"
+    );
+    assert_eq!(after_replay, (0, linked, 0, true, 0), "the replay did not clear the wave, and its held writes settled anyway");
 }
 
-/// The control: without the retraction the switches and the step stay. Run
-/// it beside the witness when the retraction changes; it is not a suite member.
+/// The control: without the retraction the held clear settles once its tick
+/// is confirmed. Run it beside the witness when the hold changes; it is not a
+/// suite member.
 #[test]
-#[ignore = "control for the witness above; run with --ignored when the retraction changes"]
-fn without_the_retraction_the_wave_stays_cleared() {
-    let [_, after_clear, after_replay] = a_wave_cleared_only_before_the_rewind(false);
-    assert_eq!(after_replay, after_clear, "the clear went without the retraction");
+#[ignore = "control for the witness above; run with --ignored when the hold changes"]
+fn without_the_retraction_the_held_wave_clear_settles() {
+    let [at_n, _, after_replay] = a_wave_cleared_only_before_the_rewind(false);
+    assert_eq!(after_replay, (at_n.1, at_n.1, 1, false, 0), "the held clear did not settle");
 }
 
 /// A quest whose first step waits on the one-time heart's collection.

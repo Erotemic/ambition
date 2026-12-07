@@ -730,7 +730,7 @@ gameplay writes:
 | --- | --- | --- | --- |
 | `OwnedItems` (the shared bag) | pickups and chests (grants), throws (spends), narrative and conditions | an item kind, SHARED: Alice and Bob add to one count | the inverse of each write (subtract its delta) |
 | `QuestRegistry` | encounters, flag and quest effects, room entry (queued, drained each frame) | a quest, shared by rooms | the prior state only if no other room advanced that quest in the window |
-| the save's flags | `SetFlagRequested` (pickups, chests, deaths, talk) | a flag, set-only, shareable | as the quests: a flag another room also set in the window stays set (done: `FlagWritesInRooms`; replaced 2026-12-06 by holding a room's write until its tick is confirmed, `HeldFlagWrites`, [CW3](causal-world-commit.md#cw3--route-world-consequences-through-their-actual-owners)) |
+| the save's flags | `SetFlagRequested` (pickups, chests, deaths, talk) | a flag, set-only, shareable | as the quests: a flag another room also set in the window stays set (done: `FlagWritesInRooms`; replaced 2026-12-06 by holding a room's write until its tick is confirmed, `HeldSaveWrites`, [CW3](causal-world-commit.md#cw3--route-world-consequences-through-their-actual-owners)) |
 | `PossessionState` | possession | a participant (one room) | the prior value |
 | `GateNetworkState` | the gate network | a body, a dialing endpoint | none alone: a link joins two rooms, an ISL-1b coupling |
 | `BrokenBricks`, `SpentPowerBlocks`, `SpentMonitors` | the Mary-O and Sanic demos | a feature (one room) | the prior value, if those demos get room rollback |
@@ -863,7 +863,7 @@ flag is not taken back yet.
 
 **Superseded 2026-12-06 (CW3).** A retraction restored the flag but not what
 another room did after reading it. Where rooms rewind alone, a room's flag
-write is now held until its tick is confirmed (`HeldFlagWrites`, not
+write is now held until its tick is confirmed (`HeldSaveWrites`, not
 rollback state), applied once at the end of a live tick with its quest
 advance, and a replay reads the flags as of each replayed tick. The log, its
 retractor and the flags' quest causes are gone, and room quest events are
@@ -886,6 +886,14 @@ Witness `a_rewound_room_puts_back_the_wave_clear_its_replay_does_not_make`
 (the goblin wave's `Completed`, written as the reducer would, with Alice in
 `goblin_encounter` and Bob in the hub), with an ignored control; units in
 `room_writes.rs`. `NpcTalked` is the talker's room's (below).
+
+**Superseded 2026-12-06 (CW3).** Where rooms rewind alone, a clear's switch
+greens and its `EncounterCleared` are held until its tick is confirmed
+(`HeldSaveWrites`, `HeldQuestEvents`), and the clearing room reads its own
+held greens (`HeldSaveView`, through `EncounterSwitchIndex`'s per-room links
+and `encounter_armed_in`), so the clear does not re-arm its fight.
+`EncounterClearsInRooms`, its rollback row and its retractor are removed.
+Witness `a_rewound_room_drops_the_wave_clear_its_replay_does_not_make`.
 
 **A pickup's `ItemCollected` (2026-11-11):** `QuestAdvanceRequested` now
 carries the cause its event is queued under (`None` for an event nothing
@@ -1589,6 +1597,10 @@ rewound room's switches back. Census rulings by system: the save's four
 `persist_*` mirrors (derived), `track_room_visits` (a liveness fact), the
 session-start loaders behind their own flag, and `ResolvedSwitchActivations`
 (replaced each tick). Census: 38 unclassified over 16 types.
+**Superseded 2026-12-06 (CW3):** where rooms rewind alone a press's switch
+write is held until its tick is confirmed (`HeldSaveWrites`) and the
+pressing room reads it meanwhile; `SwitchPressesInRooms`, its rollback row
+and its retractor are removed.
 
 **Room entry and custody through a replay (2026-11-17).** During a replay only
 the replayed room is live, so `push_room_entered_quest_events` shrank its

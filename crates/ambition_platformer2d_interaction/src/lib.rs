@@ -398,12 +398,6 @@ pub fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::
     // The switch state. The resolved activations are republished at every
     // drain from the drained (registered) queue and the persisted switch it
     // toggled.
-    registrar.rollback_resource_clone_checksum::<switches::SwitchPressesInRooms>(
-        OWNER,
-        "resource.switch_presses_in_rooms",
-        "the switch writes rooms' presses made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)",
-        switches::SwitchPressesInRooms::checksum,
-    );
     registrar.declare_rollback_derived_resource::<switches::ResolvedSwitchActivations>(
         OWNER,
         "derived.resolved_switch_activations",

@@ -35,6 +35,8 @@ mod room_pace;
 mod room_retirement;
 pub use room_retirement::{RetiringResidents, RoomRetirement};
 pub use room_pace::{RoomFreeze, RoomHolds, RoomPace, rooms_keep_their_own_clocks};
+mod held_save_writes;
+pub use held_save_writes::{HeldSaveView, HeldSaveWrites, SaveBit, SaveWriteHold};
 mod room_writes;
 pub use room_writes::{
     ROOM_REWIND_HORIZON_TICKS, RoomWrite, RoomWriteRetractors, register_room_write_log, register_room_write_retractor,

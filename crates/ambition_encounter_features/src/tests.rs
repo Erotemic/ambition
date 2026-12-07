@@ -572,6 +572,7 @@ fn switch_index(links: &[(&str, &str, bool)]) -> EncounterSwitchIndex {
         links: links
             .iter()
             .map(|(switch_id, target, on)| EncounterSwitchLink {
+                room: None,
                 switch_id: switch_id.to_string(),
                 target_encounter: target.to_string(),
                 on: *on,

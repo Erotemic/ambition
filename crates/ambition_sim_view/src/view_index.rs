@@ -310,7 +310,12 @@ pub fn rebuild_feature_view_index(
     chests: Query<(Entity, &FeatureId, &CenteredAabb, Option<&Opened>), With<ChestFeature>>,
     #[cfg(feature = "simulation")]
     breakables: Query<(Entity, &FeatureId, &CenteredAabb, &BreakableFeature)>,
-    save: Res<ambition_persistence::save::AmbitionGameSave>,
+    // A switch shows its value as its room reads it: the room's own held
+    // write where rooms rewind alone (CW3), or the save's.
+    (save, held_save): (
+        Res<ambition_persistence::save::AmbitionGameSave>,
+        ambition_platformer2d_shared_tangle::lifecycle::HeldSaveView,
+    ),
     switches: Query<(Entity, &FeatureId, &CenteredAabb, &SwitchFeature)>,
     actors: Query<
         (
@@ -538,7 +543,11 @@ pub fn rebuild_feature_view_index(
                         )
                         .unwrap_or(false)
                     }
-                    _ => save.data().switch(&switch.activation.id),
+                    _ => held_save.read_in(
+                        live.of(entity),
+                        &ambition_platformer2d_shared_tangle::lifecycle::SaveBit::Switch(switch.activation.id.clone()),
+                        save.data().switch(&switch.activation.id),
+                    ),
                 },
                 material: Default::default(),
                 alive: true,

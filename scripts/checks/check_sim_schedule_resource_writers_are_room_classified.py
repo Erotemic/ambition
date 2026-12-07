@@ -101,7 +101,7 @@ CAUSE_RETRACTED: dict[str, str] = {
         "in `caused_advances`, and the encounter and boss retractors put back the "
         "steps a rewound room's causes moved. A flag write or quest event from a room "
         "that rewinds alone is held until its tick is confirmed and moves no step "
-        "before then (`HeldFlagWrites`, `HeldQuestEvents`, 2026-12-06). "
+        "before then (`HeldSaveWrites`, `HeldQuestEvents`, 2026-12-06). "
         "An uncaused event comes from a producer the census classifies at its own "
         "write site"
     ),
@@ -305,7 +305,7 @@ WORLD_FACT_WRITERS: dict[str, str] = {
     "apply_boss_life_switches": (
         "sets the life the press publishes (`ResolvedSwitchActivation::on`: alive or "
         "dead), not a toggle, so a replay that presses the switch again sets the same "
-        "boss state; the press itself rewinds with its room (`SwitchPressesInRooms`). "
+        "boss state; a press's own switch write from a room that rewinds alone is held until its tick is confirmed (`HeldSaveWrites`). "
         "A press a replay takes back keeps its effect: these are the Hall of Bosses' "
         "practice switches, and that limit is recorded "
         "(`ambition_boss_encounter/src/life_switch.rs`, read 2026-11-17)"

@@ -17,9 +17,8 @@ use bevy::prelude::*;
 /// because a New Game had its own commit message and nothing here read it.
 /// Since 2026-09-29 a New Game is a checkpoint restore, and its admission
 /// writes `RoomReplayAdmitted` like a death does, so this one reader serves all
-/// three. ⚠ The SESSION edge is not here: `BaseGravity` is a member of
-/// `SessionScopedResources`, so activation and retirement clear it with the rest
-/// of the live-session mirrors and under that aggregate's compiler guard.
+/// three. ⚠ The SESSION edge is not here: the gravity plugin declares
+/// `BaseGravity` with `reset_with_each_session` beside its install.
 ///
 /// ⭐ ONLY THE ROOM REPLAYED (customer 2). Each live room has its own ambient,
 /// and a replay rebuilds one player's room: the ambient of that room goes back

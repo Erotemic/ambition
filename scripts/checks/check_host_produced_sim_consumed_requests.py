@@ -337,7 +337,10 @@ def schedules_by_system(repo: Path = REPO) -> dict[str, set[str]]:
                 schedule = "sim"
             rest = sim.strip_run_conditions(rest)
             rest = _expand_local_tuples(settings.without_comments(text), rest)
-            for name in re.findall(r"\b([a-z_][a-z0-9_]*)\b", rest):
+            # ⚠ A path segment is a MODULE, not a system: `release::release_what_
+            # leaving_bodies_hold` registers the second name only, and reading
+            # `release` as a system classified every function of that name.
+            for name in re.findall(r"\b([a-z_][a-z0-9_]*)\b(?!\s*::)", rest):
                 found.setdefault(name, set()).add(schedule)
     # A wrapper registers into `app.sim_schedule()`, which every caller here
     # reads through `sim.is_non_rewinding` — and a schedule VARIABLE is

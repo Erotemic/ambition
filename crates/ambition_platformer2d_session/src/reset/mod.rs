@@ -141,8 +141,8 @@ pub fn rearm_attempt_scoped<T: AttemptScoped>(
 /// first room: a brick broken in one Mary-O session was broken in the next.
 ///
 /// The activation is before the session world is live, so the timeline that a
-/// rewind can cross does not exist yet (see
-/// `reset_session_scoped_resources_on_activation`).
+/// rewind can cross does not exist yet: `SessionScopeSet::Activate` runs
+/// before `GameplaySessionSet::Providers` makes the session world live.
 pub fn forget_attempts_on_activation<T: AttemptScoped>(
     mut activated: MessageReader<SessionScopeActivated>,
     mut state: ResMut<T>,

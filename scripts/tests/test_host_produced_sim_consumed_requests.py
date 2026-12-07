@@ -633,8 +633,8 @@ def test_the_schedule_map_gap_is_measured_not_assumed():
     tail of `drain_captions.pipe(show_captions)` (`VfxMessage::Caption`).
     """
     unlocated = guard.unlocated_message_systems()
-    assert 34 <= len(unlocated) <= 81, (
-        f"{len(unlocated)} unlocated message systems; 81 on 2026-12-03 (two joined since "
+    assert 34 <= len(unlocated) <= 82, (
+        f"{len(unlocated)} unlocated message systems; 82 on 2026-12-07 (the authored command `release` was located by a MODULE path segment, `release::release_what_leaving_bodies_hold`, until the scan stopped reading path segments as systems); 81 on 2026-12-03 (two joined since "
         "2026-11-28, all population); 80 on 2026-11-28 (seven joined, "
         "one left since 2026-11-20, all population); 74 on 2026-11-20 (nine joined, "
         "three left since 2026-11-13, all population); 68 on 2026-11-13 (the banner "

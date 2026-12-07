@@ -36,6 +36,10 @@ pub fn the_live_session_retired(
     retirement_ends_the_live_session(&retiring, active.and_then(|active| active.current()))
 }
 
+/// The resources already declared with [`reset_with_each_session`].
+#[derive(Resource, Default)]
+struct SessionMirrors(std::collections::HashSet<std::any::TypeId>);
+
 fn reset_session_mirror<T>(mirror: Option<ResMut<T>>)
 where
     T: Resource + Component<Mutability = Mutable> + Default,
@@ -50,10 +54,21 @@ where
 /// session's world, which is what makes that session safe; and in
 /// [`SessionScopeSet::Cleanup`] when the live session retires, so a dead
 /// session's state does not sit in memory through the frontend visit.
+///
+/// Every plugin that installs `T` may declare it; the reset is registered
+/// once, so two installers do not reset it twice a frame.
 pub fn reset_with_each_session<T>(app: &mut App)
 where
     T: Resource + Component<Mutability = Mutable> + Default,
 {
+    if !app
+        .world_mut()
+        .get_resource_or_init::<SessionMirrors>()
+        .0
+        .insert(std::any::TypeId::of::<T>())
+    {
+        return;
+    }
     // A composition with no session lifecycle has neither edge. Its readers
     // then read empty channels.
     app.add_message::<SessionScopeActivated>();

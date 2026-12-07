@@ -679,3 +679,12 @@ pub fn declare_the_match_cast_as_the_view(
         framed.0 = cast;
     }
 }
+
+/// ⛔ No match spans two sessions: a receipt alive when a session activates
+/// belongs to an earlier one. It is REMOVED, not defaulted (see
+/// `match_lifecycle::reset_match_with_each_session`). The removal lands at the
+/// sync point the `Activate -> Providers` chain inserts;
+/// `activate_the_prepared_match`, which would replace it, runs after.
+pub(crate) fn forget_the_active_match(mut commands: bevy::prelude::Commands) {
+    commands.remove_resource::<ambition_match::ActiveMatch>();
+}

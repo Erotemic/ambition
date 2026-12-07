@@ -155,9 +155,11 @@ left on 2026-10-07; on 2026-10-08, 38 until the session clock left, 36 until the
 door countdown left, 35 until the switch queue left, 34 until the encounter
 view left and 33 until the four checkpoint baselines left):
 
-<!-- session-owner-census: SessionScopedResources=31 SessionMechanics=1 -->
+<!-- session-owner-census: SessionMechanics=1 -->
 <!-- session-root-family: SessionCheckpointState=6 -->
-- `SessionScopedResources` (**31**) in `crates/ambition_platformer2d_session/src/teardown.rs`;
+- (`SessionScopedResources`, the central bundle, is DELETED (2026-12-07): each of its
+  31 members is declared by the plugin that installs it, with
+  `reset_with_each_session::<T>`; `architecture_census.py` lists them.)
 - (`SessionOwnedCheckpointState`, the third bundle of six, is DELETED: its values are
   components of the session root, `SessionCheckpointState` (6) in
   `crates/ambition_platformer2d_session/src/checkpoint.rs`, and no reset runs for them.)
@@ -170,9 +172,12 @@ The census page lists the member names. The guard counts the optional
 
 ### Measured facts that shape the campaign
 
-- **There is no reset-only subset.** Every `SessionScopedResources` member has a
-  reader outside its reset (`scripts/measure/measure_session_scoped_resource_readers.py`).
-  The campaign is a migration, not a move.
+- **There is no central session-resource list any more (2026-12-07).** The
+  session teardown's bundle was dissolved: each plugin that installs a
+  session-lived resource declares it beside its install with
+  `reset_with_each_session::<T>` (or `absent_outside_a_session::<T>`), so a
+  composition without a domain has neither its resource nor its reset.
+  `scripts/measure/architecture_census.py` lists the declarations.
 - **The two reset lists are a partition.** Their intersection is empty. Merging
   them removes a struct, not a truth.
 - **Most members are rollback state.** Of the 27, 23 are state-registered, 2

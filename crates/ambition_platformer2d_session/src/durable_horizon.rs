@@ -530,6 +530,8 @@ pub fn install_durable_save_horizon(app: &mut App) {
     // before the core step, so a conversation that opens on the first tick a
     // body exists finds the save applied (the visit counter's `!restored` guard
     // has nothing to drop).
+    // The latch is per session: the next one restores into its fresh world.
+    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<SaveRestored>(app);
     app.init_resource::<SaveRestored>()
         .configure_sets(
             sim,

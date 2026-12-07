@@ -12,7 +12,7 @@ use ambition_app::rl_sim::{Platformer2dSimHarness, TimestepMode};
 use ambition_app::AmbitionSim as _;
 use bevy::ecs::schedule::{NodeId, Schedules};
 
-use crate::derived_custody_is_read_after_it_is_derived::after;
+use crate::common::schedule_order::after;
 
 #[test]
 fn the_conduct_collector_runs_after_the_rider_sync() {

@@ -83,15 +83,19 @@ pub(crate) struct PlatformerProviderRuntimePlugin;
 impl Plugin for PlatformerProviderRuntimePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ambition_sprite_sheet::SpriteContent>();
-        // The provider owns the session lifecycle: it constructs the live session
-        // on activation and must retire its resource mirrors on teardown. This
-        // plugin is composed only by shell hosts, which also install
-        // `SessionScopePlugin`, so `SessionScopeSet::Cleanup` and
-        // `SessionScopeRetired` are available.
-        app.add_plugins(ambition_platformer2d_session::SessionTeardownPlugin);
-        // The boss catalog an adoption installs beside `SessionMechanics`
-        // leaves with the session: `SessionBosses` reads its presence as "a
-        // session runs". The teardown above removes the two it can name.
+        // The provider owns the session lifecycle: an adoption installs the
+        // generation's own registries, its frozen cast and its boss catalog,
+        // and each leaves with the session. Their readers take presence as "a
+        // session runs": a default `SessionMechanics` would be an empty cast
+        // that still outranks the App registries, and a retired cast left
+        // installed would be what a menu shows. Every other session mirror is
+        // reset by the plugin that installs it (`reset_with_each_session`).
+        ambition_platformer2d_shared_tangle::lifecycle::absent_outside_a_session::<
+            ambition_platformer2d_construction::mechanics::SessionMechanics,
+        >(app);
+        ambition_platformer2d_shared_tangle::lifecycle::absent_outside_a_session::<
+            ambition_characters::prepared::ActiveSessionCast,
+        >(app);
         ambition_platformer2d_shared_tangle::lifecycle::absent_outside_a_session::<
             ambition_boss_encounter::ActiveSessionBosses,
         >(app);

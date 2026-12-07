@@ -84,6 +84,10 @@ const WAIVED: &[(&str, &str)] = &[
         "presentation: draws the sim, never authors it",
     ),
     (
+        "ambition_sprite_fx::prepared_frame::PreparedSpriteFrame",
+        "presentation: the raster and pivot both world renderers draw (moved here from `ambition_render`); the sim never reads it",
+    ),
+    (
         "ambition_sprite_fx::planar::Installed<",
         "presentation: one material's planar-binding install guard, inserted once at app build and never written again",
     ),
@@ -1209,6 +1213,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
         "ambition_platformer2d_shared_tangle::action_results::cancellation::ActionDomains",
         "each action domain's cancellation policy and declared outcomes, set during plugin installation and only read after; domain queues and mailboxes own all pending work and rollback state",
+    ),
+    (
+        "ambition_platformer2d_shared_tangle::lifecycle::session_mirror::SessionMirrors",
+        "the types declared with `reset_with_each_session`, filled while the App is built so a resource with two installers is reset once. Nothing writes it after the build and no system reads it; it holds no game state",
     ),
     (
         "ambition_platformer2d_runtime::external_effects::ExternalEffectFamilies",

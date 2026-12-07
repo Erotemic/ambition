@@ -139,14 +139,9 @@ fn power(m: &MoveSpec, at: LaunchConditions) -> (f32, f32) {
 /// The roster he is measured against: every other character the pack gives a
 /// platform-fighter facet.
 fn roster() -> Vec<String> {
-    let book = ambition_characters::smash_fighter::content_schema::lowered_smash_fighters(
-        crate::pack::shipped(),
-    )
-    .expect("the pack carries fighter facets");
-    book.keys()
-        .filter(|id| id.as_str() != BUFF)
-        .cloned()
-        .collect()
+    let fighters = ambition_characters::smash_fighter::content_schema::fighter_ids(crate::pack::shipped());
+    assert!(!fighters.is_empty(), "the pack carries fighter facets");
+    fighters.into_iter().filter(|id| id.as_str() != BUFF).collect()
 }
 
 /// Every Smash press reaches a move of his own, in both postures. Side-B is a

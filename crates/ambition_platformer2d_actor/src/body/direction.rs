@@ -902,12 +902,12 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
         let target = LiveBodyId::new(sim_id, at);
         // What the scene took it from, when that was a preset of its own (a
         // placement's override); otherwise its default, as before.
-        world.write_message(match from.map(|from| from.0) {
+        match from.map(|from| from.0) {
             Some(ambition_characters::control::brain_binding::AutonomousSource::CatalogPreset(preset)) => {
-                BrainCommand::use_preset(target, preset)
+                world.write_message(BrainCommand::use_preset(target, preset))
             },
-            _ => BrainCommand::restore_default(target),
-        });
+            _ => world.write_message(BrainCommand::restore_default(target)),
+        };
     }
     CommandOutcome::Done
 }

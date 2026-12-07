@@ -237,8 +237,8 @@ const PEER_STABLE_PROJECTION: &[&str] = &[
     // the PREVIOUS session's `next` —
     // `two_peers_who_played_different_prior_matches_disagree_before_the_first_activation`
     // still holds that, because it is true OF THIS TYPE ALONE. The eager reset is
-    // at the session edge (`actor_monolith::session::teardown`, beside the three
-    // match-stamped mirrors), and a composition that can HAVE a previous session
+    // at the session edge (`match_lifecycle::reset_match_with_each_session`,
+    // beside the three match-stamped mirrors), and a composition that can HAVE a previous session
     // is one that installs it. ⇒ That arm is what makes the eager reset
     // load-bearing rather than hygiene; this line said "closing that is a carve
     // to session-owned state" after the composition had already closed it.
@@ -945,7 +945,7 @@ fn two_hosts_at_different_content_epochs_share_one_construction_provenance() {
 /// two disagree from the first tick, in state that is peer-compared.
 ///
 /// ⇒ The pace is session state and is reset at the activation
-/// (`SessionScopedResources`), and the activation empties the declared
+/// (`reset_with_each_session`, declared by its installer), and the activation empties the declared
 /// simulation channels (`lifecycle::session_messages`).
 #[test]
 fn a_new_session_starts_at_the_neutral_pace_with_an_empty_clock_bus() {

@@ -25,6 +25,9 @@ impl Plugin for PossessionPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<PossessionState>();
         app.init_resource::<ControlledSubject>();
+        // Both hold the bodies of one session, which the next one never has.
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<PossessionState>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ControlledSubject>(app);
     }
 }
 

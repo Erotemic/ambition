@@ -96,8 +96,8 @@ impl Default for ClockState {
 /// `sim_dt` is simply zero.
 ///
 /// ⛔ SESSION-RELATIVE (`Q128`, decided 2026-10-03). The session-scope
-/// activation sets it back to `0`, beside the other session-scoped resources
-/// (`session/teardown.rs`). It is canonical rollback state, so its whole value
+/// activation sets it back to `0`: its installer declares it with
+/// `reset_with_each_session` (`sim_core_resources.rs`). It is canonical rollback state, so its whole value
 /// is in the peer checksum. An absolute per-App count made two hosts that
 /// reached one route by different shell histories disagree from the first
 /// compared frame. A resource that stores a tick to compare with this clock

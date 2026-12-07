@@ -226,7 +226,6 @@ derived.contact_threat_withdrawn	derived	ContactThreatWithdrawn	re-derived every
 derived.contact_touchers	derived	ContactTouchers	written again in each tick's body_contact collect and read only by that tick's lowering
 derived.control_frame	derived	ControlFrame	per-tick input frame regenerated from the synchronized input stream
 derived.controlled_subject	derived	ControlledSubject	resolved from the entity holding DrivingParticipant for the active slot
-derived.custody_residency	derived	InCustodyOf	room residency reprojected from ItemCustody every tick
 derived.custody_restored_on_load	derived	CustodyRestoredOnLoad	required by `ItemCustody`: present exactly where it is, and inserted again with it
 derived.cutscene_line_refusals	derived	CutsceneLineRefusals	the cutscene library's lines checked against the catalogs when the library changes; read by no tick
 derived.cutscene_wait_answer	derived	CutsceneWaitAnswer	the waiting beat's condition, asked again each tick before the playback ticks
@@ -374,6 +373,7 @@ item.released_as	component-clone	ReleasedAs	bevy_ggrs clone snapshot; value-prob
 item.settled_item	component-clone	SettledItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 item.supported_carry	component-clone	SupportedCarry	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
 item.world_item	component-clone	WorldItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+lifecycle.in_custody_of	component-clone	InCustodyOf	bevy_ggrs clone snapshot; entity SET remapped, probed through the targets' stable sim identities
 lifecycle.player_visual	component-clone	PlayerVisual	bevy_ggrs clone snapshot; not in the session checksum
 lifecycle.room_visual	component-clone	RoomVisual	bevy_ggrs clone snapshot; not in the session checksum
 lifecycle.spawned_this_attempt	component-clone	SpawnedThisAttempt	bevy_ggrs clone snapshot; not in the session checksum
@@ -393,6 +393,7 @@ map.hitbox	entity-mapping	Hitbox	bevy_ggrs LoadWorld entity-reference remapping
 map.hitbox_exclusions	entity-mapping	HitboxExclusions	bevy_ggrs LoadWorld entity-reference remapping
 map.hitbox_hits	entity-mapping	HitboxHits	bevy_ggrs LoadWorld entity-reference remapping
 map.hitbox_target	entity-mapping	HitboxTarget	bevy_ggrs LoadWorld entity-reference remapping
+map.in_custody_of	entity-mapping	InCustodyOf	bevy_ggrs LoadWorld entity-reference remapping
 map.item_custody	entity-mapping	ItemCustody	bevy_ggrs LoadWorld entity-reference remapping
 map.limb_member	entity-mapping	Limb	bevy_ggrs LoadWorld entity-reference remapping
 map.limb_rig	entity-mapping	LimbRig	bevy_ggrs LoadWorld entity-reference remapping

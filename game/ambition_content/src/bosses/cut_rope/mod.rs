@@ -247,6 +247,8 @@ pub fn reset_cut_rope_attempt_on_replay(
     rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
     mut save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
     bosses: Query<(Entity, &BossConfig)>,
+    // A defeat of the fight still held (CW3) is taken back with the record.
+    mut held: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::HeldSaveWrites>>,
 ) {
     for replay in replays.read() {
         if !replay.refight {
@@ -268,6 +270,14 @@ pub fn reset_cut_rope_attempt_on_replay(
             .map(|(_, config)| config.id.clone())
             .collect();
         reset_cut_rope_boss_attempt(save.as_deref_mut(), &placements);
+        if let Some(held) = held.as_deref_mut() {
+            for placement in &placements {
+                held.drop_value(&ambition_platformer2d_shared_tangle::lifecycle::SaveBit::BossCleared {
+                    placement: placement.clone(),
+                    defeat_quest: None,
+                });
+            }
+        }
     }
 }
 

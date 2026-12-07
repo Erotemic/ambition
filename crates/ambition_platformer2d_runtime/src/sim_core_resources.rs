@@ -199,6 +199,37 @@ impl Plugin for SimCoreResourcesPlugin {
             // The quest registry is ENGINE vocabulary read by the
             // progression chain; content POPULATES it (never owns the init).
             .init_resource::<ambition_persistence::quest::QuestRegistry>();
+        // The resources above that mirror ONE live session. Each returns to its
+        // default when a session activates, before any provider builds its
+        // world, so nothing the previous session left reaches it; and when the
+        // live session retires, so a dead session's values do not sit in memory.
+        //
+        // ⛔ Several are peer-compared, and a session starts at the same values
+        // on every peer whatever the App ran before it: the tick (`Q128`), the
+        // clock's pace and step (a session that ended in a hitstop left them
+        // below neutral — measured 2026-10-04, the next began at a pace of
+        // 0.42 on that host only), the projectile id source (canonical, so
+        // session B's first id must not depend on how many session A fired),
+        // and the gate portal and door lock phases (a portal of a session that
+        // followed another was `On` from tick 0 while a fresh host's was
+        // `Opening` until tick 40).
+        //
+        // ⛔ `PendingLifecycleCommit` keeps the EARLIEST intent, so a retired
+        // session's residue would refuse the next session's first one.
+        // Quest progress is reloaded from the session's save.
+        {
+            use ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session;
+            reset_with_each_session::<ambition_time::time_control::RequestedClockScale>(app);
+            reset_with_each_session::<ambition_time::ClockState>(app);
+            reset_with_each_session::<ambition_time::WorldTime>(app);
+            reset_with_each_session::<ambition_time::SimTick>(app);
+            reset_with_each_session::<ambition_projectiles::ProjectileSeqCounter>(app);
+            reset_with_each_session::<ambition_platformer2d_world::rooms::GatePortalPhases>(app);
+            reset_with_each_session::<ambition_platformer2d_world::rooms::GateNetworkState>(app);
+            reset_with_each_session::<ambition_platformer2d_world::rooms::DoorLockPhases>(app);
+            reset_with_each_session::<ambition_platformer2d_session::lifecycle_commit::PendingLifecycleCommit>(app);
+            reset_with_each_session::<ambition_persistence::quest::QuestRegistry>(app);
+        }
         // The boss catalog is not initialised here: `BossEncounterSimulationPlugin`
         // installs it, and a composition without that plugin has none. Room
         // construction reads it as optional and refuses a boss placement

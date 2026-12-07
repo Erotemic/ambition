@@ -196,13 +196,14 @@ impl CharacterCatalog {
         let entry = self.get(character_id)?;
         // A generation is an earlier look of its lineage's character and may
         // set only presentation fields, so it speaks with that character's
-        // voice.
-        entry.bark(situation, rotation).or_else(|| {
-            let lineage = entry.generation.as_ref()?.lineage.as_str();
-            (lineage != character_id)
-                .then(|| self.get(lineage)?.bark(situation, rotation))
-                .flatten()
-        })
+        // voice; so does a form (`form_of`), another look of one character.
+        let voice_of = |other: &str| {
+            (other != character_id).then(|| self.get(other)?.bark(situation, rotation)).flatten()
+        };
+        entry
+            .bark(situation, rotation)
+            .or_else(|| voice_of(entry.generation.as_ref()?.lineage.as_str()))
+            .or_else(|| voice_of(entry.form_of.as_deref()?))
     }
 
     /// The sheet this character's melee draws from, if it authored one.

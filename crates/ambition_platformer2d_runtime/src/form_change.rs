@@ -37,7 +37,7 @@ pub fn character_of<'a>(catalog: &'a CharacterCatalog, row: &'a str) -> &'a str 
 pub fn lower_form_changes(
     mut outbox: ResMut<ExtensionOutbox>,
     mut commands: Commands,
-    catalog: Option<Res<CharacterCatalog>>,
+    catalog: Res<CharacterCatalog>,
     cast: ambition_characters::prepared::SessionCast,
     sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     authored: Option<Res<AuthoredSheets>>,
@@ -52,9 +52,7 @@ pub fn lower_form_changes(
             );
             continue;
         };
-        let same_character = catalog
-            .as_deref()
-            .is_some_and(|catalog| character_of(catalog, form.id()) == character_of(catalog, &wanted));
+        let same_character = character_of(&catalog, form.id()) == character_of(&catalog, &wanted);
         if !same_character {
             warn!(
                 "extension entry {} asked a body wearing `{}` to wear `{wanted}`, which is not a look of \

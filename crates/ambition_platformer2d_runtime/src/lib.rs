@@ -408,6 +408,8 @@ impl Plugin for Platformer2dSimulationFoundationPlugin {
         // Local input publishes it; body mode / interaction / transitions
         // consume it for the controlled body's slot.
         app.init_resource::<ambition_characters::control::SlotInteractionState>();
+        // A buffered gesture belongs to the session whose seat pressed it.
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_characters::control::SlotInteractionState>(app);
     }
 }
 

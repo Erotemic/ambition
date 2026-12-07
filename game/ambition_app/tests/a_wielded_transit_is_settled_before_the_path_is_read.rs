@@ -22,7 +22,7 @@
 use ambition_app::rl_sim::{Platformer2dSimHarness, TimestepMode};
 use bevy::ecs::schedule::{NodeId, Schedules};
 
-use crate::derived_custody_is_read_after_it_is_derived::after;
+use crate::common::schedule_order::after;
 
 /// The wielded transits: the adapter of `ambition.motion.transit` (the
 /// blink, dive and mark/recall modules ask it).

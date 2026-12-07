@@ -74,9 +74,9 @@ the source behind a row before you cost work from it.
   `scripts/lib/`.
 - `python3 scripts/measure/multi_writer_resource_census.py` lists resources written from
   more than one production file. It is a shortlist, not a finding list.
-- `python3 scripts/checks/check_multi_writer_resources_are_adjudicated.py` ratchets that
-  population and prints the types that still have no written verdict. Quote its
-  output, not a copy of it.
+  Its ratchet over per-type writer-file counts was retired 2026-12-06: a count
+  is not a verdict (most of the population never had one), and every move of
+  code between files, including a removed writer, turned the lane red.
 - `python3 scripts/measure/measure_session_scoped_resource_readers.py` counts the readers
   of each `SessionScopedResources` member. Its counts are a floor.
 

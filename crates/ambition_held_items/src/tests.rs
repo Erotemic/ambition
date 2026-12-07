@@ -202,7 +202,7 @@ fn attack_while_holding(
     );
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     with_moveset(&mut app, player, jab_and_air_jab(), on_ground);
-    app.world_mut().spawn(GroundItem::released(spec, Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)));
+    app.world_mut().spawn(GroundItem::released(spec, Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
 
     // Tick 1: the press is spent picking the weapon up (and is consumed, so it
     // cannot also fire it) — the same contract `pickup_consumes_the_attack_press`
@@ -298,7 +298,7 @@ fn attack_picks_up_axe_and_grants_its_swing_then_throw_restores() {
     app.add_systems(Update, (pickup_held_item_system, throw_held_item_system));
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     // An axe on the ground, overlapping the player.
-    app.world_mut().spawn(GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)));
+    app.world_mut().spawn(GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
     // Player starts with no melee.
     assert!(app
         .world()
@@ -374,7 +374,7 @@ fn gunsword_pickup_swaps_to_ranged_and_attack_fires_a_bolt() {
         .action_set
         .melee = own_swing.clone();
     app.world_mut().get_mut::<ActionSet>(player).unwrap().melee = own_swing;
-    app.world_mut().spawn(GroundItem::released(gunsword_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)));
+    app.world_mut().spawn(GroundItem::released(gunsword_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
 
     // Attack picks up the gun-sword (commands flush after the tick, so the
     // fire system can't also fire on this same press).
@@ -407,7 +407,7 @@ fn pickup_consumes_the_attack_press() {
     let mut app = App::new();
     app.add_systems(Update, pickup_held_item_system);
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
-    app.world_mut().spawn(GroundItem::released(gunsword_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)));
+    app.world_mut().spawn(GroundItem::released(gunsword_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
     set_control(&mut app, player, true, false);
     app.update();
     assert!(
@@ -455,7 +455,7 @@ fn pickup_targets_the_controlled_subject_not_a_primary_player_marker() {
     app.insert_resource(
         ambition_platformer2d_shared_tangle::markers::ControlledSubject(Some(body)),
     );
-    app.world_mut().spawn(GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)));
+    app.world_mut().spawn(GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
     // Drive an Attack on the body's own semantic control frame.
     app.world_mut()
         .get_mut::<ambition_characters::control::ActorControl>(body)
@@ -604,7 +604,7 @@ fn thrown_item_arcs_and_settles_on_the_floor() {
     app.add_systems(Update, ground_item_physics);
     let item = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(120.0, -200.0), Vec2::splat(PICKUP_HALF)))
+        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(120.0, -200.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     for _ in 0..120 {
         app.update();
@@ -629,7 +629,7 @@ fn javelin_is_thrown_on_plain_attack_use() {
     app.insert_resource(ControlFrame::default());
     app.add_systems(Update, (pickup_held_item_system, throw_held_item_system));
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
-    app.world_mut().spawn(GroundItem::released(javelin_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)));
+    app.world_mut().spawn(GroundItem::released(javelin_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
 
     // First Attack picks up the javelin (commands flush after the tick, so
     // the throw system can't also fire this frame).
@@ -683,7 +683,7 @@ fn a_thrown_item_is_the_same_object_that_was_picked_up() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)),
+            GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
             authored.clone(),
         ))
         .id();
@@ -753,7 +753,7 @@ fn a_grab_press_while_holding_drops_the_item_where_the_body_stands() {
         let player = spawn_player(&mut app, STANDING);
         let item = app
             .world_mut()
-            .spawn(GroundItem::released(axe_spec(), STANDING, Vec2::ZERO, Vec2::splat(PICKUP_HALF)))
+            .spawn(GroundItem::released(axe_spec(), STANDING, Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
             .id();
 
         set_control(&mut app, player, true, false);
@@ -915,7 +915,7 @@ fn an_item_stowed_from_the_menu_returns_to_the_world_and_can_be_taken_again() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)),
+            GroundItem::released(axe_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
             authored.clone(),
         ))
         .id();
@@ -1175,7 +1175,7 @@ fn a_settled_item_wakes_when_its_support_goes_away() {
 
     let item = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 300.0), Vec2::new(0.0, 0.0), Vec2::splat(PICKUP_HALF)))
+        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 300.0), Vec2::new(0.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     for _ in 0..120 {
         app.update();
@@ -1249,7 +1249,7 @@ fn an_item_with_a_body_bounces_off_a_wall_and_the_floor_and_settles() {
             axe_spec(),
             Vec2::new(200.0, 300.0),
             Vec2::new(600.0, -100.0),
-            Vec2::splat(PICKUP_HALF),
+            MINTED_ITEM_HALF_EXTENT,
         ));
         if let Some(body) = body {
             spawned.insert(body);
@@ -1316,7 +1316,7 @@ fn a_bouncing_item_passes_up_through_a_one_way_platform_and_lands_on_it() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(200.0, 330.0), Vec2::new(0.0, -900.0), Vec2::splat(PICKUP_HALF)),
+            GroundItem::released(axe_spec(), Vec2::new(200.0, 330.0), Vec2::new(0.0, -900.0), MINTED_ITEM_HALF_EXTENT),
             ItemBody { gravity_scale: 1.0, bounce: 0.3, slide: 0.8, rest_speed: 60.0 },
         ))
         .id();
@@ -1369,7 +1369,7 @@ fn a_settled_item_rides_the_platform_it_landed_on() {
         );
         let item = app
             .world_mut()
-            .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 300.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)))
+            .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 300.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
             .id();
         // Let it fall and settle first: an item still in flight is carried by
         // nothing, and this is about what settling means.
@@ -1440,7 +1440,7 @@ fn a_blocked_step_publishes_the_speed_it_was_stopped_at() {
     let thrown = Vec2::new(900.0, 0.0);
     let item = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(280.0, 100.0), thrown, Vec2::splat(PICKUP_HALF)))
+        .spawn(GroundItem::released(axe_spec(), Vec2::new(280.0, 100.0), thrown, MINTED_ITEM_HALF_EXTENT))
         .id();
 
     app.update();
@@ -1588,7 +1588,7 @@ fn a_flying_item_strikes_the_body_it_reaches_and_not_the_one_it_left() {
     body_at(&mut app, Vec2::new(300.0, 200.0));
     let flying = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), Vec2::splat(PICKUP_HALF)))
+        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     // ⛔ CAUGHT ON THE TICK IT HAPPENS. The strike is republished every tick and
     // removed on the next, which is what makes it THIS tick's contact — a test
@@ -1622,7 +1622,7 @@ fn a_flying_item_strikes_the_body_it_reaches_and_not_the_one_it_left() {
     body_at(&mut app, Vec2::new(200.0, 200.0));
     let thrown = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), Vec2::splat(PICKUP_HALF)))
+        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     app.update();
     assert!(
@@ -1648,7 +1648,7 @@ fn a_flying_item_strikes_the_body_it_reaches_and_not_the_one_it_left() {
     body_at(&mut app, Vec2::new(238.0, 200.0));
     let point_blank = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), Vec2::splat(PICKUP_HALF)))
+        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     app.update();
     assert!(
@@ -1673,7 +1673,7 @@ fn a_flying_item_strikes_the_body_it_reaches_and_not_the_one_it_left() {
     body_at(&mut app, Vec2::new(300.0 + PICKUP_HALF + 16.0 + 3.0, 200.0));
     let fast = app
         .world_mut()
-        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(6000.0, 0.0), Vec2::splat(PICKUP_HALF)))
+        .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(6000.0, 0.0), MINTED_ITEM_HALF_EXTENT))
         .id();
     app.update();
     assert_eq!(
@@ -1730,7 +1730,7 @@ fn an_item_stopped_by_a_wall_does_not_strike_the_body_behind_it() {
         ));
         let item = app
             .world_mut()
-            .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(6000.0, 0.0), Vec2::splat(PICKUP_HALF)))
+            .spawn(GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(6000.0, 0.0), MINTED_ITEM_HALF_EXTENT))
             .id();
         app.update();
         (
@@ -2076,7 +2076,7 @@ fn an_item_falls_onto_the_floor_of_its_own_live_room() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)),
+            GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
             InRoomInstance(live[1]),
         ))
         .id();
@@ -2105,7 +2105,7 @@ fn a_flying_item_strikes_only_a_body_of_its_own_live_room() {
         let flying = app
             .world_mut()
             .spawn((
-                GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), Vec2::splat(PICKUP_HALF)),
+                GroundItem::released(axe_spec(), Vec2::new(200.0, 200.0), Vec2::new(600.0, 0.0), MINTED_ITEM_HALF_EXTENT),
                 InRoomInstance(live[1]),
             ))
             .id();
@@ -2133,7 +2133,7 @@ fn a_settled_item_rides_the_platform_of_its_own_live_room() {
     let item = app
         .world_mut()
         .spawn((
-            GroundItem::released(axe_spec(), Vec2::new(200.0, 380.0 - PICKUP_HALF), Vec2::ZERO, Vec2::splat(PICKUP_HALF)),
+            GroundItem::released(axe_spec(), Vec2::new(200.0, 380.0 - PICKUP_HALF), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT),
             SettledItem { impact_speed: 0.0 },
             InRoomInstance(live[1]),
         ))
@@ -2192,7 +2192,7 @@ fn picks_up_at(offset: Vec2, down: Option<Vec2>) -> bool {
             .entity_mut(player)
             .insert(ambition_platformer2d_core::SweepSample::at_rest(body, down));
     }
-    app.world_mut().spawn(GroundItem::released(axe_spec(), REACH_AT + offset, Vec2::ZERO, Vec2::splat(PICKUP_HALF)));
+    app.world_mut().spawn(GroundItem::released(axe_spec(), REACH_AT + offset, Vec2::ZERO, MINTED_ITEM_HALF_EXTENT));
     set_control(&mut app, player, true, false);
     app.update();
     app.world().get::<HeldItem>(player).is_some()
@@ -2201,7 +2201,7 @@ fn picks_up_at(offset: Vec2, down: Option<Vec2>) -> bool {
 /// The premise of the reach arms: the two boxes disagree about each offset.
 #[test]
 fn the_reach_offsets_separate_the_level_box_from_the_turned_box() {
-    let item = |offset: Vec2| ae::Aabb::new(REACH_AT + offset, Vec2::splat(PICKUP_HALF));
+    let item = |offset: Vec2| ae::Aabb::new(REACH_AT + offset, MINTED_ITEM_HALF_EXTENT);
     let level = ae::Aabb::new(REACH_AT, Vec2::new(12.0, 20.0));
     let turned = ae::Aabb::new(REACH_AT, Vec2::new(20.0, 12.0));
     assert!(turned.strict_intersects(item(REACH_UNDER_END)) && !level.strict_intersects(item(REACH_UNDER_END)));
@@ -2260,7 +2260,7 @@ fn a_throw_goes_the_way_the_stick_points_and_a_flick_throws_harder() {
         let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
         let javelin = app
             .world_mut()
-            .spawn(GroundItem::released(javelin_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, Vec2::splat(PICKUP_HALF)))
+            .spawn(GroundItem::released(javelin_spec(), Vec2::new(100.0, 100.0), Vec2::ZERO, MINTED_ITEM_HALF_EXTENT))
             .id();
         set_control(&mut app, player, true, false);
         app.update();
@@ -2485,7 +2485,7 @@ fn a_settled_item_its_platform_carries_into_a_mouth_comes_out_of_the_exit() {
     use ambition_portal2d::{PlacedPortal, PortalChannel, PortalChannelColor, PortalTuning};
     use ambition_platformer2d_shared_tangle::{body::geometry::BodyGeometry, lifecycle::{InRoomInstance, LiveRoomInstance}};
     let room = LiveRoomInstance::ACTIVATION;
-    let half = Vec2::splat(PICKUP_HALF);
+    let half = MINTED_ITEM_HALF_EXTENT;
     let mut app = App::new();
     let mut platform = ae::Block::solid("platform", Vec2::new(0.0, 380.0), Vec2::new(400.0, 20.0));
     platform.velocity = Vec2::new(6.0, 0.0);

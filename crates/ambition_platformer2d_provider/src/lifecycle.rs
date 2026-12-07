@@ -734,7 +734,9 @@ impl PlatformerPreparation<'_> {
                 // published registry — see `candidate_cast_for`.
                 cast: ambition_characters::prepared::ActiveSessionCast(frozen_cast),
                 // ⛔ THE SAME VALUE the fingerprint was taken over.
-                bosses: ambition_boss_encounter::ActiveSessionBosses(frozen_bosses.unwrap_or_default()),
+                // `None` in a composition without the boss domain: it froze
+                // no catalog, and the fingerprint's `boss.catalog` says so.
+                bosses: frozen_bosses.map(ambition_boss_encounter::ActiveSessionBosses),
                 mechanical: SessionMechanics {
                     construction_schemas: self.content_inputs.0.as_deref().cloned().unwrap_or_default(),
                     sprite_content: self.sprite_content.clone(),
@@ -1054,9 +1056,10 @@ pub fn install_direct_session_root(
             .copied()
             .unwrap_or_default(),
     };
-    let bosses = ambition_boss_encounter::ActiveSessionBosses(
-        world.get_resource::<ambition_boss_encounter::BossCatalog>().cloned().unwrap_or_default(),
-    );
+    let bosses = world
+        .get_resource::<ambition_boss_encounter::BossCatalog>()
+        .cloned()
+        .map(ambition_boss_encounter::ActiveSessionBosses);
     app.insert_resource(DirectSessionMechanicsCapture(mechanics, bosses));
     app.add_systems(
         bevy::app::PreStartup,
@@ -1092,7 +1095,7 @@ pub fn install_direct_session_root(
 /// A direct session's construction authority, captured with its fingerprint
 /// and waiting for the prepared cast.
 #[derive(Resource)]
-struct DirectSessionMechanicsCapture(SessionMechanics, ambition_boss_encounter::ActiveSessionBosses);
+struct DirectSessionMechanicsCapture(SessionMechanics, Option<ambition_boss_encounter::ActiveSessionBosses>);
 
 /// Complete a direct session's [`SessionMechanics`] with the cast the barrier
 /// folded, and install it.
@@ -1115,7 +1118,9 @@ fn freeze_direct_session_mechanics(world: &mut World) {
         .get_resource::<ambition_characters::prepared::PreparedCharacterRegistry>()
         .cloned();
     world.insert_resource(ambition_characters::prepared::ActiveSessionCast(cast));
-    world.insert_resource(bosses);
+    if let Some(bosses) = bosses {
+        world.insert_resource(bosses);
+    }
     world.insert_resource(mechanics);
 }
 
@@ -1690,8 +1695,8 @@ pub struct PreparedPlatformerSession {
     pub cast: ambition_characters::prepared::ActiveSessionCast,
     /// The boss catalog frozen with `mechanical`, installed beside it at
     /// adoption as `ActiveSessionBosses` (its owner, readable below the actor
-    /// monolith).
-    pub bosses: ambition_boss_encounter::ActiveSessionBosses,
+    /// monolith). `None` in a composition without the boss domain.
+    pub bosses: Option<ambition_boss_encounter::ActiveSessionBosses>,
     /// The character catalog this generation's cast is folded from, when the
     /// transaction publishes one (`PendingGenerationInputs::catalog`). `None`:
     /// it publishes none, and the App's catalog is this generation's. Not in
@@ -2024,7 +2029,7 @@ fn prepare_candidate_platformer_session(
         prepared.content.clone(),
         &prepared.mechanical,
         &prepared.cast,
-        &prepared.bosses,
+        prepared.bosses.as_ref(),
         prepared.character_catalog.as_ref(),
         default_character.as_str(),
         pending.route_id.clone(),
@@ -2355,8 +2360,8 @@ impl PlatformerSessionBuilder<'_, '_> {
         mechanical: &SessionMechanics,
         // The cast frozen with it.
         cast: &ambition_characters::prepared::ActiveSessionCast,
-        // The boss catalog frozen with it.
-        bosses: &ambition_boss_encounter::ActiveSessionBosses,
+        // The boss catalog frozen with it, if the composition has bosses.
+        bosses: Option<&ambition_boss_encounter::ActiveSessionBosses>,
         // ⛔ THE CATALOG THE CAST IS FOLDED FROM, for the transaction that
         // publishes one; `None` when it publishes none, so the App's is this
         // generation's. See `PreparedPlatformerSession::character_catalog`.
@@ -2590,7 +2595,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                         ),
                     )
                     .with_world_flags(world_flags),
-                boss_catalog: &bosses.0,
+                boss_catalog: bosses.map(|bosses| &bosses.0),
             },
         );
         let built = ambition_platformer2d_session::setup::simulation_world(&mechanical.sprite_content,
@@ -2644,7 +2649,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                     sprite_content: &mechanical.sprite_content,
                     sheets: &mechanical.sheets,
                     characters: cast.cast(),
-                    bosses: &bosses.0,
+                    bosses: bosses.map(|bosses| &bosses.0),
                 },
             });
         }
@@ -2661,7 +2666,7 @@ impl PlatformerSessionBuilder<'_, '_> {
             publication,
             mechanics: mechanical.clone(),
             cast: cast.clone(),
-            bosses: bosses.clone(),
+            bosses: bosses.cloned(),
         }
     }
 }
@@ -2707,8 +2712,9 @@ pub struct PreparedCandidateSession {
     mechanics: ambition_platformer2d_construction::mechanics::SessionMechanics,
     /// The cast frozen with them, installed beside them.
     cast: ambition_characters::prepared::ActiveSessionCast,
-    /// The boss catalog frozen with them, installed beside them.
-    bosses: ambition_boss_encounter::ActiveSessionBosses,
+    /// The boss catalog frozen with them, installed beside them, when the
+    /// composition has the boss domain.
+    bosses: Option<ambition_boss_encounter::ActiveSessionBosses>,
 }
 
 /// The one candidate session this provider has prepared and not yet adopted.
@@ -2761,7 +2767,10 @@ impl PreparedCandidateSession {
         } = self;
         world.insert_resource(mechanics);
         world.insert_resource(cast);
-        world.insert_resource(bosses);
+        match bosses {
+            Some(bosses) => world.insert_resource(bosses),
+            None => drop(world.remove_resource::<ambition_boss_encounter::ActiveSessionBosses>()),
+        }
         // The bag of this session's experience. The save of the session
         // replaces it later, when the save holds an inventory.
         starting_bag.begin_the_session(world);

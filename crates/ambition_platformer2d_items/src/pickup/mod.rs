@@ -115,11 +115,10 @@ pub fn restore_custody_to_checkpoint(
     // as the room build's would be; a bare `Commands` could only produce a
     // process-resident stranger that outlives the session.
     mut commands: ambition_platformer2d_shared_tangle::lifecycle::SessionCommands,
-    // The lifecycle layer's installed inputs carry the custody relation; the
-    // item domain's carry the recipes for the mints those rows name. Both are
-    // present only while the commit executor runs this schedule.
+    // The lifecycle layer's installed inputs: the custody relation and the
+    // recipes for the mints its rows name, present only while the commit
+    // executor runs this schedule.
     inputs: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs>>,
-    item_inputs: Option<Res<minted_horizon::ItemCheckpointRestoreInputs>>,
     // The world's DEFINITIONS, so an identity with no live occurrence behind
     // it can still be turned back into one. Every room, not the neighbours: a
     // body can carry an object any distance before putting it down, so the room
@@ -153,7 +152,7 @@ pub fn restore_custody_to_checkpoint(
     // occurrences no record in any room can describe: the item domain's third
     // arm of the same baseline, whose population is disjoint from the authored
     // one.
-    let minted = item_inputs.as_deref().map(|inputs| &inputs.minted);
+    let minted = inputs.minted.as_ref();
 
     // Bodies by identity, each with its live room, so a baseline row can name
     // the hand it belongs to. One authored room can be live twice, so one

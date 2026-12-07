@@ -53,6 +53,12 @@ pub struct HeldItemSimulationPlugin;
 impl Plugin for HeldItemSimulationPlugin {
     fn build(&self, app: &mut App) {
         let sim = app.sim_schedule();
+        // A leaving participant's bodies put down what they hold, or the leave
+        // is refused.
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::ParticipantLeavePrepare,
+            release::release_what_leaving_bodies_hold,
+        );
         // THE ITEM DOMAIN PUBLISHES ITS OWN QUESTION. Registered from the
         // domain's own plugin and naming no other domain — which is the whole
         // acceptance for the condition contract: a provider that had to be
@@ -210,15 +216,16 @@ impl Plugin for HeldItemSimulationPlugin {
     }
 }
 
-const PICKUP_HALF: f32 = 18.0;
 const THROW_AHEAD: f32 = 48.0;
+#[cfg(test)]
+const PICKUP_HALF: f32 = MINTED_ITEM_HALF_EXTENT.x;
 
-/// The body a runtime-minted instance gets. A mint has no authored record to
-/// take a size from, so this is a property of the MINT SITE rather than of the
-/// instance — which is why it is not part of the instance's durable description
-/// and why the checkpoint restore rebuilds one with the same constant rather
-/// than remembering a copy per object.
-pub const MINTED_ITEM_HALF_EXTENT: Vec2 = Vec2::splat(PICKUP_HALF);
+/// The body a runtime-minted instance gets where its mint site names no other.
+/// A mint has no authored record to take a size from; the recipe keeps the
+/// extent its mint chose, and a recipe that names none is rebuilt at this one
+/// (`MintedItemDescription::DEFAULT_HALF_EXTENT`, the same value).
+pub const MINTED_ITEM_HALF_EXTENT: Vec2 =
+    ambition_platformer2d_shared_tangle::lifecycle::MintedItemDescription::DEFAULT_HALF_EXTENT;
 
 /// Custody of one persistent physical item instance.
 ///

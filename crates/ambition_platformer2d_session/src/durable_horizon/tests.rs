@@ -417,7 +417,7 @@ fn dormant_world(n: usize) -> App {
         .set_durable_horizon(placed, Vec::new(), minted);
     // A load decodes the save's recipes once, into the checkpoint baseline;
     // the item owner retains them from there (IR2).
-    let adopted = ambition_platformer2d_items::pickup::minted_horizon::minted_baseline_from_save(
+    let adopted = super::mint_recipes_from_save(
         app.world().resource::<AmbitionGameSave>().data(),
     );
     *ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut::<MintedItemBaseline>(app.world_mut())

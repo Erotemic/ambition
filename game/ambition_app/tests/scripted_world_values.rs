@@ -350,3 +350,132 @@ fn a_world_count_from_a_rewinding_room_applies_once_when_confirmed() {
     assert_eq!(faults.total, 0, "{:?}", faults.recent);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// ⭐ A ROOM THAT REPLAYS A TICK BEFORE A WORLD WRITE APPLIED READS THE VALUE
+/// IT READ LIVE (CW3). Bob's held count applies on a live tick; a late input of
+/// his then rewinds his room to before that tick. Every replayed tick up to it
+/// reads no count, as it did live (a write is read from the tick after it
+/// applies), and every later tick reads the count. The save holds the count
+/// throughout: the replay reads the value the write replaced, not the latest.
+#[test]
+fn a_room_replaying_before_a_world_write_applied_reads_what_it_read_live() {
+    use ambition_hosted_world::bevy_replicon::prelude::{ClientId, FromClient};
+    use ambition_hosted_world::{GuestInput, GuestSeat, RewindsGuestRooms, RoomRollbackStats};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use ambition_platformer2d::combat::extension::status::BodyStatuses;
+    use ambition_platformer2d::engine_core::ControlFrame;
+    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, RoomReplay};
+    use ambition_platformer2d::platformer::schedule::{GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt};
+    use ambition_platformer2d::runtime::world_values::{value_as_read, HeldWorldWrites};
+    use ambition_platformer2d::time::SimTick;
+    use crate::hosted_world::{alice_leaves, alice_on_the_hub_door};
+    use crate::two_players_two_live_rooms::{bob_beside_alice, where_they_are, ROOM};
+
+    /// Each tick of Bob's room, live or replayed: the tick, whether it was a
+    /// replay, and the count it read.
+    #[derive(Resource, Default)]
+    struct Read(Vec<(u64, bool, Option<i64>)>, Option<Entity>);
+    fn record(world: &mut World) {
+        let Some(bob) = world.resource::<Read>().1 else { return; };
+        let room = world.get::<InRoomInstance>(bob).map(|stamp| stamp.0);
+        let replay = world.get_resource::<RoomReplay>().copied();
+        if replay.is_some_and(|replay| !replay.allows(room)) { return; }
+        let count = value_as_read(world, "crossings").and_then(|(value, _)| match value {
+            ambition_platformer2d::extension::sdk::script::ScriptValue::Int(count) => Some(count),
+            _ => None,
+        });
+        let tick = world.resource::<SimTick>().0;
+        world.resource_mut::<Read>().0.push((tick, replay.is_some(), count));
+    }
+
+    let dir = std::env::temp_dir().join(format!("ambition_world_island_read_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("count.rhai");
+    std::fs::write(&path, ISLAND_SOURCE).unwrap();
+    let mut host = crate::a_world_post_crosses_rooms_once::boot(path);
+    bob_beside_alice(&mut host, ROOM, Some(PlayerSlot(1)));
+    let bob = {
+        let world = host.world_mut();
+        world.query::<(Entity, &FeatureId)>().iter(world).find(|(_, id)| id.0 == "ow1_bob").expect("Bob is in the world").0
+    };
+    host.world_mut().entity_mut(bob).insert(BodyStatuses(vec!["world_island_probe.go".into()]));
+    for _ in 0..20 {
+        host.drive_seat(0, ControlFrame::default());
+        host.drive_seat(1, ControlFrame::default());
+        host.app_mut().update();
+    }
+    alice_on_the_hub_door(&mut host);
+    for frame in 1..=60 {
+        host.drive_seat(0, alice_leaves(frame));
+        host.drive_seat(1, ControlFrame::default());
+        host.app_mut().update();
+    }
+    let (hub, lab) = where_they_are(&mut host);
+    assert!(hub.is_some() && lab.flatten().is_some() && hub != lab.flatten(), "the premise: two rooms");
+
+    host.world_mut().insert_resource(RewindsGuestRooms);
+    host.world_mut().insert_resource(Read(Vec::new(), Some(bob)));
+    let sim = host.app_mut().sim_schedule();
+    host.app_mut().add_systems(sim, record.in_set(GameplaySimulationRoot).after(Platformer2dSimulationPhase::PlayerInput)
+        .before(Platformer2dSimulationPhase::WorldPrep));
+    let clients = [0, 1].map(|seat| host.world_mut().spawn(GuestSeat(PlayerSlot(seat))).id());
+    let send = |host: &mut Platformer2dSimHarness, seat: usize, tick: u64, frame: ControlFrame| {
+        host.world_mut().write_message(FromClient {
+            client_id: ClientId::Client(clients[seat]),
+            message: GuestInput { sequence: tick, tick, frame },
+        });
+    };
+    let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
+    let held = |host: &Platformer2dSimHarness| host.world().resource::<HeldWorldWrites>().len();
+    let right = || ControlFrame { axis_x: 1.0, ..Default::default() };
+    for _ in 0..5 {
+        let tick = next(&host);
+        send(&mut host, 0, tick, ControlFrame::default());
+        send(&mut host, 1, tick, ControlFrame::default());
+        host.app_mut().update();
+    }
+
+    // Bob walks past the line on time and his script counts; Alice's input
+    // stops arriving, so the count is held.
+    let mut sent_at = None;
+    for _ in 0..60 {
+        let tick = next(&host);
+        send(&mut host, 1, tick, right());
+        host.app_mut().update();
+        if held(&host) > 0 { sent_at = Some(host.world().resource::<SimTick>().0); break; }
+    }
+    let sent_at = sent_at.expect("Bob walked past the line and wrote");
+    // Bob's input for the next tick arrives (he walks on); after it, his input
+    // is late, and the host predicts him walking on.
+    send(&mut host, 1, sent_at + 1, right());
+    host.app_mut().update();
+    host.app_mut().update();
+    host.app_mut().update();
+    // Alice's input confirms the writing tick, so a live tick applies the count.
+    send(&mut host, 0, sent_at + 1, ControlFrame::default());
+    host.app_mut().update();
+    let mut applied_at = None;
+    for _ in 0..5 {
+        if held(&host) == 0 && applied_at.is_none() { applied_at = Some(host.world().resource::<SimTick>().0); }
+        host.app_mut().update();
+    }
+    let applied_at = applied_at.expect("the confirmed count applied");
+    assert!(applied_at > sent_at + 2, "the premise: the count applied after the tick Bob's late input names");
+
+    // Bob's late input: he stopped, where the host predicted him walking on.
+    let rewinds = host.world().resource::<RoomRollbackStats>().rewinds;
+    host.world_mut().resource_mut::<Read>().0.clear();
+    send(&mut host, 1, sent_at + 2, ControlFrame::default());
+    host.app_mut().update();
+    assert!(host.world().resource::<RoomRollbackStats>().rewinds > rewinds, "the late input rewinds Bob's room");
+    let replayed: Vec<_> = host.world().resource::<Read>().0.iter().filter(|(_, replay, _)| *replay).copied().collect();
+    assert!(replayed.iter().any(|(tick, ..)| *tick < applied_at), "the premise: the replay ran a tick before the count applied: {replayed:?}");
+    for (tick, _, count) in &replayed {
+        let read_live = (*tick > applied_at).then_some(1);
+        assert_eq!(*count, read_live, "tick {tick} (applied at {applied_at}) reads what it read live: {replayed:?}");
+    }
+    let faults = host.world().resource::<ExtensionFaults>();
+    assert_eq!(faults.total, 0, "{:?}", faults.recent);
+    let _ = std::fs::remove_dir_all(dir);
+}

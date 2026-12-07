@@ -17,6 +17,13 @@
 //! Each applied write is queued in the session's change mailbox, a rollback
 //! component of the session root, and the next actor read cut invokes the
 //! entries whose `world_value_changed` selector is the key, at the session.
+//!
+//! A held write is read from the tick after it applies, by every reader and in
+//! every history. A room that rewinds alone and replays a tick up to it reads
+//! the value it read live (CW3): the world keeps what each applied write
+//! replaced for as long as a room can rewind, and a read asks for the value as
+//! of its tick ([`value_as_read`]). So a replay meets the original sequence,
+//! not the latest value another room has since made.
 
 use ambition_extension_sdk::{action::ActionStage, phases::ACTOR_THINK, script::ScriptValue};
 use ambition_platformer2d_core::{ConfirmedFrameBoundary, snapshot::{Reader, SnapshotState, put_bytes}};
@@ -88,10 +95,20 @@ struct Decided {
     outcome: Outcome,
 }
 
+/// What one applied held write replaced, by the live tick it applied on.
+#[derive(Clone, Debug)]
+struct Replaced {
+    tick: u64,
+    key: String,
+    /// The row before the write: its encoded value and revision, or none.
+    before: Option<(Vec<u8>, u64)>,
+}
+
 /// Writes from rooms that rewind alone, waiting for their tick to be
-/// confirmed, and the decisions told to their writers.
+/// confirmed, the decisions told to their writers, and what each applied
+/// write replaced, which a replay of an earlier tick reads.
 #[derive(Resource, Default)]
-pub struct HeldWorldWrites { held: Vec<Held>, decided: Vec<Decided> }
+pub struct HeldWorldWrites { held: Vec<Held>, decided: Vec<Decided>, replaced: Vec<Replaced> }
 
 impl HeldWorldWrites {
     /// Writes waiting for their tick to be confirmed.
@@ -164,11 +181,36 @@ fn decode(bytes: &[u8]) -> ScriptValue {
     ambition_extension_sdk::wire::decode_all(bytes, ambition_extension_sdk::structure::read).unwrap_or(ScriptValue::Unit)
 }
 
-/// Every world value the save keeps, in key order.
+/// The stored row of `key` as this tick reads it: the save's, or the row the
+/// first held write applied on this tick or later replaced. A held write
+/// applies in `GameplayEffects` and is read from the next tick, so a tick reads
+/// one value from its first phase to its last, live and in a replay alike.
+fn row_as_read(world: &World, key: &str) -> Option<(Vec<u8>, u64)> {
+    let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>()?;
+    let current = || save.data().world_value(key).map(|row| (row.value.clone(), row.revision));
+    let Some(now) = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0) else { return current(); };
+    match world.get_resource::<HeldWorldWrites>()
+        .and_then(|store| store.replaced.iter().find(|row| row.tick >= now && row.key == key))
+    {
+        Some(row) => row.before.clone(),
+        None => current(),
+    }
+}
+
+/// The value and revision of `key` as this tick reads it ([`row_as_read`]).
+pub fn value_as_read(world: &World, key: &str) -> Option<(ScriptValue, u32)> {
+    row_as_read(world, key).map(|(value, revision)| (decode(&value), script_revision(revision)))
+}
+
+/// Every world value this tick reads, in key order.
 pub fn world_values(world: &World) -> WorldValues {
     let Some(save) = world.get_resource::<ambition_persistence::save::AmbitionGameSave>() else { return WorldValues::default(); };
-    WorldValues {values: save.data().world_values().iter()
-        .map(|row| WorldValue {key: row.key.clone(), value: decode(&row.value), revision: script_revision(row.revision)}).collect()}
+    let mut keys: std::collections::BTreeSet<String> = save.data().world_values().iter().map(|row| row.key.clone()).collect();
+    if let Some(store) = world.get_resource::<HeldWorldWrites>() {
+        keys.extend(store.replaced.iter().map(|row| row.key.clone()));
+    }
+    WorldValues {values: keys.into_iter()
+        .filter_map(|key| value_as_read(world, &key).map(|(value, revision)| WorldValue {key, value, revision})).collect()}
 }
 
 /// Apply one write to the save and queue its change. The code names the outcome.
@@ -276,8 +318,15 @@ fn apply_confirmed_writes(world: &mut World) {
     let (ready, waiting): (Vec<Held>, Vec<Held>) = held.into_iter()
         .partition(|write| boundary.is_none_or(|boundary| boundary.is_confirmed(write.write.tick as i32)));
     store.held = waiting;
+    world.resource_mut::<HeldWorldWrites>().replaced.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
     for write in ready {
-        let (Ok(outcome) | Err(outcome)) = apply(world, &write.key, &write.op);
+        let before = world.get_resource::<ambition_persistence::save::AmbitionGameSave>()
+            .and_then(|save| save.data().world_value(&write.key).map(|row| (row.value.clone(), row.revision)));
+        let applied = apply(world, &write.key, &write.op);
+        if applied.is_ok() {
+            world.resource_mut::<HeldWorldWrites>().replaced.push(Replaced {tick: now, key: write.key.clone(), before});
+        }
+        let (Ok(outcome) | Err(outcome)) = applied;
         let Some(reply) = write.reply else { continue; };
         publish_outcome(world, Some(&reply), outcome, Vec::new());
         world.resource_mut::<HeldWorldWrites>().decided.push(Decided {tick: now, reply, outcome});
@@ -387,10 +436,10 @@ pub fn value_is(world: &World, args: &[ambition_platformer2d_shared_tangle::auth
     let (Some(key), Some(wanted)) = (args[0].as_name(), args[1].as_name()) else {
         return ConditionOutcome::unanswerable("`key` and `value` must be names");
     };
-    let Some(save) = world.get_resource::<ambition_persistence::save::AmbitionGameSave>() else {
+    if !world.contains_resource::<ambition_persistence::save::AmbitionGameSave>() {
         return ConditionOutcome::unanswerable("no save layer is installed, so no world values exist");
-    };
-    let holds = save.data().world_value(key).is_some_and(|row| match decode(&row.value) {
+    }
+    let holds = value_as_read(world, key).is_some_and(|(value, _)| match value {
         ScriptValue::Text(text) => text == wanted,
         ScriptValue::Int(number) => wanted.parse::<i64>() == Ok(number),
         ScriptValue::Bool(truth) => wanted.parse::<bool>() == Ok(truth),
@@ -416,10 +465,10 @@ pub fn count_at_least(world: &World, args: &[ambition_platformer2d_shared_tangle
     let (Some(key), Some(threshold)) = (args[0].as_name(), args[1].as_number()) else {
         return ConditionOutcome::unanswerable("`key` must be a name and `at_least` a number");
     };
-    let Some(save) = world.get_resource::<ambition_persistence::save::AmbitionGameSave>() else {
+    if !world.contains_resource::<ambition_persistence::save::AmbitionGameSave>() {
         return ConditionOutcome::unanswerable("no save layer is installed, so no world values exist");
-    };
-    let count = save.data().world_value(key).map_or(Some(0), |row| match decode(&row.value) {
+    }
+    let count = value_as_read(world, key).map_or(Some(0), |(value, _)| match value {
         ScriptValue::Int(count) => Some(count),
         _ => None,
     });

@@ -43,7 +43,7 @@ pub struct FirstRoom<'a> {
     /// this session was prepared under (Phase 3 planned families).
     pub construction: crate::construction::ActorConstructionContext<'a>,
     /// App-local boss profiles, encounter specs, sheets, and special rows.
-    pub boss_catalog: &'a ambition_boss_encounter::BossCatalog,
+    pub boss_catalog: Option<&'a ambition_boss_encounter::BossCatalog>,
 }
 
 /// Publish the first room of a session into `first.session_root`, and return

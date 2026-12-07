@@ -1,6 +1,6 @@
 //! The item domain's pin of a checkpoint restore
-//! (`lifecycle::CheckpointDomainPin`): the bag, the purse and the mints the
-//! restore promises, and the rows of the objects it keeps where they are.
+//! (`lifecycle::CheckpointDomainPin`): the bag and the purse the restore
+//! promises (the mint recipes are the lifecycle inputs' own), and the rows of the objects it keeps where they are.
 //!
 //! A death is local to its participant and room (Q151). So the bag a restore
 //! promises is the checkpoint's and what each grant it keeps gave; an object
@@ -13,26 +13,14 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     DomainRestoreInputs, RestoreUnderPin, SessionWorldRef,
 };
 
-use super::minted_horizon::{ItemCheckpointRestoreInputs, MintedItemBaseline, OwnedItemsBaseline};
+use super::minted_horizon::{ItemCheckpointRestoreInputs, OwnedItemsBaseline};
 
 impl DomainRestoreInputs for ItemCheckpointRestoreInputs {
-    const DOMAIN: &'static str = "entitlements";
-
     fn checksum(&self) -> u64 {
         use ambition_platformer2d_core::snapshot::{checksum_bytes, put_u64};
         let mut bytes = Vec::new();
-        put_u64(&mut bytes, self.minted.checksum());
         put_u64(&mut bytes, self.owned.checksum());
         checksum_bytes(&bytes)
-    }
-
-    fn verify(&self, world: &World) -> Result<(), String> {
-        match world.get_resource::<ambition_items::OwnedItems>() {
-            Some(live) if live != self.owned.remembered() => Err(
-                "the applied bag does not match the quantities this operation was accepted with".to_string(),
-            ),
-            _ => Ok(()),
-        }
     }
 }
 
@@ -48,7 +36,7 @@ impl DomainRestoreInputs for ItemCheckpointRestoreInputs {
 pub fn pin_item_restore_inputs(
     mut pin: ResMut<RestoreUnderPin>,
     replay: Option<Res<ambition_combat::events::ReplayUnderPin>>,
-    baselines: (Option<SessionWorldRef<MintedItemBaseline>>, Option<SessionWorldRef<OwnedItemsBaseline>>),
+    baselines: Option<SessionWorldRef<OwnedItemsBaseline>>,
     // What a kept grant's item stacks as.
     items: ambition_items::ItemCatalogRead<'_>,
     starting: Option<Res<crate::starting_bag::StartingBag>>,
@@ -83,14 +71,13 @@ pub fn pin_item_restore_inputs(
     )>,
     live_ledger: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
 ) {
-    let (minted, owned) = baselines;
+    let owned = baselines;
     let (consumed, grants, defeats, spends, conversations) = since;
     if pin.fresh {
-        if minted.is_some() && owned.is_some() {
+        if owned.is_some() {
             let mut owned = OwnedItemsBaseline::default();
             owned.adopt(starting.as_ref().map(|starting| starting.bag().clone()).unwrap_or_default());
             pin.pin(ItemCheckpointRestoreInputs {
-                minted: Default::default(),
                 owned,
                 grants: Default::default(),
                 spends: Default::default(),
@@ -101,9 +88,8 @@ pub fn pin_item_restore_inputs(
     }
     let subject = replay.as_ref().and_then(|replay| replay.0.subject.as_ref().map(|subject| (&replay.0, subject)));
     let Some((replay, subject)) = subject else {
-        if let Some((minted, owned)) = minted.zip(owned) {
+        if let Some(owned) = owned {
             pin.pin(ItemCheckpointRestoreInputs {
-                minted: (**minted).clone(),
                 owned: (**owned).clone(),
                 grants: Default::default(),
                 spends: Default::default(),
@@ -219,7 +205,7 @@ pub fn pin_item_restore_inputs(
     // another participant keeps stays, and so does what a pickup or a
     // chest in another participant's room gave. The purse is the primary
     // body's, so it keeps the coins that body collected.
-    let item = minted.zip(owned).map(|(minted, owned)| {
+    let item = owned.map(|owned| {
         let mut owned = (**owned).clone();
         let mut kept_grants = super::RewardGrantsSinceCheckpoint::default();
         let mut kept_spends = ambition_held_items::BagSpendsSinceCheckpoint::default();
@@ -308,7 +294,6 @@ pub fn pin_item_restore_inputs(
             }
         }
         super::minted_horizon::ItemCheckpointRestoreInputs {
-            minted: (**minted).clone(),
             owned,
             grants: kept_grants,
             spends: kept_spends,

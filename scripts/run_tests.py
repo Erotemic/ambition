@@ -1818,22 +1818,6 @@ def build_maintenance_jobs() -> list[Job]:
                 "scripts/checks/check_blocking_set_names_every_gate.py",
             ],
         ),
-        # ⛔⛔ THE WRITER-SIDE CENSUS EXISTED, PRINTED A SHORTLIST, AND NO LANE
-        # RAN IT — so the number was one somebody had to go and look at, and
-        # nothing noticed a resource joining the list. Both of its numbers were
-        # also wrong until 2026-09-17, in opposite directions: whole test FILES
-        # counted as writers, and everything after a file's first `#[cfg(test)]`
-        # — usually a `mod tests;` declaration near the top — was thrown away,
-        # hiding 77 `ResMut<T>` occurrences of production code across 40 files.
-        # ⚠ This ratchets the POPULATION. Multi-writer is not a defect by count;
-        # the script says so and prints the unadjudicated debt.
-        Job(
-            "no resource gains a writer without somebody adjudicating it",
-            [
-                sys.executable,
-                "scripts/checks/check_multi_writer_resources_are_adjudicated.py",
-            ],
-        ),
         # A rollback-registered resource that is host configuration is not in
         # the session reset, so a value written inside a session stays for the
         # next one. This fails when the first such writer arrives.

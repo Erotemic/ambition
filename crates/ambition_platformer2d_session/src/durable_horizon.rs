@@ -40,8 +40,8 @@ fn the_save_waits_to_be_applied(restored: Option<Res<SaveRestored>>) -> bool {
 
 /// Adopt the lifecycle/occurrence domain from a loaded file.
 ///
-/// This is deliberately one domain adapter rather than one parameter per
-/// checkpoint baseline in a global census. Item-domain baselines are adopted by
+/// The continuity the file holds: the ledger, custody and the mint recipes
+/// keyed by them. The item domain's bag and purse are adopted by
 /// `items::persist::restore_inventory_from_save`, beside the item state the file
 /// actually restores.
 pub fn adopt_occurrence_checkpoint_from_save(
@@ -54,6 +54,8 @@ pub fn adopt_occurrence_checkpoint_from_save(
     occurrences: Option<ResMut<AuthoredOccurrences>>,
     occurrence_baseline: Option<SessionWorldMut<OccurrenceBaseline>>,
     custody_baseline: Option<SessionWorldMut<CustodyBaseline>>,
+    // Where an item domain keeps the recipes; absent, there is none to adopt.
+    minted_baseline: Option<SessionWorldMut<ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>>,
 ) {
     // ⛔ THE POPULATION IS "EXACTLY ONE", NOT "AT LEAST ONE", AND THE SPELLING
     // IS `complete_durable_restore`'S ON PURPOSE. The completer raises the
@@ -74,6 +76,12 @@ pub fn adopt_occurrence_checkpoint_from_save(
         occurrence_baseline,
         custody_baseline,
     );
+    if let Some(mut baseline) = minted_baseline {
+        let recipes = mint_recipes_from_save(save.data());
+        if **baseline != recipes {
+            **baseline = recipes;
+        }
+    }
 }
 
 /// Read the durable save for the experience whose session is being
@@ -162,7 +170,7 @@ pub struct CandidateDurableHorizon {
     /// deciding whether candidate B's world can be CONSTRUCTED comes from B's
     /// horizon. `OwnedItemsBaseline`, the wallet and the rest do not participate
     /// in candidate room construction and are not pulled in here.
-    minted: ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline,
+    minted: ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline,
     /// What the save says about the bodies of the first room (dead, provoked,
     /// cleared). The third value that construction reads from a save. It is
     /// not installed: the first room commit reads it and no resource holds it.
@@ -183,7 +191,7 @@ impl CandidateDurableHorizon {
         Self {
             occurrences,
             custody,
-            minted: ambition_platformer2d_items::pickup::minted_horizon::minted_baseline_from_save(save),
+            minted: mint_recipes_from_save(save),
             fates: ambition_platformer2d_construction::PersistedFates::from_save(save),
         }
     }
@@ -196,7 +204,7 @@ impl CandidateDurableHorizon {
     }
 
     /// What the candidate's construction reads to rebuild a runtime mint.
-    pub fn minted(&self) -> &ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline {
+    pub fn minted(&self) -> &ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline {
         &self.minted
     }
 
@@ -241,7 +249,7 @@ impl CandidateDurableHorizon {
 pub struct CandidateCheckpointBaselines {
     occurrences: AuthoredOccurrences,
     custody: BTreeMap<SimId, SimId>,
-    minted: ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline,
+    minted: ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline,
 }
 
 impl CandidateCheckpointBaselines {
@@ -265,7 +273,7 @@ impl CandidateCheckpointBaselines {
             baseline.adopt(custody);
         }
         if let Some(mut baseline) = session_world_component_mut_at::<
-            ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline,
+            ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline,
         >(world, root)
         {
             *baseline = minted;
@@ -320,6 +328,83 @@ fn ledger_from_save(
         .collect();
 
     (ledger_rows, held, mints)
+}
+
+/// The save's mint rows, as recipes: how to remake each runtime mint the file
+/// describes. Pure; read beside the ledger the rows are keyed by.
+pub fn mint_recipes_from_save(
+    data: &ambition_persistence::save_data::AmbitionGameSaveData,
+) -> ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline {
+    use ambition_platformer2d_shared_tangle::lifecycle::{MintedItemBaseline, MintedItemDescription};
+    MintedItemBaseline::from_rows(
+        data.minted_items()
+            .iter()
+            .map(|row| {
+                (
+                    SimId::from_snapshot(row.occurrence.clone()),
+                    MintedItemDescription {
+                        origin: ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic {
+                            parent: SimId::from_snapshot(row.parent.clone()),
+                            sequence: row.sequence,
+                        },
+                        held_item: row.held_item.clone(),
+                        half_extent: MintedItemDescription::half_extent_of_row(row.half_extent),
+                    },
+                )
+            })
+            .collect(),
+    )
+}
+
+/// The descriptions of every runtime mint that exists, as the durable save's
+/// minted rows: the live ones, and the dormant ones (OW3).
+///
+/// The durable-horizon writer writes them in the same call as the occurrence
+/// rows they are keyed by, so the save cannot hold a minted row for an
+/// occurrence it does not hold. The item domain keeps the recipes.
+///
+/// An export of [`RetainedMintRecipes`] and nothing else (IR2). The rows were
+/// once also the one record of a dormant mint's recipe, read back each time
+/// they were rebuilt; no simulation reader reads them now.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct MintedItemRows<'w, 's> {
+    retained: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<'w, 's, ambition_platformer2d_shared_tangle::lifecycle::RetainedMintRecipes>>,
+    // The recipes the rows were last encoded from, and the rows: a cache of
+    // rollback state, not state.
+    built: bevy::prelude::Local<'s, Option<(ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline, std::sync::Arc<Vec<ambition_persistence::save_data::PersistedMintedItem>>)>>,
+}
+
+impl MintedItemRows<'_, '_> {
+    /// The minted rows of the retained recipes.
+    ///
+    /// ⭐ ENCODED ONLY WHEN THE RECIPES CHANGED (FI9), matched by allocation.
+    /// A tick that moves an item but mints or retires none reuses the rows.
+    pub fn rows(&mut self) -> std::sync::Arc<Vec<ambition_persistence::save_data::PersistedMintedItem>> {
+        let recipes = self.retained.as_ref().map(|retained| retained.recipes().clone()).unwrap_or_default();
+        if let Some((built_from, rows)) = self.built.as_ref() {
+            if built_from.shares(&recipes) {
+                return rows.clone();
+            }
+        }
+        let rows: Vec<ambition_persistence::save_data::PersistedMintedItem> = recipes
+            .rows()
+            .filter_map(|(occurrence, description)| {
+                let ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, sequence } = &description.origin else {
+                    return None;
+                };
+                Some(ambition_persistence::save_data::PersistedMintedItem {
+                    occurrence: occurrence.as_str().to_string(),
+                    parent: parent.as_str().to_string(),
+                    sequence: *sequence,
+                    held_item: description.held_item.clone(),
+                    half_extent: description.persisted_half_extent(),
+                })
+            })
+            .collect();
+        let rows = std::sync::Arc::new(rows);
+        *self.built = Some((recipes, rows.clone()));
+        rows
+    }
 }
 
 fn adopt_the_ledger(
@@ -613,7 +698,7 @@ pub fn persist_occurrence_horizon_to_save(
     durably_held: Query<&SimId, With<ambition_held_items::ItemCustody>>,
     // How to remake each runtime mint, which the item domain describes. Written
     // in the same call as the occurrence rows it is keyed by.
-    mut minted: ambition_platformer2d_items::pickup::minted_horizon::MintedItemRows,
+    mut minted: MintedItemRows,
     mut save: ResMut<AmbitionGameSave>,
     // The inputs the rows were last mirrored with: a cache of live inputs,
     // not state. A rewind that changes one is seen as a difference.

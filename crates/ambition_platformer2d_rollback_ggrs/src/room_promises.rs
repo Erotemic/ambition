@@ -158,7 +158,7 @@ mod tests {
             0, ambition_platformer2d_world::rooms::RoomSpec::new("east", ae::World::new(
                 "east", ae::Vec2::new(640.0, 480.0), ae::Vec2::new(96.0, 96.0), Vec::new(),
             )),
-            &Default::default(), &Default::default(), &Default::default(), SessionSpawnScope::UNSCOPED,
+            &Default::default(), &Default::default(), None, SessionSpawnScope::UNSCOPED,
             ambition_platformer2d_publication::construction::ActorConstructionContext::new(
                 &Default::default(), &Default::default(),
                 &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),

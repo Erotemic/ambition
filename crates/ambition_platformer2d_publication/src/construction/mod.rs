@@ -141,7 +141,7 @@ pub struct OccurrenceContinuity<'a> {
     /// the capture takes only `SpawnOrigin::Dynamic` rows and an authored record
     /// can never spell one. `None` is the honest answer for a composition with
     /// no checkpoint behind it.
-    pub minted: Option<&'a ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline>,
+    pub minted: Option<&'a ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
 }
 
 /// What construction planning needs beyond the room's authored content: the
@@ -540,7 +540,9 @@ impl RoomFeatureConstructionPlan {
         room: &ambition_platformer2d_world::rooms::RoomSpec,
         registry: &ambition_platformer2d_construction::placements::PlacementLoweringRegistry,
         content_staging: &RoomContentStagingRegistry,
-        boss_catalog: &BossCatalog,
+        // The boss domain's frozen catalog; `None` in a composition without
+        // it, where a boss placement refuses the plan.
+        boss_catalog: Option<&BossCatalog>,
         // ⛔ THE CATALOG AND THE SHEETS ARRIVE ON THIS, not beside it — see
         // [`ActorConstructionContext::characters`] for the two-carrier road this
         // replaced.
@@ -637,7 +639,7 @@ impl RoomFeatureConstructionPlan {
                 std::slice::from_ref(request),
                 construction.prepared,
                 boss_catalog,
-            ));
+            ).map_err(RoomFeatureConstructionError::ActorConstruction)?);
         }
         // Phase 4c: EVERY authored placement is a plan row carrying its frozen
         // interpreter; the executor allocates each root and the interpreter
@@ -685,7 +687,7 @@ impl RoomFeatureConstructionPlan {
             &paths,
             construction.prepared,
             boss_catalog,
-        ));
+        ).map_err(RoomFeatureConstructionError::ActorConstruction)?);
         // Continuity decides whether each authored occurrence is rebuilt at its
         // authored position, reinstated where it was left, or suppressed because
         // it lives elsewhere/is gone. The outlook also contributes foreign
@@ -1002,7 +1004,7 @@ impl RoomFeatureConstructionPlan {
 
     pub fn matches_continuity(&self,
         outlook: &ambition_platformer2d_shared_tangle::lifecycle::RoomOccurrenceOutlook,
-        minted: Option<&ambition_platformer2d_items::pickup::minted_horizon::MintedItemBaseline>,
+        minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
     ) -> bool {
         self.continuity_dependencies.matches(&self.outlook, outlook, minted)
     }

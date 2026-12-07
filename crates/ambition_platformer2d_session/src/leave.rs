@@ -15,8 +15,6 @@ use bevy::prelude::*;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 
 use ambition_characters::control::{DrivingParticipant, PlayerSlot};
-use ambition_held_items::{GroundItem, ItemCustody, SupportedCarry};
-use ambition_platformer2d_core::BodyKinematics;
 use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, SessionRoot, SessionScopedEntity};
 use ambition_platformer2d_shared_tangle::markers::PlayerEntity;
 
@@ -31,20 +29,18 @@ pub struct ParticipantLeaveRequested {
 /// Retire each participant whose leave was released this tick.
 ///
 /// Requests for the primary seat, or for a seat that is not a member, change
-/// nothing.
+/// nothing. Each leave is one operation, applied where this system's commands
+/// apply: the domains' prepare step (`lifecycle::ParticipantLeavePrepare`,
+/// where the item domain puts down what the bodies hold), then, unless a
+/// domain refused, its staged effects, the end of the membership and the
+/// bodies' retirement.
 #[allow(clippy::type_complexity)]
 pub fn retire_leaving_participants(
     mut requests: ReplayMessageReader<ParticipantLeaveRequested>,
     mut commands: Commands,
     active: Option<Res<ActiveSessionScope>>,
-    mut roots: Query<(&SessionRoot, &mut SessionParticipants)>,
-    bodies: Query<
-        (Entity, &DrivingParticipant, &BodyKinematics, Option<&SessionScopedEntity>),
-        With<PlayerEntity>,
-    >,
-    mut items: Query<(Entity, &BodyKinematics, &mut ItemCustody, &ambition_held_items::HeldMaterialBasis), (With<GroundItem>, Without<PlayerEntity>)>,
-    supported: Query<(Entity, &SupportedCarry)>,
-    release_world: ambition_held_items::ItemReleaseWorld,
+    roots: Query<(Entity, &SessionRoot, &SessionParticipants)>,
+    bodies: Query<(Entity, &DrivingParticipant, Option<&SessionScopedEntity>), With<PlayerEntity>>,
 ) {
     let leaving: Vec<PlayerSlot> = requests.read().map(|request| request.participant).collect();
     if leaving.is_empty() {
@@ -53,7 +49,7 @@ pub fn retire_leaving_participants(
     let Some(session) = active.as_deref().and_then(ActiveSessionScope::current) else {
         return;
     };
-    let Some((_, mut members)) = roots.iter_mut().find(|(root, _)| root.0 == session) else {
+    let Some((root, _, members)) = roots.iter().find(|(_, root, _)| root.0 == session) else {
         return;
     };
     for seat in leaving {
@@ -61,43 +57,28 @@ pub fn retire_leaving_participants(
             info!(target: "ambition_platformer2d::session", "seat {} cannot leave: it is the primary or not a member", seat.0);
             continue;
         }
-        let retiring: Vec<(Entity, BodyKinematics)> = bodies
+        let retiring: Vec<Entity> = bodies
             .iter()
-            .filter(|(_, driver, _, scope)| driver.0 == seat && scope.is_some_and(|scope| scope.0 == session))
-            .map(|(body, _, kin, _)| (body, *kin))
+            .filter(|(_, driver, scope)| driver.0 == seat && scope.is_some_and(|scope| scope.0 == session))
+            .map(|(body, ..)| body)
             .collect();
-        let prepared = (|| {
-            let mut releases = Vec::new();
-            for &(body, holder) in &retiring {
-                for (item, kin, custody, basis) in &items {
-                    if custody.held_by(body) {
-                        releases.push((item, release_world.prepare_release(body, Some(item), &holder, kin, *basis, holder.pos,
-                            ambition_platformer2d_core::Vec2::ZERO)?));
-                    }
+        commands.queue(move |world: &mut World| {
+            let staged = match ambition_platformer2d_shared_tangle::lifecycle::prepare_participant_leave(world, retiring.clone()) {
+                Ok(staged) => staged,
+                Err(why) => { warn!(target: "ambition_platformer2d::session", "seat {} leave refused: {why}", seat.0); return; }
+            };
+            for effect in staged {
+                effect(world);
+            }
+            if let Some(mut members) = world.get_mut::<SessionParticipants>(root) {
+                members.remove(seat);
+            }
+            for &body in &retiring {
+                if let Ok(entity) = world.get_entity_mut(body) {
+                    entity.despawn();
                 }
             }
-            Ok::<_, ambition_platformer2d_core::frame::thread::Refusal>(releases)
-        })();
-        let releases = match prepared {
-            Ok(releases) => releases,
-            Err(refusal) => { warn!(?refusal, "participant leave refused"); continue; }
-        };
-        for (item, prepared) in releases {
-            if let Ok((_, _, mut custody, _)) = items.get_mut(item) {
-                prepared.put_down(&mut commands, item, &mut custody);
-            }
-        }
-        members.remove(seat);
-        for &(body, _) in &retiring {
-            // A body that helped carry another's load stops helping; the
-            // holder keeps the load.
-            for (holder, carry) in &supported {
-                if carry.supporter == body {
-                    commands.entity(holder).remove::<SupportedCarry>();
-                }
-            }
-            commands.entity(body).despawn();
-        }
-        info!(target: "ambition_platformer2d::session", "seat {} left; retired {} bodies", seat.0, retiring.len());
+            info!(target: "ambition_platformer2d::session", "seat {} left; retired {} bodies", seat.0, retiring.len());
+        });
     }
 }

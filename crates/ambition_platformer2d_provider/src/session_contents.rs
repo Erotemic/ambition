@@ -72,7 +72,8 @@ pub(crate) struct StagedActorAuthorities<'a> {
     pub(crate) sprite_content: &'a ambition_sprite_sheet::SpriteContent,
     pub(crate) sheets: &'a ambition_sprite_sheet::character::sheets::AuthoredSheets,
     pub(crate) characters: Option<&'a ambition_characters::prepared::PreparedCharacterRegistry>,
-    pub(crate) bosses: &'a ambition_boss_encounter::BossCatalog,
+    /// `None` in a composition without the boss domain.
+    pub(crate) bosses: Option<&'a ambition_boss_encounter::BossCatalog>,
 }
 
 impl<'w, 's> SessionContents<'_, 'w, 's> {
@@ -107,7 +108,14 @@ impl<'w, 's> SessionContents<'_, 'w, 's> {
         };
         let resolved = match &request.kind {
             ambition_platformer2d_actor_spawn::SpawnActorKind::Boss { brain, .. } => {
-                Some(self.actors.bosses.resolve(&request.name, brain))
+                let Some(bosses) = self.actors.bosses else {
+                    bevy::log::error!(
+                        "session contents staged boss `{}`, but the composition has no boss domain",
+                        request.id
+                    );
+                    return None;
+                };
+                Some(bosses.resolve(&request.name, brain))
             }
             ambition_platformer2d_actor_spawn::SpawnActorKind::Enemy { .. } => None,
         };

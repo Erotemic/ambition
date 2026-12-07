@@ -113,7 +113,8 @@ pub fn advance_room_transition_content_epoch_system(
         ambition_platformer2d_publication::construction::RoomContentStagingRegistry,
     >,
     character_catalog: Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
-    boss_catalog: Res<ambition_boss_encounter::BossCatalog>,
+    // Absent in a composition without the boss domain.
+    boss_catalog: Option<Res<ambition_boss_encounter::BossCatalog>>,
     mut epoch: ResMut<RoomTransitionContentEpoch>,
     // The room ids this last saw. Allocation-free on the steady path: the
     // comparison walks the two lists and only clones when they genuinely differ.
@@ -132,7 +133,7 @@ pub fn advance_room_transition_content_epoch_system(
         || placement_lowering.is_changed()
         || content_staging.is_changed()
         || character_catalog.is_changed()
-        || boss_catalog.is_changed()
+        || boss_catalog.is_some_and(|catalog| catalog.is_changed())
     {
         epoch.bump();
     }
@@ -677,7 +678,6 @@ pub fn begin_room_transition_load_system(
         Res<ambition_platformer2d_construction::placements::PlacementLoweringRegistry>,
         Res<ambition_platformer2d_publication::construction::RoomContentStagingRegistry>,
         Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
-        Res<ambition_boss_encounter::BossCatalog>,
         Res<ambition_platformer2d_construction::ActorConstructionRegistry>,
         // Provider-authored sheets (U1 stage B): room construction sizes bodies
         // from their sheets, so a transition needs it beside the catalog.
@@ -691,7 +691,7 @@ pub fn begin_room_transition_load_system(
     // what this route assumed before a definition could state one.
     //
     // outside the `construction_services` tuple deliberately: that tuple reads
-    // positionally at the call site (`construction_services.5`), so one more
+    // positionally at the call site (`construction_services.4`), so one more
     // member would be one more number for a reader to decode.
     // PAIRED, and only because a Bevy system stops at sixteen params. The
     // two authorities travel together anyway: a placement names a character and
@@ -950,7 +950,7 @@ pub fn begin_room_transition_load_system(
         }
         return;
     };
-    let Some(preparation) = construction_services.6.for_operation(operation) else {
+    let Some(preparation) = construction_services.5.for_operation(operation) else {
         return;
     };
     {
@@ -1349,7 +1349,7 @@ pub fn begin_room_transition_load_system(
                 // and the policies a PLACEMENT may name: a room whose enemy
                 // spawn authors `brain_profile` resolves it against those.
                 ambition_platformer2d_publication::construction::ActorConstructionContext::for_live_room_construction(
-                    &construction_services.4,
+                    &construction_services.3,
                     &construction_services.2,
                     mechanics,
                     // ⛔⛤ THE ACTIVE GENERATION, BECAUSE THAT IS WHAT THIS ROOM
@@ -2051,6 +2051,7 @@ mod checkpoint_failure_tests {
                     occurrences: Default::default(),
                     custody: Default::default(),
                     spared: Vec::new(),
+                    minted: None,
                 }),
                 domains: Default::default(),
                 facts: None,

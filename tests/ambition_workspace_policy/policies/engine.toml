@@ -2777,7 +2777,7 @@ scope = "engine"
 kind = "forbidden-source-reference"
 owners = ["ambition_characters", "ambition_platformer2d_actor", "ambition_combat", "ambition_platformer2d_runtime", "ambition_content", "ambition_app"]
 watch_paths = ["crates", "game"]
-rationale = "Playable-character definitions, hostile archetypes, boss behavior/encounters/art, presentation, dialogue, bark, collision, and authored attack geometry must come from validated resources assembled in each Bevy App. Production code may not reinstall process-global authority, silently substitute an empty catalog, make those resources optional, or use retired implicit lookup wrappers."
+rationale = "Playable-character definitions, hostile archetypes, boss behavior/encounters/art (while the boss domain is installed), presentation, dialogue, bark, collision, and authored attack geometry must come from validated resources assembled in each Bevy App. Production code may not reinstall process-global authority, silently substitute an empty catalog, make those resources optional, or use retired implicit lookup wrappers."
 source_doc = "docs/planning/engine/architecture.md"
 severity = "error"
 production_only = true
@@ -2841,10 +2841,11 @@ forbid = [
     "all_boss_sprite_filenames(",
     "dedicated_boss_sheets(",
     "sprite_render_size_for(target: &str",
-    "Res<BossCatalog>>",
-    "Res<ambition_boss_encounter::BossCatalog>>",
-    "Option<Res<BossCatalog>>",
-    "Option<Res<ambition_boss_encounter::BossCatalog>>",
+    # No `BossCatalog` needles: the boss domain installs its catalog, and a
+    # composition without that domain has none (2026-12-06). A reader outside
+    # the domain takes it as optional; a boss placement without it refuses its
+    # room (`ActorConstructionError::BossWithoutBossDomain`), which is not a
+    # substituted empty catalog.
     "pub struct CharacterCatalog(pub",
 ]
 

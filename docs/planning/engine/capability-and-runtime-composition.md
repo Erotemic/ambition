@@ -152,7 +152,7 @@ these answers:
 | The session resets the domain's process-global state at a session edge | The plugin that installs the resource declares it: `lifecycle::reset_with_each_session::<T>(app)` beside its `init_resource`. An `Option<ResMut<…>>` member of the session's teardown bundle was the tell that the state belonged to a capability a composition may leave out. |
 | The session's New Game reducer wipes the domain's registry or live state, or sweeps the domain's residue that outlives a room | The domain's own reducer in `lifecycle::CheckpointDomainApply`, run while `FreshRunRestore` exists: the boss registry, the live wave encounters, loose ground items and the hand (the item domain, at the end of its restore chain, so it follows the custody restore without the session ordering against it), a gun's placed portals, a recall mark. The session dismisses only summoned companions, which are combat's. |
 | A room commit reads a fact the domain keeps beside the save, or the save as the domain's restore consequence will leave it (the occurrences still gone, a boss defeat taken back) | The domain's part is a `construction::CommitFactSource`, asked for a `CommitMoment` (now, after a New Game, after this restore). `PersistedFates::of_world` and the restore's prospect run the registered sources and name no domain. The source applies, to a copy, the same function its consequence runs. The runtime registers a source beside the plugin it adds, for a domain that construction's own dependencies keep below it (world returns installs itself with `WorldReturnsPlugin` but cannot name construction without taking its closure). |
-| The session's checkpoint restore pins, applies or verifies the domain's inputs (the bag and mints a restore promises, the grants and spends it keeps) | The domain's inputs implement `lifecycle::DomainRestoreInputs` (a name, a checksum, a verification of the applied world). Its system in `lifecycle::CheckpointDomainPin` pins them at the acceptance, reading `RestoreUnderPin` and, for a checkpoint restore, `combat::events::ReplayUnderPin`. The accepted operation holds every pin (`PinnedDomainInputs`), installs each as its resource for `CheckpointDomainApply`, and asks each to verify. A domain that owns objects the restore keeps where they are corrects their rows in `RestoreUnderPin::lifecycle`. |
+| The session's checkpoint restore pins, applies or verifies the domain's inputs (the bag and mints a restore promises, the grants and spends it keeps) | The domain's inputs implement `lifecycle::DomainRestoreInputs` (a checksum; the type is the key). Its system in `lifecycle::CheckpointDomainPin` pins them at the acceptance, reading `RestoreUnderPin` and, for a checkpoint restore, `combat::events::ReplayUnderPin`. The accepted operation holds every pin (`PinnedDomainInputs`) and installs each as its `RestorePin<T>` for `CheckpointDomainApply`. A domain that owns objects the restore keeps where they are corrects their rows in `RestoreUnderPin::lifecycle`. |
 | The session removes, at retirement, a resource whose presence means "a session runs" and whose type is the domain's (the frozen boss catalog) | Whoever installs it at activation declares `lifecycle::absent_outside_a_session::<T>(app)` |
 | It calls the domain to finish something the core started (retiring a room's physics bodies) | The core states the fact on the entity and the domain reacts. A resident that is `lifecycle::RetiredByOwner` is marked `RoomRetired` instead of despawned; the debris crate observes the mark. |
 | It calls the domain before a room's residents go, to move state that must outlive them (a live return timer becomes a dormant deadline) | The publication runs `lifecycle::RoomRetirement` at its accepted cut with `RetiringResidents` installed. The domain's system there moves its own state (`world_returns::transfer_live_returns`). |
@@ -202,25 +202,46 @@ them. So the order is by column, not by row:
    to the defeats). It is now a step the domains contribute to, as they
    already did for the apply step and the consequences. The accepted
    operation stays the one store, so a cancelled or retired restore drops
-   every domain's pin with it. What the session still names of the item
-   crates (`--domain ambition_platformer2d_items --sites`, and the same for
-   `ambition_held_items`): the durable save horizon captures and restores
-   the minted rows by type, room preparation reads the pinned and the
-   retained mint recipes, and a participant's leave releases the items it
-   holds (a release can refuse, and then the leave is refused: that seam is
-   a prepare step with a veto, not a notification). The mint
-   recipes are the larger of these: a room is prepared from them, so they
-   are a continuity input like the occurrence ledger and may belong below
-   the item crate. Match activation is the session's own and stays.
+   every domain's pin with it. The mint recipes moved below the item crate
+   the same day: a room is prepared from them, so they are a continuity
+   input like the occurrence ledger (`lifecycle::{MintedItemBaseline,
+   RetainedMintRecipes}`). The session pins the checkpoint's recipes with
+   the ledger and custody (`CheckpointRestoreInputs::minted`, none for a New
+   Game); room preparation, construction and the runtime read them there;
+   the item domain captures and keeps them. The save horizon follows: the
+   session reads and writes the mint rows beside the ledger rows they are
+   keyed by (`durable_horizon::mint_recipes_from_save`, `MintedItemRows`) and
+   adopts the recipes at a load with the ledger; the item domain adopts only
+   its bag and purse. The session's code names no item-pickup type now (the
+   crate is a dev-dependency, for the checkpoint fixtures). A participant's
+   leave is a prepare step with a veto (`lifecycle::ParticipantLeavePrepare`,
+   2026-12-06): the session installs `LeavingBodies` and runs the step, a
+   domain stages its effect or refuses, and the session applies the staged
+   effects, ends the membership and retires the bodies only when nobody
+   refused. The item domain stages the put-down of what the bodies hold
+   (`release_what_leaving_bodies_hold`); a release with nowhere to go
+   refuses. The leave runs as one command of the session's system, where
+   that system's commands applied before, so no exclusive system joins the
+   schedule. What the session still names of `ambition_held_items`: the
+   resting poses the save overlay publishes and the durable-custody marker
+   the occurrence mirror reads. Match activation is the session's own and
+   stays.
 2. **Construction and publication.** Read 2026-12-06 for bosses
    (`--domain ambition_boss_encounter --sites`). The recipe registry is
    already open: `ActorConstructionRegistry` maps a `RecipeId` to a function.
    Three things beside it are closed and hold the boss crate's types:
    - **The frozen catalog.** `ActorConstructionServices::boss_catalog`,
      `GenerationMechanics::bosses`, `ActiveSessionBosses` and the
-     `boss_catalog: &BossCatalog` parameters of the publication's first-room
-     and stage functions. A boss-free composition passes a default catalog as
-     a prerequisite. [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
+     `boss_catalog` parameters of the publication's first-room and stage
+     functions. **Optional since 2026-12-06:** the core no longer initialises
+     a `BossCatalog` (`BossEncounterSimulationPlugin` does), the provider
+     freezes `ActiveSessionBosses` only when the App has a catalog, and
+     `GenerationMechanics::bosses`, `RoomFeatureConstructionPlan::prepare`
+     and the two planners take `Option<&BossCatalog>`. A boss row planned
+     without one refuses the room (`ActorConstructionError::BossWithoutBossDomain`),
+     so a boss-free composition carries no default catalog. The neighbour
+     prefetch plans with the frozen catalog, as the door does, where it read
+     the App's. [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
      owns the answer and rules out the short one: the owner contributes its
      prepared candidate value to the selected generation and exposes a typed
      view, in explicit typed fields of the selected native composition. The

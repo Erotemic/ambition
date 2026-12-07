@@ -1,10 +1,7 @@
 //! Mutable occurrence inputs consumed by one frozen room plan.
 
-use ambition_platformer2d_items::pickup::minted_horizon::{
-    MintedItemBaseline, MintedItemDescription,
-};
 use ambition_platformer2d_shared_tangle::{
-    lifecycle::{OccurrenceDisposition, RoomOccurrenceOutlook},
+    lifecycle::{MintedItemBaseline, MintedItemDescription, OccurrenceDisposition, RoomOccurrenceOutlook},
     sim_id::SimId,
 };
 use std::collections::{BTreeMap, BTreeSet};

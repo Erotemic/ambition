@@ -23,13 +23,13 @@ use ambition_platformer2d_shared_tangle::lifecycle::{SessionSpawnScope, SpawnSes
 use bevy::prelude::Name;
 use bevy::prelude::*;
 
-/// Drop the encounter's ECS reward chest, if any, and clear its looted flag.
+/// Drop the encounter's ECS reward chest, if any. Its looted flag is the
+/// caller's to clear ([`ambition_encounter::encounter_reward_looted_flag`]).
 ///
 /// Only a chest `in_room` says is the occurrence's: another live room's
 /// occurrence of the same encounter keeps its chest.
 pub fn clear_encounter_reward_ecs(
     commands: &mut Commands,
-    save: &mut ambition_persistence::save_data::AmbitionGameSaveData,
     chests: &Query<
         (Entity, &EncounterRewardChest, &FeatureId, Option<&Opened>),
         With<ChestFeature>,
@@ -42,10 +42,6 @@ pub fn clear_encounter_reward_ecs(
             commands.entity(entity).despawn();
         }
     }
-    save.set_flag(
-        ambition_encounter::encounter_reward_looted_flag(encounter_id),
-        false,
-    );
 }
 
 /// Idempotently ensure cleared mob encounters have an ECS reward chest.
@@ -232,11 +228,10 @@ pub fn retire_rewards_for_rearmed_encounters(
         &ambition_encounter::Encounter,
         &ambition_encounter::EncounterWaves,
     )>,
-    // The looted flag is cleared by the switch's room: logged there, a
-    // rewind of that room puts it back (ISL-2d).
-    (mut log, mut quests, tick): (
-        Option<bevy::prelude::ResMut<ambition_combat::events::FlagWritesInRooms>>,
-        Option<bevy::prelude::ResMut<ambition_persistence::quest::QuestRegistry>>,
+    // The looted flag is cleared by the switch's room: held there where
+    // rooms rewind alone, until its tick is confirmed (CW3).
+    (mut hold, tick): (
+        ambition_combat::events::FlagHold,
         Option<bevy::prelude::Res<ambition_time::SimTick>>,
     ),
 ) {
@@ -267,19 +262,13 @@ pub fn retire_rewards_for_rearmed_encounters(
         };
         // The chest of the occurrence in the switch's own live room.
         let room = ambition_encounter::occurrence::message_room(rooms.live(), activation.room);
-        if let Some(log) = log.as_deref_mut() {
-            let flag = ambition_encounter::encounter_reward_looted_flag(target_id);
-            let written = room.map(|room| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: now });
-            let (_, forgotten) = log.log_write(&flag, false, save.data().flag(&flag), written, now);
-            if let Some(quests) = quests.as_deref_mut() {
-                for old in forgotten {
-                    quests.forget_cause(&old);
-                }
-            }
+        let flag = ambition_encounter::encounter_reward_looted_flag(target_id);
+        let written = room.map(|room| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: now });
+        if let Some((flag, on)) = hold.hold_or_apply(flag, false, written) {
+            save.data_mut().set_flag(flag, on);
         }
         clear_encounter_reward_ecs(
             &mut commands,
-            save.data_mut(),
             &chests,
             target_id,
             |chest| rooms.live().of(chest) == room,

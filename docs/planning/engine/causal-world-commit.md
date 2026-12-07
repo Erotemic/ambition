@@ -670,6 +670,41 @@ to before it, and every replayed tick before it reads no count while the
 save holds one). The change mailbox and the writer's decision keep their
 roads; a write is still decided once.
 
+**Flags, done 2026-12-06.** Where rooms rewind alone (`SimulationIslands`,
+now a fact the hosted world keeps from its mode rather than a policy
+function, so an ordinary system can read it), a flag write from a room is
+held (`ambition_combat::events::HeldFlagWrites`, through `FlagHold`) instead
+of written and logged for undo. A rewind of the room drops what it held
+after its save. At the end of a live tick (`settle_held_flag_writes`, after
+`ResetProcessing`, never in a replay) the writes whose tick is confirmed
+apply in the order written, each with its quest advance, uncaused because
+nothing can take it back; each keeps the value it replaced for the rewind
+horizon. A room replay presents the save's flags as of each replayed tick
+and puts the live values back after (`lifecycle::register_room_replay_view`,
+called by the hosted replay loop), so a replay reads what the live tick
+read. Under one rollback authority nothing is held. A guest settles its own
+save the same way; no flag decision crosses the link yet. Removed:
+`FlagWritesInRooms` (rollback row `resource.flag_writes_in_rooms`), its
+retractor and the flags' quest causes. Witness:
+`a_rewound_room_drops_the_flag_its_replay_does_not_set_before_any_room_reads_it`
+(the take is held while nothing is confirmed; the rewind drops it; the flag
+and the quest step stay clear once every tick is confirmed). The as-of read
+in a replay has no witness of its own yet.
+
+**Quest events, done 2026-12-06.** `QuestAdvanceRequested` carries the live
+room and tick of the act it came from (a pickup's `ItemCollected`, a talk's
+`NpcTalked`) instead of a cause string. Where rooms rewind alone the effect
+bus holds such an event (`effect_bus::HeldQuestEvents`); the same settle
+step applies it, uncaused, once its tick is confirmed, after the tick's held
+flags. `QuestCausesInRooms`, its rollback row and its retractor are removed.
+Witness: `a_rewound_room_drops_the_quest_event_of_the_pickup_its_replay_does_not_take`.
+Still on room-write logs: encounter clears (`ambition_encounter_features`'
+room writes) and the boss defeats' caused quest advances. A clear cannot be
+held the same way yet: the clearing room reads its own switch write on the
+next tick (`encounter_armed` arms on any red link), so a held greening would
+re-start the fight it just completed. It needs the room to read its own
+held writes, which no store offers today.
+
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.
 Do not turn these into untyped flag writes. Each owner states its

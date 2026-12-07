@@ -84,189 +84,129 @@ pub struct SetFlagsRequested {
     pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
     pub changes: Vec<(String, bool)>,
     /// The room and tick a body's act in a room set it from, when it was one
-    /// (a pickup, a chest, a death, a switch, a room's cutscene): a rewind of
-    /// that room takes the write back ([`FlagWritesInRooms`]). `None` for a
-    /// cutscene of the whole world, and anything else no one room owns.
+    /// (a pickup, a chest, a death, a switch, a room's cutscene). Where rooms
+    /// rewind alone, such a write is held until that tick is confirmed
+    /// ([`HeldFlagWrites`]). `None` for a cutscene of the whole world, and
+    /// anything else no one room owns.
     pub written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite>,
 }
 
-/// One flag write in [`FlagWritesInRooms`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FlagWrite {
-    pub id: String,
-    pub on: bool,
-    /// What the flag was before.
-    pub replaced: bool,
-    /// The room it came from, as [`SetFlagsRequested::written`].
-    pub written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite>,
-    /// The tick it was applied on, which bounds the log.
-    pub applied_at: u64,
-}
-
-impl FlagWrite {
-    /// The quest cause of a write from a room: retracting it puts back the
-    /// quest steps the flag moved.
-    pub fn quest_cause(&self) -> Option<String> {
-        let written = self.written?;
-        Some(format!("flag {} from room {} at tick {}", self.id, written.room.ordinal(), written.tick))
-    }
-}
-
-/// The quest events rooms queued within the rewind horizon (a pickup's
-/// `ItemCollected`), each with its room and tick, its quest cause, and the
-/// event's label, in the order queued (SIMULATION-ISLANDS ISL-2d). A rewind of
-/// the room retracts each cause, and not where a later event with the same
-/// label stands: that one would have moved the step had this one not.
+/// Save-flag writes from rooms that rewind alone, held until their tick is
+/// confirmed, and what each settled write replaced (CW3).
 ///
-/// Rollback state with a real value: a pickup changes it on a tick.
+/// A room that rewinds alone does not write the shared save from a tick it
+/// may simulate again: its flag write is held here, a rewind of the room
+/// takes back what it held after its save, and the world applies the rest
+/// once the confirmed boundary passes their tick, in the order written. So a
+/// flag another room acts on is never taken back. Each settled write keeps
+/// the value it replaced for the rewind horizon, so a room replaying a tick
+/// before it reads the flag as it read live ([`Self::present_as_of`]).
+///
+/// Not rollback state: under one rollback authority nothing is held.
 #[derive(bevy::prelude::Resource, Clone, Debug, Default, PartialEq, Eq)]
-pub struct QuestCausesInRooms {
-    causes: Vec<(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, String, String)>,
+pub struct HeldFlagWrites {
+    held: Vec<(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, String, bool)>,
+    /// `(tick, flag, before)`: the live tick a held write applied on, and the
+    /// value it replaced.
+    replaced: Vec<(u64, String, bool)>,
+    /// The live values of the replaced flags while a room replay presents
+    /// older ones.
+    live: Option<Vec<(String, bool)>>,
 }
 
-impl QuestCausesInRooms {
-    /// The cause an event with `label` queued from `written` is queued under.
-    pub fn cause_of(written: ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, label: &str) -> String {
-        format!("quest event {label} from room {} at tick {}", written.room.ordinal(), written.tick)
+impl HeldFlagWrites {
+    /// Writes waiting for their tick to be confirmed.
+    pub fn len(&self) -> usize {
+        self.held.len()
     }
 
-    /// Log an event with `label` queued from `written`, and return its cause.
-    pub fn record(&mut self, written: ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, label: String) -> String {
-        let cause = Self::cause_of(written, &label);
-        self.causes.push((written, cause.clone(), label));
-        cause
+    pub fn is_empty(&self) -> bool {
+        self.held.is_empty()
     }
 
-    /// Drop the causes no rewind can reach at tick `now`, and return them, so
-    /// the quest registry can forget them.
-    pub fn prune(&mut self, now: u64) -> Vec<String> {
-        ambition_platformer2d_shared_tangle::lifecycle::take_beyond_the_horizon(&mut self.causes, now, |(at, ..)| at.tick)
-            .into_iter()
-            .map(|(_, cause, _)| cause)
+    /// Whether settling has work: a write to apply or a replaced row to age.
+    pub fn has_work(&self) -> bool {
+        !self.held.is_empty() || !self.replaced.is_empty()
+    }
+
+    /// Hold a write of `id` to `on` from `written`.
+    pub fn hold(&mut self, written: ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, id: String, on: bool) {
+        self.held.push((written, id, on));
+    }
+
+    /// `room` rewinds to `saved_at`: drop what it held after that tick.
+    pub fn retract_room(&mut self, room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, saved_at: u64) {
+        self.held.retain(|(written, ..)| !written.retracted_by(room, saved_at));
+    }
+
+    /// Take the held writes `confirmed` says no room can simulate again, in
+    /// the order written, and forget replaced rows beyond the rewind horizon.
+    pub fn take_settled(&mut self, now: u64, confirmed: impl Fn(u64) -> bool) -> Vec<(String, bool)> {
+        ambition_platformer2d_shared_tangle::lifecycle::take_beyond_the_horizon(&mut self.replaced, now, |(tick, ..)| *tick);
+        let (ready, waiting) = std::mem::take(&mut self.held).into_iter().partition(|(written, ..)| confirmed(written.tick));
+        self.held = waiting;
+        ready.into_iter().map(|(_, id, on)| (id, on)).collect::<Vec<_>>()
+    }
+
+    /// Note that a settled write of `id` replaced `before` on live tick `now`.
+    pub fn note_replaced(&mut self, now: u64, id: String, before: bool) {
+        self.replaced.push((now, id, before));
+    }
+
+    /// Before a replayed tick `tick`: the value each replaced flag had when
+    /// that tick ran live, as `(flag, value)`. A write settles at the end of
+    /// a live tick and is read from the next one, so a flag reads the value
+    /// its first write settled on `tick` or later replaced, or its live value.
+    /// The first call of a replay keeps the live values for [`Self::live_values`].
+    pub fn present_as_of(&mut self, tick: u64, current: impl Fn(&str) -> bool) -> Vec<(String, bool)> {
+        let live = self.live.get_or_insert_with(|| {
+            let mut ids: Vec<String> = self.replaced.iter().map(|(_, id, _)| id.clone()).collect();
+            ids.sort();
+            ids.dedup();
+            ids.into_iter().map(|id| { let on = current(&id); (id, on) }).collect()
+        });
+        live.iter()
+            .map(|(id, on)| {
+                let then = self.replaced.iter().find(|(at, flag, _)| *at >= tick && flag == id).map_or(*on, |(_, _, before)| *before);
+                (id.clone(), then)
+            })
             .collect()
     }
 
-    /// `room` rewinds to `saved_at`: take out the causes it logged after that
-    /// tick, newest first, each with whether a later event with the same
-    /// label still stands.
-    pub fn retract_room(
-        &mut self,
-        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
-        saved_at: u64,
-    ) -> Vec<(String, bool)> {
-        ambition_platformer2d_shared_tangle::lifecycle::take_rewound_superseded(
-            &mut self.causes,
-            room,
-            saved_at,
-            |(written, ..)| *written,
-            |later, taken| later.2 == taken.2,
-        )
-        .into_iter()
-        .map(|((_, cause, _), superseded)| (cause, superseded))
-        .collect()
-    }
-
-    /// Entity-free value projection.
-    pub fn checksum(&self) -> u64 {
-        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_str, put_u64};
-        let mut bytes = Vec::new();
-        put_u64(&mut bytes, self.causes.len() as u64);
-        for (written, cause, label) in &self.causes {
-            put_u64(&mut bytes, u64::from(written.room.ordinal()));
-            put_u64(&mut bytes, written.tick);
-            put_str(&mut bytes, cause);
-            put_str(&mut bytes, label);
-        }
-        checksum_bytes(&bytes)
+    /// After a replay: the live values [`Self::present_as_of`] kept.
+    pub fn live_values(&mut self) -> Vec<(String, bool)> {
+        self.live.take().unwrap_or_default()
     }
 }
 
-/// The save-flag writes rooms made within the rewind horizon, in the order
-/// they were applied (SIMULATION-ISLANDS ISL-2d). The save is shared by
-/// rooms, so a rewind of one room puts back only its own writes, each to what
-/// it replaced, and not where a later write to the same flag still stands. A
-/// write no room owns is kept too, while the flag has a room's write in the
-/// log, for that reason; it is never taken back.
-///
-/// Rollback state with a real value: a write changes it on a tick.
-#[derive(bevy::prelude::Resource, Clone, Debug, Default, PartialEq, Eq)]
-pub struct FlagWritesInRooms {
-    writes: Vec<FlagWrite>,
+/// Where a save-flag write goes: held, when it comes from a room that
+/// rewinds alone, or applied now by the caller ([`HeldFlagWrites`]).
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct FlagHold<'w> {
+    held: Option<bevy::prelude::ResMut<'w, HeldFlagWrites>>,
+    islands: Option<bevy::prelude::Res<'w, ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands>>,
 }
 
-impl FlagWritesInRooms {
-    /// Whether a write of `id` with `written` belongs in the log.
-    pub fn keeps(&self, id: &str, written: bool) -> bool {
-        written || self.writes.iter().any(|write| write.id == id && write.written.is_some())
-    }
-
-    /// Log a write of `id` to `on` over `replaced`, when the log keeps it.
-    /// Returns the write's quest cause, and the causes of the writes no
-    /// rewind can reach any longer, which the caller's quest registry forgets.
-    pub fn log_write(
+impl FlagHold<'_> {
+    /// Hold a write of `id` to `on` from `written` where rooms rewind alone
+    /// ([`ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands`]),
+    /// or give it back for the caller to apply now: a write no room owns, or
+    /// any write under one rollback authority.
+    pub fn hold_or_apply(
         &mut self,
-        id: &str,
+        id: String,
         on: bool,
-        replaced: bool,
         written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite>,
-        now: u64,
-    ) -> (Option<String>, Vec<String>) {
-        if !self.keeps(id, written.is_some()) {
-            return (None, Vec::new());
-        }
-        let write = FlagWrite { id: id.to_string(), on, replaced, written, applied_at: now };
-        let cause = write.quest_cause();
-        let forgotten = self.record(write).into_iter().filter_map(|old| old.quest_cause()).collect();
-        (cause, forgotten)
-    }
-
-    /// Add `write`, and drop the writes no rewind can reach any longer;
-    /// those are returned, so their quest causes can be forgotten.
-    pub fn record(&mut self, write: FlagWrite) -> Vec<FlagWrite> {
-        let old = ambition_platformer2d_shared_tangle::lifecycle::take_beyond_the_horizon(
-            &mut self.writes, write.applied_at, |kept| kept.applied_at);
-        self.writes.push(write);
-        old
-    }
-
-    /// `room` rewinds to `saved_at`: take out the writes it made after that
-    /// tick, newest first, each with whether a later write to the same flag
-    /// still stands (then the flag keeps that write's value).
-    pub fn retract_room(
-        &mut self,
-        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
-        saved_at: u64,
-    ) -> Vec<(FlagWrite, bool)> {
-        ambition_platformer2d_shared_tangle::lifecycle::take_rewound_superseded(
-            &mut self.writes,
-            room,
-            saved_at,
-            |write| write.written,
-            |later, taken| later.id == taken.id,
-        )
-    }
-
-    /// Entity-free value projection.
-    pub fn checksum(&self) -> u64 {
-        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_bool, put_str, put_u64};
-        let mut bytes = Vec::new();
-        put_u64(&mut bytes, self.writes.len() as u64);
-        for write in &self.writes {
-            put_str(&mut bytes, &write.id);
-            put_bool(&mut bytes, write.on);
-            put_bool(&mut bytes, write.replaced);
-            put_bool(&mut bytes, write.written.is_some());
-            if let Some(written) = write.written {
-                put_u64(&mut bytes, u64::from(written.room.ordinal()));
-                put_u64(&mut bytes, written.tick);
+    ) -> Option<(String, bool)> {
+        match (written, self.held.as_deref_mut(), self.islands.is_some()) {
+            (Some(written), Some(held), true) => {
+                held.hold(written, id, on);
+                None
             }
-            put_u64(&mut bytes, write.applied_at);
+            _ => Some((id, on)),
         }
-        checksum_bytes(&bytes)
     }
 }
-
-
 
 /// Standalone audio-only gameplay effect. Use typed presentation vectors for
 /// sounds that also imply VFX/progression, and this message for bare audio.

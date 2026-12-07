@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v578",
+    "version": "ggrs-rollback-schema-v579",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -148,7 +148,6 @@
       "resource.door_lock_phases_in_rooms\tresource-clone-custom-checksum\tDoorLockPhasesInRooms\tbevy_ggrs clone snapshot + room-write log of replaced lock phases, write-ordered checksum projection",
       "resource.encounter_clears_in_rooms\tresource-clone-custom-checksum\tEncounterClearsInRooms\tbevy_ggrs clone snapshot + the wave encounters rooms cleared within the rewind horizon, with the switches each greened and what they were, which a room rewind puts back (ISL-2d)",
       "resource.facts_baseline\tcomponent-clone-custom-checksum\tFactsBaseline\tbevy_ggrs clone snapshot + the save's flags and quest steps at the last checkpoint, which a death puts back",
-      "resource.flag_writes_in_rooms\tresource-clone-custom-checksum\tFlagWritesInRooms\tbevy_ggrs clone snapshot + the save-flag writes rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)",
       "resource.gameplay_elapsed\tcomponent-canonical\tGameplayElapsed",
       "resource.gate_network_state\tresource-clone-custom-checksum\tGateNetworkState\tbevy_ggrs clone snapshot + actor terminal uses, links, reports and recent addresses",
       "resource.gate_portal_phases\tresource-clone-custom-checksum\tGatePortalPhases\tbevy_ggrs clone snapshot + key-ordered phase/elapsed checksum projection",
@@ -166,7 +165,6 @@
       "resource.pending_projectile_emissions\tresource-clone-custom-checksum\tPendingProjectileEmissions\tbevy_ggrs clone snapshot + captured emission data with semantic owner identity and local session counters excluded",
       "resource.placement_continuity\tresource-clone-custom-checksum\tAuthoredOccurrences\tbevy_ggrs clone snapshot + authoritative occurrence whereabouts; domain-separated fold over (SimId, whereabouts)",
       "resource.projectile_seq_counter\tresource-canonical\tProjectileSeqCounter\tbevy_ggrs canonical codec snapshot + identical canonical checksum projection",
-      "resource.quest_causes_in_rooms\tresource-clone-custom-checksum\tQuestCausesInRooms\tbevy_ggrs clone snapshot + the quest events rooms queued within the rewind horizon, with the cause each is queued under, which a room rewind retracts (ISL-2d)",
       "resource.quest_last_room\tcomponent-clone-custom-checksum\tLastQuestRoom\tbevy_ggrs clone snapshot + the room ids that were live when the RoomEntered producer last looked",
       "resource.quest_registry\tresource-clone-custom-checksum\tQuestRegistry\tbevy_ggrs clone snapshot + quest identity, progression, pending-advance and caused-advance checksum projection",
       "resource.requested_clock_scale\tresource-canonical\tRequestedClockScale\tbevy_ggrs canonical codec snapshot + identical canonical checksum projection",

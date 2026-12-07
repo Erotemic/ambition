@@ -154,9 +154,12 @@ carries the optional allocation room. There is no old descriptor decoder.
   `no_body`. The witness is `scripted_summon_outcomes`.
 - `held_portal_pair` is held, not answered: a module asks for its slot each
   tick it wants the pair. `held_portal_pairs` reads back every slot the body's
-  modules hold, `#{module, slot, open}`; `open` is false once the pair closed
-  on use or fizzled, and a slot asked for and absent was refused (logged).
-  The witness is `scripted_held_portal_pair`.
+  modules hold: its `outcome` (open, pending, closed on use, fizzled or
+  refused) and whether its latest ask was taken (`request`). It also counts
+  the crossings out of the pair, from the portal core's transits: the
+  holder's own (`crossings`, and `out_end`, the end it came out of) and
+  other bodies' (`visits`). The witness is `scripted_held_portal_pair`; the
+  New Car boss reads its crossings (`rhai/new_car.rhai`).
 - `retire_creation` reports terminal `creation_retired` (stage `applied`) when
   the creation owner took out an object whose provenance names the caller as
   its parent; refusals are `unknown_object` and `not_your_creation`. The

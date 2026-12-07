@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v578
+ggrs-rollback-schema-v579
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -583,7 +583,6 @@ resource.door_lock_phases_in_rooms	resource-clone-custom-checksum	DoorLockPhases
 resource.encounter_clears_in_rooms	resource-clone-custom-checksum	EncounterClearsInRooms	bevy_ggrs clone snapshot + the wave encounters rooms cleared within the rewind horizon, with the switches each greened and what they were, which a room rewind puts back (ISL-2d)
 resource.faction_relations	resource-clone	FactionRelations	bevy_ggrs clone snapshot; not in the session checksum
 resource.facts_baseline	component-clone-custom-checksum	FactsBaseline	bevy_ggrs clone snapshot + the save's flags and quest steps at the last checkpoint, which a death puts back
-resource.flag_writes_in_rooms	resource-clone-custom-checksum	FlagWritesInRooms	bevy_ggrs clone snapshot + the save-flag writes rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)
 resource.friendly_fire	resource-clone	FriendlyFire	bevy_ggrs clone snapshot; not in the session checksum
 resource.gameplay_elapsed	component-canonical	GameplayElapsed	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 resource.gate_network_state	resource-clone-custom-checksum	GateNetworkState	bevy_ggrs clone snapshot + actor terminal uses, links, reports and recent addresses
@@ -606,7 +605,6 @@ resource.portal_frame_history	resource-clone	PortalFrameHistory	bevy_ggrs clone 
 resource.portal_frames_in_rooms	resource-clone	PortalFramesInRooms	bevy_ggrs clone snapshot; not in the session checksum
 resource.possession_state	resource-clone	PossessionState	bevy_ggrs clone snapshot; entity SET remapped and probed through the targets' stable sim identities, mixed with a projection of the value's non-entity fields
 resource.projectile_seq_counter	resource-canonical	ProjectileSeqCounter	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
-resource.quest_causes_in_rooms	resource-clone-custom-checksum	QuestCausesInRooms	bevy_ggrs clone snapshot + the quest events rooms queued within the rewind horizon, with the cause each is queued under, which a room rewind retracts (ISL-2d)
 resource.quest_last_room	component-clone-custom-checksum	LastQuestRoom	bevy_ggrs clone snapshot + the room ids that were live when the RoomEntered producer last looked
 resource.quest_registry	resource-clone-custom-checksum	QuestRegistry	bevy_ggrs clone snapshot + quest identity, progression, pending-advance and caused-advance checksum projection
 resource.requested_clock_scale	resource-canonical	RequestedClockScale	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

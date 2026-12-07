@@ -324,7 +324,7 @@ fn an_adaptive_room_prepares_its_entry_and_a_room_fight_override_replaces_the_bo
     let catalog = catalog();
     let mut chapel = room("chapel");
     chapel.metadata.music_track = Some("away".into());
-    let sources = room_music_sources(&catalog, &chapel, &bosses(), None, None);
+    let sources = room_music_sources(&catalog, &chapel, Some(&bosses()), None, None);
     assert_eq!(
         sources.opening,
         BTreeSet::from(["audio/guard/intro.wav".into()])
@@ -335,7 +335,7 @@ fn an_adaptive_room_prepares_its_entry_and_a_room_fight_override_replaces_the_bo
     );
     let mut throne = throne();
     throne.metadata.fight_music_track = Some("override".into());
-    let sources = room_music_sources(&catalog, &throne, &bosses(), None, None);
+    let sources = room_music_sources(&catalog, &throne, Some(&bosses()), None, None);
     assert_eq!(
         sources.opening,
         BTreeSet::from(["audio/ambient.wav".into()])

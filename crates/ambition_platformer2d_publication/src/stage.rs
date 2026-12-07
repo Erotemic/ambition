@@ -232,7 +232,7 @@ impl RoomConstructionPlan {
         target_index: usize,
         placement_lowering: &PlacementLoweringRegistry,
         content_staging: &features::RoomContentStagingRegistry,
-        boss_catalog: &ambition_boss_encounter::BossCatalog,
+        boss_catalog: Option<&ambition_boss_encounter::BossCatalog>,
         session_scope: SessionSpawnScope,
         construction: features::ActorConstructionContext<'_>,
     ) -> Result<Self, RoomConstructionError> {
@@ -259,7 +259,7 @@ impl RoomConstructionPlan {
         spec: RoomSpec,
         placement_lowering: &PlacementLoweringRegistry,
         content_staging: &features::RoomContentStagingRegistry,
-        boss_catalog: &ambition_boss_encounter::BossCatalog,
+        boss_catalog: Option<&ambition_boss_encounter::BossCatalog>,
         session_scope: SessionSpawnScope,
         // ⛔ WHO EXISTS AND WHAT THEY LOOK LIKE RIDE HERE. This signature used to
         // take the character catalog and the authored sheets as two more
@@ -781,7 +781,7 @@ mod tests {
             spec,
             &PlacementLoweringRegistry::default(),
             &features::RoomContentStagingRegistry::default(),
-            &ambition_boss_encounter::BossCatalog::default(),
+            None,
             SessionSpawnScope::UNSCOPED,
             features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
             )
@@ -827,7 +827,7 @@ mod tests {
             }).unwrap();
             RoomConstructionPlan::prepare_spec(
                 0, spec.clone(), &PlacementLoweringRegistry::default(), &staging,
-                &bosses, SessionSpawnScope::UNSCOPED,
+                Some(bosses), SessionSpawnScope::UNSCOPED,
                 features::ActorConstructionContext::new(
                     &sprites, &recipes, &catalog, &sheets,
                     ContentBinding::content_unstated(Default::default()),
@@ -884,7 +884,7 @@ mod tests {
             spec,
             &PlacementLoweringRegistry::default(),
             &features::RoomContentStagingRegistry::default(),
-            &ambition_boss_encounter::BossCatalog::default(),
+            None,
             SessionSpawnScope::UNSCOPED,
             features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, binding,
             ).with_prepared(cast),
@@ -1258,7 +1258,7 @@ mod tests {
             spec,
             &PlacementLoweringRegistry::default(),
             &staging,
-            &ambition_boss_encounter::BossCatalog::default(),
+            None,
             SessionSpawnScope::UNSCOPED,
             features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
             )
@@ -1442,7 +1442,7 @@ mod tests {
             candidate_spec(),
             &PlacementLoweringRegistry::default(),
             &staging,
-            &ambition_boss_encounter::BossCatalog::default(),
+            None,
             session,
             features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
             )
@@ -2783,7 +2783,7 @@ mod tests {
                 spec,
                 &PlacementLoweringRegistry::default(),
                 &features::RoomContentStagingRegistry::default(),
-                &ambition_boss_encounter::BossCatalog::default(),
+                None,
                 SessionSpawnScope::UNSCOPED,
                 features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
                 )
@@ -3129,7 +3129,7 @@ mod tests {
             world[index].clone(),
             &PlacementLoweringRegistry::default(),
             &features::RoomContentStagingRegistry::default(),
-            &ambition_boss_encounter::BossCatalog::default(),
+            None,
             SessionSpawnScope::UNSCOPED,
             construction,
         )

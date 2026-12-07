@@ -268,8 +268,8 @@ fn every_parameter_variant_constructs_its_root() {
             "prov",
             &[staged_enemy("staged", None)],
             Some(fixture_cast()),
-            ambition_boss_encounter::test_boss_catalog(),
-        )
+            Some(ambition_boss_encounter::test_boss_catalog()),
+        ).expect("the rows plan")
         .pop()
         .expect("one request"),
         summoned_minion_request(
@@ -905,8 +905,8 @@ fn a_mount_link_with_an_incompatible_class_is_detected() {
 fn a_committed_giant_has_a_verified_two_hand_rig() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let requests =
-        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::BossCatalog::default(),
-    );
+        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), None,
+    ).expect("the rows plan");
     let plan = ActorConstructionPlan::prepare(
         dynamic_scope(),
         requests,
@@ -989,8 +989,8 @@ fn committed_giant(sprite_content: &ambition_sprite_sheet::SpriteContent) -> (
     TransactionBaseline,
 ) {
     let requests =
-        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::BossCatalog::default(),
-    );
+        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), None,
+    ).expect("the rows plan");
     let plan = ActorConstructionPlan::prepare(
         dynamic_scope(),
         requests,
@@ -1950,11 +1950,11 @@ fn a_room_prepared_for_the_next_generation_still_expects_the_live_one() {
         &room,
         &Default::default(),
         &staging,
-        &ambition_boss_encounter::test_boss_catalog(),
+        Some(ambition_boss_encounter::test_boss_catalog()),
         ActorConstructionContext::for_content_replacement(
             &recipes,
             &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
-            &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(replacement_mechanics(), replacement_cast(), replacement_bosses(),
+            &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(replacement_mechanics(), replacement_cast(), Some(replacement_bosses()),
             ),
             // The world it is being committed into, which is still N.
             live.0,
@@ -2013,11 +2013,11 @@ fn a_replacement_refuses_a_world_that_moved_under_it_and_names_the_binding_it_ex
             &room,
             &Default::default(),
             &staging,
-            &ambition_boss_encounter::test_boss_catalog(),
+            Some(ambition_boss_encounter::test_boss_catalog()),
             ActorConstructionContext::for_content_replacement(
                 &recipes,
                 &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
-                &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(replacement_mechanics(), replacement_cast(), replacement_bosses(),
+                &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(replacement_mechanics(), replacement_cast(), Some(replacement_bosses()),
                 ),
                 // … to be committed INTO a world running 4.
                 expected.0,

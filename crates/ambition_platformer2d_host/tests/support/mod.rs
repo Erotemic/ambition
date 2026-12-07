@@ -89,7 +89,7 @@ fn fixture_setup(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::Sprit
     room_set: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<RoomSet>,
     body_setup: ambition_platformer2d_session::setup::LiveInitialBodySetup,
     character_catalog: Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
-    boss_catalog: Res<ambition_boss_encounter::BossCatalog>,
+    boss_catalog: Option<Res<ambition_boss_encounter::BossCatalog>>,
     placement_lowering: Res<ambition_platformer2d_construction::placements::PlacementLoweringRegistry>,
     content_staging: Res<ambition_platformer2d_publication::construction::RoomContentStagingRegistry>,
     construction_recipes: Res<
@@ -119,7 +119,7 @@ fn fixture_setup(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::Sprit
                     &Default::default(),
                     ambition_platformer2d_shared_tangle::construction::ContentBinding::content_unstated(Default::default()),
                 ),
-            boss_catalog: &boss_catalog,
+            boss_catalog: boss_catalog.as_deref(),
         },
     );
     body_setup.spawn(&sprite_content,

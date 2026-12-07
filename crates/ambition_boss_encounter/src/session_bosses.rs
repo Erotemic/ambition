@@ -22,7 +22,7 @@ use bevy::prelude::{Res, Resource};
 use crate::BossCatalog;
 
 /// The boss catalog the running session was prepared against. Present exactly
-/// while a session runs.
+/// while a session runs in a composition that has the boss domain.
 #[derive(Resource, Clone, Debug, Default)]
 pub struct ActiveSessionBosses(pub BossCatalog);
 

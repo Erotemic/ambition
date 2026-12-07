@@ -730,7 +730,7 @@ gameplay writes:
 | --- | --- | --- | --- |
 | `OwnedItems` (the shared bag) | pickups and chests (grants), throws (spends), narrative and conditions | an item kind, SHARED: Alice and Bob add to one count | the inverse of each write (subtract its delta) |
 | `QuestRegistry` | encounters, flag and quest effects, room entry (queued, drained each frame) | a quest, shared by rooms | the prior state only if no other room advanced that quest in the window |
-| the save's flags | `SetFlagRequested` (pickups, chests, deaths, talk) | a flag, set-only, shareable | as the quests: a flag another room also set in the window stays set (done: `FlagWritesInRooms`) |
+| the save's flags | `SetFlagRequested` (pickups, chests, deaths, talk) | a flag, set-only, shareable | as the quests: a flag another room also set in the window stays set (done: `FlagWritesInRooms`; replaced 2026-12-06 by holding a room's write until its tick is confirmed, `HeldFlagWrites`, [CW3](causal-world-commit.md#cw3--route-world-consequences-through-their-actual-owners)) |
 | `PossessionState` | possession | a participant (one room) | the prior value |
 | `GateNetworkState` | the gate network | a body, a dialing endpoint | none alone: a link joins two rooms, an ISL-1b coupling |
 | `BrokenBricks`, `SpentPowerBlocks`, `SpentMonitors` | the Mary-O and Sanic demos | a feature (one room) | the prior value, if those demos get room rollback |
@@ -860,6 +860,15 @@ both. A cause that leaves the horizon is forgotten
 control keeps both. Still open: `QuestAdvanceRequested` (an item collected, an
 NPC talked) carries no room, so a quest step moved by an event that is not a
 flag is not taken back yet.
+
+**Superseded 2026-12-06 (CW3).** A retraction restored the flag but not what
+another room did after reading it. Where rooms rewind alone, a room's flag
+write is now held until its tick is confirmed (`HeldFlagWrites`, not
+rollback state), applied once at the end of a live tick with its quest
+advance, and a replay reads the flags as of each replayed tick. The log, its
+retractor and the flags' quest causes are gone, and room quest events are
+held the same way (`HeldQuestEvents`, replacing `QuestCausesInRooms`); see
+[CW3](causal-world-commit.md#cw3--route-world-consequences-through-their-actual-owners).
 
 **Wave encounter clears (2026-11-10):** the quest events that are not flags,
 read in `quests.ron`: `EncounterCleared` (3 steps), `BossDefeated` (4, done

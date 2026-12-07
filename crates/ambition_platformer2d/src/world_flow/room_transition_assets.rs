@@ -1437,7 +1437,6 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     character_catalog: Res<
         crate::characters::actor::character_catalog::CharacterCatalog,
     >,
-    boss_catalog: Res<crate::boss_encounter::BossCatalog>,
     // PAIRED with the recipes because a Bevy system stops at sixteen
     // params, the same reason the covered transition path groups them. The
     // authorities travel together anyway: a placement names a character and may
@@ -1528,6 +1527,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     // generation — the plan was prepared while one WAS live — so a prefetch that
     // built from the App's registries in a shell composition would reintroduce
     // the very fallback the door now refuses, laundered through the cache.
+    let frozen_bosses_changed = frozen_bosses.as_ref().is_some_and(|bosses| bosses.is_changed());
     let Some(mechanics) =
         crate::construction::mechanics::GenerationMechanics::for_live_session(
             generation.as_deref(),
@@ -1585,7 +1585,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         || placement_lowering.is_changed()
         || content_staging.is_changed()
         || character_catalog.is_changed()
-        || boss_catalog.is_changed()
+        || frozen_bosses_changed
         || encounter_waves.as_ref().is_some_and(|waves| waves.is_changed())
         || catalog.is_changed()
         || quality.is_changed();
@@ -1680,7 +1680,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
                 index,
                 &placement_lowering,
                 &content_staging,
-                &boss_catalog,
+                mechanics.bosses(),
                 spawn_scope,
                 // Prefetched plans state the LIVE binding too: if a hot reload
                 // moves the session to a new generation before this plan
@@ -1773,7 +1773,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
             &mut character_load_states,
             mechanics.characters().unwrap_or(&empty_registry),
             &authored_sheets,
-            Some(&boss_catalog),
+            mechanics.bosses(),
             &[],
             None,
         );

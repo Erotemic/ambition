@@ -617,7 +617,7 @@ mod local_authority_tests {
         let mut world = World::new();
         world.init_resource::<BehaviorInbox>();
         world.insert_resource(ambition_time::SimTick(10));
-        world.insert_resource(SimulationIslands(|_| true));
+        world.insert_resource(SimulationIslands);
         let session = SessionScopeId(1);
         let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
         for room in rooms { world.spawn((RoomInstanceRoot, room, SessionScopedEntity(session))); }
@@ -631,7 +631,7 @@ mod local_authority_tests {
         world.entity_mut(receiver).remove::<Disabled>();
         world.remove_resource::<SimulationIslands>();
         assert_eq!(target(&world, caller, receiver_ref), Ok(receiver), "whole-app authority can span rooms");
-        world.insert_resource(SimulationIslands(|_| true));
+        world.insert_resource(SimulationIslands);
         world.entity_mut(receiver).insert(InRoomInstance(rooms[0]));
         let dispatch = action_results::begin_action(&mut world, caller, "probe::local/start", "objects.call",
             Some(&ReplyTo {request: 1, selector: "probe::local/done".into()}), 0);

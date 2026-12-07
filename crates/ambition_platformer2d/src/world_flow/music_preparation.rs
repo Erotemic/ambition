@@ -65,7 +65,8 @@ impl RoomMusicSources {
 pub(super) fn room_music_sources(
     catalog: &PreparedMusicCatalog,
     room: &RoomSpec,
-    bosses: &BossCatalog,
+    // `None` in a composition without the boss domain: its rooms place no boss.
+    bosses: Option<&BossCatalog>,
     waves: Option<&crate::encounter::EncounterWaveBook>,
     phase: Option<&str>,
 ) -> RoomMusicSources {
@@ -129,7 +130,7 @@ pub(super) fn room_music_sources(
             sources.anticipated.insert(path);
         }
     };
-    for boss in &room.boss_spawns {
+    for (boss, bosses) in room.boss_spawns.iter().filter_map(|boss| Some((boss, bosses?))) {
         let behavior = crate::boss_encounter::behavior::authored_boss_behavior(
             bosses,
             &boss.name,
@@ -192,7 +193,8 @@ pub(super) fn prepare_room_music(
     frozen: Option<SessionWorldRef<PreparedMusicCatalog>>,
     // The boss catalog the running session was frozen with.
     session_bosses: Option<Res<crate::boss_encounter::ActiveSessionBosses>>,
-    bosses: Res<BossCatalog>,
+    // Absent in a composition without the boss domain.
+    bosses: Option<Res<BossCatalog>>,
     waves: Option<Res<crate::encounter::EncounterWaveBook>>,
     prefetch: Res<super::room_transition_assets::RoomPreparationPrefetchState>,
     transition: Option<Res<crate::runtime::room_transition::RoomTransitionLoadState>>,
@@ -239,7 +241,7 @@ pub(super) fn prepare_room_music(
                 room_music_sources(
                     &prepared.music,
                     prepared.content.source().room_set().activation_spec(),
-                    &prepared.bosses.0,
+                    prepared.bosses.as_ref().map(|bosses| &bosses.0),
                     waves.as_deref(),
                     phase,
                 )
@@ -285,7 +287,7 @@ pub(super) fn prepare_room_music(
         || session_bosses
             .as_ref()
             .is_some_and(|session_bosses| session_bosses.is_changed())
-        || (frozen.is_none() && bosses.is_changed())
+        || (frozen.is_none() && bosses.as_ref().is_some_and(|bosses| bosses.is_changed()))
     {
         preparation.rooms.clear();
     }
@@ -296,15 +298,10 @@ pub(super) fn prepare_room_music(
     let bosses = if frozen.is_some() {
         session_bosses.as_deref().map(|session_bosses| &session_bosses.0)
     } else {
-        Some(&*bosses)
+        bosses.as_deref()
     };
     let mut resident = BTreeSet::new();
-    if let Some((rooms, catalog, bosses)) = rooms
-        .as_ref()
-        .zip(catalog)
-        .zip(bosses)
-        .map(|((rooms, catalog), bosses)| (rooms, catalog, bosses))
-    {
+    if let Some((rooms, catalog)) = rooms.as_ref().zip(catalog) {
         let mut indices: BTreeSet<_> = rooms
             .live_definitions()
             .map(|definition| definition.index())

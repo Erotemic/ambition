@@ -540,7 +540,9 @@ impl RoomFeatureConstructionPlan {
         room: &ambition_platformer2d_world::rooms::RoomSpec,
         registry: &ambition_platformer2d_construction::placements::PlacementLoweringRegistry,
         content_staging: &RoomContentStagingRegistry,
-        boss_catalog: &BossCatalog,
+        // The boss domain's frozen catalog; `None` in a composition without
+        // it, where a boss placement refuses the plan.
+        boss_catalog: Option<&BossCatalog>,
         // ⛔ THE CATALOG AND THE SHEETS ARRIVE ON THIS, not beside it — see
         // [`ActorConstructionContext::characters`] for the two-carrier road this
         // replaced.
@@ -637,7 +639,7 @@ impl RoomFeatureConstructionPlan {
                 std::slice::from_ref(request),
                 construction.prepared,
                 boss_catalog,
-            ));
+            ).map_err(RoomFeatureConstructionError::ActorConstruction)?);
         }
         // Phase 4c: EVERY authored placement is a plan row carrying its frozen
         // interpreter; the executor allocates each root and the interpreter
@@ -685,7 +687,7 @@ impl RoomFeatureConstructionPlan {
             &paths,
             construction.prepared,
             boss_catalog,
-        ));
+        ).map_err(RoomFeatureConstructionError::ActorConstruction)?);
         // Continuity decides whether each authored occurrence is rebuilt at its
         // authored position, reinstated where it was left, or suppressed because
         // it lives elsewhere/is gone. The outlook also contributes foreign

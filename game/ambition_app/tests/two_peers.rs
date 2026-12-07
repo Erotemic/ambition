@@ -1227,7 +1227,7 @@ fn bob_prepares_different_room_data(world: &mut World) {
     let mechanics = GenerationMechanics::of(
         world.resource::<SessionMechanics>(),
         world.resource::<ambition_platformer2d::characters::prepared::ActiveSessionCast>(),
-        world.resource::<ambition_platformer2d::boss_encounter::ActiveSessionBosses>(),
+        world.get_resource::<ambition_platformer2d::boss_encounter::ActiveSessionBosses>(),
     );
     let mut spec = original.spec().clone();
     spec.world.name.push_str(" [different-plan]");

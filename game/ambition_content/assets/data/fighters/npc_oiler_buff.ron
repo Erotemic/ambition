@@ -38,8 +38,8 @@
         "max_jab": (hit_s: 0.0667, last_s: 0.1, total_s: 0.3333, swing: Some("swing.light")),
         // attack (2nd): 4/6/22
         "max_jab2": (hit_s: 0.0667, last_s: 0.1, total_s: 0.3667, swing: Some("swing.light")),
-        // attack (3rd): 6/9/32
-        "max_jab3": (hit_s: 0.1, last_s: 0.15, total_s: 0.5333, swing: Some("swing.light")),
+        // attack (3rd): 8/11/33
+        "max_jab3": (hit_s: 0.1333, last_s: 0.1833, total_s: 0.55, swing: Some("swing.light")),
         // attack_forward: 9/11/35
         "max_tilt_forward": (hit_s: 0.15, last_s: 0.1833, total_s: 0.5833, swing: Some("swing.light")),
         // attack_up: 8/13/32

@@ -307,7 +307,8 @@ fn every_effect_ships_and_a_kill_is_heard_apart_from_a_poke() {
 /// THE RULING: max power is a different fighter, not a stronger one. No move
 /// he presses deals more damage, or launches harder (fresh or worn), than the
 /// hardest move any roster fighter has on the same button, at a full charge.
-/// Over the whole kit his damage is near the caster's.
+/// (A summed-damage parity with the caster was dropped: it ignored reach,
+/// speed, combos and recovery, the things that make the two styles differ.)
 #[test]
 fn no_max_power_move_hits_harder_than_the_rosters_hardest() {
     let fresh = LaunchConditions::AGAINST_A_FRESH_REFERENCE_BODY;
@@ -353,20 +354,6 @@ fn no_max_power_move_hits_harder_than_the_rosters_hardest() {
         over.is_empty(),
         "max power must not out-hit the roster:\n  {}",
         over.join("\n  ")
-    );
-
-    let total = |set: &MovesetContract| -> f32 {
-        COMPARED_VERBS
-            .iter()
-            .filter_map(|verb| by_verb(set, verb))
-            .map(|m| power(m, fresh).0 / m.charge_mult)
-            .sum()
-    };
-    let (mine, caster) = (total(&buff), total(&on_stage(CASTER)));
-    assert!(
-        mine <= 1.15 * caster && mine >= 0.85 * caster,
-        "over the standard buttons max power deals {mine} and the caster {caster}: the two sides of one \
-         fighter are at parity"
     );
 }
 

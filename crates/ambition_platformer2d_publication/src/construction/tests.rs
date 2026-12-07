@@ -13,7 +13,7 @@ use ambition_combat::components::{
     ActorAggression, ActorDisposition, ActorIdentity, AggressionMode,
 };
 use ambition_platformer2d_actor_spawn::brain_builders::enemy_default_brain;
-use ambition_platformer2d_actor_spawn::spawn_boss_with_overrides_into;
+use ambition_boss_encounter::assembly::spawn_boss_with_overrides_into;
 use ambition_platformer2d_core as ae;
 use bevy::prelude::{App, Commands, Update};
 

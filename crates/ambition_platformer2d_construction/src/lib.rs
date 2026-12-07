@@ -879,7 +879,6 @@ fn construct_staged_actor(
         //  the cast this construction context has carried all along — the
         // staged path simply never asked for it.
         &services.context.prepared,
-        None,
         request,
         fate,
     );
@@ -895,11 +894,11 @@ fn construct_staged_boss(
     };
     let services = ctx.services;
     let fate = ctx.facts.staged_fate(request);
-    ambition_platformer2d_actor_spawn::spawn_staged_actor_into(&sprite_content,
+    ambition_boss_encounter::assembly::spawn_staged_boss_into(sprite_content,
         &mut ctx.root_scope(),
         &services.context.sheets,
         &services.context.prepared,
-        Some(resolved),
+        resolved,
         request,
         fate,
     );
@@ -1068,7 +1067,7 @@ fn construct_authored_boss(
         unreachable!("dispatch pairs this fn with AuthoredBoss parameters")
     };
     let fate = ctx.facts.boss_fate(&authored.id);
-    ambition_platformer2d_actor_spawn::spawn_boss_with_overrides_into(&sprite_content,
+    ambition_boss_encounter::assembly::spawn_boss_with_overrides_into(&sprite_content,
         &mut ctx.root_scope(),
         resolved,
         &services.context.prepared,

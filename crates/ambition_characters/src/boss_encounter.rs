@@ -523,3 +523,27 @@ impl ActorPhaseState {
 
 #[cfg(test)]
 mod phase_mechanism_tests;
+
+/// Per-spawn boss tweaks: the data behind "spawn boss X with tweaks Z at
+/// position Y".
+///
+/// Carried on the spawned boss entity and read at seed time by
+/// `update_boss_encounters` (hp / size / phase triggers) and by
+/// `sync_boss_encounter_entities` (the encounter opt-out). `Default` is no
+/// tweaks (use the archetype profile).
+#[derive(bevy::prelude::Component, Clone, Debug, Default, serde::Serialize)]
+pub struct BossOverrides {
+    /// Override max HP (also the starting HP). `None`  the profile's `max_hp`.
+    pub max_hp: Option<i32>,
+    /// Override the combat/contact box size. `None` uses the profile's
+    /// `combat_size`.
+    pub combat_size: Option<ambition_platformer2d_core::Vec2>,
+    /// Override the intrinsic phase triggers as data. `Some(vec![])` means the
+    /// boss never phases up (it fights to death, for example a boss reused as
+    /// a plain tough enemy); `None` uses the profile-derived triggers.
+    pub phase_triggers: Option<Vec<PhaseTrigger>>,
+    /// Spawn the boss without an encounter wrapper, as a plain tough enemy:
+    /// no HUD, no lock-walls, no win/lose (`sync_boss_encounter_entities`
+    /// skips it). The creature still fights and dies normally.
+    pub no_encounter: bool,
+}

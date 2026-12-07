@@ -7,6 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`anim`](src/anim.rs) | Boss animation-state derivation from boss-owned runtime state. |
+| [`assembly`](src/assembly.rs) | The boss body: a character's body, built by the common seed, with the boss role stated over it. |
 | [`attack_geometry`](src/attack_geometry/mod.rs) | Pure authored attack/body volume math; no ECS access or mutation. |
 | [`attack_moveset`](src/attack_moveset.rs) | Boss runtime glue for constructing the shared data-driven attack moveset. |
 | [`behavior`](src/behavior.rs) | Boss behavior-profile vocabulary (data-driven). |
@@ -37,7 +38,7 @@
 | [`specs`](src/specs.rs) | App-local boss-encounter spec access. |
 | [`systems`](src/systems.rs) | Boss-encounter Bevy systems: the per-frame driver. |
 
-_30 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_31 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

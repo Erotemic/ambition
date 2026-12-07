@@ -260,6 +260,16 @@ them. So the order is by column, not by row:
      boss domain's recipe; it moves once the two reads above no longer make
      construction depend on the boss crate, because the boss crate will then
      depend on construction.
+     **Moved below construction, 2026-12-06:** `BossOverrides` is defined
+     beside the phase triggers it carries (`ambition_characters::boss_encounter`),
+     and the assembly is the boss domain's (`ambition_boss_encounter::assembly`:
+     `spawn_boss_with_overrides_into`, `spawn_staged_boss_into`, and the boss
+     half of the programmatic spawn road, `apply_boss_spawn_requests`, ordered
+     after the enemy half). The actor spawn crate no longer depends on the boss
+     crate; the boss crate depends on it for the common seed and the character
+     grant. Construction still names the boss rows (`AuthoredBoss`,
+     `StagedBoss`) and the planners still take the catalog, so construction
+     still depends on the boss crate; erasing the rows is the next cut.
 
    Order: the cleared-placement predicate (it is the save row's, so
    persistence owns it), the frozen catalog, the planning reads, then the

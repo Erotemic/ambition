@@ -19257,6 +19257,10 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Move along. Slowly is also along.", "Papers are a courtesy. The checkpoint is not."],
+                hall: ["Enforcement, Trooper Class A. The A is alphabetical, not a grade.", "I stand here so the line knows where it ends."],
+            ),
         ),
         "npc_authority_soldier_female": (
             display_name: "GA Enforcement Trooper B",
@@ -19268,6 +19272,10 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Eyes front. Mine, I mean. Yours can wander.", "Nothing to see. That is the job, done well."],
+                hall: ["Trooper Class B. Same drills, later on the roster.", "The armistice is mostly people like me standing still on purpose."],
+            ),
         ),
         "npc_authority_heavy_trooper": (
             display_name: "GA Heavy Suppression Trooper",
@@ -19279,6 +19287,10 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Suppression is a strong word. I prefer discouragement.", "The armour is for the paperwork. It bites."],
+                hall: ["Heavy Suppression. Light conversation.", "If you can hear me coming, I am doing it right."],
+            ),
         ),
         "npc_authority_officer": (
             display_name: "GA Field Commander",
@@ -19290,6 +19302,10 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Report. Or do not. I will hear about it either way.", "Every order I give has been given before. That is what makes it an order."],
+                hall: ["Field Commander. The field is mostly a corridor.", "We have not lost a crossing. We have reclassified two."],
+            ),
         ),
         "npc_authority_patrol": (
             display_name: "GA Patrol Officer",
@@ -19301,6 +19317,10 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Same route, every hour. The route has never complained.", "Evening. It is always evening on the night shift."],
+                hall: ["Patrol Officer. I walk so the map stays true.", "Nothing to report is a report. I file it twice."],
+            ),
         ),
         "npc_authority_gate_specialist": (
             display_name: "GA Gate Operations Specialist",
@@ -19312,6 +19332,10 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["authority", "military", "humanoid"],
+            barks: (
+                idle: ["Do not touch the frame. It remembers hands.", "The gate is calibrated. Its passengers are less so."],
+                hall: ["Gate Operations. I keep the doorway a doorway.", "A gate that opens on time is a gate nobody thanks. I thank it."],
+            ),
         ),
         "npc_authority_registrar": (
             display_name: "the Registrar",

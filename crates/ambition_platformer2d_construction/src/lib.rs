@@ -718,6 +718,9 @@ pub enum ActorConstructionError {
         boss: SimId,
         error: ambition_encounter::EncounterScriptError,
     },
+    /// A room authors or stages a boss, and the composition has no boss
+    /// catalog to resolve it from: the boss domain is not selected.
+    BossWithoutBossDomain { sim_id: SimId },
 }
 
 impl std::fmt::Display for ActorConstructionError {
@@ -803,6 +806,11 @@ impl std::fmt::Display for ActorConstructionError {
                 f,
                 "boss `{boss}` in room `{room}` has an encounter script that cannot run there: \
                  {error}"
+            ),
+            Self::BossWithoutBossDomain { sim_id } => write!(
+                f,
+                "boss `{sim_id}` is placed in a composition with no boss domain, so nothing \
+                 can resolve what it is built from"
             ),
         }
     }
@@ -2174,9 +2182,10 @@ pub fn staged_actor_requests(
     // prepared, and it plans exactly as it did before.
     prepared: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
     // The boss catalog frozen for the generation being planned: a staged boss
-    // is resolved from it here, and its row carries the result.
-    bosses: &BossCatalog,
-) -> Vec<ActorConstructionRequest> {
+    // is resolved from it here, and its row carries the result. `None` is a
+    // composition without the boss domain, where a staged boss is refused.
+    bosses: Option<&BossCatalog>,
+) -> Result<Vec<ActorConstructionRequest>, ActorConstructionError> {
     let mut rows = Vec::new();
     for request in requests {
         let host_sim = SimId::placement(&request.id);
@@ -2258,14 +2267,16 @@ pub fn staged_actor_requests(
             parameters: match &request.kind {
                 SpawnActorKind::Boss { brain, .. } => ActorConstructionParams::StagedBoss {
                     request: request.clone(),
-                    resolved: bosses.resolve(&request.name, brain),
+                    resolved: bosses
+                        .ok_or_else(|| ActorConstructionError::BossWithoutBossDomain { sim_id: SimId::placement(&request.id) })?
+                        .resolve(&request.name, brain),
                 },
                 SpawnActorKind::Enemy { .. } => ActorConstructionParams::StagedActor(request.clone()),
             },
             relations: grudges,
         });
     }
-    rows
+    Ok(rows)
 }
 
 /// Turn EVERY authored enemy and boss into construction rows — the Phase-4
@@ -2282,8 +2293,8 @@ pub fn authored_actor_requests(
     paths: &[(String, ambition_platformer2d_core::KinematicPath)],
     // See [`staged_actor_requests`].
     prepared: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
-    bosses: &BossCatalog,
-) -> Vec<ActorConstructionRequest> {
+    bosses: Option<&BossCatalog>,
+) -> Result<Vec<ActorConstructionRequest>, ActorConstructionError> {
     let mut requests = Vec::new();
     for enemy in &room.enemy_spawns {
         let enemy = &placed_as_it_starts(room, enemy, prepared);
@@ -2336,7 +2347,9 @@ pub fn authored_actor_requests(
     for boss in &room.boss_spawns {
         let host = SimId::placement(&boss.id);
         let origin = |instance: String| SpawnOrigin::Authored { source: room.id.clone(), instance };
-        let resolved = bosses.resolve(&boss.name, &boss.payload);
+        let resolved = bosses
+            .ok_or_else(|| ActorConstructionError::BossWithoutBossDomain { sim_id: host.clone() })?
+            .resolve(&boss.name, &boss.payload);
         let hands = prepared.and_then(|cast| cast.get(resolved.behavior.character.as_str()))
             .and_then(|definition| ambition_platformer2d_actor_spawn::limbs_of(Some(definition)))
             .map(|limbs| ambition_platformer2d_actor_spawn::giant_hand_plans(&boss.id, boss.aabb, limbs))
@@ -2358,7 +2371,7 @@ pub fn authored_actor_requests(
             Some(ambition_characters::actor::ActorFaction::Boss),
             |hand| origin(hand.feature_id.clone())));
     }
-    requests
+    Ok(requests)
 }
 
 /// `enemy` as it starts in `room`: on the ground under its placement, when its

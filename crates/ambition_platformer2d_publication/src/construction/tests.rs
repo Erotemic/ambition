@@ -142,7 +142,7 @@ fn room_features_lower_through_the_caller_supplied_registry() {
         &room,
         &registry,
         &Default::default(),
-        &boss_catalog,
+        Some(boss_catalog),
         crate::construction::ActorConstructionContext::new(&sprite_content,
             &ambition_platformer2d_construction::engine_construction_registry(),
             &catalog,
@@ -220,7 +220,7 @@ fn a_chest_authored_open_is_built_with_the_opened_marker() {
         &room,
         &registry,
         &Default::default(),
-        &boss_catalog,
+        Some(boss_catalog),
         crate::construction::ActorConstructionContext::new(&sprite_content,
             &ambition_platformer2d_construction::engine_construction_registry(),
             &catalog,
@@ -1896,14 +1896,14 @@ fn the_population_cap_is_spent_at_plan_time_and_each_plan_gets_its_own_quota() {
             &room,
             &registry,
             &Default::default(),
-            &boss_catalog,
+            Some(boss_catalog),
             crate::construction::ActorConstructionContext::for_live_room_construction(
                 &recipes,
                 &catalog,
                 &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(
                     &generation,
                     &ambition_characters::prepared::ActiveSessionCast(None),
-                    &ambition_boss_encounter::ActiveSessionBosses::default(),
+                    None,
                 ),
                 // This fixture activates no content, so `content_unstated` is
                 // its honest answer for the one binding an ordinary road states.

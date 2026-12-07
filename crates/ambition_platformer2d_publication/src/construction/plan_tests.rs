@@ -877,8 +877,8 @@ fn every_parameter_variant_matches_its_descriptor() {
         "prov",
         &[staged_enemy("staged", None)],
         Some(fixture_cast()),
-        ambition_boss_encounter::test_boss_catalog(),
-    )
+        Some(ambition_boss_encounter::test_boss_catalog()),
+    ).expect("the rows plan")
     .pop()
     .expect("one request");
     let summoned = summoned_minion_request(
@@ -1224,7 +1224,7 @@ fn a_character_states_which_character_its_hands_are() {
     let mut classed = ambition_characters::prepared::PreparedCharacterRegistry::default();
     classed.insert_prepared(finalized.prepared.clone());
     assert_eq!(
-        ambition_platformer2d_construction::authored_actor_requests(&room, &[], Some(&classed), &ambition_boss_encounter::test_boss_catalog()).len(),
+        ambition_platformer2d_construction::authored_actor_requests(&room, &[], Some(&classed), Some(ambition_boss_encounter::test_boss_catalog())).expect("the rows plan").len(),
         1,
         "a mount class does not give a body hands"
     );
@@ -1237,7 +1237,7 @@ fn a_character_states_which_character_its_hands_are() {
     let mut cast = ambition_characters::prepared::PreparedCharacterRegistry::default();
     cast.insert_prepared(handed);
 
-    let without_cast = ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, &ambition_boss_encounter::test_boss_catalog());
+    let without_cast = ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, Some(ambition_boss_encounter::test_boss_catalog())).expect("the rows plan");
     assert_eq!(
         without_cast.len(),
         1,
@@ -1245,7 +1245,7 @@ fn a_character_states_which_character_its_hands_are() {
          enemy — so three rows below cannot come from the roster"
     );
 
-    let requests = ambition_platformer2d_construction::authored_actor_requests(&room, &[], Some(&cast), &ambition_boss_encounter::test_boss_catalog());
+    let requests = ambition_platformer2d_construction::authored_actor_requests(&room, &[], Some(&cast), Some(ambition_boss_encounter::test_boss_catalog())).expect("the rows plan");
     assert_eq!(
         requests.len(),
         3,
@@ -1273,8 +1273,8 @@ fn a_character_states_which_character_its_hands_are() {
 #[test]
 fn a_giant_enemy_becomes_a_host_row_and_two_hand_rows() {
     let requests =
-        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::test_boss_catalog(),
-    );
+        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), Some(ambition_boss_encounter::test_boss_catalog()),
+    ).expect("the rows plan");
 
     // One host + two hands.
     assert_eq!(requests.len(), 3, "host + two hands");
@@ -1316,8 +1316,8 @@ fn a_giant_enemy_becomes_a_host_row_and_two_hand_rows() {
 #[test]
 fn the_giant_reconstruction_closure_is_the_whole_cluster() {
     let requests =
-        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::test_boss_catalog(),
-    );
+        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), Some(ambition_boss_encounter::test_boss_catalog()),
+    ).expect("the rows plan");
     let plan = ActorConstructionPlan::prepare(
         dynamic_scope(),
         requests,
@@ -1348,7 +1348,7 @@ fn the_giant_reconstruction_closure_is_the_whole_cluster() {
 #[test]
 fn a_staged_giant_becomes_a_host_row_and_two_hand_rows() {
     let requests =
-        staged_actor_requests("hall", "prov", &[staged_giant("gnu")], Some(fixture_cast()), ambition_boss_encounter::test_boss_catalog());
+        staged_actor_requests("hall", "prov", &[staged_giant("gnu")], Some(fixture_cast()), Some(ambition_boss_encounter::test_boss_catalog())).expect("the rows plan");
 
     assert_eq!(requests.len(), 3, "host + two hands");
     let host = SimId::placement("gnu");
@@ -1391,8 +1391,8 @@ fn a_staged_non_giant_stays_a_single_staged_actor_row() {
         "prov",
         &[staged_enemy("npc", None)],
         Some(fixture_cast()),
-        ambition_boss_encounter::test_boss_catalog(),
-    );
+        Some(ambition_boss_encounter::test_boss_catalog()),
+    ).expect("the rows plan");
     assert_eq!(requests.len(), 1);
     assert!(matches!(
         &requests[0].parameters,
@@ -1870,7 +1870,7 @@ fn a_person_who_names_an_unregistered_character_is_refused_when_the_room_is_plan
             room,
             &placement_registry(),
             &crate::construction::RoomContentStagingRegistry::default(),
-            &ambition_boss_encounter::test_boss_catalog(),
+            Some(ambition_boss_encounter::test_boss_catalog()),
             match cast {
                 Some(cast) => context.with_prepared(cast),
                 None => context,
@@ -2100,7 +2100,7 @@ fn an_unbuildable_body_refuses_the_plan_before_anything_is_built() {
         &room_naming("npc_mute"),
         &Default::default(),
         &crate::construction::RoomContentStagingRegistry::default(),
-        &ambition_boss_encounter::test_boss_catalog(),
+        Some(ambition_boss_encounter::test_boss_catalog()),
         ActorConstructionContext::new(&sprite_content,
             &engine_construction_registry(),
             &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
@@ -2199,7 +2199,7 @@ fn a_practice_room_plans_its_bosses_as_practice_copies() {
                     script_id: "mockingbird".into(),
                 },
             ));
-        ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, &ambition_boss_encounter::test_boss_catalog())
+        ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, Some(ambition_boss_encounter::test_boss_catalog())).expect("the rows plan")
             .into_iter()
             .find_map(|request| match request.parameters {
                 ActorConstructionParams::AuthoredBoss { authored, practice, .. } if authored.id == "hall_copy" => Some(practice),
@@ -2259,7 +2259,7 @@ fn a_placement_is_planned_where_its_body_starts() {
         if rides {
             room.mount_links.push(("placed".to_string(), "its_mount".to_string()));
         }
-        let requests = ambition_platformer2d_construction::authored_actor_requests(&room, &[], cast, &ambition_boss_encounter::test_boss_catalog());
+        let requests = ambition_platformer2d_construction::authored_actor_requests(&room, &[], cast, Some(ambition_boss_encounter::test_boss_catalog())).expect("the rows plan");
         let [request] = requests.as_slice() else {
             panic!("one placement plans one row, not {}", requests.len());
         };

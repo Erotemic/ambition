@@ -232,9 +232,16 @@ them. So the order is by column, not by row:
    Three things beside it are closed and hold the boss crate's types:
    - **The frozen catalog.** `ActorConstructionServices::boss_catalog`,
      `GenerationMechanics::bosses`, `ActiveSessionBosses` and the
-     `boss_catalog: &BossCatalog` parameters of the publication's first-room
-     and stage functions. A boss-free composition passes a default catalog as
-     a prerequisite. [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
+     `boss_catalog` parameters of the publication's first-room and stage
+     functions. **Optional since 2026-12-06:** the core no longer initialises
+     a `BossCatalog` (`BossEncounterSimulationPlugin` does), the provider
+     freezes `ActiveSessionBosses` only when the App has a catalog, and
+     `GenerationMechanics::bosses`, `RoomFeatureConstructionPlan::prepare`
+     and the two planners take `Option<&BossCatalog>`. A boss row planned
+     without one refuses the room (`ActorConstructionError::BossWithoutBossDomain`),
+     so a boss-free composition carries no default catalog. The neighbour
+     prefetch plans with the frozen catalog, as the door does, where it read
+     the App's. [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
      owns the answer and rules out the short one: the owner contributes its
      prepared candidate value to the selected generation and exposes a typed
      view, in explicit typed fields of the selected native composition. The

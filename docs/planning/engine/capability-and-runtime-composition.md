@@ -267,9 +267,20 @@ them. So the order is by column, not by row:
      half of the programmatic spawn road, `apply_boss_spawn_requests`, ordered
      after the enemy half). The actor spawn crate no longer depends on the boss
      crate; the boss crate depends on it for the common seed and the character
-     grant. Construction still names the boss rows (`AuthoredBoss`,
-     `StagedBoss`) and the planners still take the catalog, so construction
-     still depends on the boss crate; erasing the rows is the next cut.
+     grant.
+     **Rows erased, 2026-12-06:** construction names no boss type and no
+     longer depends on the boss crate. A domain's row is
+     `ActorConstructionParams::Role(ActorRoleRow)`, a shared `dyn ActorRole`
+     that answers the questions construction asks a row (recipe, family,
+     summary, payload bytes for the plan's identity, mount capabilities,
+     preflight, construct). The planners take an
+     `Option<&dyn RoleRowPlanner>` (`authored_rows`, `staged_row`); a room
+     that places a boss with none refuses with `BossWithoutBossDomain`. The
+     boss domain implements both (`ambition_boss_encounter::rows`: `BossRole`,
+     and the planner on `BossCatalog` and on the session's frozen
+     `ActiveSessionBosses`, which `GenerationMechanics` carries as the
+     planner). The publication coordinator names the boss crate only in its
+     tests.
 
    Order: the cleared-placement predicate (it is the save row's, so
    persistence owns it), the frozen catalog, the planning reads, then the
@@ -282,17 +293,18 @@ them. So the order is by column, not by row:
    from: `ambition_boss_encounter::ResolvedBoss` (behaviour, encounter and
    reward seed, worn sheet, the baked record its metrics come from, the
    provider's birth kit), which `BossCatalog::resolve` answers from the
-   placement's own keys when the row is planned (`AuthoredBoss::resolved`,
-   and a staged boss is its own `StagedBoss` row). The assembly and the
+   placement's own keys when the row is planned (`BossRole::Authored` and
+   `BossRole::Staged` carry it). The assembly and the
    scratch's sizing read no catalog, so `ActorConstructionServices` holds
    none, the plan's identity covers the resolved values through the row's
-   payload, and the planning reads (`planned_boss_profile`, the boss arm of
-   `mount_capabilities_of`, `preflight_encounter_scripts`,
-   `preflight_actor_relations`) read the row. Runtime construction and
+   payload, and the planning reads (`mount_capabilities_of`,
+   `preflight_encounter_scripts`, `preflight_actor_relations`) read the row
+   (since the rows were erased, through `ActorRole::mount_capabilities` and
+   `ActorRole::preflight`). Runtime construction and
    summoning no longer require a boss catalog, and the hosted world no longer
-   links the boss crate. What is left of the catalog in construction is the
-   planners' input (`authored_actor_requests`, `staged_actor_requests`), the
-   one thing [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
+   links the boss crate. The planners' input is now the boss domain's
+   `RoleRowPlanner` (see the erased rows above), the shape
+   [Capability linking](capability-linking-and-prepared-facets.md#candidate-inputs-without-a-universal-field-bag)
    rules on.
 
    **What construction already has, read 2026-12-06.** Two mechanisms carry
@@ -356,6 +368,13 @@ them. So the order is by column, not by row:
      carries resolved, not an opaque row with a boss constructor. That puts
      the kernel's half (item 3) before this one: while the kernel filters
      on `BossConfig`, the role cannot be an ordinary grant.
+     *Where this stands after the rows were erased:* `ActorRole::construct`
+     runs in construction's executor (the executor allocates the root and
+     stamps identity, provenance and ownership; relations join it), and
+     `BossRole` builds on the common seed, but the boss assembly is still a
+     call of its own rather than the common character row with the role
+     stated over it. Folding it into the character row is the remaining
+     step.
 
    **A staged request is a second door.** `SpawnActorKind::Boss` carries
    `BossOverrides`, and `spawn_staged_actor_into` calls the same assembly

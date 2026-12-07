@@ -2550,7 +2550,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                         // ⛔ THE GENERATION BEING ACTIVATED, WITH NO FALLBACK.
                         // See `GenerationMechanics::of`.
                         &ambition_platformer2d_construction::mechanics::
-                            GenerationMechanics::of(mechanical, cast, bosses),
+                            GenerationMechanics::of(mechanical, cast, bosses.map(|bosses| bosses as &dyn ambition_platformer2d_construction::RoleRowPlanner)),
                         // ⭐ THE ACTIVATION GENERATION, BOTH HALVES, FROM THE
                         // ONE VALUE THAT HOLDS THEM. `PreparedContentIdentity`
                         // carries `epoch` and `fingerprint` side by side; naming
@@ -2595,7 +2595,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                         ),
                     )
                     .with_world_flags(world_flags),
-                boss_catalog: bosses.map(|bosses| &bosses.0),
+                boss_rows: bosses.map(|bosses| bosses as &dyn ambition_platformer2d_construction::RoleRowPlanner),
             },
         );
         let built = ambition_platformer2d_session::setup::simulation_world(&mechanical.sprite_content,

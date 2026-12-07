@@ -232,7 +232,7 @@ impl RoomConstructionPlan {
         target_index: usize,
         placement_lowering: &PlacementLoweringRegistry,
         content_staging: &features::RoomContentStagingRegistry,
-        boss_catalog: Option<&ambition_boss_encounter::BossCatalog>,
+        boss_rows: Option<&dyn ambition_platformer2d_construction::RoleRowPlanner>,
         session_scope: SessionSpawnScope,
         construction: features::ActorConstructionContext<'_>,
     ) -> Result<Self, RoomConstructionError> {
@@ -246,7 +246,7 @@ impl RoomConstructionPlan {
             spec,
             placement_lowering,
             content_staging,
-            boss_catalog,
+            boss_rows,
             session_scope,
             construction,
         )
@@ -259,7 +259,7 @@ impl RoomConstructionPlan {
         spec: RoomSpec,
         placement_lowering: &PlacementLoweringRegistry,
         content_staging: &features::RoomContentStagingRegistry,
-        boss_catalog: Option<&ambition_boss_encounter::BossCatalog>,
+        boss_rows: Option<&dyn ambition_platformer2d_construction::RoleRowPlanner>,
         session_scope: SessionSpawnScope,
         // ⛔ WHO EXISTS AND WHAT THEY LOOK LIKE RIDE HERE. This signature used to
         // take the character catalog and the authored sheets as two more
@@ -272,7 +272,7 @@ impl RoomConstructionPlan {
             &spec,
             placement_lowering,
             content_staging,
-            boss_catalog,
+            boss_rows,
             construction,
         )
         .map_err(|reason| RoomConstructionError::InvalidFeatures {

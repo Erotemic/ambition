@@ -1532,7 +1532,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         crate::construction::mechanics::GenerationMechanics::for_live_session(
             generation.as_deref(),
             frozen_cast.as_deref(),
-            frozen_bosses.as_deref(),
+            frozen_bosses.as_deref().map(|bosses| bosses as &dyn crate::construction::RoleRowPlanner),
         )
     else {
         // No prefetch this frame. The door prepares its own plan, and refuses for
@@ -1773,7 +1773,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
             &mut character_load_states,
             mechanics.characters().unwrap_or(&empty_registry),
             &authored_sheets,
-            mechanics.bosses(),
+            frozen_bosses.as_deref().map(|bosses| &bosses.0),
             &[],
             None,
         );

@@ -37,6 +37,7 @@ mod encounter_script;
 mod events;
 pub mod pattern;
 pub mod playtest;
+pub mod rows;
 
 /// Coins a defeated boss drops, beyond its ability reward — a jackpot for the
 /// hardest fights (one boss kill ~= ten standard enemies).

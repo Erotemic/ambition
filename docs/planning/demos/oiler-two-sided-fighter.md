@@ -1,7 +1,8 @@
 # Oiler, a two-sided Smash fighter
 
-Lane opened 2026-12-07. Status: mechanics built; the max-power kit, its
-effects and sounds, and the quality pass are open.
+Lane opened 2026-12-07. Status: mechanics built; both kits authored; their
+effects and sounds, the max-power attack poses, and the quality pass are
+open.
 
 ## Rulings (Jon, 2026-12-07)
 
@@ -38,15 +39,47 @@ effects and sounds, and the quality pass are open.
   weight 1.13 vs 1.05, gravity 1492 vs 1024, run 234 vs 309).
 - Test: `game/ambition_app/tests/smash_change_form.rs`.
 
+## The two kits (authored 2026-12-07)
+
+- Running speed (`movesets/oiler.ron`, guards `oiler_moveset.rs`): a
+  caster. A homing cog (neutral-B), a held steam burst at a fixed distance
+  (side-B), long thin normals with a slide-rule tipper, a down smash that
+  leaves a launching slick, a weak one-hit jab and a slow grab. Up-B keeps
+  the reviewed geyser.
+- Max power (`movesets/oiler_buff.ron`, guards `oiler_buff_moveset.rs`): a
+  brawler. A three-hit jab string, a rooted armored Pressure Punch, a
+  command-grab clamp that beats shields, a fast up-B out of shield, a
+  longer grab, short heavy normals and a weak recovery.
+- Parity: each move sits inside the roster's band for its button, and the
+  two kits' total damage over the standard buttons stays within 15% of each
+  other (a guard). Both facets author their own clocks; `smash_retime.py`
+  leaves them alone.
+
 ## Open
 
-1. The max-power kit: a close-range brawler designed from Ultimate references
-   (Incineroar, Terry, Little Mac, Donkey Kong), not from `oiler.ron`. Equal
-   in power to the caster side: less reach, slower movement, better frame
-   data up close.
-2. Running-speed Oiler as a caster: his ranged identity is thin today.
-3. The max-power side's own effects and sounds (generated from descriptions,
-   auditioned first).
-4. Quality pass: frame data and knockback measured (`smash_retime.py`,
-   `ko_envelope`), renders of every move, the transform's commitment and its
-   untouchable beat, the CPU's use of the down-B.
+1. Effects and sounds for both kits; each uses stand-ins today. Wanted
+   (generated from these descriptions, auditioned first):
+   - Running speed, effects: `cog_spin` (spinning brass cog and trail, Cog
+     Toss), `steam_burst` (round steam burst with brass shrapnel, Pressure
+     Burst), `oil_slick_idle` (the slick lying on the floor for its life,
+     down smash and geyser pool: invisible between landing and throw today),
+     `slide_rule_extend` (f-tilt), `tangent_line` (f-air),
+     `unit_circle_burst` (f-smash final), `governor_spin` (u-smash),
+     `steam_plume_up` (u-tilt, b-air), `oil_spray_floor` (d-tilt, d-smash).
+     Sounds: `cog_toss_flick`, `pressure_build` (loop while side-B is held).
+   - Max power, effects: `piston_knuckle_burst` (jabs, f-tilt, pummel),
+     `piston_drive` (f-smash, Pressure Punch, jab 3),
+     `pressure_gauge_charge` (charges, taunt), `armor_hiss` (armor absorbs a
+     hit), `clamp_bite`, `floor_slam_crack` (d-smash, b/d-throw, clamp slam,
+     d-air), `steam_jet_trail` (Steam Shoulder, Boiler Ram),
+     `boiler_burst_column` (up-B, u-smash), `blowoff_valve` (u-smash,
+     u-air), `anvil_meteor_spark` (d-air sweet spot), `vent_down` (Ease
+     Off), `redline_flex` (taunt). Sounds: `oiler_buff.punch.light`,
+     `.punch.heavy`, `.slam.floor`, `.steam.charge` (loop),
+     `.steam.release`, `.clamp.bite`, `.armor.absorb`, `.swing.heavy`,
+     `.power_down`, `.taunt.roar`.
+2. Max-power attack poses: his sheet draws the caster's wrench swings on the
+   bigger rig; punches, the clamp, the stomp and the uppercut need rows.
+3. Quality pass: frame data and knockback measured (`ko_envelope`), renders
+   of every move, the transform's commitment and its untouchable beat, the
+   CPU's use of the down-B, the clamp's grab-then-throw in a real match.

@@ -524,9 +524,8 @@ impl BreakResponses<'_, '_> {
             effect.tick,
             accepted.ordinal,
         );
-        let sound_seed = sim_random(pattern_seed, 1, effect.tick, accepted.ordinal);
         let material = profiles
-            .and_then(|catalog| catalog.resolve(feature.material.as_ref(), feature.look(), sound_seed))
+            .and_then(|catalog| catalog.resolve(feature.material.as_ref(), feature.look()))
             .unwrap_or_default();
         let style = feature.fracture_style
             .or_else(|| profiles?.style_for_look(feature.look()))

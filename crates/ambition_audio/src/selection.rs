@@ -12,7 +12,8 @@ use ambition_sfx::{AudioContextOwner, PresentationSourceId, SfxId};
 use bevy::prelude::{Message, Resource};
 
 use crate::spec::{MusicRegistry, SfxRegistry};
-use crate::variation::SfxTakes;
+#[cfg(feature = "kira")]
+use ambition_sfx::SfxTakes;
 
 /// Exact transition between shell-owned audio contexts.
 ///
@@ -718,6 +719,7 @@ impl ActiveAudioSelection {
 
     /// The authorized clips a request for `id` may play under `source`: `id`
     /// itself, or the takes of the take set it names. `None` refuses it.
+    #[cfg(feature = "kira")]
     pub(crate) fn sfx_takes(&self, source: &PresentationSourceId, id: SfxId) -> Option<SfxTakes> {
         let authorized = &self.current.as_ref()?.sfx_sources.get(source)?.authorized;
         SfxTakes::resolve(id, |clip| authorized.contains(&clip))

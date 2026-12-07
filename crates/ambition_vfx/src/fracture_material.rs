@@ -54,8 +54,6 @@ struct FractureProfile {
     destroyed: Option<String>,
     cut: Option<String>,
     landing: Option<String>,
-    #[serde(default)]
-    destroyed_alternates: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -69,15 +67,14 @@ pub struct ResolvedFractureMaterial {
 }
 
 impl FractureProfile {
-    fn resolve(&self, sound_seed: u64) -> ResolvedFractureMaterial {
-        let variant = (sound_seed % (self.destroyed_alternates.len() as u64 + 1)) as usize;
-        let destroyed = variant.checked_sub(1)
-            .and_then(|index| self.destroyed_alternates.get(index)).or(self.destroyed.as_ref());
+    /// Each sound is a cue; a cue with several takes (`world.glass.break`)
+    /// is varied by playback, not chosen here.
+    fn resolve(&self) -> ResolvedFractureMaterial {
         ResolvedFractureMaterial {
             tuning: self.tuning,
             light: self.light.as_deref().map(SfxId::new),
             heavy: self.heavy.as_deref().map(SfxId::new),
-            destroyed: destroyed.map(|name| SfxId::new(name)),
+            destroyed: self.destroyed.as_deref().map(SfxId::new),
             cut: self.cut.as_deref().map(SfxId::new),
             landing: self.landing.as_deref().map(SfxId::new),
         }
@@ -116,10 +113,9 @@ impl FractureMaterials {
         &self,
         profile: Option<&FractureProfileId>,
         look: Option<&str>,
-        sound_seed: u64,
     ) -> Option<ResolvedFractureMaterial> {
         let profile = profile.or_else(|| self.look_defaults.get(look?))?;
-        self.profiles.get(profile).map(|profile| profile.resolve(sound_seed))
+        self.profiles.get(profile).map(FractureProfile::resolve)
     }
 }
 
@@ -143,9 +139,7 @@ pub fn problems(materials: &FractureMaterials) -> Vec<String> {
         if !(0.0..=3.0).contains(&row.tuning.dissolve_seconds) {
             problems.push(format!("Fracture profile '{}' has dissolve_seconds outside 0..3.", id.as_str()));
         }
-        for cue in [&row.light, &row.heavy, &row.destroyed, &row.cut, &row.landing].into_iter().flatten()
-            .chain(&row.destroyed_alternates)
-        {
+        for cue in [&row.light, &row.heavy, &row.destroyed, &row.cut, &row.landing].into_iter().flatten() {
             if cue.is_empty() || cue.len() > 128 || cue.bytes().any(|b| {
                 !(b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'.')
             }) {
@@ -191,7 +185,6 @@ mod tests {
             profiles: BTreeMap::from([(FractureProfileId("cellular".into()), FractureProfile {
                 tuning: FragmentTuning { dissolve_seconds: 0.85, ..Default::default() },
                 light: None, heavy: None, destroyed: None, cut: None, landing: None,
-                destroyed_alternates: Vec::new(),
             })]),
             ..Default::default()
         };

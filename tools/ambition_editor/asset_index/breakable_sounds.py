@@ -41,6 +41,15 @@ def _string(doc: Document, span: tuple[int, int]) -> str:
     return doc.string(start + 2 if doc[start] == "Some" and end > start else start)
 
 
+def _takes(cue_id: str, items: dict):
+    """The takes of a take set, as `ambition_sfx::SfxTakes` counts them."""
+    for n in range(1, 33):
+        take = f"{cue_id}.{n:02d}"
+        if take not in items:
+            return
+        yield take
+
+
 def _source(repo: Path, path: Path) -> str:
     path = path.resolve()
     return path.relative_to(repo).as_posix() if path.is_relative_to(repo) else str(path)
@@ -61,9 +70,6 @@ def _profile_data(repo: Path, path: Path):
         profile = {field: cue(start + 2 if doc[start] == "Some" else start)
                    for field, (start, _) in row.items()
                    if field in _SOUND_FIELDS and doc[start] != "None"}
-        if alternates := row.get("destroyed_alternates"):
-            start, end = alternates
-            profile["alternates"] = [cue(at) for at in doc.children(start + 1, end) if doc[at] != ","]
         profiles[name] = profile
     defaults = {name: _string(doc, span) for name, span in doc.entries(fields["look_defaults"][0]).items()} if "look_defaults" in fields else {}
     styles = {name: doc[start] for name, (start, _) in doc.entries(fields["look_styles"][0]).items()} if "look_styles" in fields else {}
@@ -99,12 +105,19 @@ def attach(repo: Path, pack: Path, assets: dict, items: dict, index, procedural:
         cues = []
 
         def add(event, clip):
-            if clip:
-                entry = {"event": event, **clip}
-                cue_id = entry["id"]
-                if cue_id not in items and (registry := procedural.get(cue_id.removeprefix("sfx:"))):
-                    entry["procedural"] = _source(repo, Path(registry))
-                cues.append(entry)
+            if not clip:
+                return
+            cue_id = clip["id"]
+            takes = [] if cue_id in items else list(_takes(cue_id, items))
+            if takes:
+                # A take set: playback picks one of `<cue>.01`, `.02`, ...
+                cues.extend({"event": f"{event} (take {n})", **clip, "id": take}
+                            for n, take in enumerate(takes, 1))
+                return
+            entry = {"event": event, **clip}
+            if cue_id not in items and (registry := procedural.get(cue_id.removeprefix("sfx:"))):
+                entry["procedural"] = _source(repo, Path(registry))
+            cues.append(entry)
 
         if hits and survives:
             add("Light hit", row.get("light"))
@@ -114,8 +127,6 @@ def attach(repo: Path, pack: Path, assets: dict, items: dict, index, procedural:
         # These cues are selected by the native breakable system.
         add("Break", row.get("destroyed") or {"id": "sfx:hit.impact.heavy",
                                              "path": "crates/ambition_vfx/src/fracture_material.rs"})
-        for alternate in row.get("alternates", ()):
-            add("Break variant", alternate)
         if style != "ParticlesOnly" and (style != "SeverParts" or hits):
             add("Fragment landing", row.get("landing"))
         if stand:

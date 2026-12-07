@@ -15,15 +15,13 @@
         "ceramic": (
             tuning: (dust: (207, 158, 121), bounce: 0.27, spin: 6.8, drive: 0.91, dust_count: 6, chip_count: 3),
             light: Some("world.ceramic.hit"),
-            destroyed: Some("world.ceramic.break.01"),
-            destroyed_alternates: ["world.ceramic.break.02", "world.ceramic.break.03"],
+            destroyed: Some("world.ceramic.break"),
             landing: Some("world.ceramic.clack"),
         ),
         "glass": (
             tuning: (dust: (194, 226, 235), bounce: 0.38, spin: 9.4, drive: 1.25, dust_count: 1, chip_count: 7),
             light: Some("world.glass.hit"),
-            destroyed: Some("world.glass.break.01"),
-            destroyed_alternates: ["world.glass.break.02", "world.glass.break.03"],
+            destroyed: Some("world.glass.break"),
             landing: Some("world.glass.tink"),
         ),
         "wood": (

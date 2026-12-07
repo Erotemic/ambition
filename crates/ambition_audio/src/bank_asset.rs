@@ -30,7 +30,7 @@ use crate::render::{
 use crate::selection::ActiveAudioSelection;
 use crate::spatial::{OneShotFamily, OneShotGroup, OneShotScope, SfxOneShots, SfxVoiceOutput};
 use crate::spec::{SfxJitter, SfxRegistry};
-use crate::variation::SfxTakes;
+use ambition_sfx::SfxTakes;
 use crate::web_unlock::AUDIO_LOG_TARGET;
 
 /// Host-supplied provider-qualified asset path for one packed bank.

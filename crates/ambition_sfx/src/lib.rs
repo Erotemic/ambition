@@ -26,6 +26,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub mod ids;
+mod takes;
+pub use takes::{SfxTakes, MAX_TAKES};
 /// Which voice a speaker speaks with.
 pub mod voice;
 
@@ -72,16 +74,6 @@ impl SfxId {
 
     pub const fn hash(self) -> u64 {
         self.0
-    }
-
-    /// Numbered take `n` of this cue: the id of `"<cue>.NN"`, two digits, so
-    /// take 2 of `world.glass.break` is `world.glass.break.02`.
-    ///
-    /// Playback treats a requested cue with no clip of its own and takes
-    /// `.01`, `.02`, ... as a take set and plays one of them.
-    pub const fn take(self, n: u8) -> Self {
-        assert!(n >= 1 && n <= 99, "a take number is 1..=99");
-        Self(fnv1a_64_extend(self.0, &[b'.', b'0' + n / 10, b'0' + n % 10]))
     }
 }
 
@@ -378,13 +370,13 @@ impl SfxProvider for LayeredProvider {
 // preference.
 // =====================================================================
 
-/// Returns the subset of `ids` that the provider does NOT have. Empty
-/// vec means everything resolved. Caller decides whether to panic, log,
-/// or ignore.
+/// Returns the subset of `ids` the provider cannot play: neither a clip nor
+/// a take set ([`SfxTakes`]). Empty vec means everything resolved. Caller
+/// decides whether to panic, log, or ignore.
 pub fn missing_ids<P: SfxProvider + ?Sized>(provider: &P, ids: &[SfxId]) -> Vec<SfxId> {
     ids.iter()
         .copied()
-        .filter(|id| !provider.has(*id))
+        .filter(|id| SfxTakes::resolve(*id, |clip| provider.has(clip)).is_none())
         .collect()
 }
 
@@ -399,12 +391,6 @@ mod tests {
         assert_ne!(ID, SfxId::new("player.jumb"));
     }
 
-    #[test]
-    fn a_take_is_the_numbered_id() {
-        let cue = SfxId::new("world.glass.break");
-        assert_eq!(cue.take(2), SfxId::new("world.glass.break.02"));
-        assert_eq!(cue.take(17), SfxId::new("world.glass.break.17"));
-    }
 
     #[test]
     fn silent_provider_never_has_anything() {
@@ -480,8 +466,7 @@ mod tests {
             ids::UI_MENU_MOVE,
             ids::UI_MENU_ACCEPT,
             ids::UI_MENU_BACK,
-            ids::PLAYER_FOOTSTEP_STONE_01,
-            ids::PLAYER_FOOTSTEP_STONE_02,
+            ids::PLAYER_FOOTSTEP_STONE,
         ];
         let missing = missing_ids(&provider, known);
         assert!(

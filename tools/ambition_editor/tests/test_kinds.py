@@ -41,7 +41,7 @@ def test_breakable_sounds_follow_the_look_and_each_placement_override(tmp_path):
         profiles: {
             "wood": (light: Some("wood.tap"), destroyed: Some("wood.break"),
                      cut: Some("wood.cut"), landing: Some("wood.land")),
-            "stone": (destroyed: Some("stone.break"), destroyed_alternates: ["stone.break.alt"]),
+            "stone": (destroyed: Some("stone.break")),
         },
         look_defaults: {"sign": "wood", "unplaced": "wood"},
         look_styles: {"sign": Sever},
@@ -64,7 +64,8 @@ def test_breakable_sounds_follow_the_look_and_each_placement_override(tmp_path):
     rooms = kinds._read_ldtk_rooms(world)
     assets = {f"sheet:{look}": {"display": look} for look in ("shop_sign", "unplaced")}
     items = {"world:level": {"id": "world:level", "kind": "world", "details": {"rooms": rooms}},
-             "sfx:wood.cut": {"kind": "sfx"}}
+             "sfx:wood.cut": {"kind": "sfx"},
+             "sfx:stone.break.01": {"kind": "sfx"}, "sfx:stone.break.02": {"kind": "sfx"}}
     index = SimpleNamespace(sheet=lambda look: f"sheet:{look}" if f"sheet:{look}" in assets else None)
 
     breakable_sounds.attach(tmp_path, pack, assets, items, index, {})
@@ -79,7 +80,7 @@ def test_breakable_sounds_follow_the_look_and_each_placement_override(tmp_path):
                          "Cut": "sfx:wood.cut", "Break": "sfx:wood.break", "Fragment landing": "sfx:wood.land"}
     assert cut["cues"][0]["path"] == "pack/profiles.ron"
     assert override["placements"] == ["stone-sign"]
-    assert cues(override) == {"Break": "sfx:stone.break", "Break variant": "sfx:stone.break.alt"}
+    assert cues(override) == {"Break (take 1)": "sfx:stone.break.01", "Break (take 2)": "sfx:stone.break.02"}
     assert cues(floor) == {"Break": "sfx:hit.impact.heavy", "Stand-collapse warning": "sfx:world.stone.strain"}
     assert len(assets["sheet:shop_sign"]["breakable_sounds"]) == 2
     assert assets["sheet:unplaced"]["breakable_sounds"][0]["rooms"] == []

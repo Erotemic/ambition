@@ -1,8 +1,7 @@
 //! Play-to-play SFX variation: alternate takes, pitch and loudness.
 //!
-//! A cue with no clip of its own whose numbered takes (`<cue>.01`, `.02`, ...)
-//! exist is a take set ([`SfxTakes`]); a request for it plays one take.
-//! [`SfxVariation`] chooses that take, avoiding the ones it played last, and
+//! A request for a take set ([`SfxTakes`], the convention lives in
+//! `ambition_sfx`) plays one take. [`SfxVariation`] chooses that take, avoiding the ones it played last, and
 //! draws each play's pitch and loudness from the provider's
 //! [`SfxJitter`](crate::spec::SfxJitter).
 //!
@@ -13,63 +12,15 @@
 
 use std::collections::HashMap;
 
-use ambition_sfx::SfxId;
+use ambition_sfx::{SfxId, SfxTakes};
 use bevy::prelude::Resource;
 
 use crate::spec::SfxJitter;
-
-/// Takes are numbered contiguously from `.01`; the first gap ends the set.
-pub const MAX_TAKES: u8 = 32;
 
 /// Weight of the take played last, and of the one before it, against 1 for
 /// every other take. Repeats stay possible, only rarer.
 const LAST_TAKE_WEIGHT: f32 = 0.15;
 const EARLIER_TAKE_WEIGHT: f32 = 0.5;
-
-/// The clips one request may play: the cue itself, or its numbered takes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SfxTakes {
-    cue: SfxId,
-    /// 0 when `cue` is itself a clip.
-    takes: u8,
-}
-
-impl SfxTakes {
-    pub fn exact(cue: SfxId) -> Self {
-        Self { cue, takes: 0 }
-    }
-
-    /// The take set of `cue`: its takes counted while `has_clip` says yes.
-    /// `None` when `cue` has neither a clip nor a first take.
-    pub fn resolve(cue: SfxId, has_clip: impl Fn(SfxId) -> bool) -> Option<Self> {
-        if has_clip(cue) {
-            return Some(Self::exact(cue));
-        }
-        let takes = (1..=MAX_TAKES).take_while(|&n| has_clip(cue.take(n))).count() as u8;
-        (takes > 0).then_some(Self { cue, takes })
-    }
-
-    /// The requested id: the clip itself, or the take set's name.
-    pub fn cue(&self) -> SfxId {
-        self.cue
-    }
-
-    pub fn len(&self) -> usize {
-        usize::from(self.takes.max(1))
-    }
-
-    pub fn is_empty(&self) -> bool {
-        false
-    }
-
-    pub fn get(&self, index: usize) -> SfxId {
-        if self.takes == 0 {
-            self.cue
-        } else {
-            self.cue.take(index as u8 + 1)
-        }
-    }
-}
 
 /// One play's departure from the authored sound.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -121,10 +72,10 @@ impl SfxVariation {
         }
         // Bounded: a take set is remembered until the table holds more sets
         // than any context authors.
-        if self.recent.len() >= 512 && !self.recent.contains_key(&takes.cue) {
+        if self.recent.len() >= 512 && !self.recent.contains_key(&takes.cue()) {
             self.recent.clear();
         }
-        let recent = self.recent.entry(takes.cue).or_default();
+        let recent = self.recent.entry(takes.cue()).or_default();
         let history = *recent;
         let index = if self.enabled {
             let weight = |index: usize| match history {
@@ -180,16 +131,6 @@ mod tests {
     fn set(cue: &str, count: u8) -> SfxTakes {
         let cue = SfxId::new(cue);
         SfxTakes::resolve(cue, |id| (1..=count).any(|n| cue.take(n) == id)).unwrap()
-    }
-
-    #[test]
-    fn a_cue_without_a_clip_names_its_contiguous_takes() {
-        let cue = SfxId::new("world.glass.break");
-        let present = [cue.take(1), cue.take(2), cue.take(4)];
-        let takes = SfxTakes::resolve(cue, |id| present.contains(&id)).unwrap();
-        assert_eq!(takes.len(), 2);
-        assert_eq!(SfxTakes::resolve(cue, |id| id == cue), Some(SfxTakes::exact(cue)));
-        assert_eq!(SfxTakes::resolve(cue, |_| false), None);
     }
 
     #[test]

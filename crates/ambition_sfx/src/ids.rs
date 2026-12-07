@@ -153,13 +153,18 @@ sfx_ids! {
     UI_MENU_UNEQUIP => "ui.menu.unequip",
     UI_MENU_ERROR => "ui.menu.error",
 
-    // Footsteps (variants are sibling ids; gameplay picks among them)
-    PLAYER_FOOTSTEP_STONE_01 => "player.footstep.stone.01",
-    PLAYER_FOOTSTEP_STONE_02 => "player.footstep.stone.02",
-    PLAYER_FOOTSTEP_METAL_01 => "player.footstep.metal.01",
-    PLAYER_FOOTSTEP_METAL_02 => "player.footstep.metal.02",
-    PLAYER_FOOTSTEP_SOFT_01 => "player.footstep.soft.01",
-    PLAYER_FOOTSTEP_SOFT_02 => "player.footstep.soft.02",
+    // Footsteps, one cue per surface. Each is a take set
+    // (`player.footstep.grass.01`, ...): playback picks the take.
+    PLAYER_FOOTSTEP_STONE => "player.footstep.stone",
+    PLAYER_FOOTSTEP_METAL => "player.footstep.metal",
+    PLAYER_FOOTSTEP_SOFT => "player.footstep.soft",
+    PLAYER_FOOTSTEP_GRASS => "player.footstep.grass",
+    PLAYER_FOOTSTEP_WOOD => "player.footstep.wood",
+    PLAYER_FOOTSTEP_WATER => "player.footstep.water",
+    PLAYER_FOOTSTEP_ICE => "player.footstep.ice",
+    PLAYER_FOOTSTEP_SAND => "player.footstep.sand",
+    PLAYER_FOOTSTEP_SNOW => "player.footstep.snow",
+    PLAYER_FOOTSTEP_GLASS => "player.footstep.glass",
 
     // World interactions
     WORLD_TREASURE_CHEST_OPEN => "world.treasure_chest.open",
@@ -227,28 +232,6 @@ sfx_ids! {
     PLAYER_LADDER_GRAB => "player.ladder.grab",
     PLAYER_LADDER_CLIMB => "player.ladder.climb",
     PLAYER_LADDER_CLIMB_LOOP => "player.ladder.climb_loop",
-
-    // Footstep variants by surface (variant numbers chosen per surface)
-    PLAYER_FOOTSTEP_GRASS_01 => "player.footstep.grass.01",
-    PLAYER_FOOTSTEP_GRASS_02 => "player.footstep.grass.02",
-    PLAYER_FOOTSTEP_GRASS_03 => "player.footstep.grass.03",
-    PLAYER_FOOTSTEP_WOOD_01 => "player.footstep.wood.01",
-    PLAYER_FOOTSTEP_WOOD_02 => "player.footstep.wood.02",
-    PLAYER_FOOTSTEP_WOOD_03 => "player.footstep.wood.03",
-    PLAYER_FOOTSTEP_WATER_01 => "player.footstep.water.01",
-    PLAYER_FOOTSTEP_WATER_02 => "player.footstep.water.02",
-    PLAYER_FOOTSTEP_WATER_03 => "player.footstep.water.03",
-    PLAYER_FOOTSTEP_ICE_01 => "player.footstep.ice.01",
-    PLAYER_FOOTSTEP_ICE_02 => "player.footstep.ice.02",
-    PLAYER_FOOTSTEP_ICE_03 => "player.footstep.ice.03",
-    PLAYER_FOOTSTEP_SAND_01 => "player.footstep.sand.01",
-    PLAYER_FOOTSTEP_SAND_02 => "player.footstep.sand.02",
-    PLAYER_FOOTSTEP_SAND_03 => "player.footstep.sand.03",
-    PLAYER_FOOTSTEP_SNOW_01 => "player.footstep.snow.01",
-    PLAYER_FOOTSTEP_SNOW_02 => "player.footstep.snow.02",
-    PLAYER_FOOTSTEP_SNOW_03 => "player.footstep.snow.03",
-    PLAYER_FOOTSTEP_GLASS_01 => "player.footstep.glass.01",
-    PLAYER_FOOTSTEP_GLASS_02 => "player.footstep.glass.02",
 
     // UI (additional)
     UI_ACCEPT => "ui.accept",

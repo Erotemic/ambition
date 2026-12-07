@@ -232,12 +232,17 @@ Purpose: pack sound effects into runtime banks.
 Playback varies one-shots so a repeated cue does not sound identical each time.
 The engine code is `crates/ambition_audio/src/variation.rs`.
 
-- **Takes.** Render alternates of a cue as `<cue>.01`, `<cue>.02`, ... and
-  request the bare `<cue>`. A cue with no clip of its own and a first take is a
-  take set: each request plays one take, chosen at random with the last two
-  takes played made rarer. Takes count from `.01` until the first gap. A
-  request for a numbered take, or for a cue that has its own clip, plays exactly
-  that clip.
+- **Takes.** Gameplay and content name a cue, never a take. Render
+  interchangeable recordings of a cue as `<cue>.01`, `<cue>.02`, ... and name
+  the bare `<cue>` everywhere else (a fracture profile's `destroyed`, an
+  `ids::PLAYER_FOOTSTEP_*` constant). A cue with no clip of its own and a first
+  take is a take set: each request plays one take, chosen at random with the
+  last two takes played made rarer. Takes count from `.01` until the first gap.
+  A request for a numbered take, or for a cue that has its own clip, plays
+  exactly that clip. The convention is `ambition_sfx::SfxTakes`
+  (`crates/ambition_sfx/src/takes.rs`); the editor's asset index lists a take
+  set's takes. Recordings that mean different things are different cues, not
+  takes: the T-rex's `growl_low_a` and `growl_low_b` warn of different attacks.
 - **Pitch and loudness.** A provider authors `variation` in its
   `sfx_registry.ron`: a `default` and `rules` by id prefix, where the longest
   matching prefix wins. `pitch_semitones` is a plus-or-minus range, with most

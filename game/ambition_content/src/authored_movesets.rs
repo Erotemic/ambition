@@ -1431,3 +1431,41 @@ mod void_fighter_damage {
         assert_eq!(damage_slots(&mine), 2, "premise: the stomp, then its mine");
     }
 }
+
+#[cfg(test)]
+mod windows_hold_a_tick {
+    use super::tables;
+
+    /// EVERY LIVE WINDOW HOLDS A SIMULATION TICK. A window is live while
+    /// `start_s <= t < end_s` at the 60 Hz step's `t`, so a short window whose
+    /// edges are 4-decimal roundings of tick times can hold none at all:
+    /// max-power Oiler's grab (0.1167-0.1333 s) never caught anybody, because
+    /// tick 7 (0.11667 s) falls just under its start and tick 8 (0.13333 s)
+    /// just past its end. A strike or a catch that is never live is a button
+    /// that does nothing, and nothing else reports it.
+    #[test]
+    fn every_live_window_of_every_shipped_move_holds_a_tick() {
+        let dt = 1.0f32 / 60.0;
+        let mut dead = Vec::new();
+        for (character, set) in tables() {
+            for m in &set.moves {
+                for w in &m.windows {
+                    let live = !w.volumes.is_empty() || w.sustain_effect.is_some();
+                    if !live {
+                        continue;
+                    }
+                    let ticks = (0..=((m.duration_s / dt) as i32 + 1))
+                        .filter(|k| {
+                            let t = *k as f32 * dt;
+                            w.start_s <= t && t < w.end_s
+                        })
+                        .count();
+                    if ticks == 0 {
+                        dead.push(format!("{character} `{}` {:.4}-{:.4} s", m.id, w.start_s, w.end_s));
+                    }
+                }
+            }
+        }
+        assert!(dead.is_empty(), "windows no 60 Hz tick falls in:\n  {}", dead.join("\n  "));
+    }
+}

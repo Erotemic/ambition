@@ -64,10 +64,11 @@
         "max_air_up": (hit_s: 0.1167, last_s: 0.1833, total_s: 0.6333, landing_lag_s: Some(0.1333), swing: Some("swing.aerial")),
         // attack_air_down: 10/20/52 L18
         "max_air_down": (hit_s: 0.1667, last_s: 0.3333, total_s: 0.8667, landing_lag_s: Some(0.3), swing: Some("swing.aerial")),
-        // grab: 7/8/38
-        "max_grab": (hit_s: 0.1167, last_s: 0.1333, total_s: 0.6333),
-        // grab_dash: 11/12/48
-        "max_grab_dash": (hit_s: 0.1833, last_s: 0.2, total_s: 0.8),
+        // grab: live on frames 7-8 of 38 (the window's edges sit between ticks, so
+        // a rounded edge cannot leave it with none: 0.1167-0.1333 s held no tick)
+        "max_grab": (hit_s: 0.1083, last_s: 0.1417, total_s: 0.6333),
+        // grab_dash: live on frames 11-12 of 48
+        "max_grab_dash": (hit_s: 0.175, last_s: 0.2083, total_s: 0.8),
     },
     // SMASH-STAGE BASE KNOCKBACK: the factor each move's base launch is
     // scaled by here, so a tilt or an aerial at 0% stuns past its own swing

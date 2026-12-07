@@ -461,7 +461,26 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
             // Insert it when the worn identity authors a tuning, remove it when
             // it does not — so a re-wear from an authored feel back to the
             // sandbox protagonist returns the body to the live inspector sliders.
-            match movement_tuning_for_character(registry, id) {
+            //
+            // A SEATED body's feel is the match's (`MatchRules::seat_movement`),
+            // as seating resolved it: the new form's fighter body under the
+            // stage's numbers. Its catalog feel alone would drop the stage's body
+            // the moment a fighter changed form (a special's change of form,
+            // `ambition.body.change_form`).
+            let seated = roster.as_deref().zip(seat).and_then(|(roster, seat)| {
+                let participant = roster.participants.get(seat.0)?;
+                let prepared = registry.as_deref()?.get(id)?;
+                let built = config
+                    .as_deref()
+                    .map(|config| config.tuning.movement.body_tuning(config.tuning.max_run_speed))
+                    .unwrap_or(ambition_platformer2d_core::DEFAULT_TUNING);
+                Some(roster.rules.seat_movement(participant, prepared, built))
+            });
+            let tuning = match seated {
+                Some(seat_movement) => seat_movement,
+                None => movement_tuning_for_character(registry, id),
+            };
+            match tuning {
                 Some(tuning) => {
                     commands
                         .entity(entity)

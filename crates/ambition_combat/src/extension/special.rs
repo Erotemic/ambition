@@ -17,6 +17,9 @@ use ambition_combat_port::{
     BodyStrikePort, FighterSpecial, ParryWindowPort, RefillResourcePort, SleepAreaPort, SpecialParam,
 };
 pub use ambition_combat_port::FighterSpecialPort;
+/// The change of form a special asks for. Lowered by the runtime, which owns
+/// the wear (`ambition_platformer2d_runtime::form_change`).
+pub use ambition_combat_port::{ChangeForm, ChangeFormPort};
 use ambition_entity_catalog::ParamLeaf;
 use ambition_extension_host::{AdmittedExtensions, ExtensionAppExt, ExtensionInvocations, ExtensionOutbox};
 use ambition_extension_sdk::phases::TECHNIQUE_EXECUTION;

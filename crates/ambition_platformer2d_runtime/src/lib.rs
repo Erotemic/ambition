@@ -26,6 +26,7 @@ pub mod world_values;
 mod breakable_creation;
 mod mechanism_creation;
 mod contact_consumption;
+pub mod form_change;
 pub mod authored_switch_commands;
 pub mod authored_verdict_timeline;
 pub mod checkpoint_horizon;

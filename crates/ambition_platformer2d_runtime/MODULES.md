@@ -30,6 +30,7 @@
 | [`external_effects`](src/external_effects.rs) | Defers presentation-only simulation effects until their producing frame is confirmed. |
 | [`fall_rescue`](src/fall_rescue.rs) | Create and retire rescue platforms under authored room policy. |
 | [`feature_interaction_order_tests`](src/feature_interaction_order_tests.rs) | The `FeatureInteraction` cross-domain order, asserted as the app composes it. |
+| [`form_change`](src/form_change.rs) | A special's change of form (`ambition.body.change_form`): the fighter wears another look of its own character, as a conversation's `<<transform>>` makes a body do, through the one wear ([`ambition_platformer2d_actor::body::wear_look`]). |
 | [`gravity`](src/gravity/mod.rs) | Gravity-zone mechanic. |
 | [`ignition`](src/ignition.rs) | Lower body-owned feedback at its existing extension phase. |
 | [`input`](src/input.rs) | Device input, participant seating, context claims, and frame publication adapters. |
@@ -78,7 +79,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_71 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_72 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

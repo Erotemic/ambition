@@ -21,6 +21,7 @@
 | [`smash_capture`](src/smash_capture.rs) | Platform-fighter capture vocabulary: grab, pummel, and throw. |
 | [`smash_counter`](src/smash_counter.rs) | Authored payload for a counter stance. |
 | [`smash_flyline`](src/smash_flyline.rs) | Authored payload for a flyline recovery. |
+| [`smash_form`](src/smash_form.rs) | Authored payload for a special that changes its fighter's form: a fighter with two looks, each with its own kit and body (Oiler and his max-power form), swaps between them with a move, as a platform fighter's transforming character does. |
 | [`smash_hit_grab`](src/smash_hit_grab.rs) | Authored payload for a hit-grab: a strike that seizes the body it struck. |
 | [`smash_homing`](src/smash_homing.rs) | Authored payload for a homing dash. |
 | [`smash_lifesteal`](src/smash_lifesteal.rs) | Authored payload for lifesteal: a strike that mends the body that struck. |
@@ -41,7 +42,7 @@
 | [`smash_trapdoor`](src/smash_trapdoor.rs) | Authored payload for entering and leaving the submerged body mode. |
 | [`smash_vitality`](src/smash_vitality.rs) | Authored payload for changing the mover's own health. |
 
-_34 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_35 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

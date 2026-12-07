@@ -19,6 +19,7 @@ pub mod bolt;
 pub mod bomb;
 pub mod counter;
 pub mod dilation;
+pub mod form;
 pub mod hit_grab;
 pub mod homing;
 pub mod lifesteal;
@@ -43,6 +44,7 @@ pub const MODULES: &[fn() -> ambition_extension_sdk::ModuleDescriptor] = &[
     bomb::module,
     counter::module,
     dilation::module,
+    form::module,
     hit_grab::module,
     homing::module,
     lifesteal::module,

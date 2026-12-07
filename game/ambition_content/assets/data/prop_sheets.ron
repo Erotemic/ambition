@@ -1770,8 +1770,13 @@
     // its header; and the bulbs a win flashes. Panels, headers and bulbs draw
     // over the bodies of the backdrop plane and under the playable cast: a
     // goat or a car that arrives behind a panel is hidden, and the player is
-    // in front of the doors.
-    "math_show_stage": (),
+    // in front of the doors. The stage is the room's back wall: a backdrop,
+    // behind the blocks, so a portal's line and what comes out of a portal
+    // are drawn over it.
+    "math_show_stage": (backdrop: true),
+    // The wings past the practice stage's walls: backdrops, as the stage.
+    "math_show_wing_west": (backdrop: true),
+    "math_show_wing_east": (backdrop: true),
     "math_show_panel_1": (over: BackdropBodies),
     "math_show_panel_2": (over: BackdropBodies),
     "math_show_panel_3": (over: BackdropBodies),

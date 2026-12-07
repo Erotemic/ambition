@@ -84,7 +84,7 @@ pub(super) fn emit_fracture_cues(
     {
         let mut fracture = preview.fracture.clone();
         if let Some(materials) = materials.in_live_room(Some(room)) {
-            if let Some(material) = materials.resolve(None, fracture.look.as_deref(), fracture.launch_seed) {
+            if let Some(material) = materials.resolve(None, fracture.look.as_deref()) {
                 fracture.material = material.tuning;
             }
         }

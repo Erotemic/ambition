@@ -244,10 +244,7 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
     // inlined so the two readings — "no cast published" and "this character is
     // not in the cast" — stay distinguishable at the call site.
     let empty_cast = ambition_characters::prepared::PreparedCharacterRegistry::default();
-    let (Some(session_scope), Some(boss_catalog)) = (
-        SessionSpawnScope::for_optional_active_session(active_session.as_deref()),
-        boss_catalog.get(),
-    ) else {
+    let Some(session_scope) = SessionSpawnScope::for_optional_active_session(active_session.as_deref()) else {
         requests.clear();
         return;
     };
@@ -262,8 +259,10 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
             SpawnActorKind::Boss { .. } if cleared.is_cleared(&req.id) => RecordedFate::Dead,
             _ => RecordedFate::AsAuthored,
         };
+        // A boss request without a boss catalog (a composition without the
+        // boss domain) reaches `spawn_staged_actor` unresolved and is refused.
         let resolved = match &req.kind {
-            SpawnActorKind::Boss { brain, .. } => Some(boss_catalog.resolve(&req.name, brain)),
+            SpawnActorKind::Boss { brain, .. } => boss_catalog.get().map(|catalog| catalog.resolve(&req.name, brain)),
             SpawnActorKind::Enemy { .. } => None,
         };
         let Some(entity) = spawn_staged_actor(&sprite_content,

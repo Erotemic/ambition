@@ -33,7 +33,7 @@ pub fn apply_flag_effects(
 
 /// Write one flag, and its quest advance, unless it is held
 /// ([`ambition_combat::events::FlagHold`]): where rooms rewind alone, a write
-/// from a room waits until its tick is confirmed ([`settle_held_flag_writes`]),
+/// from a room waits until its tick is confirmed ([`settle_held_room_writes`]),
 /// because a room may simulate that tick again and another room may act on
 /// the flag meanwhile, which no undo could take back (CW3).
 pub fn write_flag(
@@ -70,7 +70,8 @@ pub fn apply_npc_provocations(
 }
 
 /// At the end of a live tick: apply the held flag writes whose tick is
-/// confirmed, in the order written, each with its quest advance, and keep
+/// confirmed, in the order written, each with its quest advance, then the
+/// held quest events whose tick is confirmed, and keep
 /// what each replaced for a replay of an earlier tick. Applied after the
 /// tick's gameplay, so the flag is read from the next tick, live and in a
 /// replay alike. No confirmed boundary (local play) confirms every tick.
@@ -78,19 +79,36 @@ pub fn apply_npc_provocations(
 /// An App whose world another App commits (a guest) settles its own save
 /// the same way: no flag decision crosses the link, and the host settles
 /// its save from the input it executes.
-pub fn settle_held_flag_writes(
+pub fn settle_held_room_writes(
     mut held: ResMut<ambition_combat::events::HeldFlagWrites>,
+    mut events: ResMut<HeldQuestEvents>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
     boundary: Option<Res<ambition_platformer2d_core::ConfirmedFrameBoundary>>,
     tick: Res<ambition_time::SimTick>,
 ) {
     let now = tick.0;
-    let settled = held.take_settled(now, |at| boundary.as_ref().is_none_or(|boundary| boundary.is_confirmed(at as i32)));
+    let confirmed = |at: u64| boundary.as_ref().is_none_or(|boundary| boundary.is_confirmed(at as i32));
+    let settled = held.take_settled(now, confirmed);
     for (id, on) in settled {
         held.note_replaced(now, id.clone(), save.data().flag(&id));
         ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None);
     }
+    if !events.0.is_empty() {
+        let (ready, waiting) = std::mem::take(&mut events.0).into_iter().partition(|(written, _)| confirmed(written.tick));
+        events.0 = waiting;
+        for (_, event) in ready {
+            quests.push_event(event);
+        }
+    }
+}
+
+/// Whether [`settle_held_room_writes`] has work.
+pub fn room_writes_wait(
+    held: Option<Res<ambition_combat::events::HeldFlagWrites>>,
+    events: Option<Res<HeldQuestEvents>>,
+) -> bool {
+    held.is_some_and(|held| held.has_work()) || events.is_some_and(|events| !events.is_empty())
 }
 
 /// A rewind of `room` to `saved_at` drops the flag writes it held after it.
@@ -123,59 +141,56 @@ pub fn present_flags_for_replay(world: &mut bevy::prelude::World, tick: Option<u
 
 /// Structured quest events from gameplay (NPC talked, item collected, etc.).
 ///
-/// A caused event is queued under its cause, so a room rewind can retract it
-/// ([`ambition_combat::events::QuestCausesInRooms`]); the causes no rewind
-/// can reach any longer are forgotten here.
+/// Where rooms rewind alone, an event from an act in a room is held until
+/// that tick is confirmed ([`HeldQuestEvents`]), as a room's flag write is.
 pub fn apply_quest_effects(
     mut effects: ReplayMessageReader<QuestAdvanceRequested>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
-    (causes, tick): (
-        Option<ResMut<ambition_combat::events::QuestCausesInRooms>>,
-        Option<Res<ambition_time::SimTick>>,
-    ),
+    held: Option<ResMut<HeldQuestEvents>>,
+    islands: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands>>,
 ) {
-    if let (Some(mut causes), Some(tick)) = (causes, tick) {
-        for old in causes.prune(tick.0) {
-            quests.forget_cause(&old);
-        }
-    }
+    let mut held = held.filter(|_| islands.is_some());
     for effect in effects.read() {
-        match &effect.1 {
-            Some(cause) => quests.push_event_caused_by(effect.0.clone(), cause.clone()),
-            None => quests.push_event(effect.0.clone()),
+        match (effect.1, held.as_deref_mut()) {
+            (Some((room, tick)), Some(held)) => held.0.push((
+                ambition_platformer2d_shared_tangle::lifecycle::RoomWrite {
+                    room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::from_ordinal(room),
+                    tick,
+                },
+                effect.0.clone(),
+            )),
+            _ => quests.push_event(effect.0.clone()),
         }
     }
 }
 
-/// `room` rewinds to `saved_at`: put back the quest steps the events it
-/// queued after that tick moved, except where a later event of the same
-/// kind still stands (ISL-2d, [`ambition_combat::events::QuestCausesInRooms`]).
-pub fn retract_room_quest_causes(
+/// Quest events from acts in rooms that rewind alone, held until their tick
+/// is confirmed (CW3), in the order queued. Not rollback state: under one
+/// rollback authority nothing is held.
+#[derive(bevy::prelude::Resource, Clone, Debug, Default)]
+pub struct HeldQuestEvents(
+    Vec<(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite, ambition_persistence::quest::QuestAdvanceEvent)>,
+);
+
+impl HeldQuestEvents {
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// A rewind of `room` to `saved_at` drops the quest events it held after it.
+pub fn retract_held_quest_events(
     world: &mut bevy::prelude::World,
     room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
     saved_at: u64,
 ) {
-    let Some(taken) = world
-        .get_resource_mut::<ambition_combat::events::QuestCausesInRooms>()
-        .map(|mut causes| causes.retract_room(room, saved_at))
-        .filter(|taken| !taken.is_empty())
-    else {
-        return;
-    };
-    world.resource_scope(|world, mut save: bevy::prelude::Mut<ambition_persistence::save::AmbitionGameSave>| {
-        let mut quests = world.resource_mut::<ambition_persistence::quest::QuestRegistry>();
-        for (cause, superseded) in taken {
-            if superseded {
-                quests.forget_cause(&cause);
-                continue;
-            }
-            for quest in quests.retract_caused_by(&cause) {
-                if let Some(state) = quests.get(&quest) {
-                    save.data_mut().set_quest(&quest, state.progression, state.step);
-                }
-            }
-        }
-    });
+    if let Some(mut held) = world.get_resource_mut::<HeldQuestEvents>() {
+        held.0.retain(|(written, _)| !written.retracted_by(room, saved_at));
+    }
 }
 
 /// Switch activations are gameplay events too. The activation is already

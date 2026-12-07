@@ -689,8 +689,21 @@ retractor and the flags' quest causes. Witness:
 `a_rewound_room_drops_the_flag_its_replay_does_not_set_before_any_room_reads_it`
 (the take is held while nothing is confirmed; the rewind drops it; the flag
 and the quest step stay clear once every tick is confirmed). The as-of read
-in a replay has no witness of its own yet. Still on room-write logs: quest
-events (`QuestCausesInRooms`) and encounter clears.
+in a replay has no witness of its own yet.
+
+**Quest events, done 2026-12-06.** `QuestAdvanceRequested` carries the live
+room and tick of the act it came from (a pickup's `ItemCollected`, a talk's
+`NpcTalked`) instead of a cause string. Where rooms rewind alone the effect
+bus holds such an event (`effect_bus::HeldQuestEvents`); the same settle
+step applies it, uncaused, once its tick is confirmed, after the tick's held
+flags. `QuestCausesInRooms`, its rollback row and its retractor are removed.
+Witness: `a_rewound_room_drops_the_quest_event_of_the_pickup_its_replay_does_not_take`.
+Still on room-write logs: encounter clears (`ambition_encounter_features`'
+room writes) and the boss defeats' caused quest advances. A clear cannot be
+held the same way yet: the clearing room reads its own switch write on the
+next tick (`encounter_armed` arms on any red link), so a held greening would
+re-start the fight it just completed. It needs the room to read its own
+held writes, which no store offers today.
 
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.

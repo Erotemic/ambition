@@ -26,12 +26,6 @@ where
         OWNER, "combat.hit_origin", "source identity and credit without host session counters", crate::HitOrigin::checksum,
     );
     registrar.rollback_component_canonical::<crate::extension::body_query::BodyQueryHistory>(OWNER, "combat.body_query_history");
-    registrar.rollback_resource_clone_checksum::<crate::events::QuestCausesInRooms>(
-        OWNER,
-        "resource.quest_causes_in_rooms",
-        "the quest events rooms queued within the rewind horizon, with the cause each is queued under, which a room rewind retracts (ISL-2d)",
-        crate::events::QuestCausesInRooms::checksum,
-    );
     registrar
         .rollback_component_clone_probed::<crate::hurtbox_resolution::BodyPoseClock>(
             OWNER,

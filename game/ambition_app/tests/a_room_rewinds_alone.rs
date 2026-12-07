@@ -1510,10 +1510,11 @@ fn without_the_retraction_the_wave_stays_cleared() {
 /// A quest whose first step waits on the one-time heart's collection.
 const COLLECT_QUEST: &str = "isl2d_a_room_rewinds_alone_collect_quest";
 
-/// ISL-2d, a quest event that is not a flag: Alice (in `basement_breakables`,
-/// Bob in the hub) takes the one-time heart in the window, which queues its
-/// `ItemCollected` and moves a quest's step on. The room rewinds to before
-/// the take and replays WITHOUT it. Returns the quest's step, and the save's
+/// CW3, a quest event that is not a flag: Alice (in `basement_breakables`,
+/// Bob in the hub, rooms rewinding alone) takes the one-time heart in the
+/// window, which queues its `ItemCollected`, while nothing after N is
+/// confirmed. The room rewinds to before the take and replays WITHOUT it;
+/// then every tick is confirmed. Returns the quest's step, and the save's
 /// record of it, at N, after the take, and after the replay.
 fn an_item_collected_only_before_the_rewind(retract: bool) -> [(u8, u8); 3] {
     use crate::pickup_regrowth_across_rooms::{collect, HUB, PLAIN, ROOM as HEART_ROOM};
@@ -1566,6 +1567,12 @@ fn an_item_collected_only_before_the_rewind(retract: bool) -> [(u8, u8); 3] {
     let mut saved = rows.save(sim.world(), &entities);
     let at_n = clock(sim.world());
     let at_n_reading = read(&sim);
+    // Rooms rewind alone from here, and nothing after N is confirmed.
+    let tick_n = at_n.0 .0 as i32;
+    sim.world_mut().insert_resource(ambition_platformer2d::platformer::lifecycle::SimulationIslands);
+    sim.world_mut().insert_resource(ambition_platformer2d::engine_core::ConfirmedFrameBoundary {
+        current: tick_n, confirmed: tick_n, session: 0,
+    });
 
     collect(&mut sim, PLAIN);
     for _ in 0..10 {
@@ -1590,28 +1597,35 @@ fn an_item_collected_only_before_the_rewind(retract: bool) -> [(u8, u8); 3] {
     for entity in &hidden {
         sim.world_mut().entity_mut(*entity).remove::<Disabled>();
     }
+    // Every tick is confirmed now: what is still held settles.
+    sim.world_mut().remove_resource::<ambition_platformer2d::engine_core::ConfirmedFrameBoundary>();
+    for _ in 0..3 {
+        sim.app_mut().update();
+    }
     let after_replay = read(&sim);
     sim.world_mut().insert_resource(rows);
     [at_n_reading, after_take, after_replay]
 }
 
-/// ISL-2d: a room that rewinds retracts the quest steps its pickups' events
-/// moved after the tick it was saved at.
+/// CW3: a room that rewinds alone holds its pickups' quest events until
+/// their tick is confirmed, so a rewind before then drops them and the quest
+/// never moves.
 #[test]
-fn a_rewound_room_puts_back_the_quest_step_of_the_pickup_its_replay_does_not_take() {
+fn a_rewound_room_drops_the_quest_event_of_the_pickup_its_replay_does_not_take() {
     let [at_n, after_take, after_replay] = an_item_collected_only_before_the_rewind(true);
     assert_eq!(at_n.0, 0, "premise: the quest is at its first step at N");
-    assert_eq!(after_take, (1, 1), "premise: the take moves the quest, and the save records it");
-    assert_eq!(after_replay, (0, 0), "the replay did not take the heart, and the quest says it did");
+    assert_eq!(after_take, (0, 0), "premise: the take's event is held, unconfirmed");
+    assert_eq!(after_replay, (0, 0), "the replay did not take the heart, and its held event settled anyway");
 }
 
-/// The control: without the retraction the step stays. Run it beside the
-/// witness when the retraction changes; it is not a suite member.
+/// The control: without the retraction the held event settles once its tick
+/// is confirmed. Run it beside the witness when the hold changes; it is not a
+/// suite member.
 #[test]
-#[ignore = "control for the witness above; run with --ignored when the retraction changes"]
-fn without_the_retraction_the_collected_step_stays() {
-    let [_, after_take, after_replay] = an_item_collected_only_before_the_rewind(false);
-    assert_eq!(after_replay, after_take, "the step went without the retraction");
+#[ignore = "control for the witness above; run with --ignored when the hold changes"]
+fn without_the_retraction_the_held_quest_event_settles() {
+    let [_, _, after_replay] = an_item_collected_only_before_the_rewind(false);
+    assert_eq!(after_replay, (1, 1), "the held event did not settle");
 }
 
 /// What the life ledger has booked of the lab's bench, summed over hours.

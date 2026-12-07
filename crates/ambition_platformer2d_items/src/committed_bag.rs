@@ -184,7 +184,7 @@ pub fn proposing_room(world: &World, body: Entity) -> Option<LiveRoomInstance> {
 /// refusal when independent rooms are on and the request names no body
 /// whose room can be told.
 fn authority(world: &World, body: Option<Entity>) -> Result<Option<LiveRoomInstance>, &'static str> {
-    let independent = world.get_resource::<SimulationIslands>().is_some_and(|policy| (policy.0)(world));
+    let independent = world.contains_resource::<SimulationIslands>();
     match body.and_then(|body| simulation_island(world, body)) {
         Some(SimulationIsland::Room(_, room)) => Ok(Some(room)),
         Some(SimulationIsland::Session(_)) => Ok(None),
@@ -440,7 +440,7 @@ mod retirement_tests {
     /// confirmed after tick 9.
     fn world() -> World {
         let mut world = World::new();
-        world.insert_resource(SimulationIslands(|_| true));
+        world.insert_resource(SimulationIslands);
         world.insert_resource(ambition_time::SimTick(10));
         world.insert_resource(ConfirmedFrameBoundary { current: 10, confirmed: 9, session: 0 });
         world.init_resource::<OwnedItems>();

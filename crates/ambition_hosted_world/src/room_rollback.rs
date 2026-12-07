@@ -669,9 +669,14 @@ fn replay_room_ticks(
     world.insert_resource(ConfirmedFrameBoundary { current: tick as i32, confirmed, session });
     let mut ticks = 0;
     while world.resource::<SimTick>().0 < now {
+        // The step about to run is the next tick: the shared stores a replay
+        // reads present themselves as they stood when it ran live.
+        let next = world.resource::<SimTick>().0 + 1;
+        ambition_platformer2d_shared_tangle::lifecycle::present_room_replay_views(world, Some(next));
         run_one_tick(world);
         ticks += 1;
     }
+    ambition_platformer2d_shared_tangle::lifecycle::present_room_replay_views(world, None);
     replaying(world, false);
     world.remove_resource::<ConfirmedFrameBoundary>();
     match live {

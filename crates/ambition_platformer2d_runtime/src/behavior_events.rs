@@ -574,7 +574,7 @@ mod tests {
             receiver
         }).collect();
         let baseline = encode_state(world.get::<EventMailbox>(receivers[0]).unwrap());
-        world.insert_resource(SimulationIslands(|_| true));
+        world.insert_resource(SimulationIslands);
         assert_eq!(publish_native::<ObjectBornPort>(&mut world, source, &ObjectBorn {object: source}),
             NativePublication {queued: 1, cross_island: 1, ..Default::default()});
         assert!(world.get::<EventMailbox>(receivers[1]).unwrap().rows.is_empty());
@@ -584,7 +584,7 @@ mod tests {
         assert_eq!((report.queued, report.overflow), (1, 1));
         assert_eq!(world.get::<EventMailbox>(receivers[0]).unwrap().dropped, 1);
         world.entity_mut(receivers[0]).insert(decode_state::<EventMailbox>(&baseline).unwrap());
-        world.insert_resource(SimulationIslands(|_| true));
+        world.insert_resource(SimulationIslands);
         world.entity_mut(bodies[1]).insert(InRoomInstance(rooms[0]));
         let report = publish_native::<ObjectBornPort>(&mut world, source, &ObjectBorn {object: source});
         assert_eq!((report.queued, report.overflow, report.cross_island), (1, 1, 0));
@@ -634,7 +634,7 @@ fn publish_activations(world: &mut World, mut reader: Local<Option<ActivationRea
     let facts: Vec<_> = reader.get_mut(world).expect("activation messages are installed").read().cloned().collect();
     let mut objects = OccurrenceView::default();
     for fact in facts {
-        let authority = if world.get_resource::<SimulationIslands>().is_some_and(|policy| (policy.0)(world)) {
+        let authority = if world.contains_resource::<SimulationIslands>() {
             SimulationIsland::Room(SessionScopeId(fact.object.session), fact.room)
         } else { SimulationIsland::Session(SessionScopeId(fact.object.session)) };
         let value = ObjectActivated {object: fact.object, actor: fact.actor, revision: fact.revision};
@@ -652,7 +652,7 @@ fn publish_defeats(world: &mut World, mut reader: Local<Option<DefeatReads>>) {
     let facts: Vec<_> = reader.get_mut(world).expect("defeat messages are installed").read().cloned().collect();
     let mut objects = OccurrenceView::default();
     for fact in facts {
-        let authority = if world.get_resource::<SimulationIslands>().is_some_and(|policy| (policy.0)(world)) {
+        let authority = if world.contains_resource::<SimulationIslands>() {
             SimulationIsland::Room(SessionScopeId(fact.object.session), fact.room)
         } else { SimulationIsland::Session(SessionScopeId(fact.object.session)) };
         let value = ObjectDefeated {object: fact.object, by: fact.by};
@@ -670,7 +670,7 @@ fn publish_broken(world: &mut World, mut reader: Local<Option<BrokenReads>>) {
     let facts: Vec<_> = reader.get_mut(world).expect("break messages are installed").read().cloned().collect();
     let mut objects = OccurrenceView::default();
     for fact in facts {
-        let authority = if world.get_resource::<SimulationIslands>().is_some_and(|policy| (policy.0)(world)) {
+        let authority = if world.contains_resource::<SimulationIslands>() {
             SimulationIsland::Room(SessionScopeId(fact.object.session), fact.room)
         } else { SimulationIsland::Session(SessionScopeId(fact.object.session)) };
         let report = publish_captured::<ObjectBrokenPort>(&mut DeferredWorld::from(&mut *world), &mut objects, fact.object, authority,
@@ -688,7 +688,7 @@ fn publish_collected(world: &mut World, mut reader: Local<Option<CollectedReads>
     let facts: Vec<_> = reader.get_mut(world).expect("take messages are installed").read().cloned().collect();
     let mut objects = OccurrenceView::default();
     for fact in facts {
-        let authority = if world.get_resource::<SimulationIslands>().is_some_and(|policy| (policy.0)(world)) {
+        let authority = if world.contains_resource::<SimulationIslands>() {
             SimulationIsland::Room(SessionScopeId(fact.object.session), fact.room)
         } else { SimulationIsland::Session(SessionScopeId(fact.object.session)) };
         let report = publish_captured::<ObjectCollectedPort>(&mut DeferredWorld::from(&mut *world), &mut objects, fact.object, authority,

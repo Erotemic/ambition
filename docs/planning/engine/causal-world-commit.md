@@ -670,6 +670,28 @@ to before it, and every replayed tick before it reads no count while the
 save holds one). The change mailbox and the writer's decision keep their
 roads; a write is still decided once.
 
+**Flags, done 2026-12-06.** Where rooms rewind alone (`SimulationIslands`,
+now a fact the hosted world keeps from its mode rather than a policy
+function, so an ordinary system can read it), a flag write from a room is
+held (`ambition_combat::events::HeldFlagWrites`, through `FlagHold`) instead
+of written and logged for undo. A rewind of the room drops what it held
+after its save. At the end of a live tick (`settle_held_flag_writes`, after
+`ResetProcessing`, never in a replay) the writes whose tick is confirmed
+apply in the order written, each with its quest advance, uncaused because
+nothing can take it back; each keeps the value it replaced for the rewind
+horizon. A room replay presents the save's flags as of each replayed tick
+and puts the live values back after (`lifecycle::register_room_replay_view`,
+called by the hosted replay loop), so a replay reads what the live tick
+read. Under one rollback authority nothing is held. A guest settles its own
+save the same way; no flag decision crosses the link yet. Removed:
+`FlagWritesInRooms` (rollback row `resource.flag_writes_in_rooms`), its
+retractor and the flags' quest causes. Witness:
+`a_rewound_room_drops_the_flag_its_replay_does_not_set_before_any_room_reads_it`
+(the take is held while nothing is confirmed; the rewind drops it; the flag
+and the quest step stay clear once every tick is confirmed). The as-of read
+in a replay has no witness of its own yet. Still on room-write logs: quest
+events (`QuestCausesInRooms`) and encounter clears.
+
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.
 Do not turn these into untyped flag writes. Each owner states its

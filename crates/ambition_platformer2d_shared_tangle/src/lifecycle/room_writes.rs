@@ -113,10 +113,12 @@ pub fn take_beyond_the_horizon<T>(
     log.extract_if(.., |entry| expired(entry)).collect()
 }
 
-/// The host declares whether its live rooms can rewind independently. The
-/// predicate reads host mode, not the confirmation state of one current frame.
-#[derive(Resource, Clone, Copy)]
-pub struct SimulationIslands(pub fn(&World) -> bool);
+/// Present while the host's live rooms rewind independently: a fact of host
+/// mode, not of one frame's confirmation state. The host keeps it from its
+/// own mode before each frame's simulation (the hosted world's
+/// `sync_simulation_islands`), so an ordinary system can read it.
+#[derive(Resource, Clone, Copy, Debug, Default)]
+pub struct SimulationIslands;
 
 /// Which App settles the shared world's operations that its simulation
 /// requests (HP1). A composition selects it, apart from which native work
@@ -145,7 +147,7 @@ pub enum SimulationIsland {
 
 pub fn simulation_island(world: &World, entity: Entity) -> Option<SimulationIsland> {
     let session = world.get::<super::SessionScopedEntity>(entity)?.0;
-    if world.get_resource::<SimulationIslands>().is_some_and(|policy| (policy.0)(world)) {
+    if world.contains_resource::<SimulationIslands>() {
         if let Some(room) = super::object_scope_room(world, entity) {
             return Some(SimulationIsland::Room(session, room));
         }
@@ -182,6 +184,39 @@ pub fn register_room_write_retractor(app: &mut App, name: &'static str, retract:
         slot.1 = retract;
     } else {
         retractors.retractors.push((name, retract));
+    }
+}
+
+type ReplayView = fn(&mut World, Option<u64>);
+
+/// Every shared store a room replay reads as it stood on the replayed tick,
+/// with the function that presents it: `Some(tick)` before that replayed tick,
+/// `None` after the replay to put the live value back.
+#[derive(Resource, Default)]
+pub struct RoomReplayViews {
+    views: Vec<(&'static str, ReplayView)>,
+}
+
+/// Register `present` as the replay view of the store `name`. A second
+/// registration under one name replaces the first.
+pub fn register_room_replay_view(app: &mut App, name: &'static str, present: ReplayView) {
+    let mut known = app.world_mut().get_resource_or_insert_with(RoomReplayViews::default);
+    if let Some(slot) = known.views.iter_mut().find(|(known, _)| *known == name) {
+        slot.1 = present;
+    } else {
+        known.views.push((name, present));
+    }
+}
+
+/// Before a replayed tick `tick`, or after the replay (`None`): each store
+/// presents itself as of that tick, or as it stands live.
+pub fn present_room_replay_views(world: &mut World, tick: Option<u64>) {
+    let views: Vec<ReplayView> = world
+        .get_resource::<RoomReplayViews>()
+        .map(|known| known.views.iter().map(|(_, present)| *present).collect())
+        .unwrap_or_default();
+    for present in views {
+        present(world, tick);
     }
 }
 

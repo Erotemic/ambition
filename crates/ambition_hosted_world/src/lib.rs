@@ -285,9 +285,7 @@ pub struct HostedWorldPlugin {
 impl Plugin for HostedWorldPlugin {
     fn build(&self, app: &mut App) {
         menu_pause::install(app, self.role);
-        app.insert_resource(ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands(|world|
-            world.contains_resource::<room_rollback::RewindsGuestRooms>()
-                || world.contains_resource::<prediction::PredictsOwnBody>()));
+        app.add_systems(First, sync_simulation_islands);
         // The host settles the shared world from the inputs it executes; a
         // guest, sleeping or predicting, settles nothing (HP1).
         app.insert_resource(match self.role {
@@ -472,6 +470,23 @@ pub fn put_the_simulation_to_sleep(app: &mut App) {
 
 /// A guest's simulation goes to sleep once it is connected and holds a live
 /// room: until then it is a game of its own, from then on it shows the host's.
+/// Rooms rewind alone on a host that rewinds its guests' rooms and on a guest
+/// that predicts its own body. The lifecycle reads that as
+/// [`SimulationIslands`](ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands),
+/// kept here from the mode before the frame's simulation runs.
+fn sync_simulation_islands(
+    mut commands: Commands,
+    rewinds: Option<Res<room_rollback::RewindsGuestRooms>>,
+    predicts: Option<Res<PredictsOwnBody>>,
+    islands: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands>>,
+) {
+    match (rewinds.is_some() || predicts.is_some(), islands.is_some()) {
+        (true, false) => commands.insert_resource(ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands),
+        (false, true) => commands.remove_resource::<ambition_platformer2d_shared_tangle::lifecycle::SimulationIslands>(),
+        _ => {}
+    }
+}
+
 /// A guest that predicts its own body ([`PredictsOwnBody`]) stays awake.
 pub fn sleep_once_connected(
     mut commands: Commands,

@@ -26,12 +26,6 @@ where
         OWNER, "combat.hit_origin", "source identity and credit without host session counters", crate::HitOrigin::checksum,
     );
     registrar.rollback_component_canonical::<crate::extension::body_query::BodyQueryHistory>(OWNER, "combat.body_query_history");
-    registrar.rollback_resource_clone_checksum::<crate::events::FlagWritesInRooms>(
-        OWNER,
-        "resource.flag_writes_in_rooms",
-        "the save-flag writes rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)",
-        crate::events::FlagWritesInRooms::checksum,
-    );
     registrar.rollback_resource_clone_checksum::<crate::events::QuestCausesInRooms>(
         OWNER,
         "resource.quest_causes_in_rooms",

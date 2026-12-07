@@ -19,9 +19,7 @@ pub(crate) fn publish_menu_pause_roster(world: &mut World) {
             .and_then(|root| world.get::<SessionParticipants>(root))
             .map(|members| members.iter().collect::<Vec<_>>())
             .unwrap_or_default();
-        let room_authority = world
-            .get_resource::<SimulationIslands>()
-            .is_some_and(|policy| (policy.0)(world));
+        let room_authority = world.contains_resource::<SimulationIslands>();
         let bodies = if room_authority {
             let mut query = world.query::<(Entity, &DrivingParticipant, &SessionScopedEntity)>();
             query

@@ -911,7 +911,7 @@ impl RoomFeatureConstructionPlan {
             construction.characters,
         )
         .map_err(RoomFeatureConstructionError::ActorConstruction)?;
-        ambition_platformer2d_construction::preflight_encounter_scripts(room, &requests)
+        ambition_platformer2d_construction::preflight_facets(room, &requests)
             .map_err(RoomFeatureConstructionError::ActorConstruction)?;
         let construction_scope =
             ambition_platformer2d_shared_tangle::construction::ConstructionScope::replacing(

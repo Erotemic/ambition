@@ -749,7 +749,9 @@ mod tests {
             let mut registry = ambition_characters::prepared::PreparedCharacterRegistry::default();
             // `npc_giant_gnu_hands` is minted by `giant_cluster_rows` for the two
             // limb rows, so a cast without it refuses the whole giant cluster.
-            for id in ["combatant", "npc_giant_gnu_hands"] {
+            // A boss is an instance of its character: the fixture boss
+            // resolves to the clockwork warden's profile, which names this one.
+            for id in ["combatant", "npc_giant_gnu_hands", "npc_clockwork_warden"] {
                 let mut definition =
                     ambition_characters::actor::definition::CharacterDefinition::new(
                         id, id, "test",

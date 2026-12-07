@@ -23,9 +23,8 @@
 | [`room_preparation`](src/room_preparation.rs) | Immutable room preparation inputs selected on the simulation timeline. |
 | [`rooms`](src/rooms/mod.rs) | Data-driven sandbox room-set and loading-zone graph. |
 | [`setup`](src/setup.rs) | Initial session bodies from prepared or live session inputs. |
-| [`teardown`](src/teardown.rs) | Re-establish the process-global mirrors of live-session state at BOTH edges of a gameplay session. |
 
-_18 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_17 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -1,25 +1,29 @@
-//! The boss rows of a construction plan: the boss domain plans them from its
-//! catalog ([`RoleRowPlanner`] for [`BossCatalog`]) and builds them
-//! ([`BossRole`], an [`ActorRole`]). Construction calls both and names no boss
-//! type, so a composition without this domain plans no boss row and refuses a
-//! room that places one.
+//! The boss rows of a construction plan. A boss is an ordinary character row
+//! (`ActorConstructionParams::CharacterBody`) carrying the boss facet
+//! ([`BossFacet`], a [`CharacterFacet`]): construction builds the body from
+//! its character, and the facet states what a boss is beyond it. The boss
+//! domain plans the rows from its catalog ([`RoleRowPlanner`] for
+//! [`BossCatalog`]). Construction names no boss type, so a composition without
+//! this domain plans no boss row and refuses a room that places one.
 
 use crate::{BossCatalog, BossOverrides, ResolvedBoss};
 use ambition_characters::actor::ActorFaction;
 use ambition_platformer2d_actor_spawn::{SpawnActorKind, SpawnActorRequest};
+use ambition_platformer2d_actor_spawn::character_body::{CharacterBodyBuild, WornCharacterBody};
+use ambition_platformer2d_actor_spawn::RecordedFate;
 use ambition_platformer2d_construction::{
     giant_hand_rows, recipe_authored_boss, recipe_staged_actor, ActorConstructionError,
-    ActorConstructionParams, ActorConstructionRequest, ActorRole, ActorRoleRow, ActorRootCtx,
-    PlannedMountCapabilities, RoleRowPlanner,
+    ActorConstructionParams, ActorConstructionRequest, CharacterFacet, CharacterFacetRow,
+    PersistedFates, PlannedMountCapabilities, RoleRowPlanner,
 };
 use ambition_platformer2d_core::snapshot::canonical;
 use ambition_platformer2d_shared_tangle::construction::RecipeId;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
-/// A boss row, with what it is built from resolved from the catalog when it
-/// was planned, so building it reads no catalog.
+/// The boss facet of a character row, with what it is built from resolved
+/// from the catalog when it was planned, so building it reads no catalog.
 #[derive(Clone, Debug, serde::Serialize)]
-pub enum BossRole {
+pub enum BossFacet {
     /// An authored boss, built with default overrides.
     Authored {
         authored: ambition_platformer2d_world::rooms::Authored<
@@ -39,7 +43,7 @@ pub enum BossRole {
     Staged { request: SpawnActorRequest, resolved: ResolvedBoss },
 }
 
-impl BossRole {
+impl BossFacet {
     fn resolved(&self) -> &ResolvedBoss {
         match self {
             Self::Authored { resolved, .. } | Self::Staged { resolved, .. } => resolved,
@@ -47,7 +51,7 @@ impl BossRole {
     }
 }
 
-impl ActorRole for BossRole {
+impl CharacterFacet for BossFacet {
     fn recipe(&self) -> RecipeId {
         match self {
             Self::Authored { .. } => recipe_authored_boss(),
@@ -105,48 +109,89 @@ impl ActorRole for BossRole {
         }
         crate::prepare_boss_encounter_script(&self.resolved().behavior, &room.props)
             .map(|_| ())
-            .map_err(|error| ActorConstructionError::EncounterScriptCannotRun {
+            .map_err(|error| ActorConstructionError::FacetRefused {
                 room: room.id.clone(),
-                boss: sim_id.clone(),
-                error,
+                body: sim_id.clone(),
+                reason: format!("its encounter script cannot run there: {error}"),
             })
     }
 
-    fn construct(&self, ctx: &mut ActorRootCtx<'_, '_, '_>) {
-        let services = ctx.services;
-        let context = &services.context;
+    /// A boss is built as the save left its placement: the corpse of a
+    /// cleared one.
+    fn fate(&self, facts: &PersistedFates, id: &str) -> RecordedFate {
+        facts.boss_fate(id)
+    }
+
+    fn build<'w, 's, 'a>(&self, body: CharacterBodyBuild<'w, 's, 'a, '_>) -> WornCharacterBody<'w, 's, 'a> {
         match self {
             Self::Authored { authored, resolved, practice, wakes_after, reserved_descendants } => {
-                let fate = ctx.facts.boss_fate(&authored.id);
-                crate::assembly::spawn_boss_with_overrides_into(
-                    &context.sprite_content,
-                    &mut ctx.root_scope(),
+                let mut body = crate::assembly::build_boss_body(
+                    body,
                     resolved,
-                    &context.prepared,
-                    &context.sheets,
                     authored,
                     &BossOverrides::default(),
-                    fate,
                     *practice,
                     wakes_after.clone(),
                 );
                 if *reserved_descendants > 0 {
-                    ctx.insert(ambition_platformer2d_shared_tangle::sim_id::SimIdCounter(*reserved_descendants));
+                    body.scope().insert(ambition_platformer2d_shared_tangle::sim_id::SimIdCounter(*reserved_descendants));
                 }
+                body
             }
             Self::Staged { request, resolved } => {
-                let fate = ctx.facts.boss_fate(&request.id);
-                crate::assembly::spawn_staged_boss_into(
-                    &context.sprite_content,
-                    &mut ctx.root_scope(),
-                    &context.sheets,
-                    &context.prepared,
+                let SpawnActorRequest { kind: SpawnActorKind::Boss { brain, overrides }, .. } = request else {
+                    unreachable!("a staged boss facet is planned only for a boss request")
+                };
+                // A staged boss stands in no authored room, so it is never a
+                // practice copy and wakes after nobody.
+                crate::assembly::build_boss_body(
+                    body,
                     resolved,
-                    request,
-                    fate,
-                );
+                    &staged_placement(request, brain.clone()),
+                    overrides,
+                    false,
+                    None,
+                )
             }
         }
+    }
+}
+
+/// A staged boss's request as the placement it builds from.
+fn staged_placement(
+    request: &SpawnActorRequest,
+    brain: ambition_entity_catalog::placements::BossBrain,
+) -> ambition_platformer2d_world::rooms::Authored<ambition_entity_catalog::placements::BossBrain> {
+    ambition_platformer2d_world::rooms::Authored::new(
+        request.id.clone(),
+        request.name.clone(),
+        ambition_platformer2d_core::Aabb::new(request.pos, request.half_size),
+        brain,
+    )
+}
+
+/// The ordinary character row a boss enters construction as: its character,
+/// its box, the boss faction, and the facet.
+fn boss_character_row(
+    id: &str,
+    name: &str,
+    aabb: ambition_platformer2d_core::Aabb,
+    facet: BossFacet,
+) -> ActorConstructionParams {
+    let character = facet.resolved().behavior.character.clone();
+    ActorConstructionParams::CharacterBody {
+        faction: ActorFaction::Boss,
+        authored: ambition_platformer2d_world::rooms::Authored::new(
+            id.to_owned(),
+            name.to_owned(),
+            aabb,
+            ambition_platformer2d_world::rooms::EnemySpawnSpec::new(
+                ambition_entity_catalog::placements::CharacterBrain::Passive,
+                character,
+            ),
+        ),
+        paths: Vec::new(),
+        facet: Some(CharacterFacetRow::new(facet)),
     }
 }
 
@@ -174,13 +219,18 @@ impl RoleRowPlanner for BossCatalog {
             requests.push(ActorConstructionRequest {
                 sim_id: host.clone(),
                 origin: origin(boss.id.clone()),
-                parameters: ActorConstructionParams::Role(ActorRoleRow::new(BossRole::Authored {
-                    authored: boss.clone(),
-                    resolved,
-                    practice: room.metadata.practice,
-                    wakes_after: room.boss_predecessor_of(&boss.id).map(str::to_owned),
-                    reserved_descendants: hands.iter().map(|hand| hand.ordinal + 1).max().unwrap_or(0),
-                })),
+                parameters: boss_character_row(
+                    &boss.id,
+                    &boss.name,
+                    boss.aabb,
+                    BossFacet::Authored {
+                        authored: boss.clone(),
+                        resolved,
+                        practice: room.metadata.practice,
+                        wakes_after: room.boss_predecessor_of(&boss.id).map(str::to_owned),
+                        reserved_descendants: hands.iter().map(|hand| hand.ordinal + 1).max().unwrap_or(0),
+                    },
+                ),
                 relations: Vec::new(),
             });
             requests.extend(giant_hand_rows(
@@ -199,10 +249,12 @@ impl RoleRowPlanner for BossCatalog {
         let SpawnActorKind::Boss { brain, .. } = &request.kind else {
             return None;
         };
-        Some(ActorConstructionParams::Role(ActorRoleRow::new(BossRole::Staged {
-            request: request.clone(),
-            resolved: self.resolve(&request.name, brain),
-        })))
+        Some(boss_character_row(
+            &request.id,
+            &request.name,
+            ambition_platformer2d_core::Aabb::new(request.pos, request.half_size),
+            BossFacet::Staged { request: request.clone(), resolved: self.resolve(&request.name, brain) },
+        ))
     }
 }
 

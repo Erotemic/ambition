@@ -1634,11 +1634,8 @@ fn a_boss_script_naming_a_prop_the_room_lacks_fails_the_room_while_it_is_whole()
         matches!(
             error,
             RoomFeatureConstructionError::ActorConstruction(
-                ActorConstructionError::EncounterScriptCannotRun {
-                    error: ambition_encounter::EncounterScriptError::NoSuchProp { ref kind, .. },
-                    ..
-                }
-            ) if kind == "cut_rope_anvil"
+                ActorConstructionError::FacetRefused { ref reason, .. }
+            ) if reason.contains("cut_rope_anvil")
         ),
         "{error:?}"
     );
@@ -1681,11 +1678,8 @@ fn a_staged_boss_script_is_checked_unless_the_boss_has_no_encounter() {
         matches!(
             error,
             RoomFeatureConstructionError::ActorConstruction(
-                ActorConstructionError::EncounterScriptCannotRun {
-                    error: ambition_encounter::EncounterScriptError::NoSuchProp { ref kind, .. },
-                    ..
-                }
-            ) if kind == "cut_rope_anvil"
+                ActorConstructionError::FacetRefused { ref reason, .. }
+            ) if reason.contains("cut_rope_anvil")
         ),
         "{error:?}"
     );
@@ -1799,7 +1793,7 @@ fn every_authored_enemy_and_boss_is_a_plan_row() {
         matches!(parameters, ActorConstructionParams::GiantHost { .. })
     });
     expect_kind("warden", |parameters| {
-        matches!(parameters, ActorConstructionParams::Role(row) if matches!(row.downcast(), Some(ambition_boss_encounter::rows::BossRole::Authored { .. })))
+        matches!(parameters, ActorConstructionParams::CharacterBody { facet: Some(facet), .. } if matches!(facet.downcast(), Some(ambition_boss_encounter::rows::BossFacet::Authored { .. })))
     });
 
     // The whole roster is planned: no enemy/boss id lives outside the plan.
@@ -2202,8 +2196,8 @@ fn a_practice_room_plans_its_bosses_as_practice_copies() {
         ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, Some(ambition_boss_encounter::test_boss_catalog())).expect("the rows plan")
             .into_iter()
             .find_map(|request| match &request.parameters {
-                ActorConstructionParams::Role(row) => match row.downcast() {
-                    Some(ambition_boss_encounter::rows::BossRole::Authored { authored, practice, .. }) if authored.id == "hall_copy" => Some(*practice),
+                ActorConstructionParams::CharacterBody { facet: Some(facet), .. } => match facet.downcast() {
+                    Some(ambition_boss_encounter::rows::BossFacet::Authored { authored, practice, .. }) if authored.id == "hall_copy" => Some(*practice),
                     _ => None,
                 },
                 _ => None,

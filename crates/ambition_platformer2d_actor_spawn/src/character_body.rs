@@ -8,6 +8,7 @@
 use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::construction::EntityScope;
+use ambition_platformer2d_core as ae;
 
 /// Character definition currently projected onto a body, including the catalog
 /// generation that produced it so stale projections can be detected.
@@ -799,4 +800,110 @@ mod tests {
         assert_eq!(world.get::<BodyWallet>(body).unwrap().balance, 0);
     }
 
+}
+
+/// A character's body with a role stated over it (a boss), as construction
+/// builds it.
+///
+/// Construction resolves the character and the body's recorded fate and
+/// hands this to the role. The body is its character's: it is built from the
+/// character's seed once ([`Self::seed`]) and wears its character once
+/// ([`SeededCharacterBody::wear`]), and the role writes what the body is
+/// beyond its character before, between and after those two. Each step
+/// consumes the one before, so a role cannot skip either.
+pub struct CharacterBodyBuild<'w, 's, 'a, 'c> {
+    pub sprite_content: &'c ambition_sprite_sheet::SpriteContent,
+    pub sheets: &'c ambition_sprite_sheet::character::sheets::AuthoredSheets,
+    pub prepared: &'c ambition_characters::prepared::PreparedCharacterRegistry,
+    /// The character the body is an instance of.
+    pub definition: &'c ambition_characters::prepared::PreparedCharacterDefinition,
+    /// What the save recorded of this body.
+    pub fate: crate::RecordedFate,
+    /// The placement's feature id and box.
+    pub feature_id: &'c str,
+    pub aabb: ae::Aabb,
+    scope: ambition_platformer2d_shared_tangle::construction::RootScope<'w, 's, 'a>,
+}
+
+impl<'w, 's, 'a, 'c> CharacterBodyBuild<'w, 's, 'a, 'c> {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        sprite_content: &'c ambition_sprite_sheet::SpriteContent,
+        sheets: &'c ambition_sprite_sheet::character::sheets::AuthoredSheets,
+        prepared: &'c ambition_characters::prepared::PreparedCharacterRegistry,
+        definition: &'c ambition_characters::prepared::PreparedCharacterDefinition,
+        fate: crate::RecordedFate,
+        feature_id: &'c str,
+        aabb: ae::Aabb,
+        scope: ambition_platformer2d_shared_tangle::construction::RootScope<'w, 's, 'a>,
+    ) -> Self {
+        Self { sprite_content, sheets, prepared, definition, fate, feature_id, aabb, scope }
+    }
+
+    /// The root, for what the role states before the body exists.
+    pub fn scope(&mut self) -> ambition_platformer2d_shared_tangle::construction::RootScope<'w, 's, '_> {
+        self.scope.reborrow()
+    }
+
+    /// Build the body from the character's seed, as `blueprint` states it,
+    /// with the role's own facts composed over it before it is spawned.
+    pub fn seed(
+        mut self,
+        blueprint: ambition_characters::prepared::CharacterBodyBlueprint<'_>,
+        compose: impl FnOnce(&mut ambition_body_seed::ActorClusterSeed),
+    ) -> SeededCharacterBody<'w, 's, 'a, 'c> {
+        let mut seed = ambition_body_seed::ActorClusterSeed::new_character_in(
+            self.sprite_content,
+            self.sheets,
+            self.feature_id.to_owned(),
+            blueprint,
+            self.aabb,
+            // A role drives its body itself.
+            ambition_entity_catalog::placements::CharacterBrain::Passive,
+            &[],
+        );
+        compose(&mut seed);
+        let size = seed.kin.size();
+        self.scope.insert(seed.into_components());
+        SeededCharacterBody { build: self, size }
+    }
+}
+
+/// A role's body after its seed was spawned: it has not yet worn its character.
+pub struct SeededCharacterBody<'w, 's, 'a, 'c> {
+    build: CharacterBodyBuild<'w, 's, 'a, 'c>,
+    size: ae::Vec2,
+}
+
+impl<'w, 's, 'a, 'c> SeededCharacterBody<'w, 's, 'a, 'c> {
+    pub fn scope(&mut self) -> ambition_platformer2d_shared_tangle::construction::RootScope<'w, 's, '_> {
+        self.build.scope()
+    }
+
+    /// The body wears its character: its form, pose read model, silhouette and
+    /// movement feel (the grant every character body takes) and the mount
+    /// role the character states.
+    pub fn wear(mut self, kit: KitOwnership) -> WornCharacterBody<'w, 's, 'a> {
+        let build = &mut self.build;
+        crate::initialize_prepared_character_with(
+            build.sprite_content,
+            &mut build.scope.reborrow(),
+            build.definition,
+            build.prepared.generation(),
+            kit,
+        );
+        crate::attach_character_mount_role(build.sprite_content, &mut build.scope.entity_scope(), build.definition, self.size);
+        WornCharacterBody { scope: self.build.scope }
+    }
+}
+
+/// A role's body that has worn its character: what is left is the role's.
+pub struct WornCharacterBody<'w, 's, 'a> {
+    scope: ambition_platformer2d_shared_tangle::construction::RootScope<'w, 's, 'a>,
+}
+
+impl<'w, 's, 'a> WornCharacterBody<'w, 's, 'a> {
+    pub fn scope(&mut self) -> ambition_platformer2d_shared_tangle::construction::RootScope<'w, 's, '_> {
+        self.scope.reborrow()
+    }
 }

@@ -200,20 +200,20 @@ fn spawn_thinker(sim: &mut Platformer2dSimHarness) {
     );
 }
 
-/// A second thinker, with no durable identity: the control.
+/// A second thinker, staged beside the first.
 const DRIFTER_ID: &str = "custom_brain_drifter";
 
-/// Stamp the thinker as a provider-staged occupant of its room, in the
-/// command flush that builds it, as the room planner stamps what it stages.
-/// The harness builds it on the out-of-plan road, which gives a body no plan
-/// identity (`apply_spawn_actor_requests`); the drifter keeps that.
+/// Stamp the thinker as the harness's staged occupant of its room, in the
+/// command flush that builds it, as the harness's stager does when the room
+/// is built again.
 fn stamp_the_thinker_as_staged(
     added: On<Add, FeatureId>,
     ids: Query<&FeatureId>,
     mut commands: Commands,
 ) {
+    use ambition_platformer2d::platformer::construction::SpawnOrigin;
     if ids.get(added.entity).is_ok_and(|id| id.as_str() == THINKER_ID) {
-        commands.entity(added.entity).insert(ambition_platformer2d::platformer::construction::SpawnOrigin::ProviderStaged {
+        commands.entity(added.entity).insert(SpawnOrigin::ProviderStaged {
             provider: "sim-harness".into(),
             room: "sandbox".into(),
             instance: THINKER_ID.into(),
@@ -300,18 +300,23 @@ fn a_kept_body_record_outlives_its_body_and_comes_back_with_the_save() {
         .iter()
         .map(|row| (row.body.clone(), row.key.clone()))
         .collect();
+    // The drifter is staged by the same road, so it has a durable identity too
+    // (since 2026-12-07 the road builds through construction). What it keeps is
+    // its durable record, never the transient one.
     assert_eq!(
         rows,
-        [(identity.clone(), "fixture::thinker.thoughts@1".to_owned())],
-        "the save keeps the durable record, under the staged body's identity, and not the transient one; \
-         the drifter, which has no durable identity, keeps nothing"
+        [
+            ("placement:custom_brain_drifter".to_owned(), "fixture::thinker.thoughts@1".to_owned()),
+            (identity.clone(), "fixture::thinker.thoughts@1".to_owned()),
+        ],
+        "the save keeps each staged body's durable record under its identity, and not the transient one"
     );
 
     // The body leaves the world, and the save keeps its row.
     sim.world_mut().entity_mut(thinker).despawn();
     sim.step_n(AgentAction::default(), 5);
     assert!(thinker_entity(&mut sim).is_none(), "the premise: the thinker is gone");
-    assert_eq!(save_of(&sim).body_module_records().len(), 1, "a body that is not live keeps its row");
+    assert_eq!(save_of(&sim).body_module_records().len(), 2, "a body that is not live keeps its row");
     let gone_at = first + 1;
 
     build_thinker_again(&mut sim);

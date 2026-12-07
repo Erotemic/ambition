@@ -170,15 +170,6 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         );
         // One session's profiles: the next activation populates them again.
         ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<BossEncounterRegistry>(app);
-        // The boss half of the programmatic spawn road, beside the enemy half
-        // (`apply_spawn_actor_requests`) and after it, in one fixed order.
-        app.add_systems(
-            sim,
-            assembly::apply_boss_spawn_requests
-                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_platformer2d_actor_spawn::SpawnActorRequest>)
-                .after(ambition_platformer2d_actor_spawn::apply_spawn_actor_requests)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::CombatSet::Materialize),
-        );
         app.add_message::<EncounterGate>();
         app.add_message::<PayloadReleased>();
         app.add_message::<BossPhaseChanged>();

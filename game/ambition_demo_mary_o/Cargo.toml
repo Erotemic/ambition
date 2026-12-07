@@ -38,7 +38,7 @@ ambition_entity_catalog = { path = "../../crates/ambition_entity_catalog" }
 # Its enemy brains, as extension modules: an edit to one compiles that crate
 # alone, and a running game loads the file (`MaryORulesPlugin` links them).
 ambition_demo_mary_o_modules = { path = "../ambition_demo_mary_o_modules" }
-ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["rollback", "ldtk", "ambition_touch_input", "ambition_settings_menu", "content_pack"] }
+ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["rollback", "ldtk", "ambition_touch_input", "ambition_settings_menu", "content_pack", "ambition_cutscene_playback"] }
 # The gameplay presentation vocabulary (HUD slots, defense blink) without the
 # renderer the facade's `presentation` path brings.
 # A content crate that defines its own ECS components/resources cannot reach

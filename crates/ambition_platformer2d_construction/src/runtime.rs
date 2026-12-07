@@ -264,16 +264,24 @@ pub fn create_actors<Initialization: RuntimeInitialization>(
     Ok(created)
 }
 
+/// Who a runtime construction batch is built for.
+enum RuntimeSource {
+    /// A live creator: the batch's identities are minted under its own
+    /// (`SimId::spawned(parent, sequence)`), from its counter.
+    Creator { caller: Entity, parent: SimId, start: u64, next: u64 },
+    /// A live room: the rows carry their own identities (a staged request's
+    /// placement id), the ones a stager of that room plans when it is built.
+    Room,
+}
+
 /// Frozen source context for a runtime construction batch.
 /// Domain owners validate their data before they commit the common plan.
 pub struct RuntimeConstruction {
-    caller: Entity,
+    source: RuntimeSource,
     session: SessionScopeId,
     room: LiveRoomInstance,
-    parent: SimId,
-    start: u64,
-    next: u64,
     services: ActorConstructionServices,
+    facts: PersistedFates,
 }
 impl RuntimeConstruction {
     pub fn prepare(world: &mut World, caller: Entity, count: usize) -> Result<Self, String> {
@@ -282,6 +290,48 @@ impl RuntimeConstruction {
         let next = start
             .checked_add(count as u64)
             .ok_or("The creator's identity range is exhausted.")?;
+        Ok(Self {
+            source: RuntimeSource::Creator { caller, parent, start, next },
+            session,
+            room,
+            services: Self::services(world)?,
+            facts: PersistedFates::unrecorded(),
+        })
+    }
+
+    /// A batch for the live room `room` of the active session, whose rows name
+    /// their own identities, built as the save recorded them.
+    pub fn prepare_in_room(world: &mut World, room: LiveRoomInstance) -> Result<Self, String> {
+        world.flush();
+        let session = world
+            .get_resource::<ActiveSessionScope>()
+            .and_then(|active| active.current())
+            .ok_or("No session is live.")?;
+        Self::room_is_live(world, session, room)?;
+        Ok(Self {
+            source: RuntimeSource::Room,
+            session,
+            room,
+            services: Self::services(world)?,
+            facts: PersistedFates::of_world(world),
+        })
+    }
+
+    fn room_is_live(world: &mut World, session: SessionScopeId, room: LiveRoomInstance) -> Result<(), String> {
+        let mut roots = world
+            .query_filtered::<(&SessionScopedEntity, &LiveRoomInstance), With<RoomInstanceRoot>>();
+        if roots
+            .iter(world)
+            .filter(|(owner, live)| owner.0 == session && **live == room)
+            .count()
+            != 1
+        {
+            return Err("The room is no longer live.".into());
+        }
+        Ok(())
+    }
+
+    fn services(world: &World) -> Result<ActorConstructionServices, String> {
         let generation = world
             .get_resource::<SessionMechanics>()
             .ok_or("The live session has no mechanics.")?;
@@ -303,15 +353,7 @@ impl RuntimeConstruction {
             .with_prepared(&cast)
             .with_forced_brains(&generation.forced_brains),
         };
-        Ok(Self {
-            caller,
-            session,
-            room,
-            parent,
-            start,
-            next,
-            services,
-        })
+        Ok(services)
     }
 
     fn source(
@@ -338,16 +380,7 @@ impl RuntimeConstruction {
                     .flatten()
             })
             .ok_or("The creator has no live room.")?;
-        let mut roots = world
-            .query_filtered::<(&SessionScopedEntity, &LiveRoomInstance), With<RoomInstanceRoot>>();
-        if roots
-            .iter(world)
-            .filter(|(owner, live)| owner.0 == session && **live == room)
-            .count()
-            != 1
-        {
-            return Err("The creator's room is no longer live.".into());
-        }
+        Self::room_is_live(world, session, room).map_err(|_| "The creator's room is no longer live.")?;
         let parent = world
             .get::<SimId>(caller)
             .cloned()
@@ -365,21 +398,30 @@ impl RuntimeConstruction {
     pub fn room(&self) -> LiveRoomInstance {
         self.room
     }
+    /// The origin of the creator's `index`th body. ⛔ A room batch's rows
+    /// carry their own.
     pub fn origin(&self, index: usize) -> SpawnOrigin {
+        let RuntimeSource::Creator { parent, start, .. } = &self.source else {
+            panic!("a room batch's rows name their own origins");
+        };
         let _ = self.id(index);
         SpawnOrigin::Dynamic {
-            parent: self.parent.clone(),
-            sequence: self.start + index as u64,
+            parent: parent.clone(),
+            sequence: start + index as u64,
         }
     }
 
+    /// The identity of the creator's `index`th body. ⛔ A room batch's rows
+    /// carry their own.
     pub fn id(&self, index: usize) -> SimId {
-        let sequence = self
-            .start
+        let RuntimeSource::Creator { parent, start, next, .. } = &self.source else {
+            panic!("a room batch's rows name their own identities");
+        };
+        let sequence = start
             .checked_add(index as u64)
             .expect("a prepared index fits the reserved range");
-        assert!(sequence < self.next);
-        SimId::spawned(&self.parent, sequence)
+        assert!(sequence < *next);
+        SimId::spawned(parent, sequence)
     }
 
     /// Initialize and verify hidden roots, then publish their complete state.
@@ -392,10 +434,13 @@ impl RuntimeConstruction {
         mut initialize: impl FnMut(&SimId, &mut RootScope<'_, '_, '_>),
     ) -> Result<ConstructionReceipt, String> {
         world.flush();
-        if Self::source(world, self.caller)?
-            != (self.session, self.room, self.parent.clone(), self.start)
-        {
-            return Err("The construction source changed before commit.".into());
+        match &self.source {
+            RuntimeSource::Creator { caller, parent, start, .. } => {
+                if Self::source(world, *caller)? != (self.session, self.room, parent.clone(), *start) {
+                    return Err("The construction source changed before commit.".into());
+                }
+            }
+            RuntimeSource::Room => Self::room_is_live(world, self.session, self.room)?,
         }
         if rows
             .iter()
@@ -424,8 +469,17 @@ impl RuntimeConstruction {
         let object_count = rows.len().checked_add(owned_count).ok_or("Too many construction objects.")?;
         let occurrences = PreparedObjectOccurrences::prepare(world, self.session, self.room, object_count)?;
         let scope = ConstructionScope::in_generation(ContentBinding::RuntimeDynamic, None);
-        let source_key: String = self.parent.as_str().bytes().map(|byte| format!("{byte:02x}")).collect();
-        let lane = ConstructionLane::named(format!("runtime:{}:{source_key}:{}", self.room.ordinal(), self.start));
+        let lane = match &self.source {
+            RuntimeSource::Creator { parent, start, .. } => {
+                let source_key: String = parent.as_str().bytes().map(|byte| format!("{byte:02x}")).collect();
+                ConstructionLane::named(format!("runtime:{}:{source_key}:{start}", self.room.ordinal()))
+            }
+            RuntimeSource::Room => {
+                let first = rows.first().map(|row| row.sim_id.as_str()).unwrap_or_default();
+                let key: String = first.bytes().map(|byte| format!("{byte:02x}")).collect();
+                ConstructionLane::named(format!("staged:{}:{key}", self.room.ordinal()))
+            }
+        };
         let plan = crate::ActorConstructionPlan::prepare_in_lane(
             scope.clone(),
             lane,
@@ -467,7 +521,7 @@ impl RuntimeConstruction {
             let mut commands = world.commands();
             let receipt = plan.commit_hidden(&mut ConstructionExecCtx {
                 commands: &mut commands, scope: &scope, session,
-                services: &self.services, facts: &PersistedFates::unrecorded(),
+                services: &self.services, facts: &self.facts,
             });
             for (index, id) in receipt.committed_ids().iter().enumerate() {
                 let mut root = RootScope::new(&mut commands, session, receipt.entity(id).unwrap());
@@ -504,10 +558,49 @@ impl RuntimeConstruction {
                 return Err(problem.into());
             }
         };
-        world.get_mut::<SimIdCounter>(self.caller).expect("the checked source is live").0 = self.next;
+        if let RuntimeSource::Creator { caller, next, .. } = &self.source {
+            world.get_mut::<SimIdCounter>(*caller).expect("the checked source is live").0 = *next;
+        }
         let published = publish_candidate(world, &transaction);
         assert_eq!(published, complete.len(), "the complete runtime batch must publish together");
         for notice in notices.into_iter().take(roots.len()) { world.trigger(notice); }
         Ok(receipt)
     }
+}
+
+/// Build `rows` into the live room `room` through the construction executor,
+/// as one batch: identity, provenance, ownership, relations and verification
+/// are the ones the room's own plan gives its rows, and the bodies are built
+/// as the save recorded them. The rows are a stager's (`staged_actor_requests`
+/// of the room's `spec`), so the room's next rebuild plans the same bodies.
+/// Publishes the whole batch or nothing.
+pub fn construct_staged_in_room(
+    world: &mut World,
+    room: LiveRoomInstance,
+    spec: &ambition_platformer2d_world::rooms::RoomSpec,
+    rows: Vec<ActorConstructionRequest>,
+) -> Result<Vec<(SimId, Entity)>, String> {
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+    let cast = world
+        .get_resource::<ActiveSessionCast>()
+        .and_then(|cast| cast.cast())
+        .cloned()
+        .ok_or("The live session has no prepared cast.")?;
+    let catalog = world
+        .get_resource::<ambition_characters::actor::character_catalog::CharacterCatalog>()
+        .cloned()
+        .unwrap_or_else(ambition_characters::actor::character_catalog::CharacterCatalog::empty);
+    crate::preflight_planned_bodies(&rows, Some(&cast), &catalog).map_err(|e| e.to_string())?;
+    crate::preflight_actor_relations(&rows, Some(&cast)).map_err(|e| e.to_string())?;
+    crate::preflight_facets(spec, &rows).map_err(|e| e.to_string())?;
+    let context = RuntimeConstruction::prepare_in_room(world, room)?;
+    let states: BTreeMap<SimId, &()> = BTreeMap::new();
+    let receipt = context.commit(world, rows, &BTreeMap::new(), &states, |_, _| {})?;
+    Ok(receipt
+        .committed_ids()
+        .iter()
+        .map(|id| (id.clone(), receipt.entity(id).expect("the committed batch has every root")))
+        .collect())
 }

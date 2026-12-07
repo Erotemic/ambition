@@ -869,7 +869,7 @@ fn commit_transition(
     world.flush();
     let _ = bevy::ecs::system::RunSystemOnce::run_system_once(
         &mut *world,
-        ambition_platformer2d_actor_spawn::apply_spawn_actor_requests,
+        ambition_platformer2d_runtime::staged_actors::construct_spawn_actor_requests,
     );
     world.flush();
 

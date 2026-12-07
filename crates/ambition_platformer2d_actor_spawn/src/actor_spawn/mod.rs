@@ -63,7 +63,7 @@ use ambition_combat::components::{CenteredAabb, EncounterMob, FeatureId, Feature
 use ambition_platformer2d_interaction::switches::SwitchFeature;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    ActiveSessionScope, SessionSpawnScope,
+    SessionSpawnScope,
 };
 use bevy::prelude::{Message, Name};
 
@@ -73,10 +73,11 @@ use bevy::prelude::{Message, Name};
 /// Room load is the only other way an actor reaches the world, and it needs a
 /// fully-built [`ambition_platformer2d_world::rooms::RoomSpec`] — too heavy for scenario tests and
 /// RL/agent scene setup, which both want "put this boss here, step, observe".
-/// Writers emit this as a Bevy message; [`apply_spawn_actor_requests`] drains it
-/// each frame and materializes the entity through the SAME `spawn_boss` /
-/// `spawn_enemy` paths room load uses, so a programmatically-spawned actor is
-/// indistinguishable from an authored one (it targets, ticks, takes damage, and
+/// Writers emit this as a Bevy message; the runtime's
+/// `staged_actors::construct_spawn_actor_requests` plans each frame's requests
+/// as the rows a stager of the live room plans and commits them through the
+/// construction executor, so a programmatically-spawned actor is
+/// indistinguishable from a staged one (it targets, ticks, takes damage, and
 /// resets identically).
 ///
 /// Today's variants cover bosses and hostile enemies — the families with a
@@ -161,119 +162,15 @@ pub enum RecordedFate {
     Provoked,
 }
 
-/// Install the programmatic actor-spawn seam: its message, and its drainer in
-/// `CombatSet::Materialize`.
-///
-/// ⭐ THE MESSAGE IS REGISTERED WHERE IT IS DEFINED, which the composition this
-/// moved out of already says in prose eight lines above the block it moved from:
-/// *"A writer whose message is registered by a different plugin is a composition
-/// that works until somebody composes differently."* The rule was written about
-/// `BodyKnockedOut` and then not applied to `SpawnActorRequest`, whose type and
-/// whose only drainer both live in this file.
-///
-/// ⭐ AND THE SET IS THIS CRATE'S FACT. `CombatSet` lives in
-/// `ambition_platformer2d_shared_tangle`, which this crate already depends on and
-/// already names in `character_runtime` — so nothing about "the drainer
-/// materializes, therefore it belongs in `Materialize`" needed a host to know it.
-///
-/// ⚠ The SCHEDULE stays a parameter, because it is genuinely the composition's:
-/// `app.sim_schedule()` is `Update` under one host and the fixed-tick schedule
-/// under another, and only a composition knows which.
-pub fn install_actor_spawn_requests(
-    app: &mut bevy::prelude::App,
-    schedule: impl bevy::ecs::schedule::ScheduleLabel,
-) {
-    use bevy::prelude::IntoScheduleConfigs;
-    app.add_message::<SpawnActorRequest>();
-    app.add_systems(
-        schedule,
-        apply_spawn_actor_requests
-            .run_if(ambition_platformer2d_core::a_message_waits::<SpawnActorRequest>)
-            .in_set(ambition_platformer2d_shared_tangle::schedule::CombatSet::Materialize),
-    );
-}
-
-/// Drain [`SpawnActorRequest`]s and materialize each actor.
-///
-/// Phase-4 scope ruling: this is the ONE sanctioned out-of-plan spawn path,
-/// and it is for PROGRAMMATIC scene setup only — an RL episode reset, a
-/// scenario-test fixture, a dev command. Authored room content must never
-/// route through it: room occupants are construction plan rows (provider
-/// stagers included, via `RoomContentStagingRegistry`), stamped and verified
-/// at the room boundary. A body spawned here carries no plan identity and is
-/// invisible to boundary verification by design; the moment such a body needs
-/// identity, reconstruction, or relations, it has outgrown this path and
-/// belongs in the planner.
-///
-/// Intentionally UNGATED by `gameplay_allowed`: programmatic scene setup must
-/// apply regardless of the coarse `GameMode`, unlike the in-gameplay
-/// `apply_summon_effects`. The spawned entity's own systems are still
-/// gameplay-gated, so an actor placed during a transition just waits inert
-/// until play resumes.
-pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
-    mut commands: bevy::prelude::Commands,
-    mut requests: bevy::prelude::MessageReader<SpawnActorRequest>,
-    authored_sheets: bevy::prelude::Res<ambition_sprite_sheet::character::sheets::AuthoredSheets>,
-    // `Option`, matching its sibling on the authored path, and the absence is MEANINGFUL rather
-    // than defensive: a composition that never registered a character has no such resource at
-    // all, and that is exactly the state is about.
-    // The running session's frozen cast, or the published one with no
-    // session (`SessionCast`).
-    prepared: ambition_characters::prepared::SessionCast,
-    active_session: Option<bevy::prelude::Res<ActiveSessionScope>>,
-) {
-    // Collect (feature id, entity, grudge-target id) for the Enemy spawns this batch
-    // so a mutual grudge (a staged duel pair) can be cross-wired once both entities
-    // exist — `grudge_against` names a foe by id, resolvable only after the whole
-    // batch has reserved its entities.
-    let mut staged: Vec<(String, bevy::prelude::Entity, Option<String>)> = Vec::new();
-    // The stand-in for a composition that registered nothing. Named rather than
-    // inlined so the two readings — "no cast published" and "this character is
-    // not in the cast" — stay distinguishable at the call site.
-    let empty_cast = ambition_characters::prepared::PreparedCharacterRegistry::default();
-    let Some(session_scope) = SessionSpawnScope::for_optional_active_session(active_session.as_deref()) else {
-        requests.clear();
-        return;
-    };
-    for req in requests.read() {
-        // A boss request is the boss domain's (`ambition_boss_encounter::
-        // apply_boss_spawn_requests` reads the same messages).
-        if matches!(req.kind, SpawnActorKind::Boss { .. }) {
-            continue;
-        }
-        // A refused request (`None`) produced NO entity and must not join the
-        // grudge batch either — otherwise a phantom id resolves and stamps
-        // `ActorAggression` onto nothing. A staged ENEMY is built from
-        // `EnemySpawnSpec::new`, whose respawn policy writes no death record,
-        // so it has no recorded fate on this road.
-        let Some(entity) = spawn_staged_actor(&sprite_content,
-            &mut commands,
-            &authored_sheets,
-            prepared.get().unwrap_or(&empty_cast),
-            session_scope,
-            req,
-            RecordedFate::AsAuthored,
-        ) else {
-            continue;
-        };
-        staged.push((req.id.clone(), entity, req.grudge_against.clone()));
-    }
-    wire_staged_grudges(&mut commands, &staged);
-}
-
 /// Materialize one staged actor, or refuse WITHOUT allocating anything.
 ///
-/// The one staged-actor constructor for the programmatic path. The
-/// message-driven applier above calls it, and so does an experience's session
-/// contents (`SessionContents::stage_actor` in `ambition_platformer2d_provider`),
-/// which build the session's own cast inside the session's construction. The
+/// An experience's session contents (`SessionContents::stage_actor` in
+/// `ambition_platformer2d_provider`) call it to build the session's own cast
+/// inside the session's construction, before any room is live. The
 /// `ambition.staged-actor` construction recipe calls [`spawn_staged_actor_into`]
-/// directly with a root the plan executor owns. `None` means the request was refused — validation
-/// runs BEFORE `spawn_empty`, because a refused request must produce no
-/// entity at all: an empty leaked root would still be recorded as a spawned
-/// enemy by the caller's batch grudge map and could receive `ActorAggression`
-/// through `wire_staged_grudges` (: an in-recipe refusal is too
-/// late once the allocation belongs to the caller).
+/// directly with a root the plan executor owns. `None` means the request was
+/// refused — validation runs BEFORE `spawn_empty`, because a refused request
+/// must produce no entity at all.
 pub fn spawn_staged_actor(sprite_content: &ambition_sprite_sheet::SpriteContent,
     commands: &mut Commands,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
@@ -386,36 +283,6 @@ pub fn spawn_staged_actor_into(sprite_content: &ambition_sprite_sheet::SpriteCon
             );
             scope.insert(ambition_combat::components::RuntimeStagedActor);
         }
-    }
-}
-
-/// Cross-wire mutual grudges for a freshly-staged feuding set. `staged` pairs each
-/// new entity with the feature id of the foe it should grudge (from
-/// [`SpawnActorRequest::grudge_against`]). Each id is resolved against the SAME batch
-/// and that fighter's [`ActorAggression`](ambition_combat::components::ActorAggression) is stamped with a
-/// grudge against its rival — so two same-faction `Npc` duelists hunt AND damage each
-/// other (relational targeting + the `damage_lands` override) without either being
-/// re-tagged a hostile faction. An unresolved id is skipped (grudge stays `None` → the
-/// actor fights on faction lines only). Re-inserting `ActorAggression` is safe: the
-/// fighters spawn `hostile()` already, so this only adds the grudge.
-pub(super) fn wire_staged_grudges(
-    commands: &mut bevy::prelude::Commands,
-    staged: &[(String, bevy::prelude::Entity, Option<String>)],
-) {
-    use std::collections::HashMap;
-    let by_id: HashMap<&str, bevy::prelude::Entity> =
-        staged.iter().map(|(id, e, _)| (id.as_str(), *e)).collect();
-    for (_id, entity, foe_id) in staged {
-        let Some(foe_id) = foe_id else { continue };
-        let Some(&foe) = by_id.get(foe_id.as_str()) else {
-            continue;
-        };
-        commands
-            .entity(*entity)
-            .insert(ambition_combat::components::ActorAggression {
-                grudge: Some(ambition_combat::components::Grudge::Body(foe)),
-                ..ambition_combat::components::ActorAggression::hostile()
-            });
     }
 }
 
@@ -1921,81 +1788,3 @@ mod giant_hand_identity_tests {
     }
 }
 
-#[cfg(test)]
-mod runtime_giant_refusal_tests {
-    use super::*;
-    use bevy::prelude::{App, Update};
-
-    #[test]
-    fn a_refused_programmatic_giant_allocates_no_entity() {
-        let mut app = App::new();
-        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
-        app.add_message::<SpawnActorRequest>();
-        //  the giant is a CHARACTER that states its mount class — the
-        // only authority on limbs since AC6, where this used to publish a
-        // two-row roster whose `test_giant` declared `mount_class:
-        // Some("giant")`.
-        app.insert_resource(giant_cast());
-        app.insert_resource(
-            ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
-        );
-        app.init_resource::<ambition_sprite_sheet::character::sheets::AuthoredSheets>();
-        app.init_resource::<ActiveSessionScope>();
-        app.world_mut().resource_mut::<ActiveSessionScope>().begin();
-        app.add_systems(Update, apply_spawn_actor_requests);
-
-        let before = app.world().entities().len();
-        app.world_mut().write_message(SpawnActorRequest {
-            id: "giant_0".to_string(),
-            name: "Runtime Giant".to_string(),
-            pos: ae::Vec2::ZERO,
-            half_size: ae::Vec2::new(16.0, 16.0),
-            faction: ambition_characters::actor::ActorFaction::Enemy,
-            grudge_against: None,
-            kind: SpawnActorKind::Enemy {
-                brain: ambition_entity_catalog::placements::CharacterBrain::Custom(
-                    "test_giant".to_string(),
-                ),
-                character: ambition_entity_catalog::CharacterId::from("test_giant"),
-            },
-        });
-        app.update();
-        assert_eq!(
-            app.world().entities().len(),
-            before,
-            "a refused giant request must allocate NOTHING — an empty root \
-             would rejoin the grudge map as a phantom spawned enemy"
-        );
-    }
-
-    /// A cast of one limbed host, which is what the refusal
-    /// above reads.
-    fn giant_cast() -> ambition_characters::prepared::PreparedCharacterRegistry {
-        let mut definition = ambition_characters::actor::definition::CharacterDefinition::new(
-            "test_giant",
-            "Test Giant",
-            "test",
-        )
-        .with_locomotion(ambition_characters::actor::CharacterLocomotion {
-            run_speed: 0.0,
-            ..Default::default()
-        });
-        definition.vitals.max_health = Some(2);
-        definition.mount = Some(ambition_characters::actor::CharacterMount {
-            class: Some("giant".to_string()),
-            ..Default::default()
-        });
-        definition.hands = Some(ambition_characters::actor::CharacterHands {
-            character: "npc_giant_gnu_hands".to_string(),
-            rest: None,
-            more: Vec::new(),
-        });
-        let finalized = ambition_characters::prepared::prepare_and_finalize_for_test(
-            definition,
-            &ambition_characters::prepared::CharacterBindings::default(),
-        );
-        let mut registry = ambition_characters::prepared::PreparedCharacterRegistry::default();
-        registry.insert_prepared(finalized.prepared);
-        registry
-    }
-}

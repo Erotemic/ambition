@@ -237,13 +237,10 @@ impl Plugin for CombatSchedulePlugin {
         // that works until somebody composes differently.
         app.add_message::<ambition_combat::stocks::BodyKnockedOut>();
         app.add_message::<ambition_combat::RangedFireRefused>();
-        // The programmatic actor-spawn seam (scenario tests, RL/agent scene setup)
-        // installs itself; this composition supplies only the schedule. Why the
-        // message, the set and the missing gameplay gate are the monolith's facts
-        // rather than this file's is in `install_actor_spawn_requests`. It is
-        // called HERE so it lands beside the in-gameplay spawners, which is the
-        // part of the arrangement a composition does own.
-        ambition_platformer2d_actor_spawn::install_actor_spawn_requests(app, sim);
+        // The programmatic actor-spawn road (scenario tests, RL/agent scene
+        // setup), built through construction; this composition supplies only
+        // the schedule, beside the in-gameplay spawners.
+        crate::staged_actors::install(app, sim);
         // Not gated: a body can restart while gameplay is paused.
         app.add_observer(ambition_combat::attack_support::clear_ranged_refire_on_restart);
         app.add_systems(

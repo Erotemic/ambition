@@ -296,11 +296,10 @@ fn damageable_census(world: &mut World) -> (Vec<String>, Vec<String>) {
 /// SPAWN AND MEASURED NOTHING. `spawn_enemy_character_at("npc_giant_gnu")`
 /// produces NO ENTITY AT ALL — measured 2026-09-10: zero bodies, zero entities
 /// carrying that id, zero entities named "giant". It is not a defect.
-/// `apply_spawn_actor_requests` calls `reject_runtime_giant` and refuses a
-/// limbed host on purpose, because the programmatic road does not lower
-/// through the construction planner and so cannot mint the host + two hand rows;
-/// refusing beats emitting a handless host. ⇒ **The giant cluster is reachable
-/// only from a road that goes through the planner**, which is an authored room.
+/// The programmatic road then refused a limbed host, because it did not lower
+/// through the construction planner and so could not mint the host + two hand
+/// rows. (Since 2026-12-07 it does, so a programmatic giant builds with its
+/// hands.) This arm keeps driving the authored room.
 ///
 /// ⚠ AND THE REFUSAL IS INVISIBLE HERE. `reject_runtime_giant` reports through
 /// `bevy::log::warn!`, and this harness installs no subscriber — so the spawn

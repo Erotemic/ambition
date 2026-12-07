@@ -186,9 +186,10 @@ summoner, so two summons reusing one authored id no longer collide.
 
 Provider-staged actors stopped being deferred. They were written as
 `SpawnActorRequest` messages and applied a system later; they are plan rows
-committed with the rest of the room. `apply_spawn_actor_requests` survives for
-programmatic scene setup (RL episode reset, demo spawns), which legitimately
-wants a message.
+committed with the rest of the room. Programmatic scene setup (RL episode
+reset, demo spawns) still writes a message, and since 2026-12-07 that message
+is planned and committed through the same executor in the requester's live
+room (`staged_actors::construct_spawn_actor_requests`).
 
 `ContentEpoch` moved from `ambition_platformer2d_runtime` to `ambition_platformer2d_core`.
 Construction planning sits far below the crate that owns content identity and

@@ -15,6 +15,7 @@ use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
 mod body_feedback;
 mod door_locks;
 pub mod obstructions;
+pub mod staged_actors;
 mod actor_creation;
 pub mod technique_link;
 mod object_behaviors;

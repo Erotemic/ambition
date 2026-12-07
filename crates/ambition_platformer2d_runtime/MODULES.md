@@ -67,6 +67,7 @@
 | [`sim_clock`](src/sim_clock/mod.rs) | Time domain plumbing: clocks (ADR 0010/0011), time-control authority, per-entity proper-time scale, and game-feel tuning. |
 | [`sim_core_resources`](src/sim_core_resources.rs) | The engine-generic simulation messages + resource defaults (E5 step 6). |
 | [`sim_identity`](src/sim_identity.rs) | Stable simulation identity maintenance and construction diagnostics. |
+| [`staged_actors`](src/staged_actors.rs) | The programmatic spawn road (scenario setup, an RL reset, a dev command): a [`SpawnActorRequest`] is built through the construction executor, in the live room it is for, as the row a stager of that room plans (`staged_actor_requests`). |
 | [`stocks_match`](src/stocks_match.rs) | Resolve match outcomes and sudden-death entry. |
 | [`story_script`](src/story_script.rs) | Room story scripts read simulation facts and request domain actions. |
 | [`technique_link`](src/technique_link.rs) | A body's technique binding needs an execution route: a native system that reads its edge ([`NativeTechniqueRoutes`]) or a selected module entry on `technique_use` with its id as the selector. |
@@ -79,7 +80,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_72 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_73 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

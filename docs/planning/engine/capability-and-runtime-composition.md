@@ -265,9 +265,9 @@ them. So the order is by column, not by row:
      **Moved below construction, 2026-12-06:** `BossOverrides` is defined
      beside the phase triggers it carries (`ambition_characters::boss_encounter`),
      and the assembly is the boss domain's (`ambition_boss_encounter::assembly`:
-     `spawn_boss_with_overrides_into`, `spawn_staged_boss_into`, and the boss
-     half of the programmatic spawn road, `apply_boss_spawn_requests`, ordered
-     after the enemy half). The actor spawn crate no longer depends on the boss
+     `spawn_boss_with_overrides_into`, `spawn_staged_boss_into`; the boss
+     half of the programmatic spawn road was deleted on 2026-12-07, see the
+     note on the programmatic road below). The actor spawn crate no longer depends on the boss
      crate; the boss crate depends on it for the common seed and the character
      grant.
      **Rows erased, 2026-12-06:** construction names no boss type and no
@@ -388,6 +388,24 @@ them. So the order is by column, not by row:
      (`ActorConstructionError::FacetRefused`), so construction no longer
      names the encounter's script error. The programmatic spawn road builds
      the same `CharacterBodyBuild` (`spawn_boss_with_overrides_into`).
+     **The programmatic road is construction too (2026-12-07).** A
+     `SpawnActorRequest` (scenario setup, an RL reset, a dev command) was
+     drained by two out-of-plan appliers (`apply_spawn_actor_requests`,
+     `apply_boss_spawn_requests`) that gave a body no plan identity, refused a
+     limbed host and wired grudges by hand. Both are deleted. The runtime's
+     `staged_actors::construct_spawn_actor_requests` plans the frame's
+     requests as the rows a stager of the requester's live room plans
+     (`staged_actor_requests`) and commits them through the executor
+     (`runtime::construct_staged_in_room`: a `RuntimeConstruction` whose
+     source is the room, the rows naming their own placement identities,
+     built as the save recorded them). A programmatic giant now builds with
+     its hands, and a grudge is a planned relation. Two roads stay outside
+     the executor on purpose: an experience's session contents
+     (`SessionContents::stage_actor`) build session-level bodies inside the
+     session's own construction transaction, before any room is live; and a
+     hosted guest materializes the host's replicated rows onto the entities
+     replication allocated, so its bodies are the host's construction, not
+     its own.
 
    **A staged request is a second door.** `SpawnActorKind::Boss` carries
    `BossOverrides`, and `spawn_staged_actor_into` calls the same assembly

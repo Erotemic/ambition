@@ -19210,6 +19210,19 @@
             ),
             hall_dialogue_id: Some("hall_npc_authority_information"),
         ),
+        "npc_authority_chief_gatewright": (
+            display_name: "Chief Gatewright",
+            cast: (importance: Primary),
+            manifest: "sprites/full/authority_chief_gatewright_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.2),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "faction_leader", "ga_duty_engineering"],
+        ),
         "npc_authority_baggage": (
             display_name: "Bertram",
             // Lost Baggage, under the Concourse: what comes back through a gate is not always what went in.

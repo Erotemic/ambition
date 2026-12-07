@@ -1,138 +1,35 @@
-// The source of the moves of `npc_oiler`.
+// The source of the moves of `npc_oiler`, Oiler at running speed.
 // The game loads this file through the content pack (`assets/pack.ron`); edit it here.
-// Its grab boxes are stated for its standing height (65.8), not for the 48 of a
-// row that states none: a grab is the reach of the body, so it grows with the body.
+// Its Smash-stage clocks are in `fighters/npc_oiler.ron` (`move_timing`); the
+// windows here are authored at those clocks, so the stage retime is the identity.
 //
-// DESIGN NOTES, carried from the Rust table this file replaced. A note in
-// parentheses names the line it was written beside.
+// DESIGN: A CASTER THAT KEEPS YOU AT THE LENGTH OF HIS RULER.
 //
-// Oiler's authored Smash repertoire.
+// Jon, 2026-12-07: "he turns from a caster range fighter to a close up
+// brawler", "Buff oiler shouldn't be more powerful, just a different style
+// fighter", and "oiler's movesets are currently meh at best, there is little we
+// need to preserve". This kit is designed from Ultimate's casters and zoners
+// (Zelda, Robin, Palutena, Samus, Snake) and not from the old table. The one
+// move kept is the geyser, the one move Jon reviewed.
 //
-// Oiler's moves favor wide active windows: every striking move meets
-// [`TOLERANCE_S`], while knockback growth stays within the normal tolerance band
-// except for the forward smash. VFX rows normally derive their cue name; the oil
-// geyser stream names its `.loop` cue explicitly with `vfx_cued`.
+// - Range is the identity. A homing cog (neutral-B), a pressure burst at a
+//   fixed distance (side-B), and long, thin normals (the slide rule, the
+//   tangent line, the oil can) control the floor and the air in front of him.
+// - The heavy hits land AWAY from his body. The forward smash and the side-B
+//   have no box next to him, so a foe at his chest is safe from them.
+// - He is weak up close. The jab is one rap with no string, the grab is slow
+//   (9 frames), and the fast escapes are the neutral air and the down smash.
+// - Setups: the down smash leaves an oil slick that trips whoever steps on it
+//   (him too) into the air, where the gauge needle, the governor and the
+//   compass arc wait. The geyser leaves a pool at its crest.
+// - Power parity with his max-power form (`npc_oiler_buff`, his down-B): each
+//   move's damage and growth sit at the roster's medians. This side has the
+//   reach; that side has the frames.
 //
-// `TOLERANCE_S` = 0.10:
-// The tolerance band: the least time any Oiler move keeps a hitbox in the
-// world, summed over its active windows.
-//
-// This defines the character. Retune within the band, never below it: a
-// mechanic whose windows closed as fast as a goblin's would be a slower
-// goblin.
-//
-// `WITHIN_TOLERANCE_GROWTH` = 2.10:
-// The one bolt torqued to spec. No move but the forward smash may grow
-// harder than this with the victim's damage.
-//
-// `TORQUE_GROWTH` = 3.30:
-// And what the forward smash grows at instead. The gap between the two is the
-// whole reason Oiler has to land a specific move to take a stock.
-//
-// `GEYSER_SPEED` = 980.0:
-// The rise the geyser commands, engine units per second against gravity.
-//
-// Authored as a speed and applied with [`ImpulseMode::Set`], so a falling
-// Oiler gets the same climb as a standing one. An additive impulse would be
-// weakest when he needs it most.
-//
-// `GEYSER_AT_S` = 0.22:
-// When the column arrives — after a windup you can see and hear (the ground
-// swells first: `oil_geyser_emerge`).
-//
-// `GEYSER_ENDS_S` = 1.20:
-// When the move lets go. `the_geyser_is_a_save_and_not_a_flight` checks the
-// arithmetic.
-//
-// `oiler_moveset`:
-// See the module doc. Sixteen moves: the genre's standard verb map plus four
-// specials.
-//
-// ── the ground game: a spanner at arm's length ────────────────────────────
-//
-// Every clip name here is a row the rig publishes. The structural fallback
-// chain (`attack_side` → `attack` → `slash` → `idle`) is what a move falls
-// back to when a row is missing.
-//
-// The up and down families share one row each. The sheet has one upward
-// swing, so the up-tilt and up-smash both draw it.
-//
-// (`f_tilt.start_impulse = Some((150.0, 0.0));`)
-// A short additive stride: it adds to his walk, so the swing covers more
-// ground out of a dash.
-//
-// Every aerial autocancels later than its landing lag, so his air game is a
-// commitment and a rising short-hop aerial is not a free approach.
-//
-// (`let mut n_air = strike(Strike {`)
-// The longest hitbox in the table: he swings the spanner all the way
-// round. `unit_circle_rotation` is the row this move was named for.
-//
-// (`let mut b_air = strike(Strike {`)
-// His hardest hit after the torque smash, facing the wrong way.
-//
-// Four mechanisms: one lands three times on one press and never moves him;
-// one commands a slide he can steer; one commands a rise he cannot; one adds
-// to what he was already doing, at the press.
-// `the_four_specials_are_four_mechanisms` asserts each and that no two share
-// one.
-//
-// (`convergence.windows.push(converging_term(`)
-// The second and third terms are windows, not more moves: same press, same
-// clock, closing gaps.
-//
-// (`up_b.landing_lag_s = Some(0.30);`)
-// Landing out of the column costs. Onstage that makes it a bad panic button;
-// offstage it is irrelevant, which is the right shape for a way home.
-//
-// (`"vfx.oiler.oil_geyser_stream.loop",`)
-// The `.loop` suffix is real (see the module doc); the derived cue would
-// miss the bank.
-//
-// (`0.88,`)
-// At the crest, where `oil_geyser_impact` draws.
-//
-// (`launch: (0.0, -700.0),`)
-// Up is negative y. Below `GEYSER_SPEED`: the pool must not beat the move
-// that made it.
-//
-// (`offset: (0.0, 18.0),`)
-// Under him, on the floor he left.
-//
-// (`vfx: "oil_slick".to_string(),`)
-// So the other player sees it. A plate draws nothing of its own (see
-// `PlaceSpringParams::vfx`).
-//
-// (`let grab = author_standing_grab(`)
-// Oiler's capture kit: middle of the roster on every axis, with a slightly
-// taller box. His sheet has no grab family and no plain `attack`, so all
-// three beats draw `attack_side`; his clip guard refuses unpublished rows.
-//
-// (`capture: SmashCaptureRepertoire {`)
-// Every smash fighter has a grab. The values are per character on purpose.
-//
-// (`cues: CaptureCues {`)
-// His own bearing, pummel and geyser effects; his kit guard requires every
-// effect to come from his own sheet.
-//
-// (`debug_assert!(`)
-// Check the tolerance band where it is authored, over the whole table.
-//
-// The band covers moves that hold a box. A pummel and a throw have no Active
-// window by construction (see `capture_beat`), so they are skipped. His grab
-// does reach and honours the band (`active_s` 0.11). A reaching move inside
-// the band still fails.
-//
-// (`shape: VolumeShape::Rect {`)
-// An ordinary hit, not a gust.
-//
-// (`knockback_growth: (knockback_growth > 0.0).then_some(knockback_growth),`)
-// The builder's zero means "this stage decides" (see
-// `HitVolume::knockback_growth`). Fixed knockback needs a direct volume.
-//
-// `total_active_s`:
-// How long this move keeps a hitbox in the world, summed over its active
-// windows. The measurement [`TOLERANCE_S`] is about.
+// Clips: every clip is a row of his published sheet (`oiler_moveset.rs`
+// guards it). VFX: every effect is a row of his own sheet (`oiler_vfx`).
+// Heights are body-local from his centre (`+y` is down; his feet are near
+// `+33`, the floor boxes sit at `+16..+22`).
 (
     schema_version: 1,
     entities: [
@@ -164,1740 +61,467 @@
                         "smash_down": "smash_down",
                         "smash_forward": "smash_forward",
                         "smash_up": "smash_up",
-                        "special": "convergence",
+                        "special": "oiler_cog_toss",
                         "special_down": "oiler_power_up",
-                        "special_forward": "slick_dash",
+                        "special_forward": "oiler_pressure_burst",
                         "special_up": "oil_geyser",
                         "taunt": "oiler_taunt",
                     },
                     moves: [
-                        // (`let jab = strike(Strike {`)
-                        // A knuckle-rap with the wrench still in hand. Nearly harmless, and out for
-                        // longer than most fighters' smashes.
+                        // ── the ground game ─────────────────────────────────────
+
+                        // JAB: SPANNER RAP. One rap at arm's length and no string.
+                        // A caster's jab only buys space; it does not start a combo.
                         (
                             id: "jab",
-                            display_name: None,
-                            clip: (
-                                clip: "jab",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.32,
+                            display_name: Some("Spanner Rap"),
+                            clip: (clip: "jab", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.3,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.06,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.06,
-                                    end_s: 0.16,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (28.0, 0.0),
-                                                half_extents: (18.0, 14.0),
-                                            ),
-                                            damage: 3,
-                                            knockback: 46.0,
-                                            knockback_growth: Some(1.0),
-                                            launch_dir: None,
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            geometry: Sprite,
-                                            hit_sfx: None,
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.16,
-                                    end_s: 0.32,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.05, tag: Startup),
+                                (start_s: 0.05, end_s: 0.0833, tag: Active, volumes: [
+                                    (shape: Rect(offset: (28.0, -2.0), half_extents: (18.0, 12.0)), damage: 3, knockback: 48.0, knockback_growth: Some(1.0), launch_dir: Some((1.0, -0.2)), vfx: Some("slash_poke")),
+                                ]),
+                                (start_s: 0.0833, end_s: 0.3, tag: Recovery),
                             ],
                             events: [
-                                (
-                                    at_s: 0.06,
-                                    kind: Vfx(
-                                        effect: "friction_tick",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.05, kind: Vfx(effect: "friction_tick", at: (34.0, -2.0), scale: 0.6)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
-                        // (`let mut f_tilt = strike(Strike {`)
-                        // A forward tilt, so the most common press does not fall down the
-                        // directional chain to the jab. A stride and a flat swing.
+                        // F-TILT: SLIDE RULE. He runs a brass slide rule out to its
+                        // full length. The far end is the sweet spot: a foe at the
+                        // length he chose takes the hard hit, one inside it the soft
+                        // one (a tipper). The brackets at the tip are the tell.
                         (
                             id: "tilt_forward",
-                            display_name: None,
-                            clip: (
-                                clip: "attack_side",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.42000002,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.11,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.11,
-                                    end_s: 0.22,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (34.0, -2.0),
-                                                half_extents: (22.0, 15.0),
-                                            ),
-                                            damage: 6,
-                                            knockback: 78.0,
-                                            knockback_growth: Some(1.55),
-                                            launch_dir: Some((1.0, -0.3)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22,
-                                    end_s: 0.42000002,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.11,
-                                    kind: Vfx(
-                                        effect: "wrench_strike",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: Some((150.0, 0.0)),
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        // (`let up_tilt = strike(Strike {`)
-                        // The needle sweeping the dial: an overhead arc that beats a shorthop and
-                        // stays out long enough to catch the second one.
-                        (
-                            id: "tilt_up",
-                            display_name: None,
-                            clip: (
-                                clip: "attack_up",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.42000002,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.1,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.1,
-                                    end_s: 0.22,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (8.0, -28.0),
-                                                half_extents: (18.0, 24.0),
-                                            ),
-                                            damage: 6,
-                                            knockback: 110.1,
-                                            knockback_growth: Some(2.10),
-                                            launch_dir: Some((0.1, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22,
-                                    end_s: 0.42000002,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.1,
-                                    kind: Vfx(
-                                        effect: "gauge_sweep",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        // (`let down_tilt = strike(Strike {`)
-                        // Oil dragged along the floor at ankle height. The lowest, longest-lived box
-                        // in the table and the one that beats a ledge get-up.
-                        (
-                            id: "tilt_down",
-                            display_name: None,
-                            clip: (
-                                clip: "attack_down",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.4,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.09,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.09,
-                                    end_s: 0.21000001,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (26.0, 14.0),
-                                                half_extents: (22.0, 10.0),
-                                            ),
-                                            damage: 5,
-                                            knockback: 62.0,
-                                            knockback_growth: Some(1.35),
-                                            launch_dir: Some((1.0, -0.2)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            geometry: Sprite,
-                                            hit_sfx: None,
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.21000001,
-                                    end_s: 0.4,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.09,
-                                    kind: Vfx(
-                                        effect: "oil_drip",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        // (`let mut f_smash = strike(Strike {`)
-                        // The only move whose knockback grows past [`WITHIN_TOLERANCE_GROWTH`], so
-                        // the only one that closes a stock. Everything else is damage he must convert
-                        // with this move.
-                        (
-                            id: "smash_forward",
-                            display_name: None,
-                            clip: (
-                                clip: "smash_forward",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.7,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.26,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.26,
-                                    end_s: 0.35999998,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (40.0, -4.0),
-                                                half_extents: (28.0, 20.0),
-                                            ),
-                                            damage: 15,
-                                            knockback: 150.0,
-                                            knockback_growth: Some(3.3),
-                                            launch_dir: Some((1.0, -0.42)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.gong"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.35999998,
-                                    end_s: 0.7,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.0,
-                                    kind: Vfx(
-                                        effect: "tolerance_brackets",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.26,
-                                    kind: Vfx(
-                                        effect: "wrench_strike",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.28,
-                                    kind: Vfx(
-                                        effect: "brass_spark",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.7,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        // (`let mut up_smash = strike(Strike {`)
-                        // A bearing thrown straight up out of the housing.
-                        (
-                            id: "smash_up",
-                            display_name: None,
-                            clip: (
-                                clip: "smash_up",
-                                fallbacks: [
-                                    "attack_up",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.66999996,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.24,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.24,
-                                    end_s: 0.35,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (6.0, -34.0),
-                                                half_extents: (22.0, 30.0),
-                                            ),
-                                            damage: 12,
-                                            knockback: 130.0,
-                                            knockback_growth: Some(2.05),
-                                            launch_dir: Some((0.0, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.gong"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.35,
-                                    end_s: 0.66999996,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.24,
-                                    kind: Vfx(
-                                        effect: "bearing_ping",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.7,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        // (`let mut down_smash = strike(Strike {`)
-                        // Oil slapped out both sides at his feet — the widest box in the table and
-                        // his answer to being surrounded on a ledge.
-                        (
-                            id: "smash_down",
-                            display_name: None,
-                            clip: (
-                                clip: "smash_down",
-                                fallbacks: [
-                                    "attack_down",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.68,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.22,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22,
-                                    end_s: 0.34,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, 16.0),
-                                                half_extents: (38.0, 12.0),
-                                            ),
-                                            damage: 11,
-                                            knockback: 120.0,
-                                            knockback_growth: Some(1.95),
-                                            launch_dir: Some((0.9, -0.5)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.gong"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.34,
-                                    end_s: 0.68,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.22,
-                                    kind: Vfx(
-                                        effect: "oil_splash",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.3,
-                                    kind: Vfx(
-                                        effect: "oil_slick",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.7,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        (
-                            id: "air_neutral",
-                            display_name: None,
-                            clip: (
-                                clip: "air_neutral",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.39,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.07,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.07,
-                                    end_s: 0.22999999,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, 0.0),
-                                                half_extents: (26.0, 22.0),
-                                            ),
-                                            damage: 5,
-                                            knockback: 62.0,
-                                            knockback_growth: Some(1.3),
-                                            launch_dir: None,
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: None,
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22999999,
-                                    end_s: 0.39,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.07,
-                                    kind: Vfx(
-                                        effect: "unit_circle_rotation",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(false),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.12),
-                            autocancel_after_s: Some(0.26),
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        (
-                            id: "air_forward",
-                            display_name: None,
-                            clip: (
-                                clip: "air_forward",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.43,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.12,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.12,
-                                    end_s: 0.22999999,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, -2.0),
-                                                half_extents: (24.0, 18.0),
-                                            ),
-                                            damage: 8,
-                                            knockback: 96.0,
-                                            knockback_growth: Some(1.8),
-                                            launch_dir: Some((1.0, -0.3)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22999999,
-                                    end_s: 0.43,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.12,
-                                    kind: Vfx(
-                                        effect: "curve_trace",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(false),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.16),
-                            autocancel_after_s: Some(0.3),
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        (
-                            id: "air_back",
-                            display_name: None,
-                            clip: (
-                                clip: "air_back",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.45,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.13,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.13,
-                                    end_s: 0.22999999,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (-30.0, 0.0),
-                                                half_extents: (24.0, 18.0),
-                                            ),
-                                            damage: 9,
-                                            knockback: 108.0,
-                                            knockback_growth: Some(2.1),
-                                            launch_dir: Some((-1.0, -0.34)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.gong"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22999999,
-                                    end_s: 0.45,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.13,
-                                    kind: Vfx(
-                                        effect: "bearing_ping",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(false),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.18),
-                            autocancel_after_s: Some(0.32),
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        (
-                            id: "air_up",
-                            display_name: None,
-                            clip: (
-                                clip: "air_up",
-                                fallbacks: [
-                                    "attack_up",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.39000002,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.09,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.09,
-                                    end_s: 0.21000001,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (2.0, -30.0),
-                                                half_extents: (20.0, 24.0),
-                                            ),
-                                            damage: 6,
-                                            knockback: 84.0,
-                                            knockback_growth: Some(1.7),
-                                            launch_dir: Some((0.0, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: None,
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.21000001,
-                                    end_s: 0.39000002,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.09,
-                                    kind: Vfx(
-                                        effect: "chalk_spiral",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(false),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.14),
-                            autocancel_after_s: Some(0.28),
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        // (`let mut d_air = strike(Strike {`)
-                        // No pogo rebound: bouncing off a victim would out-recover the geyser.
-                        (
-                            id: "air_down",
-                            display_name: None,
-                            clip: (
-                                clip: "air_down",
-                                fallbacks: [
-                                    "attack_down",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.49,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.13,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.13,
-                                    end_s: 0.25,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (4.0, 28.0),
-                                                half_extents: (20.0, 20.0),
-                                            ),
-                                            damage: 10,
-                                            knockback: 112.0,
-                                            knockback_growth: Some(1.85),
-                                            launch_dir: Some((0.0, 1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.25,
-                                    end_s: 0.49,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.13,
-                                    kind: Vfx(
-                                        effect: "oil_drip",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(false),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.26),
-                            autocancel_after_s: Some(0.36),
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        (
-                            id: "oiler_taunt",
-                            display_name: None,
-                            clip: (
-                                clip: "taunt",
-                                fallbacks: [
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.9,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.9,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        // (`dash_attack: ambition_entity_catalog::authoring::dash_attack(`)
-                        // 0.11 active, not the usual 0.09: every reaching move of his holds its box
-                        // for `TOLERANCE_S` (see the `debug_assert` at the end of this function).
-                        (
-                            id: "oiler_dash_attack",
-                            display_name: None,
-                            clip: (
-                                clip: "dash_attack",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.42,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.05,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.05,
-                                    end_s: 0.16,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (24.0, -2.0),
-                                                half_extents: (16.0, 20.0),
-                                            ),
-                                            damage: 8,
-                                            knockback: 97.5,
-                                            knockback_growth: Some(1.5),
-                                            launch_dir: Some((0.92, -0.39)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: None,
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.16,
-                                    end_s: 0.42,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.05,
-                                    kind: Impulse(
-                                        local: (260.0, 0.0),
-                                        mode: Add,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
-                        // (`let convergence = strike(Strike {`)
-                        // Neutral: `convergence`. Three taps at closing intervals, each harder than
-                        // the last.
-                        //
-                        // It multi-hits because of the gaps. Touching windows share one hit set, so a
-                        // swing sampled at keyframes does not hit once per segment. A window after a
-                        // gap rehits. The 0.06s and 0.04s gaps are the move.
-                        //
-                        // `converging_term`:
-                        // One later term of `convergence` — an Active window separated from the last by
-                        // a real gap, which is what makes the move rehit.
-                        (
-                            id: "convergence",
-                            display_name: None,
-                            clip: (
-                                clip: "convergence",
-                                fallbacks: [
-                                    "special",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
+                            display_name: Some("Slide Rule"),
+                            clip: (clip: "attack_side", fallbacks: ["attack", "idle"]),
                             duration_s: 0.5,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.14,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.14,
-                                    end_s: 0.2,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, -2.0),
-                                                half_extents: (24.0, 18.0),
-                                            ),
-                                            damage: 3,
-                                            knockback: 40.0,
-                                            knockback_growth: Some(1.1),
-                                            launch_dir: None,
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.2,
-                                    end_s: 0.5,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.26,
-                                    end_s: 0.32,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, -2.0),
-                                                half_extents: (24.0, 18.0),
-                                            ),
-                                            damage: 4,
-                                            knockback: 55.0,
-                                            knockback_growth: Some(1.3),
-                                            launch_dir: None,
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_poke"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
-                                        ),
-                                    ],
-                                    motion_scale: 0.35,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.36,
-                                    end_s: 0.44,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (30.0, -2.0),
-                                                half_extents: (24.0, 18.0),
-                                            ),
-                                            damage: 8,
-                                            knockback: 112.0,
-                                            knockback_growth: Some(2.1),
-                                            launch_dir: Some((0.9, -0.5)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
-                                        ),
-                                    ],
-                                    motion_scale: 0.35,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.1167, tag: Startup),
+                                (start_s: 0.1167, end_s: 0.1667, tag: Active, volumes: [
+                                    // The tip first: where both reach, the tip decides.
+                                    (shape: Rect(offset: (78.0, -4.0), half_extents: (20.0, 8.0)), damage: 8, knockback: 96.0, knockback_growth: Some(1.95), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_poke"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                    (shape: Rect(offset: (34.0, -4.0), half_extents: (22.0, 10.0)), damage: 5, knockback: 66.0, knockback_growth: Some(1.3), launch_dir: Some((1.0, -0.25)), vfx: Some("slash_poke")),
+                                ]),
+                                (start_s: 0.1667, end_s: 0.5, tag: Recovery),
                             ],
                             events: [
-                                (
-                                    at_s: 0.0,
-                                    kind: Vfx(
-                                        effect: "tolerance_brackets",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.14,
-                                    kind: Vfx(
-                                        effect: "convergence_ticks",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.26,
-                                    kind: Vfx(
-                                        effect: "convergence_ticks",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.36,
-                                    kind: Vfx(
-                                        effect: "error_term_collapse",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.03, kind: Vfx(effect: "tolerance_brackets", at: (82.0, -4.0), scale: 0.6)),
+                                (at_s: 0.1167, kind: Vfx(effect: "wrench_strike", at: (40.0, -4.0), scale: 0.8)),
                             ],
-                            gates: (
-                                grounded: None,
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
-                        // (`let mut convergence = strike_tag(convergence, SLASH_POKE_VFX);`)
-                        // Tag before the later terms are pushed: the first two are jabs and the third
-                        // is the swing they converge on.
-                        //
-                        // (`let side_b = strike(Strike {`)
-                        // Side: `slick_dash`. He oils the floor under himself and goes.
-                        //
-                        // The tail does not lock his steering. Other committed charges end with
-                        // `motion_scale: 0.0`; this one leaves it at 1.0, so he keeps steering but
-                        // cannot stop. It is the one displacing move that can be aimed after it
-                        // starts, and the one most likely to carry him off the stage.
+                        // U-TILT: GAUGE NEEDLE. A gauge needle sweeps over his head:
+                        // the box is above him and not beside him, so it beats a
+                        // short hop and loses to a foe at his side. The juggle
+                        // after the slick trips somebody.
                         (
-                            id: "slick_dash",
-                            display_name: None,
-                            clip: (
-                                clip: "special_side",
-                                fallbacks: [
-                                    "special",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.66,
+                            id: "tilt_up",
+                            display_name: Some("Gauge Needle"),
+                            clip: (clip: "attack_up", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.4667,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.16,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.16,
-                                    end_s: 0.28,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (32.0, 4.0),
-                                                half_extents: (26.0, 18.0),
-                                            ),
-                                            damage: 10,
-                                            knockback: 105.0,
-                                            knockback_growth: Some(1.9),
-                                            launch_dir: Some((0.9, -0.35)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.chink"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.28,
-                                    end_s: 0.53999996,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.53999996,
-                                    end_s: 0.66,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.1167, tag: Startup),
+                                (start_s: 0.1167, end_s: 0.2, tag: Active, volumes: [
+                                    (shape: Rect(offset: (6.0, -50.0), half_extents: (24.0, 22.0)), damage: 6, knockback: 84.0, knockback_growth: Some(1.7), launch_dir: Some((0.15, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                ]),
+                                (start_s: 0.2, end_s: 0.4667, tag: Recovery),
                             ],
                             events: [
-                                (
-                                    at_s: 0.16,
-                                    kind: Impulse(
-                                        local: (720.0, 0.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.16,
-                                    kind: Vfx(
-                                        effect: "oil_slick",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.34,
-                                    kind: Vfx(
-                                        effect: "oil_drip",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.1167, kind: Vfx(effect: "gauge_sweep", at: (6.0, -48.0), scale: 0.9)),
                             ],
-                            gates: (
-                                grounded: None,
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
-                        // (`let side_b = impulse(side_b, 0.16, (720.0, 0.0), ImpulseMode::Set);`)
-                        // Exactly horizontal, so the recovery search is never offered it as a way
-                        // home. His way home is the geyser.
-                        //
-                        // (`let mut up_b = strike(Strike {`)
-                        // Up: the geyser. He does not jump; a column throws him. The rise is
-                        // commanded (`Set`) at [`GEYSER_AT_S`], after a visible windup, so a falling
-                        // Oiler climbs as far as a standing one.
-                        //
-                        // The three rows play in order: `oil_geyser_emerge` while the ground swells
-                        // (the tell), `oil_geyser_stream` three times over the climb so the column
-                        // reads as continuous, and `oil_geyser_impact` at the crest.
-                        //
-                        // It is not flight. With no `Cancelable` window he cannot re-press until the
-                        // move ends, and the move outlasts its arc, so repeated use loses height. A
-                        // test holds this; no cooldown or rollback state is needed.
+                        // D-TILT: OIL CAN. A squirt of oil along the floor, far and
+                        // weak. It pops the foe up a little instead of away, so the
+                        // gauge needle can follow it.
+                        (
+                            id: "tilt_down",
+                            display_name: Some("Oil Can"),
+                            clip: (clip: "attack_down", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.4667,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1, tag: Startup),
+                                (start_s: 0.1, end_s: 0.15, tag: Active, volumes: [
+                                    (shape: Rect(offset: (46.0, 18.0), half_extents: (30.0, 8.0)), damage: 4, knockback: 58.0, knockback_growth: Some(1.15), launch_dir: Some((0.35, -1.0))),
+                                ]),
+                                (start_s: 0.15, end_s: 0.4667, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.05, kind: Vfx(effect: "oil_drip", at: (18.0, 10.0), scale: 0.7)),
+                                (at_s: 0.1, kind: Vfx(effect: "oil_splash", at: (62.0, 18.0), scale: 0.8)),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+                        // DASH ATTACK: GREASED SKID. He skids on his own oil with the
+                        // spanner out. A long active window that covers the slide,
+                        // and a long recovery when it misses.
+                        (
+                            id: "oiler_dash_attack",
+                            display_name: Some("Greased Skid"),
+                            clip: (clip: "dash_attack", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.6667,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1333, tag: Startup),
+                                (start_s: 0.1333, end_s: 0.2333, tag: Active, volumes: [
+                                    (shape: Rect(offset: (30.0, 6.0), half_extents: (24.0, 18.0)), damage: 8, knockback: 90.0, knockback_growth: Some(1.8), launch_dir: Some((0.8, -0.6)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                ]),
+                                (start_s: 0.2333, end_s: 0.6667, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.04, kind: Vfx(effect: "oil_slick", at: (0.0, 30.0), scale: 0.8)),
+                                (at_s: 0.1333, kind: Vfx(effect: "wrench_strike", at: (34.0, 4.0), scale: 0.9)),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+
+                        // ── the smashes ─────────────────────────────────────────
+
+                        // F-SMASH: EULER'S IDENTITY. He draws the unit circle at
+                        // arm's length. A point runs round it (two light hits that
+                        // hold the foe on the circle) and closes at -1 with the
+                        // burst: e^(i*pi) + 1 = 0. The circle is AHEAD of him and
+                        // empty at his chest, so it kills at a distance and misses
+                        // a foe who stands next to him.
+                        (
+                            id: "smash_forward",
+                            display_name: Some("Euler's Identity"),
+                            clip: (clip: "smash_forward", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.85,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2333, tag: Startup),
+                                (start_s: 0.2333, end_s: 0.2667, tag: Active, volumes: [
+                                    (shape: Circle(offset: (80.0, -10.0), radius: 30.0), damage: 2, knockback: 30.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (80.0, -10.0), carry: 0.0)))),
+                                ]),
+                                (start_s: 0.3, end_s: 0.3333, tag: Active, volumes: [
+                                    (shape: Circle(offset: (80.0, -10.0), radius: 30.0), damage: 2, knockback: 30.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (80.0, -10.0), carry: 0.0)))),
+                                ]),
+                                (start_s: 0.3667, end_s: 0.4167, tag: Active, volumes: [
+                                    (shape: Circle(offset: (80.0, -10.0), radius: 32.0), damage: 10, knockback: 154.0, knockback_growth: Some(3.0), launch_dir: Some((1.0, -0.55)), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                ]),
+                                (start_s: 0.4167, end_s: 0.85, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.06, kind: Vfx(effect: "unit_circle_rotation", at: (80.0, -10.0))),
+                                (at_s: 0.2333, kind: Vfx(effect: "convergence_ticks", at: (80.0, -10.0), scale: 0.8)),
+                                (at_s: 0.3667, kind: Vfx(effect: "error_term_collapse", at: (80.0, -10.0), scale: 1.1)),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            charge_mult: 1.4,
+                        ),
+                        // U-SMASH: FLYBALL GOVERNOR. A centrifugal governor spins up
+                        // over his head: two holding hits, then the arms fly out.
+                        // Tall and narrow, so it is an anti-air and not a shield
+                        // punish against a foe at his side.
+                        (
+                            id: "smash_up",
+                            display_name: Some("Flyball Governor"),
+                            clip: (clip: "smash_up", fallbacks: ["attack_up", "attack_side", "idle"]),
+                            duration_s: 0.7833,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1833, tag: Startup),
+                                (start_s: 0.1833, end_s: 0.2167, tag: Active, volumes: [
+                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (24.0, 36.0)), damage: 2, knockback: 30.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -62.0), carry: 0.0)))),
+                                ]),
+                                (start_s: 0.25, end_s: 0.2833, tag: Active, volumes: [
+                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (24.0, 36.0)), damage: 2, knockback: 30.0, knockback_growth: Some(0.0), reaction: Some(Autolink((anchor: (0.0, -62.0), carry: 0.0)))),
+                                ]),
+                                (start_s: 0.3167, end_s: 0.3667, tag: Active, volumes: [
+                                    (shape: Rect(offset: (0.0, -60.0), half_extents: (28.0, 38.0)), damage: 10, knockback: 146.0, knockback_growth: Some(2.95), launch_dir: Some((0.05, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                ]),
+                                (start_s: 0.3667, end_s: 0.7833, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.04, kind: Vfx(effect: "stabilizer_spinup", at: (0.0, -56.0), scale: 0.9)),
+                                (at_s: 0.3167, kind: Vfx(effect: "stabilizer_lock", at: (0.0, -60.0), scale: 0.9)),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            charge_mult: 1.4,
+                        ),
+                        // D-SMASH: SEVEN BRIDGES. Oil sweeps the floor on both sides
+                        // of him (no walk crosses all seven bridges of Koenigsberg
+                        // once; no roll crosses this). It leaves a slick in front:
+                        // the next body to step on it, his own included, is thrown
+                        // into the air. The slick draws only when it lands and
+                        // when it throws, so it is short-lived.
+                        (
+                            id: "smash_down",
+                            display_name: Some("Seven Bridges"),
+                            clip: (clip: "smash_down", fallbacks: ["attack_down", "attack_side", "idle"]),
+                            duration_s: 0.8,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1667, tag: Startup),
+                                (start_s: 0.1667, end_s: 0.2333, tag: Active, volumes: [
+                                    (shape: Rect(offset: (40.0, 18.0), half_extents: (30.0, 10.0)), damage: 12, knockback: 134.0, knockback_growth: Some(2.7), launch_dir: Some((0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                    (shape: Rect(offset: (-36.0, 18.0), half_extents: (26.0, 10.0)), damage: 10, knockback: 122.0, knockback_growth: Some(2.45), launch_dir: Some((-0.85, -0.5)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                ]),
+                                (start_s: 0.2333, end_s: 0.8, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.1667, kind: Vfx(effect: "oil_splash", at: (44.0, 22.0))),
+                                (at_s: 0.1667, kind: Vfx(effect: "oil_splash", at: (-40.0, 22.0))),
+                                (at_s: 0.2333, kind: Effect((
+                                    key: "smash.place_spring",
+                                    params: ({
+                                        // Past his own front box, so he is not standing on it.
+                                        "offset": [64.0, 18.0],
+                                        "half_extents": [24.0, 6.0],
+                                        // Up only: a plate's launch is world-fixed, and a
+                                        // trip that always threw one way would favour one side.
+                                        "launch": [0.0, -480.0],
+                                        "lifetime_s": 3.0,
+                                        "uses": 1,
+                                        "arm_s": 0.4,
+                                        "rearm_s": 0.25,
+                                        "vfx": "oil_slick",
+                                    }),
+                                ))),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            charge_mult: 1.4,
+                        ),
+
+                        // ── the air game ────────────────────────────────────────
+
+                        // N-AIR: FLYWHEEL. A ring all round him, strong early and
+                        // weak late (one hit). His "get off me": slower than a
+                        // brawler's (6 frames) but it covers both sides.
+                        (
+                            id: "air_neutral",
+                            display_name: Some("Flywheel"),
+                            clip: (clip: "air_neutral", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.7,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1, tag: Startup),
+                                (start_s: 0.1, end_s: 0.2, tag: Active, volumes: [
+                                    (shape: Circle(offset: (0.0, -2.0), radius: 34.0), damage: 8, knockback: 96.0, knockback_growth: Some(1.9), launch_dir: Some((1.0, -0.6)), vfx: Some("slash_arc")),
+                                ]),
+                                (start_s: 0.2, end_s: 0.3667, tag: Active, volumes: [
+                                    (shape: Circle(offset: (0.0, -2.0), radius: 30.0), damage: 4, knockback: 60.0, knockback_growth: Some(1.2), launch_dir: Some((1.0, -0.5))),
+                                ]),
+                                (start_s: 0.3667, end_s: 0.7, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.1, kind: Vfx(effect: "bearing_ping", at: (0.0, -2.0), scale: 1.1)),
+                            ],
+                            gates: (grounded: Some(false)),
+                            landing_lag_s: Some(0.1167),
+                            autocancel_after_s: Some(0.55),
+                        ),
+                        // F-AIR: TANGENT LINE. A straight line ruled out ahead of
+                        // him, long and thin: a wall in the air at his spacing.
+                        (
+                            id: "air_forward",
+                            display_name: Some("Tangent Line"),
+                            clip: (clip: "air_forward", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.7333,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1833, tag: Startup),
+                                (start_s: 0.1833, end_s: 0.2333, tag: Active, volumes: [
+                                    (shape: Rect(offset: (56.0, -6.0), half_extents: (42.0, 8.0)), damage: 8, knockback: 96.0, knockback_growth: Some(1.9), launch_dir: Some((1.0, -0.35)), vfx: Some("slash_poke"), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                ]),
+                                (start_s: 0.2333, end_s: 0.7333, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.1833, kind: Vfx(effect: "curve_trace", at: (56.0, -6.0))),
+                            ],
+                            gates: (grounded: Some(false)),
+                            landing_lag_s: Some(0.2),
+                            autocancel_after_s: Some(0.6),
+                        ),
+                        // B-AIR: BACK-PRESSURE. He vents behind him. His hardest
+                        // aerial and his off-stage kill.
+                        (
+                            id: "air_back",
+                            display_name: Some("Back-Pressure"),
+                            clip: (clip: "air_back", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.6,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1167, tag: Startup),
+                                (start_s: 0.1167, end_s: 0.1667, tag: Active, volumes: [
+                                    (shape: Rect(offset: (-42.0, -4.0), half_extents: (24.0, 16.0)), damage: 11, knockback: 120.0, knockback_growth: Some(2.4), launch_dir: Some((-1.0, -0.35)), vfx: Some("slash_arc"), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                ]),
+                                (start_s: 0.1667, end_s: 0.6, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.1167, kind: Vfx(effect: "brass_spark", at: (-48.0, -4.0), scale: 1.2)),
+                            ],
+                            gates: (grounded: Some(false)),
+                            landing_lag_s: Some(0.1333),
+                            autocancel_after_s: Some(0.5),
+                        ),
+                        // U-AIR: COMPASS ARC. A compass swings an arc over his head.
+                        // The juggle tool.
+                        (
+                            id: "air_up",
+                            display_name: Some("Compass Arc"),
+                            clip: (clip: "air_up", fallbacks: ["attack_up", "attack_side", "idle"]),
+                            duration_s: 0.5667,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup),
+                                (start_s: 0.0833, end_s: 0.15, tag: Active, volumes: [
+                                    (shape: Rect(offset: (2.0, -46.0), half_extents: (28.0, 14.0)), damage: 7, knockback: 92.0, knockback_growth: Some(1.85), launch_dir: Some((0.1, -1.0)), vfx: Some("slash_arc")),
+                                ]),
+                                (start_s: 0.15, end_s: 0.5667, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.0833, kind: Vfx(effect: "chalk_spiral", at: (0.0, -46.0))),
+                            ],
+                            gates: (grounded: Some(false)),
+                            landing_lag_s: Some(0.1),
+                            autocancel_after_s: Some(0.4667),
+                        ),
+                        // D-AIR: DROP OF OIL. A heavy drop falls from the can below
+                        // his feet. Early it spikes; late it only pushes away.
+                        (
+                            id: "air_down",
+                            display_name: Some("Drop of Oil"),
+                            clip: (clip: "air_down", fallbacks: ["attack_down", "attack_side", "idle"]),
+                            duration_s: 0.8,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1333, tag: Startup),
+                                (start_s: 0.1333, end_s: 0.2, tag: Active, volumes: [
+                                    (shape: Rect(offset: (2.0, 46.0), half_extents: (14.0, 16.0)), damage: 10, knockback: 110.0, knockback_growth: Some(2.2), launch_dir: Some((0.0, 1.0)), hit_sfx: Some("player.robot.slash.impact.metal.chink")),
+                                ]),
+                                (start_s: 0.2, end_s: 0.2667, tag: Active, volumes: [
+                                    (shape: Rect(offset: (2.0, 46.0), half_extents: (14.0, 16.0)), damage: 6, knockback: 70.0, knockback_growth: Some(1.4), launch_dir: Some((0.6, -0.6))),
+                                ]),
+                                (start_s: 0.2667, end_s: 0.8, tag: Recovery),
+                            ],
+                            events: [
+                                (at_s: 0.1333, kind: Vfx(effect: "oil_drip", at: (2.0, 40.0))),
+                            ],
+                            gates: (grounded: Some(false)),
+                            landing_lag_s: Some(0.2333),
+                            autocancel_after_s: Some(0.6667),
+                        ),
+
+                        // ── the specials ────────────────────────────────────────
+
+                        // NEUTRAL-B: COG TOSS. He flicks a brass cog off the spanner.
+                        // It is fast and turns only a little toward the foe ahead
+                        // (`smash.seeker`), so it is a straight shot that forgives a
+                        // small miss, not a missile that cannot miss. It crosses most
+                        // of the stage, and it is his tool to make a foe come to him.
+                        // No box of its own: the cog is the hit.
+                        (
+                            id: "oiler_cog_toss",
+                            display_name: Some("Cog Toss"),
+                            clip: (clip: "special", fallbacks: ["convergence", "attack_side", "idle"]),
+                            duration_s: 0.6167,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.25, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.25, end_s: 0.6167, tag: Recovery, motion_scale: 0.3),
+                            ],
+                            events: [
+                                (at_s: 0.04, kind: Vfx(effect: "bearing_ping", at: (20.0, -14.0), scale: 0.5)),
+                                (at_s: 0.25, kind: Vfx(effect: "wrench_strike", at: (24.0, -14.0), scale: 0.7)),
+                                (at_s: 0.25, kind: Effect((
+                                    key: "smash.seeker",
+                                    params: ({
+                                        // 400 px/s for 0.95 s: 380 px, most of a 480 px stage.
+                                        "speed": 400.0,
+                                        "lifetime_s": 0.95,
+                                        // A slight curve, not a homing missile.
+                                        "turn_rate_deg": 45.0,
+                                        "lock_range": 420.0,
+                                        "damage": 5,
+                                        "knockback": 0.9,
+                                        "radius": 9.0,
+                                        "hit_s": 0.06,
+                                        "offset": [24.0, -14.0],
+                                        "trail_vfx": "friction_tick",
+                                        "trail_every_s": 0.08,
+                                    }),
+                                ))),
+                            ],
+                            gates: (stops_at_ledge: true),
+                        ),
+                        // SIDE-B: PRESSURE BURST. He opens a valve and a slug of
+                        // steam bursts at a fixed distance ahead (Palutena's
+                        // explosive flame). The brackets show where it lands, so the
+                        // foe can see it coming. Hold the press to build pressure:
+                        // a full charge hits half again as hard. Nothing comes out
+                        // near him, so it is a long-range kill move that loses to a
+                        // foe who is already close.
+                        (
+                            id: "oiler_pressure_burst",
+                            display_name: Some("Pressure Burst"),
+                            clip: (clip: "special_side", fallbacks: ["special", "attack_side", "idle"]),
+                            duration_s: 0.9667,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.4, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.4, end_s: 0.4667, tag: Active, volumes: [
+                                    (shape: Circle(offset: (124.0, -14.0), radius: 28.0), damage: 10, knockback: 126.0, knockback_growth: Some(2.5), launch_dir: Some((0.75, -0.65)), hit_sfx: Some("player.robot.slash.impact.metal.gong")),
+                                ]),
+                                (start_s: 0.4667, end_s: 0.9667, tag: Recovery, motion_scale: 0.4),
+                            ],
+                            events: [
+                                (at_s: 0.02, kind: Vfx(effect: "gauge_sweep", at: (0.0, -40.0), scale: 0.7)),
+                                (at_s: 0.1, kind: Vfx(effect: "tolerance_brackets", at: (124.0, -14.0))),
+                                (at_s: 0.36, kind: Vfx(effect: "pressure_vent", at: (24.0, -12.0), scale: 0.9)),
+                                (at_s: 0.4, kind: Vfx(effect: "pressure_vent", at: (110.0, -14.0), scale: 1.4)),
+                            ],
+                            gates: (stops_at_ledge: true),
+                            charge_mult: 1.5,
+                            move_charge: Some((hold_at_s: 0.1, max_hold_s: 0.8, stores: false, roots: true, sustain: WhileHeld)),
+                            charge_gesture: Special,
+                            landing_lag_s: Some(0.25),
+                        ),
+                        // UP-B: OIL GEYSER, the move Jon reviewed: "so the column reads
+                        // as continuous rather than as one puff". He does not jump; a
+                        // column throws him. The rise is commanded (`Set`) after a
+                        // visible windup, so a falling Oiler climbs as far as a
+                        // standing one. The rows play in order: `oil_geyser_emerge`
+                        // (the tell), `oil_geyser_stream` three times over the climb,
+                        // `oil_geyser_impact` at the crest. It is not flight: with no
+                        // `Cancelable` window the move outlasts its arc, so a second
+                        // press gains no height. The column hits what is under him.
                         (
                             id: "oil_geyser",
-                            display_name: None,
-                            clip: (
-                                clip: "special_up",
-                                fallbacks: [
-                                    "special",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
+                            display_name: Some("Oil Geyser"),
+                            clip: (clip: "special_up", fallbacks: ["special", "attack_side", "idle"]),
                             duration_s: 1.2,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.22,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22,
-                                    end_s: 0.36,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, 16.0),
-                                                half_extents: (20.0, 36.0),
-                                            ),
-                                            damage: 8,
-                                            knockback: 92.0,
-                                            knockback_growth: Some(1.85),
-                                            launch_dir: Some((0.0, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.36,
-                                    end_s: 0.54,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.54,
-                                    end_s: 1.2,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.12,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.22, tag: Startup),
+                                (start_s: 0.22, end_s: 0.36, tag: Active, volumes: [
+                                    (shape: Rect(offset: (0.0, 16.0), half_extents: (20.0, 36.0)), damage: 8, knockback: 92.0, knockback_growth: Some(1.85), launch_dir: Some((0.0, -1.0)), vfx: Some("slash_arc"), hit_sfx: Some("player.hit")),
+                                ]),
+                                (start_s: 0.36, end_s: 0.54, tag: Recovery),
+                                // The helpless tail: he can nudge where he lands and
+                                // no more, so he can be edge-guarded.
+                                (start_s: 0.54, end_s: 1.2, tag: Recovery, motion_scale: 0.12),
                             ],
                             events: [
-                                (
-                                    at_s: 0.22,
-                                    kind: Impulse(
-                                        local: (0.0, -980.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.06,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_emerge",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.22,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_stream",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: Some("vfx.oiler.oil_geyser_stream.loop"),
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.44,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_stream",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.66,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_stream",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.88,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_impact",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.88,
-                                    kind: Effect((
-                                        key: "smash.place_spring",
-                                        params: ({
-                                            // Long enough for the dropper to step off his
-                                            // own plate.
-                                            "arm_s": 0.3,
-                                            "half_extents": [
-                                                26.0,
-                                                8.0,
-                                            ],
-                                            "launch": [
-                                                0.0,
-                                                -700.0,
-                                            ],
-                                            "lifetime_s": 2.2,
-                                            "offset": [
-                                                0.0,
-                                                18.0,
-                                            ],
-                                            "rearm_s": 0.25,
-                                            "uses": 1,
-                                            "vfx": "oil_slick",
-                                        }),
-                                    )),
-                                ),
+                                (at_s: 0.22, kind: Impulse(local: (0.0, -980.0), mode: Set)),
+                                (at_s: 0.06, kind: Vfx(effect: "oil_geyser_emerge")),
+                                // The `.loop` cue is named: the derived cue would miss the bank.
+                                (at_s: 0.22, kind: Vfx(effect: "oil_geyser_stream", sfx: Some("vfx.oiler.oil_geyser_stream.loop"))),
+                                (at_s: 0.44, kind: Vfx(effect: "oil_geyser_stream")),
+                                (at_s: 0.66, kind: Vfx(effect: "oil_geyser_stream")),
+                                (at_s: 0.88, kind: Vfx(effect: "oil_geyser_impact")),
+                                // The column stays a moment as a pool at the crest. It
+                                // throws slower than his own climb (980), so it is not
+                                // a second way home.
+                                (at_s: 0.88, kind: Effect((
+                                    key: "smash.place_spring",
+                                    params: ({
+                                        "arm_s": 0.3,
+                                        "half_extents": [26.0, 8.0],
+                                        "launch": [0.0, -700.0],
+                                        "lifetime_s": 2.2,
+                                        "offset": [0.0, 18.0],
+                                        "rearm_s": 0.25,
+                                        "uses": 1,
+                                        "vfx": "oil_slick",
+                                    }),
+                                ))),
                             ],
-                            gates: (
-                                grounded: None,
-                                recovery: SpendAndFreefall,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
+                            gates: (recovery: SpendAndFreefall),
                             landing_lag_s: Some(0.3),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
                         ),
-                        // (`let up_b = committed_tail(up_b, GEYSER_ENDS_S, 0.12);`)
-                        // The helpless tail. `0.12` leaves him able to nudge where he lands and
-                        // nothing more, which is what makes edgeguarding this possible.
-                        //
-                        // (`let up_b = vfx(up_b, 0.44, "oil_geyser_stream");`)
-                        // The column's two re-strikes carry no cue: the loop above still runs, and
-                        // the derived cue would miss the bank.
-                        //
-                        // (`let up_b = ambition_entity_catalog::smash_spring::author_place_spring(`)
-                        // The column stays for a moment as a pool (roster decision #20,
-                        // Jon's to overrule).
-                        //
-                        // This gives him an expressive special (see `authored_movesets`'s census).
-                        // A geyser is a launcher, so it reuses `smash.place_spring`: a timed,
-                        // use-limited actuator with an arming delay, which keeps it from throwing
-                        // the fighter who made it.
-                        //
-                        // Modest on purpose: one use, 2.2s, and it throws straight up slower than
-                        // his own climb. It punishes whoever chases him offstage; it is not a second
-                        // recovery.
-                        //
-                        // (`let mut down_b = strike(Strike {`)
-                        // Down: `pressure_vent`. He opens a valve and everything goes at once.
-                        //
-                        // The only move displaced by `start_impulse`: it fires at the press and adds
-                        // to his current fall, unlike the geyser's `Set`. So it is a fast-fall
-                        // punish, not a way home: from a standstill it barely moves him, out of a
-                        // dive it drives him down.
                         // DOWN-B: MAX POWER. He opens every valve at once and comes out
                         // of it as his max-power form (`npc_oiler_buff`): the other
                         // side of his kit, a brawler for a caster, as a platform
@@ -1909,630 +533,134 @@
                         (
                             id: "oiler_power_up",
                             display_name: Some("Max Power"),
-                            clip: (
-                                clip: "special_down",
-                                fallbacks: [
-                                    "special",
-                                    "taunt",
-                                    "idle",
-                                ],
-                            ),
+                            clip: (clip: "special_down", fallbacks: ["special", "taunt", "idle"]),
                             duration_s: 0.36,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.36,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 0.4,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.36, tag: Startup, motion_scale: 0.4),
                             ],
                             events: [
-                                (
-                                    at_s: 0.06,
-                                    kind: Vfx(
-                                        effect: "pressure_vent",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.34,
-                                    kind: Effect((
-                                        key: "smash.change_form",
-                                        params: ({
-                                            "into": "npc_oiler_buff",
-                                        }),
-                                    )),
-                                ),
+                                (at_s: 0.06, kind: Vfx(effect: "pressure_vent")),
+                                (at_s: 0.34, kind: Effect((key: "smash.change_form", params: ({"into": "npc_oiler_buff"})))),
                             ],
-                            gates: (
-                                grounded: None,
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
                         ),
-                        (
-                            id: "pressure_vent",
-                            display_name: None,
-                            clip: (
-                                clip: "special_down",
-                                fallbacks: [
-                                    "special",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.48,
-                            windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.1,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.1,
-                                    end_s: 0.22,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, 22.0),
-                                                half_extents: (30.0, 18.0),
-                                            ),
-                                            damage: 9,
-                                            knockback: 100.0,
-                                            knockback_growth: Some(1.8),
-                                            launch_dir: Some((0.0, 1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.robot.slash.impact.metal.gong"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.22,
-                                    end_s: 0.48,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                            ],
-                            events: [
-                                (
-                                    at_s: 0.1,
-                                    kind: Vfx(
-                                        effect: "pressure_vent",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.12,
-                                    kind: Vfx(
-                                        effect: "brass_spark",
-                                        at: (0.0, 0.0),
-                                        scale: 1.0,
-                                        sfx: None,
-                                    ),
-                                ),
-                            ],
-                            gates: (
-                                grounded: None,
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: Some((0.0, 520.0)),
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
-                        ),
+
+                        // ── grab, throws, taunt ─────────────────────────────────
+
+                        // GRAB. A caster's grab: slow (9 frames) and middle of the
+                        // roster on reach. The box is stated for his standing height
+                        // (65.8), not for the 48 of a row that states none.
                         (
                             id: "oiler_grab",
-                            display_name: None,
-                            clip: (
-                                clip: "grab",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.39,
+                            display_name: Some("Grab"),
+                            clip: (clip: "grab", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.7333,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.08,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.08,
-                                    end_s: 0.19,
-                                    tag: Active,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: Some((
-                                        key: "smash.capture_attempt",
-                                        params: ({
-                                            "half_extents": [
-                                                26.0,
-                                                23.3,
-                                            ],
-                                            "hold_offset": [
-                                                17.8,
-                                                4.1,
-                                            ],
-                                            "offset": [
-                                                16.4,
-                                                1.4,
-                                            ],
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    start_s: 0.19,
-                                    end_s: 0.39,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.15, tag: Startup),
+                                (start_s: 0.15, end_s: 0.1833, tag: Active, sustain_effect: Some((
+                                    key: "smash.capture_attempt",
+                                    params: ({"half_extents": [26.0, 23.3], "hold_offset": [17.8, 4.1], "offset": [16.4, 1.4]}),
+                                ))),
+                                (start_s: 0.1833, end_s: 0.7333, tag: Recovery),
                             ],
                             events: [
-                                (
-                                    at_s: 0.08,
-                                    kind: Vfx(
-                                        effect: "bearing_ping",
-                                        at: (0.0, 0.0),
-                                        scale: 0.45,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.15, kind: Vfx(effect: "bearing_ping", scale: 0.45)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "oiler_grab_dash",
-                            display_name: None,
-                            clip: (
-                                clip: "grab",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.62333333,
+                            display_name: Some("Dash Grab"),
+                            clip: (clip: "grab", fallbacks: ["attack_side", "attack", "idle"]),
+                            duration_s: 0.8,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.11333333,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.11333333,
-                                    end_s: 0.22333333,
-                                    tag: Active,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: Some((
-                                        key: "smash.capture_attempt",
-                                        params: ({
-                                            "half_extents": [
-                                                26.0,
-                                                23.3,
-                                            ],
-                                            "hold_offset": [
-                                                17.8,
-                                                4.1,
-                                            ],
-                                            "offset": [
-                                                16.4,
-                                                1.4,
-                                            ],
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    start_s: 0.22333333,
-                                    end_s: 0.62333333,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 0.1833, tag: Startup),
+                                (start_s: 0.1833, end_s: 0.2167, tag: Active, sustain_effect: Some((
+                                    key: "smash.capture_attempt",
+                                    params: ({"half_extents": [26.0, 23.3], "hold_offset": [17.8, 4.1], "offset": [16.4, 1.4]}),
+                                ))),
+                                (start_s: 0.2167, end_s: 0.8, tag: Recovery),
                             ],
                             events: [
-                                (
-                                    at_s: 0.11333333,
-                                    kind: Vfx(
-                                        effect: "bearing_ping",
-                                        at: (0.0, 0.0),
-                                        scale: 0.45,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.1833, kind: Vfx(effect: "bearing_ping", scale: 0.45)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
+                        // PUMMEL: he tightens the nut a notch.
                         (
                             id: "oiler_pummel",
-                            display_name: None,
-                            clip: (
-                                clip: "pummel",
-                                fallbacks: [
-                                    "attack_side",
-                                    "attack",
-                                    "idle",
-                                ],
-                            ),
+                            display_name: Some("Tighten"),
+                            clip: (clip: "pummel", fallbacks: ["attack_side", "attack", "idle"]),
                             duration_s: 0.22,
                             windows: [],
                             events: [
-                                (
-                                    at_s: 0.1,
-                                    kind: Effect((
-                                        key: "smash.capture_pummel",
-                                        params: ({
-                                            "damage": 4,
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    at_s: 0.1,
-                                    kind: Vfx(
-                                        effect: "friction_tick",
-                                        at: (0.0, 0.0),
-                                        scale: 0.55,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.1, kind: Effect((key: "smash.capture_pummel", params: ({"damage": 4})))),
+                                (at_s: 0.1, kind: Vfx(effect: "friction_tick", scale: 0.55)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
+                        // THROWS: a caster's throws put the foe back at range. The
+                        // back throw is the strongest.
                         (
                             id: "oiler_fthrow",
-                            display_name: None,
-                            clip: (
-                                clip: "throw_forward",
-                                fallbacks: [
-                                    "throw",
-                                    "attack_side",
-                                    "attack",
-                                    "idle",
-                                ],
-                            ),
+                            display_name: Some("Lever Out"),
+                            clip: (clip: "throw_forward", fallbacks: ["throw", "attack_side", "attack", "idle"]),
                             duration_s: 0.27,
                             windows: [],
                             events: [
-                                (
-                                    at_s: 0.14,
-                                    kind: Effect((
-                                        key: "smash.capture_throw",
-                                        params: ({
-                                            "damage": 8,
-                                            "knockback": 114.0,
-                                            "knockback_growth": 2.1,
-                                            "launch_dir": [
-                                                0.75,
-                                                -0.65,
-                                            ],
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    at_s: 0.14,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_impact",
-                                        at: (0.0, 0.0),
-                                        scale: 1.15,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.14, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 114.0, "knockback_growth": 2.1, "launch_dir": [0.75, -0.65]})))),
+                                (at_s: 0.14, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "oiler_bthrow",
-                            display_name: None,
-                            clip: (
-                                clip: "throw_back",
-                                fallbacks: [
-                                    "throw",
-                                    "attack_side",
-                                    "attack",
-                                    "idle",
-                                ],
-                            ),
+                            display_name: Some("Reverse Thread"),
+                            clip: (clip: "throw_back", fallbacks: ["throw", "attack_side", "attack", "idle"]),
                             duration_s: 0.29,
                             windows: [],
                             events: [
-                                (
-                                    at_s: 0.15,
-                                    kind: Effect((
-                                        key: "smash.capture_throw",
-                                        params: ({
-                                            "damage": 9,
-                                            "knockback": 123.12,
-                                            "knockback_growth": 2.21,
-                                            "launch_dir": [
-                                                -1.0,
-                                                -0.4,
-                                            ],
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    at_s: 0.15,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_impact",
-                                        at: (0.0, 0.0),
-                                        scale: 1.15,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.15, kind: Effect((key: "smash.capture_throw", params: ({"damage": 9, "knockback": 123.12, "knockback_growth": 2.21, "launch_dir": [-1.0, -0.4]})))),
+                                (at_s: 0.15, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "oiler_uthrow",
-                            display_name: None,
-                            clip: (
-                                clip: "throw_up",
-                                fallbacks: [
-                                    "throw",
-                                    "attack_side",
-                                    "attack",
-                                    "idle",
-                                ],
-                            ),
+                            display_name: Some("Hoist"),
+                            clip: (clip: "throw_up", fallbacks: ["throw", "attack_side", "attack", "idle"]),
                             duration_s: 0.28,
                             windows: [],
                             events: [
-                                (
-                                    at_s: 0.14,
-                                    kind: Effect((
-                                        key: "smash.capture_throw",
-                                        params: ({
-                                            "damage": 8,
-                                            "knockback": 118.56,
-                                            "knockback_growth": 2.14,
-                                            "launch_dir": [
-                                                0.0,
-                                                -1.0,
-                                            ],
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    at_s: 0.14,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_impact",
-                                        at: (0.0, 0.0),
-                                        scale: 1.15,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.14, kind: Effect((key: "smash.capture_throw", params: ({"damage": 8, "knockback": 118.56, "knockback_growth": 2.14, "launch_dir": [0.0, -1.0]})))),
+                                (at_s: 0.14, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
                         (
                             id: "oiler_dthrow",
-                            display_name: None,
-                            clip: (
-                                clip: "throw_down",
-                                fallbacks: [
-                                    "throw",
-                                    "attack_side",
-                                    "attack",
-                                    "idle",
-                                ],
-                            ),
+                            display_name: Some("Drain"),
+                            clip: (clip: "throw_down", fallbacks: ["throw", "attack_side", "attack", "idle"]),
                             duration_s: 0.3,
                             windows: [],
                             events: [
-                                (
-                                    at_s: 0.15,
-                                    kind: Effect((
-                                        key: "smash.capture_throw",
-                                        params: ({
-                                            "damage": 6,
-                                            "knockback": 84.36,
-                                            "knockback_growth": 1.68,
-                                            "launch_dir": [
-                                                0.3,
-                                                -0.92,
-                                            ],
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    at_s: 0.15,
-                                    kind: Vfx(
-                                        effect: "oil_geyser_impact",
-                                        at: (0.0, 0.0),
-                                        scale: 1.15,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.15, kind: Effect((key: "smash.capture_throw", params: ({"damage": 6, "knockback": 84.36, "knockback_growth": 1.68, "launch_dir": [0.3, -0.92]})))),
+                                (at_s: 0.15, kind: Vfx(effect: "oil_geyser_impact", scale: 1.15)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+                        // TAUNT: he checks the gauge.
+                        (
+                            id: "oiler_taunt",
+                            display_name: Some("Check the Gauge"),
+                            clip: (clip: "taunt", fallbacks: ["idle"]),
+                            duration_s: 0.9,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.9, tag: Recovery, motion_scale: 0.0),
+                            ],
+                            events: [
+                                (at_s: 0.3, kind: Vfx(effect: "gauge_sweep", at: (0.0, -40.0), scale: 0.8)),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
                     ],
                 )),

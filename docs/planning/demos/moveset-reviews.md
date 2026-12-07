@@ -48,6 +48,7 @@ execution weak, improve the execution, not the idea.
 | PCA | charge blast | the PCA's Mewtwo Shadow Ball (Jon, 2026-10-18; quoted in `cellular_automaton_moveset.rs`) | `imperfect_cellular_automaton` wears the same table |
 | Patent Clerk | Witch-Time | *"no take-backs"* | |
 | Oiler | geyser | *"so the column reads as continuous rather than as one puff"* | |
+| Oiler, both forms | down-B, whole kits | *"Oiler's down-b should do a transform move that puts him into his buff form ... like a zelda sheik transform, but he turns from a caster range fighter to a close up brawler"*; *"Buff oiler shouldn't be more powerful, just a different style fighter"* (Jon, 2026-12-07) | the down-B is his rule; each move of either kit is an agent's (`docs/planning/demos/oiler-two-sided-fighter.md`) |
 | GNU-ton | up-B | *"gnuton has the portal up-b ... Its ok for two characters to share a similar move"* (Jon, 2026-11-12) | the portal pair Alice also has |
 | Pugnacious Polygon | up-B uppercut | *"this fighter is a Captain Falcon"* (Jon, 2026-10-29) | the rise then falls helpless at full gravity, as Falcon Dive does |
 | Attack Hound, Failed Prototype, Raptor Stalker | every attack | enemies that *"notice, space, telegraph, attack"* as Hollow Knight's do (Jon, 2026-10-30; quoted in each `data/movesets/*.ron`) | the rule is his; each attack's shape is an agent's |
@@ -62,6 +63,7 @@ and `data/movesets/*.ron`) for the maintainer's name:
 `imperfect_cellular_automaton` (its own file quotes no ruling; the table it wears, `cellular_automaton`'s, is reviewed above), and the void dimension's three polygons, `void_pointed_polygon`, `void_projectile_polygon` and `void_pugnacious_polygon` (their own files quote no ruling, whatever the Smash polygons' do).
 Also free: `freight_bandits`, `stereotyping` and `wanda` (2026-11-28: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 Also free: the eight barrow appliances (`barrow_blender`, `barrow_hair_dryer`, `barrow_microwave`, `barrow_refrigerator`, `barrow_sewing_machine`, `barrow_table_lamps`, `barrow_vacuum`, `barrow_washing_machine`), `dangling_pointer`, `goblin_raid_swordsman` and `treant` (2026-12-03: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
+Also free: `barrow_crt_tv`, `dennis` and `dragon_family` (2026-12-07: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 
 These are the demonstration: each design is an agent's decision. A fighter that
 moves off this list means Jon has spoken about it, and the polish rules change.
@@ -89,8 +91,8 @@ This block is the contract; the prose above is for people. The guard compares
 these slugs with the code as sets. Every moveset file must appear in exactly one
 list, so a new fighter must be classified.
 
-<!-- reviewed-fighters: alice, cellular_automaton, director, evil_attack_hound, evil_failed_prototype, gnu_ton, goblin, officer, oiler, patent_clerk, performer, pirate_admiral, player_robot, pointed_polygon, projectile_polygon, pugnacious_polygon, raptor_stalker -->
-<!-- free-fighters: barrow_blender, barrow_hair_dryer, barrow_microwave, barrow_refrigerator, barrow_sewing_machine, barrow_table_lamps, barrow_vacuum, barrow_washing_machine, bob, carl_stargan, dangling_pointer, emmy_noether, freight_bandits, goblin_raid_swordsman, imperfect_cellular_automaton, medic, ninja_shadow_oni_leader, ramen_nujan, shock_warden, stereotyping, treant, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon, wanda -->
+<!-- reviewed-fighters: alice, cellular_automaton, director, evil_attack_hound, evil_failed_prototype, gnu_ton, goblin, officer, oiler, oiler_buff, patent_clerk, performer, pirate_admiral, player_robot, pointed_polygon, projectile_polygon, pugnacious_polygon, raptor_stalker -->
+<!-- free-fighters: barrow_blender, barrow_crt_tv, barrow_hair_dryer, barrow_microwave, barrow_refrigerator, barrow_sewing_machine, barrow_table_lamps, barrow_vacuum, barrow_washing_machine, bob, carl_stargan, dangling_pointer, dennis, dragon_family, emmy_noether, freight_bandits, goblin_raid_swordsman, imperfect_cellular_automaton, medic, ninja_shadow_oni_leader, ramen_nujan, shock_warden, stereotyping, treant, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon, wanda -->
 
 ## The guard
 

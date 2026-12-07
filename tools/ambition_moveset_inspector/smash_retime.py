@@ -151,6 +151,9 @@ TEMPLATES = {
 
 }
 
+# Not here: both forms of Oiler (`npc_oiler`, `npc_oiler_buff`) author their
+# moves at the Smash clocks and restate them in their facets by hand
+# (docs/planning/demos/oiler-two-sided-fighter.md); a template would undo them.
 ARCHETYPES = {
     "player_robot_v3": "mid",
     "sanic": "fast",
@@ -158,7 +161,6 @@ ARCHETYPES = {
     "npc_ninja_shadow_oni_leader": "fast",  # Sheik
     "npc_alice": "mid",  # Palutena
     "npc_bob": "mid",  # Steve
-    "npc_oiler": "mid",  # Samus
     "perfect_cellular_automaton": "mid",  # Mewtwo
     "goblin": "fast",  # Diddy Kong
     "npc_emmy_noether": "mid",  # Zelda

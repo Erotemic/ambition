@@ -1,117 +1,38 @@
-//! Tests of the moves the game ships for `npc_oiler`.
+//! Tests of the moves the game ships for `npc_oiler`, Oiler at running speed.
 //!
-//! The table is content: `assets/data/movesets/oiler.ron`. These tests read it
-//! through [`crate::authored_movesets::shipped`], the table the pack loads.
+//! The table is content: `assets/data/movesets/oiler.ron`, where the design is
+//! stated. These tests read it through [`crate::authored_movesets::shipped`],
+//! the table the pack loads, and hold the design's intent, not its numbers: a
+//! caster who out-ranges the roster, whose heavy hits land away from his body,
+//! who is at power parity with the roster, and whose down-B becomes his
+//! max-power form. The roster is this crate's other fighters, measured each run.
 
-
-
-
-
-use ambition_entity_catalog::{
-    ImpulseMode, MoveSpec, MovesetContract, WindowTag,
-};
-
-
-/// When the column arrives — after a windup you can see and hear (the ground
-/// swells first: `oil_geyser_emerge`).
+/// When the geyser's column arrives, after a windup you can see and hear (the
+/// ground swells first: `oil_geyser_emerge`).
+#[cfg(test)]
 const GEYSER_AT_S: f32 = 0.22;
 
-/// When the move lets go. `the_geyser_is_a_save_and_not_a_flight` checks the
+/// When the geyser lets go. `the_geyser_is_a_save_and_not_a_flight` checks the
 /// arithmetic.
+#[cfg(test)]
 const GEYSER_ENDS_S: f32 = 1.20;
 
 /// The rise the geyser commands, engine units per second against gravity.
-///
-/// Authored as a speed and applied with [`ImpulseMode::Set`], so a falling
-/// Oiler gets the same climb as a standing one. An additive impulse would be
-/// weakest when he needs it most.
+/// Applied with `ImpulseMode::Set`, so a falling Oiler gets the same climb as a
+/// standing one.
+#[cfg(test)]
 const GEYSER_SPEED: f32 = 980.0;
-
-/// The tolerance band: the least time any Oiler move keeps a hitbox in the
-/// world, summed over its active windows.
-///
-/// This defines the character. Retune within the band, never below it: a
-/// mechanic whose windows closed as fast as a goblin's would be a slower
-/// goblin.
-const TOLERANCE_S: f32 = 0.10;
-
-/// And what the forward smash grows at instead. The gap between the two is the
-/// whole reason Oiler has to land a specific move to take a stock.
-const TORQUE_GROWTH: f32 = 3.30;
-
-/// The one bolt torqued to spec. No move but the forward smash may grow
-/// harder than this with the victim's damage.
-const WITHIN_TOLERANCE_GROWTH: f32 = 2.10;
-
-/// How long this move keeps a hitbox in the world, summed over its active
-/// windows. The measurement [`TOLERANCE_S`] is about.
-fn total_active_s(m: &MoveSpec) -> f32 {
-    m.windows
-        .iter()
-        .filter(|w| matches!(w.tag, WindowTag::Active))
-        .map(|w| w.end_s - w.start_s)
-        .sum()
-}
 
 #[cfg(test)]
 mod tests {
-    /// The geyser leaves a pool, and it must not be a second way home.
-    ///
-    /// The pool's launch must be weaker than his own climb. Otherwise the recovery
-    /// would improve with repeated use, which the geyser's design forbids.
-    #[test]
-    fn the_geysers_pool_throws_less_hard_than_the_geyser_itself() {
-        use ambition_entity_catalog::MoveEventKind;
-        let set = crate::authored_movesets::shipped("npc_oiler");
-        let up = set
-            .moves
-            .iter()
-            .find(|m| m.id == "oil_geyser")
-            .expect("his up-B is in the table");
-        let placed = up
-            .events
-            .iter()
-            .find_map(|e| match &e.kind {
-                MoveEventKind::Effect(effect)
-                    if effect.key == ambition_entity_catalog::smash_spring::PLACE_SPRING =>
-                {
-                    Some((
-                        e.at_s,
-                        effect
-                            .params
-                            .hydrate::<ambition_entity_catalog::smash_spring::PlaceSpringParams>(),
-                    ))
-                }
-                _ => None,
-            })
-            .expect("the geyser leaves nothing behind, so the column is one the caster alone met");
-        let (at_s, params) = placed;
-        let params = params.expect("the pool's params hydrate");
-
-        assert!(
-            params.launch.1 < 0.0,
-            "the pool throws DOWNWARD ({:?}) — up is negative y",
-            params.launch
-        );
-        assert!(
-            -params.launch.1 < super::GEYSER_SPEED,
-            "the pool throws at {} against the geyser's own {} — a plate stronger \
-             than the move that made it is a recovery that improves by being used \
-             twice",
-            -params.launch.1,
-            super::GEYSER_SPEED
-        );
-        // It lands at the crest, where `oil_geyser_impact` draws, not under him at
-        // the press.
-        assert!(
-            at_s > 0.5,
-            "the pool is placed at {at_s}s, before the column has finished climbing"
-        );
-        assert_eq!(params.uses, 1, "a multi-use geyser pool is a platform");
-    }
-
     use super::*;
-    use ambition_entity_catalog::{AttackDir, MoveEventKind};
+    use ambition_entity_catalog::{
+        AttackDir, HitVolume, ImpulseMode, MoveEventKind, MoveSpec, MovesetContract, VolumeShape, WindowTag,
+    };
+
+    fn oiler() -> MovesetContract {
+        crate::authored_movesets::shipped("npc_oiler")
+    }
 
     fn find(set: &MovesetContract, id: &str) -> MoveSpec {
         set.moves
@@ -121,106 +42,352 @@ mod tests {
             .clone()
     }
 
-    fn growth(m: &MoveSpec) -> f32 {
-        m.windows
-            .iter()
-            .flat_map(|w| w.volumes.iter())
-            .filter_map(|v| v.knockback_growth)
-            .fold(0.0f32, f32::max)
+    fn bound(set: &MovesetContract, verb: &str) -> MoveSpec {
+        set.move_for_verb(verb)
+            .unwrap_or_else(|| panic!("`{verb}` names a move of the table"))
+            .clone()
     }
 
-    // The verbs are checked when the cast is prepared: each one must be in
-    // the runtime verb vocabulary and name a move of this table, and
-    // `registered_character_art_resolves.rs` refuses a shipped character
-    // with an unresolved one. Coverage in every posture is checked by
-    // `smash_roster_movesets::report_the_smash_kit_every_selectable_fighter_has`.
+    fn volumes(m: &MoveSpec) -> impl Iterator<Item = &HitVolume> {
+        m.windows
+            .iter()
+            .filter(|w| matches!(w.tag, WindowTag::Active))
+            .flat_map(|w| w.volumes.iter())
+            .filter(|v| v.damage > 0)
+    }
 
-    /// The tolerance band, as an assertion: no Oiler move closes its window inside
-    /// [`TOLERANCE_S`].
-    ///
-    /// The goblin is the control. If its windows were this wide too, the band
-    /// would describe the helper, not the character.
+    /// How far ahead of his centre the volume's far edge is, along his facing.
+    fn far_edge(v: &HitVolume) -> f32 {
+        match v.shape {
+            VolumeShape::Rect { offset, half_extents } => offset.0 + half_extents.0,
+            VolumeShape::Circle { offset, radius } => offset.0 + radius,
+        }
+    }
+
+    /// How far ahead of his centre the volume's near edge is.
+    fn near_edge(v: &HitVolume) -> f32 {
+        match v.shape {
+            VolumeShape::Rect { offset, half_extents } => offset.0 - half_extents.0,
+            VolumeShape::Circle { offset, radius } => offset.0 - radius,
+        }
+    }
+
+    fn reach(m: &MoveSpec) -> f32 {
+        volumes(m).map(far_edge).fold(0.0, f32::max)
+    }
+
+    fn growth(m: &MoveSpec) -> f32 {
+        volumes(m).filter_map(|v| v.knockback_growth).fold(0.0, f32::max)
+    }
+
+    /// The most a move can deal on one use. Contiguous active windows share one
+    /// hit set (strong-early, weak-late is ONE hit), so a run of them counts its
+    /// best volume once; a gap starts a new hit.
+    fn damage_per_use(m: &MoveSpec) -> i32 {
+        let mut active: Vec<_> = m
+            .windows
+            .iter()
+            .filter(|w| matches!(w.tag, WindowTag::Active) && w.volumes.iter().any(|v| v.damage > 0))
+            .collect();
+        active.sort_by(|a, b| a.start_s.total_cmp(&b.start_s));
+        let mut total = 0;
+        let mut run_best = 0;
+        let mut run_end = f32::NEG_INFINITY;
+        for w in active {
+            let best = w.volumes.iter().map(|v| v.damage).max().unwrap_or(0);
+            if (w.start_s - run_end).abs() < 1e-4 {
+                run_best = run_best.max(best);
+            } else {
+                total += run_best;
+                run_best = best;
+            }
+            run_end = w.end_s;
+        }
+        total + run_best
+    }
+
+    fn median(mut xs: Vec<f32>) -> f32 {
+        assert!(!xs.is_empty(), "a median of nothing");
+        xs.sort_by(f32::total_cmp);
+        let n = xs.len();
+        if n % 2 == 1 { xs[n / 2] } else { (xs[n / 2 - 1] + xs[n / 2]) / 2.0 }
+    }
+
+    /// The roster he is measured against: every other table this crate ships
+    /// that a platform fighter's buttons can play (it binds a forward tilt, a
+    /// forward smash, a forward air and a grab). Neither of his own forms.
+    fn roster() -> Vec<MovesetContract> {
+        let fighters: Vec<MovesetContract> = crate::authored_movesets::tables()
+            .into_iter()
+            .filter(|(id, _)| !id.starts_with("npc_oiler"))
+            .map(|(_, set)| set)
+            .filter(|set| {
+                ["attack", "attack_forward", "smash_forward", "attack_air_forward", "grab"]
+                    .iter()
+                    .all(|verb| set.move_for_verb(verb).is_some())
+            })
+            .collect();
+        // Anti-vacuity: a filter that kept nobody makes every median a panic or a lie.
+        assert!(fighters.len() >= 10, "only {} fighters to measure against", fighters.len());
+        fighters
+    }
+
+    fn roster_median(verb: &str, measure: impl Fn(&MoveSpec) -> f32) -> f32 {
+        median(
+            roster()
+                .iter()
+                .filter_map(|set| set.move_for_verb(verb))
+                .map(measure)
+                .filter(|x| *x > 0.0)
+                .collect(),
+        )
+    }
+
+    /// Every press a body can make reaches a move, in both postures, and the
+    /// specials that define him are there in both. The CPU kit builder and a
+    /// human's stick use the same function.
     #[test]
-    fn every_move_holds_its_hitbox_for_the_tolerance_band() {
-        let oiler = crate::authored_movesets::shipped("npc_oiler");
-        // Only moves that hold a box, as in the builder's own assertion. Pummels and
-        // throws have no Active window (see `capture_beat`).
-        let mut reaching = 0;
-        for m in oiler
+    fn both_postures_reach_his_whole_kit() {
+        let set = oiler();
+        let reachable = |grounded: bool| -> std::collections::BTreeSet<String> {
+            let mut ids = std::collections::BTreeSet::new();
+            for base in ["attack", "smash", "special"] {
+                for dir in [AttackDir::Neutral, AttackDir::Forward, AttackDir::Back, AttackDir::Up, AttackDir::Down] {
+                    if let Some(m) = set.move_for_directional_verb(base, dir, grounded) {
+                        ids.insert(m.id.clone());
+                    }
+                }
+            }
+            ids
+        };
+        let on_ground = reachable(true);
+        let airborne = reachable(false);
+        assert!(on_ground.len() >= 10, "a grounded Oiler reaches {on_ground:?}");
+        assert!(airborne.len() >= 8, "an airborne Oiler reaches {airborne:?}");
+        // The cog, the burst, the geyser and the change of form answer in the air
+        // too: a caster's projectile is an aerial tool.
+        for verb in ["special", "special_forward", "special_up", "special_down"] {
+            let id = bound(&set, verb).id;
+            assert!(
+                on_ground.contains(&id) && airborne.contains(&id),
+                "`{verb}` ({id}) is not reachable in both postures"
+            );
+        }
+    }
+
+    /// His down-B, and only his down-B, changes him into his max-power form.
+    #[test]
+    fn his_down_b_and_nothing_else_becomes_max_power() {
+        use ambition_entity_catalog::smash_form::{ChangeFormParams, CHANGE_FORM};
+        let set = oiler();
+        let changers: Vec<(String, ChangeFormParams)> = set
             .moves
             .iter()
-            .filter(|m| m.windows.iter().any(|w| matches!(w.tag, WindowTag::Active)))
-        {
-            reaching += 1;
-            let held = total_active_s(m);
+            .flat_map(|m| {
+                m.events.iter().filter_map(move |e| match &e.kind {
+                    MoveEventKind::Effect(effect) if effect.key == CHANGE_FORM => {
+                        Some((m.id.clone(), effect.params.hydrate().expect("change-form params hydrate")))
+                    }
+                    _ => None,
+                })
+            })
+            .collect();
+        assert_eq!(changers.len(), 1, "one move changes his form: {changers:?}");
+        let (id, params) = &changers[0];
+        assert_eq!(*id, bound(&set, "special_down").id, "and it is his down-B");
+        assert_eq!(params.into, "npc_oiler_buff");
+    }
+
+    /// A caster: his tools reach where the roster's normals do not.
+    ///
+    /// The cog crosses most of a stage, the pressure burst lands past the
+    /// roster's forward tilt, and his own forward tilt and forward air outreach
+    /// the roster's by half again.
+    #[test]
+    fn the_caster_out_ranges_the_roster() {
+        use ambition_entity_catalog::smash_seeker::{SeekerParams, SEEKER};
+        let set = oiler();
+        let normal = roster_median("attack_forward", reach);
+        println!("[oiler range] roster forward tilt reaches {normal} px");
+
+        let cog = bound(&set, "special");
+        assert_eq!(volumes(&cog).count(), 0, "the cog is the hit, not a box at his hand");
+        let shot: SeekerParams = cog
+            .events
+            .iter()
+            .find_map(|e| match &e.kind {
+                MoveEventKind::Effect(effect) if effect.key == SEEKER => effect.params.hydrate().ok(),
+                _ => None,
+            })
+            .expect("his neutral-B throws a cog");
+        assert!(
+            shot.speed * shot.lifetime_s >= 4.0 * normal,
+            "the cog flies {} px against a median forward tilt of {normal} px",
+            shot.speed * shot.lifetime_s
+        );
+
+        let burst = bound(&set, "special_forward");
+        let nearest = volumes(&burst).map(near_edge).fold(f32::MAX, f32::min);
+        assert!(
+            nearest > normal,
+            "the burst begins {nearest} px out, inside the reach of a median forward tilt ({normal} px)"
+        );
+
+        for verb in ["attack_forward", "attack_air_forward"] {
+            let his = reach(&bound(&set, verb));
+            let theirs = roster_median(verb, reach);
+            assert!(his >= 1.5 * theirs, "his `{verb}` reaches {his} px, the roster's {theirs} px");
+        }
+    }
+
+    /// His heavy hits land away from his body: a foe at his chest is not under
+    /// his forward smash or his side-B. And his jab is one rap, with no string
+    /// to cancel into. That is what "weak up close" means here.
+    #[test]
+    fn up_close_he_is_weak() {
+        let set = oiler();
+        let jab_reach = roster_median("attack", reach);
+        for verb in ["smash_forward", "special_forward"] {
+            let m = bound(&set, verb);
+            let nearest = volumes(&m).map(near_edge).fold(f32::MAX, f32::min);
             assert!(
-                held + 1e-4 >= TOLERANCE_S,
-                "`{}` keeps a box in the world for {held}s, inside the band this \
-                 fighter works to ({TOLERANCE_S}s)",
+                nearest > jab_reach,
+                "`{}` reaches in to {nearest} px, inside a median jab's {jab_reach} px",
                 m.id
             );
         }
-        // Zero floor: a filter that removed every move would pass trivially.
-        assert!(
-            reaching >= 16,
-            "only {reaching} Oiler moves hold a box at all — the band is being \
-             asserted over a population that shrank"
-        );
-
-        let goblin = crate::authored_movesets::shipped("goblin");
-        let tighter = goblin
-            .moves
-            .iter()
-            .filter(|m| total_active_s(m) + 1e-4 < TOLERANCE_S)
-            .count();
-        assert!(
-            tighter >= 8,
-            "only {tighter} goblin moves close inside the band, so the band is a \
-             property of `strike` rather than a property of Oiler"
-        );
-    }
-
-    /// Exactly one move is a kill move. The forward smash grows at
-    /// [`TORQUE_GROWTH`] and nothing else may pass [`WITHIN_TOLERANCE_GROWTH`].
-    ///
-    /// The goblin is the control: it has four moves above the same line.
-    #[test]
-    fn only_one_move_grows_past_the_tolerance_band() {
-        let oiler = crate::authored_movesets::shipped("npc_oiler");
-        let torqued: Vec<&str> = oiler
-            .moves
-            .iter()
-            .filter(|m| growth(m) > WITHIN_TOLERANCE_GROWTH)
-            .map(|m| m.id.as_str())
-            .collect();
+        let jab = bound(&set, "attack");
         assert_eq!(
-            torqued,
-            vec!["smash_forward"],
-            "exactly one move may close a stock; these grow past \
-             {WITHIN_TOLERANCE_GROWTH}"
+            jab.windows.iter().filter(|w| matches!(w.tag, WindowTag::Active)).count(),
+            1,
+            "his jab is one rap"
         );
-        assert!(growth(&find(&oiler, "smash_forward")) >= TORQUE_GROWTH);
-
-        let goblin = crate::authored_movesets::shipped("goblin");
-        let goblin_torqued = goblin
-            .moves
-            .iter()
-            .filter(|m| growth(m) > WITHIN_TOLERANCE_GROWTH)
-            .count();
         assert!(
-            goblin_torqued >= 3,
-            "the goblin is supposed to have an ordinary spread of kill options \
-             ({goblin_torqued} above the line); if it does not, this test is \
-             asserting a property of the threshold rather than of Oiler"
+            !jab.windows.iter().any(|w| matches!(w.tag, WindowTag::Cancelable { .. })),
+            "his jab opens no string"
         );
     }
 
-    /// The geyser is a save, not a flight.
-    ///
-    /// He cannot re-press while the move plays (no `Cancelable` window), so the
-    /// only question is whether one full cycle gains height. It cannot: the move
-    /// outlasts its arc. So no cooldown, per-airtime counter or rollback state is
-    /// needed.
+    /// Power parity: no move of his deals more in one use, or grows harder with
+    /// the victim's damage, than the roster's median forward smash. The range is
+    /// what he has; the power is the roster's.
+    #[test]
+    fn no_move_outpowers_the_roster() {
+        let set = oiler();
+        let smash_damage = roster_median("smash_forward", |m| damage_per_use(m) as f32);
+        let smash_growth = roster_median("smash_forward", growth);
+        println!("[oiler parity] roster forward smash: {smash_damage} damage, growth {smash_growth}");
+        let mut striking = 0;
+        for m in &set.moves {
+            if volumes(m).next().is_none() {
+                continue;
+            }
+            striking += 1;
+            assert!(
+                damage_per_use(m) as f32 <= smash_damage,
+                "`{}` deals {} in one use; the roster's forward smash deals {smash_damage}",
+                m.id,
+                damage_per_use(m)
+            );
+            assert!(
+                growth(m) <= smash_growth + 1e-3,
+                "`{}` grows at {}; the roster's forward smash grows at {smash_growth}",
+                m.id,
+                growth(m)
+            );
+        }
+        assert!(striking >= 15, "only {striking} of his moves strike");
+    }
+
+    /// His facet's stage clocks are the table's own windows, so the stage retime
+    /// is the identity and the frames a reader sees in `oiler.ron` are the frames
+    /// he plays. A facet rewritten from another template breaks this.
+    #[test]
+    fn the_table_is_authored_at_the_clocks_his_facet_states() {
+        let facet = ambition_characters::smash_fighter::content_schema::facet(crate::pack::shipped(), "npc_oiler")
+            .expect("Oiler has a fighter facet");
+        let set = oiler();
+        assert!(facet.move_timing.len() >= 15, "the facet times {} moves", facet.move_timing.len());
+        let close = |a: f32, b: f32| (a - b).abs() < 1e-3;
+        for (id, timing) in &facet.move_timing {
+            let m = find(&set, id);
+            let frames = m.frame_data();
+            let first = frames.active_spans.iter().map(|s| s.0).fold(f32::INFINITY, f32::min);
+            let last = frames.active_spans.iter().map(|s| s.1).fold(0.0, f32::max);
+            assert!(
+                close(first, timing.hit_s) && close(last, timing.last_s) && close(m.duration_s, timing.total_s),
+                "`{id}` is authored {first}/{last}/{} and its facet says {}/{}/{}",
+                m.duration_s,
+                timing.hit_s,
+                timing.last_s,
+                timing.total_s
+            );
+            if let Some(lag) = timing.landing_lag_s {
+                assert!(close(m.landing_lag_s.unwrap_or(-1.0), lag), "`{id}` lands with a different lag on the stage");
+            }
+        }
+    }
+
+    /// Every plate he leaves (the geyser's pool, the down smash's slick) throws
+    /// straight up. A plate's launch is world-fixed, not mirrored by his facing,
+    /// so a sideways one would throw toward one side of the stage whichever way
+    /// he faced.
+    #[test]
+    fn every_plate_he_leaves_throws_straight_up() {
+        use ambition_entity_catalog::smash_spring::{PlaceSpringParams, PLACE_SPRING};
+        let plates: Vec<(String, PlaceSpringParams)> = oiler()
+            .moves
+            .iter()
+            .flat_map(|m| {
+                m.events.iter().filter_map(move |e| match &e.kind {
+                    MoveEventKind::Effect(effect) if effect.key == PLACE_SPRING => {
+                        Some((m.id.clone(), effect.params.hydrate().expect("plate params hydrate")))
+                    }
+                    _ => None,
+                })
+            })
+            .collect();
+        assert!(plates.len() >= 2, "the geyser's pool and the slick: {plates:?}");
+        for (id, plate) in plates {
+            assert!(
+                plate.launch.0 == 0.0 && plate.launch.1 < 0.0,
+                "`{id}` leaves a plate that throws {:?} (up is negative y)",
+                plate.launch
+            );
+        }
+    }
+
+    /// The geyser leaves a pool, and it must not be a second way home: its
+    /// launch is weaker than his own climb, or the recovery would improve with
+    /// repeated use.
+    #[test]
+    fn the_geysers_pool_throws_less_hard_than_the_geyser_itself() {
+        use ambition_entity_catalog::smash_spring::{PlaceSpringParams, PLACE_SPRING};
+        let up = find(&oiler(), "oil_geyser");
+        let (at_s, params) = up
+            .events
+            .iter()
+            .find_map(|e| match &e.kind {
+                MoveEventKind::Effect(effect) if effect.key == PLACE_SPRING => {
+                    Some((e.at_s, effect.params.hydrate::<PlaceSpringParams>()))
+                }
+                _ => None,
+            })
+            .expect("the geyser leaves a pool");
+        let params = params.expect("the pool's params hydrate");
+        assert!(
+            -params.launch.1 < GEYSER_SPEED,
+            "the pool throws at {} against the geyser's own {GEYSER_SPEED}",
+            -params.launch.1
+        );
+        // At the crest, where `oil_geyser_impact` draws, not under him at the press.
+        assert!(at_s > 0.5, "the pool is placed at {at_s}s, before the column has finished climbing");
+        assert_eq!(params.uses, 1, "a multi-use geyser pool is a platform");
+    }
+
+    /// The geyser is a save, not a flight. He cannot re-press while it plays (no
+    /// `Cancelable` window), and the move outlasts its arc, so one full cycle
+    /// gains no height. No cooldown or rollback state is needed.
     #[test]
     fn the_geyser_is_a_save_and_not_a_flight() {
         let g = ambition_platformer2d::engine_core::DEFAULT_TUNING.gravity;
@@ -228,31 +395,25 @@ mod tests {
         let tail = GEYSER_ENDS_S - GEYSER_AT_S;
         assert!(
             tail > 2.0 * to_apex,
-            "the column climbs for {to_apex:.3}s and is handed back {tail:.3}s \
-             after the burst; anything at or under {:.3}s returns Oiler higher \
-             than it found him, every press, which is flight",
+            "the column climbs for {to_apex:.3}s and is handed back {tail:.3}s after the burst; \
+             anything at or under {:.3}s returns Oiler higher than it found him, which is flight",
             2.0 * to_apex
         );
-        // Landing out of it costs, so it is a bad panic button on the stage.
-        let up_b = find(&crate::authored_movesets::shipped("npc_oiler"), "oil_geyser");
-        assert!(up_b.landing_lag_s.unwrap_or(0.0) > 0.0);
+        let up_b = find(&oiler(), "oil_geyser");
+        assert!(up_b.landing_lag_s.unwrap_or(0.0) > 0.0, "landing out of it costs");
         assert_eq!(up_b.duration_s, GEYSER_ENDS_S);
-        assert!(
-            up_b.motion_scale_at(GEYSER_ENDS_S - 0.01) < 0.5,
-            "the ride down is supposed to be helpless"
-        );
+        assert!(up_b.motion_scale_at(GEYSER_ENDS_S - 0.01) < 0.5, "the ride down is helpless");
+        assert!(!up_b.windows.iter().any(|w| matches!(w.tag, WindowTag::Cancelable { .. })));
     }
 
-    /// The rise is commanded, not added, and it is the only one.
-    ///
-    /// Under `ImpulseMode::Add` a falling Oiler would climb only what was left
-    /// over. `Set` makes the climb a property of the move. `lift_speed` is
-    /// derived from `Set` impulses only, so this also shows the brain and the
+    /// The rise is commanded, not added, and it is his only way home. `lift_speed`
+    /// is derived from `Set` impulses only, so this also shows the brain and the
     /// recovery probe can see the move.
     #[test]
     fn the_geyser_commands_its_rise_and_is_the_only_way_home() {
-        let set = crate::authored_movesets::shipped("npc_oiler");
-        let up_b = find(&set, "oil_geyser");
+        let set = oiler();
+        let up_b = bound(&set, "special_up");
+        assert_eq!(up_b.id, "oil_geyser");
         let burst = up_b
             .events
             .iter()
@@ -264,29 +425,24 @@ mod tests {
         assert_eq!(burst.2, ImpulseMode::Set);
         assert!(burst.1 .1 < 0.0, "the burst must point AGAINST gravity");
         assert_eq!(burst.0, GEYSER_AT_S);
-
         let frames = up_b.frame_data();
         assert_eq!(frames.lift_speed, GEYSER_SPEED);
         assert_eq!(frames.lift_at_s, GEYSER_AT_S);
-
-        // Control: nothing else advertises a lift.
         let others: Vec<&str> = set
             .moves
             .iter()
             .filter(|m| m.id != "oil_geyser" && m.frame_data().lift_speed > 0.0)
             .map(|m| m.id.as_str())
             .collect();
-        assert!(
-            others.is_empty(),
-            "these moves also claim to be ways home: {others:?}"
-        );
+        assert!(others.is_empty(), "these moves also claim to be ways home: {others:?}");
     }
 
-    /// The geyser plays its three rows, in order: the ground swells, the column
-    /// runs for the whole climb, the crest breaks last.
+    /// Jon's note on the geyser: "so the column reads as continuous rather than
+    /// as one puff". The ground swells first (the tell), the column is re-struck
+    /// across the climb, the crest breaks last and inside the move.
     #[test]
     fn the_geyser_stages_its_three_rows_in_order() {
-        let up_b = find(&crate::authored_movesets::shipped("npc_oiler"), "oil_geyser");
+        let up_b = find(&oiler(), "oil_geyser");
         let at = |row: &str| -> Vec<f32> {
             up_b.events
                 .iter()
@@ -300,246 +456,81 @@ mod tests {
         let stream = at("oil_geyser_stream");
         let impact = at("oil_geyser_impact");
         assert_eq!(emerge.len(), 1, "one swell, before anything else");
-        assert!(
-            stream.len() >= 3,
-            "the column must be re-struck across the climb or it reads as a \
-             single puff: {stream:?}"
-        );
+        assert!(stream.len() >= 3, "a column struck fewer times reads as one puff: {stream:?}");
         assert_eq!(impact.len(), 1);
-        assert!(
-            emerge[0] < GEYSER_AT_S,
-            "the swell is the TELL: it has to arrive before the burst does"
-        );
+        assert!(emerge[0] < GEYSER_AT_S, "the swell is the tell: it arrives before the burst");
         assert!(stream.iter().all(|t| *t >= GEYSER_AT_S));
         assert!(impact[0] > *stream.last().unwrap(), "the crest breaks last");
-        assert!(
-            impact[0] < up_b.duration_s,
-            "and inside the move, or nothing plays it"
-        );
+        assert!(impact[0] < up_b.duration_s, "and inside the move, or nothing plays it");
     }
 
-    /// Four specials, four mechanisms: one lands three times and never displaces
-    /// him, one commands a steerable slide, one commands a rise he cannot steer,
-    /// one adds to his motion at the press. No two share a mechanism.
-    #[test]
-    fn the_four_specials_are_four_mechanisms() {
-        let set = crate::authored_movesets::shipped("npc_oiler");
-        let commanded = |id: &str| -> Option<(f32, f32)> {
-            find(&set, id).events.iter().find_map(|e| match &e.kind {
-                MoveEventKind::Impulse {
-                    local,
-                    mode: ImpulseMode::Set,
-                } => Some(*local),
-                _ => None,
-            })
-        };
-
-        // Neutral: no displacement; it lands three times instead.
-        let convergence = find(&set, "convergence");
-        assert!(commanded("convergence").is_none());
-        assert!(convergence.start_impulse.is_none());
-        let terms: Vec<(f32, f32)> = convergence
-            .windows
-            .iter()
-            .filter(|w| matches!(w.tag, WindowTag::Active))
-            .map(|w| (w.start_s, w.end_s))
-            .collect();
-        assert_eq!(terms.len(), 3, "the neutral special's idea IS the series");
-        // The gaps make it rehit: contiguous windows share one hit set.
-        let gaps: Vec<f32> = terms.windows(2).map(|p| p[1].0 - p[0].1).collect();
-        assert!(
-            gaps.iter().all(|g| *g > 0.0),
-            "a series with no gap between its terms is ONE hit: {gaps:?}"
-        );
-        assert!(
-            gaps[1] < gaps[0],
-            "the terms are supposed to CONVERGE ({gaps:?})"
-        );
-        let damages: Vec<i32> = convergence
-            .windows
-            .iter()
-            .filter(|w| matches!(w.tag, WindowTag::Active))
-            .filter_map(|w| w.volumes.first().map(|v| v.damage))
-            .collect();
-        assert!(
-            damages.windows(2).all(|p| p[1] > p[0]),
-            "and each term must be worth more than the last: {damages:?}"
-        );
-
-        // Side: a commanded slide whose tail leaves his steering alone.
-        let side = commanded("slick_dash").expect("the side special travels");
-        assert!(side.0 > 0.0 && side.1 == 0.0, "flat, and forward");
-        let slick = find(&set, "slick_dash");
-        // The tail must exist; otherwise `strike`'s own 1.0 recovery window answers
-        // below.
-        assert!(
-            slick.duration_s > 0.60,
-            "the slide is supposed to outlast its own swing ({}s)",
-            slick.duration_s
-        );
-        assert_eq!(
-            slick.motion_scale_at(slick.duration_s - 0.01),
-            1.0,
-            "oil takes your brakes, not your steering — a locked tail makes this \
-             the same move as everybody else's charge"
-        );
-
-        // Up: a rise only, with a tail that does lock, measured the same way.
-        let up = commanded("oil_geyser").expect("the Up-B displaces");
-        assert!(up.1 < 0.0 && up.0 == 0.0);
-        let geyser = find(&set, "oil_geyser");
-        assert!(geyser.motion_scale_at(geyser.duration_s - 0.01) < 0.5);
-
-        // Down: displaced at the press, additively (the only `start_impulse`).
-        assert!(commanded("pressure_vent").is_none());
-        let vent = find(&set, "pressure_vent")
-            .start_impulse
-            .expect("the vent shoves at the press");
-        assert!(vent.1 > 0.0, "and it shoves DOWNWARD");
-        let pressers: Vec<&str> = set
-            .moves
-            .iter()
-            .filter(|m| m.start_impulse.is_some())
-            .map(|m| m.id.as_str())
-            .collect();
-        assert_eq!(
-            pressers,
-            vec!["tilt_forward", "pressure_vent"],
-            "only the stride into the forward tilt and the vent shove at the \
-             press; a second SPECIAL doing it makes two of these one move"
-        );
-    }
-
-    // Burst sounds are covered by `a_paired_burst_is_heard_exactly_once`
-    // (`src/moveset_sound.rs`), which runs these tables through the real
-    // dispatcher and counts what reaches the SFX channel.
-
-    /// Oiler's art is his own, and it all exists. An effect no shipped sheet
-    /// carries never plays; another fighter's bursts give him no look.
-    /// `is_authored_effect` reads the baked manifests, so this asks what the
-    /// renderer asks.
+    /// Oiler's art is his own, and it all exists: every effect a move draws (an
+    /// event, the cog's trail, a plate's cue) is a row of his own sheet. An
+    /// effect no shipped sheet carries never plays. `is_authored_effect` reads
+    /// the baked manifests, so this asks what the renderer asks.
     #[test]
     fn the_kit_looks_like_oiler_and_the_art_all_ships() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-        let set = crate::authored_movesets::shipped("npc_oiler");
-        let mut effects = std::collections::BTreeSet::new();
-        // Collect problems across every move, then assert once, so one run reports
-        // every move that references a renamed effect.
+        let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+        let set = oiler();
         let mut problems: Vec<String> = Vec::new();
+        let mut effects = std::collections::BTreeSet::new();
         for m in &set.moves {
-            problems.extend(m.presentation_problems(
-                |name| ambition_platformer2d::sprite_sheet::fx::is_authored_effect(&ambition_platformer2d::sprite_sheet::test_support::shared_sprites(), name),
-            ));
+            problems.extend(
+                m.presentation_problems(|name| {
+                    ambition_platformer2d::sprite_sheet::fx::is_authored_effect(&sprite_content, name)
+                }),
+            );
             for ev in &m.events {
-                if let MoveEventKind::Vfx { effect, .. } = &ev.kind {
-                    effects.insert(effect.clone());
+                match &ev.kind {
+                    MoveEventKind::Vfx { effect, .. } => {
+                        effects.insert(effect.clone());
+                    }
+                    // The cog's trail and a plate's cue are drawn rows too.
+                    MoveEventKind::Effect(effect) => {
+                        for (path, leaf) in effect.params.leaves() {
+                            if let (true, ambition_entity_catalog::ParamLeaf::Text(row)) =
+                                (path == "trail_vfx" || path == "vfx", leaf)
+                            {
+                                effects.insert(row);
+                            }
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
-        // Before the palette checks below: a renamed effect fails those too, with a
-        // less helpful message.
         assert!(problems.is_empty(), "{problems:?}");
-        assert!(
-            effects.len() >= 12,
-            "a jab, a smash, a launcher, four specials and a recovery cannot all \
-             look the same: {effects:?}"
-        );
-        // Every effect comes from his own sheet.
+        assert!(effects.len() >= 12, "a caster's kit drawn with too few rows: {effects:?}");
         for effect in &effects {
             let authored = ambition_platformer2d::sprite_sheet::fx::authored_effect(&sprite_content, effect)
                 .unwrap_or_else(|| panic!("`{effect}` ships"));
             assert_eq!(
                 authored.sheet, "content://ambition_shared/sprites/full/oiler_vfx",
-                "`{effect}` is drawn from `{}` — Oiler has his own sheet",
+                "`{effect}` is drawn from `{}`; Oiler has his own sheet",
                 authored.sheet
             );
         }
-
-        // A heavy landing is heard apart from a poke landing.
-        let heavy_hit = |id: &str| -> Option<String> {
-            find(&set, id)
-                .windows
-                .iter()
-                .flat_map(|w| w.volumes.iter())
-                .find_map(|v| v.hit_sfx.clone())
-        };
-        assert_ne!(heavy_hit("smash_forward"), heavy_hit("tilt_forward"));
-        assert!(heavy_hit("smash_forward").is_some());
-        assert!(heavy_hit("jab").is_none(), "a knuckle-rap does not clang");
-    }
-
-    /// Every press a body can make reaches a move, in both postures. The CPU kit
-    /// builder and a human's stick use the same function.
-    #[test]
-    fn both_postures_reach_at_least_eight_distinct_moves() {
-        let set = crate::authored_movesets::shipped("npc_oiler");
-        let reachable = |grounded: bool| -> std::collections::BTreeSet<String> {
-            let mut ids = std::collections::BTreeSet::new();
-            for base in ["attack", "smash", "special"] {
-                for dir in [
-                    AttackDir::Neutral,
-                    AttackDir::Forward,
-                    AttackDir::Back,
-                    AttackDir::Up,
-                    AttackDir::Down,
-                ] {
-                    if let Some(m) = set.move_for_directional_verb(base, dir, grounded) {
-                        ids.insert(m.id.clone());
-                    }
-                }
-            }
-            ids
-        };
-        let on_ground = reachable(true);
-        let airborne = reachable(false);
-        assert!(
-            on_ground.len() >= 8,
-            "a grounded Oiler reaches {on_ground:?}"
-        );
-        assert!(
-            airborne.len() >= 8,
-            "an airborne Oiler reaches {airborne:?}"
-        );
-        // The recovery is reachable from both postures.
-        assert!(on_ground.contains("oil_geyser"));
-        assert!(airborne.contains("oil_geyser"));
-        // The forward press does not fall through to the jab.
-        assert_eq!(
-            set.move_for_directional_verb("attack", AttackDir::Forward, true)
-                .map(|m| m.id.as_str()),
-            Some("tilt_forward")
-        );
     }
 
     /// Every move names a clip the sheet draws. Without the fight rows, every
-    /// swing would fall down the structural chain to `idle`.
-    ///
-    /// The oracle is the baked sheet record, so this fails if the sheet is
-    /// republished without them.
+    /// swing would fall down the chain to `idle`. The oracle is the baked sheet
+    /// record, so this fails if the sheet is republished without them.
     #[test]
     fn every_move_names_a_row_the_published_sheet_carries() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+        let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
         let record =
             ambition_platformer2d::sprite_sheet::character::sheets::record_for_sheet_key(&sprite_content, "oiler")
                 .expect("Oiler's sheet is baked into the binary");
-        let rows: std::collections::BTreeSet<&str> = record
-            .rows
-            .iter()
-            .map(|row| row.animation.as_str())
-            .collect();
-        assert!(
-            rows.contains("idle") && rows.contains("walk"),
-            "this is not Oiler's sheet: {rows:?}"
-        );
-        for m in &crate::authored_movesets::shipped("npc_oiler").moves {
+        let rows: std::collections::BTreeSet<&str> = record.rows.iter().map(|row| row.animation.as_str()).collect();
+        assert!(rows.contains("idle") && rows.contains("walk"), "this is not Oiler's sheet: {rows:?}");
+        for m in &oiler().moves {
             let chain: Vec<&str> = std::iter::once(m.clip.clip.as_str())
                 .chain(m.clip.fallbacks.iter().map(String::as_str))
                 .collect();
             let drawn = chain.iter().find(|row| rows.contains(*row));
             assert!(
                 drawn.is_some_and(|row| *row != "idle"),
-                "`{}` draws {chain:?}, and the published sheet answers none of it \
-                 before `idle` — so the move draws the standing pose. Rows: {rows:?}",
+                "`{}` draws {chain:?}, and the published sheet answers none of it before `idle`. Rows: {rows:?}",
                 m.id,
             );
         }

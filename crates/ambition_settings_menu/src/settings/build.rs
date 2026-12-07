@@ -214,6 +214,12 @@ pub fn settings_menu_model(settings: &UserSettings) -> SettingsMenuModel {
                 a.muted,
                 "Mute or unmute all game audio.",
             ),
+            toggle(
+                SettingsOptionId::SfxVariation,
+                "Sound Variation",
+                a.sfx_variation,
+                "Vary repeated sounds slightly each time they play. Turn off on low-powered devices.",
+            ),
         ],
     };
 

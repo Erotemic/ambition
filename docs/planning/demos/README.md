@@ -21,7 +21,8 @@ Index of this directory:
 
 Smash also has [the parity inventory](smash-parity-inventory.md) (feature status
 and execution order) and [moveset reviews](moveset-reviews.md) (maintainer move
-intent). Each demo crate pair is `game/ambition_demo_<name>` (content) and
+intent). [Oiler](oiler-two-sided-fighter.md) is the two-sided fighter lane:
+his rulings, both kits and the open quality pass. Each demo crate pair is `game/ambition_demo_<name>` (content) and
 `game/ambition_demo_<name>_app` (standalone shell). Add `--headless` to a
 `run_game.sh` demo target for its sim-only shell.
 

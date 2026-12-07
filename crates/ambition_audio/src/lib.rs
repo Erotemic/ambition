@@ -9,6 +9,7 @@ pub mod mix;
 pub mod output;
 pub mod selection;
 pub mod spec;
+pub mod variation;
 
 /// The `music_registry` and `sfx_registry` authored-content schemas this
 /// capability owns. Behind `content_pack`: a game that never validates its
@@ -37,6 +38,7 @@ pub mod sfx_loops;
 pub mod web_unlock;
 
 pub use mix::{MusicMix, SfxMix};
+pub use variation::SfxVariation;
 #[cfg(feature = "kira")]
 pub use output::{AmbitionAudioAppExt, AmbitionAudioBackendPlugin};
 pub use output::{AudioBackendState, AudioOutputMode};

@@ -576,6 +576,7 @@ fn curated_options(id: SystemMenuEntryId) -> &'static [SettingsOptionId] {
             SettingsOptionId::MusicVolume,
             SettingsOptionId::SfxVolume,
             SettingsOptionId::Mute,
+            SettingsOptionId::SfxVariation,
         ],
         SystemMenuEntryId::Controls => &[
             SettingsOptionId::KeyboardPreset,

@@ -150,6 +150,7 @@ pub fn apply_audio_environment(
     env: Res<AudioEnvironment>,
     mut music_mix: ResMut<ambition_audio::MusicMix>,
     mut sfx_mix: ResMut<ambition_audio::SfxMix>,
+    variation: Option<ResMut<ambition_audio::SfxVariation>>,
     mut last: Local<Option<(ambition_persistence::settings::AudioSettings, f32)>>,
 ) {
     let current_settings = settings.audio;
@@ -160,6 +161,9 @@ pub fn apply_audio_environment(
     }
     music_mix.effective_music = current_settings.effective_music() * env.music_attenuation();
     sfx_mix.effective_sfx = current_settings.effective_sfx() * env.sfx_attenuation();
+    if let Some(mut variation) = variation {
+        variation.set_enabled(current_settings.sfx_variation);
+    }
     *last = Some(key);
 }
 

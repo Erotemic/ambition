@@ -1,4 +1,4 @@
-//! Audio settings: master / music / SFX volume + mute.
+//! Audio settings: master / music / SFX volume, mute, and SFX variation.
 //!
 //! Volumes are stored as `f32` in `[0, 1]`. The presentation-side audio
 //! plugin reads `AudioSettings` and applies it to the Kira channels.
@@ -15,6 +15,15 @@ pub struct AudioSettings {
     /// Snapshot of pre-mute master volume so toggling un-mute restores
     /// the prior level rather than collapsing to a default.
     pub muted_snapshot_master: f32,
+    /// Vary sound effects from play to play: alternate takes, pitch and
+    /// loudness. Off, every play is the authored sound, for low-powered
+    /// devices or players who prefer it.
+    #[serde(default = "sfx_variation_default")]
+    pub sfx_variation: bool,
+}
+
+fn sfx_variation_default() -> bool {
+    true
 }
 
 impl Default for AudioSettings {
@@ -25,6 +34,7 @@ impl Default for AudioSettings {
             sfx_volume: 0.85,
             muted: false,
             muted_snapshot_master: 0.85,
+            sfx_variation: true,
         }
     }
 }

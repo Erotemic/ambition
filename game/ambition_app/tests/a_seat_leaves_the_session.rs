@@ -137,7 +137,16 @@ fn a_seat_that_leaves_puts_down_what_it_holds_and_can_join_again() {
         "and seat 1 still holds the object"
     );
 
+    // Seat 1 walks off the shelf first: an object whose holder is simply gone
+    // returns to where it was taken, so only a leave that puts it down can
+    // put it where the body now stands.
+    let shelf = sim.world().get::<BodyKinematics>(bob).expect("seat 1's body").pos;
+    sim.drive_seat(1, ControlFrame { axis_x: -1.0, ..ControlFrame::default() });
+    sim.step_n(AgentAction::default(), 20);
+    sim.drive_seat(1, ControlFrame::default());
+    sim.step_n(AgentAction::default(), 20);
     let stood = sim.world().get::<BodyKinematics>(bob).expect("seat 1's body").pos;
+    assert!((stood.x - shelf.x).abs() > 16.0, "control: seat 1 walked off the shelf ({shelf:?} -> {stood:?})");
     leave(&mut sim, 1);
     assert_eq!(members(&mut sim), vec![0], "seat 1 is no longer a member");
     assert!(bodies_of_the_seat(&mut sim).is_empty(), "seat 1's body retired");

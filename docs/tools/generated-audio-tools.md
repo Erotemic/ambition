@@ -227,6 +227,31 @@ Location: `tools/ambition_sfx_pack/`
 
 Purpose: pack sound effects into runtime banks.
 
+## Play-to-play variation
+
+Playback varies one-shots so a repeated cue does not sound identical each time.
+The engine code is `crates/ambition_audio/src/variation.rs`.
+
+- **Takes.** Render alternates of a cue as `<cue>.01`, `<cue>.02`, ... and
+  request the bare `<cue>`. A cue with no clip of its own and a first take is a
+  take set: each request plays one take, chosen at random with the last two
+  takes played made rarer. Takes count from `.01` until the first gap. A
+  request for a numbered take, or for a cue that has its own clip, plays exactly
+  that clip.
+- **Pitch and loudness.** A provider authors `variation` in its
+  `sfx_registry.ron`: a `default` and `rules` by id prefix, where the longest
+  matching prefix wins. `pitch_semitones` is a plus-or-minus range, with most
+  plays near the authored pitch; `volume_db` makes a play up to that much
+  quieter, never louder. A registry without `variation` plays its cues
+  unchanged. Ambition's own policy is in
+  `game/ambition_content_library/authored/runtime/audio/sfx_registry.ron`.
+- **Switch.** Settings > Audio > Sound Variation (`AudioSettings::sfx_variation`)
+  turns pitch and loudness variation off for low-powered devices; take sets
+  then cycle in order. The change applies to the next sound played.
+- Variation uses its own random generator, never the simulation's, so it
+  cannot desynchronise rollback. Looping sounds play their take at authored
+  pitch.
+
 ## Policy
 
 Generated audio becomes runtime input only after an explicit publish/install step. Update asset catalog docs when a cue/bank becomes a required runtime asset.

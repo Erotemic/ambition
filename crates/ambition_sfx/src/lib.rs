@@ -17,7 +17,7 @@
 //! that only need ids, clips, and providers may disable default features to keep
 //! this crate independent of Bevy for headless, RL, and benchmarking contexts.
 
-pub use ambition_sfx_bank::{fnv1a_64, fnv1a_64_str, Codec};
+pub use ambition_sfx_bank::{fnv1a_64, fnv1a_64_extend, fnv1a_64_str, Codec};
 use ambition_sfx_bank::{EntryRecord, SfxBank};
 
 use std::collections::HashMap;
@@ -72,6 +72,16 @@ impl SfxId {
 
     pub const fn hash(self) -> u64 {
         self.0
+    }
+
+    /// Numbered take `n` of this cue: the id of `"<cue>.NN"`, two digits, so
+    /// take 2 of `world.glass.break` is `world.glass.break.02`.
+    ///
+    /// Playback treats a requested cue with no clip of its own and takes
+    /// `.01`, `.02`, ... as a take set and plays one of them.
+    pub const fn take(self, n: u8) -> Self {
+        assert!(n >= 1 && n <= 99, "a take number is 1..=99");
+        Self(fnv1a_64_extend(self.0, &[b'.', b'0' + n / 10, b'0' + n % 10]))
     }
 }
 
@@ -387,6 +397,13 @@ mod tests {
         const ID: SfxId = SfxId::from_static("player.jump");
         assert_eq!(ID, SfxId::new("player.jump"));
         assert_ne!(ID, SfxId::new("player.jumb"));
+    }
+
+    #[test]
+    fn a_take_is_the_numbered_id() {
+        let cue = SfxId::new("world.glass.break");
+        assert_eq!(cue.take(2), SfxId::new("world.glass.break.02"));
+        assert_eq!(cue.take(17), SfxId::new("world.glass.break.17"));
     }
 
     #[test]

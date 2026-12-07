@@ -204,3 +204,65 @@ fn max_powers_suplex_carries_the_foe_over_his_head_and_down_behind_him() {
     assert!(highest < -40.0, "it goes up over his head: {path:?}");
     assert!(last.x < -30.0, "it is let go behind him: {path:?}");
 }
+
+/// The stage's surface and its ceiling blast line, in world y (+y down).
+fn surface_and_ceiling_blast() -> (f32, f32) {
+    let room = ambition_demo_smash::smash_stage(&ambition_demo_smash::smash_pack::PACK.prepared());
+    let platform = room.world.blocks[0].aabb;
+    let rise = room.world.edges.rise.expect("the stage authors a ceiling blast line");
+    (platform.min.y, -rise)
+}
+
+/// The highest a fighter's up-B from the stage takes the top of his body.
+fn up_b_peak(app: &mut App, body: Entity) -> f32 {
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    let up_b = move_of(app, body, "special_up");
+    app.world_mut().entity_mut(body).insert(MovePlayback::new(std::sync::Arc::new(up_b), 1.0));
+    let mut top = f32::MAX;
+    for _ in 0..240 {
+        app.update();
+        let Some(kin) = app.world().get::<BodyKinematics>(body) else { break };
+        top = top.min(kin.pos.y - kin.canonical_size.y * 0.5);
+    }
+    top
+}
+
+/// A FIGHTER'S WAY HOME DOES NOT KILL HIM. Either form's up-B, pressed
+/// standing on the stage, keeps the top of his body well under the ceiling
+/// blast line (it took the caster's geyser through it, 2026-12-07): its climb
+/// is at most 60% of the way from the surface to the line.
+#[test]
+fn neither_forms_up_b_carries_him_into_the_ceiling_blast_line() {
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    let (surface, blast) = surface_and_ceiling_blast();
+    let (mut app, body) = oiler_on_the_stage();
+    let mut climbs = Vec::new();
+    for form in [OILER, MAX_POWER] {
+        if form == MAX_POWER {
+            down_b_into(&mut app, body, MAX_POWER);
+            settle(&mut app, body);
+        }
+        let standing_top = {
+            let kin = app.world().get::<BodyKinematics>(body).expect("a body");
+            kin.pos.y - kin.canonical_size.y * 0.5
+        };
+        let climb = standing_top - up_b_peak(&mut app, body);
+        for _ in 0..180 {
+            app.update();
+            if app.world().get::<ae::BodyGroundState>(body).is_some_and(|ground| ground.on_ground)
+                && app.world().get::<MovePlayback>(body).is_none()
+            {
+                break;
+            }
+        }
+        climbs.push((form, climb));
+    }
+    let room = surface - blast;
+    for (form, climb) in &climbs {
+        assert!(*climb > 0.0, "`{form}`'s up-B climbs: {climbs:?}");
+        assert!(
+            *climb <= 0.6 * room,
+            "`{form}`'s up-B climbs {climb:.0} of the {room:.0} between the stage and its ceiling blast line: {climbs:?}"
+        );
+    }
+}

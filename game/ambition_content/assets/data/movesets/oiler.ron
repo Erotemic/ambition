@@ -21,7 +21,7 @@
 //   (9 frames), and the fast escapes are the neutral air and the down smash.
 // - Setups: the down smash leaves an oil slick that trips whoever steps on it
 //   (him too) into the air, where the gauge needle, the governor and the
-//   compass arc wait. The geyser leaves a pool at its crest.
+//   compass arc wait.
 // - Power parity with his max-power form (`npc_oiler_buff`, his down-B): each
 //   move's damage and growth sit at the roster's medians. This side has the
 //   reach; that side has the frames.
@@ -473,7 +473,11 @@
                         ),
                         // UP-B: OIL GEYSER, the move Jon reviewed: "so the column reads
                         // as continuous rather than as one puff". He does not jump; a
-                        // column throws him. The rise is commanded (`Set`) after a
+                        // column throws him about 300 px, the top of the roster's band, and not
+                        // from the stage into the ceiling blast line. (It
+                        // left a pool at its crest that threw him a second time, through
+                        // the line; a pool throws its dropper too, so there is none.)
+                        // The rise is commanded (`Set`) after a
                         // visible windup, so a falling Oiler climbs as far as a
                         // standing one. The rows play in order: `oil_geyser_emerge`
                         // (the tell), `oil_geyser_stream` three times over the climb,
@@ -496,29 +500,13 @@
                                 (start_s: 0.54, end_s: 1.2, tag: Recovery, motion_scale: 0.12),
                             ],
                             events: [
-                                (at_s: 0.22, kind: Impulse(local: (0.0, -980.0), mode: Set)),
+                                (at_s: 0.22, kind: Impulse(local: (0.0, -780.0), mode: Set)),
                                 (at_s: 0.06, kind: Vfx(effect: "oil_geyser_emerge")),
                                 // The `.loop` cue is named: the derived cue would miss the bank.
                                 (at_s: 0.22, kind: Vfx(effect: "oil_geyser_stream", sfx: Some("vfx.oiler.oil_geyser_stream.loop"))),
                                 (at_s: 0.44, kind: Vfx(effect: "oil_geyser_stream")),
                                 (at_s: 0.66, kind: Vfx(effect: "oil_geyser_stream")),
                                 (at_s: 0.88, kind: Vfx(effect: "oil_geyser_impact")),
-                                // The column stays a moment as a pool at the crest. It
-                                // throws slower than his own climb (980), so it is not
-                                // a second way home.
-                                (at_s: 0.88, kind: Effect((
-                                    key: "smash.place_spring",
-                                    params: ({
-                                        "arm_s": 0.3,
-                                        "half_extents": [26.0, 8.0],
-                                        "launch": [0.0, -700.0],
-                                        "lifetime_s": 2.2,
-                                        "offset": [0.0, 18.0],
-                                        "rearm_s": 0.25,
-                                        "uses": 1,
-                                        "vfx": "oil_slick_idle",
-                                    }),
-                                ))),
                             ],
                             gates: (recovery: SpendAndFreefall),
                             landing_lag_s: Some(0.3),

@@ -60,6 +60,7 @@ pub mod smash_seeker;
 pub mod smash_flyline;
 pub mod smash_hit_grab;
 pub mod smash_homing;
+pub mod smash_form;
 pub mod smash_limit;
 pub mod smash_mark;
 pub mod smash_recoil;

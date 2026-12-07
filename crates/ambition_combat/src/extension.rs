@@ -941,7 +941,7 @@ pub mod body_query;
 pub mod think;
 pub use contact::install_for_body_contact;
 pub use reaction::install_for_hit_reaction;
-pub use special::install_for_specials;
+pub use special::{install_for_specials, ChangeForm, ChangeFormPort};
 pub use think::install_for_actor_think;
 
 #[cfg(test)]

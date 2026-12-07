@@ -499,6 +499,48 @@ impl Port for RefillResourcePort {
     }
 }
 
+/// The request port marker for a change of form: the body wears another look
+/// of its own character.
+///
+/// Port card:
+///
+/// * **Operation** — the body the invocation ran for wears the catalog row
+///   `character` from now on: its kit, its body and its sheet are that row's,
+///   resolved under the terms of any match it is seated in. `character` must
+///   be a look of the same character as what the body wears now (both rows are
+///   the character or name it in `form_of`); any other row is refused with a
+///   warning, so a special changes a fighter's form and never makes it
+///   somebody else. A body that already wears `character` changes nothing.
+///   When the new look's sheet has a `transform` row, the body plays it as a
+///   transform beat, untouchable, as a conversation's `<<transform>>` does.
+/// * **Owner** — `ambition_platformer2d_runtime::form_change`, through the
+///   actor's wear (`ambition_platformer2d_actor::body::wear_look`).
+/// * **Scope** — the body the invocation ran for.
+/// * **Time** — `technique_execution`. The form is written at once; the kit
+///   and body are applied on the next tick, and the beat begins then. The
+///   form and the beat are rollback state.
+pub struct ChangeFormPort;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChangeForm {
+    /// The catalog row the body wears.
+    pub character: String,
+}
+
+impl Port for ChangeFormPort {
+    const KEY: PortKey = PortKey::new("ambition.body.change_form", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = ChangeForm;
+
+    fn encode(v: &ChangeForm, out: &mut Vec<u8>) {
+        wire::put_str(out, &v.character);
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<ChangeForm, WireError> {
+        Ok(ChangeForm { character: r.str()?.to_owned() })
+    }
+}
+
 /// The request port marker for a parry window held open.
 ///
 /// Port card:

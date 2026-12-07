@@ -1,0 +1,29 @@
+// OILER AT MAX POWER'S PLATFORM-FIGHTER FACET: what his max-power form
+// (`npc_oiler_buff`, his down-B) is on a Smash stage, where that differs from
+// Smash's default fighter.
+//
+// The other side of Oiler. He is a caster at running speed (shaped on Samus)
+// and a close-range brawler at max power: slower on the ground and in the
+// air, heavier, and he falls fast, so he is hard to launch and easy to
+// combo. Not stronger: a different fighter, not a better one.
+(
+    character: "npc_oiler_buff",
+    // Shaped like Ultimate's Incineroar at 0.80 strength: each number is Smash's
+    // default fighter's, scaled by how that fighter differs from Ultimate's
+    // roster median (`scripts/measure/smash_fighter_shape.py "Incineroar" --strength 0.8`).
+    knockback_weight: Some(1.13),
+    body: Some((
+        max_run_speed: Some(233.8),
+        initial_dash_speed: Some(316.9),
+        run_accel: Some(411.6),
+        ground_friction: Some(720.3),
+        max_air_speed: Some(186.7),
+        air_accel: Some(813.8),
+        gravity: Some(1492.0),
+        max_fall_speed: Some(334.6),
+        fast_fall_speed: Some(545.1),
+        jump_speed: Some(560.8),
+        double_jump_speed: Some(564.8),
+        dodge_roll_speed: Some(381.3),
+    )),
+)

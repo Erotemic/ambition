@@ -77,15 +77,6 @@ pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
             );
             continue;
         };
-        let Some(admitted) = cast.get().and_then(|cast| cast.get(request.character.as_str())) else {
-            warn!(
-                target: "crate::body::wear",
-                "the session's cast has no character `{}`; refusing the transform of {}",
-                request.character.as_str(),
-                request.body,
-            );
-            continue;
-        };
         let Ok((mut worn, skin)) = worn.get_mut(entity) else {
             warn!(
                 target: "crate::body::wear",
@@ -94,29 +85,85 @@ pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
             );
             continue;
         };
-        if let Some(base) = &admitted.skin_of {
-            if worn.character() == base {
-                commands.entity(entity).try_insert(WornSkin(request.character.clone()));
-            }
-            continue;
-        }
-        if let Some(skin) = skin {
-            let owned_generation = cast.get().and_then(|cast| cast.get(skin.id()))
-                .is_some_and(|look| look.skin_of.as_ref() == Some(worn.character()));
-            if owned_generation {
-                commands.entity(entity).try_remove::<WornSkin>();
-            }
-        }
-        if worn.character() == &request.character {
-            continue;
-        }
-        *worn = CharacterForm(request.character.clone());
-        let mut body = commands.entity(entity);
-        body.try_insert(RecharacterizeBody);
-        if let Some(beat) = arrival_beat(&sprite_content, authored.as_deref(), admitted.sheet.as_deref()) {
-            body.try_insert(TransformBeatRequested(beat));
+        if let Err(refusal) = wear_look(
+            &mut commands,
+            entity,
+            &request.character,
+            cast.get(),
+            &sprite_content,
+            authored.as_deref(),
+            &mut worn,
+            skin,
+        ) {
+            warn!(target: "crate::body::wear", "refusing the transform of {}: {refusal}", request.body);
         }
     }
+}
+
+/// Why [`wear_look`] changed nothing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WearRefusal {
+    /// The session's prepared cast does not hold the look.
+    NotInTheCast(CharacterId),
+}
+
+impl std::fmt::Display for WearRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotInTheCast(id) => write!(f, "the session's cast has no character `{}`", id.as_str()),
+        }
+    }
+}
+
+/// Put the look `character` on the body `entity`, which wears `worn` (and
+/// `skin`). The one change of a worn look: a conversation's `<<transform>>`
+/// ([`apply_wear_requests`]) and a special's change of form
+/// (`ambition.body.change_form`) both make it here.
+///
+/// The look is admitted against the session's cast (`cast`) before anything
+/// is written. A skin of the worn character is put on as a skin; any other
+/// look becomes the body's [`CharacterForm`], its template is applied again
+/// on the next tick ([`RecharacterizeBody`]), and when its sheet has a
+/// `transform` row the body plays it ([`TransformBeatRequested`]). A body
+/// that already wears `character` is left as it is.
+#[allow(clippy::too_many_arguments)]
+pub fn wear_look(
+    commands: &mut Commands,
+    entity: Entity,
+    character: &CharacterId,
+    cast: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
+    sprite_content: &ambition_sprite_sheet::SpriteContent,
+    authored: Option<&AuthoredSheets>,
+    worn: &mut CharacterForm,
+    skin: Option<&WornSkin>,
+) -> Result<(), WearRefusal> {
+    let Some(admitted) = cast.and_then(|cast| cast.get(character.as_str())) else {
+        return Err(WearRefusal::NotInTheCast(character.clone()));
+    };
+    if let Some(base) = &admitted.skin_of {
+        if worn.character() == base {
+            commands.entity(entity).try_insert(WornSkin(character.clone()));
+        }
+        return Ok(());
+    }
+    if let Some(skin) = skin {
+        let owned_generation = cast
+            .and_then(|cast| cast.get(skin.id()))
+            .is_some_and(|look| look.skin_of.as_ref() == Some(worn.character()));
+        if owned_generation {
+            commands.entity(entity).try_remove::<WornSkin>();
+        }
+    }
+    if worn.character() == character {
+        return Ok(());
+    }
+    *worn = CharacterForm(character.clone());
+    let mut body = commands.entity(entity);
+    body.try_insert(RecharacterizeBody);
+    if let Some(beat) = arrival_beat(sprite_content, authored, admitted.sheet.as_deref()) {
+        body.try_insert(TransformBeatRequested(beat));
+    }
+    Ok(())
 }
 
 /// The beat of a body's arrival in a look: the `transform` row of the sheet

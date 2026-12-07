@@ -165,7 +165,7 @@
                         "smash_forward": "smash_forward",
                         "smash_up": "smash_up",
                         "special": "convergence",
-                        "special_down": "pressure_vent",
+                        "special_down": "oiler_power_up",
                         "special_forward": "slick_dash",
                         "special_up": "oil_geyser",
                         "taunt": "oiler_taunt",
@@ -1898,6 +1898,76 @@
                         // to his current fall, unlike the geyser's `Set`. So it is a fast-fall
                         // punish, not a way home: from a standstill it barely moves him, out of a
                         // dive it drives him down.
+                        // DOWN-B: MAX POWER. He opens every valve at once and comes out
+                        // of it as his max-power form (`npc_oiler_buff`): the other
+                        // side of his kit, a brawler for a caster, as a platform
+                        // fighter's transforming character swaps. The change is the
+                        // engine's (`smash.change_form`, `ambition.body.change_form`):
+                        // his kit, his body and his sheet become the form's, and the
+                        // form's `transform` row plays as a beat. The windup before it
+                        // can be punished.
+                        (
+                            id: "oiler_power_up",
+                            display_name: Some("Max Power"),
+                            clip: (
+                                clip: "special_down",
+                                fallbacks: [
+                                    "special",
+                                    "taunt",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.36,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.36,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 0.4,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [
+                                (
+                                    at_s: 0.06,
+                                    kind: Vfx(
+                                        effect: "pressure_vent",
+                                        at: (0.0, 0.0),
+                                        scale: 1.0,
+                                        sfx: None,
+                                    ),
+                                ),
+                                (
+                                    at_s: 0.34,
+                                    kind: Effect((
+                                        key: "smash.change_form",
+                                        params: ({
+                                            "into": "npc_oiler_buff",
+                                        }),
+                                    )),
+                                ),
+                            ],
+                            gates: (
+                                grounded: None,
+                                recovery: r#None,
+                                forbidden_while_held: false,
+                                roots_steering: false,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
                         (
                             id: "pressure_vent",
                             display_name: None,

@@ -10,6 +10,7 @@
 | [`bomb`](src/bomb.rs) | The bomb: a ground item with a fuse. |
 | [`counter`](src/counter.rs) | The counter stance: while it is live, its fighter parries. |
 | [`dilation`](src/dilation.rs) | Time dilation: a body runs on a slower clock for a while. |
+| [`form`](src/form.rs) | A move that changes its fighter's form. |
 | [`hit_grab`](src/hit_grab.rs) | The hit-grab: a strike that seizes the body it struck. |
 | [`homing`](src/homing.rs) | The homing dash: the fighter is carried at whoever they were pointing at. |
 | [`lifesteal`](src/lifesteal.rs) | Lifesteal: a strike that mends the body that struck. |
@@ -25,7 +26,7 @@
 | [`spring`](src/spring.rs) | A plate on the floor that throws whoever steps on it. |
 | [`tether`](src/tether.rs) | The tether reel: she throws a line at a ledge and it pulls her to it. |
 
-_18 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_19 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

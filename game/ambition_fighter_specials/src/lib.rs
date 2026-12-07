@@ -123,6 +123,19 @@ pub fn specials() -> Vec<Special> {
             ),
             module: modules::limit::module,
         },
+        // A change of form: the fighter wears another look of its character
+        // (`ambition.body.change_form`), and the look's kit and body with it.
+        // Admission checks the look is a character of the catalog; the engine
+        // checks it is one of the fighter's own.
+        Special {
+            key: catalog::smash_form::CHANGE_FORM,
+            offer: action(
+                "ambition_demo_smash_modules::form",
+                TechniqueParams::Checked(catalog::smash_form::check_change_form_params),
+                NestedReferences::Characters(catalog::smash_form::change_form_character_refs),
+            ),
+            module: modules::form::module,
+        },
         // Time dilation: the module keeps the clock too, as a status on the
         // slowed body (`ambition.body.status_tick`).
         Special {

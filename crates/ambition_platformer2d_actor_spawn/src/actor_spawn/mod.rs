@@ -38,11 +38,6 @@ pub mod conversion;
 // The list below IS the argument: these are spawn primitives, and what they
 // reach for is bundles, brains and component snapshots, never a construction
 // plan, a receipt or a request builder.
-// ⛔ THE DEFINITION AGAIN. `boss_component_snapshot` is
-// `ambition_boss_encounter::ecs::sync`'s — a crate below this one — and
-// `features::ecs` re-exports it. Second of the thirteen that turned out to be a
-// re-export rather than a dependency.
-use ambition_boss_encounter::ecs::boss_component_snapshot;
 // ⛔⛔ THE DEFINITION, NOT THE RE-EXPORT. `HeldItem` lives in
 // `ambition_combat::held_items` — a crate BELOW this one — and
 // `features::ecs` merely re-exports it. Naming the re-export made these
@@ -61,15 +56,11 @@ use ae::AabbExt as _;
 use ambition_platformer2d_shared_tangle::construction::{EntityScope, RootScope};
 use ambition_platformer2d_shared_tangle::lifecycle::RoomVisual;
 use bevy::prelude::{warn, Commands, Entity};
-use ambition_boss_encounter::{BossClusterScratch, BossConfig, BossOverrides, ResolvedBoss};
+use ambition_characters::boss_encounter::BossOverrides;
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_characters::actor::limb::LimbSlot;
-use ambition_combat::components::{
-    ActorAggression, BossPhase, CenteredAabb, DeathBeat,
-    DamageableVolumes, EncounterMob, FeatureId, FeatureName, PogoPolicy,
-};
+use ambition_combat::components::{CenteredAabb, EncounterMob, FeatureId, FeatureName};
 use ambition_platformer2d_interaction::switches::SwitchFeature;
-use ambition_platformer2d_core::body_clusters::BodyKinematics;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope,
@@ -229,10 +220,6 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
     // The running session's frozen cast, or the published one with no
     // session (`SessionCast`).
     prepared: ambition_characters::prepared::SessionCast,
-    // The running session's boss catalog, or the published one with no
-    // session (`SessionBosses`), as the cast above.
-    boss_catalog: ambition_boss_encounter::SessionBosses,
-    cleared: ambition_persistence::save::ClearedBossPlacements,
     active_session: Option<bevy::prelude::Res<ActiveSessionScope>>,
 ) {
     // Collect (feature id, entity, grudge-target id) for the Enemy spawns this batch
@@ -249,36 +236,27 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
         return;
     };
     for req in requests.read() {
+        // A boss request is the boss domain's (`ambition_boss_encounter::
+        // apply_boss_spawn_requests` reads the same messages).
+        if matches!(req.kind, SpawnActorKind::Boss { .. }) {
+            continue;
+        }
         // A refused request (`None`) produced NO entity and must not join the
         // grudge batch either — otherwise a phantom id resolves and stamps
-        // `ActorAggression` onto nothing.
-        // A staged ENEMY is built from `EnemySpawnSpec::new`, whose respawn policy
-        // is `UNDESCRIBED_BODY_RESPAWN` — a policy that writes no death record —
-        // so only a boss placement can have a recorded fate on this road.
-        let fate = match req.kind {
-            SpawnActorKind::Boss { .. } if cleared.is_cleared(&req.id) => RecordedFate::Dead,
-            _ => RecordedFate::AsAuthored,
-        };
-        // A boss request without a boss catalog (a composition without the
-        // boss domain) reaches `spawn_staged_actor` unresolved and is refused.
-        let resolved = match &req.kind {
-            SpawnActorKind::Boss { brain, .. } => boss_catalog.get().map(|catalog| catalog.resolve(&req.name, brain)),
-            SpawnActorKind::Enemy { .. } => None,
-        };
+        // `ActorAggression` onto nothing. A staged ENEMY is built from
+        // `EnemySpawnSpec::new`, whose respawn policy writes no death record,
+        // so it has no recorded fate on this road.
         let Some(entity) = spawn_staged_actor(&sprite_content,
             &mut commands,
             &authored_sheets,
             prepared.get().unwrap_or(&empty_cast),
-            resolved.as_ref(),
             session_scope,
             req,
-            fate,
+            RecordedFate::AsAuthored,
         ) else {
             continue;
         };
-        if matches!(req.kind, SpawnActorKind::Enemy { .. }) {
-            staged.push((req.id.clone(), entity, req.grudge_against.clone()));
-        }
+        staged.push((req.id.clone(), entity, req.grudge_against.clone()));
     }
     wire_staged_grudges(&mut commands, &staged);
 }
@@ -300,9 +278,6 @@ pub fn spawn_staged_actor(sprite_content: &ambition_sprite_sheet::SpriteContent,
     commands: &mut Commands,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
-    // What a boss request is built from, resolved from the boss catalog by
-    // the caller (`BossCatalog::resolve`). `None` for an enemy.
-    boss: Option<&ResolvedBoss>,
     session_scope: SessionSpawnScope,
     req: &SpawnActorRequest,
     fate: RecordedFate,
@@ -311,8 +286,8 @@ pub fn spawn_staged_actor(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // mint a giant's host + two hand rows — refuse a limbed host like
     // every other runtime origin, instead of silently producing a handless
     // host.
-    if matches!(req.kind, SpawnActorKind::Boss { .. }) && boss.is_none() {
-        bevy::log::error!("staged boss `{}` came without its resolution; refused", req.id);
+    if matches!(req.kind, SpawnActorKind::Boss { .. }) {
+        bevy::log::error!("staged boss `{}` is the boss domain's to build (`ambition_boss_encounter::assembly`); refused", req.id);
         return None;
     }
     if let SpawnActorKind::Enemy { character, .. } = &req.kind {
@@ -343,50 +318,27 @@ pub fn spawn_staged_actor(sprite_content: &ambition_sprite_sheet::SpriteContent,
         &mut RootScope::new(commands, session_scope, root),
         authored_sheets,
         prepared,
-        boss,
         req,
         fate,
     );
     Some(root)
 }
 
-/// Populate a staged actor onto a root the construction executor allocated.
+/// Populate a staged enemy onto a root the construction executor allocated.
+/// A staged boss is the boss domain's (`ambition_boss_encounter::assembly`).
 #[allow(clippy::too_many_arguments)]
 pub fn spawn_staged_actor_into(sprite_content: &ambition_sprite_sheet::SpriteContent,
     scope: &mut RootScope,
     authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
     prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
-    // What a boss request is built from (see `spawn_staged_actor`).
-    boss: Option<&ResolvedBoss>,
     req: &SpawnActorRequest,
     // Applies to whichever body the request builds.
     fate: RecordedFate,
 ) {
     let aabb = ae::Aabb::new(req.pos, req.half_size);
     match &req.kind {
-        SpawnActorKind::Boss { brain, overrides } => {
-            let Some(resolved) = boss else {
-                bevy::log::error!("staged boss `{}` came without its resolution; refused", req.id);
-                return;
-            };
-            let authored = ambition_platformer2d_world::rooms::Authored::new(
-                req.id.clone(),
-                req.name.clone(),
-                aabb,
-                brain.clone(),
-            );
-            // A runtime-staged boss stands in no authored room: never practice.
-            spawn_boss_with_overrides_into(&sprite_content,
-                &mut scope.reborrow(),
-                resolved,
-                prepared,
-                authored_sheets,
-                &authored,
-                overrides,
-                fate,
-                false,
-                None,
-            );
+        SpawnActorKind::Boss { .. } => {
+            bevy::log::error!("staged boss `{}` is the boss domain's to build; refused", req.id);
         }
         SpawnActorKind::Enemy { brain, character } => {
             // The programmatic path already refused BEFORE allocating the root
@@ -904,396 +856,6 @@ impl NpcActorSpawnPlan {
     }
 }
 
-/// The flight ceiling a boss body steers under. A boss's `BossPattern` brain
-/// commands its full 2D velocity each tick (a free-mover), so the shared flight
-/// limb's terminal clamp (`velocity_target / flight_speed`) must sit well above
-/// any authored boss pattern speed or a telegraphed lunge would be throttled.
-/// Deliberately generous — bosses author velocities in the low hundreds of px/s.
-const BOSS_FLIGHT_SPEED: f32 = 1200.0;
-
-/// The boss ROLE over a body its character's seed built: what a boss is that
-/// the character is not. Stated before the body is spawned, so no provisional
-/// body is built and repaired (the plan's override order).
-///
-/// The boss floats (`role_blueprint` gave it free flight at
-/// [`BOSS_FLIGHT_SPEED`]); its body and health are its encounter's occurrence
-/// (`scale`, `max_hp`, a placement's authored size), placed at its box's
-/// centre; and its offence is its authored moveset, never the actor contact
-/// path, so it is not `is_hostile`.
-fn compose_boss_role(
-    seed: &mut ambition_body_seed::ActorClusterSeed,
-    config: &BossConfig,
-    kin: &BodyKinematics,
-    health: &ambition_characters::actor::BodyHealth,
-) {
-    // The occurrence's body: the scratch sized it through the same resolver at
-    // the encounter's scale, and a boss stands where its box's centre is.
-    seed.kin = kin.clone();
-    seed.health = health.clone();
-    seed.spawn = ambition_platformer2d_shared_tangle::body::SpawnBaseline {
-        pos: kin.pos,
-        size: kin.size(),
-    };
-    // ⛔ PERMANENT FLIGHT, AND `fly_toggle` MUST STAY FALSE. Nothing ever
-    // toggles a boss: it spawns flying and must stay flying, because its
-    // `BossPattern` brain steers ONLY by commanding an exact velocity and only
-    // the flight limb reads that. A toggle here costs the boss its legs.
-    let form = ambition_boss_encounter::BOSS_BODY_FORM;
-    seed.body = ambition_body_seed::ActorBody::from_abilities(form.abilities, form.free_flight, kin.size());
-    let tuning = &mut seed.config.tuning;
-    // The BossPattern brain commands an exact per-tick velocity, so the flight
-    // limb takes it verbatim (AS4c).
-    tuning.flight_direct_velocity = true;
-    // STRIKE offence is the boss's authored moveset
-    // (`ambition_boss_encounter::attack_moveset::boss_attack_moveset`), so
-    // `is_hostile`, which drives contact damage rather than authored strikes,
-    // stays off; a profile's `body_damage` is its contact.
-    tuning.is_hostile = false;
-    let body_damage = config.behavior.body_damage;
-    tuning.body_contact_damage = body_damage > 0;
-    tuning.damage_amount = body_damage;
-    tuning.contact_strength = 2.6;
-    tuning.respawn = ambition_combat::actor_tuning::ActorTuning::default().respawn;
-    // Its real brain is its `BossPattern` `Brain`; this integrator-facing one
-    // only feeds patrol-stall intent, which a free-flying boss never uses.
-    seed.config.brain = ambition_entity_catalog::placements::CharacterBrain::Passive;
-    // There is only ever one of it, and no fighter brain to give a stream to.
-    seed.config.preserves_mirror_symmetry = false;
-    seed.motion = ambition_body_seed::ActorMotionPath::default();
-    // A boss takes a blow standing: no launch, no freeze, no repeat window.
-    seed.blows = ambition_combat::components::BlowResponse::Stands;
-}
-
-/// Populate a boss onto a root the construction executor allocated.
-pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::SpriteContent,
-    scope: &mut RootScope,
-    // What it is built from, resolved from the boss catalog when its row was
-    // planned (`BossCatalog::resolve`): building reads no catalog.
-    resolved: &ResolvedBoss,
-    // The cast the boss's character is prepared in, and the sheets a
-    // consumer authored: a boss is an instance of its character.
-    prepared: &ambition_characters::prepared::PreparedCharacterRegistry,
-    authored_sheets: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
-    authored: &ambition_platformer2d_world::rooms::Authored<
-        ambition_entity_catalog::placements::BossBrain,
-    >,
-    overrides: &BossOverrides,
-    fate: RecordedFate,
-    // It stands in a practice room (`RoomMetadata::practice`).
-    practice: bool,
-    // The placement it sleeps until is cleared (`RoomSpec::boss_successions`).
-    wakes_after: Option<String>,
-) {
-    // Not yet sized: its character sizes it below, once.
-    let mut boss = BossClusterScratch::before_sizing(
-        resolved,
-        authored.id.clone(),
-        authored.name.clone(),
-        authored.aabb,
-        authored.payload.clone(),
-    );
-    boss.config.practice = practice;
-    boss.config.wakes_after = wakes_after;
-    // A boss is an instance of its character: its body is the character's, at
-    // its encounter's scale. The pack refused a profile that names no
-    // character, so a miss here is a composition that did not prepare it.
-    let character = prepared.get(&boss.config.behavior.character).unwrap_or_else(|| {
-        panic!(
-            "boss `{}` is an instance of `{}`, which this composition has not prepared",
-            authored.id, boss.config.behavior.character,
-        )
-    });
-    boss.size_from_character(sprite_content, authored_sheets, character, resolved);
-    // A placement's authored size outranks the character's body. `kin.size` is
-    // the collision body; the render basis stays in `status.render_size`.
-    if let Some(size) = overrides.combat_size {
-        boss.kin.canonical_size = size;
-    }
-    if let Some(max_hp) = overrides.max_hp {
-        boss.health = ambition_characters::actor::BodyHealth::new(
-            ambition_characters::actor::Health::new(max_hp.max(1)),
-        );
-    }
-    // What its death leaves is its character's.
-    let corpse = character.death_traits.as_ref().and_then(|traits| traits.corpse);
-    bevy::log::info!(
-        target: "ambition_platformer2d::boss_spawn",
-        "spawn_boss id={} name={:?} brain={:?} → behavior.id={} combat_size={:?}",
-        boss.config.id,
-        boss.config.name,
-        authored.payload,
-        boss.config.behavior.id,
-        boss.as_ref().combat_size(),
-    );
-    // A cleared placement is built as the corpse it was left as. The encounter
-    // driver re-seeds HP from the profile on its first tick and zeroes it again
-    // for a cleared placement, so what this decides is the presentation start:
-    // `BossPhase::Defeated`, which is what stops `update_ecs_bosses` reading
-    // "was Active, is now dead" and replaying the death on screen.
-    if fate == RecordedFate::Dead {
-        boss.health.health.current = 0;
-    }
-    let initial_phase = BossPhase::from_alive(boss.health.alive());
-    let feature_aabb = CenteredAabb::from_center_size(boss.kin.pos, boss.as_ref().render_size());
-    // BossPattern brain owns boss intent. The cfg snapshots the
-    // authored behavior profile's pattern + movement at spawn
-    // time, plus the per-boss spawn anchor and combat collision
-    // size the movement / dodge math reads. The brain's
-    // `tick_boss_pattern` (ticked by the common brain tick)
-    // is the single intent producer; `BossRuntime::integrate_body`
-    // only consumes the resulting `desired_vel`.
-    // Canonical encounter id from the boss runtime's behavior
-    // (which `BossRuntime::new` resolved via the brain's
-    // `PhaseScript:` payload). Using the runtime-resolved id
-    // instead of `encounter_id_from_name(boss.name)` ensures an
-    // LDtk BossSpawn with a flavor display name still wires the
-    // apple-rain self-dodge (and any future per-encounter
-    // overrides) to the right boss.
-    let encounter_id = boss.config.behavior.id.clone();
-    // The sheet it wears, by the rule its body was sized from.
-    let boss_anim_frame = ambition_sprite_sheet::boss::BossAnimFrame::new(resolved.sheet.clone());
-    let boss_death_beat =
-        DeathBeat::with_row(boss_anim_frame.spec.row_seconds(ambition_sprite_sheet::boss::BossAnim::Death));
-    let combat_tuning =
-        ambition_combat::feel::FeelTuning::default().feature_combat_tuning();
-    let cycle_attack_active = boss
-        .config
-        .behavior
-        .attack_active
-        .max(combat_tuning.boss_attack_active)
-        .max(0.01);
-    // A self-dodging boss side-steps during its strike window (GNU-ton weaves
-    // out of its own apple rain); the amplitude/frequency are authored boss
-    // DATA (`self_dodge` in `boss_profiles.ron`), so the engine names no boss.
-    let (self_dodge_amp, self_dodge_freq) = boss.config.behavior.self_dodge.unwrap_or((0.0, 0.0));
-    let brain_cfg = ambition_characters::brain::BossPatternCfg {
-        aggressiveness: 1.0,
-        encounter_id: encounter_id.clone(),
-        pattern: boss.config.behavior.attack_pattern.clone(),
-        movement: boss.config.behavior.movement.clone(),
-        movement_phase2: boss.config.behavior.movement_phase2.clone(),
-        movement_enrage: boss.config.behavior.movement_enrage.clone(),
-        spawn: boss.config.spawn,
-        combat_size: boss.as_ref().combat_size(),
-        cycle_attack_windup: boss.config.behavior.attack_windup.max(0.01),
-        cycle_attack_active,
-        cycle_attack_cooldown: boss.config.behavior.attack_cooldown.max(0.05),
-        cycle_attacks: boss.config.behavior.attacks.clone(),
-        self_dodge_amp,
-        self_dodge_freq,
-        macro_tuning: boss.config.behavior.macro_tuning,
-    };
-    let boss_capability = ambition_characters::brain::BossCapability::from_cfg(&brain_cfg);
-    // Every authored beat: one move each, so each step plays at its own lengths and
-    // each move spans the whole telegraph→strike as one timeline (E53).
-    let boss_beats = brain_cfg.beats();
-    // Captured before the scratch is consumed (`into_components` below), for the
-    // boss attack moveset: each strike profile → a geometry / special move.
-    let boss_attack_behavior = boss.config.behavior.clone();
-    let boss_attack_combat_size = boss.as_ref().combat_size();
-    let brain = ambition_characters::brain::Brain::StateMachine(
-        ambition_characters::brain::StateMachineCfg::BossPattern {
-            cfg: brain_cfg,
-            state: ambition_characters::brain::BossPatternState::default(),
-        },
-    );
-    // Bosses keep the ordinary ranged baseline, but their profile-driven
-    // strikes and content techniques live in the per-profile ActorMoveset built
-    // below. The boss brain publishes BossAttackIntent directly, so the generic
-    // one-slot ActionSet special route stays empty and cannot double-trigger it.
-    let boss_action_set = ambition_characters::brain::ActionSet {
-        ranged: Some(ambition_characters::brain::RangedActionSpec::bolt(380.0, 1)),
-        special: None,
-        move_style: ambition_characters::brain::MoveStyleSpec::Walk,
-        ..Default::default()
-    };
-    // §A1: the boss's `BodyHealth` HP authority spawns from the scratch
-    // (`into_components` below); the snapshot builds only the read-models.
-    let boss_baseline = boss_action_set.clone();
-    let boss_combat = ambition_characters::actor::BodyCombat::default();
-    let (boss_identity, boss_disposition) = boss_component_snapshot(boss.as_ref());
-    // Kin/HP are NOT in this bundle — the boss owns those directly (§A1).  the pool is NOT
-    // passed in (AC6.2). It was — as `boss.health.max()`, to fill an
-    // `ActorTuning::max_health` that the boss's own `BodyHealth` already held. The boss owns
-    // its health directly (§A1); handing it a copy of its own number was the duplicate this
-    // slice removes.
-    // THE BODY IS ITS CHARACTER'S, BUILT BY THE COMMON SEED, with the boss
-    // role stated over it before it is spawned (`role_blueprint`,
-    // `compose_boss_role`). It was built by the boss road's own cluster, which
-    // never read the character.
-    let role_locomotion = ambition_characters::actor::CharacterLocomotion {
-        run_speed: BOSS_FLIGHT_SPEED,
-        baseline_free_flight: Some(ambition_boss_encounter::BOSS_BODY_FORM.free_flight),
-        ..character.locomotion.clone().unwrap_or_default()
-    };
-    let mut seed = ambition_body_seed::ActorClusterSeed::new_character_in(
-        sprite_content,
-        authored_sheets,
-        authored.id.clone(),
-        character.role_blueprint(role_locomotion),
-        authored.aabb,
-        ambition_entity_catalog::placements::CharacterBrain::Passive,
-        &[],
-    );
-    compose_boss_role(&mut seed, &boss.config, &boss.kin, &boss.health);
-    debug_assert_eq!(
-        seed.caps.corpse, corpse,
-        "the seed reads the corpse from the same death traits"
-    );
-    let built_body = boss.kin.clone();
-    let boss_render_envelope = ambition_combat::BodyEnvelope(boss.as_ref().render_size());
-    let (_, boss_config, boss_status, _) = boss.into_components();
-    scope.insert_session_scoped((
-            Name::new(format!("Feature boss: {}", authored.name)),
-            FeatureSimEntity,
-            RoomVisual,
-            FeatureId::new(authored.id.clone()),
-            FeatureName::new(authored.name.clone()),
-            feature_aabb,
-            boss_anim_frame,
-            boss_death_beat,
-            initial_phase,
-            ambition_characters::actor::ActorFaction::Boss,
-            ambition_combat::components::ActorTarget::default(),
-            (
-                DamageableVolumes::default(),
-                PogoPolicy::FromDamageable,
-                (boss_config, boss_status),
-            ),
-    ));
-    // The body and its health, from the seed. Inserted before the boss's own
-    // read models below, so its identity and death beat are the encounter's.
-    scope.insert(seed.into_components());
-    // The role's free flight above is the boss's, not its character's: a
-    // change of form keeps it (FORM-REBIND).
-    scope.insert(ambition_body_seed::FlightStatedByRole);
-    scope.insert(ambition_platformer2d_core::movement::MotionModel::default());
-    scope.insert((
-        // Shared actor combat read models. Boss-specific encounter
-        // phase / music / rewards stay on BossFeature + boss
-        // encounter systems, but generic combat/targeting code can
-        // now reason about bosses through the same pieces as other
-        // actors.
-        boss_identity,
-        boss_disposition,
-        boss_combat,
-        ActorAggression::hostile(),
-    ));
-    // Data-driven attack MOVESET: EVERY boss strike — geometry AND content-technique
-    // special — runs through the SHARED moveset runtime (one move per authored beat), so the
-    // boss's melee/special path is the actor's, retiring both `sync_boss_strike_hitboxes`
-    // and `dispatch_boss_special` (§A1). Built from the authored beats.
-    let mut boss_attack_moves = ambition_boss_encounter::attack_moveset::boss_attack_moveset(
-        &boss_beats,
-        &boss_attack_behavior,
-        boss_attack_combat_size,
-    );
-    // The verbs whoever drives the boss presses, so its presses, its scheme and
-    // its control gate are anyone's (`bind_possessed_verbs`); a press enters
-    // the move at its strike.
-    if let Some(moves) = boss_attack_moves.as_mut() {
-        ambition_boss_encounter::attack_moveset::bind_possessed_verbs(
-            moves,
-            &boss_attack_behavior,
-            &boss_capability,
-        );
-    }
-    scope.insert(ambition_combat::components::PressesEnterAtStrike);
-    scope.insert((
-        // The brain bundle stays grouped because each piece is required
-        // for the boss tick chain.
-        brain,
-        boss_action_set,
-        ambition_characters::control::ActorControl::default(),
-        ambition_characters::brain::BossAttackState::default(),
-        // §A1 intent/projection split: the driver-written fire INTENT the moveset
-        // trigger reads (BossAttackState is now the projected read-model).
-        ambition_characters::brain::BossAttackIntent::default(),
-        boss_capability,
-    ));
-    // A boss's pre-equipment baseline is the pair it resolved: the capability
-    // repertoire above and the moveset derived from it. Nothing rewrites it from
-    // the live set: a baseline that followed its own overlay could never revoke
-    // a granted verb.
-    scope.insert(ambition_characters::brain::action_set::IdentityKit::of(
-        boss_baseline,
-        boss_attack_moves
-            .as_ref()
-            .map(|moveset| moveset.0.clone())
-            .unwrap_or_default(),
-    ));
-    scope.insert(boss_attack_moves.unwrap_or_default());
-    // It wears its character: `CharacterForm`, its pose read model, its
-    // silhouette and movement feel, by the grant every character body takes.
-    // Its kit is its encounter's (the moveset above), so the grant writes none.
-    initialize_prepared_character_with(
-        sprite_content,
-        &mut scope.reborrow(),
-        character,
-        prepared.generation(),
-        crate::character_body::KitOwnership::CallerResolved,
-    );
-    attach_character_mount_role(sprite_content, &mut scope.entity_scope(), character, built_body.size());
-    // The shared body phase publishes this coarse envelope as `CenteredAabb`.
-    // The collision box stays in `BodyKinematics`.
-    scope.insert(boss_render_envelope);
-    // Per-spawn tweaks Z: read at seed time by `update_boss_encounters`
-    // (hp / size / phase triggers) + `sync_boss_encounter_entities`
-    // (encounter opt-out). Default for room-authored bosses  no-op.
-    scope.insert(overrides.clone());
-    // ADR 0020: a boss authored as a would-be RIDER (non-empty
-    // `pilotable_mount_classes`) becomes a `CanPilot` — the SAME mount-role tag
-    // the enemy path attaches in `attach_mount_role_from`, so `spawn_boss` and
-    // `spawn_solo_enemy` stay symmetric (a boss can board a `giant_gnu` mount).
-    // `boss_attack_behavior` is a pre-`into_components` clone, still live here.
-    // The `RidingOn`/`MountSlot` link is installed later by
-    // the planned `ambition.mount` relation from the room's authored `mounted_on` refs.
-    if !boss_attack_behavior.pilotable_mount_classes.is_empty() {
-        scope.insert(ambition_mount::CanPilot {
-            classes: boss_attack_behavior
-                .pilotable_mount_classes
-                .iter()
-                .map(|c| ambition_mount::MountClass(c.clone()))
-                .collect(),
-        });
-    }
-    // The fight scripted this brain. A kernel policy that derives a brain
-    // from a kit (a dismount) leaves it alone.
-    scope.insert((ambition_characters::brain::AssignedBrain, ambition_combat::components::HitsHeavy));
-    // Its encounter owns what its death means (the phase, the save, the
-    // reward chest), so the world's own death economy and respawn are not
-    // its. What falls where it is defeated is its own: its bounty and a heal,
-    // and in the story, not in a practice copy, the ability it embodies and
-    // its signature weapon.
-    let story = !practice;
-    scope.insert((
-        ambition_combat::components::RulesetOwnsDeath,
-        ambition_combat::components::DefeatDrops {
-            source: boss_attack_behavior.id.clone(),
-            coins: ambition_boss_encounter::BOSS_BOUNTY,
-            heal: ambition_boss_encounter::BOSS_DEFEAT_HEAL,
-            ability: boss_attack_behavior.reward_ability.clone().filter(|_| story),
-            weapon: boss_attack_behavior.signature_gauntlet.clone().filter(|_| story),
-        },
-    ));
-    // The moves that drive the limbs of a host it rides, in limb vocabulary:
-    // the limb router reads this from the rider and names no kind of rider.
-    if !boss_attack_behavior.limb_routing.is_empty() {
-        scope.insert(ambition_characters::actor::limb::LimbRouting(
-            boss_attack_behavior.limb_routing.clone(),
-        ));
-    }
-    // The state the boss's provider keeps on it (a content conductor's
-    // memory) goes on in this batch too, so no tick sees the boss without it.
-    if let Some(kit) = &resolved.birth_kit {
-        kit.apply(&mut scope.entity_scope(), &built_body);
-    }
-    // Per-boss special-technique state (apple-rain accumulator, overfit-volley
-    // samples, pit/cross/cascade gates, eye-beam lock) is now content-owned
-    // (`ambition_content::bosses::specials`), attached to every boss via
-    // `register_required_components::<BossConfig, _>()` in the content plugin —
-    // the engine spawn names no boss special.
-}
 /// The cast a direct summon of `character_id` builds from, or why it cannot be
 /// built at all.
 ///
@@ -1553,7 +1115,7 @@ fn initialize_prepared_character(sprite_content: &ambition_sprite_sheet::SpriteC
 /// [`initialize_prepared_character`], for a road that owns the body's kit: a
 /// boss, whose repertoire is its encounter's authored moveset
 /// (`KitOwnership::CallerResolved`).
-fn initialize_prepared_character_with(sprite_content: &ambition_sprite_sheet::SpriteContent,
+pub fn initialize_prepared_character_with(sprite_content: &ambition_sprite_sheet::SpriteContent,
     scope: &mut RootScope,
     definition: &ambition_characters::prepared::PreparedCharacterDefinition,
     generation: ambition_characters::prepared::CharacterCatalogGeneration,
@@ -1918,7 +1480,7 @@ fn published_surfaces_of(sprite_content: &ambition_sprite_sheet::SpriteContent,
 /// (`CharacterMount`), on a body of `body_size` built from it: the same for a
 /// placed body and a peaceful NPC (the Hall's giant). A body that states no
 /// mount gets nothing.
-fn attach_character_mount_role(
+pub fn attach_character_mount_role(
     sprite_content: &ambition_sprite_sheet::SpriteContent,
     scope: &mut EntityScope,
     definition: &ambition_characters::prepared::PreparedCharacterDefinition,
@@ -2378,8 +1940,6 @@ mod runtime_giant_refusal_tests {
             ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
         );
         app.init_resource::<ambition_sprite_sheet::character::sheets::AuthoredSheets>();
-        app.init_resource::<ambition_boss_encounter::BossCatalog>();
-        ambition_boss_encounter::test_support::install_empty_save(&mut app);
         app.init_resource::<ActiveSessionScope>();
         app.world_mut().resource_mut::<ActiveSessionScope>().begin();
         app.add_systems(Update, apply_spawn_actor_requests);

@@ -106,8 +106,8 @@ impl<'w, 's> SessionContents<'_, 'w, 's> {
             );
             return None;
         };
-        let resolved = match &request.kind {
-            ambition_platformer2d_actor_spawn::SpawnActorKind::Boss { brain, .. } => {
+        let entity = match &request.kind {
+            ambition_platformer2d_actor_spawn::SpawnActorKind::Boss { .. } => {
                 let Some(bosses) = self.actors.bosses else {
                     bevy::log::error!(
                         "session contents staged boss `{}`, but the composition has no boss domain",
@@ -115,19 +115,27 @@ impl<'w, 's> SessionContents<'_, 'w, 's> {
                     );
                     return None;
                 };
-                Some(bosses.resolve(&request.name, brain))
+                ambition_boss_encounter::assembly::spawn_staged_boss(self.actors.sprite_content,
+                    self.commands,
+                    self.actors.sheets,
+                    characters,
+                    bosses,
+                    self.scope,
+                    request,
+                    RecordedFate::AsAuthored,
+                )?
             }
-            ambition_platformer2d_actor_spawn::SpawnActorKind::Enemy { .. } => None,
+            ambition_platformer2d_actor_spawn::SpawnActorKind::Enemy { .. } => {
+                ambition_platformer2d_actor_spawn::spawn_staged_actor(self.actors.sprite_content,
+                    self.commands,
+                    self.actors.sheets,
+                    characters,
+                    self.scope,
+                    request,
+                    RecordedFate::AsAuthored,
+                )?
+            }
         };
-        let entity = ambition_platformer2d_actor_spawn::spawn_staged_actor(self.actors.sprite_content,
-            self.commands,
-            self.actors.sheets,
-            characters,
-            resolved.as_ref(),
-            self.scope,
-            request,
-            RecordedFate::AsAuthored,
-        )?;
         Some(self.commands.entity(entity))
     }
 }

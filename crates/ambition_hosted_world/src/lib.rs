@@ -626,7 +626,6 @@ fn build_spawned_bodies(
             &authored_sheets,
             prepared.get().unwrap_or(&empty_cast),
             // A spawn row builds an enemy or a person, never a boss.
-            None,
             &request,
             ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored,
         );

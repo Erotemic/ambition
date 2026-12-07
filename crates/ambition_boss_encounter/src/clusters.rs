@@ -181,29 +181,9 @@ impl BossEncounter {
     }
 }
 
-/// Per-spawn boss tweaks: the data behind "spawn boss X with tweaks Z at
-/// position Y".
-///
-/// Carried on the spawned boss entity and read at seed time by
-/// `update_boss_encounters` (hp / size / phase triggers) and by
-/// `sync_boss_encounter_entities` (the encounter opt-out). `Default` is no
-/// tweaks (use the archetype profile).
-#[derive(bevy::prelude::Component, Clone, Debug, Default, serde::Serialize)]
-pub struct BossOverrides {
-    /// Override max HP (also the starting HP). `None`  the profile's `max_hp`.
-    pub max_hp: Option<i32>,
-    /// Override the combat/contact box size. `None` uses the profile's
-    /// `combat_size`.
-    pub combat_size: Option<ae::Vec2>,
-    /// Override the intrinsic phase triggers as data. `Some(vec![])` means the
-    /// boss never phases up (it fights to death, for example a boss reused as
-    /// a plain tough enemy); `None` uses the profile-derived triggers.
-    pub phase_triggers: Option<Vec<super::PhaseTrigger>>,
-    /// Spawn the boss without an encounter wrapper, as a plain tough enemy:
-    /// no HUD, no lock-walls, no win/lose (`sync_boss_encounter_entities`
-    /// skips it). The creature still fights and dies normally.
-    pub no_encounter: bool,
-}
+/// Per-spawn boss tweaks; defined beside the phase triggers it carries, so a
+/// spawn request can name it without this crate.
+pub use ambition_characters::boss_encounter::BossOverrides;
 
 /// Immutable borrow view over the boss clusters. Hosts the read-only
 /// geometry/identity helpers.

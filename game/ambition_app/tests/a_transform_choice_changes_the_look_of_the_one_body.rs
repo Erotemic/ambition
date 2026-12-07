@@ -111,6 +111,7 @@ pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_
         ("npc_jeff_hinter", &["npc_jeff_hinter_armored"][..]),
         ("sanic", &["super_sanic"][..]),
         ("mary_o", &["mary_o_tall", "mary_o_tall_classic", "mary_o_fire", "mary_o_cosmic"][..]),
+        ("npc_oiler", &["npc_oiler_buff"][..]),
     ] {
         let bodies = wearers(&mut sim, character);
         assert_eq!(bodies.len(), 1, "the Hall seats `{character}` {} times", bodies.len());
@@ -189,7 +190,7 @@ pub(crate) fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it
 }
 
 #[test]
-pub(crate) fn the_bull_and_train_robber_play_both_directions_of_their_transform() {
+pub(crate) fn the_bull_train_robber_and_oiler_play_both_directions_of_their_transform() {
     use ambition_platformer2d::combat::transform_beat::TransformBeat;
     use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
 
@@ -199,6 +200,7 @@ pub(crate) fn the_bull_and_train_robber_play_both_directions_of_their_transform(
     for (character, other_form) in [
         ("mechanical_bull", "mechanical_bull_minotaur"),
         ("train_robber", "train_robber_robot"),
+        ("npc_oiler", "npc_oiler_buff"),
     ] {
         let bodies = wearers(&mut sim, character);
         assert_eq!(bodies.len(), 1, "the Hall seats {character} once");

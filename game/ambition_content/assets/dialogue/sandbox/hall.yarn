@@ -362,6 +362,13 @@ Oiler: Come round this side. Better light here.
     Oiler: Robots, lifts, gates. Whatever comes through the shop door. Sometimes the problem is getting the thing through the door.
 -> Could you teach me?
     Oiler: Of course. Fia can show you how to check a bearing. Bring me one of the bad ones afterwards and we'll see if we can save it.
+-> Show me Max Power.
+    <<transform "npc_oiler_buff">>
+    Oiler: There. Every bearing at full load. I wouldn't lean on anything just now.
+    Oiler: It never lasts long. Nothing runs at full load for long.
+-> Ease back down.
+    <<transform "npc_oiler">>
+    Oiler: Back to running speed. Easier on the bearings, and on me.
 ===
 
 title: hall_npc_fia

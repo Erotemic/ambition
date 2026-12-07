@@ -52,3 +52,34 @@ fn the_armor_choice_of_his_hall_conversation_puts_the_armor_on_him() {
     assert!(app.world().get::<TransformBeat>(hinter).is_some());
 }
 
+
+/// Oiler's Hall conversation, as Hinter's: "Show me Max Power." puts him in
+/// his max-power form and "Ease back down." takes him out of it, each with
+/// the form's `transform` row.
+#[test]
+#[ignore = "dev check: change the transform offers of the frontier or of Hinter's hall conversation"]
+fn oilers_hall_conversation_takes_him_to_max_power_and_back() {
+    use crate::alices_reading_reaches_bob::{dialog_active, npc, tap};
+    use ambition_platformer2d::combat::transform_beat::TransformBeat;
+
+    let mut app = app_in_room("hall_of_characters");
+    let oiler = npc(&mut app, "npc_oiler");
+    for (choice, form) in [("Show me Max Power.", "npc_oiler_buff"), ("Ease back down.", "npc_oiler")] {
+        choose_form_in_conversation(&mut app, oiler, choice);
+        let worn = app.world().get::<CharacterForm>(oiler).expect("the body stays").id();
+        assert_eq!(worn, form, "{choice}");
+        assert!(app.world().get::<TransformBeat>(oiler).is_some(), "{choice} played no transform");
+        // He says his lines after the change: hear them out, so the next
+        // choice is asked in a conversation of its own.
+        for _ in 0..20 {
+            if !dialog_active(&app) {
+                break;
+            }
+            tap(&mut app, bevy::prelude::KeyCode::Space);
+        }
+        assert!(!dialog_active(&app), "his conversation did not end after {choice}");
+        for _ in 0..30 {
+            app.update();
+        }
+    }
+}

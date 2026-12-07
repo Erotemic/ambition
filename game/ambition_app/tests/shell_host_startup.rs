@@ -382,6 +382,17 @@ fn the_title_music_survives_the_handoff_from_the_cards_to_the_launcher() {
     let mut app = startup_app();
     shell_host::compose_ambition_startup_sequence(&mut app);
     settle(&mut app);
+    // The cards begin their track once its source is decoded, on other
+    // threads: a loaded test process can take longer than any frame count.
+    let started = std::time::Instant::now();
+    while app.world().resource::<MusicPlaybackState>().play_generation() == 0 {
+        assert!(
+            started.elapsed() < crate::common::ACTIVATION_CEILING,
+            "the startup cards never began a track",
+        );
+        app.update();
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
 
     // vacuity check FIRST. If the frontend never selected a track, everything
     // below passes over an empty world and proves nothing.

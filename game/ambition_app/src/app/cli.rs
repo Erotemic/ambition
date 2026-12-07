@@ -450,7 +450,7 @@ pub fn run_shared_host_headless_in_room(
         // would publish the launcher's cost under the room's name.
         assert!(
             shell_step_until_title_zero_state(&mut app, launcher, startup_ticks as usize),
-            "the startup run-in did not reach the launcher within its own budget"
+            "the startup run-in did not reach the launcher within its own budget and the wait ceiling"
         );
         assert!(
             shell_select_launcher_route(&mut app, route),
@@ -460,7 +460,7 @@ pub fn run_shared_host_headless_in_room(
             .write_message(ShellLauncherCommand::LaunchSelected);
         assert!(
             shell_step_until(&mut app, route, 600),
-            "route {route:?} did not become active within 600 ticks of launch"
+            "route {route:?} did not become active within 600 ticks of launch and the wait ceiling"
         );
         // The room comes up under a load/cover; give it a bounded run-in, then
         // insist on it. `StartRoomMustResolve` already made a bad id fatal.
@@ -560,14 +560,34 @@ mod shell_drive {
             .map(|active| active.route_id.as_str())
     }
 
-    pub(super) fn shell_step_until(app: &mut App, route: &str, budget: usize) -> bool {
-        for _ in 0..budget {
+    /// How long a wait may run past its frame budget. A route becomes active
+    /// when loading on other threads is done, which a frame count does not
+    /// measure: under a loaded test process the gameplay route has needed far
+    /// more than the frames an idle run needs.
+    const WAIT_CEILING: std::time::Duration = std::time::Duration::from_secs(120);
+
+    /// Step until `done`: the `budget` frames an idle run needs, then on,
+    /// yielding the processor each frame, until [`WAIT_CEILING`].
+    fn step_until(app: &mut App, budget: usize, done: impl Fn(&App) -> bool) -> bool {
+        let started = std::time::Instant::now();
+        let mut frames = 0;
+        loop {
             app.update();
-            if shell_active_route(app) == Some(route) {
+            frames += 1;
+            if done(app) {
                 return true;
             }
+            if frames >= budget {
+                if started.elapsed() >= WAIT_CEILING {
+                    return false;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
         }
-        false
+    }
+
+    pub(super) fn shell_step_until(app: &mut App, route: &str, budget: usize) -> bool {
+        step_until(app, budget, |app| shell_active_route(app) == Some(route))
     }
 
     pub(super) fn shell_title_is_zero_state(app: &App) -> bool {
@@ -590,13 +610,9 @@ mod shell_drive {
     }
 
     pub(super) fn shell_step_until_title_zero_state(app: &mut App, route: &str, budget: usize) -> bool {
-        for _ in 0..budget {
-            app.update();
-            if shell_active_route(app) == Some(route) && shell_title_is_zero_state(app) {
-                return true;
-            }
-        }
-        false
+        step_until(app, budget, |app| {
+            shell_active_route(app) == Some(route) && shell_title_is_zero_state(app)
+        })
     }
 
     pub(super) fn shell_select_launcher_route(app: &mut App, route: &str) -> bool {

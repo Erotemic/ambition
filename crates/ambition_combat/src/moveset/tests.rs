@@ -260,6 +260,7 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
                 at: (0.0, 0.0),
                 scale: 1.0,
                 sfx: None,
+                follows: false,
             },
             world_pose: ambition_vfx::FxPose::UPRIGHT,
         });
@@ -300,6 +301,7 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
                 at: (0.0, 0.0),
                 scale: 1.0,
                 sfx: Some("vfx.explosion.starburst.loop".to_string()),
+                follows: false,
             },
             world_pose: ambition_vfx::FxPose::UPRIGHT,
         });
@@ -371,6 +373,7 @@ fn a_moves_cosmetic_effect_is_asked_for_in_its_owners_live_room() {
                     at: (0.0, 0.0),
                     scale: 1.0,
                     sfx: None,
+                    follows: false,
                 },
                 world_pose: ambition_vfx::FxPose::UPRIGHT,
             });

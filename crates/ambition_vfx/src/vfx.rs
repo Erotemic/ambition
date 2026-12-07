@@ -548,6 +548,17 @@ pub enum VfxMessage {
         pos: ae::Vec2,
         count: u32,
     },
+    /// [`Self::Effect`] riding `owner`: drawn at `pos` on the frame it opens,
+    /// then kept at that offset from where `owner` is drawn (its presented
+    /// pose), as a slash keeps to its swinger. If `owner` goes, the effect
+    /// stays where it last was.
+    EffectOn {
+        owner: Entity,
+        pos: ae::Vec2,
+        fx: FxId,
+        scale: f32,
+        pose: FxPose,
+    },
     /// Draw the authored effect `fx`, at `pos`.
     ///
     ///  the whole vocabulary is the name: presentation resolves [`FxId`] to
@@ -732,6 +743,10 @@ pub struct FxRequest {
     /// The live room the effect is drawn in. `None` is unroomed; see
     /// [`VfxInRoom`].
     pub room: Option<LiveRoomInstance>,
+    /// The body the effect rides, if it rides one ([`VfxMessage::EffectOn`]):
+    /// it opens at `pos` and keeps that offset from where the body is drawn.
+    /// `None`: it stays where it opened.
+    pub follows: Option<Entity>,
 }
 
 impl FxRequest {
@@ -748,7 +763,14 @@ impl FxRequest {
             source: ambition_sfx::PresentationSourceId::unscoped(),
             pose: FxPose::UPRIGHT,
             room,
+            follows: None,
         }
+    }
+
+    /// The same request, riding `owner` for its whole life.
+    pub fn following(mut self, owner: Entity) -> Self {
+        self.follows = Some(owner);
+        self
     }
 
     /// The same request, drawn in `pose`.

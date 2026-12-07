@@ -108,6 +108,7 @@ pub fn vfx(m: MoveSpec, at_s: f32, effect: &str) -> MoveSpec {
             at: (0.0, 0.0),
             scale: 1.0,
             sfx: None,
+            follows: false,
         },
     )
 }
@@ -125,6 +126,7 @@ pub fn vfx_at(m: MoveSpec, at_s: f32, effect: &str, at: (f32, f32), scale: f32) 
             at,
             scale,
             sfx: None,
+            follows: false,
         },
     )
 }
@@ -150,6 +152,7 @@ pub fn vfx_cued(
             at,
             scale,
             sfx: Some(cue.to_string()),
+            follows: false,
         },
     )
 }

@@ -394,6 +394,7 @@ pub fn simple_melee(p: &SimpleMeleeParams) -> MoveSpec {
                         at: (0.0, 0.0),
                         scale: 1.0,
                         sfx: None,
+                        follows: false,
                     },
                 });
             }
@@ -716,6 +717,7 @@ pub fn simple_charge(p: &SimpleChargeParams) -> MoveSpec {
                         at: (0.0, 0.0),
                         scale: 1.0,
                         sfx: None,
+                        follows: false,
                     },
                 });
             }

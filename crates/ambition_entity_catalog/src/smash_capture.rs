@@ -469,6 +469,7 @@ fn burst(mut spec: MoveSpec, at_s: f32, effect: &str, scale: f32) -> MoveSpec {
             at: (0.0, 0.0),
             scale,
             sfx: None,
+            follows: false,
         },
     });
     spec

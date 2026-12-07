@@ -8,7 +8,7 @@
 // the air of the room is corrupted, each at the place the parallax system
 // puts the same layer of the clean one, so a tower of one state is on the
 // same tower of the other. Then it adds the fog between the sky and the play.
-#import ambition_sprite_fx::mesh_fragment::{MeshFragment, view, globals, camera_on_play_plane}
+#import ambition_sprite_fx::mesh_fragment::{MeshFragment, globals, camera_on_play_plane, play_plane_under, visible_on_play_plane}
 #import ambition_content::room_look::{value_noise, look_air_state}
 #ifdef SRGB_OUTPUT
 #import bevy_render::color_operations::linear_to_srgb
@@ -30,22 +30,27 @@
 /// `sync_parallax_transform_to_camera` and `ParallaxLayerVisual::panel_size`
 /// (`ambition_render`): the two must agree, or the two states of the sky do
 /// not register.
-fn panel_uv(w: vec2<f32>, factor: f32, scale: f32) -> vec2<f32> {
-    // What the camera shows of the world, in world units
-    // (`visible_world` in `ambition_render`): the play camera is orthographic.
-    let visible = vec2<f32>(2.0 / view.clip_from_view[0][0], 2.0 / abs(view.clip_from_view[1][1]));
+///
+/// A card view puts each clean layer on the line of sight through its 2D
+/// place on the play plane (`card_view/backdrop.rs`). Thus the corrupted
+/// layer is sampled at the point of the play plane on the line of sight
+/// through `w`, with what the view shows of that plane. In a side-on view the
+/// two states register in each renderer. Under an orbit the clean layers are
+/// at different depths, and this one quad registers with them approximately.
+fn panel_uv(w: vec3<f32>, factor: f32, scale: f32) -> vec2<f32> {
+    let visible = visible_on_play_plane();
     let panel = max(visible.x, visible.y) * scale;
     let travel = max((vec2<f32>(panel) - visible) * 0.5, vec2<f32>(0.0));
     let camera = camera_on_play_plane();
     let across = clamp(camera / max(room.xy, vec2<f32>(1.0)) + vec2<f32>(0.5), vec2<f32>(0.0), vec2<f32>(1.0)) * 2.0
         - vec2<f32>(1.0);
     let centre = camera - across * travel * factor;
-    let o = (w - centre) / panel;
+    let o = (play_plane_under(w) - centre) / panel;
     return vec2<f32>(0.5 + o.x, 0.5 - o.y);
 }
 
 /// The four layers of the corrupted sky at `w`, each over the last.
-fn corrupt_sky(w: vec2<f32>) -> vec3<f32> {
+fn corrupt_sky(w: vec3<f32>) -> vec3<f32> {
     var col = textureSampleLevel(sky_texture, layer_sampler, panel_uv(w, 0.10, 1.20), 0.0).rgb;
     let far = textureSampleLevel(far_texture, layer_sampler, panel_uv(w, 0.20, 1.34), 0.0);
     col = mix(col, far.rgb, far.a);
@@ -86,7 +91,7 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
     var veil = vec4<f32>(0.0);
     if air > 0.001 {
         let mist = vec3<f32>(0.800, 0.640, 0.860);
-        let sky = pow(corrupt_sky(w), vec3<f32>(1.0 / 2.2));
+        let sky = pow(corrupt_sky(mesh.world_position.xyz), vec3<f32>(1.0 / 2.2));
         let through = smoothstep(0.35, 1.0, air);
         veil = vec4<f32>(mix(mist, sky, through), max(smoothstep(0.0, 0.55, air) * 0.85, through));
         // The fog of corrupted air is lilac.

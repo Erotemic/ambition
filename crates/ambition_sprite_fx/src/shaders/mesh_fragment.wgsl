@@ -40,3 +40,32 @@ fn camera_on_play_plane() -> vec2<f32> {
     return view.world_position.xy;
 #endif
 }
+
+/// The point of the play plane on the line of sight through the world point
+/// `w`. A 2D view looks straight at the plane, so the point is under `w`. An
+/// orthographic card view looks along its back axis, and a perspective card
+/// view looks from its eye.
+fn play_plane_under(w: vec3<f32>) -> vec2<f32> {
+#ifdef AMBITION_CARD_MESH
+    var sight = view.world_from_view[2].xyz;
+    if view.clip_from_view[3][3] != 1.0 {
+        sight = view.world_position - w;
+    }
+    return w.xy - sight.xy * (w.z / sight.z);
+#else
+    return w.xy;
+#endif
+}
+
+/// What the view shows of the play plane, in world units, along the axes of
+/// the view. A perspective view shows its extent at unit distance times the
+/// distance of the plane along its axis.
+fn visible_on_play_plane() -> vec2<f32> {
+    let extent = vec2<f32>(2.0 / view.clip_from_view[0][0], 2.0 / abs(view.clip_from_view[1][1]));
+#ifdef AMBITION_CARD_MESH
+    if view.clip_from_view[3][3] != 1.0 {
+        return extent * distance(view.world_position, vec3<f32>(camera_on_play_plane(), 0.0));
+    }
+#endif
+    return extent;
+}

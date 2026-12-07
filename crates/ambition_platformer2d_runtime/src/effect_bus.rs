@@ -10,61 +10,52 @@ use bevy::prelude::{Res, ResMut};
 /// frame. `on == true` also mirrors into `QuestAdvanceEvent::FlagSet`, matching
 /// the former monolithic router behavior.
 ///
-/// A write from a room is logged with what it replaced
-/// ([`ambition_combat::events::FlagWritesInRooms`]), and its quest advance is
-/// caused by it, so a rewind of that room takes both back (ISL-2d). Without
-/// the log (a bare fixture) the writes are only applied.
+/// Where rooms rewind alone, a write from a room is held until its tick is
+/// confirmed ([`write_flag`]), so it reaches the save and the quests once.
 pub fn apply_flag_effects(
     mut replies: ambition_platformer2d_shared_tangle::action_results::ActionReplies,
     mut effects: ReplayMessageReader<SetFlagsRequested>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
-    mut log: Option<ResMut<ambition_combat::events::FlagWritesInRooms>>,
-    tick: Option<Res<ambition_time::SimTick>>,
+    mut held: ambition_combat::events::FlagHold,
 ) {
-    let now = tick.map_or(0, |tick| tick.0);
     for effect in effects.read() {
         if !replies.is_pending(effect.reply.as_ref()) { continue; }
+        // The room stamp is what holds a room's write where rooms rewind alone.
+        let written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite> = effect.written;
         for (id, on) in &effect.changes {
-            write_logged_flag(&mut save, &mut quests, log.as_deref_mut(), id.clone(), *on, effect.written, now);
+            write_flag(&mut save, &mut quests, &mut held, id.clone(), *on, written);
         }
         replies.publish(effect.reply.as_ref(), ambition_extension_sdk::action::ActionStage::Applied, true,
             "flags_written", "", effect.changes.iter().map(|(id, _)| ambition_extension_sdk::action::ActionSubject::named(id.clone())).collect());
     }
 }
 
-/// Write one flag, logged in [`ambition_combat::events::FlagWritesInRooms`]
-/// with what it replaced when the log keeps it, and its quest advance caused
-/// by the write: a flag a room's act sets, which a rewind of that room takes
-/// back (ISL-2d).
-pub fn write_logged_flag(
+/// Write one flag, and its quest advance, unless it is held
+/// ([`ambition_combat::events::FlagHold`]): where rooms rewind alone, a write
+/// from a room waits until its tick is confirmed ([`settle_held_flag_writes`]),
+/// because a room may simulate that tick again and another room may act on
+/// the flag meanwhile, which no undo could take back (CW3).
+pub fn write_flag(
     save: &mut ambition_persistence::save::AmbitionGameSave,
     quests: &mut ambition_persistence::quest::QuestRegistry,
-    log: Option<&mut ambition_combat::events::FlagWritesInRooms>,
+    hold: &mut ambition_combat::events::FlagHold,
     id: String,
     on: bool,
     written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite>,
-    now: u64,
 ) {
-    let mut cause = None;
-    if let Some(log) = log {
-        let forgotten;
-        (cause, forgotten) = log.log_write(&id, on, save.data().flag(&id), written, now);
-        for old in forgotten {
-            quests.forget_cause(&old);
-        }
+    if let Some((id, on)) = hold.hold_or_apply(id, on, written) {
+        ambition_persistence::quest::write_flag_caused_by(save, quests, id, on, None);
     }
-    ambition_persistence::quest::write_flag_caused_by(save, quests, id, on, cause);
 }
 
 /// Record each NPC provocation as the NPC's persisted-hostile flag, written
-/// in the NPC's room like any flag a room's act sets, so a rewind of that
-/// room takes it back (ISL-2d).
+/// in the NPC's room like any flag a room's act sets ([`write_flag`]).
 pub fn apply_npc_provocations(
     mut changes: ReplayMessageReader<ambition_persistence::npc_provocation::NpcProvocationChanged>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
-    mut log: Option<ResMut<ambition_combat::events::FlagWritesInRooms>>,
+    mut held: ambition_combat::events::FlagHold,
     tick: Option<Res<ambition_time::SimTick>>,
 ) {
     let now = tick.map_or(0, |tick| tick.0);
@@ -74,41 +65,57 @@ pub fn apply_npc_provocations(
             tick: now,
         });
         let id = ambition_persistence::save_data::npc_hostile_flag(&change.id);
-        write_logged_flag(&mut save, &mut quests, log.as_deref_mut(), id, change.provoked, written, now);
+        write_flag(&mut save, &mut quests, &mut held, id, change.provoked, written);
     }
 }
 
-/// `room` rewinds to `saved_at`: put back the flags it wrote after that tick,
-/// and the quest steps they moved, except where a later write to the flag
-/// stands (ISL-2d).
-pub fn retract_room_flag_writes(
+/// At the end of a live tick: apply the held flag writes whose tick is
+/// confirmed, in the order written, each with its quest advance, and keep
+/// what each replaced for a replay of an earlier tick. Applied after the
+/// tick's gameplay, so the flag is read from the next tick, live and in a
+/// replay alike. No confirmed boundary (local play) confirms every tick.
+///
+/// An App whose world another App commits (a guest) settles its own save
+/// the same way: no flag decision crosses the link, and the host settles
+/// its save from the input it executes.
+pub fn settle_held_flag_writes(
+    mut held: ResMut<ambition_combat::events::HeldFlagWrites>,
+    mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
+    mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
+    boundary: Option<Res<ambition_platformer2d_core::ConfirmedFrameBoundary>>,
+    tick: Res<ambition_time::SimTick>,
+) {
+    let now = tick.0;
+    let settled = held.take_settled(now, |at| boundary.as_ref().is_none_or(|boundary| boundary.is_confirmed(at as i32)));
+    for (id, on) in settled {
+        held.note_replaced(now, id.clone(), save.data().flag(&id));
+        ambition_persistence::quest::write_flag_caused_by(&mut save, &mut quests, id, on, None);
+    }
+}
+
+/// A rewind of `room` to `saved_at` drops the flag writes it held after it.
+pub fn retract_held_flag_writes(
     world: &mut bevy::prelude::World,
     room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
     saved_at: u64,
 ) {
-    let Some(taken) = world
-        .get_resource_mut::<ambition_combat::events::FlagWritesInRooms>()
-        .map(|mut log| log.retract_room(room, saved_at))
-        .filter(|taken| !taken.is_empty())
-    else {
-        return;
-    };
-    world.resource_scope(|world, mut save: bevy::prelude::Mut<ambition_persistence::save::AmbitionGameSave>| {
-        let mut quests = world.resource_mut::<ambition_persistence::quest::QuestRegistry>();
-        for (write, superseded) in taken {
-            let cause = write.quest_cause();
-            if superseded {
-                if let Some(cause) = cause {
-                    quests.forget_cause(&cause);
-                }
-                continue;
-            }
-            save.data_mut().set_flag(write.id, write.replaced);
-            let Some(cause) = cause else { continue };
-            for quest in quests.retract_caused_by(&cause) {
-                if let Some(state) = quests.get(&quest) {
-                    save.data_mut().set_quest(&quest, state.progression, state.step);
-                }
+    if let Some(mut held) = world.get_resource_mut::<ambition_combat::events::HeldFlagWrites>() {
+        held.retract_room(room, saved_at);
+    }
+}
+
+/// A room replay presents the save's flags as of each replayed tick, and
+/// puts the live values back after (`None`).
+pub fn present_flags_for_replay(world: &mut bevy::prelude::World, tick: Option<u64>) {
+    world.resource_scope(|world, mut held: bevy::prelude::Mut<ambition_combat::events::HeldFlagWrites>| {
+        let Some(mut save) = world.get_resource_mut::<ambition_persistence::save::AmbitionGameSave>() else { return };
+        let values = match tick {
+            Some(tick) => held.present_as_of(tick, |id| save.data().flag(id)),
+            None => held.live_values(),
+        };
+        for (id, on) in values {
+            if save.data().flag(&id) != on {
+                save.data_mut().set_flag(id, on);
             }
         }
     });

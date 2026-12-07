@@ -98,9 +98,11 @@ ONE_TICK_QUEUES: dict[str, str] = {
 CAUSE_RETRACTED: dict[str, str] = {
     "apply_quest_advance_events": (
         "applies `QuestRegistry::pending_events`; a caused event's advance is kept "
-        "in `caused_advances`, and `retract_room_quest_causes` / "
-        "`retract_room_flag_writes` put back the steps a rewound room's causes moved, "
-        "in the registry and the save (`runtime/src/effect_bus.rs`, read 2026-11-17). "
+        "in `caused_advances`, and `retract_room_quest_causes` puts back the steps a "
+        "rewound room's causes moved, in the registry and the save "
+        "(`runtime/src/effect_bus.rs`, read 2026-11-17). A flag write from a room "
+        "that rewinds alone is held until its tick is confirmed and moves no step "
+        "before then (`HeldFlagWrites`, 2026-12-06). "
         "An uncaused event comes from a producer the census classifies at its own "
         "write site"
     ),

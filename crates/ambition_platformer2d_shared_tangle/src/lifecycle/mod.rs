@@ -114,5 +114,5 @@ mod attempt;
 pub use attempt::SpawnedThisAttempt;
 
 pub use room_writes::{
-    SimulationIsland, SimulationIslands, WorldCommitAuthority, simulation_island, shares_simulation_island, DirectCrossingCuts, RoomReplay, RoomReplayRefusals, begin_room_replay, end_room_replay, with_room_replay, register_room_replay_refusal, room_replay_refusal,
+    SimulationIsland, SimulationIslands, WorldCommitAuthority, simulation_island, shares_simulation_island, DirectCrossingCuts, RoomReplay, RoomReplayRefusals, begin_room_replay, end_room_replay, with_room_replay, register_room_replay_refusal, room_replay_refusal, RoomReplayViews, register_room_replay_view, present_room_replay_views,
 };

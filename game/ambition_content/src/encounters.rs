@@ -92,10 +92,10 @@ pub fn celebrate_symmetry_attunement(
     >,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     tuning: Res<crate::tuning::AmbitionTuning>,
-    // The flag is the room's act: logged in its room, a rewind of the room
-    // takes it back (ISL-2d).
+    // The flag is the room's act: held where rooms rewind alone, until its
+    // tick is confirmed (CW3).
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
-    mut log: Option<ResMut<ambition_combat::events::FlagWritesInRooms>>,
+    mut hold: ambition_combat::events::FlagHold,
     tick: Option<Res<ambition_time::SimTick>>,
 ) {
     let attunement = &tuning.0.symmetry_attunement;
@@ -111,14 +111,13 @@ pub fn celebrate_symmetry_attunement(
                 ),
             );
             let written = msg.room.map(|room| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: now });
-            ambition_platformer2d::runtime::effect_bus::write_logged_flag(
+            ambition_platformer2d::runtime::effect_bus::write_flag(
                 &mut save,
                 &mut quests,
-                log.as_deref_mut(),
+                &mut hold,
                 SYMMETRY_ATTUNEMENT_FLAG.to_string(),
                 true,
                 written,
-                now,
             );
         }
     }

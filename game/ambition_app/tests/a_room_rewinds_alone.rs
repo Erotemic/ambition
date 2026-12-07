@@ -1268,14 +1268,15 @@ const WITNESS_FLAG: &str = "isl2d_a_room_rewinds_alone_flag";
 const WITNESS_QUEST: &str = "isl2d_a_room_rewinds_alone_quest";
 
 /// What the save and the quests say of the witness flag: (the flag, the
-/// quest's step, the save's record of it).
-type FlagReading = (bool, u8, u8);
+/// quest's step, the save's record of it, the room flag writes held).
+type FlagReading = (bool, u8, u8, usize);
 
-/// ISL-2d, the save's flags and the quests they move: Alice (in
-/// `basement_breakables`, Bob in the hub) takes a story-flag pickup in the
-/// window, which sets a flag and moves a quest's step on. The room rewinds to
-/// before the take and replays WITHOUT it. Returns the readings at N, after
-/// the take, and after the replay.
+/// CW3, the save's flags and the quests they move: Alice (in
+/// `basement_breakables`, Bob in the hub, rooms rewinding alone) takes a
+/// story-flag pickup in the window, while the host has confirmed no tick of
+/// it. The room rewinds to before the take and replays WITHOUT it; then the
+/// boundary confirms every tick. Returns the readings at N, after the take,
+/// and after the replay and the confirmation.
 fn a_flag_set_only_before_the_rewind(retract: bool) -> [FlagReading; 3] {
     use crate::pickup_regrowth_across_rooms::{collect, HUB, PLAIN, ROOM as FLAG_ROOM};
     use ambition_platformer2d::persistence::quest::{QuestRegistry, QuestSpec, QuestStepCondition, QuestStepSpec};
@@ -1321,6 +1322,7 @@ fn a_flag_set_only_before_the_rewind(retract: bool) -> [FlagReading; 3] {
             save.data().flag(WITNESS_FLAG),
             world.resource::<QuestRegistry>().get(WITNESS_QUEST).expect("ensured above").step,
             save.data().quest(WITNESS_QUEST).1,
+            world.resource::<ambition_platformer2d::combat::events::HeldFlagWrites>().len(),
         )
     };
 
@@ -1329,6 +1331,12 @@ fn a_flag_set_only_before_the_rewind(retract: bool) -> [FlagReading; 3] {
     let mut saved = rows.save(sim.world(), &entities);
     let at_n = clock(sim.world());
     let at_n_reading = read(&sim);
+    // Rooms rewind alone from here, and nothing after N is confirmed.
+    let tick_n = at_n.0 .0 as i32;
+    sim.world_mut().insert_resource(ambition_platformer2d::platformer::lifecycle::SimulationIslands);
+    sim.world_mut().insert_resource(ambition_platformer2d::engine_core::ConfirmedFrameBoundary {
+        current: tick_n, confirmed: tick_n, session: 0,
+    });
 
     collect(&mut sim, PLAIN);
     for _ in 0..10 {
@@ -1353,29 +1361,36 @@ fn a_flag_set_only_before_the_rewind(retract: bool) -> [FlagReading; 3] {
     for entity in &hidden {
         sim.world_mut().entity_mut(*entity).remove::<Disabled>();
     }
+    // Every tick is confirmed now: what is still held settles.
+    sim.world_mut().remove_resource::<ambition_platformer2d::engine_core::ConfirmedFrameBoundary>();
+    for _ in 0..3 {
+        sim.app_mut().update();
+    }
     let after_replay = read(&sim);
     sim.world_mut().insert_resource(rows);
     [at_n_reading, after_take, after_replay]
 }
 
-/// ISL-2d: a room that rewinds puts back the save flags it wrote after the
-/// tick it was saved at, and the quest steps those flags moved.
+/// CW3: a room that rewinds alone holds the flags it writes until their tick
+/// is confirmed, so a rewind before then drops the write: neither the flag
+/// nor the quest step it would move reaches the save, and no other room
+/// could have read it.
 #[test]
-fn a_rewound_room_puts_back_the_flag_and_quest_step_its_replay_does_not_set() {
+fn a_rewound_room_drops_the_flag_its_replay_does_not_set_before_any_room_reads_it() {
     let [at_n, after_take, after_replay] = a_flag_set_only_before_the_rewind(true);
-    assert!(!at_n.0 && at_n.1 == 0, "premise: the flag is clear and the quest at its first step at N ({at_n:?})");
-    assert!(after_take.0 && after_take.1 == 1, "premise: the take sets the flag and moves the quest ({after_take:?})");
-    assert_eq!(after_take.2, 1, "premise: the save records the quest's step");
-    assert_eq!(after_replay, (false, 0, 0), "the replay did not take the pickup, and the save says it did");
+    assert_eq!(at_n, (false, 0, 0, 0), "premise: the flag is clear and the quest at its first step at N");
+    assert_eq!(after_take, (false, 0, 0, 1), "premise: the take is held, and the save and the quest do not see it yet");
+    assert_eq!(after_replay, (false, 0, 0, 0), "the replay did not take the pickup, and its held write settled anyway");
 }
 
-/// The control: without the retraction the flag and the step stay. Run it
-/// beside the witness when the retraction changes; it is not a suite member.
+/// The control: without the retraction the held write settles once its tick
+/// is confirmed. Run it beside the witness when the hold changes; it is not
+/// a suite member.
 #[test]
-#[ignore = "control for the witness above; run with --ignored when the retraction changes"]
-fn without_the_retraction_the_flag_stays_set() {
-    let [_, after_take, after_replay] = a_flag_set_only_before_the_rewind(false);
-    assert_eq!(after_replay, after_take, "the flag went without the retraction");
+#[ignore = "control for the witness above; run with --ignored when the hold changes"]
+fn without_the_retraction_the_held_flag_settles() {
+    let [_, _, after_replay] = a_flag_set_only_before_the_rewind(false);
+    assert_eq!(after_replay, (true, 1, 1, 0), "the held write did not settle");
 }
 
 /// A quest whose first step waits on the goblin wave's clear.
@@ -1746,6 +1761,13 @@ fn a_talk_changed_only_before_the_rewind(talk: Talk, retract: bool) -> [TalkRead
     let mut saved = rows.save(sim.world(), &entities);
     let at_n = clock(sim.world());
     let at_n_reading = read(&sim);
+    // Rooms rewind alone from here, and nothing after N is confirmed: a flag
+    // the talk writes is held (CW3).
+    let tick_n = at_n.0 .0 as i32;
+    sim.world_mut().insert_resource(ambition_platformer2d::platformer::lifecycle::SimulationIslands);
+    sim.world_mut().insert_resource(ambition_platformer2d::engine_core::ConfirmedFrameBoundary {
+        current: tick_n, confirmed: tick_n, session: 0,
+    });
 
     sim.world_mut().insert_resource(rows);
     match talk {
@@ -1785,12 +1807,13 @@ fn a_talk_changed_only_before_the_rewind(talk: Talk, retract: bool) -> [TalkRead
 }
 
 /// ISL-1b: a room that rewinds to before a talk its replay does not make
-/// takes the conversation back at the rewind, with the flag the talk wrote.
+/// takes the conversation back at the rewind; the flag the talk wrote was
+/// held, unconfirmed, and never reached the save (CW3).
 #[test]
 fn a_rewound_room_takes_back_the_conversation_its_replay_does_not_open() {
     let [at_n, after_talk, after_rewind, after_replay] = a_talk_changed_only_before_the_rewind(Talk::OpensInTheWindow, true);
     assert_eq!(at_n, (false, false), "premise: no conversation and no hub talk at N");
-    assert_eq!(after_talk, (true, true), "premise: the talk opens a conversation and sets the flag");
+    assert_eq!(after_talk, (true, false), "premise: the talk opens a conversation, and its flag waits for its tick to be confirmed");
     assert_eq!(after_rewind, (false, false), "the rewind left the window's conversation open");
     assert_eq!(after_replay, (false, false), "the replay did not talk, and the world says it did");
 }

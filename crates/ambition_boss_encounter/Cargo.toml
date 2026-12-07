@@ -22,6 +22,8 @@ content_pack = ["dep:ambition_content_pack"]
 ambition_body_seed = { path = "../ambition_body_seed" }
 # The boss body is assembled here over the common character seed (`assembly`).
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
+# The boss rows are a role construction builds (`ActorRole`), planned here (`RoleRowPlanner`).
+ambition_platformer2d_construction = { path = "../ambition_platformer2d_construction" }
 ambition_world_items = { path = "../ambition_world_items" }
 # The boss domain owns the adapter of its extension trigger port
 # (`extension.rs`); the port's pure values are a leaf so modules need no Bevy.

@@ -191,7 +191,9 @@ fn build(
         let mut only = spec.clone();
         only.enemy_spawns.clear();
         only.boss_spawns.retain(|boss| bosses.contains(&boss.id));
-        let catalog = world.get_resource::<ambition_boss_encounter::ActiveSessionBosses>().map(|bosses| &bosses.0);
+        let catalog = world
+            .get_resource::<ambition_boss_encounter::ActiveSessionBosses>()
+            .map(|bosses| bosses as &dyn ambition_platformer2d_construction::RoleRowPlanner);
         rows.extend(
             ambition_platformer2d_construction::authored_actor_requests(&only, &paths, cast.as_ref(), catalog)
                 .map_err(|error| error.to_string())?,

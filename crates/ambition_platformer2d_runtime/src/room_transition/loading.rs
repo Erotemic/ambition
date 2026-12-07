@@ -776,7 +776,7 @@ pub fn begin_room_transition_load_system(
         ambition_platformer2d_construction::mechanics::GenerationMechanics::for_live_session(
             generation.as_deref(),
             frozen_cast.as_deref(),
-            frozen_bosses.as_deref(),
+            frozen_bosses.as_deref().map(|bosses| bosses as &dyn ambition_platformer2d_construction::RoleRowPlanner),
         );
 
     // A rollback app stays a rollback app when its session is stopped. If readiness was already

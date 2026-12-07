@@ -5,7 +5,6 @@
 //! This keeps the active ECS path readable without changing the entity shapes
 //! or scheduling surfaces that callers use.
 
-use ambition_boss_encounter::BossCatalog;
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope;
 use bevy::prelude::Commands;
@@ -542,7 +541,7 @@ impl RoomFeatureConstructionPlan {
         content_staging: &RoomContentStagingRegistry,
         // The boss domain's frozen catalog; `None` in a composition without
         // it, where a boss placement refuses the plan.
-        boss_catalog: Option<&BossCatalog>,
+        boss_rows: Option<&dyn ambition_platformer2d_construction::RoleRowPlanner>,
         // ⛔ THE CATALOG AND THE SHEETS ARRIVE ON THIS, not beside it — see
         // [`ActorConstructionContext::characters`] for the two-carrier road this
         // replaced.
@@ -638,7 +637,7 @@ impl RoomFeatureConstructionPlan {
                 provider,
                 std::slice::from_ref(request),
                 construction.prepared,
-                boss_catalog,
+                boss_rows,
             ).map_err(RoomFeatureConstructionError::ActorConstruction)?);
         }
         // Phase 4c: EVERY authored placement is a plan row carrying its frozen
@@ -686,7 +685,7 @@ impl RoomFeatureConstructionPlan {
             actor_room,
             &paths,
             construction.prepared,
-            boss_catalog,
+            boss_rows,
         ).map_err(RoomFeatureConstructionError::ActorConstruction)?);
         // Continuity decides whether each authored occurrence is rebuilt at its
         // authored position, reinstated where it was left, or suppressed because

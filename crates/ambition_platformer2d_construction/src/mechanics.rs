@@ -49,7 +49,7 @@ pub struct GenerationMechanics<'a> {
     sprite_content: &'a ambition_sprite_sheet::SpriteContent,
     characters: Option<&'a ambition_characters::prepared::PreparedCharacterRegistry>,
     sheets: &'a ambition_sprite_sheet::character::sheets::AuthoredSheets,
-    bosses: Option<&'a ambition_boss_encounter::BossCatalog>,
+    bosses: Option<&'a dyn crate::RoleRowPlanner>,
     forced_brains: Option<&'a ambition_characters::brain::AuthoredBrainOverride>,
     population_cap: Option<&'a ambition_characters::actor::AuthoredPopulationCap>,
 }
@@ -61,14 +61,14 @@ impl<'a> GenerationMechanics<'a> {
     pub fn of(
         generation: &'a SessionMechanics,
         cast: &'a ambition_characters::prepared::ActiveSessionCast,
-        bosses: Option<&'a ambition_boss_encounter::ActiveSessionBosses>,
+        bosses: Option<&'a dyn crate::RoleRowPlanner>,
     ) -> Self {
         Self {
             construction_schemas: &generation.construction_schemas,
             sprite_content: &generation.sprite_content,
             characters: cast.cast(),
             sheets: &generation.sheets,
-            bosses: bosses.map(|bosses| &bosses.0),
+            bosses,
             forced_brains: Some(&generation.forced_brains),
             population_cap: Some(&generation.population_cap),
         }
@@ -79,7 +79,7 @@ impl<'a> GenerationMechanics<'a> {
     pub fn for_live_session(
         active: Option<&'a SessionMechanics>,
         cast: Option<&'a ambition_characters::prepared::ActiveSessionCast>,
-        bosses: Option<&'a ambition_boss_encounter::ActiveSessionBosses>,
+        bosses: Option<&'a dyn crate::RoleRowPlanner>,
     ) -> Option<Self> {
         // Inserted and removed together; one without the other is a session
         // that lost part of its generation, and it is refused like a lost whole.
@@ -104,9 +104,9 @@ impl<'a> GenerationMechanics<'a> {
         self.sheets
     }
 
-    /// The frozen boss catalog, or `None` in a composition without the boss
-    /// domain.
-    pub fn bosses(&self) -> Option<&'a ambition_boss_encounter::BossCatalog> {
+    /// The boss domain's planner over the frozen boss catalog, or `None` in a
+    /// composition without the boss domain.
+    pub fn bosses(&self) -> Option<&'a dyn crate::RoleRowPlanner> {
         self.bosses
     }
 

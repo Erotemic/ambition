@@ -1799,7 +1799,7 @@ fn every_authored_enemy_and_boss_is_a_plan_row() {
         matches!(parameters, ActorConstructionParams::GiantHost { .. })
     });
     expect_kind("warden", |parameters| {
-        matches!(parameters, ActorConstructionParams::AuthoredBoss { .. })
+        matches!(parameters, ActorConstructionParams::Role(row) if matches!(row.downcast(), Some(ambition_boss_encounter::rows::BossRole::Authored { .. })))
     });
 
     // The whole roster is planned: no enemy/boss id lives outside the plan.
@@ -2201,8 +2201,11 @@ fn a_practice_room_plans_its_bosses_as_practice_copies() {
             ));
         ambition_platformer2d_construction::authored_actor_requests(&room, &[], None, Some(ambition_boss_encounter::test_boss_catalog())).expect("the rows plan")
             .into_iter()
-            .find_map(|request| match request.parameters {
-                ActorConstructionParams::AuthoredBoss { authored, practice, .. } if authored.id == "hall_copy" => Some(practice),
+            .find_map(|request| match &request.parameters {
+                ActorConstructionParams::Role(row) => match row.downcast() {
+                    Some(ambition_boss_encounter::rows::BossRole::Authored { authored, practice, .. }) if authored.id == "hall_copy" => Some(*practice),
+                    _ => None,
+                },
                 _ => None,
             })
             .expect("the boss is a plan row")

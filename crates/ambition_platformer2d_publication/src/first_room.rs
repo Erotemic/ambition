@@ -42,8 +42,9 @@ pub struct FirstRoom<'a> {
     /// The App-installed construction recipe table plus the content generation
     /// this session was prepared under (Phase 3 planned families).
     pub construction: crate::construction::ActorConstructionContext<'a>,
-    /// App-local boss profiles, encounter specs, sheets, and special rows.
-    pub boss_catalog: Option<&'a ambition_boss_encounter::BossCatalog>,
+    /// The boss domain's row planner (its frozen catalog); `None` in a
+    /// composition without the domain, where a boss placement refuses.
+    pub boss_rows: Option<&'a dyn ambition_platformer2d_construction::RoleRowPlanner>,
 }
 
 /// Publish the first room of a session into `first.session_root`, and return
@@ -61,7 +62,7 @@ pub fn publish_first_room(
         placement_lowering,
         content_staging,
         construction,
-        boss_catalog,
+        boss_rows,
     } = first;
     for warning in room_set.layout_warnings() {
         bevy::log::debug!(target: "ambition_platformer2d::room_layout", "{warning}");
@@ -85,7 +86,7 @@ pub fn publish_first_room(
         room_set.activation(),
         placement_lowering,
         content_staging,
-        boss_catalog,
+        boss_rows,
         session_scope,
         construction,
     )

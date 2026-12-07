@@ -1259,7 +1259,7 @@ fn a_boss_rider_on_a_giant_becomes_a_planned_pair() {
             .get(&rider)
             .expect("the boss is a plan row")
             .parameters(),
-        ActorConstructionParams::AuthoredBoss { .. }
+        ActorConstructionParams::Role(row) if matches!(row.downcast(), Some(ambition_boss_encounter::rows::BossRole::Authored { .. }))
     ));
     assert!(matches!(
         plan.construction()

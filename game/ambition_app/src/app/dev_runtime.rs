@@ -696,7 +696,7 @@ pub(super) fn reload_ldtk_world_from_disk(
         ambition_platformer2d::construction::mechanics::GenerationMechanics::for_live_session(
             session_mechanics,
             session_cast,
-            session_bosses,
+            session_bosses.map(|bosses| bosses as &dyn ambition_platformer2d::construction::RoleRowPlanner),
         )
         .ok_or_else(|| {
             vec![

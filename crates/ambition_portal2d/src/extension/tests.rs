@@ -796,3 +796,56 @@ fn a_held_slot_reports_what_became_of_its_ask() {
     app.world_mut().run_schedule(Sim);
     assert_eq!(outcome(&app, second), [HeldPairOutcome::Fizzled], "asked over an open pair, it fizzles");
 }
+
+/// A transit out of the end `exit` of a held pair.
+fn came_out_of(app: &mut App, body: Entity, exit: Entity) {
+    let exit = app.world().get::<PlacedPortal>(exit).expect("an open end").clone();
+    let enter = crate::PlacedPortal::fixed(crate::PortalChannel::Gun(crate::PortalGunColor::BLUE), ae::Vec2::ZERO, -ae::Vec2::Y, 40.0).unwrap();
+    app.world_mut().write_message(crate::PortalBodyTransited {
+        body,
+        transfer: crate::PortalTransfer::new(
+            ae::Vec2::ZERO, ae::Vec2::ZERO, ae::frame::BodyMaterial::IDENTITY, &enter, &exit,
+            &crate::PortalTuning::default(), ae::frame::thread::ClockRate::SHARED,
+        ).unwrap(),
+        tick: 0,
+    });
+}
+
+/// ⭐ A held slot counts the transits out of its pair: the holder's own,
+/// with the end it came out of, and other bodies' apart. A transit out of
+/// another pair, or in another room, is not counted. A module reads its
+/// body's crossing instead of guessing it from a jump in its position.
+#[test]
+fn a_held_slot_counts_the_crossings_out_of_its_pair() {
+    let mut app = two_phase_app();
+    app.add_systems(Sim, super::count_held_pair_crossings.after(crate::resolve_portal_links));
+    let holder = mover(&mut app, 1);
+    app.world_mut().run_schedule(Sim);
+    let ends = app.world().get::<HeldPortalPairs>(holder).expect("a held pair").0[0].ends;
+    let read = |app: &App| {
+        let pairs = super::held_pairs_of(app.world(), holder).expect("a read-back").pairs;
+        (pairs[0].crossings, pairs[0].out_end, pairs[0].visits)
+    };
+    assert_eq!(read(&app), (0, None, 0), "a new pair has no crossings");
+
+    came_out_of(&mut app, holder, ends[1]);
+    app.world_mut().run_schedule(Sim);
+    assert_eq!(read(&app), (1, Some(1), 0), "the holder's crossing out of end 1");
+
+    let visitor = app.world_mut().spawn(InRoomInstance(LiveRoomInstance::ACTIVATION)).id();
+    came_out_of(&mut app, visitor, ends[0]);
+    app.world_mut().run_schedule(Sim);
+    assert_eq!(read(&app), (1, Some(1), 1), "another body's crossing is a visit, not the holder's");
+
+    let other_room = LiveRoomInstance::ACTIVATION.next();
+    app.world_mut().spawn((RoomInstanceRoot, other_room));
+    let stranger = app.world_mut().spawn(InRoomInstance(other_room)).id();
+    came_out_of(&mut app, stranger, ends[0]);
+    came_out_at(&mut app, holder, far_of(100.0));
+    app.world_mut().run_schedule(Sim);
+    assert_eq!(read(&app), (1, Some(1), 1), "a crossing in another room, or out of a portal not held, was counted");
+
+    came_out_of(&mut app, holder, ends[0]);
+    app.world_mut().run_schedule(Sim);
+    assert_eq!(read(&app), (2, Some(0), 1), "the holder's second crossing, out of end 0");
+}

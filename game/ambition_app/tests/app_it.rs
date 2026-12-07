@@ -149,6 +149,7 @@ mod content_dormancy;
 mod crouch_stability;
 mod cut_rope_arena;
 mod gnu_ton_fight;
+mod new_car_portals;
 mod placed_actors_start_on_the_ground;
 mod every_boss_shows_its_name;
 mod shock_warden_shield;

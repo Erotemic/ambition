@@ -36,6 +36,11 @@
 //!   use, or fizzled because an end would overlap a portal). A slot asked
 //!   for and absent was refused (an invalid end, or an owner with no
 //!   simulation identity or live room; logged).
+//! * **Crossings** — the read-back also counts, per slot, the portal
+//!   core's transits out of the pair: the holder's own (and the end it came
+//!   out of) and other bodies'. They are counted in the tick of the transit,
+//!   so the holder's next invocation reads them. A slot asked again after it
+//!   was released starts at zero.
 //! * **Scripts** — reachable from Rhai as a record: `ends` and `looks` are
 //!   lists of two. The wire stays the version 2 field order.
 //!
@@ -173,6 +178,16 @@ pub struct HeldPairState {
     pub slot: u32,
     pub outcome: HeldPairOutcome,
     pub request: HeldPairRequest,
+    /// How many times the holder's own body has come out of this pair, as
+    /// the portal core moved it (wrapping). A module that keeps the count it
+    /// last read knows its body went through, and by which end it came out
+    /// (`out_end`), without guessing from a jump in its position.
+    pub crossings: u32,
+    /// The end (0 or 1, in the order the module gave them) the holder last
+    /// came out of; `None` before its first crossing.
+    pub out_end: Option<u32>,
+    /// How many times any other body has come out of this pair (wrapping).
+    pub visits: u32,
 }
 /// Every slot a body's modules hold, by module and slot.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -189,6 +204,12 @@ ambition_extension_sdk::port_record! {
         outcome: HeldPairOutcome,
         /// Whether its latest ask was taken, apart from the connection.
         request: HeldPairRequest,
+        /// Times the holder's own body came out of the pair (wrapping).
+        crossings: u32,
+        /// The end the holder last came out of (0 or 1), or none yet.
+        out_end: Option<u32> = None,
+        /// Times any other body came out of the pair (wrapping).
+        visits: u32,
     }
 }
 ambition_extension_sdk::port_record! {
@@ -203,7 +224,10 @@ impl Port for HeldPortalPairsPort {
     /// Version 3 (2026-11-30): each slot's `request` says whether its latest
     /// ask was taken, so a rejected update to an open pair is not read as
     /// the pair's state.
-    const KEY: PortKey = PortKey::new("ambition.portal.held_pairs", 4);
+    /// Version 5 (2026-12-06): each slot counts the holder's crossings and
+    /// the end it came out of, and other bodies' crossings, from the portal
+    /// core's transits.
+    const KEY: PortKey = PortKey::new("ambition.portal.held_pairs", 5);
     const ROLE: PortRole = PortRole::Observation;
     type Value = HeldPairs;
     fn encode(v: &HeldPairs, out: &mut Vec<u8>) {

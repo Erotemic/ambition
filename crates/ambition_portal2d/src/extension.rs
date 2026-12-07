@@ -72,6 +72,9 @@ fn held_pairs_of(world: &World, scope: Entity) -> Option<ambition_portal_port::H
                 outcome => outcome,
             },
             request: record.request,
+            crossings: record.crossings,
+            out_end: record.out_end.map(u32::from),
+            visits: record.visits,
         }).collect()
     });
     pairs.sort_by(|a, b| (&a.module, a.slot).cmp(&(&b.module, b.slot)));
@@ -189,6 +192,12 @@ pub struct HeldPortalPairRecord {
     /// its module stops asking; refused, it lasts one lowering and the next
     /// ask is judged again.
     pub outcome: HeldPairOutcome,
+    /// Times the holder came out of this pair ([`count_held_pair_crossings`]).
+    pub crossings: u32,
+    /// The end it last came out of.
+    pub out_end: Option<u8>,
+    /// Times any other body came out of it.
+    pub visits: u32,
 }
 
 impl HeldPortalPairRecord {
@@ -227,6 +236,9 @@ impl ae::snapshot::SnapshotCursor for HeldPortalPairs {
             ae::snapshot::put_u32(out, record.outcome as u32);
             ae::snapshot::put_u32(out, record.room.map_or(u32::MAX, LiveRoomInstance::ordinal));
             ae::snapshot::put_u32(out, record.request as u32);
+            ae::snapshot::put_u32(out, record.crossings);
+            ae::snapshot::put_u32(out, record.out_end.map_or(u32::MAX, u32::from));
+            ae::snapshot::put_u32(out, record.visits);
         }
     }
 }
@@ -405,7 +417,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
         let refusal = |outcome| HeldPortalPairRecord {
             module: Arc::from(module_of(&s.entry)), slot: pair.slot, phase: L::PHASE,
             ends: [Entity::PLACEHOLDER; 2], closes_on_use: pair.closes_on_use, outcome, room: live.of(s.scope),
-            request: HeldPairRequest::Applied,
+            request: HeldPairRequest::Applied, crossings: 0, out_end: None, visits: 0,
         };
         let prepared = match as_portals(&pair.ends) {
             Ok(prepared) => prepared,
@@ -514,6 +526,9 @@ fn lower_held_portal_pairs<L: LowersIn>(
                 outcome: HeldPairOutcome::Fizzled,
                 room: Some(room),
                 request: HeldPairRequest::Applied,
+                crossings: 0,
+                out_end: None,
+                visits: 0,
             };
             add_record(&mut new, s.scope, record);
             continue;
@@ -547,6 +562,9 @@ fn lower_held_portal_pairs<L: LowersIn>(
             outcome: HeldPairOutcome::Open,
             room: Some(room),
             request: HeldPairRequest::Applied,
+            crossings: 0,
+            out_end: None,
+            visits: 0,
         };
         add_record(&mut new, s.scope, record);
     }
@@ -633,3 +651,39 @@ fn fizzles(
 
 #[cfg(test)]
 mod tests;
+
+/// Count each transit out of a held pair on the pair's record: the holder's
+/// own (and the end it came out of) or another body's. In
+/// `PortalSet::Transited`, the tick of the transit, so the holder's next
+/// invocation reads it (`ambition.portal.held_pairs`).
+///
+/// A transit names the pair by the channel it came out of, which is unique
+/// in its room; the record's room is its lease.
+pub(crate) fn count_held_pair_crossings(
+    mut transits: ReplayMessageReader<crate::PortalBodyTransited>,
+    live: PortalRooms,
+    mut holders: Query<(Entity, &mut HeldPortalPairs)>,
+    portals: Query<&PlacedPortal>,
+) {
+    for transit in transits.read() {
+        let room = live.of(transit.body);
+        for (holder, mut held) in &mut holders {
+            let found = held.0.iter().enumerate().find_map(|(at, record)| {
+                (record.outcome == HeldPairOutcome::Open && record.room == room).then_some(())?;
+                let end = record.ends.iter().position(|end| {
+                    portals.get(*end).is_ok_and(|portal| portal.channel == transit.transfer.exit_channel)
+                })?;
+                Some((at, end))
+            });
+            let Some((at, end)) = found else { continue };
+            let record = &mut held.0[at];
+            if holder == transit.body {
+                record.crossings = record.crossings.wrapping_add(1);
+                record.out_end = Some(end as u8);
+            } else {
+                record.visits = record.visits.wrapping_add(1);
+            }
+            break;
+        }
+    }
+}

@@ -233,6 +233,12 @@ impl Plugin for LifecycleCheckpointHorizonPlugin {
         // session cannot see the live one's.
         super::require_on_session_root::<OccurrenceBaseline>(app);
         super::require_on_session_root::<CustodyBaseline>(app);
+        // ⛔ The ledger is a statement about ONE live world: a row saying an
+        // object lies in room X suppresses that object when X is built, so an
+        // inherited ledger deletes things from the next session's world. A LOAD
+        // re-seeds it after this reset, because `CandidateDurableHorizon::install`
+        // runs in `GameplaySessionSet::Providers`, after `SessionScopeSet::Activate`.
+        super::reset_with_each_session::<super::AuthoredOccurrences>(app);
         app.init_resource::<super::AuthoredOccurrences>()
             .add_systems(
                 sim,

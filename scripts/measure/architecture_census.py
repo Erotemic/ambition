@@ -368,32 +368,23 @@ def large_modules() -> list[dict[str, Any]]:
 
 
 def explicit_narrow_lifetime_resources() -> dict[str, Any]:
-    """Read source-owned lists of resources with a narrower semantic lifetime."""
-    specs = [
-        (
-            REPO / "crates/ambition_platformer2d_session/src/teardown.rs",
-            "SessionScopedResources",
-        ),
-    ]
-    found: dict[str, list[str]] = {}
-    resmut = re.compile(r"ResMut\s*<\s*'?[A-Za-z_][A-Za-z0-9_]*\s*,\s*(?P<type>[A-Za-z_][A-Za-z0-9_:]*)\s*>")
-    for path, struct_name in specs:
-        text = path.read_text(encoding="utf-8", errors="replace")
-        start = re.search(rf"pub\s+struct\s+{re.escape(struct_name)}\b[^{{]*\{{", text)
-        if not start:
-            found[struct_name] = []
+    """Resources whose installer declares they live for one session.
+
+    Each is declared with `reset_with_each_session::<T>` beside its install
+    (or `absent_outside_a_session::<T>` when its presence means a session runs).
+    """
+    found: dict[str, list[str]] = {"reset_with_each_session": [], "absent_outside_a_session": []}
+    declaration = re.compile(r"\b(reset_with_each_session|absent_outside_a_session)::<\s*(?P<type>[A-Za-z_][A-Za-z0-9_:]*)")
+    for path in git_files("crates", "game"):
+        if path.suffix != ".rs" or not path.exists():
             continue
-        depth = 1
-        i = start.end()
-        while i < len(text) and depth:
-            depth += (text[i] == "{") - (text[i] == "}")
-            i += 1
-        body = text[start.end(): i - 1]
-        found[struct_name] = [m.group("type").split("::")[-1] for m in resmut.finditer(body)]
-    # SessionMechanics is also a process resource whose source states that one
-    # activated content generation owns it. It is removed at session retirement.
-    all_types = sorted({ty for rows in found.values() for ty in rows} | {"SessionMechanics"})
-    return {"groups": found, "unique_types_including_session_mechanics": all_types, "count": len(all_types)}
+        for m in declaration.finditer(path.read_text(encoding="utf-8", errors="replace")):
+            ty = m.group("type").split("::")[-1]
+            if ty != "T":
+                found[m.group(1)].append(ty)
+    found = {k: sorted(set(v)) for k, v in found.items()}
+    all_types = sorted({ty for rows in found.values() for ty in rows})
+    return {"groups": found, "unique_types": all_types, "count": len(all_types)}
 
 
 def ledger_metrics() -> dict[str, Any]:

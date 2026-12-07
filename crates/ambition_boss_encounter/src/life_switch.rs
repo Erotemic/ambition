@@ -61,6 +61,12 @@ pub fn apply_boss_life_switches(
         &mut ambition_platformer2d_core::MotionModel,
     )>,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    // The press is its room's act: where rooms rewind alone its records are
+    // held until its tick is confirmed (CW3), and its room reads them.
+    (mut hold, tick): (
+        ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
+        Option<Res<ambition_time::SimTick>>,
+    ),
 ) {
     for activation in &switches.0 {
         if !matches!(activation.action, ambition_platformer2d_interaction::switches::SwitchAction::BossLife) {
@@ -69,8 +75,14 @@ pub fn apply_boss_life_switches(
         if activation.target_encounter.is_empty() {
             continue;
         }
+        let written = activation
+            .room
+            .or_else(|| rooms.live().sole())
+            .zip(tick.as_deref())
+            .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 });
         for target in rooms.rooms().boss_succession_from(&activation.target_encounter) {
             set_boss_life(&mut commands, &mut save, &mut quests, &chests, &mut bosses, &target, activation.on,
+                &mut hold, written,
             );
         }
     }
@@ -93,10 +105,25 @@ fn set_boss_life(
     )>,
     target: &str,
     on: bool,
+    hold: &mut ambition_platformer2d_shared_tangle::lifecycle::SaveWriteHold,
+    written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite>,
 ) {
+    use ambition_platformer2d_shared_tangle::lifecycle::SaveBit;
+    let cleared = SaveBit::BossCleared { placement: target.to_owned(), defeat_quest: None };
+    let looted = SaveBit::Flag(ambition_encounter::encounter_reward_looted_flag(target));
+    // Held where rooms rewind alone: a revive settles as a retraction of the
+    // defeat's records (the row, its caused quest steps), and the looted flag
+    // with it; a kill settles as the row and the flag.
+    let held = hold.holds(written);
+    if held {
+        hold.hold_or_apply(cleared, !on, written);
+        hold.hold_or_apply(looted, !on, written);
+    }
     // The drain published the state the press asks for: ON = alive.
     if on {
-        crate::retraction::retract_defeat_records(save.data_mut(), quests, target);
+        if !held {
+            crate::retraction::retract_defeat_records(save.data_mut(), quests, target);
+        }
         for (chest, reward) in chests {
             if reward.encounter_id == target {
                 commands.entity(chest).despawn();
@@ -117,11 +144,13 @@ fn set_boss_life(
             }
         }
     } else {
-        let data = save.data_mut();
-        data.set_boss(target, ambition_persistence::save_data::PersistedEncounterState::Cleared,
-        );
-        data.set_flag(ambition_encounter::encounter_reward_looted_flag(target), true,
-        );
+        if !held {
+            let data = save.data_mut();
+            data.set_boss(target, ambition_persistence::save_data::PersistedEncounterState::Cleared,
+            );
+            data.set_flag(ambition_encounter::encounter_reward_looted_flag(target), true,
+            );
+        }
         for (config, mut status, mut health, _clusters, _model) in bosses.iter_mut() {
             if config.id == target {
                 health.health.current = 0;

@@ -3,8 +3,8 @@
 //! This drives the REAL Sanic host (`build_demo_app`: foundation + engine + host
 //! + shell + the Sanic provider) headlessly. The player body is
 //! `simulation_world`'s real output; teardown is the shell's real
-//! `SessionScopeRetired` sweep plus the provider-installed
-//! `SessionTeardownPlugin` that resets the session-scoped resource mirrors.
+//! `SessionScopeRetired` sweep plus the session-mirror resets each installing
+//! plugin declares (`reset_with_each_session`).
 
 use bevy::prelude::*;
 

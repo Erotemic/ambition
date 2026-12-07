@@ -38,6 +38,10 @@ impl Plugin for GravityPlugin {
         // sure they (and the per-frame `GravityZones` snapshot) exist.
         app.init_resource::<ambition_platformer2d_shared_tangle::gravity::GravityField>();
         app.init_resource::<ambition_platformer2d_shared_tangle::gravity::BaseGravity>();
+        // Gravity a switch flipped does not outlive its session: its only
+        // other roads back down are a replay and a transition, neither of
+        // which is a session edge.
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_platformer2d_shared_tangle::gravity::BaseGravity>(app);
         // A rewound room puts back the gravity turns it made after the tick it
         // was saved at (ISL-2d).
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<ambition_platformer2d_shared_tangle::gravity::GravityTurnsInRooms>(app);

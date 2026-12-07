@@ -737,9 +737,12 @@ retractor now finds no settled row to put back and keeps only the reward
 chest and the mints (`BossDefeatRetracted`), which are the room's and the
 item domain's. Witness:
 `a_rewound_room_takes_back_the_boss_defeat_its_replay_does_not_make`, now
-in island mode. Known limit: the Hall of Bosses' life switches and the
-cut-rope re-fight write the row at once, as world facts of their own; a
-held defeat of the same placement that settles after one of them wins.
+in island mode. The Hall of Bosses' life switches hold their writes too:
+a press in a room that rewinds alone holds `BossCleared` for its target
+(off is cleared) and the target's loot flag, the switch and its sprite read
+the room's own held row, and an unconfirmed press goes with the rewind.
+The cut-rope re-fight drops each placement's still-held row
+(`drop_value`) when it puts the boss back, as the checkpoint restore does.
 
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.

@@ -21,13 +21,11 @@ full record, `--crate-table` for the package graph).
 | Optional `Res`/`ResMut` occurrences | 745 | Source-text pattern over production files, test items and comments stripped. Discovery only. |
 | Optional `Res`/`ResMut` unique types | 200 | The type tails of the same pattern. |
 | Mechanical editor domains | 7 | Production `MechanicalDomain::of::<T>` sites. The ledger has rows for six; `ExtensionModuleCode` has none yet. |
-| Explicit session/generation-owned App resources | 29 | Every `ResMut` field of `SessionScopedResources`, optional fields included, plus `SessionMechanics`. (46 until C03 moved the checkpoint coordinator and the two room memories onto the session root on 2026-10-07; 38 until the session clock and its return schedule moved, 36 until the door countdown moved, 35 until the switch queue moved, 34 until the encounter view moved, and 33 until the four checkpoint baselines moved, on 2026-10-08.) |
+| Explicit session/generation-owned App resources | 35 | Every `reset_with_each_session::<T>` and `absent_outside_a_session::<T>` declaration (2026-12-07, when the central `SessionScopedResources` bundle was dissolved into them). Before: every `ResMut` field of that bundle plus `SessionMechanics`. (46 until C03 moved the checkpoint coordinator and the two room memories onto the session root on 2026-10-07; 38 until the session clock and its return schedule moved, 36 until the door countdown moved, 35 until the switch queue moved, 34 until the encounter view moved, and 33 until the four checkpoint baselines moved, on 2026-10-08.) |
 | Duplicate-authority families | 0 open, 20 resolved, 4 separations | One `duplicate_authority_state` field per ledger item. The census page states the split. |
 
-⚠ Two instruments count the session-owned set. `architecture_census.py` reads
-the `Option<ResMut<..>>` members of `SessionScopedResources` too (for example
-`BossDefeatsSinceCheckpoint`). `scripts/checks/check_session_owner_census_matches_source.py`
-counts only the required `ResMut` fields, and the plan's marker follows it.
+`architecture_census.py` counts the session-owned set from the installers'
+declarations.
 
 ## Manual ledger metric tags
 

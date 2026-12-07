@@ -97,7 +97,7 @@ fn a_rest_records_a_checkpoint_and_the_next_session_resumes_there() {
 
     let material = ambition_platformer2d_core::frame::BodyMaterial::new(0.5,
         bevy::math::Mat2::from_cols(-Vec2::X, Vec2::Y)).unwrap();
-    let player = app
+    let _player = app
         .world_mut()
         .spawn((
             PlayerEntity,

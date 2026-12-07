@@ -537,11 +537,16 @@ pub fn rebuild_feature_view_index(
                 // every other switch shows its own persisted state.
                 switch_on: match action {
                     ambition_platformer2d_interaction::switches::SwitchAction::BossLife => {
-                        ambition_platformer2d_interaction::switches::boss_life_switch_on(
-                            save.data(),
-                            &switch.activation.target_encounter,
-                        )
-                        .unwrap_or(false)
+                        let target = &switch.activation.target_encounter;
+                        !target.is_empty()
+                            && !held_save.read_in(
+                                live.of(entity),
+                                &ambition_platformer2d_shared_tangle::lifecycle::SaveBit::BossCleared {
+                                    placement: target.clone(),
+                                    defeat_quest: None,
+                                },
+                                save.data().boss_is_cleared(target),
+                            )
                     }
                     _ => held_save.read_in(
                         live.of(entity),

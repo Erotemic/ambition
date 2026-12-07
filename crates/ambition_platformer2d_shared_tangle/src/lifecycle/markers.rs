@@ -63,6 +63,12 @@ pub struct InCustodyOf {
     pub durability: CustodyDurability,
 }
 
+impl bevy::ecs::entity::MapEntities for InCustodyOf {
+    fn map_entities<M: bevy::ecs::entity::EntityMapper>(&mut self, mapper: &mut M) {
+        self.custodian = mapper.get_mapped(self.custodian);
+    }
+}
+
 /// The entities that go with `roots` when they change rooms: the roots and
 /// everything in their custody, followed through custody to the end (what a
 /// body holds, rides or wears, and what that holds). `edges` are

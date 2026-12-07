@@ -22,62 +22,10 @@ def test_the_census_matches_source_today():
 def test_the_marker_is_the_authority_the_guard_reads():
     """⚠ The prose can be reworded; the marker is what must not drift silently."""
     stated = guard.declared()
-    assert set(stated) == {
-        "SessionScopedResources",
-        "SessionMechanics",
-    }, stated
-    # A floor against a marker that parses as nearly empty, not a target: each
-    # C03 move lowers the true total (29 on 2026-10-08).
-    assert sum(stated.values()) >= 20, stated
+    assert stated == {"SessionMechanics": 1}, stated
     # C03 moved the checkpoint family onto the session root: it has its own
     # marker, and its members are not App resources, so not in the total.
     assert guard.declared_root_families() == {"SessionCheckpointState": 6}
-
-
-def test_the_bundle_count_is_read_from_source_not_the_marker():
-    """⛔ THE CONTROL, AND IT IS A DISAGREEMENT ARM ON PURPOSE.
-
-    An equality assertion is satisfied by every reader that throws information
-    away, the CONSTANT included: `bundle_members` returning a fixed 29 would
-    satisfy `real == declared[...]` forever. MEASURED 2026-09-16 by collapsing it
-    to exactly that — the arm below passed, and what caught the constant was the
-    OTHER group disagreeing (`SessionCheckpointState` is 6).
-
-    ⇒ So this arm now asserts the two bundles report DIFFERENT counts from the
-    same reader. Two subjects through one function means a collapsing function
-    must disagree with at least one of them.
-    """
-    scoped = guard.bundle_members(
-        guard.BUNDLES["SessionScopedResources"], "SessionScopedResources"
-    )
-    checkpoint = len(
-        guard.source_members(
-            guard.ROOT_FAMILIES["SessionCheckpointState"], "SessionCheckpointState"
-        )
-    )
-    assert scoped == guard.declared()["SessionScopedResources"]
-    assert checkpoint == guard.declared_root_families()["SessionCheckpointState"]
-    assert scoped != checkpoint, (
-        f"both bundles read as {scoped}; a reader that returns the same number "
-        "for two different structs is not reading them"
-    )
-    assert scoped > 3, "the ResMut field pattern stopped matching; the scan is broken"
-
-
-def _live_bundle_count() -> int:
-    """The bundle's size READ FROM SOURCE, for arms that need today's number.
-
-    ⛔⛤ **THREE ARMS HARDCODED IT AND TWO OF THEM WENT RED THE DAY THE BUNDLE
-    GAINED A MEMBER (2026-09-16, `GameplayElapsed`).** A test of a guard whose
-    whole subject is *"a number restated away from its source goes stale"*
-    restated the number away from its source. The arms are about the RULE, not
-    about the value, so they ask the same reader the guard asks.
-    """
-    return len(
-        guard.source_members(
-            guard.BUNDLES["SessionScopedResources"], "SessionScopedResources"
-        )
-    )
 
 
 def test_session_mechanics_is_counted_as_one_resource_not_six_fields():
@@ -86,59 +34,6 @@ def test_session_mechanics_is_counted_as_one_resource_not_six_fields():
     counting fields reads the total as 41 instead of 36.
     """
     assert guard.declared()["SessionMechanics"] == 1
-
-
-def test_a_stray_copy_of_the_bundle_count_is_found():
-    """⛔ THE COPY NOBODY REMEMBERED. `architecture-census.md` held a third copy
-
-    in a table cell and it was still 25 after the plan's two were corrected to
-    29. A rule that checks one known copy cannot find that.
-    """
-    assert guard.stray_counts(_live_bundle_count()) == []
-    found = guard.stray_counts(999)
-    assert found, "no line states the bundle's count, so this arm witnesses nothing"
-
-
-def test_the_total_across_all_three_groups_is_not_mistaken_for_the_bundles_own():
-    """⚠ THE FALSE RED THIS RULE ALREADY PRODUCED ONCE.
-
-    *"37 process/App resources are explicitly documented … (SessionScopedResources
-    …)"* states the TOTAL and is correct. A false red is obeyed faster than a
-    false green is questioned.
-
-    ⛔⛤ **AND THE OTHER HALF, ADDED 2026-09-18 AFTER THIS EXACT SENTENCE WENT
-    STALE UNSEEN.** Showing that `COUNT_FORMS` stays quiet says nothing about
-    whether ANY rule reads the line. It did not: `TOTAL_FORMS` was an allowlist
-    of four spellings and this was a fifth, so the executive map said 36 for a
-    day while the three lists under it summed to 37 — and the guard passed,
-    because every NAME LIST was right. ⇒ Both halves are asserted here now.
-    """
-    line = (
-        "- **37** process/App resources are explicitly documented by source as "
-        "session- or generation-owned (see SessionScopedResources for which four "
-        "arrived);"
-    )
-    hits = [m for form in guard.COUNT_FORMS for m in form.finditer(line)]
-    assert not hits, hits
-    totals = [int(m.group(1)) for form in guard.TOTAL_FORMS for m in form.finditer(line)]
-    assert totals == [37], (
-        "the executive map's spelling of the TOTAL is not in TOTAL_FORMS, so a "
-        f"stale copy of it is invisible to RULE 5: {totals}"
-    )
-
-
-def test_the_section_3_spelling_of_the_total_is_read_too():
-    """⛔ THE SIXTH SPELLING, sitting directly under the three lists whose sum it
-    states — which is why it is the one a reader trusts and the one that went a
-    member behind. Its own repair is in the page (the sentence now names the
-    OPERATION, not only the result); this is the rule that catches the next one."""
-    line = "The unique total is **37** — the three lists are disjoint, so it is their sum."
-    totals = [int(m.group(1)) for form in guard.TOTAL_FORMS for m in form.finditer(line)]
-    assert totals == [37], totals
-    # The total the marker states, as `main` computes it. A literal here went
-    # stale the day a member left the bundle.
-    assert guard.stray_totals(sum(guard.declared().values())) == []
-    assert guard.stray_totals(999), "no line states the total, so this arm witnesses nothing"
 
 
 def test_rule_3_accounts_for_every_raw_registration_occurrence():
@@ -281,27 +176,6 @@ def test_rule_3_can_fail_on_an_undeclared_unregistered_member():
     ), "a registered member is declared host-side; source contradicts itself"
 
 
-def test_a_stray_count_is_found_through_a_closing_backtick():
-    """⛔⛤ THE ONE CHARACTER THAT HID A WHOLE STALE SECTION.
-
-    `architecture-census.md` §3 stated the old count with the bundle name in
-    backticks — `` `SessionScopedResources` names **25** `` — while the same
-    document's executive map had already been corrected to 36. The stray-count
-    rule required the name and the verb to be ADJACENT, so it read past the
-    closing backtick and certified a document that contradicted itself for a day.
-
-    ⇒ A rule keyed on a phrase is keyed on its PUNCTUATION too.
-    """
-    backticked = "`SessionScopedResources` names **25** process resources"
-    hits = [int(m.groups()[-1]) for f in guard.COUNT_FORMS for m in f.finditer(backticked)]
-    assert 25 in hits, "the backticked form is invisible to every count pattern"
-    # ⚠ THE CONTROL. The same sentence at the REAL count must not be a finding,
-    # or the rule is just "this line mentions a number".
-    real = "`SessionScopedResources` names **29** process resources"
-    stray = [int(m.groups()[-1]) for f in guard.COUNT_FORMS for m in f.finditer(real)]
-    assert stray == [29], stray
-
-
 def test_rule_4_checks_the_member_list_not_only_its_length():
     """⛔⛤ A COUNT IS NOT A CHECK ON A LIST, and this document proved it.
 
@@ -315,39 +189,11 @@ def test_rule_4_checks_the_member_list_not_only_its_length():
     red on anti-vacuity rather than clean.
     """
     assert guard.member_lists() == []
-    scoped = guard.source_members(
-        guard.BUNDLES["SessionScopedResources"], "SessionScopedResources"
-    )
     checkpoint = guard.source_members(
         guard.ROOT_FAMILIES["SessionCheckpointState"], "SessionCheckpointState"
     )
     # ⚠ The census must carry the real names, not a count of them.
     census = guard.CENSUS.read_text(encoding="utf-8")
-    for member in scoped + checkpoint:
+    for member in checkpoint:
         assert member in census, f"{member} is in source and not in the census"
-    assert len(set(scoped)) == len(scoped), "a duplicated field would mask a gap"
-    assert not set(scoped) & set(checkpoint), "the two bundles must be disjoint"
-
-
-def test_the_stray_sweep_reaches_the_ledger_json_not_only_markdown():
-    """⛔⛤ THE FOURTH RECORDER, AND THE GLOB COULD NOT SEE IT.
-
-    `consolidation-ledger.json` held the stale bundle count in THREE fields —
-    `current_truth`, `evidence[0].claim` and `representation` — on the same day
-    the census prose did, invisible to a sweep whose glob was `*.md`. ⇒ Ask how
-    many RECORDERS a fact has before choosing a rule's population. This one had
-    four and was corrected in two.
-
-    ⚠ `static_measurement_snapshot` in that file is deliberately NOT swept: it
-    names its own `source_commit` and is a dated measurement, not a live claim.
-    """
-    assert "*.json" in guard.SWEPT_SUFFIXES
-    ledger = guard.PLANNING / "consolidation/consolidation-ledger.json"
-    assert ledger.exists(), ledger
-    swept = {
-        path
-        for suffix in guard.SWEPT_SUFFIXES
-        for path in guard.PLANNING.rglob(suffix)
-    }
-    assert ledger in swept, "the ledger is not in the swept population"
-    assert guard.stray_counts(_live_bundle_count()) == []
+    assert len(set(checkpoint)) == len(checkpoint), "a duplicated field would mask a gap"

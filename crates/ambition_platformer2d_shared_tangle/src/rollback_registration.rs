@@ -286,14 +286,19 @@ where
         "scope.session",
         |scoped| scoped.0 .0,
     );
-    // `InCustodyOf` is fully reprojected each tick from rollback-authoritative
-    // custody/possession state. It contains an entity handle, so duplicating it
-    // in the snapshot would add a second, less stable encoding of the same fact.
-    registrar.declare_rollback_derived_component::<crate::lifecycle::InCustodyOf>(
+    // `InCustodyOf` is reprojected each tick from rollback-authoritative
+    // custody and possession state, late in the tick (the item residency step
+    // and the body custody projection). Systems that must run before bodies
+    // collide (the zone walls) read it earlier, so they read the projection the
+    // previous tick left. Restored with the snapshot, that is the same value on
+    // a resimulated frame as on its first run; derived, it was whatever the
+    // latest forward frame left. The custodian is probed by stable identity.
+    registrar.rollback_component_clone_entity_set::<crate::lifecycle::InCustodyOf>(
         OWNER,
-        "derived.custody_residency",
-        "room residency reprojected from ItemCustody every tick",
+        "lifecycle.in_custody_of",
+        |custody| vec![custody.custodian],
     );
+    registrar.rollback_map_entities::<crate::lifecycle::InCustodyOf>(OWNER, "map.in_custody_of");
     // Loaded authored occurrences are republished from live state. Unloaded
     // placement rows only disappear at confirmed room transitions, which a
     // rewind cannot cross.

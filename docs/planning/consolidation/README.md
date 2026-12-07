@@ -77,8 +77,9 @@ the source behind a row before you cost work from it.
   Its ratchet over per-type writer-file counts was retired 2026-12-06: a count
   is not a verdict (most of the population never had one), and every move of
   code between files, including a removed writer, turned the lane red.
-- `python3 scripts/measure/measure_session_scoped_resource_readers.py` counts the readers
-  of each `SessionScopedResources` member. Its counts are a floor.
+- `python3 scripts/measure/architecture_census.py` lists the session-lived
+  resources each installer declares (`reset_with_each_session`,
+  `absent_outside_a_session`).
 
 ## Refresh rule
 

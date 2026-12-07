@@ -186,17 +186,17 @@ because their semantic lifetime is one session or one activated generation.
 
 | ID | Family | Semantic owner | Storage/representation | Current state | Classification | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| LIFE-SESSION-RESOURCE-AGGREGATE | SessionScopedResources process-storage aggregate | gameplay session | **31** process/App Resources accessed through one SystemParam | SessionScopedResources names 31 App resources that source states belong to one gameplay session. Activation resets them for correctness and retirement resets them for hygiene. | actual storage owner is broader than semantic owner | SOURCE_CONFIRMED |
+| LIFE-SESSION-RESOURCE-AGGREGATE | Session-lived App resources, each declared by its installer | gameplay session | process/App Resources, each with a `reset_with_each_session::<T>` declaration beside its install | The central `SessionScopedResources` bundle was dissolved on 2026-12-07. The plugin that installs a session-lived resource declares it; activation resets it for correctness and retirement for hygiene, and a composition without the domain has neither. | owner-declared state | SOURCE_CONFIRMED |
 | LIFE-CHECKPOINT-RESOURCE-AGGREGATE | SessionCheckpointState root-owned checkpoint coordinator | gameplay session | 6 components of the SessionRoot (required by `SessionRoot` through `SessionCheckpointHorizonPlugin`) | SessionCheckpointState names six components of the session root for one gameplay-session checkpoint coordinator. The reset system and the SessionOwnedCheckpointState aggregate are deleted (C03, 2026-10-07); a new root is born with the defaults. | owner-scoped state | SOURCE_CONFIRMED |
 | LIFE-SESSION-MECHANICS | Generation-owned mechanics stored as App resource | content generation within gameplay session | Resource | SessionMechanics is an App Resource whose semantic owner is the activated generation. Retirement removes it; activation overwrites it. | actual storage owner is broader than semantic owner | SOURCE_CONFIRMED |
 | LIFE-ROOT-OWNED-WORLD | Session-root-owned world components | gameplay session / room | Components on SessionRoot and on each live room root | `RoomSet`, initial-body policy and session requests are on the canonical `SessionRoot`; `RoomGeometry` and `MovingPlatformSet` are on each live room's own root. None is a process-global resource. | owner-scoped state | SOURCE_CONFIRMED |
 
 ### Explicit narrower-lifetime App resources
 
-`SessionScopedResources` names **31** process resources whose source says one
-gameplay session owns them:
-
-`PossessionState, ControlledSubject, BossEncounterRegistry, QuestRegistry, SlotInteractionState, SaveRestored, AuthoredOccurrences, ProjectileSeqCounter, PendingLifecycleCommit, BaseGravity, ActiveCutscene, CutsceneTriggerQueue, ActiveConversation, StocksMatchSettled, SuddenDeathEntered, LiveMatchTicks, SessionMatchOrdinal, BossDefeatsSinceCheckpoint, ConsumedSinceCheckpoint, RewardGrantsSinceCheckpoint, BagSpendsSinceCheckpoint, SimTick, ImpactHitstop, RequestedClockScale, ClockState, WorldTime, GatePortalPhases, DayClock, BagChangesSinceCheckpoint, GateNetworkState, PendingProjectileEmissions`.
+Since 2026-12-07 no central list names the session-lived process resources:
+each installer declares its own with `reset_with_each_session::<T>`, and
+`python3 scripts/measure/architecture_census.py` lists the declarations (32 on
+that day, plus three declared `absent_outside_a_session`).
 
 `SessionCheckpointState` (a root family, NOT an App resource since C03 landed it on 2026-10-07) holds **6** checkpoint-coordinator components of the session root:
 

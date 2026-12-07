@@ -572,18 +572,6 @@ impl SwitchAction {
     }
 }
 
-/// What a [`SwitchAction::BossLife`] switch shows: ON while the boss
-/// placement `target` is not recorded defeated. `None` for a switch that names
-/// no boss.
-pub fn boss_life_switch_on(
-    save: &ambition_persistence::save_data::AmbitionGameSaveData,
-    target: &str,
-) -> Option<bool> {
-    (!target.is_empty()).then(|| {
-        !save.boss_is_cleared(target)
-    })
-}
-
 /// One activation, resolved: what was pressed, what it asks for, and — for the
 /// kinds that toggle — the switch's value AFTER the toggle.
 #[derive(Clone, Debug, PartialEq)]
@@ -715,9 +703,15 @@ pub fn drain_switch_activations(
             // writes it (`apply_boss_life_switches`, ordered after this drain):
             // this publishes the state the press asks for, ON = alive.
             SwitchAction::BossLife => {
-                boss_life_switch_on(save.data(), &activation.target_encounter)
-                    .map(|alive| !alive)
-                    .unwrap_or(false)
+                // The boss's life as the pressing room reads it: its own held
+                // defeat or revive (CW3), or the save's.
+                let target = &activation.target_encounter;
+                !target.is_empty()
+                    && hold.read_in(
+                        pressed_in,
+                        &SaveBit::BossCleared { placement: target.clone(), defeat_quest: None },
+                        save.data().boss_is_cleared(target),
+                    )
             }
             SwitchAction::Activate
             | SwitchAction::GateTerminal

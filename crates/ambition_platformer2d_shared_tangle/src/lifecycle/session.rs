@@ -1080,7 +1080,7 @@ impl Plugin for SessionScopePlugin {
                 // the entire room, because every root it minted duplicated one the
                 // sweep had not taken yet.
                 //
-                // ⛔ And the same order let `reset_session_scoped_resources_on_retire`
+                // ⛔ And the same order let the retirement reset
                 // REMOVE `SessionMechanics` after the activation that installed it,
                 // so the frozen generation registries died in the frame they were
                 // published.

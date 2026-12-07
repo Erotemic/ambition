@@ -2120,8 +2120,7 @@ pub struct SessionCheckpointHorizonPlugin;
 /// reset: a new root carries new components, so a candidate session that is
 /// being prepared while another plays holds ITS OWN coordinator, and two
 /// sessions can disagree about an accepted restore without either reading the
-/// other's. `SessionScopedResources` and this family were a partition of the
-/// reset roads; this family is no longer in either.
+/// other's. No session reset names this family.
 ///
 /// ⛔⛤ **HOW A ROOT GETS THEM.** [`SessionCheckpointHorizonPlugin`] registers
 /// each as a REQUIRED component of `SessionRoot`, so the root carries all six

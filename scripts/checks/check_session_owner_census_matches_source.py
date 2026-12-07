@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """C03's session-owner census must still be the census SOURCE has.
 
+⭐ **THE APP-RESOURCE BUNDLE IS GONE (2026-12-07).** `SessionScopedResources`
+was a central list of other domains' resources that the session reset at each
+edge; each installer now declares its own with `reset_with_each_session`, so
+there is no list to count and its count rules (and the cross-document total)
+went with it. What remains has a subject: the session root's checkpoint family
+and the one generation-mechanics resource.
+
 ⛔⛤ **IT DRIFTED BY FOUR AND NOBODY NOTICED UNTIL THE CAMPAIGN BECAME
 STARTABLE.** `consolidation-plan.md` opened C03 with *"Source explicitly groups
 32 App resources as gameplay-session or activated-generation state"* and named
@@ -64,10 +71,6 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 PLAN = REPO / "docs/planning/consolidation/consolidation-plan.md"
 MARKER = re.compile(r"<!--\s*session-owner-census:\s*(.+?)\s*-->")
 
-#: group name -> (file, how to count it)
-BUNDLES = {
-    "SessionScopedResources": "crates/ambition_platformer2d_session/src/teardown.rs",
-}
 #: Families whose members are COMPONENTS of the session root (C03). Not App
 #: resources, so not in the total; counted by a second marker.
 ROOT_FAMILIES = {
@@ -82,16 +85,6 @@ FAMILY_FIELD = re.compile(r"^\s{4}pub\s+\w+:\s*([\w:]+),\s*$", re.M)
 SINGLETON = (
     "SessionMechanics",
     "crates/ambition_platformer2d_construction/src/mechanics.rs",
-)
-
-#: ⛔ A member is `ResMut<'w, T>` or `Option<ResMut<'w, T>>`, and the optional
-#: form is often split over two lines. Until 2026-10-03 this matched only the
-#: one-line plain form, so the census did not see the five optional members of
-#: `SessionScopedResources` (the boss defeats, the breakable respawns, the
-#: reward grants, and the sim tick and impact freeze that `Q128` added) and said
-#: "matches source" with 27 of 32.
-RESMUT_FIELD = re.compile(
-    r"^\s{4}(?:pub\s+)?\w+:\s*(?:Option<\s*)?ResMut<'w,\s*([\w:]+)>>?,\s*$", re.M
 )
 
 CHECKPOINT = REPO / ROOT_FAMILIES["SessionCheckpointState"]
@@ -315,7 +308,7 @@ def member_lists() -> list[str]:
     text = CENSUS.read_text(encoding="utf-8")
     findings = []
     checked = 0
-    groups = {**BUNDLES, **ROOT_FAMILIES}
+    groups = dict(ROOT_FAMILIES)
     for name, rel in groups.items():
         source = set(source_members(rel, name))
         if len(source) < 3:
@@ -355,8 +348,7 @@ def source_members(rel: str, name: str) -> list[str]:
     text = (REPO / rel).read_text(encoding="utf-8")
     start = text.index(f"pub struct {name}")
     end = text.index("\n}\n", start)
-    pattern = FAMILY_FIELD if name in ROOT_FAMILIES else RESMUT_FIELD
-    return [m.rsplit("::", 1)[-1] for m in pattern.findall(text[start:end])]
+    return [m.rsplit("::", 1)[-1] for m in FAMILY_FIELD.findall(text[start:end])]
 
 
 def declared() -> dict[str, int]:
@@ -385,179 +377,9 @@ def declared_root_families() -> dict[str, int]:
     }
 
 
-def bundle_members(rel: str, name: str) -> int:
-    text = (REPO / rel).read_text(encoding="utf-8")
-    start = text.index(f"pub struct {name}")
-    end = text.index("\n}\n", start)
-    return len(RESMUT_FIELD.findall(text[start:end]))
-
-
-PLANNING = REPO / "docs/planning"
-#: The bundle whose count is restated across the planning corpus.
-BUNDLE = "SessionScopedResources"
-#: ⛔⛤ THE MARKER IS NOT THE ONLY COPY. When this guard was written the plan
-#: carried the count in prose AND in a marker, and `architecture-census.md`
-#: carried a THIRD copy in a table cell — still 25 after the other two were
-#: corrected to 29. A rule that checks one known copy cannot find the copy nobody
-#: remembered.
-#:
-#: ⚠ **AND THE FIRST VERSION OF THIS RULE FIRED ON A CORRECT LINE.** It accepted
-#: any number within 80 characters of "App resources" on a line mentioning the
-#: bundle, so it flagged *"36 process/App resources are explicitly documented…
-#: (SessionScopedResources …)"* — where 36 is the TOTAL across three groupings
-#: and is right. A false RED is obeyed faster than a false green is questioned,
-#: so this matches only the forms that state the BUNDLE'S OWN count.
-COUNT_FORMS = [
-    re.compile(rf"SessionScopedResources[^\n]{{0,12}}?\((\*\*)?(\d{{1,3}})"),
-    # ⛔⛤ THE BACKTICK IS WHY THIS RULE MISSED A WHOLE STALE SECTION.
-    # `architecture-census.md` §3 read "`SessionScopedResources` names **25**
-    # process resources" — with the CLOSING BACKTICK between the name and the
-    # verb — while the same document's executive map had already been corrected
-    # to 36. One document, two numbers, and the rule that exists to find exactly
-    # that could not see past one character.
-    re.compile(
-        r"SessionScopedResources`?\s+(?:names|holds|has)\s+(?:\*\*)?(\d{1,3})"
-    ),
-    re.compile(r"(?:\*\*)?(\d{1,3})(?:\*\*)?[^|\n]{0,60}?accessed through one SystemParam"),
-    # ⛔⛤ **AND THE RULE STILL MISSED SIX RESTATEMENTS, FOUND 2026-09-17 BY
-    # READING THE PAGE RATHER THAN TRUSTING THE GREEN.** `consolidation-plan.md`
-    # said *"All 29 members have at least one reader"*, *"22 OF
-    # `SessionScopedResources`' 29"*, *"29 + 6 exhaustively destructured
-    # fields"*, *"22 of the 29 are rollback-registered"*, and
-    # `consolidation/README.md` said *"`SessionScopedResources` is 29, not 25"*
-    # — every one of them while this guard reported the census matching source at
-    # 30. The forms above wanted a bracket, or one of three verbs, or a
-    # SystemParam clause.
-    #
-    # ⇒ Two shapes cover all of them: the count IMMEDIATELY before the name, and
-    # the name then a copula. ⚠ The gap in the first is `\s+` and not `.{0,12}`
-    # ON PURPOSE: *"22 OF `SessionScopedResources`' 30"* states a NUMERATOR
-    # before the name, and a looser gap reads it as the bundle's own count and
-    # fires on a correct line. A false red is obeyed faster than a false green is
-    # questioned.
-    re.compile(r"(\d{1,3})\s+`?SessionScopedResources`?\s+members"),
-    re.compile(r"SessionScopedResources`?\s+(?:is|are)\s+(?:\*\*)?(\d{1,3})"),
-]
-
-#: The TOTAL across the three groupings — the number C03's prose quotes as its
-#: starting population.
-#:
-#: ⛔⛤ **IT WENT STALE THE SAME WAY, ONE INCREMENT BEHIND, AND NOTHING WATCHED
-#: IT.** MEASURED 2026-09-17: the plan said *"groups **36** App resources"*,
-#: quoted the census helper as *"semantics: 36"* and warned *"do not begin by
-#: moving all 36 values"*, while the marker plus source said 30 + 6 + 1 = 37.
-#: The bundle's own count had a rule and the SUM of the three did not.
-#:
-#: ⚠ **AN ALLOWLIST OF LIVE FORMS, NOT A NUMBER HUNT.** The first version of the
-#: bundle rule above fired on a CORRECT total because it accepted any number near
-#: "App resources"; this corpus also records what a row USED to say ("C03 starts
-#: from 32 session-owned App resources") and correcting that would destroy the
-#: evidence. So these are the four spellings in which the total is asserted as
-#: CURRENT, and a fifth spelling is invisible until someone adds it here.
-TOTAL_FORMS = [
-    re.compile(r"groups \*\*(\d{1,3})\*\* App resources"),
-    re.compile(r"session/generation semantics: (\d{1,3})"),
-    re.compile(r"moving all (\d{1,3}) values"),
-    re.compile(r"\((\d{1,3}) App resources\)"),
-    # ⛔⛤ **THE FIFTH AND SIXTH SPELLINGS, AND THE COMMENT ABOVE PREDICTED THEM
-    # — 2026-09-18.** `architecture-census.md` stated the total twice, in forms
-    # none of the four above matched: its executive map opened *"**36**
-    # process/App resources are explicitly documented by source as session- or
-    # generation-owned"* and section 3 closed *"The unique total is **36**"* —
-    # both directly above the three lists, which summed to 37. This guard
-    # PASSED, because the bundle's own count and all three NAME LISTS were
-    # right; only the prose sum was a member behind. ⇒ Two spellings added.
-    # ⚠ Both anchor on words the sentence cannot lose without being rewritten
-    # ("process/App resources", "unique total"), so neither can drift into
-    # matching a numerator the way the bundle rule once did.
-    re.compile(r"\*\*(\d{1,3})\*\* process/App resources are"),
-    re.compile(r"unique total is \*\*(\d{1,3})\*\*"),
-]
-
-
-#: ⛔⛤ THE SWEEP READ ONLY MARKDOWN, AND THE LEDGER IS JSON. `consolidation-ledger.json`
-#: held the stale count in THREE fields — `current_truth`, `evidence[0].claim` and
-#: `representation` — for the same day the census prose did, invisible to a rule
-#: whose glob was `*.md`. ⇒ Ask how many RECORDERS a fact has before deciding a
-#: rule's population: this one had four, and the count was corrected in two of them.
-#:
-#: ⚠ `static_measurement_snapshot` in that file is DELIBERATELY not swept. It
-#: names its own `source_commit` and is a dated measurement, not a live claim —
-#: correcting it would destroy the evidence it exists to be.
-SWEPT_SUFFIXES = ("*.md", "*.json")
-
-
-def stray_counts(real: int) -> list[str]:
-    """Every line stating the BUNDLE'S OWN count as something other than `real`."""
-    out = []
-    paths = sorted(
-        path for suffix in SWEPT_SUFFIXES for path in PLANNING.rglob(suffix)
-    )
-    for path in paths:
-        for n, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
-            if BUNDLE not in line:
-                continue
-            for form in COUNT_FORMS:
-                for match in form.finditer(line):
-                    value = int(match.groups()[-1])
-                    if value != real:
-                        out.append(
-                            f"  {path.relative_to(REPO)}:{n} states the bundle holds "
-                            f"{value}; source has {real}\n     {line.strip()[:100]}"
-                        )
-    return out
-
-
-def stray_totals(real: int) -> list[str]:
-    """Every LIVE statement of the three-grouping total that is not `real`."""
-    out, seen = [], 0
-    paths = sorted(path for suffix in SWEPT_SUFFIXES for path in PLANNING.rglob(suffix))
-    for path in paths:
-        for n, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
-            for form in TOTAL_FORMS:
-                for match in form.finditer(line):
-                    seen += 1
-                    value = int(match.group(1))
-                    if value != real:
-                        out.append(
-                            f"  {path.relative_to(REPO)}:{n} states the session-owner "
-                            f"TOTAL as {value}; the marker plus source give {real}\n"
-                            f"     {line.strip()[:100]}"
-                        )
-    # ⛔ ANTI-VACUITY. Every form here is a sentence someone can rephrase, and a
-    # rule that matches nothing agrees with everything.
-    if seen < 2:
-        out.append(
-            f"  only {seen} live statement(s) of the session-owner total parsed out of "
-            f"{len(paths)} planning file(s). The prose has been rephrased and "
-            "`TOTAL_FORMS` no longer describes it, so this rule is not watching "
-            "anything."
-        )
-    return out
-
-
 def main() -> int:
     stated = declared()
     findings = []
-
-    for name, rel in BUNDLES.items():
-        if name not in stated:
-            findings.append(f"  the marker does not state a count for {name}")
-            continue
-        real = bundle_members(rel, name)
-        # ⛔ ANTI-VACUITY. A struct whose fields stopped matching the pattern
-        # reads as zero, and zero would quietly "disagree" forever or, if the
-        # marker were ever 0, agree with nothing.
-        if real < 3:
-            findings.append(
-                f"  {name} parsed as {real} `ResMut` field(s) in {rel}; the "
-                "scan is broken, not the census"
-            )
-            continue
-        if real != stated[name]:
-            findings.append(
-                f"  {name}: the plan says {stated[name]}, {rel} has {real}"
-            )
 
     stated_roots = declared_root_families()
     for name, rel in ROOT_FAMILIES.items():
@@ -572,9 +394,6 @@ def main() -> int:
                 f"  {name}: the plan says {stated_roots.get(name)}, {rel} has {real}"
             )
 
-    real_bundle = bundle_members(BUNDLES[BUNDLE], BUNDLE)
-    findings.extend(stray_counts(real_bundle))
-    findings.extend(stray_totals(sum(stated.values())))
     findings.extend(checkpoint_partition())
     findings.extend(member_lists())
 
@@ -598,11 +417,9 @@ def main() -> int:
         )
         return 1
 
-    total = sum(stated.values())
     print(
         f"C03's session-owner census matches source: "
         + ", ".join(f"{k}={v}" for k, v in sorted(stated.items()))
-        + f" ({total} App resources)"
     )
     print(
         "  and RULE 3: every SessionCheckpointState member either registers "
@@ -612,10 +429,6 @@ def main() -> int:
     print(
         "  and RULE 4: the census's member NAME LISTS equal source's members, "
         "not merely their count."
-    )
-    print(
-        f"  and RULE 5: every live restatement of the bundle's count and of the "
-        f"{total}-resource total, across the planning corpus, agrees with source."
     )
     return 0
 

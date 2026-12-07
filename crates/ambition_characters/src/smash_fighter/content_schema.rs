@@ -120,6 +120,12 @@ pub fn lowered_smash_fighters(
     pack.lowered::<SmashFighterBook>(&SchemaId::new(SMASH_FIGHTER_SCHEMA))
 }
 
+/// The characters `pack` gives a platform-fighter facet, in id order: the
+/// roster a fighter is measured against.
+pub fn fighter_ids(pack: &ambition_content_pack::PreparedContentPack) -> Vec<String> {
+    lowered_smash_fighters(pack).map(|book| book.keys().cloned().collect()).unwrap_or_default()
+}
+
 /// `character`'s facet in `pack`, or `None` when the pack authors none.
 pub fn facet<'a>(
     pack: &'a ambition_content_pack::PreparedContentPack,

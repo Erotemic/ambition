@@ -251,19 +251,18 @@ CROSSING_IS_HARMLESS: dict[str, str] = {
 
 
 # ⭐ A SESSION BOUNDARY IS NOT A PER-FRAME PRODUCER, and conflating them buried
-# the rows that matter. `reset_session_scoped_resources_on_activation` and
-# `..._on_retire` write nearly every session-scoped resource from `Update`, once,
-# at a session edge — which is a decision `teardown.rs` already argues at length
-# (*"the write is at a point no rewind crosses"*). A type whose ONLY `Update`
-# writer is one of these is reported separately: it crosses the boundary, but not
-# in the shape that loses a player's press.
+# the rows that matter. The session-mirror resets (`reset_session_mirror::<T>`,
+# declared by each installer with `reset_with_each_session`) write once, at a
+# session edge, before the session world is live. A type whose ONLY `Update`
+# writer is one of these is reported separately: it crosses the boundary, but
+# not in the shape that loses a player's press.
 SESSION_EDGE_WRITERS = frozenset({
-    "reset_session_scoped_resources_on_activation",
-    "reset_session_scoped_resources_on_retire",
+    "reset_session_mirror",
+    "remove_with_the_session",
     # `ambition_platformer2d_runtime/src/ignition.rs`: clears the ignition
     # leases in `SessionScopeSet::Activate`, and runs only on a
-    # `SessionScopeActivated` message. The same edge as the two above, owned
-    # by the leases' installer (read 2026-12-06).
+    # `SessionScopeActivated` message. The same edge, owned by the leases'
+    # installer (read 2026-12-06).
     "clear_on_restore",
 })
 

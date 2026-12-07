@@ -312,19 +312,14 @@ pub const SUPPORTED_PROFILES: [EngineProfile; 9] = [
 
 /// Whether the session-edge parameter bundles validate in `world`.
 ///
-/// ⭐ STEPPING A STEADY STATE PROVES NOTHING ABOUT THE EDGES. The session teardown
-/// and the room-transition finalizer take capability-owned state as parameters,
-/// and neither runs while a fixture merely ticks: the first probe of the
+/// ⭐ STEPPING A STEADY STATE PROVES NOTHING ABOUT THE EDGES. The room-transition
+/// finalizer takes capability-owned state as parameters, and does not run while
+/// a fixture merely ticks: the first probe of the
 /// `Dialogue` omission stepped cleanly and would have failed parameter validation
 /// at the first room transition and the first session end. Asking Bevy whether the
 /// parameters validate is what a witness can do without staging either event.
 pub fn session_edge_params_validate(world: &mut World) -> Result<(), String> {
     use bevy::ecs::system::SystemState;
-    let mut teardown = SystemState::<ambition_platformer2d_session::teardown::SessionScopedResources>::new(world);
-    teardown
-        .get_mut(world)
-        .map(|_| ())
-        .map_err(|error| format!("the session teardown bundle: {error}"))?;
     let mut finalize = SystemState::<crate::room_transition::RoomTransitionFinalize>::new(world);
     finalize
         .get_mut(world)

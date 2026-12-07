@@ -523,8 +523,8 @@ WAIVERS: dict[str, str] = {
         "this entry is void."
     ),
     "hand_the_save_to_the_activating_experience": (
-        "\u2b50 THE SAME CHAIN ARGUMENT AS `reset_session_scoped_resources_on_"
-        "activation` (the checkpoint coordinator's own twin was deleted in C03, "
+        "\u2b50 THE SAME CHAIN ARGUMENT AS `forget_portal_frames_on_activation` "
+        "(the checkpoint coordinator's own twin was deleted in C03, "
         "2026-10-07, when its values moved onto the session root): it is a member of `SessionScopeSet::Activate` "
         "(`ambition_game_shell/src/session.rs`), between the bridge that announces "
         "the activation and the providers that build the session, so no rollback "
@@ -559,47 +559,23 @@ WAIVERS: dict[str, str] = {
         "the install ever becomes reachable without the commit, or vice versa, this "
         "entry is void."
     ),
-    # ── added 2026-09-16, ID-PEER ────────────────────────────────────────────
-    # The two session-scoped resource resets. They answer this guard in two
-    # DIFFERENT ways, which is why they are two entries and not one: the first
-    # writes before the timeline exists, the second writes to one that is ending.
-    "reset_session_scoped_resources_on_activation": (
-        "\u2b50 THE WRITE PRECEDES THE TIMELINE IT WOULD OTHERWISE MUTATE, by a "
-        "chain rather than by a rebase. `ambition_game_shell/src/session.rs` "
-        "configures `(GameplaySessionSet::Bridge, SessionScopeSet::Activate, "
+    # ── added 2026-10-04, SESSION-EDGE-STATE ─────────────────────────────────
+    # Resets that the owner crate registers in `SessionScopeSet::Activate`.
+    # (The central session teardown they once sat beside was dissolved
+    # 2026-12-07 into `reset_with_each_session` declarations by each installer.)
+    # ⚠ Those declarations register the GENERIC `reset_session_mirror::<T>`,
+    # whose `ResMut<T>` this scan does not resolve to a type, so they are not
+    # rows here. Their claim is the one below: the SET, Activate before
+    # Providers, and on retirement a timeline that is being discarded.
+    "forget_portal_frames_on_activation": (
+        "THE WRITE PRECEDES THE TIMELINE, by a chain rather than by a rebase. "
+        "`ambition_game_shell/src/session.rs` configures "
+        "`(GameplaySessionSet::Bridge, SessionScopeSet::Activate, "
         "GameplaySessionSet::Providers).chain()`; "
         "`adopt_candidate_platformer_session` makes a prepared root LIVE in "
         "`Providers`; and `maintain_local_session` starts GGRS only when "
-        "`gameplay_active`, which `local_session.rs` defines as "
-        "`session_world_entity(world).is_some()`. So no GGRS session exists for "
-        "this scope until after `Activate` has run. \u26a0 The invariant depends on "
-        "a prepared-but-unadopted root staying INVISIBLE: A10.5 builds it "
-        "before `RouteActivated`, and only its `InactiveCandidate` disabling "
-        "component keeps `session_world_entity` from seeing it -- held by "
-        "`a_hidden_candidate_session_is_invisible_to_the_live_world_and_visible_to_its_transaction`. \u26d4 NOT a rebase "
-        "argument: `LifecycleIntent` has two variants, `Transition` and "
-        "`ReconstituteRoom`, and a session activation records neither."
-    ),
-    "reset_session_scoped_resources_on_retire": (
-        "\u26a0 A DIFFERENT CLAIM FROM ITS ACTIVATION SIBLING. \u26d4 IT IS NOT THE "
-        "CHAIN ARGUMENT, AND `SessionScopeSet::RetireAuthority -> Cleanup` LOOKS "
-        "LIKE IT IS: `retire_rollback_authority_with_its_scope` stops the session "
-        "through `commands.queue(...)`, a DEFERRED command, so the `Cleanup` "
-        "reset can run while the outgoing `AmbitionGgrsSession` is still "
-        "installed \u2014 set order does not order what one side defers. The waiver "
-        "is instead that the timeline is ENDING: the function's own doc says "
-        "'HYGIENE, NOT CORRECTNESS ... `reset_session_scoped_resources_on_"
-        "activation` is what makes the next session safe, and it does not "
-        "depend on this having run.' A write to a discarded timeline corrupts "
-        "no comparison anyone will make."
-    ),
-    # ── added 2026-10-04, SESSION-EDGE-STATE ─────────────────────────────────
-    # Two resets that the owner crate registers, not `SessionScopedResources`.
-    # They are in the same set as the activation reset above, so they have its
-    # answer and its residual.
-    "forget_portal_frames_on_activation": (
-        "THE WRITE PRECEDES THE TIMELINE, by the chain that "
-        "`reset_session_scoped_resources_on_activation` states. "
+        "`gameplay_active` (`session_world_entity(world).is_some()`), which a "
+        "prepared root's `InactiveCandidate` keeps false. "
         "`PortalPlugin` registers it in `SessionScopeSet::Activate`, and it "
         "writes only on a `SessionScopeActivated`. The session world becomes "
         "live in `Providers`, after `Activate`, and GGRS starts only for a live "
@@ -613,7 +589,7 @@ WAIVERS: dict[str, str] = {
     ),
     "forget_life_ledger_on_activation": (
         "THE WRITE PRECEDES THE TIMELINE, by the chain that "
-        "`reset_session_scoped_resources_on_activation` states. The actor "
+        "`forget_portal_frames_on_activation` states. The actor "
         "monolith's body plugin registers it in `SessionScopeSet::Activate`, "
         "and it writes only on a `SessionScopeActivated`: a new session's "
         "lives start from the book, not from the last session's `LifeLedger`. "
@@ -622,7 +598,7 @@ WAIVERS: dict[str, str] = {
     ),
     "restart_heavy_object_cycle_on_activation": (
         "THE WRITE PRECEDES THE TIMELINE, by the chain that "
-        "`reset_session_scoped_resources_on_activation` states. "
+        "`forget_portal_frames_on_activation` states. "
         "`AmbitionBossContentPlugin` registers it in `SessionScopeSet::Activate`, "
         "and it writes only on a `SessionScopeActivated`. Held by "
         "`shell_host_lifecycle::what_a_session_spawned_and_cycled_does_not_reach_the_next_session` "

@@ -649,6 +649,11 @@ impl Plugin for WorldPrepSchedulePlugin {
         // the KO was decided in Resolve, and spending is bookkeeping over it.
         app.init_resource::<ambition_match::StocksMatchSettled>();
         app.init_resource::<ambition_match::SuddenDeathEntered>();
+        // Both are stamped with a match whose peer projection is the
+        // session-relative ordinal, so a stale stamp would read as the next
+        // session's first match: see `match_lifecycle::reset_match_with_each_session`.
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_match::StocksMatchSettled>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_match::SuddenDeathEntered>(app);
         app.add_message::<crate::stocks_match::SuddenDeathBegan>();
         // the same rule as `BodyHitResolved` below, applied to the clock.
         // `state_the_matchs_pace` writes a `ClockScaleRequest` and this plugin

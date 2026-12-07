@@ -98,13 +98,24 @@ pub fn settle_held_room_writes(
             SaveBit::Switch(id) => save.data_mut().set_switch(id, on),
             SaveBit::BossCleared { placement, defeat_quest } => {
                 set_boss_cleared(save.data_mut(), &placement, on);
-                // Caused by the placement, so a checkpoint restore that
-                // retracts the defeat retracts the step it moved (Q56).
-                if let Some(archetype) = defeat_quest.filter(|_| on) {
-                    quests.push_event_caused_by(
-                        ambition_persistence::quest::QuestAdvanceEvent::BossDefeated(archetype),
-                        placement,
-                    );
+                if on {
+                    // Caused by the placement, so a checkpoint restore that
+                    // retracts the defeat retracts the step it moved (Q56).
+                    if let Some(archetype) = defeat_quest {
+                        quests.push_event_caused_by(
+                            ambition_persistence::quest::QuestAdvanceEvent::BossDefeated(archetype),
+                            placement,
+                        );
+                    }
+                } else {
+                    // An undefeat (a Hall life switch's revive) takes back
+                    // the steps the defeat moved, as a retraction does.
+                    for quest in quests.retract_caused_by(&placement) {
+                        if let Some(state) = quests.get(&quest) {
+                            let (progression, step) = (state.progression, state.step);
+                            save.data_mut().set_quest(&quest, progression, step);
+                        }
+                    }
                 }
             }
         }

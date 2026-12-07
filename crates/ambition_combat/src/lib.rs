@@ -724,6 +724,8 @@ pub fn install_settle_presentation_systems(
     // and geometry is enough for it, the freeze needs the hit's RESULT, and the two
     // roads that produce one resolve on different frames.
     app.init_resource::<impact_hitstop::ImpactHitstop>();
+    // Its expiry is an absolute tick, and a session's tick starts at zero.
+    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<impact_hitstop::ImpactHitstop>(app);
     app.add_systems(
         schedule.clone(),
         impact_hitstop::request_impact_hitstop_on_resolved_hits

@@ -10,8 +10,8 @@ denies developer clock requests. `FactionRelations` is the table of which
 faction is a foe of which; no production road changes it from the default.
 
 ⛔ SUCH A RESOURCE IS NOT IN THE SESSION RESET, AND THAT IS SAFE ONLY WHILE
-NOTHING WRITES IT. `SessionScopedResources` (`session/teardown.rs`) sets its
-members to the default at each session activation. A reset there would replace
+NOTHING WRITES IT. A resource declared with `reset_with_each_session` returns
+to its default at each session activation. A reset there would replace
 a configured value: `resolved_combat_tuning` sets `FriendlyFire` on a composed
 host before the first update and asserts that the fold reads it. So these stay
 out of the reset, and they cross the session edge by construction.
@@ -45,7 +45,7 @@ snapshot decode (`SnapshotState for RegimePolicy`) put back a value that was
 there; they are not writers of a new one.
 
 When this fails on a writer: if the value must change inside a session, the
-resource is session state. Add it to `SessionScopedResources`, give its
+resource is session state. Declare it with `reset_with_each_session`, give its
 configured value another home, and remove its row here.
 """
 

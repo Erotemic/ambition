@@ -474,7 +474,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // projection under an unchanged row. A row added, removed or renamed moves the
 // fingerprint by itself (`mechanical_dump`); record it with
 // `python3 scripts/regen/rollback_schema.py`.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 578;
+// 578 -> 579: a held portal pair counts the crossings out of it.
+// `HeldPortalPairs`' cursor encodes each record's crossings by its holder,
+// the end it last came out of, and other bodies' crossings.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 579;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

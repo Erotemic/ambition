@@ -198,6 +198,11 @@ impl Plugin for PortalSimulationPlugin {
                 .in_set(PortalSet::Transit)
                 .after(portal_transit),
         );
+        // A held pair's record counts the transits out of it, in the tick
+        // of the transit (`extension::count_held_pair_crossings`).
+        app.add_systems(sim, crate::extension::count_held_pair_crossings
+            .run_if(any_with_component::<crate::extension::HeldPortalPairs>)
+            .in_set(PortalSet::Transited));
         app.add_systems(
             sim,
             (

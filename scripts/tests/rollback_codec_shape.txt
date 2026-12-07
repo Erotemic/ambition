@@ -39,7 +39,7 @@ crates/ambition_platformer2d_world/src/mechanism_doors.rs	4	35abe3f3f09a1f88
 crates/ambition_platformer2d_world/src/platforms/mod.rs	1	8e10b599960d4972
 crates/ambition_platformer2d_world/src/rooms/rollback.rs	5	ea594d3817dc7cc8
 crates/ambition_platformer2d_world/src/snapshot_impls.rs	2	f571bd2cf345bda8
-crates/ambition_portal2d/src/extension.rs	6	aaa4690c31d025c8
+crates/ambition_portal2d/src/extension.rs	9	99344ae33de87ddc
 crates/ambition_projectiles/src/snapshot_impls.rs	64	c78597e173d70c89
 crates/ambition_relativity2d/src/lib.rs	7	913c1ae65b53f74a
 crates/ambition_relativity2d/src/optics.rs	5	19c9f60e92799b9a

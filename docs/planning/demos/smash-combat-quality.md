@@ -131,6 +131,36 @@ See the [input and encounter measurements](../../../dev/ambition_dev_measurement
 
 See the [ground motion, gait and encounter measurements](../../../dev/ambition_dev_measurements/summaries/smash-ground-motion-and-shoulder-access-2026-12-08.md).
 
+### Exchanges and stance
+
+- Keep steering with a queued press through its emission frame. A jump,
+  roll, blink, burst or guard chooses its own frame. Read the new stance
+  before choosing an attack. Ground steering and an attack can share a frame.
+- Test planted grabs against two plausible continuations of the delayed
+  target observation. A free opponent can slow down during the delay.
+  This check uses the same observation for both forecasts. An unseen
+  portal crossing can still invalidate that observation.
+- Use the move's active regions with the rooted-body forecast for running
+  smash admission and for charge timing. Apply the start impulse only to
+  the forecast for an attack that has yet to begin.
+- Fia's Set Pin transfers weight into an open palm. The running strike
+  uses a start impulse and a longer contact window. Both hit in the
+  control takes. Fia did not choose Set Pin in the three reference
+  bouts. The total fell from 56 to 50 contacts and 288 to 284 damage.
+  Use individual exchanges to improve approach and follow-up.
+- Give the gameplay gait priority over the combat walk and stop rows
+  while the body still has a distance sample. Fia now stops in 30 px
+  from a full run. Her walk at 130 px/s drops from 4.9 to 3.3 cycles/s.
+  Check the first foot plant and loop seams in human play.
+- Keep the existing Phase 2 route. Two tests deferred giant orders for
+  the duel or for boarding. The first kept the same two jabs. The second
+  left no Phase 2 scholar attacks. A change that kept the scholar on his
+  shoulder after a grounded hit left one jab and more quiet time. All
+  three changes were reverted. Check how the scholar approaches and
+  regains contact with an opponent after both bodies move.
+
+See the [stance and exchange measurements](../../../dev/ambition_dev_measurements/summaries/smash-stance-and-exchanges-2026-12-08.md).
+
 ### Earlier playtest work
 
 Work in this order. Restore smash inputs. Tune ground control on Alice

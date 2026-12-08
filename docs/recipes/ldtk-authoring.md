@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-11-10
+last_verified: 2026-12-08
 related_docs:
   - docs/concepts/ldtk-world-composition.md
   - docs/systems/ldtk-world-composition.md
@@ -35,6 +35,38 @@ Localize a room/entity contract before editing:
 python scripts/agent_query.py "LDtk <room or entity type>"
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools --help
 ```
+
+## Canonical workflows
+
+`L` = `PYTHONPATH=tools/ambition_ldtk_tools python3 -m ambition_ldtk_tools`.
+`--level` finds the world file; every command's `--help` lists its flags.
+
+```bash
+# Find, inspect, edit, review one entity. The query prints the room's owner
+# and the selector the edit commands take; every edit prints its semantic diff.
+$L entity query --level pirate_smugglers_tunnel --identifier MovingPlatform
+$L entity probe --level pirate_smugglers_tunnel --iid MovingPlatform-901133 [--iid OTHER]
+$L room view    --level pirate_smugglers_tunnel --around MovingPlatform-901133
+$L entity move  --level pirate_smugglers_tunnel --iid BreakablePlatform-901510 --px 980 464 [--dry-run]
+$L entity set-field --level L --iid I --set sweep_dx=400 --set speed=110
+$L entity add   --level L --identifier DamageVolume --px X Y --size W H --set look=circular_saw_math
+$L entity duplicate --level L --iid I --px X Y --set id=NEW ;  $L entity delete --level L --iid I
+$L intgrid paint --level L --layer Climbable --value Ladder --px 112,0 --size 32,576
+
+# Before placing art: is the look registered and published, how big, which anchors?
+$L asset describe circular_saw_math      # or: asset describe --find saw
+
+# A generator-made room (the query/describe line says `owner: generator ...`):
+# change the generator script, then make that room alone, whole.
+$L level regenerate math_mobius_mine [--dry-run]
+# ...or take the room over in LDtk, after which its generator skips it.
+$L level ownership adopt math_mobius_mine --ldtk game/ambition_content/assets/worlds/math.ldtk
+```
+
+`entity probe` and `room view` report facts (boxes, floors, headroom over a
+mover's sweep, cells inside a box), never verdicts. A generator room's paint
+belongs in its spec (`intgrid: (paint: [...])`, `district_kit.room(paint=...)`)
+so `level regenerate` keeps it.
 
 ## Discover the vocabulary before you author
 
@@ -338,9 +370,9 @@ The last command prints a verdict: `noise_only`, `changed` or `ambiguous`.
 If the file changed and you do not know why, follow
 [the semantic diff recipe](../../tools/ambition_ldtk_tools/README.md#when-an-ldtk-file-changed-and-you-do-not-know-why).
 
-Use the exact subcommand help before mutation. Most mutators require an explicit
-`--in-place` or `--output`; area creation is the notable current command that
-edits its target in place by default unless `--dry-run` or `--output` is used.
+Entity and IntGrid edits write the file unless you pass `--dry-run` or
+`--output PATH`; they keep LDtk's cached fields as part of the edit, so no
+`repair` is needed after them. The loop above is for edits made in the editor.
 
 ## Spec-driven area creation
 

@@ -4,7 +4,16 @@
 many characters do not attack when provoked, or attack with a red cone instead
 of convincing art. This page owns the NPC-KIT-1/2 follow-through and the
 broader attack-quality pass. It is a plan, not a claim that these repairs have
-landed. No change to the main queue order is selected here.
+landed. The 2026-12-07 [Smash combat quality campaign](../demos/smash-combat-quality.md)
+precedes broad creature attack production. Small urgent missing-kit or
+missing-depiction fixes can proceed. Use proven fighter mechanics and the
+shared review loop in the later family batches; keep the home encounter
+acceptance on this page. GNU-ton's actual fighter duel and reuse of Alice's
+chargen motion on a new playable Fia are early campaign proofs. Do not
+wait for full roster polish before applying improvements to Ambition. The
+[early attack coverage and spacing slice](../demos/smash-combat-quality.md#41-attack-coverage-and-engagement-spacing-fq1-priority)
+owns the shared investigation: use its proven contact regions, motion and
+spacing fixes under home rules, with actual creature anatomy and counterplay.
 
 **Evidence:** static review of the supplied Ambition source archive
 `ddaf4c617e3f` (2026-12-06). The archive can omit generated products. No live
@@ -171,9 +180,15 @@ more accurate dynamic contact, use the open combat geometry owner, not an
 independent animation-driven hit detector.
 
 The observatory must draw the accepted runtime strike, not a reconstruction
-from the image. Compare it with the actual rendered frame. Use reasonable
-artistic leeway for generous combat reach. Do not enforce pixel-perfect
-overlap or derive collision from alpha bounds.
+from the image. Compare it with the actual rendered frame. Design gameplay
+coverage separately from exact visual contours; a generous readable threat
+with a suitable attack lane is more useful than a narrow pixel-true trace.
+Use the fighter campaign's contact sweep on a few home-rule witnesses at
+multiple distances and heights. Check smaller and moving targets, and
+intentional escapes and misses. Do not enforce pixel-perfect overlap, a
+universal coverage ratio or a universal reach, or derive collision from
+alpha bounds. Do not silently enlarge a high attack to compensate for an
+NPC that never chooses its useful low attack.
 
 ### 3.5 Give each threat its own depiction
 

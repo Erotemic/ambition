@@ -9,6 +9,9 @@ The original audit was read from `2cda058a4` on 2026-10-29. Its intermediate
 measurements and superseded R/P implementation diary are in Git history. The
 status below records the subsequent October 30 work, **not a fresh claim about
 HEAD**. Revalidate affected code, data and subjective feel before changing it.
+The [combat quality campaign](smash-combat-quality.md) owns the current
+fighter-first priority and acceptance workflow (2026-12-07). The priority
+below records the November review, not the current order.
 
 ## November 22 review: complete the action before more cast polish
 

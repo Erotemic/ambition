@@ -3385,6 +3385,25 @@ fn a_swing_that_reaches_is_shielded_and_one_that_cannot_is_not() {
     );
 }
 
+#[test]
+fn incoming_reach_uses_the_attackers_side_axis_and_the_receivers_width_on_that_axis() {
+    let mut view = view_with(300.0, 300.0);
+    view.self_view.half_extent = ae::Vec2::new(8.0, 20.0);
+    let foe = &mut view.actors[0];
+    foe.gravity_down = Some(ae::Vec2::X);
+    foe.pos.y += 65.0;
+    foe.facing = 1.0;
+    foe.half_extent = ae::Vec2::new(30.0, 30.0);
+    foe.phase = BodyPhase::AttackStartup;
+    foe.attack_reach = Some(20.0);
+
+    assert!(!incoming_attack(&Perceived::cheating(&view)));
+    view.actors[0].pos.y -= 2.0;
+    assert!(incoming_attack(&Perceived::cheating(&view)));
+    view.actors[0].facing = -1.0;
+    assert!(!incoming_attack(&Perceived::cheating(&view)));
+}
+
 /// Beyond its own reach the body closes; at its reach and still moving in it
 /// backs off, and at its reach moving out it closes again — the dash-dance,
 /// read off the body's own velocity.
@@ -3429,6 +3448,21 @@ fn neutral_spaces_to_the_kits_reach_and_dances_at_it() {
         top_movement(&closing, Situation::Neutral, &[]),
         MovementVerb::Approach
     );
+}
+
+#[test]
+fn neutral_keeps_closing_when_the_targets_near_edge_is_beyond_the_spacing_band() {
+    let kit = [candidate("jab", 0.05, 60.0)];
+    let mut view = view_with(300.0, 390.0);
+    view.self_view.half_extent = ae::Vec2::new(25.0, 25.0);
+    view.self_view.vel = ae::Vec2::new(120.0, 0.0);
+    view.actors[0].half_extent = ae::Vec2::new(10.0, 15.0);
+    view.actors[0].pos.y -= 70.0;
+
+    assert_eq!(top_movement(&view, Situation::Neutral, &kit), MovementVerb::Approach);
+
+    view.actors[0].pos.x = 375.0;
+    assert_eq!(top_movement(&view, Situation::Neutral, &kit), MovementVerb::Retreat);
 }
 
 /// The kill term is a THRESHOLD, not a line from zero: nothing below the ready

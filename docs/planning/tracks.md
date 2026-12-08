@@ -469,14 +469,14 @@ These are opportunities, not migration work.
   [`game/open-world-roadmap.md`](game/open-world-roadmap.md) and
   [`game/systemic-progression.md`](game/systemic-progression.md).
 - ▢ **Super Smash Siblings demo quality.** The S0 feature gate is closed.
-  The next product pass follows the main Ambition improvements: one coherent
-  hit/recovery/landing sequence, actual CPU return to support, then cast
-  choreography and tuning. Shared action/time and clip fixes with a current
-  Ambition customer remain eligible in their existing engine lanes.
+  The bounded [fighter combat quality campaign](demos/smash-combat-quality.md)
+  precedes broad NPC attack production (2026-12-07). Improve actual fights
+  in a small cast, the GNU-ton boss duel, and a new Fia fighter that reuses
+  Alice's chargen work. Prioritize usable attack coverage and engagement
+  spacing within the first fighter packet. Transfer the results to Ambition. Shared fixes stay
+  in their engine lanes. Other demo work remains later.
   [Inventory §17](demos/smash-parity-inventory.md#17-current-implementation-order)
-  owns order; [feel acceptance](demos/smash-feel-audit-2026-10-29.md)
-  owns the bounded review. Promote a Smash-only slice when D72 is selected,
-  not because shared engine code now exists.
+  owns order; the quality campaign owns current fighter acceptance.
 - ▢ **TwinTrack.** Future multiview/reference-frame customer; currently lower
   priority than the main games.
 - ▢ **Sanic / Super Mary-O / Hollow Lite.** Keep their focused acceptance lists as
@@ -814,11 +814,15 @@ waits behind higher-value queue items, so the rest of this row is deferred.
 ### D72 — continue Smash parity from the inventory
 
 **Owner:** [Smash inventory](demos/smash-parity-inventory.md).
-**State:** later product pass, behind the main Ambition improvements
-(maintainer direction, 2026-11-22). The S0 gate is closed. Preserve its
-receipts; do not select another parity feature merely to keep the gate busy.
+**State:** bounded fighter combat quality pass selected before broad NPC
+attack production (2026-12-07). Other D72 feature work remains later. The S0
+gate is closed; do not select another parity feature to keep the gate busy.
 
-**Next implementation when selected:** follow
+**Next implementation:** start the reference bouts, GNU-ton duel baseline
+and shared chargen work in the
+[combat quality campaign](demos/smash-combat-quality.md). Include the early
+[attack coverage and spacing slice](demos/smash-combat-quality.md#41-attack-coverage-and-engagement-spacing-fq1-priority).
+For selected mechanical dependencies, follow
 [§17](demos/smash-parity-inventory.md#17-current-implementation-order).
 Use shared ACT1/ACT2, the CR1 reaction refinement and CLIP1–CLIP3 from their
 engine owners, then one timed
@@ -827,11 +831,13 @@ more roster art, strategy tuning or feature breadth. The
 [feel owner](demos/smash-feel-audit-2026-10-29.md) states the demo acceptance;
 it is not another feature ledger.
 
-**Acceptance:** the chosen short demo has coherent action/reaction timing,
-readable landing/roll/launch transitions and a CPU recovery that reaches
-support. Headless checks establish mechanics; timed captures and human play
-establish the presentation and feel. Product decisions and intentionally thin
-stand-ins retain the inventory's existing rulings.
+**Acceptance:** the reference fighters have distinct, usable game plans and
+readable exchanges in actual play. Verify shared action/reaction timing,
+transitions and CPU return to support. Show improved GNU-ton boss combat,
+Alice-to-Fia authoring reuse and transfer to at least one ordinary Ambition
+encounter. Headless checks do not establish
+feel. Product decisions and intentionally thin stand-ins retain existing
+rulings.
 
 ### RIG-IMPOSTOR-CONTAINMENT — a part-drawn body is drawn whole or refused
 

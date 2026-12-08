@@ -1,27 +1,43 @@
-# Moveset reviews — the maintainer's feedback, in one place
+# Moveset design constraints and historical feedback
 
-Jon asked for this page: *"We should probably keep track of moves I've explicitly
-authored, or decided I like, because everything else can be polished or modified
-to an LLM's heart's content."*
+**Current maintainer direction, 2026-12-07:** almost no existing moves are
+important or reviewed in the sense of requiring preservation. This page
+separates the current design constraints from the historical feedback. It
+supersedes the earlier blanket prohibition on replacing reviewed moves.
+The [combat quality campaign](smash-combat-quality.md#21-authority-to-replace-provisional-work)
+explains the agent's redesign authority. Preserve attribution, character
+identity and other explicit game-wide rules, not provisional output.
 
-Jon's own words stay in the moveset files, beside the move each one governs. This
-page is the roster-wide view. It answers three questions:
+## 1. Current design constraints
 
-1. Which moves did Jon author or explicitly approve? A polish pass must not
-   silently rewrite them.
-2. Which fighters has he never spoken about? Those are an agent's to change
-   freely.
-3. What has he asked for that is not done yet?
+Keep the concepts below. Rework mechanics, timing, geometry, animation,
+rigs, effects and sound as necessary to make them good. Only an explicitly
+named button is fixed. No old numeric tuning is protected. Other moves,
+including ones listed in historical feedback, may be replaced. The list
+is not a claim that all these moves currently work or even exist.
 
-List 2 matters as much as list 1. Jon: *"The entire point is that this game is
-demoing the capabilities of an LLM to make a game, and every decision or explicit
-authoring choice I make takes away from that claim."* Attributing an agent's move
-to him weakens that claim as much as overwriting one of his.
+| Fighter | Required concept | Quality target / freedom |
+| --- | --- | --- |
+| Performer | Trapdoor (down-B in current kit) | Descend through a trapdoor, move below the stage and emerge in a damaging firework display. Preserve the theatrical concept; improve the execution and tune the limits. |
+| Pirate Admiral | Burning flying shark (up-B in current kit) | Summon, mount and ride a burning flying shark as a mobility/recovery move. Keep the mobility identity; tune or rebuild the implementation. |
+| GNU-ton | Portal recovery (up-B in current kit) | Recover through a portal pair. `gnu_ton.ron` already authors `smash.portal_pair`; verify actual travel and return to support. |
+| Alice | Portal recovery (up-B in current kit) | She can share the portal concept with GNU-ton. `alice.ron` already authors `smash.portal_pair`; improve it and make it usable. |
+| Mary-O | Close reference to Mario | Study Mario's movement, normal/aerial attacks, specials and motion in Melee and modern Smash. Retain Mary-O's identity; repair or replace her kit and art to make the reference work. Do not copy assets or source. |
+| PCA | Glider attack | Must launch a glider. Mechanism, input, trajectory, art and tuning are open. |
+| Projectile Polygon | Mewtwo-like charge ball | A variable-charge ball with useful storage and release behavior. The present execution is not a constraint; rework it freely. |
+| Officer | Side-B gun | Draw and fire a gun on side-B. Gun design, motion, projectile and timing can change. |
+| Oiler | Down-B transformation | Transform between caster and heavy close-range brawler. Buff is a different style, not a stronger form. Other attacks in either kit are open. |
 
-## 1. Moves Jon authored or explicitly asked for
+If a new decision explicitly protects another concept, add it here. A
+mention or suggestion in a source comment does not do that automatically.
 
-⛔ A polish pass may tune these. It must not replace them. Where he called the
-execution weak, improve the execution, not the idea.
+## 2. Historical feedback (not current constraints)
+
+The older feedback below is useful for provenance, ideas and diagnosing
+problems. It does not restrict replacement of any move outside §1. Where
+an earlier idea is retained, refine it; where another idea is better, use
+it. This record does not assign authorship of new agent-designed content
+to the maintainer.
 
 | fighter | move | what he asked for | note |
 |---|---|---|---|
@@ -53,7 +69,7 @@ execution weak, improve the execution, not the idea.
 | Pugnacious Polygon | up-B uppercut | *"this fighter is a Captain Falcon"* (Jon, 2026-10-29) | the rise then falls helpless at full gravity, as Falcon Dive does |
 | Attack Hound, Failed Prototype, Raptor Stalker | every attack | enemies that *"notice, space, telegraph, attack"* as Hollow Knight's do (Jon, 2026-10-30; quoted in each `data/movesets/*.ron`) | the rule is his; each attack's shape is an agent's |
 
-## 2. Fighters with no maintainer input — an agent's to change freely
+## 3. Historical attribution: fighters with no quoted maintainer input
 
 The guard decides this list by scanning each fighter's moveset files (`*_moveset.rs`
 and `data/movesets/*.ron`) for the maintainer's name:
@@ -65,10 +81,11 @@ Also free: `freight_bandits`, `stereotyping` and `wanda` (2026-11-28: their file
 Also free: the eight barrow appliances (`barrow_blender`, `barrow_hair_dryer`, `barrow_microwave`, `barrow_refrigerator`, `barrow_sewing_machine`, `barrow_table_lamps`, `barrow_vacuum`, `barrow_washing_machine`), `dangling_pointer`, `goblin_raid_swordsman` and `treant` (2026-12-03: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 Also free: `barrow_crt_tv`, `dennis` and `dragon_family` (2026-12-07: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 
-These are the demonstration: each design is an agent's decision. A fighter that
-moves off this list means Jon has spoken about it, and the polish rules change.
+These are historical attribution categories, not design authority. Fighters
+in either category can be redesigned within §1. A fighter moving between
+categories changes only the attribution record.
 
-## 3. Standing feedback that is not about one move
+## 4. Standing feedback that is not about one move
 
 | what he said | scope | rule |
 |---|---|---|
@@ -78,7 +95,7 @@ moves off this list means Jon has spoken about it, and the polish rules change.
 | *"we can tune who the moves belong to later"* | roster assignment | Every roster slot is provisional. |
 | *"almost every move isn't great or polished, they all need a lot of work. But I think we need the elegant way to express them, and probably a good way to iterate on them before we put too too much effort into it"* | the whole programme | Expression and iteration come before polish. |
 
-## 4. Open — asked for and not satisfied
+## 5. Historical open feedback (optional candidates)
 
 | what he asked for | why it is open |
 |---|---|
@@ -87,9 +104,11 @@ moves off this list means Jon has spoken about it, and the polish rules change.
 
 ## The manifest
 
-This block is the contract; the prose above is for people. The guard compares
-these slugs with the code as sets. Every moveset file must appear in exactly one
-list, so a new fighter must be classified.
+This block records which moveset files quote the maintainer. The guard
+compares the slugs with the code as sets. `reviewed-fighters` and
+`free-fighters` are legacy manifest names; neither grants or limits
+redesign authority. Classify a new file by whether it quotes the maintainer.
+The current design contract is §1, not this manifest.
 
 <!-- reviewed-fighters: alice, cellular_automaton, director, evil_attack_hound, evil_failed_prototype, gnu_ton, goblin, officer, oiler, oiler_buff, patent_clerk, performer, pirate_admiral, player_robot, pointed_polygon, projectile_polygon, pugnacious_polygon, raptor_stalker -->
 <!-- free-fighters: barrow_blender, barrow_crt_tv, barrow_hair_dryer, barrow_microwave, barrow_refrigerator, barrow_sewing_machine, barrow_table_lamps, barrow_vacuum, barrow_washing_machine, bob, carl_stargan, dangling_pointer, dennis, dragon_family, emmy_noether, freight_bandits, goblin_raid_swordsman, imperfect_cellular_automaton, medic, ninja_shadow_oni_leader, ramen_nujan, shock_warden, stereotyping, treant, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon, wanda -->
@@ -102,5 +121,6 @@ both directions:
 1. every moveset file that quotes the maintainer is in the reviewed list;
 2. every fighter in the free list has no maintainer input in its files.
 
-⛔ The second direction is the one that can hurt somebody. A wrong entry in §2
-tells a polish pass that one of Jon's own moves is nobody's.
+The guard checks attribution only. It cannot infer that a historical
+comment protects a move. New or revised moves need not preserve old
+content-specific tests just because they appear in this manifest.

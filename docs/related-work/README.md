@@ -105,6 +105,10 @@ CONCEPTS over claims about spellings.
 
 ### Game-feel references
 
+* [Smash combat mechanics: Melee and modern fighter references](smash-melee-combat-reference.md)
+  — local Melee source navigation, mechanical distinctions and how to use
+  the older game with the Ultimate measurements in the fighter quality
+  campaign. Source archive checked 2026-12-07.
 * [Smash Ultimate fighter reference: movement, evades, grabs, knockback](smash-ultimate-fighter-reference.md)
   — Ultimate's per-fighter run, dash, jump, fall, roll, dodge and grab data
   (90 fighters, attributed, with a re-fetch script), its roster spread and

@@ -12,6 +12,24 @@ This document is the state of that push and what comes next. The fight's
 design is in `bosses.md`; what is not elegant in the fight is in
 `gnu-ton-fight-debts.md`.
 
+**Current priority (2026-12-07):** the [combat quality campaign](../demos/smash-combat-quality.md#62-gnu-ton-is-the-real-combat-customer)
+makes this fight an early product customer, not a later transfer task.
+The material below records earlier implementation and measurements; check
+current source. Improve the playable GNU-ton kit and the actual CPU duel
+together. The conductor retains encounter phase and giant choreography;
+use shared fighter observations, decisions and body actions for the
+scholar where they fit. Replace scripted combat choices that prevent a
+good fight. Retain boss-specific health, legal actions and counterplay.
+The portal recovery concept is protected; other fighter moves and visuals
+are open to redesign under [current design constraints](../demos/moveset-reviews.md#1-current-design-constraints).
+Do not infer that a playable Smash move must be available in every boss
+phase. Show a real improved duel against Scout before closing this work.
+Exercise the shared [attack coverage and spacing slice](../demos/smash-combat-quality.md#41-attack-coverage-and-engagement-spacing-fq1-priority)
+on the actual shoulder platform: can he approach to useful range, hit
+Scout at plausible distances and heights, and miss when Scout evades?
+Use the same resolved geometry and range convention for his playable and
+boss kit where applicable; keep phase-specific tuning explicit.
+
 ## One man, three sheets, one table
 
 - **The drawing.** One SVG rig (the renderer's `gnu_ton_scholar_villain`:

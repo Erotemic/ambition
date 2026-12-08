@@ -1,26 +1,10 @@
-"""`docs/planning/demos/moveset-reviews.md` agrees with the code about whose moves these are.
+"""Check historical moveset attribution, not design protection.
 
-Jon, 2026-09-05: *"We should probably keep track of moves I've explicitly
-authored, or decided I like, because everything else can be polished or modified
-to an LLM's heart's content."* ⇒ Two lists, and this guard holds BOTH directions.
-
-⛔⛔ THE SECOND DIRECTION IS THE ONE THAT CAN HURT SOMEBODY. A missing row makes
-the page incomplete, which is annoying. A fighter wrongly listed as FREE TO
-CHANGE tells a polish pass that one of Jon's own moves is nobody's — the single
-failure the page exists to prevent, and the one nobody would notice until the
-move had already been rewritten.
-
-⭐ COMPARED AS SETS AGAINST THE CODE, not scraped from the prose. A guard reading
-fighter names out of a table would pass on a name mentioned in passing and fail
-on one spelled differently; the manifest states each list exactly once, as slugs.
-Every moveset file must appear in exactly one list, which is what forces a NEW
-fighter to be classified rather than defaulting to "free".
-
-⚠ THE TEST FOR "HAS MAINTAINER INPUT" IS THE MAINTAINER'S NAME IN THE FILE. That
-is the convention this repo already follows — his words are quoted verbatim
-beside the move they govern — and it is deliberately crude: it cannot tell an
-authored RULE from a passing mention, and it errs toward calling a file reviewed.
-Erring that way is correct here, because the expensive mistake is the other one.
+The legacy manifest names record whether a moveset file quotes Jon. They
+are not a list of protected moves. The current design constraints are in
+section 1 of the reviews page; historical suggestions and unprotected
+moves are open to redesign. Keep the two sets accurate when adding or
+editing a moveset file.
 """
 
 import pathlib
@@ -61,7 +45,7 @@ def test_the_reviews_page_agrees_with_the_code_about_whose_moves_these_are():
 
     overlap = reviewed & free
     assert not overlap, (
-        "these fighters are listed as BOTH reviewed and free to change, so the "
+        "these fighters are listed in BOTH attribution categories, so the "
         f"page contradicts itself: {sorted(overlap)}"
     )
 
@@ -72,27 +56,23 @@ def test_the_reviews_page_agrees_with_the_code_about_whose_moves_these_are():
         f"  on the page, not in code: {sorted(listed - in_code)}\n"
         f"  in code, not on the page: {sorted(in_code - listed)}\n"
         "⇒ A new fighter must be classified as reviewed or free — defaulting to "
-        "neither is how a maintainer-authored move ends up looking like nobody's."
+        "neither leaves the attribution record incomplete."
     )
 
-    # ⛔ THE DIRECTION THAT MATTERS: nothing Jon has spoken about may sit in the
-    # free-to-change list.
+    # Check the legacy free-fighters attribution set.
     wrongly_free = sorted(slug for slug in free if fighters[slug])
     assert not wrongly_free, (
-        f"these fighters are listed as FREE TO CHANGE but their moveset files "
+        f"these fighters are listed as having no quoted maintainer input but their moveset files "
         f"quote the maintainer: {wrongly_free}.\n"
-        "⇒ A polish pass reading that list would treat one of Jon's own moves as "
-        "nobody's and rewrite it. Move them to the reviewed list and record what "
-        "he asked for."
+        "⇒ Move them to the historical reviewed set. This does not protect a move."
     )
 
-    # And the other direction, which keeps the page honest rather than safe.
+    # Check the other attribution direction.
     wrongly_reviewed = sorted(slug for slug in reviewed if not fighters[slug])
     assert not wrongly_reviewed, (
         f"these fighters are listed as REVIEWED but their moveset files carry no "
         f"maintainer input at all: {wrongly_reviewed}.\n"
-        "⇒ Attributing an agent's design to Jon weakens the claim the roster "
-        "exists to make, exactly as much as overwriting one of his does."
+        "⇒ Move them to the historical free set; do not misattribute design work."
     )
 
     # ⛔ ANTI-VACUITY. Two empty manifests satisfy every assertion above, and so

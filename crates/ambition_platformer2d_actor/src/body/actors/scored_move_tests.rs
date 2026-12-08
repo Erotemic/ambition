@@ -419,13 +419,22 @@ fn a_running_body_is_offered_the_dash_attack_its_press_would_actually_produce() 
          not offer it, so the brain can never choose the move — and, worse, \
          scores whatever it thinks the press reaches instead: {dashing_ids:?}"
     );
-    assert!(
-        !dashing_ids.contains(&"jab"),
-        "the kit offers `jab` to a RUNNING body, but that press resolves to \
-         `dash_attack` — the candidate's id and frame data describe a move the \
-         press will not produce, which is the mislabel this guard exists for: \
-         {dashing_ids:?}"
-    );
+    // Only a neutral or side press runs into the dash attack (2026-12-08); an
+    // up or down press keeps its own move, so a running kit may still offer
+    // `jab` on the down press. What it may not do is bind another move's id to
+    // a press that produces the dash attack.
+    use ambition_characters::actor::attack_gesture::AttackDir;
+    for candidate in &dashing {
+        if matches!(candidate.binding.direction, AttackDir::Neutral | AttackDir::Forward | AttackDir::Back) {
+            assert_eq!(
+                candidate.move_id, "dash_attack",
+                "a RUNNING body's {:?} press resolves to `dash_attack`, but the kit offers \
+                 `{}` on it: the candidate's id and frame data describe a move the press \
+                 will not produce, which is the mislabel this guard exists for: {dashing_ids:?}",
+                candidate.binding.direction, candidate.move_id
+            );
+        }
+    }
 
     // ⭐ AND THE FRAME DATA TRAVELS WITH THE ID, since the scoring reads that and
     // not the name. A candidate carrying the right id and the wrong frames would

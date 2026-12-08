@@ -4,7 +4,7 @@
 //! swing's startup, before its attack row plays the strike.
 //!
 //! The rows are pinned from the brain's notice beat and the swing's phase
-//! (`body::pin_telegraph_rows`); a sheet without them draws as before.
+//! (`ambition_combat::telegraph_rows::pin_telegraph_rows`); a sheet without them draws as before.
 
 #![cfg(feature = "rl_sim")]
 

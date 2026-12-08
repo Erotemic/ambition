@@ -65,6 +65,7 @@
 | [`strike_weight`](src/strike_weight.rs) | Which hits land HEAVY: a rule that each game states for its own rooms. |
 | [`targeting`](src/targeting.rs) | Per-frame combat relationship and `ActorTarget` selection. |
 | [`technique`](src/technique.rs) | What this composition installed a technique handler for. |
+| [`telegraph_rows`](src/telegraph_rows.rs) | The rows an enemy reads by (Jon, 2026-10-30: enemies that "notice, space, telegraph, attack similar to hollow knight enemies"): its `notice` row while it stands and looks at a foe it has just seen, and its `windup` row held over the startup of its swing, the windup of its volley or the tell before its dive: the telegraph, before its attack plays. |
 | [`transform_beat`](src/transform_beat.rs) | Shared presentation/simulation beat for body transformations. |
 | [`util`](src/util.rs) | Small feature-side helpers that do not own a subsystem. |
 | [`variation`](src/variation.rs) | Stable per-actor variation helpers for ECS feature actors. |
@@ -72,7 +73,7 @@
 | [`wear`](src/wear.rs) | Wearing by request: a conversation's `<<transform "id">>` makes the character being talked to wear another catalog character. |
 | [`worn_kit`](src/worn_kit.rs) | The kit a body wears: what a character id resolves to when a body puts it on. |
 
-_65 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_66 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

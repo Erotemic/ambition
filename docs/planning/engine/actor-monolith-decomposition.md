@@ -896,6 +896,22 @@ Measured with `measure_kernel_module_graph.py`: `body` 21,664 production
 lines (38,179 in all) before, 21,326 (37,841) after; the module graph is
 still a DAG, and no single edge splits the largest component.
 
+### K43 — Telegraph rows at combat — DONE 2026-12-08
+
+`telegraph_rows` pins an enemy's `notice` and `windup` rows from its brain
+and its swing, the same shape as the fade rows (K38) that run just before it.
+It reads `ambition_characters` (the brain), combat's moveset and attack
+phase, `ambition_sprite_sheet` (`PinnedRow`) and `ambition_time`, and nothing
+else in the actor crate. It is `ambition_combat::telegraph_rows`, with its
+tests; the runtime chains `pin_fade_rows` then `pin_telegraph_rows`, both at
+combat. It has no rollback row (its pins are derived every tick). The writer
+name, row names, phase and order are unchanged; no alias is left at the old
+path.
+
+Measured with `measure_kernel_module_graph.py`: `body` 21,326 production
+lines (37,841 in all) before, 21,214 (37,729) after; still a DAG, and no
+single edge splits the largest component.
+
 ### Migration acceptance for each packet
 
 Capture a before/after record with: removed file paths and edges, resolved

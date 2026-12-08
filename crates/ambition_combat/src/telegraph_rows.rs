@@ -10,9 +10,9 @@
 //! drawn as before.
 
 use ambition_characters::brain::Brain;
-use ambition_combat::actor_tuning::ActorPolicy;
-use ambition_combat::moveset::MeleeSwingQuery;
-use ambition_combat::AttackPhase;
+use crate::actor_tuning::ActorPolicy;
+use crate::moveset::MeleeSwingQuery;
+use crate::AttackPhase;
 use ambition_sprite_sheet::character::PinnedRow;
 use ambition_time::SimTick;
 use bevy::prelude::*;
@@ -31,7 +31,7 @@ const BRAIN_WINDUP_ROW: &str = "brain_windup";
 
 /// The row an enemy is pinned to now, and how far into it: its notice beat,
 /// else the startup of its swing. (pure)
-pub fn telegraph_row(brain: Option<&Brain>, swing: Option<&ambition_combat::MeleeSwing>, clock: f32) -> Option<(&'static str, f32)> {
+pub fn telegraph_row(brain: Option<&Brain>, swing: Option<&crate::MeleeSwing>, clock: f32) -> Option<(&'static str, f32)> {
     if brain.is_some_and(Brain::is_noticing) {
         return Some((NOTICE_ROW, clock));
     }
@@ -78,7 +78,7 @@ pub fn pin_telegraph_rows(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_combat::{AttackIntent, AttackSpec, MeleeSwing};
+    use crate::{AttackIntent, AttackSpec, MeleeSwing};
     use bevy::math::Vec2;
 
     /// A raptor's swipe: 0.28 s windup, 0.08 s strike, 0.32 s recovery.

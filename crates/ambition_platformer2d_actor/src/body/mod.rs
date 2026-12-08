@@ -62,7 +62,6 @@ pub mod crossing;
 pub mod life;
 pub mod visit;
 pub mod direction;
-mod telegraph_rows;
 #[cfg(test)]
 mod fighter_harness;
 mod interact;
@@ -98,7 +97,6 @@ use ambition_platformer2d_core::movement::MotionModel;
 pub use brain_effects::spawn_projectiles_from_brain_actions;
 pub use damage::apply_feature_hit_events;
 use ambition_combat::fade::withdraw_faded_contact;
-pub use telegraph_rows::{NOTICE_ROW, TELEGRAPH_ROW_WRITER, WINDUP_ROW, pin_telegraph_rows, telegraph_row};
 pub use interact::{TalkableBodies, interact_ecs_actors_and_switches};
 pub use interact::selection::{InteractTargets, project_mount_presses, select_interactions};
 pub use pet::{

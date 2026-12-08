@@ -1312,7 +1312,7 @@ mod offer_census {
                 total += 1;
                 // Straight ahead, against a point target: the near side with nothing
                 // forgiven.
-                let Some((near, far)) = coverage.span_toward((1.0, 0.0), (0.0, 0.0)) else {
+                let Some((near, far)) = ambition_characters::brain::fighter::options::coverage_span(&coverage, (1.0, 0.0), (0.0, 0.0)) else {
                     continue;
                 };
                 if near > 0.0 {

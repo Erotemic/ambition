@@ -171,16 +171,20 @@ fn coverage_fit_peaks_where_the_move_can_actually_hit() {
     // Whiffing by a mile and by two miles are equally useless.
     assert_eq!(coverage_fit(Some(&poke), (400.0, 0.0), point), 0.0);
     assert_eq!(coverage_fit(Some(&poke), (900.0, 0.0), point), 0.0);
-    // A move that is TOO LONG for the gap is also a bad fit — you get hit out
-    // of a lunge you started from touching distance.
+    // Reach alone does not give the move an ideal distance.
     let long = MoveCoverage {
         min: (0.0, -12.0),
         max: (200.0, 12.0),
     };
-    assert!(
-        coverage_fit(Some(&long), (20.0, 0.0), point)
-            < coverage_fit(Some(&long), (190.0, 0.0), point)
+    assert_eq!(
+        coverage_fit(Some(&long), (20.0, 0.0), point),
+        coverage_fit(Some(&long), (190.0, 0.0), point)
     );
+    let thrust = MoveCoverage { min: (60.0, -12.0), ..long };
+    let half = ae::Vec2::splat(10.0);
+    assert!(!coverage_contacts(&thrust, ae::Vec2::new(49.0, 0.0), half));
+    assert!(!coverage_contacts(&thrust, ae::Vec2::new(50.0, 0.0), half));
+    assert!(coverage_contacts(&thrust, ae::Vec2::new(51.0, 0.0), half));
     // A move that lands no volume (a buff, a summon) has no fit anywhere.
     assert_eq!(coverage_fit(None, (50.0, 0.0), point), 0.0);
 

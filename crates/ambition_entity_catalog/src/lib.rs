@@ -839,6 +839,11 @@ pub enum WindowTag {
     Recovery,
     /// The owner cannot be hit.
     Invuln,
+    /// Return a projectile that touches this region in the move's facing frame.
+    ReflectProjectiles {
+        shape: VolumeShape,
+        speed_scale: f32,
+    },
     /// The owner takes hits without hitstun. Super armor: every hit.
     Armor,
     /// Threshold armor: the owner takes hits that deal less than `damage`

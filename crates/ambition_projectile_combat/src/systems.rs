@@ -39,7 +39,7 @@ const PARRY_HEAL: i32 = 1;
 /// the parrier's authority. Presentation source stays with the original shot,
 /// while the parry clang uses the parrier's source: combat ownership and a
 /// projectile's voice are separate facts.
-fn commit_parried_shot(
+fn commit_intercepted_shot(
     commands: &mut Commands,
     proj_entity: Entity,
     kin: &mut BodyKinematics,
@@ -793,7 +793,7 @@ pub fn step_projectiles(
     // one reason — rebuilding a boss's hurt geometry to answer "does this shot
     // reach it" — and the answer comes from the published volumes now. The
     // projectile stepper no longer needs to know what a boss IS.
-    (owner_combat, visual_catalog, mut outcome_fx, turned_blows, mut blasts, freeze): (
+    (owner_combat, visual_catalog, mut outcome_fx, turned_blows, mut blasts, freeze, moves): (
         Query<(
             &ActorFaction,
             Option<&ActorAggression>,
@@ -809,6 +809,7 @@ pub fn step_projectiles(
         ambition_combat::damage_box::DamageBoxSpawner,
         // A connect's room holds its shots too (ISL-1b).
         ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+        Query<&ambition_combat::moveset::MovePlayback>,
     ),
 ) {
     let dt = world_time.sim_dt();
@@ -1201,12 +1202,30 @@ pub fn step_projectiles(
                             victim.entity,
                         )
                     });
-                if !can_hit || victim.is_corpse() || !game.properties.targets.permits(victim.hit_posture()) {
+                if !can_hit || victim.is_corpse() {
                     continue;
                 }
-                    if let Some(hit) = victim.contact_along(&source_cells, collision.body_geometry(), shot_room)?
+                    let mut hit = if game.properties.targets.permits(victim.hit_posture()) {
+                        victim.contact_along(&source_cells, collision.body_geometry(), shot_room)?
+                    } else {
+                        None
+                    };
+                    let mut reflection = None;
+                    let deflection = match moves.get(victim.entity) {
+                        Ok(playing) if game.guard != ambition_hit_spec::HitGuard::Unblockable =>
+                            super::intercept::authored_reflection(
+                                &victim, playing, &source_cells, collision.body_geometry(), shot_room,
+                            )?.map(|(contact, speed_scale)| (contact, speed_scale, playing.instance)),
+                        _ => None,
+                    };
+                    if let Some((contact, speed_scale, instance)) = deflection
+                        .filter(|(contact, ..)| hit.as_ref().is_none_or(|hurt| contact.hit.toi <= hurt.hit.toi)) {
+                        hit = Some(contact);
+                        reflection = Some((speed_scale, instance));
+                    }
+                    if let Some(hit) = hit
                         .filter(|hit| hit.hit.toi <= travel_end) {
-                        let magnitude=if let Some(launch)=launch {
+                        let magnitude=if let Some(launch)=launch.filter(|_| reflection.is_none()) {
                             let numeric=|fault| ae::frame::thread::Refusal {
                                 path:hit.hit.source_path.clone(),link:None,
                                 reason:ae::frame::thread::RefusalReason::Numeric(fault),
@@ -1218,7 +1237,7 @@ pub fn step_projectiles(
                                 damage_taken,game.properties.weight.resolve(weight),&tuning.in_room(shot_room).unwrap_or_default())
                                 .in_chart(into_victim).map_err(numeric)?
                         } else { HitKnockbackMagnitude::FeelScale(0.85) };
-                        ordered.push((hit, victim, magnitude));
+                        ordered.push((hit, victim, magnitude, reflection));
                     }
                 }
                 Ok((feature_contact, ordered))
@@ -1233,7 +1252,7 @@ pub fn step_projectiles(
                     continue 'projectiles;
                 }
             };
-            ordered.sort_by(|(at, a, _), (bt, b, _)| {
+            ordered.sort_by(|(at, a, ..), (bt, b, ..)| {
                 let (ax, ay) = (a.aabb.aabb().center().x, a.aabb.aabb().center().y);
                 let (bx, by) = (b.aabb.aabb().center().x, b.aabb.aabb().center().y);
                 at.hit.toi.total_cmp(&bt.hit.toi)
@@ -1276,7 +1295,7 @@ pub fn step_projectiles(
                 let ambiguous = ordered
                     .windows(2)
                     .find(|pair| {
-                        let ((at, a, _), (bt, b, _)) = (&pair[0], &pair[1]);
+                        let ((at, a, ..), (bt, b, ..)) = (&pair[0], &pair[1]);
                         a.sim_id.is_none()
                             && b.sim_id.is_none()
                             && at.hit.toi == bt.hit.toi
@@ -1294,8 +1313,8 @@ pub fn step_projectiles(
             }
 
             let selected_body=ordered.into_iter()
-                .find(|(contact,_,_)|!wall_reaches_first(contact.hit.toi))
-                .filter(|(contact,victim,_)|!(feature_contact.as_ref().is_some_and(|feature| {
+                .find(|(contact,..)|!wall_reaches_first(contact.hit.toi))
+                .filter(|(contact,victim,..)|!(feature_contact.as_ref().is_some_and(|feature| {
                     let victim_center = victim.aabb.aabb().center();
                     feature
                         .contact.hit.toi
@@ -1317,12 +1336,17 @@ pub fn step_projectiles(
                 })));
             // Admit the response before movement, guard rewards or ownership change.
             let interception=(|| -> Result<Option<super::intercept::PreparedInterception>,ae::frame::thread::Refusal> {
-                let Some((contact,victim,_))=selected_body.as_ref() else {return Ok(None);};
-                let Ok(guard)=guards.get(victim.entity) else {return Ok(None);};
-                if !guard.parrying() || game.guard == ambition_hit_spec::HitGuard::Unblockable {return Ok(None);}
-                let absorbs=guard.absorbs_projectiles();
-                let request=if absorbs {super::intercept::ProjectileInterception::Consume}
-                    else {super::intercept::ProjectileInterception::Reflect {speed_scale:PROJECTILE_REFLECT_SPEED_SCALE}};
+                use super::intercept::ProjectileInterception;
+                let Some((contact,victim,_,reflection))=selected_body.as_ref() else {return Ok(None);};
+                let request = if let Some((speed_scale, _)) = reflection {
+                    ProjectileInterception::Reflect { speed_scale: *speed_scale }
+                } else {
+                    let Ok(guard)=guards.get(victim.entity) else {return Ok(None);};
+                    if !guard.parrying() || game.guard == ambition_hit_spec::HitGuard::Unblockable {return Ok(None);}
+                    if guard.absorbs_projectiles() { ProjectileInterception::Consume }
+                    else { ProjectileInterception::Reflect { speed_scale: PROJECTILE_REFLECT_SPEED_SCALE } }
+                };
+                let absorbs = request == ProjectileInterception::Consume;
                 let frame=if absorbs {ae::frame::material_cast::ContactVelocityFrame::IDENTITY}
                     else {source_cells.contact_velocity_frame(&contact.hit)?};
                 let numeric=|fault| ae::frame::thread::Refusal {path:contact.hit.source_path.clone(),link:None,
@@ -1400,16 +1424,21 @@ pub fn step_projectiles(
             }
             *game = candidate_game;
             if let Some(response)=interception {
-                let (contact,victim,_)=selected_body.as_ref().unwrap();
-                guards.get_mut(victim.entity).unwrap().catch_parry();
-                heals.write(ambition_damage::healing::BodyHealRequested::new(PARRY_HEAL,victim.entity));
-                if commit_parried_shot(&mut commands,proj_entity,&mut kin,&response,contact.hit.point,
+                let (contact,victim,_,reflection)=selected_body.as_ref().unwrap();
+                if reflection.is_none() {
+                    guards.get_mut(victim.entity).unwrap().catch_parry();
+                    heals.write(ambition_damage::healing::BodyHealRequested::new(PARRY_HEAL,victim.entity));
+                }
+                if commit_intercepted_shot(&mut commands,proj_entity,&mut kin,&response,contact.hit.point,
                     victim.entity,AttackAllegiance::from_body(*victim.faction,victim.team,victim.driver),
                     ambition_projectiles::ownership::ProjectileCredit::capture(victim.sim_id,collision.room_of(victim.entity)),
                     victim.voice.map(ambition_sfx::BodyPresentationSource::id),shot_room,&mut sfx,&mut vfx) {
                     commands.entity(proj_entity).insert(ae::SweepSample { tick: 0, restriction: Default::default(),turn:None,material:before.material,
                         travel:ae::LinearTravel::Prefix {delta:attempted_delta,until:contact.hit.toi},time:[leg_time,1.0],
                         prev:leg_start,curr:kin.pos,vel:kin.vel,half:kin.half_extent(),down:ae::Vec2::ZERO});
+                    if let Some((_, instance)) = reflection {
+                        commands.entity(proj_entity).insert(ambition_projectiles::FiredByMoveInstance(*instance));
+                    }
                 }
                 continue 'projectiles;
             }
@@ -1427,7 +1456,7 @@ pub fn step_projectiles(
                 down: ae::Vec2::ZERO,
             });
 
-            if let Some((contact,victim,magnitude))=&selected_body {
+            if let Some((contact,victim,magnitude,_))=&selected_body {
                 let victim_body=victim.aabb.aabb();
                 // CM8: vulnerability is no longer read here to MUTE feedback — the ONE
                 // victim-side reaction fires only on a landed hit, so a dodged / parried /
@@ -1722,7 +1751,7 @@ mod parry_tests {
             let response=super::super::intercept::ProjectileInterception::Reflect {speed_scale:PROJECTILE_REFLECT_SPEED_SCALE}
                 .prepare(*kin,ae::frame::material_cast::ContactVelocityFrame::IDENTITY).unwrap();
             let impact=kin.pos;
-            commit_parried_shot(
+            commit_intercepted_shot(
                 &mut commands,
                 proj,
                 &mut kin,

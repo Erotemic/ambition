@@ -2,11 +2,21 @@
 //! Tactical queries can use its bounds.
 
 use ambition_characters::actor::character_catalog::CharacterCatalog;
-use ambition_entity_catalog::{ClipPhase, HitVolume, MoveCoverage, MoveFrameData, MoveSpec, MoveWindow, VolumeGeometry, VolumeReaction, WindowTag};
+use ambition_entity_catalog::{ClipPhase, HitVolume, MoveCoverage, MoveFrameData, MoveSpec, MoveWindow, VolumeGeometry, VolumeReaction, VolumeShape, WindowTag};
 use ambition_platformer2d_core as ae;
 use ae::AabbExt;
 
 use crate::authored_volumes::AuthoredAttackVolumeResolver;
+
+/// Make the physical volume in canonical body axes. Apply the facing once.
+pub(crate) fn local_volume(shape: &VolumeShape, facing: f32) -> ae::CombatVolume {
+    let volume = match *shape {
+        VolumeShape::Rect { offset, half_extents } =>
+            ae::CombatVolume::aabb(ae::Aabb::new(offset.into(), half_extents.into())),
+        VolumeShape::Circle { offset, radius } => ae::CombatVolume::circle(offset.into(), radius),
+    };
+    volume.place_body_local(ae::Vec2::ZERO, facing, ae::Vec2::Y)
+}
 
 /// Select clip geometry for a body at its draw scale and under its combat rules.
 pub struct BodyStrikeGeometry<'a> {

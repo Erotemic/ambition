@@ -1359,9 +1359,7 @@
                             equips: None,
                             flow: None,
                         ),
-                        // (`let side_b = strike(Strike {`)
-                        // SIDE — `cape_spin`. She turns once and whatever was next to her is on
-                        // the other side of the argument.
+                        // Cape Spin turns shots back while the cape is open.
                         (
                             id: "cape_spin",
                             display_name: None,
@@ -1409,6 +1407,14 @@
                                     sustain_effect: None,
                                 ),
                                 (
+                                    start_s: 0.12,
+                                    end_s: 0.25,
+                                    tag: ReflectProjectiles(
+                                        shape: Rect(offset: (33.0, -5.0), half_extents: (26.0, 24.0)),
+                                        speed_scale: 1.15,
+                                    ),
+                                ),
+                                (
                                     start_s: 0.22,
                                     end_s: 0.45999998,
                                     tag: Recovery,
@@ -1428,13 +1434,6 @@
                             events: [
                                 (
                                     at_s: 0.12,
-                                    kind: Impulse(
-                                        local: (520.0, 0.0),
-                                        mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.12,
                                     kind: Vfx(
                                         effect: "wind_curl",
                                         at: (0.0, 0.0),
@@ -1447,7 +1446,7 @@
                                 grounded: None,
                                 recovery: r#None,
                                 forbidden_while_held: false,
-                                roots_steering: false,
+                                roots_steering: true,
                                 recovery_route: None,
                                 costs: [],
                                 when_refused: None,

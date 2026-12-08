@@ -695,6 +695,15 @@ fn is_strike_window(window: &MoveWindow) -> bool {
 }
 
 impl MovePlayback {
+    /// Return the reflection regions in canonical body axes at the current time.
+    pub fn reflection_regions(&self) -> impl Iterator<Item = (ae::CombatVolume, f32)> + '_ {
+        self.spec.tagged_windows_covering(self.t).filter_map(|tag| match tag {
+            WindowTag::ReflectProjectiles { shape, speed_scale } =>
+                Some((crate::authored_coverage::local_volume(shape, self.facing), *speed_scale)),
+            _ => None,
+        })
+    }
+
     /// Give the next start time's strike windows when no strike window is active.
     pub fn upcoming_strike_windows(&self) -> impl Iterator<Item = (usize, &MoveWindow)> {
         let windows = self.spec.windows.iter().enumerate().filter(|(_, window)| is_strike_window(window));

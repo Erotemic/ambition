@@ -107,8 +107,9 @@ spark in her fighter kit.
 
 `kinds/ftMario/ftmariospecials.c` uses a separate animation flag to open and
 close a cape reflection volume. Its air action limits how often the cape
-can change the vertical motion. Use that distinction when reviewing Mary-O's
-side special. The current cape rush uses a large forward impulse.
+can change the vertical motion. Mary-O's Cape Spin now has a timed
+reflection volume in front of her. The air boost remains a separate
+motion question.
 
 ## How to compare with a modern target
 

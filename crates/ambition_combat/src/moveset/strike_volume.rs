@@ -2,14 +2,14 @@ use ambition_characters::actor::{
     character_catalog::CharacterCatalog, ActorFaction, CharacterForm,
 };
 use ambition_characters::control::DrivingParticipant;
-use ambition_entity_catalog::{HitVolume, MoveFrameData, MoveSpec, MoveWindow, VolumeShape};
+use ambition_entity_catalog::{HitVolume, MoveFrameData, MoveSpec, MoveWindow};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{Entity, Query, Res};
 
 use super::MovePlayback;
-use crate::authored_coverage::BodyStrikeGeometry;
+use crate::authored_coverage::{local_volume, BodyStrikeGeometry};
 use crate::authored_volumes::AuthoredAttackVolumeResolver;
 use crate::components::ActorRenderSize;
 use crate::rules::CombatTuningOf;
@@ -119,21 +119,15 @@ impl MoveStrikeBody<'_> {
                     None,
                 )
             }
-            None => match &volume.shape {
-                VolumeShape::Rect {
-                    offset,
-                    half_extents,
-                } => (
-                    ae::Vec2::new(offset.0 * facing, offset.1),
-                    ae::Vec2::new(half_extents.0, half_extents.1),
-                    None,
-                ),
-                VolumeShape::Circle { offset, radius } => (
-                    ae::Vec2::new(offset.0 * facing, offset.1),
-                    ae::Vec2::splat(*radius),
-                    Some(ae::VolumeShape::circle(*radius)),
-                ),
-            },
+            None => {
+                let native = local_volume(&volume.shape, facing);
+                let bounds = native.bounds();
+                let shape = match native {
+                    ae::CombatVolume::Circle { radius, .. } => Some(ae::VolumeShape::circle(radius)),
+                    _ => None,
+                };
+                (bounds.center(), bounds.half_size(), shape)
+            }
         };
         let charge_scale = playback.charge_scale();
         Some(Hitbox {

@@ -2152,9 +2152,9 @@ pub(super) fn attack_kit_of(
             // a held weapon's swing included.
             let request = ambition_combat::moveset::MoveRequest {
                 verb: match verb {
-                    AttackVerb::Smash => ambition_combat::moveset::RequestedVerb::Smash,
+                    AttackVerb::Smash => ambition_combat::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Smash),
                     AttackVerb::Special => ambition_combat::moveset::RequestedVerb::Special,
-                    _ => ambition_combat::moveset::RequestedVerb::Attack,
+                    _ => ambition_combat::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Normal),
                 },
                 direction,
                 grounded,
@@ -2264,7 +2264,7 @@ pub(super) fn melee_reach_of(
     held: ambition_combat::moveset::HeldMelee,
 ) -> Option<f32> {
     let spec = ambition_combat::moveset::MoveRequest {
-        verb: ambition_combat::moveset::RequestedVerb::Attack,
+        verb: ambition_combat::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Normal),
         direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
         grounded,
         running,

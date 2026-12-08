@@ -1,6 +1,6 @@
 //! Smash's gameplay overrides. Shared menu conventions remain unchanged.
 use ambition_platformer2d::input::{bind, BindingLayout, InputAction as Action, InputProfile, OverrideControl};
-use bevy::prelude::GamepadButton as Pad;
+use bevy::prelude::{GamepadButton as Pad, KeyCode};
 
 pub fn layout() -> BindingLayout {
     let gameplay = InputProfile::Gameplay;
@@ -14,5 +14,7 @@ pub fn layout() -> BindingLayout {
         bind(gameplay, OverrideControl::Button(Pad::LeftTrigger),   Action::Shield),
         bind(gameplay, OverrideControl::Button(Pad::LeftTrigger2),  Action::Shield),
         bind(gameplay, OverrideControl::Button(Pad::RightTrigger),  Action::ShortHop),
+        bind(gameplay, OverrideControl::Button(Pad::RightThumb),    Action::StrongAttack),
+        bind(gameplay, OverrideControl::Key(KeyCode::KeyB),        Action::StrongAttack),
     ])
 }

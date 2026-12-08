@@ -1157,7 +1157,7 @@ fn the_aimed_stick_round_trips_through_the_bodys_own_resolver() {
             // and the STRENGTH, in the same breath: a Basic binding is a tilt.
             assert_eq!(
                 out.strength,
-                AttackStrength::Tilt,
+                AttackStrength::Normal,
                 "facing {facing}, {direction:?}: the brain asked for a plain \
                  attack and the body resolved a SMASH, so the tilt half of every \
                  authored kit is unreachable"

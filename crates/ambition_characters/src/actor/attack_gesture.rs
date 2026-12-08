@@ -11,11 +11,14 @@ pub use ambition_entity_catalog::AttackDir;
 use ambition_platformer2d_core as ae;
 use bevy::prelude::Component;
 
-/// Tilt versus smash classification. Characters map this semantic result to
-/// their own authored move verbs; they never own flick thresholds.
+/// The attack intent that the move selector receives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttackStrength {
+    /// The ordinary attack may select a running move.
+    Normal,
+    /// A device explicitly asks for a tilt.
     Tilt,
+    /// An explicit input or a directional flick asks for a smash.
     Smash,
 }
 
@@ -173,7 +176,7 @@ impl Default for AttackGestureTuning {
         Self {
             flick_threshold: 0.8,
             rearm_threshold: 0.35,
-            flick_window_ticks: 4,
+            flick_window_ticks: 6,
             directional_deadzone: DIRECTIONAL_DEADZONE,
             // Ten ticks at 60 Hz, Ultimate's buffer (was six). A knob, not a
             // measurement: tune it against play, do not scatter per-move
@@ -420,8 +423,9 @@ pub fn resolve_attack_gesture(
     let magnitude = axis.length();
     if magnitude <= tuning.rearm_threshold {
         state.flick_armed = true;
+        state.recent_flick = None;
     } else if state.flick_armed && magnitude >= tuning.flick_threshold {
-        let direction = attack_dir_from_axis(axis, facing, tuning.directional_deadzone);
+        let direction = attack_dir_from_axis(axis, 1.0, tuning.directional_deadzone);
         if direction != AttackDir::Neutral {
             state.recent_flick = Some(RecentAttackFlick {
                 direction,
@@ -436,7 +440,9 @@ pub fn resolve_attack_gesture(
         let direction = attack_dir_from_axis(axis, facing, tuning.directional_deadzone);
         let recent_matches = state
             .recent_flick
-            .is_some_and(|flick| flick.direction == direction);
+            .is_some_and(|flick| {
+                flick.direction == attack_dir_from_axis(axis, 1.0, tuning.directional_deadzone)
+            });
         let base = AttackGestureIntent {
             direction,
             // ⭐⭐ AN EXPLICIT HINT OVERRULES THE STICK, IN BOTH DIRECTIONS.
@@ -458,7 +464,7 @@ pub fn resolve_attack_gesture(
                     if recent_matches {
                         AttackStrength::Smash
                     } else {
-                        AttackStrength::Tilt
+                        AttackStrength::Normal
                     }
                 }
             },
@@ -621,7 +627,7 @@ mod tests {
     }
 
     #[test]
-    fn expired_flick_makes_the_press_a_tilt() {
+    fn expired_flick_makes_the_press_an_ordinary_attack() {
         let tuning = AttackGestureTuning {
             flick_window_ticks: 1,
             ..Default::default()
@@ -667,7 +673,7 @@ mod tests {
             false,
             false,
         );
-        assert_eq!(out.pressed.unwrap().strength, AttackStrength::Tilt);
+        assert_eq!(out.pressed.unwrap().strength, AttackStrength::Normal);
     }
 
     #[test]

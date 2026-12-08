@@ -20,6 +20,8 @@
 //! sounds and looks like.
 
 pub mod empowerment;
+/// A body takes another character's look, with its arrival beat.
+pub mod wear;
 pub mod allegiance;
 pub mod damage_box;
 pub mod damage_types;

@@ -1089,7 +1089,7 @@ fn ask_bodies_to_wear(
     tick: Res<ambition_platformer2d::time::SimTick>,
     ids: ambition_platformer2d::platformer::lifecycle::LiveBodies,
     bodies: Query<(Entity, &ambition_platformer2d::characters::actor::CharacterForm)>,
-    mut requests: MessageWriter<ambition_platformer2d::actors::body::WearRequested>,
+    mut requests: MessageWriter<ambition_platformer2d::combat::wear::WearRequested>,
 ) {
     for (wearer, look, on_tick) in &config.wears {
         if tick.get() != *on_tick {
@@ -1103,7 +1103,7 @@ fn ask_bodies_to_wear(
             eprintln!("capture_scene: --wear found no body wearing {wearer} on tick {on_tick}");
             continue;
         };
-        requests.write(ambition_platformer2d::actors::body::WearRequested {
+        requests.write(ambition_platformer2d::combat::wear::WearRequested {
             body,
             character: ambition_platformer2d::characters::actor::CharacterForm::new(look.as_str())
                 .character()

@@ -34,12 +34,12 @@ use ambition_sprite_sheet::character::sheets::AuthoredSheets;
 use ambition_sprite_sheet::character::CharacterAnim;
 use bevy::prelude::*;
 
-use ambition_combat::transform_beat::{TransformBeatPolicy, TransformBeatRequested};
+use crate::transform_beat::{TransformBeatPolicy, TransformBeatRequested};
 
 /// A conversation asked one body to wear a catalog character, by live
 /// identity.
 ///
-/// Routed by identity for the reason [`crate::body::ChallengeRequested`]
+/// Routed by identity for the reason the actor kernel's `ChallengeRequested`
 /// is: the narrative ledger releases it again on every replay of its tick, and
 /// an `Entity` is not stable across that.
 #[derive(Message, Clone, Debug, PartialEq, Eq)]
@@ -71,7 +71,7 @@ pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
     for request in requests.read() {
         let Some(entity) = ids.entity_of(&request.body) else {
             warn!(
-                target: "crate::body::wear",
+                target: "ambition_combat::wear",
                 "a transform of {} names no live body; ignoring",
                 request.body,
             );
@@ -79,7 +79,7 @@ pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
         };
         let Ok((mut worn, skin)) = worn.get_mut(entity) else {
             warn!(
-                target: "crate::body::wear",
+                target: "ambition_combat::wear",
                 "{} wears no character; ignoring the transform",
                 request.body,
             );
@@ -95,7 +95,7 @@ pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
             &mut worn,
             skin,
         ) {
-            warn!(target: "crate::body::wear", "refusing the transform of {}: {refusal}", request.body);
+            warn!(target: "ambition_combat::wear", "refusing the transform of {}: {refusal}", request.body);
         }
     }
 }

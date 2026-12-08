@@ -71,8 +71,8 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
                 body::project_pet_holds.in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::Dialogue)),
                 // A look a conversation asked a body to wear. The template is
                 // applied by the wear system on the tick after.
-                body::apply_wear_requests
-                    .run_if(ambition_platformer2d_core::a_message_waits::<body::WearRequested>)
+                ambition_combat::wear::apply_wear_requests
+                    .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::wear::WearRequested>)
                     .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::Dialogue)),
                 // The row a character rests in, when its catalog row states
                 // one (the giant gnu whole, with its arms on it).
@@ -252,7 +252,7 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
             ambition_conversation::NarrativeInputPlugin::<ambition_platformer2d_actor::body::BrainCommand>::default(),
             ambition_conversation::NarrativeInputPlugin::<ambition_platformer2d_actor::body::ReleaseProvocation>::default(),
             ambition_conversation::NarrativeInputPlugin::<ambition_platformer2d_actor::body::PetRequested>::default(),
-            ambition_conversation::NarrativeInputPlugin::<ambition_platformer2d_actor::body::WearRequested>::default(),
+            ambition_conversation::NarrativeInputPlugin::<ambition_combat::wear::WearRequested>::default(),
             ambition_conversation::NarrativeInputPlugin::<ambition_items::ItemGrantRequested>::default(),
             // `<<checkpoint>>`: a dialogue banks what it gave (Q164).
             ambition_conversation::NarrativeInputPlugin::<ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested>::default(),
@@ -266,7 +266,7 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
             app.add_message::<ambition_platformer2d_actor::body::BrainCommand>();
             app.add_message::<ambition_platformer2d_actor::body::ReleaseProvocation>();
             app.add_message::<ambition_platformer2d_actor::body::PetRequested>();
-            app.add_message::<ambition_platformer2d_actor::body::WearRequested>();
+            app.add_message::<ambition_combat::wear::WearRequested>();
             app.add_message::<ambition_items::ItemGrantRequested>();
             app.add_message::<ambition_platformer2d_shared_tangle::lifecycle::CheckpointEstablishRequested>();
             app.add_message::<ambition_items::shop::ShopTransactionRequested>();

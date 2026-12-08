@@ -25,7 +25,7 @@ the quality pass is open.
   (`ambition_demo_smash_modules::form`) asks `ambition.body.change_form`
   (`ChangeFormPort`).
 - The runtime lowers it (`ambition_platformer2d_runtime::form_change`) through
-  the one wear, `ambition_platformer2d_actor::body::wear_look`, which a Hall
+  the one wear, `ambition_combat::wear::wear_look`, which a Hall
   conversation's `<<transform>>` also uses. A row that is not a look of the
   same character (`form_of`) is refused.
 - The re-wear resolves the new form's kit under the match's seat terms

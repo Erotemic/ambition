@@ -30,7 +30,7 @@ pub(crate) fn ask(sim: &mut ambition_app::Platformer2dSimHarness, body: Entity, 
     let id = ambition_platformer2d::platformer::lifecycle::LiveBodyId::of_entity(sim.world(), body)
         .expect("a placed body has a SimId");
     sim.world_mut()
-        .write_message(ambition_platformer2d::actors::body::WearRequested {
+        .write_message(ambition_platformer2d::combat::wear::WearRequested {
             body: id,
             character: CharacterForm::new(character).character().clone(),
         });
@@ -236,7 +236,7 @@ pub(crate) fn the_mechanical_bulls_shared_page_lives_as_long_as_either_form() {
 
 pub(crate) fn check_shared_part_page(room: &str, first: &str, second: &str, player_offset_x: f32) {
     use ambition_app::app::VisibleRenderMode;
-    use ambition_platformer2d::actors::body::WearRequested;
+    use ambition_platformer2d::combat::wear::WearRequested;
     use ambition_platformer2d::combat::transform_beat::TransformBeat;
     use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
     use ambition_platformer2d::combat::components::FeatureId;

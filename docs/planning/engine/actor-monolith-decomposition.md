@@ -878,6 +878,24 @@ Run: combat lib 915 and actor lib 588 passed. The actor's one failure is the
 inherited GNU-ton duration test. `rollback_schema` 4 and
 `rollback_coverage` 21 passed.
 
+### K42 — Wearing by request at combat — DONE 2026-12-08
+
+`wear` named nothing else in the actor crate once `transform_beat` moved
+(K41): it reads `ambition_characters` (the worn form and its re-character
+request), `ambition_sprite_sheet` (the authored sheets and the `transform`
+row), the shared lifecycle's live bodies and the transform beat, all of them
+dependencies of `ambition_combat`. It is `ambition_combat::wear`, beside the
+beat it asks for, with its tests. `WearRequested`'s rollback row
+(`message.wear_requested`) is declared by combat under the same key; the
+runtime schedules `apply_wear_requests` and the special's form change calls
+`wear_look` from there; the content's Yarn vocabulary, the capture tool and
+the app test name the new path. No alias is left at the old one. Systems,
+phases, gates and the message key are unchanged.
+
+Measured with `measure_kernel_module_graph.py`: `body` 21,664 production
+lines (38,179 in all) before, 21,326 (37,841) after; the module graph is
+still a DAG, and no single edge splits the largest component.
+
 ### Migration acceptance for each packet
 
 Capture a before/after record with: removed file paths and edges, resolved

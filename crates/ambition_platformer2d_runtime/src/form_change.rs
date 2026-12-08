@@ -1,7 +1,7 @@
 //! A special's change of form (`ambition.body.change_form`): the fighter
 //! wears another look of its own character, as a conversation's
 //! `<<transform>>` makes a body do, through the one wear
-//! ([`ambition_platformer2d_actor::body::wear_look`]).
+//! ([`ambition_combat::wear::wear_look`]).
 //!
 //! Not the conversation's road (`WearRequested`): that one is applied in the
 //! dialogue capability, which a match need not have, and it names its body by
@@ -62,7 +62,7 @@ pub fn lower_form_changes(
             );
             continue;
         }
-        if let Err(refusal) = ambition_platformer2d_actor::body::wear_look(
+        if let Err(refusal) = ambition_combat::wear::wear_look(
             &mut commands,
             submitted.scope,
             &CharacterId::new(wanted.as_str()),

@@ -299,6 +299,7 @@ where
         "actor.sprite_offset",
     );
     registrar.rollback_component_clone::<crate::components::DeathBeat>(OWNER, "body.death_beat");
+    registrar.clear_message_on_rollback::<crate::wear::WearRequested>(OWNER, "message.wear_requested");
     registrar.require_rollback::<crate::transform_beat::TransformBeat>(OWNER, "entity:transform_beat");
     registrar.rollback_component_clone_probed::<crate::transform_beat::TransformBeat>(
         OWNER,

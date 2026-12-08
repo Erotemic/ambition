@@ -80,7 +80,6 @@ mod summon;
 #[cfg(feature = "dialogue")]
 mod talk_spacing;
 mod target_volumes;
-mod wear;
 
 pub(crate) use actors::{
     ActorDecisionFacts, ActorDecisionFrames,
@@ -109,7 +108,6 @@ pub use pet::{
 pub use rest_row::{REST_ROW_WRITER, pin_rest_rows};
 #[cfg(feature = "dialogue")]
 pub use talk_spacing::{TALK_GAP, TalkSpacing, space_the_talkers};
-pub use wear::{WearRefusal, WearRequested, apply_wear_requests, wear_look};
 #[cfg(test)]
 mod mount_pair_tests;
 

@@ -514,7 +514,7 @@ impl Port for RefillResourcePort {
 ///   When the new look's sheet has a `transform` row, the body plays it as a
 ///   transform beat, untouchable, as a conversation's `<<transform>>` does.
 /// * **Owner** — `ambition_platformer2d_runtime::form_change`, through the
-///   actor's wear (`ambition_platformer2d_actor::body::wear_look`).
+///   combat's wear (`ambition_combat::wear::wear_look`).
 /// * **Scope** — the body the invocation ran for.
 /// * **Time** — `technique_execution`. The form is written at once; the kit
 ///   and body are applied on the next tick, and the beat begins then. The

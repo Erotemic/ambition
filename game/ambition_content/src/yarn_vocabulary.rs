@@ -185,7 +185,7 @@ pub fn cmd_transform(
     conversation: ambition_conversation::RunnerConversation,
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     mut narrative: NarrativeInputWriter<
-        ambition_platformer2d_actor::body::WearRequested,
+        ambition_combat::wear::WearRequested,
     >,
 ) {
     let Some(actor) = conversation.talker() else {
@@ -196,7 +196,7 @@ pub fn cmd_transform(
         warn!("<<transform>>: speaker has no SimId; ignoring");
         return;
     };
-    narrative.write(ambition_platformer2d_actor::body::WearRequested {
+    narrative.write(ambition_combat::wear::WearRequested {
         body,
         character: ambition_entity_catalog::CharacterId::new(character),
     });

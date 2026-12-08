@@ -8,8 +8,10 @@ See [ADR 0036](../../adr/0036-synchronization-is-an-optional-game-capability.md)
 The S0 feature gate closed on 2026-11-20. The bounded [combat quality campaign](smash-combat-quality.md) is the first
 combat quality customer before broad creature combat production (2026-12-07).
 
-**Current priority:** improve a small reference cast, its shared mechanics,
-readable attacks and real fights. Other demo polish and feature breadth remain
+**Current priority:** improve a small reference cast, shared mechanics,
+readable attacks and real fights, then prove the same combat in GNU-ton's
+actual boss duel and the authoring of Fia from shared chargen motion. Other
+demo polish and feature breadth remain
 later work. [Inventory §17](smash-parity-inventory.md#17-current-implementation-order)
 owns the order; the combat campaign owns current fighter acceptance and the
 [feel review](smash-feel-audit-2026-10-29.md) retains earlier findings.

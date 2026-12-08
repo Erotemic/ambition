@@ -65,6 +65,7 @@ when the corresponding fighter or scenario needs it.
 | Defense, capture and throw | `C/ftCo_Guard.c`, `C/ftCo_Escape.c`, `C/ftCo_EscapeAir.c`, `C/ftCo_Catch*.c`, `C/ftCo_Throw.c` |
 | Offstage, ledge and recovery | `C/ftCo_FallSpecial.c`, `C/ftCo_Cliff*.c`, `kinds/ftFox/ftfoxspecialhi.c` |
 | Fighter-specific special behavior | `kinds/ftMars/ftmarsspecial*.c`, `kinds/ftLink/`, `kinds/ftSamus/ftsamusspecial*.c` |
+| Mary-O: close Mario reference | `kinds/ftMario/` and the common fighter states; compare Mario's modern control and movement too. Study action purpose and motion without copying art or source. |
 | CPU actions | `ftcpuattack.c`; keep the Ambition brain and native input road as the implementation owners |
 
 ## How to compare with a modern target

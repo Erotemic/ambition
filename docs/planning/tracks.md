@@ -471,7 +471,8 @@ These are opportunities, not migration work.
 - ▢ **Super Smash Siblings demo quality.** The S0 feature gate is closed.
   The bounded [fighter combat quality campaign](demos/smash-combat-quality.md)
   precedes broad NPC attack production (2026-12-07). Improve actual fights
-  in a small cast and transfer the results to Ambition. Shared fixes stay
+  in a small cast, the GNU-ton boss duel, and a new Fia fighter that reuses
+  Alice's chargen work. Transfer the results to Ambition. Shared fixes stay
   in their engine lanes. Other demo work remains later.
   [Inventory §17](demos/smash-parity-inventory.md#17-current-implementation-order)
   owns order; the quality campaign owns current fighter acceptance.
@@ -816,7 +817,8 @@ waits behind higher-value queue items, so the rest of this row is deferred.
 attack production (2026-12-07). Other D72 feature work remains later. The S0
 gate is closed; do not select another parity feature to keep the gate busy.
 
-**Next implementation:** start the reference pair in the
+**Next implementation:** start the reference bouts, GNU-ton duel baseline
+and shared chargen work in the
 [combat quality campaign](demos/smash-combat-quality.md). For selected
 mechanical dependencies, follow
 [§17](demos/smash-parity-inventory.md#17-current-implementation-order).
@@ -829,8 +831,9 @@ it is not another feature ledger.
 
 **Acceptance:** the reference fighters have distinct, usable game plans and
 readable exchanges in actual play. Verify shared action/reaction timing,
-transitions and CPU return to support, and transfer proven combat to at
-least one ordinary Ambition encounter. Headless checks do not establish
+transitions and CPU return to support. Show improved GNU-ton boss combat,
+Alice-to-Fia authoring reuse and transfer to at least one ordinary Ambition
+encounter. Headless checks do not establish
 feel. Product decisions and intentionally thin stand-ins retain existing
 rulings.
 

@@ -8,7 +8,9 @@ landed. The 2026-12-07 [Smash combat quality campaign](../demos/smash-combat-qua
 precedes broad creature attack production. Small urgent missing-kit or
 missing-depiction fixes can proceed. Use proven fighter mechanics and the
 shared review loop in the later family batches; keep the home encounter
-acceptance on this page.
+acceptance on this page. GNU-ton's actual fighter duel and reuse of Alice's
+chargen motion on a new playable Fia are early campaign proofs. Do not
+wait for full roster polish before applying improvements to Ambition.
 
 **Evidence:** static review of the supplied Ambition source archive
 `ddaf4c617e3f` (2026-12-06). The archive can omit generated products. No live

@@ -68,7 +68,8 @@ calling it done, and go on to the next.
 Moved to [`tracks.md`](tracks.md#moved-from-the-queue-2026-11-27) on
 2026-11-27: Smash parity (D72), whose broad feature work stays later;
 the bounded fighter combat quality pass now precedes broad NPC attack
-production (2026-12-07); small-viewport UI, which waits (Jon, 2026-11-17); and
+production (2026-12-07), with the GNU-ton boss duel and Alice-to-Fia
+chargen reuse as early customers; small-viewport UI, which waits (Jon, 2026-11-17); and
 the rig-impostor remainder, which waits for a body that carries a `PartPose`
 or a GPU lane.
 

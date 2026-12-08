@@ -2,8 +2,10 @@
 
 **State:** proposed execution plan, 2026-12-07. The maintainer wants better
 fighter combat before the large environmental creature attack campaign.
-Smash is the controlled test of combat quality for Ambition. Promote this
-bounded combat pass, not all of D72. The flagship remains the primary game.
+Smash is the controlled test of combat quality for Ambition. The main
+result is reusable combat for the flagship, especially fighters in boss
+encounters, not a polished demo in isolation. Promote this bounded combat
+pass, not all of D72. The flagship remains the primary game.
 
 **Evidence:** static review of Ambition source `fca2d7174774` and selected
 Melee source paths at `cf1955f4cc84`. No live match, render, benchmark or
@@ -20,6 +22,14 @@ not reopen S0 or copy the engine work queues.
 
 ## 1. The product target
 
+Make a good fighter easy to author, fun to control and good to fight. A
+shared humanoid rig must yield useful poses and attacks on another body
+without a new animation system or extensive manual work. A CPU must be
+able to use the same combat capabilities in a boss encounter, not only in
+a stock match. GNU-ton on his giant is a primary customer, and adding Fia
+is a concrete authoring test. Smash quality is important because it tests
+these capabilities under controlled conditions.
+
 A player must want to fight another round with the same fighter. The player
 must be able to move with purpose, choose an attack for the situation, see
 what happened, respond to the opponent and learn from a loss. A character
@@ -30,8 +40,9 @@ and counterplay are clear. Exact competitive balance can wait.
 A good fighter is the combination of movement, normals, aerials, specials,
 defense, recovery, reactions, sound and art. The combination must work in a
 fight. A long list of executable specials, a good contact sheet or a CPU
-win rate is not that proof. Keep Ambition's authored mechanics and its
-distinct movement rules.
+win rate is not that proof. Keep Ambition's distinct movement rules and
+explicit design constraints. Replace provisional mechanics and content
+when a better solution exists.
 
 ### 1.1. Use a proven game as a reference, not as a specification
 
@@ -90,32 +101,53 @@ local gravity, body-relative motion, time domains and game-specific rules
 in the shared architecture. Do not translate a C motion-state table into a
 new global body state machine.
 
-## 2. Start with a reference cast, not the entire select grid
+## 2. Reference customers and redesign authority
 
-The authored list in `game/ambition_demo_smash/assets/data/smash_rules.ron`
-has 25 slots. Preparation filters it by installed content and stand-in
-policy. Use the hosted full composition for the reference cast. Inspect the
-prepared body, selected form, effective repertoire and facet; the declared
-list alone does not prove that a fighter is available or has a usable kit.
+The roster in `game/ambition_demo_smash/assets/data/smash_rules.ron` has 25
+slots at the reviewed revision. Preparation filters by loaded content and
+stand-in policy. Use the hosted composition. Inspect the effective body,
+repertoire, facet, form and controller, not only the declared roster.
 
-| Proposed witness | Why it is useful | Initial intent to test |
-| --- | --- | --- |
-| Scout (`player_robot_v3`) | Shared flagship body and Smash-specific verb facet | Responsive blade fighter; pressure, air control, spacing, landing, follow-ups and safe recovery. Preserve approved blade and reach behavior. |
-| Goblin (`goblin`) | Ordinary environmental enemy and playable fighter share anatomy and attack authoring | Short sword and close-range pressure, useful low/air coverage, movement and capture. Give the opponent a way to escape and punish. |
-| Oiler (`npc_oiler` and `npc_oiler_buff`) | Two distinct kits and a live form transition already exist | Range and set-up versus close-range commitment; neither form is an upgrade in power. Exercise real form changes, entry/exit and both recoveries. |
-| Pirate Admiral (`npc_pirate_admiral`) | Distinct art, projectile and ride recovery | A focused witness for the shark return and mounted control; not a requirement to polish the entire kit before the first bout. |
-| Pointed Polygon (`pointed_polygon`) | Rigged sword body with explicit reaction and recovery motion | A focused witness for directional coverage, multihit, counter and pose transitions. |
+| Customer | Purpose |
+| --- | --- |
+| Scout (`player_robot_v3`) and Goblin (`goblin`) | Quick reference matchup for movement, ordinary attacks, exchanges and transfer to an ordinary enemy. |
+| Alice (`npc_alice`) | Reference for chargen humanoid poses, locomotion, attacks and portal recovery. |
+| GNU-ton (`npc_gnu_ton`) | Playable fighter and actual boss-duel customer. Improve his kit and CPU early. |
+| Fia (`npc_fia`) | New fighter from an existing chargen body; prove authoring reuse and distinct combat without a bespoke rig or executor. |
+| Mary-O (`mary_o_tall`) | Use Mario as a close mechanical and motion reference. Correct her current combat problems. |
+| Oiler (`npc_oiler`, `npc_oiler_buff`) | Two styles with a form change; proof of distinct gameplay and reusable motion on different proportions. |
+| Performer, Pirate Admiral, Projectile Polygon, Officer, PCA | Targeted witnesses for the protected concepts in [moveset reviews](moveset-reviews.md#1-current-design-constraints). |
 
-The first playable pair is Scout and Goblin. Polish the complete ordinary
-combat loop of those two before a broad pass. Then add Oiler's two forms.
-The Admiral and Polygon can expose common failures earlier when a specific
-scenario needs them. Add a ranged or non-humanoid witness, such as
-Projectile Polygon, when a real need is not covered by these witnesses.
-These choices are proposals. Do not remove other fighters from select.
+Start a short Scout/Goblin baseline if useful, but do not wait to perfect
+that pair before working on Alice and GNU-ton. Select the pair that exposes
+the next shared problem. Use actual bouts early. Do not defer GNU-ton's boss
+fight or the second chargen character until all the Smash cast is polished.
 
-The Oiler lane records the maintainer's warning that no existing fighter
-is yet a good template. Treat all current kits as candidates, not a gold
-standard. Preserve the reviewed move ideas; improve their execution.
+### 2.1. Authority to replace provisional work
+
+The current protected concepts are the short list in
+[moveset reviews](moveset-reviews.md#1-current-design-constraints). Almost
+all existing attacks are provisional, including most with prior maintainer
+feedback. Earlier comments and tests are evidence of past decisions, not a
+requirement to keep their output. Preserve current protected concepts, known
+character identity, narrative facts, deliberate game rules and architecture
+invariants. The agent owns the remaining moveset and visual decisions.
+
+The agent can replace entire moves, kits, choreography, poses, stances,
+locomotion, attack and reaction animation, motion recipes, rig structure,
+IK, proportions, equipment, effects, sounds and generated artwork. Change
+button assignments, timing, geometry, damage and mechanics when useful,
+except for a protected concept or explicit button assignment. Do not retain
+an ineffective design because it has many existing assets or tests. Update
+obsolete content-specific expectations with the intended replacement;
+retain tests of actual capability, safety, shared semantics and protected
+behavior. Do not delete a meaningful test merely to get a pass.
+
+Author runtime art in code through the existing sprite, motion, rig and
+publication owners. Improve or replace shared generation tools where they
+prevent good results. Keep recognizable character designs and verify the
+result at gameplay scale. No permission to copy Melee code or assets.
+Do not ask for approval of each provisional art or move decision.
 
 ## 3. The fighter authoring loop
 
@@ -127,7 +159,8 @@ to fill a checklist of borrowed mechanics.
 1. **Design the game plan.** Write a short description: preferred distance,
    speed and movement, ways to enter and escape, ways to start and finish
    an exchange, aerial role, recovery limits, weaknesses and answers. Use
-   the current moveset as evidence, not as a constraint on unreviewed moves.
+   the current moveset as evidence, not as a constraint except for the
+   protected concepts in §2.1.
 2. **Audit the real repertoire.** Seat the actual fighter under Smash rules.
    Record each intended input family: jab/string, tilts, dash attack,
    smashes, aerials, grab/throws, specials and recovery. Check the accepted
@@ -152,14 +185,14 @@ to fill a checklist of borrowed mechanics.
 5. **Make specials express the fighter.** Each special needs a purpose in
    the game plan or a justified expression of its identity. Check the
    complete occurrence: charge, launch, steering, hit or miss, end, return
-   to control, interruption and cleanup. Keep approved concepts. Do not
+   to control, interruption and cleanup. Keep only the protected concepts. Do not
    add a new mechanic merely to make the four buttons different.
 6. **Author the complete action.** Use the existing rig, motion and part
    tools in code. Make anticipation, weight shift, contact, follow-through,
    return to stance and interruption readable. Use actual grip, limbs and
-   body shape. Aerial attacks must show direction and momentum. Shared
-   motion recipes are useful when the physical action is the same; they
-   must not erase a fighter's silhouette or style. Inspect both facings,
+   body shape. Aerial attacks must show direction and momentum. Improve
+   reusable motion recipes for the same physical action. Adapt them to
+   anatomy, equipment and fighting style. Replace weak art and rigs. Inspect both facings,
    actual scale and the selected runtime row. Review the sound of both a
    miss and a hit. Separate light, heavy, shield, grab and launch cues.
 7. **Play, measure, change, repeat.** First use a controlled scenario and
@@ -240,21 +273,86 @@ ranges when they change the answer. Do not make their Cartesian product CI.
 
 ## 6. Deliver in small playable packets
 
+The packets are a suggested order, not gates that block useful work. Work
+on a real fighter, then use another body and the boss to expose missing
+shared behavior. Reorder within this scope when evidence warrants it.
+
 | Packet | Work and review result |
 | --- | --- |
-| FQ1: baseline pair | Record a short real Scout/Goblin bout; inspect their effective kits and a few failed or weak exchanges. Compare ground attack transitions and aerial landing against Melee and the available modern reference. Use the comparison to improve one useful ordinary attack and one counterplay sequence per fighter. Fix selected shared action, geometry or presentation failures. Deliver before/after play evidence, not just a report. |
-| FQ2: complete the pair | Review normals, aerials, grabs, specials, movement and reactions on both. Tune their game plans against one another. Make a short controller match enjoyable and readable. Resolve selected recovery and floor cases through their existing owners. |
-| FQ3: different play styles | Add both Oiler forms to the same loop. Retain the geyser and transform rulings. Run the Admiral return witness and Polygon reaction witness as needed. Show that the method works beyond ordinary sword attacks and that both Oiler forms have a reason to exist. |
-| FQ4: CPU fight quality | Verify selection, approach, spacing, attacks, defense, escape and actual recovery in the same reference matches. Use an evidenced admission or execution fix before tuning scores. Check passive-opponent and mirror controls and use the shipped ladder. No arbitrary win-rate goal. |
-| FQ5: transfer and expand | Reuse a proven blade/weapon, body strike and effect or projectile in ordinary Ambition rooms. Check effective repertoire, real provocation/AI, telegraph, miss and punish with Scout. Then review the remaining Smash cast in small play-style batches and continue NPC-KIT-1/2 family batches. Fix isolated broken NPC attacks when needed even before this packet. |
+| FQ1: establish combat | Record a short reference bout and a GNU-ton baseline. Compare ground attack transitions and aerial landing with Melee. Deliver useful ordinary attack, movement and counterplay improvements. Begin Alice's motion work. |
+| FQ2: GNU-ton fight and CPU | Improve GNU-ton's fighter kit and use the resulting capabilities in his actual shoulder-platform duel against Scout. Trace, improve and exercise the shared fighter brain alongside content. Verify spacing, attack selection, follow-ups, defense, evasion, vulnerability and recovery under real encounter rules. |
+| FQ3: chargen reuse | Improve Alice's shared humanoid pose and motion recipes, then add playable Fia using them where suitable. Prove that Fia has a distinct, usable kit, not just a different skin. Fix the authoring barriers that make the second body expensive. |
+| FQ4: coverage and variety | Use Mario as Mary-O's close reference. Improve the protected specials with the relevant reference and actual play. Develop both Oiler forms and other selected play styles. Improve presentation and the CPU as defects appear. |
+| FQ5: expand and transfer | Review the reference bouts and actual GNU-ton and ordinary NPC encounters. Transfer proven body, weapon, effect and decision primitives to other chargen bodies and NPC-KIT-1/2 batches. Expand the cast incrementally without a new executor per fighter. |
 
-FQ1 must deliver gameplay changes early. Reference study alone cannot
-close a packet. Do not stop after a design report. FQ2 is the first reference-pair
-milestone. FQ3/FQ4 prove broader transfer rather than require a full roster
-rewrite. Engine tasks remain with their existing owners. Use the cheapest
-local proof for each invariant and narrow regression tests for new durable
-mechanics. No new startup validation or artwork-count gates. A warning is
-sufficient for valid but incomplete authored content; preserve safe play.
+FQ1 must deliver gameplay changes early. Reference study alone cannot close
+it. FQ2 and FQ3 are first-class product deliverables, not optional stretch
+goals. Do not wait for a perfect CPU ladder to improve the boss. Do not
+finish every fighter to reach the Fia authoring test. Continue to use the
+existing engine and art owners. Use cheap local checks and narrow regression
+tests for real invariants. No startup validation or artwork-count gates.
+A warning is sufficient for valid but incomplete authored content when
+safe play can continue.
+
+### 6.1. A second chargen fighter must be cheap
+
+Alice is a first reference for humanlike chargen rigs. Locate the actual
+pose, skeleton, equipment, IK, motion and publication owners before adding
+another abstraction. Improve shared primitives for locomotion, footwork,
+punches, kicks, weapon grips, casting, aerials, grabs, guard, reactions and
+recovery where they have a second customer. Share physical intent, not
+identical finished frames: use body-relative targets, anatomy-aware reach,
+stance, handedness, timing, asymmetry, equipment and style parameters where
+needed. Override or author a unique action when a generic recipe is not good.
+Do not force non-humanoids into a human rig.
+
+Fia is already in the character catalog as `npc_fia` with a chargen sheet;
+she is not in the reviewed Smash roster. Use her existing character row and
+art ownership. Give her a real repertoire, seat terms and roster entry;
+verify the prepared body has the intended moves, not a generic fallback.
+Use her established character identity and abilities to design a distinct
+kit (the exact moves are open). Do not change her ordinary NPC disposition
+just to make her playable in Smash. Reuse a selected Alice motion
+improvement on Fia and show both in the running game. Document what required
+new per-character code or asset work, remove avoidable duplication, and
+record the short repeatable onboarding path in the existing authoring guide.
+Do not introduce a framework solely to count code or require zero unique art.
+
+### 6.2. GNU-ton is the real combat customer
+
+See [GNU-ton as a fighter](../game/gnu-ton-fighter.md) and the existing boss
+fight plan. The reviewed boss duel lowers a selected subset of fighter moves
+through `game/ambition_content/src/bosses/gnu_ton/duel.rs` and the conductor
+chooses actions. Its `duel_choices` already calls the fighter brain's
+`coverage_fit`; build on this seam. Sharing a `MoveSpec` or a coverage
+score does not by itself prove shared combat decisions. Review the current source and find what still
+prevents an engaging fighter duel. Do not equate the giant's pattern attacks
+with the scholar's fighter actions.
+
+Use the existing fighter brain and ordinary body action path as the target
+for the scholar's reusable combat decisions. Let the encounter conductor
+own phase, platform bounds, scripted transitions, giant actions, home
+health and permitted moves. Let the combat controller choose and execute
+legal movement, spacing, defense, punishes, follow-ups and recovery inside
+that envelope. Adapt observations, legal action set and support queries as
+needed; do not create a second independent fighter brain or require Smash
+seats, stock rules or blast zones in the boss fight. Replace obsolete
+scripted combat choices incrementally when the shared path can serve the
+actual encounter; retain authored boss beats and restrictions. No blanket
+requirement to give the scholar every Smash move in the boss. In particular,
+portal recovery must work for his playable fighter; choose an appropriate
+portal return for the encounter without breaking its phase design.
+
+In the first boss witness, the player must be able to bait an attack, dodge
+or space it, punish the opening, and see GNU-ton react and adapt. He must
+have useful attack choices at multiple ranges and heights, recover when
+knocked away as allowed by the phase, and present real openings. Test that
+he does not defend forever, attack the wrong space, or switch to a scripted
+win merely because an opponent is nearby. Use ordinary inputs and a real
+encounter capture. Compare the same fighter in Smash and the encounter;
+explain intentional differences in health, movement, available actions and
+AI constraints. Fix common failures at the common owner. A stronger bot
+that simply ignores commitments or reads hidden inputs is not a better fight.
 
 ## 7. Acceptance and transfer
 
@@ -288,7 +386,21 @@ art. Keep the same native body capability path, separate control policy and
 appropriate game-specific tuning. The environmental campaign still owns
 creature anatomy, disposition, encounter design and actual home play.
 
-The campaign succeeds when a small cast produces a good fight and at least
-one ordinary Ambition encounter benefits from the same improvements. More
-stages, menus, roster size, new mechanics, complete balance, and a perfect
-CPU ladder are not prerequisites.
+The campaign succeeds when:
+
+- A small reference cast produces readable, engaging human and CPU fights.
+- GNU-ton's actual fighter phase is a better fight against Scout, with
+  observable choices and counterplay from shared combat capabilities.
+- Alice's improvements benefit Fia, and Fia is playable with a distinct
+  kit through the ordinary authoring and runtime path. Report the remaining
+  marginal authoring work; do not claim ease of expansion without this test.
+- The current protected concepts work in real gameplay, including both
+  portal recoveries, Mary-O's Mario-like combat, and the Oiler form change.
+- At least one ordinary Ambition encounter benefits from the same combat
+  improvements. Show the effect under home rules.
+
+The agent can close implemented packets with reproducible input, rendered
+and trace evidence, and explicitly identify remaining human feel review.
+Do not make a subjective claim of final polish without that review. More
+stages, menus, a full-roster rewrite, complete balance, new mechanics for
+their own sake, and a perfect CPU ladder are not prerequisites.

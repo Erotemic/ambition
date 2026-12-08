@@ -570,8 +570,11 @@ The `S0.*` gate closed on 2026-11-20. Preserve those receipts. The
 post-gate hit-grab/recoil and training/rule-selector slices also shipped;
 do not repeat them to satisfy an old priority paragraph.
 
-Start the reference pair baseline and first useful content fixes now, in
-parallel with diagnosis of shared failures. Use the campaign's fighter loop,
+Start the reference bouts and first useful content fixes now, in
+parallel with diagnosis of shared failures. GNU-ton's actual boss duel
+and Alice-to-Fia chargen reuse are early campaign customers. See the
+[current design constraints](moveset-reviews.md#1-current-design-constraints);
+other moves and their visuals are open to replacement. Use the campaign's fighter loop,
 [Melee source comparison](../../related-work/smash-melee-combat-reference.md)
 and acceptance. A reference audit must not delay the first playable fixes. The following is the dependency order for selected mechanics,
 not a requirement to finish all five items before an improved playable bout.

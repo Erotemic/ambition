@@ -454,6 +454,7 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let mut aim = None;
     let mut outcome = "timeout";
     let frames = (options.seconds / DT) as usize;
+    let trace_portals = std::env::var_os("AMBITION_TRACE_RISING_PORTAL").is_some();
     for frame in 0..frames {
         let previous = sim.observation();
         let route = aim.filter(|_| options.use_rising_portals && matches!(policy, Policy::Aggressor))
@@ -466,6 +467,11 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
                 rising_portal(&previous, target, &local)
             });
         let action = driver.act(&previous, aim, route);
+        if let Some(goal) = route.filter(|_| trace_portals) {
+            eprintln!("portal approach t={:.2} player={:?} velocity={:?} grounded={} steer={:.2} jump={} entry={:?} half={:.1}",
+                frame as f32 * DT, previous.player_pos, previous.player_vel, previous.on_ground,
+                action.move_x, action.jump, goal.pos, goal.half_length);
+        }
         let obs = sim.step(action);
         if obs.active_room != options.room {
             outcome = "left_the_arena";

@@ -55,6 +55,9 @@ struct Args {
     /// Wait for the CPU within this center gap before each press.
     #[arg(long)]
     press_gap: Option<f32>,
+    /// Start the whiffer at this damage percent.
+    #[arg(long, default_value_t = 0, value_parser = clap::value_parser!(i32).range(0..))]
+    whiffer_damage: i32,
     /// Run the CPU with the tactical intent on (every rung of the shipped
     /// ladder, `tactics: true`): the experiment's arm against the baseline.
     #[arg(long)]
@@ -153,6 +156,7 @@ fn main() {
         app.update();
     }
     let mut roster = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [args.whiffer.as_str(), args.cpu.as_str()]);
+    roster.participants[0].starting_damage = args.whiffer_damage;
     if let Some(cpu) = roster.participants.get_mut(1) {
         cpu.controller = ambition_platformer2d::versus_match::ControllerBinding::Cpu {
             brain_profile: Some(format!("{}_l{}", ambition_demo_smash::SMASH_DUELIST_BRAIN, args.level)),
@@ -190,7 +194,7 @@ fn main() {
     let mut swing: Option<Swing> = None;
     let mut press_tick: Option<u64> = None;
     let mut rest = args.rest_ticks;
-    let mut last_damage = (0i32, 0i32);
+    let mut last_damage = (args.whiffer_damage, 0);
     let trace_moves = std::env::var_os("AMBITION_MATCH_REPORT_TRACE_MOVES").is_some();
     let mut cpu_running = false;
     for tick in 0..ticks {

@@ -32,6 +32,42 @@
                             gates: (grounded: Some(true)),
                         ),
                         (
+                            id: "npc_fia_tilt_forward",
+                            display_name: Some("Set Pin"),
+                            clip: (clip: "fia_set_pin", fallbacks: ["attack_side"]),
+                            duration_s: 0.28,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 1.0),
+                                (start_s: 0.0833, end_s: 0.1667, tag: Active, motion_scale: 1.0, volumes: [(
+                                    shape: Rect(offset: (25.0, -8.0), half_extents: (21.0, 16.0)),
+                                    damage: 5, knockback: 74.0, knockback_growth: Some(1.3),
+                                    launch_dir: Some((0.82, -0.57)),
+                                )]),
+                                (start_s: 0.1667, end_s: 0.28, tag: Recovery, motion_scale: 0.5),
+                            ],
+                            events: [(at_s: 0.0667, kind: Sfx(cue: "swing.light"))],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+                        (
+                            id: "npc_fia_dash_attack",
+                            display_name: Some("Crossfeed"),
+                            clip: (clip: "dash_attack", fallbacks: ["attack_side"]),
+                            duration_s: 0.40,
+                            start_impulse: Some((135.0, 0.0)),
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 1.0),
+                                (start_s: 0.0833, end_s: 0.1833, tag: Active, motion_scale: 1.0, volumes: [(
+                                    shape: Rect(offset: (27.0, -3.0), half_extents: (23.0, 16.0)),
+                                    damage: 7, knockback: 116.0, knockback_growth: Some(1.38),
+                                    launch_dir: Some((1.0, -0.36)),
+                                    geometry: Sprite,
+                                )]),
+                                (start_s: 0.1833, end_s: 0.40, tag: Recovery, motion_scale: 1.0),
+                            ],
+                            events: [(at_s: 0.0667, kind: Sfx(cue: "swing.light"))],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+                        (
                             id: "npc_fia_smash_forward",
                             display_name: Some("Press Brake"),
                             clip: (clip: "smash_forward"),

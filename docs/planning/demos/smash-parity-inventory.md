@@ -576,7 +576,11 @@ and Alice-to-Fia chargen reuse are early campaign customers. See the
 [current design constraints](moveset-reviews.md#1-current-design-constraints);
 other moves and their visuals are open to replacement. Use the campaign's fighter loop,
 [Melee source comparison](../../related-work/smash-melee-combat-reference.md)
-and acceptance. A reference audit must not delay the first playable fixes. The following is the dependency order for selected mechanics,
+and acceptance. [Attack coverage and engagement spacing](smash-combat-quality.md#41-attack-coverage-and-engagement-spacing-fq1-priority)
+is a priority within FQ1, alongside movement and ordinary attacks, not a
+later roster-polish task. Verify the suspected range-convention mismatch and
+actual contact opportunities through the shared combat and brain owners.
+A reference audit must not delay the first playable fixes. The following is the dependency order for selected mechanics,
 not a requirement to finish all five items before an improved playable bout.
 
 1. Establish shared action permission/interruption and coherent action time:

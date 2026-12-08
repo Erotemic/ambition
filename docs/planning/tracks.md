@@ -472,7 +472,8 @@ These are opportunities, not migration work.
   The bounded [fighter combat quality campaign](demos/smash-combat-quality.md)
   precedes broad NPC attack production (2026-12-07). Improve actual fights
   in a small cast, the GNU-ton boss duel, and a new Fia fighter that reuses
-  Alice's chargen work. Transfer the results to Ambition. Shared fixes stay
+  Alice's chargen work. Prioritize usable attack coverage and engagement
+  spacing within the first fighter packet. Transfer the results to Ambition. Shared fixes stay
   in their engine lanes. Other demo work remains later.
   [Inventory §17](demos/smash-parity-inventory.md#17-current-implementation-order)
   owns order; the quality campaign owns current fighter acceptance.
@@ -819,8 +820,9 @@ gate is closed; do not select another parity feature to keep the gate busy.
 
 **Next implementation:** start the reference bouts, GNU-ton duel baseline
 and shared chargen work in the
-[combat quality campaign](demos/smash-combat-quality.md). For selected
-mechanical dependencies, follow
+[combat quality campaign](demos/smash-combat-quality.md). Include the early
+[attack coverage and spacing slice](demos/smash-combat-quality.md#41-attack-coverage-and-engagement-spacing-fq1-priority).
+For selected mechanical dependencies, follow
 [§17](demos/smash-parity-inventory.md#17-current-implementation-order).
 Use shared ACT1/ACT2, the CR1 reaction refinement and CLIP1–CLIP3 from their
 engine owners, then one timed

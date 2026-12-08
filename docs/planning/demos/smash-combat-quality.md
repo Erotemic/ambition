@@ -65,8 +65,9 @@ or action, not only a roster average. Use the old source to understand
 mechanical relationships and the newer game to inform control and tuning.
 Neither reference sets Ambition's damage, speed, geometry or frame values.
 
-Before a substantial change to movement, input, action transitions, hit
-response, defense or recovery, or when a fighter has a weak exchange:
+Before a substantial change to movement, input, action transitions, attack
+coverage, spacing, hit response, defense or recovery, or when a fighter
+has a weak exchange:
 
 1. Identify the actual problem in Ambition and the gameplay effect wanted.
 2. Read the relevant Melee path when the checkout is available. Follow
@@ -173,7 +174,9 @@ to fill a checklist of borrowed mechanics.
    reference action. Give every ordinary attack a reason to be used: fast close
    pressure, a safe poke, an anti-air, an approach, a combo starter, an
    escape, a finisher or an edge threat. Do not make the same attack larger
-   and stronger on every direction. Evaluate hit, shield and whiff separately.
+   and stronger on every direction. Establish usable engagement ranges and
+   forgiving, readable threat coverage using §4.1. Evaluate hit, shield and
+   whiff separately.
 4. **Make exchanges work.** Establish useful follow-ups at low damage,
    displacement and juggling at higher damage, a real finisher, and at
    least one escape or reversal. Check spacing, jump-in, shield/grab,
@@ -224,11 +227,103 @@ for the current checkout, not claims that every older defect remains open.
 
 Fix the shared mechanism for a concrete failed scenario. Do not add a
 fighter-ID branch, a second damage clock, a second pose system or a separate
-NPC attack executor. The existing motion geometry samples at window entry
-in some paths. Only change the sampling or sweep semantics if a real moving
-strike requires it; do not infer dynamic contact from the art. An authored
-attack can have a generous visible reach. Do not enforce a body-width or
-pixel-overlap target.
+NPC attack executor. An authored attack can have generous visible reach.
+Use the following early work slice to improve actual hit opportunities,
+not just the numerical size of the hitboxes.
+
+### 4.1. Attack coverage and engagement spacing (FQ1 priority)
+
+The maintainer reports that attacks often feel too narrow or poorly spaced
+and have little chance of hitting. A normal attack should be reasonably
+forgiving within its intended situation, including against a smaller or
+moving opponent. Deliberate whiffs, tipper rewards, directional weaknesses
+and an opponent's ability to evade remain valuable. Do not expect pixel
+accuracy from a player trying to land a sword swing or kick. Design the
+threat region and its time course as gameplay, and make the art communicate
+it. Do not accept an ineffective attack merely because the art and debug
+geometry overlap. This is a shared combat problem with immediate Smash,
+chargen and GNU-ton customers, not a late roster tuning pass.
+
+**Starting evidence (static review at `fca2d7174774`, not current match
+results):**
+
+| Evidence | What to investigate |
+| --- | --- |
+| `scripts/measure/measure_strike_area_over_body.py` records a 2026-09-13 sample of 9 fighters and 141 moves: 67–100% of individual moves on the formerly stingy fighters had a peak strike bounding-box area below their own body area. `authored_coverage.rs::strike_region` also records the 2026-10-31 playtest: Alice's jab and up tilt passed over a nearly overlapping Pointed Polygon. | Reproduce using current effective geometry. The old area ratio is a warning, not a target or a current census; bounds can overstate the actual convex area. |
+| `crates/ambition_characters/src/brain/fighter/options.rs`: `side_gap` subtracts both bodies' half-widths. `movement_options` compares it to `my_reach * 1.15`; `my_reach` is the maximum `Basic`/`Smash` frame reach. `crates/ambition_combat/src/authored_coverage.rs` sets that reach from the forward body-local bound. | The movement band mixes edge gap with center-relative reach. For aligned boxes with an attacker half-width of 15 px and a forward strike ending 50 px from its center, the geometric outer edge gap is 35 px, but this band treats gaps up to 57.5 px as in range. Check also `incoming_attack` and other readers of the two conventions. The magnitude in a real bout is unmeasured. |
+| `options.rs`: `ADMISSION_SLACK_PX = 24.0`; `coverage_fit` scores radial distance against `extent_toward`'s far edge, while admission also uses near/far spans and led observations. | Check the reason for a selected whiff: spacing, prediction, near-side hole, far-edge score, legality or execution. Admission's slack is a separate center-relative forecast tolerance, not an extra 24 px of spacing-band error. Do not delete anticipation, widen admission globally or rewrite the brain on static suspicion. |
+| Renderer `authoring/swing_effects.py` describes the hitbox as the trail. `game/ambition_demo_smash/assets/data/room_rules.ron` sets `art_hit_area_min: Some(0.5)` and `authored_coverage.rs::strike_region` joins art-derived volumes back to the root. | The minimum-size and root-join policies already compensate for stingy art. Measure their actual effect and what dead zones remain. Neither guarantees useful directional coverage; compare home rules, which need not have the same floor. |
+| `crates/ambition_combat/src/moveset/strike_volume.rs::MoveStrikeBody::hitbox` samples sprite geometry at `clip_phase_at(window.start_s)`; `authored_coverage_of` shares the window-entry convention. | An animated swing can move away from its fixed local active shape. Check the live sweep, not just animation frames. Segmented active windows and explicit native volumes already exist. Distinguish motion of a whole body from motion of a limb within its attack. |
+
+**First playable implementation slice:**
+
+1. Record a small baseline in the actual Smash composition: short jab/poke,
+   sweeping tilt or weapon attack, anti-air and aerial on Alice, Scout,
+   Goblin or GNU-ton. Include a smaller target (e.g. Pointed Polygon),
+   different relative heights and a moving opponent. Reproduce a close-range
+   miss and a range-selection miss if still present. Capture with geometry
+   both on and off. Compare a corresponding Melee normal and moving strike
+   via the [reference](../../related-work/smash-melee-combat-reference.md).
+2. Fix confirmed spacing convention errors at the common brain owner. Use
+   one documented body-relative convention for range comparisons, including
+   target extent exactly once and the near side of a region where relevant.
+   Preserve intentional stand-off margins and reaction delay. Test touching,
+   overlapping, short/tall and differently sized bodies, both facings and
+   local gravity. Trace the attack offer and actual movement at the boundary.
+   A longest normal may be a useful rough bound, not a universal ideal
+   distance. Use situationally legal, useful attacks, opponent movement and
+   threat ranges to choose engagement distance; improve this incrementally
+   with actual misses. Keep ranged zoning and mobility-only moves distinct.
+3. Improve the authored attacks. Author coverage deliberately, with near
+   and far reach, height, sweep thickness, active time, and attacker motion
+   serving the game plan. Use multiple native volumes or motion-following
+   shapes when appropriate. Shared punch/kick/weapon recipes can emit
+   anatomy-aware gameplay volumes independently of exact render contours;
+   a designer must be able to override them. Redo poses, footwork, effect
+   trails or whole attacks if needed to make generous coverage readable.
+   Don't globally inflate every volume or remove intentional holes. Check
+   whether ordinary thrusts and sweeps need different root-join behavior.
+4. For a demonstrated moving-strike failure, first try the existing
+   segmented geometry/explicit volumes. If that is inadequate, improve
+   the common resolution/track or sweep path and its cheap AI forecast
+   together. Melee independently authors radius/offset/bone attachment,
+   then updates the position and retains the preceding one. Study the
+   distinction, not its C implementation. Retain correct empty samples,
+   contact identity and rehit policy across shape updates; extra samples
+   must not become extra damage pulses. Preserve committed facing, body
+   transforms, portals, proper time and rollback. Do not tie collision to
+   render frame rate or duplicate an NPC-only collision path. Prepare
+   reusable geometry once where possible, and measure any hot-path cost.
+
+**Attack coverage atlas:** extend the existing observatory only as needed
+for an on-demand, small sweep of actual runtime contacts. Use the ordinary
+input/acceptance road and current effective geometry, not a synthetic
+rectangle-overlap simulator. For a representative move, sample valid
+starting positions in attacker-local side/down coordinates (record the
+initial and contact-time positions; bodies may move or collide). Reuse
+existing spacing probes and add vertical placement or paired input schedules
+only when needed. Record first/last active interval, actual accepted move,
+contact/guard/avoidance, nearest miss and action consequences. Show a 2-D map
+of hit/miss at sampled offsets, distinguishing invalid placements, rejected
+inputs, intended non-damaging actions and protected/blocked contacts. A
+static map says what can connect for that setup, not a probability. Repeat
+selected cells with timing variation, approach, retreat, jump/fall and
+posture to identify robust versus timing-sensitive opportunities. Use
+coarse-to-fine probes around meaningful boundaries, not exhaustive per-move
+or startup validation. Render representative misses and hits at game scale.
+
+**Acceptance for this slice:** show a before/after case where a normal
+attack that ought to connect now does, including a near-range or vertical
+coverage case; show the same move still whiffing or being defended when
+appropriate. Show the CPU entering a usable attack range and executing a
+contact or a plausible response in a live exchange; compare the existing
+match-report attack-whiff causes/rates with the same scenario and repeated
+seeds, not recovery or mobility misses. For a changed sweep, demonstrate
+contact over its intended path without duplicate hits. Record the geometry,
+spacing, art and timing changes and any remaining limitations. Do not gate
+progress on a hit percentage, area ratio, universal minimum reach, exact
+Melee dimensions or every move connecting. Carry the proven method into
+Alice/Fia authoring, GNU-ton's boss duel and one home-rule NPC encounter.
 
 ## 5. Use the observatory for an exchange, not only an isolated move
 
@@ -279,10 +374,10 @@ shared behavior. Reorder within this scope when evidence warrants it.
 
 | Packet | Work and review result |
 | --- | --- |
-| FQ1: establish combat | Record a short reference bout and a GNU-ton baseline. Compare ground attack transitions and aerial landing with Melee. Deliver useful ordinary attack, movement and counterplay improvements. Begin Alice's motion work. |
+| FQ1: establish combat, coverage and spacing | Record a short reference bout and a GNU-ton baseline. Prioritize §4.1: diagnose and improve engagement range, contact opportunity and ordinary attacks, including a usable coverage probe. Compare ground attack transitions, moving hit volumes and aerial landing with Melee. Deliver actual combat and counterplay improvements early. Begin Alice's motion work. |
 | FQ2: GNU-ton fight and CPU | Improve GNU-ton's fighter kit and use the resulting capabilities in his actual shoulder-platform duel against Scout. Trace, improve and exercise the shared fighter brain alongside content. Verify spacing, attack selection, follow-ups, defense, evasion, vulnerability and recovery under real encounter rules. |
 | FQ3: chargen reuse | Improve Alice's shared humanoid pose and motion recipes, then add playable Fia using them where suitable. Prove that Fia has a distinct, usable kit, not just a different skin. Fix the authoring barriers that make the second body expensive. |
-| FQ4: coverage and variety | Use Mario as Mary-O's close reference. Improve the protected specials with the relevant reference and actual play. Develop both Oiler forms and other selected play styles. Improve presentation and the CPU as defects appear. |
+| FQ4: protected concepts and variety | Use Mario as Mary-O's close reference. Improve the protected specials with the relevant reference and actual play. Develop both Oiler forms and other selected play styles. Improve presentation and the CPU as defects appear. |
 | FQ5: expand and transfer | Review the reference bouts and actual GNU-ton and ordinary NPC encounters. Transfer proven body, weapon, effect and decision primitives to other chargen bodies and NPC-KIT-1/2 batches. Expand the cast incrementally without a new executor per fighter. |
 
 FQ1 must deliver gameplay changes early. Reference study alone cannot close
@@ -303,8 +398,10 @@ punches, kicks, weapon grips, casting, aerials, grabs, guard, reactions and
 recovery where they have a second customer. Share physical intent, not
 identical finished frames: use body-relative targets, anatomy-aware reach,
 stance, handedness, timing, asymmetry, equipment and style parameters where
-needed. Override or author a unique action when a generic recipe is not good.
-Do not force non-humanoids into a human rig.
+needed. Reuse deliberately authored threat geometry and its temporal recipe
+where it fits, retuned for body proportions and attack intent (§4.1). Override
+or author a unique action when a generic recipe is not good. Do not force
+non-humanoids into a human rig.
 
 Fia is already in the character catalog as `npc_fia` with a chargen sheet;
 she is not in the reviewed Smash roster. Use her existing character row and
@@ -363,6 +460,10 @@ following in a real match, with the intended control scheme and camera:
   visually wrong transitions. Use the intended attacks in their situations.
 - Read a missed attack, a blocked attack and a landed attack. Identify at
   least one meaningful opening, a useful follow-up and a way to answer it.
+  Normal attacks have usable, distinct engagement ranges and meaningful
+  height coverage; reasonable strikes connect against representative target
+  sizes without requiring pixel-perfect positioning. Show misses and
+  counterplay as well as hits (§4.1).
 - Recover to actual stage support, or understand why the chosen recovery
   failed. See the end of hitstun, landing, tech or getup and resume control.
 - Distinguish the two fighters' game plans from their motion and attack

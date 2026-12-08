@@ -24,6 +24,11 @@ The portal recovery concept is protected; other fighter moves and visuals
 are open to redesign under [current design constraints](../demos/moveset-reviews.md#1-current-design-constraints).
 Do not infer that a playable Smash move must be available in every boss
 phase. Show a real improved duel against Scout before closing this work.
+Exercise the shared [attack coverage and spacing slice](../demos/smash-combat-quality.md#41-attack-coverage-and-engagement-spacing-fq1-priority)
+on the actual shoulder platform: can he approach to useful range, hit
+Scout at plausible distances and heights, and miss when Scout evades?
+Use the same resolved geometry and range convention for his playable and
+boss kit where applicable; keep phase-specific tuning explicit.
 
 ## One man, three sheets, one table
 

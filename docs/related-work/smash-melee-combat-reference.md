@@ -53,6 +53,33 @@ mechanics. Verify the effective behavior in the current build.
 | `C/ftCo_Damage.c`, `ftCo_Damage_CalcAngle`, `ftCo_Damage_CalcKnockback`, `ftCo_Damage_OnEveryHitlag`, `ftCo_8008E5A4`, `ftCo_Damage_OnExitHitlag` | Ground and air affect launch angle; posture, charge, scale and armor can affect knockback. Input during hitlag can move the victim; the exit callback adjusts position and launch direction. | Can attackers plan follow-ups while defenders have useful influence? Check the order of accepted reception, hitlag, launch, stun, floor contact and return of control. Test in local gravity, not global up/down. |
 | `C/ftCo_Guard.c`, `ftCo_Guard_IASA`, `ftCo_Guard_Phys` | Guard has distinct input transitions (including catch) and physical/collision work. | Is there useful shield pressure, an escape or grab, and a real punish? Compare action availability and actual contact rather than shield animation lengths. |
 
+## Attack coverage and motion-following geometry
+
+In the same checked revision, `ftaction.c` (`create_hitbox` command handling,
+near the `HitCapsule` setup) selects a joint using a bone index, sets the
+hitbox's size and local offset, and independently sets damage, launch and
+target flags. `ftcoll.c::ftColl_8007AD18` transforms the attached offset by
+the joint and stores the preceding position on subsequent updates;
+`ftColl_8007AE80` visits the fighter's hit capsules. This supports studying
+motion-following, deliberately sized gameplay shapes independently of the
+rendered limb contour. Retaining a prior position alone does not establish
+exact continuous collision semantics; follow the collision consumers before
+claiming a particular sweep algorithm or hit test. The archive lacks the
+original per-character hitbox command data, so this is not a numerical
+comparison of attack generosity or exact frame data.
+
+For the [FQ1 coverage and spacing slice](../planning/demos/smash-combat-quality.md#41-attack-coverage-and-engagement-spacing-fq1-priority),
+compare how the chosen action's contact region is represented, moves,
+changes over time and interacts with the target. In Ambition, inspect both
+`MoveStrikeBody::hitbox` and `authored_coverage_of`: sprite samples are
+resolved at active-window entry, with authorable segmented windows and
+explicit native shapes. The brain uses resolved coverage but its movement
+band may compare incompatible distance conventions. Do not confuse a
+forecast error with a strike-geometry defect. Improve the shared owners
+with real contact probes and retain useful counterplay. A convincing
+Melee-inspired attack need not copy its radius, bone layout, frame counts,
+art or underlying implementation.
+
 ## Other source entry points for selected work
 
 These are navigation candidates, not completed audits. Read their behavior
@@ -61,6 +88,7 @@ when the corresponding fighter or scenario needs it.
 | Topic | Files or directories |
 | --- | --- |
 | Ground movement and ordinary attacks | `C/ftCo_Run.c`, `C/ftCo_Turn.c`, `C/ftCo_Jump.c`, `C/ftCo_Attack1.c`, `C/ftCo_AttackS3.c`, `C/ftCo_AttackHi3.c`, `C/ftCo_AttackLw3.c`, `ftcmdscript.c` |
+| Attack geometry and motion | `ftaction.c`, `ftcmdscript.c`, `ftcoll.c`; inspect collision consumers of hit capsule positions and command timing. |
 | Hit resolution, tech and getup | `ftcoll.c`, `C/ftCo_Damage.c`, `C/ftCo_DamageFall.c`, `C/ftCo_Passive*.c`, `C/ftCo_Down*.c` |
 | Defense, capture and throw | `C/ftCo_Guard.c`, `C/ftCo_Escape.c`, `C/ftCo_EscapeAir.c`, `C/ftCo_Catch*.c`, `C/ftCo_Throw.c` |
 | Offstage, ledge and recovery | `C/ftCo_FallSpecial.c`, `C/ftCo_Cliff*.c`, `kinds/ftFox/ftfoxspecialhi.c` |

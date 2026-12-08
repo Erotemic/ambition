@@ -80,7 +80,12 @@ def facts(geo: RoomGeometry, e: Placed, near: int) -> dict:
     }
     if e.swept:
         s = e.swept
-        out["moves"] = {"how": e.motion, "reach": {"x": [s.x0, s.x1], "y": [s.y0, s.y1]}}
+        out["moves"] = {
+            "how": e.motion, "reach": {"x": [s.x0, s.x1], "y": [s.y0, s.y1]},
+            # What its path passes through: terrain cells and surface entities.
+            "cells_in_reach": geo.cell_counts(s, "Collision"),
+            "surfaces_in_reach": [m.label for m in geo.entities if m is not e and m.surface and m.rect.intersects(s)],
+        }
     elif e.motion:
         out["moves"] = {"how": e.motion}
     clear, what, at_x = headroom(geo, e)
@@ -111,6 +116,10 @@ def print_facts(geo: RoomGeometry, e: Placed, f: dict) -> None:
     if "moves" in f:
         reach = f["moves"].get("reach")
         print(f"  moves    {f['moves']['how']}" + (f"; reach x={reach['x'][0]}..{reach['x'][1]} y={reach['y'][0]}..{reach['y'][1]}" if reach else ""))
+        crossed = [f"{n} x{c} cells" for n, c in (f["moves"].get("cells_in_reach") or {}).items()]
+        crossed += f["moves"].get("surfaces_in_reach") or []
+        if crossed:
+            print("  sweeps   through " + ", ".join(crossed))
     clear = f["headroom"]
     over = "its sweep" if e.swept else "its box"
     if clear["clear"] is None:

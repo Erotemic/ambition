@@ -740,6 +740,7 @@ type BodyPoseAnimationSources = (
     Option<&'static ambition_sprite_sheet::character::ActorAnimOverride>,
     Option<&'static ambition_combat::moveset::MovePlayback>,
     Option<&'static ambition_characters::control::ActorControl>,
+    Option<&'static ambition_combat::hurtbox_resolution::BodyPoseClock>,
     bevy::prelude::Has<ambition_mount::RidingOn>,
 );
 
@@ -773,6 +774,7 @@ pub(crate) fn advance_body_pose_history(
             anim_override,
             playback,
             control,
+            pose_clock,
             riding,
         ),
         history,
@@ -816,7 +818,17 @@ pub(crate) fn advance_body_pose_history(
                 ),
                 ambition_character_sprites::MotionSpeeds::of(model),
             ),
-            _ => CharacterAnim::Idle,
+            _ => {
+                use ambition_combat::hurtbox_resolution::{Gait, POSE_IDLE};
+                match pose_clock.filter(|clock| clock.gait_cycles.has_travel() && clock.pose == POSE_IDLE)
+                    .map(|clock| clock.gait)
+                {
+                    Some(Gait::Walking) => CharacterAnim::Walk,
+                    Some(Gait::Running) => CharacterAnim::Run,
+                    Some(Gait::Skidding) => CharacterAnim::Skid,
+                    _ => CharacterAnim::Idle,
+                }
+            }
         };
         let anim = pick(swing.as_ref());
         // The move's row is the picture of the upper body: the legs are

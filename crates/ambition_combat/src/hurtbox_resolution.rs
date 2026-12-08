@@ -521,7 +521,8 @@ pub fn advance_body_pose_clocks(
                 )
                 .side;
                 let speed = (kinematics.vel / kinematics.material.scale()).dot(side).abs();
-                grounded_gait(speed, facts.running, facts.skidding, STANDING_BELOW)
+                let running = facts.running || (clock.gait_cycles.has_travel() && facts.initial_dashing);
+                grounded_gait(speed, running, facts.skidding, STANDING_BELOW)
             }
             _ => Gait::Standing,
         };

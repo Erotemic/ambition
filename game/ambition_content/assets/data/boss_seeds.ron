@@ -12,7 +12,7 @@
         fair_counters: [Jump, Blink],
         threat: Medium,
         telegraph: (min_s: 0.50, max_s: 1.10),
-        active: (min_s: 0.30, max_s: 3.30),
+        active: (min_s: 0.30, max_s: 2.30),
         instances: [
             "wolf_hammer", // Wolfenstein: both fists into the floor; a shock runs it both ways, and his fists stick
             "trex_tail_whip", // the T-rex: the tail coils, then sweeps low behind him
@@ -64,7 +64,7 @@
         fair_counters: [WalkOut, Dash],
         threat: Heavy,
         telegraph: (min_s: 0.50, max_s: 1.20),
-        active: (min_s: 0.25, max_s: 2.30),
+        active: (min_s: 0.25, max_s: 2.55),
         instances: [
             "inu_dive", // the Inugami: up over you, nose down, its teeth into the floor and a shock both ways: the long window
             "inu_gutter", // the Inugami: its fire spent, it drops to the floor and lies there: the longest window
@@ -143,7 +143,6 @@
             "inu_howl", // the Inugami: head back, a ring pushes you off it
             "wolf_howl", // Wolfenstein: a ring that pushes you off him; unleashed, it calls the pack
             "full_body_pulse", // 0.70 × 0.70 body-relative, centered
-            "buck",            // GNU-ton's gnu throws whoever stands on its back
             "noodly_pulse",    // the FSM: a ring of noodles flung out from the bell
             "trex_roar",       // the T-rex, enraged: a roar that blows you off him and brings the ceiling down
             "car_donut",       // A NEW CAR!: donuts on the spot, drifting at you, in a ring of smoke that hurts: stand off
@@ -171,7 +170,7 @@
         skill_tested: "Re-plan your footing while still tracking the boss.",
         fair_counters: [Jump, WalkOut, Dash],
         threat: Medium,
-        telegraph: (min_s: 0.70, max_s: 1.50),
+        telegraph: (min_s: 0.70, max_s: 1.40),
         active: (min_s: 0.50, max_s: 4.80),
         instances: [
             "hunny_spit",     // the Hunny Horror: 3 (5 enraged) honey globs lobbed at you; each puddle holds whoever steps in it

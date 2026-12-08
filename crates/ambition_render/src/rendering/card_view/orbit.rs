@@ -368,10 +368,10 @@ mod tests {
             assert_eq!(rig.camera(0).rotation, base);
         }
 
-        /// A press a UI holds does not orbit, and `SideOn` neither orbits nor
-        /// shows an orbit: it stays the exact 2D reference.
+        /// A press a UI holds does not orbit, and `Plane`, which shows no
+        /// card, does not orbit.
         #[test]
-        fn a_ui_held_press_and_side_on_do_not_orbit() {
+        fn a_ui_held_press_and_the_plane_do_not_orbit() {
             let mut rig = rig();
             rig.app.insert_resource(CardOrbitPointerCaptured(true));
             rig.cursor(Vec2::new(600.0, 200.0));
@@ -384,11 +384,9 @@ mod tests {
             assert!(rig.orbit(1).is_some());
             rig.frame(Some(false), Vec2::ZERO);
             let held = rig.orbit(1);
-            rig.app.world_mut().resource_mut::<CardViewSettings>().mode = CardViewMode::SideOn;
+            rig.app.world_mut().resource_mut::<CardViewSettings>().mode = CardViewMode::Plane;
             rig.frame(Some(true), Vec2::new(40.0, 0.0));
-            assert_eq!(rig.orbit(1), held, "SideOn does not orbit");
-            let square_on = Quat::from_rotation_z(rig.frames[1].roll_radians);
-            assert_eq!(rig.camera(1).rotation, square_on, "SideOn shows no orbit");
+            assert_eq!(rig.orbit(1), held, "Plane does not orbit");
         }
     }
 }

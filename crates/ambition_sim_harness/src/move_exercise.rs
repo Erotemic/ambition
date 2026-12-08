@@ -27,7 +27,6 @@
 //! composition; this only knows how to press.
 
 use crate::combat_observation::ScenarioRoles;
-use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::sim::ControlFrame;
 use ambition_platformer2d::world::ResolvedMotionFrame;
 use bevy::ecs::system::RunSystemOnce;
@@ -439,7 +438,7 @@ pub fn subject(app: &mut App) -> Option<Subject> {
         Option<&ambition_platformer2d::actor::RidingOn>,
         Option<&ambition_platformer2d::actor::BodyFlightState>,
         Option<&ambition_platformer2d::actor::BodyPoseView>,
-        Option<&ambition_platformer2d::characters::control::ControlHolds>,
+        Option<&ambition_platformer2d::character::ControlHolds>,
     )>();
     q.iter(world)
         .find(|(seat, ..)| seat.0 == 0)
@@ -565,7 +564,7 @@ impl TargetInput {
                 ..Default::default()
             },
             Self::Press { verb, at } if tick >= at => {
-                let facing = target.and_then(|id| app.world().get::<ae::BodyKinematics>(id))
+                let facing = target.and_then(|id| app.world().get::<ambition_platformer2d::actor::BodyKinematics>(id))
                     .map_or(-1.0, |body| body.facing);
                 action_frame(verb, tick - at, facing)
             }
@@ -1032,16 +1031,16 @@ pub fn place_seat_relative(app: &mut App, seat: usize, offset: (f32, f32)) -> bo
 fn subject_axes(
     world: &World,
     subject: Entity,
-) -> Option<(ae::BodyKinematics, ae::AccelerationFrame)> {
-    let body = *world.get::<ae::BodyKinematics>(subject)?;
+) -> Option<(ambition_platformer2d::actor::BodyKinematics, ambition_platformer2d::actor::AccelerationFrame)> {
+    let body = *world.get::<ambition_platformer2d::actor::BodyKinematics>(subject)?;
     let down = world.get::<ResolvedMotionFrame>(subject).map_or(Vec2::Y, |frame| frame.down());
-    Some((body, ae::AccelerationFrame::new(down)))
+    Some((body, ambition_platformer2d::actor::AccelerationFrame::new(down)))
 }
 
 /// The target center in the subject's forward and down axes.
 pub fn target_offset(world: &World, scenario: &ScenarioRoles) -> Option<Vec2> {
     let (subject, basis) = subject_axes(world, scenario.subject()?)?;
-    let target = world.get::<ae::BodyKinematics>(scenario.target()?)?;
+    let target = world.get::<ambition_platformer2d::actor::BodyKinematics>(scenario.target()?)?;
     let local = basis.to_local(target.pos - subject.pos);
     Some(Vec2::new(local.x * subject.facing.signum(), local.y))
 }
@@ -1056,20 +1055,20 @@ pub fn stage_target_offset(
         .and_then(|id| subject_axes(app.world(), id))
         .ok_or("missing_subject")?;
     let target = scenario.target()
-        .and_then(|id| app.world().get::<ae::BodyKinematics>(id))
+        .and_then(|id| app.world().get::<ambition_platformer2d::actor::BodyKinematics>(id))
         .ok_or("missing_target")?;
     let delta = basis.to_world(Vec2::new(offset.x * subject.facing.signum(), offset.y));
     let position = subject.pos + delta;
     if !position.is_finite() {
         return Err("invalid_position");
     }
-    let bounds = ae::Aabb::new(position, target.half_extent());
+    let bounds = ambition_platformer2d::observation::Aabb::new(position, target.half_extent());
     let clear = app.world_mut()
         .run_system_once(move |world: ambition_platformer2d::world::collision::CollisionWorld| {
             world.solids().map(|solids| {
                 !solids.blocks.iter().any(|block| {
-                    ae::collision_semantics::is_full_collision_surface(block.kind)
-                        && ae::AabbExt::strict_intersects(bounds, block.aabb)
+                    ambition_platformer2d::observation::is_full_collision_surface(block.kind)
+                        && ambition_platformer2d::observation::AabbExt::strict_intersects(bounds, block.aabb)
                 })
             })
         })

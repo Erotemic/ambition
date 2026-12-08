@@ -23,7 +23,9 @@ than that also stays until somebody removes its line.
 from __future__ import annotations
 
 import argparse
+import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -77,6 +79,38 @@ def with_log(row: dict, log: Path, binary_name: str) -> dict:
     return {**row, "binaries": [*binaries, entry], "commit": f"{row.get('commit', '?')} + {log.name}"}
 
 
+RUNNING = re.compile(r"^\s*Running \S+ \((?:.*/)?deps/(\w+?)-[0-9a-f]+\)")
+
+
+def binary_ids() -> dict[str, str]:
+    """Each workspace test target's name -> its binary id (`package::target`)."""
+    meta = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"],
+                                     cwd=REPO, capture_output=True, text=True, check=True).stdout)
+    return {target["name"]: f"{package['name']}::{target['name']}"
+            for package in meta["packages"] for target in package["targets"]
+            if "test" in target["kind"]}
+
+
+def log_times(logs: list[Path], default_binary: str) -> dict[str, dict[str, float]]:
+    """binary id -> {test: seconds} from libtest `--report-time` logs.
+
+    A `cargo test` log names each binary in its `Running` line; a log of one
+    binary run directly has none and is `default_binary`'s.
+    """
+    ids, out = None, {}
+    for log in logs:
+        binary = default_binary
+        for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+            if running := RUNNING.match(line):
+                ids = binary_ids() if ids is None else ids
+                binary = ids.get(running.group(1), running.group(1))
+            elif match := REPORT_TIME.match(line):
+                out.setdefault(binary, {})[match.group(1)] = float(match.group(2))
+    if not out:
+        raise SystemExit(f"slow_tier: no `test ... ok <Ns>` line in {', '.join(map(str, logs))}")
+    return out
+
+
 def last_full_row(ledger: Path) -> dict:
     row = test_cost.last_full_row(ledger)
     if row is None:
@@ -127,8 +161,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--routine", action="store_true",
                     help=f"the routine tier ({ROUTINE.relative_to(REPO)}, {ROUTINE_THRESHOLD:.0f} s) "
                          "instead of the slow tier")
-    ap.add_argument("--from-log", type=Path,
-                    help="a libtest `--report-time` log of a full run of --log-binary, used for that binary")
+    ap.add_argument("--from-log", type=Path, action="append",
+                    help="a libtest `--report-time` log of full runs of whole binaries (repeatable); "
+                         "a log without cargo's `Running` lines is --log-binary's")
     ap.add_argument("--log-binary", default="ambition_app::app_it")
     ap.add_argument("--write", action="store_true", help="rewrite the tier's baseline file")
     args = ap.parse_args(argv)
@@ -136,23 +171,27 @@ def main(argv: list[str] | None = None) -> int:
     threshold = args.threshold if args.threshold is not None else (
         ROUTINE_THRESHOLD if args.routine else THRESHOLD)
 
-    row = last_full_row(args.ledger)
-    if args.from_log:
-        row = with_log(row, args.from_log, args.log_binary)
     if args.routine:
         # Only a fresh full run of a binary measures it for this tier: the
-        # ledger's rows of other binaries can predate a runner change (the
-        # nextest rows paid a process start per test). The slow tier rides
-        # along, since the routine lane skips it too.
+        # ledger's rows can predate a runner change (the nextest rows paid a
+        # process start per test). A binary the logs do not cover keeps its
+        # rows of the routine file, and the slow tier rides along, since the
+        # routine lane skips it too.
         if not args.from_log:
             ap.error("--routine takes its times from --from-log")
-        measured = {**row, "binaries": [b for b in row["binaries"] if b["binary"] == args.log_binary]}
-        slow = [entry for entry in read_tier_seconds(TIER) if entry[0] != args.log_binary]
-        entries = sorted({(b, n): t for b, n, t in [*tier(measured, threshold), *slow]}.items(),
+        times = log_times(args.from_log, args.log_binary)
+        row = {"commit": " + ".join(log.name for log in args.from_log),
+               "binaries": [{"binary": binary, "count": len(tests), "seconds": sum(tests.values()),
+                             "slow": tests} for binary, tests in times.items()]}
+        kept = [entry for path_ in (TIER, ROUTINE) for entry in read_tier_seconds(path_)
+                if entry[0] not in times]
+        entries = sorted({(b, n): t for b, n, t in [*kept, *tier(row, threshold)]}.items(),
                          key=lambda item: (-item[1], item[0]))
         entries = [(binary, name, seconds) for (binary, name), seconds in entries]
-        row = measured
     else:
+        row = last_full_row(args.ledger)
+        for log in args.from_log or ():
+            row = with_log(row, log, args.log_binary)
         previous = [entry for entry in read_tier_seconds(path)
                     if not (args.from_log and entry[0] == args.log_binary)]
         entries = tier(row, threshold, previous)

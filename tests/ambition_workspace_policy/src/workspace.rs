@@ -254,7 +254,24 @@ pub fn read_selected_source(path: &Path) -> String {
     }
 }
 
+/// Every `.rs` file under `dir`, sorted, skipping `target` directories.
+///
+/// Memoized for the process: the policies walk the same roots many times, and
+/// `game` alone holds hundreds of thousands of asset files (a walk took 6 s,
+/// and the policy binary spent minutes walking).
 pub fn rust_sources_under(dir: &Path) -> Vec<PathBuf> {
+    static WALKS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<PathBuf, Vec<PathBuf>>>> =
+        std::sync::OnceLock::new();
+    let walks = WALKS.get_or_init(Default::default);
+    if let Some(files) = walks.lock().unwrap_or_else(|poison| poison.into_inner()).get(dir) {
+        return files.clone();
+    }
+    let files = walk_rust_sources(dir);
+    walks.lock().unwrap_or_else(|poison| poison.into_inner()).insert(dir.to_path_buf(), files.clone());
+    files
+}
+
+fn walk_rust_sources(dir: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = WalkDir::new(dir)
         .into_iter()
         .filter_entry(|e| e.file_name() != "target")

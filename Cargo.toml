@@ -285,6 +285,11 @@ opt-level = 3
 [profile.dev.package.ambition_platformer2d_rollback_ggrs]
 opt-level = 3
 
+# The workspace policies scan every Rust source of the workspace in their own
+# string code, which runs as written at opt-level 0.
+[profile.dev.package.ambition_workspace_policy]
+opt-level = 3
+
 # Separate cheap codegen for build scripts and proc macros.
 [profile.dev.build-override]
 opt-level = 0

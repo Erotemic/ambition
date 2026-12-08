@@ -1251,6 +1251,19 @@ pub fn generate_options(
                     gap >= near && gap <= far
                 });
             }
+            // A planted attack can meet a falling foe only where a volume
+            // is live at that point in the fall.
+            let frames = &attack.frames;
+            if anti_air && frames.roots_steering && !frames.has_timed_motion && !frames.contact_regions.is_empty() {
+                return frames.contact_regions.iter().any(|region| {
+                    forecast_crosses(
+                        |time| ae::Vec2::from(lead_for(frames, time)),
+                        contact_centers(&region.bounds, foe_extent),
+                        region.start_s,
+                        region.end_s,
+                    )
+                });
+            }
             // Admitted when the led foe is inside the region at ANY time the
             // move is live: when its threat opens, or during its active
             // window (the arc meeting the anti-air).
@@ -1770,6 +1783,25 @@ impl ActionTravel {
     }
 }
 
+/// Intersect a short forecast with a contact region. Use two segments to
+/// account for acceleration within the interval.
+fn forecast_crosses(
+    position: impl Fn(f32) -> ae::Vec2,
+    bounds: ae::Aabb,
+    start: f32,
+    end: f32,
+) -> bool {
+    if start >= end {
+        return false;
+    }
+    let middle = 0.5 * (start + end);
+    let points = [position(start), position(middle), position(end)];
+    points.windows(2).any(|pair| {
+        ae::geometry::aabb_line_interval(pair[0], pair[1] - pair[0], bounds)
+            .is_some_and(|span| span.enter.max(0.0) < span.exit.min(1.0))
+    })
+}
+
 /// A running smash needs a target in reach before it can answer. Check if
 /// another opponent can reach the fighter during the move.
 fn running_smash_has_opening(
@@ -1793,20 +1825,9 @@ fn running_smash_has_opening(
     let extent = foe_extent_in(foe, basis);
     let motion = ActionTravel::starting(me, frames);
     let crosses = |actor: &PerceivedActor, bounds, start: f32, end: f32| {
-        if start >= end {
-            return false;
-        }
         let offset = approach(actor);
         let velocity = local(actor.vel);
-        let relative = |t| offset + velocity * t - motion.displacement(t);
-        // Test two segments to allow for braking within the interval.
-        let middle = 0.5 * (start + end);
-        [(start, middle), (middle, end)].into_iter().any(|(a, b)| {
-            let from = relative(a);
-            let delta = relative(b) - from;
-            ae::geometry::aabb_line_interval(from, delta, bounds)
-                .is_some_and(|span| span.enter.max(0.0) < span.exit.min(1.0))
-        })
+        forecast_crosses(|t| offset + velocity * t - motion.displacement(t), bounds, start, end)
     };
     let has_contact = frames.contact_regions.iter().any(|region| {
         crosses(

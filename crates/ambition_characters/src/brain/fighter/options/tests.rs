@@ -180,6 +180,37 @@ fn a_running_smash_punishes_a_whiff_if_the_other_foe_cannot_intervene() {
     assert!(offered(&view, &smash), "a closer target is within reach after braking");
 }
 
+#[test]
+fn a_planted_anti_air_uses_each_regions_own_contact_window() {
+    use ambition_entity_catalog::MoveContactRegion;
+    let mut view = view_with(300.0, 340.0);
+    view.self_view.facing = 1.0;
+    view.actors[0].on_ground = false;
+    view.actors[0].pos.y = 220.0;
+    view.actors[0].vel.y = 450.0;
+    let mut strike = candidate("planted_strike", 0.0, 70.0);
+    strike.frames.roots_steering = true;
+    strike.frames.active_spans = vec![(0.0, 0.05), (0.16, 0.21)];
+    let low = MoveCoverage { min: (10.0, -10.0), max: (70.0, 10.0) };
+    let high = MoveCoverage { min: (10.0, -92.0), max: (70.0, -56.0) };
+    strike.frames.coverage = Some(MoveCoverage { min: high.min, max: low.max });
+    let mut early = MoveContactRegion { start_s: 0.0, end_s: 0.05, bounds: low };
+    let mut late = MoveContactRegion { start_s: 0.16, end_s: 0.21, bounds: high };
+    let offered = |strike: &AttackCandidate| {
+        !generate_options(
+            Perceived::cheating(&view),
+            Situation::Neutral,
+            std::slice::from_ref(strike),
+            &UtilityWeights::default(),
+        ).attacks.is_empty()
+    };
+    strike.frames.contact_regions = [early.clone(), late.clone()].into();
+    assert!(!offered(&strike));
+    std::mem::swap(&mut early.bounds, &mut late.bounds);
+    strike.frames.contact_regions = [early, late].into();
+    assert!(offered(&strike));
+}
+
 // ── the features ─────────────────────────────────────────────────────────
 
 /// The feature that makes the brain understand a new character. The hittable

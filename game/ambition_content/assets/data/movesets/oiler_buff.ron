@@ -2812,16 +2812,16 @@
                                     ),
                                 ),
                                 (
-                                    at_s: 0.1333,
+                                    at_s: 0.1833,
                                     kind: Impulse(
                                         local: (300.0, 0.0),
                                         mode: Add,
                                     ),
                                 ),
                                 (
-                                    at_s: 0.1333,
+                                    at_s: 0.1833,
                                     kind: HoldVelocity(
-                                        seconds: 0.1667,
+                                        seconds: 0.1333,
                                     ),
                                 ),
                                 (

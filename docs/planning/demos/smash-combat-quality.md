@@ -560,6 +560,14 @@ art. Keep the same native body capability path, separate control policy and
 appropriate game-specific tuning. The environmental campaign still owns
 creature anatomy, disposition, encounter design and actual home play.
 
+In `magical_void_coliseum`, body contact took health before the Void
+Polygons' melee attacks could connect. The resulting invulnerability
+prevented damage from the active moves. The three Void fighter rows now
+deal damage through their actions. In the approach replay, Void Projectile
+Polygon's dash attack and charge shot and Void Pointed Polygon's Falling
+Edge took health. In a replay with attack input, the Robot defeated both
+Polygons. The Pugnacious Polygon stayed out of this exchange.
+
 The campaign succeeds when:
 
 - A small reference cast produces readable, engaging human and CPU fights.

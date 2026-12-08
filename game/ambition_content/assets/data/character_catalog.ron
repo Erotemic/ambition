@@ -2845,10 +2845,35 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["hub", "faction_leader"],
+            hall_dialogue_id: Some("hall_npc_coal_bear"),
         barks: (
             on_hit: ["That ruffled the fur.", "The ledger stands either way.", "Ow. Minute it."],
             provoked: ["You have declared war on the bear. Minute it."],
             hall: ["The market sets the price; the baron sets the hour.", "Steam, coal, and a bear who reads the minute book twice."],
+        ),
+        ),
+        // The elemental look of the same baron: one character, two sides. The
+        // Hall seats the base row; a body wears this row through the `<<transform>>`
+        // choices of the base row's conversation (form_of, entry.rs).
+        "npc_coal_bear_elemental": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Coal Bear — Elemental",
+            manifest: "sprites/full/coal_bear_elemental_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // The elemental grows: the same baron with the furnace turned up.
+            standing_height: Some(100.0),
+            composition: None,
+            default_brain: "melee_brute_brute",
+            default_action_set: "striker_swipe",
+            max_health: Some(10),
+            contact_damage: Some((strength: 1.20, amount: 2)),
+            tags: ["hub", "faction_leader", "elemental"],
+            form_of: Some("npc_coal_bear"),
+        barks: (
+            on_hit: ["The furnace answers.", "That heat is mine.", "Ow is a temperature, not an argument."],
+            provoked: ["Now the coal burns back."],
+            idle: ["*the waistcoat smoulders at the seams*"],
         ),
         ),
 

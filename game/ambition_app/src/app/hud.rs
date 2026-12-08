@@ -89,8 +89,7 @@ pub(super) fn update_hud(
     _ldtk_reload: Res<ambition_platformer2d::dev_tools::WorldSourceHotReload>,
     progression: ProgressionResources,
     windows: Query<&Window, With<PrimaryWindow>>,
-    // R2: the boss HUD is a view bound to ENCOUNTER ENTITY progress, not the
-    // global `BossEncounterRegistry`. A boss with no encounter ⇒ no HUD line.
+    // The boss HUD reads progress from the encounter entity.
     boss_encounters: Query<(
         &ambition_platformer2d::encounter::Encounter,
         &ambition_platformer2d::boss_encounter::EncounterDef,

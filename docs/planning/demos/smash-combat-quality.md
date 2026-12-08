@@ -20,6 +20,90 @@ owns the execution order and feature status. The
 owns the fight-quality workflow, reference cast and acceptance. It does
 not reopen S0 or copy the engine work queues.
 
+## Playtest follow-up
+
+Work in this order. Restore smash inputs. Tune ground control on Alice
+and Mary-O. Measure and correct the foot motion. Then use sustained
+matches and GNU-ton's encounter to test attack selection. Extend the
+rest of the roster after the reference fighters are good to control.
+
+- The change in `aa8ecd0fa7` gave the running attack priority over a
+  smash press. The dedicated strong input also supplied a strength hint
+  without an attack edge. Keep ordinary, explicit tilt, and smash intent
+  through the action buffer. For a smash with the normal attack button,
+  accept a recent directional flick for six subsequent ticks. The stick
+  rearms below 0.35 and the flick needs 0.8. The Smash layout also gives
+  keyboard B and right-stick click a dedicated smash press. The right
+  stick can still be set to Tilt Attack or Smash Attack.
+  The hosted keyboard and gamepad test
+  `smash_inputs_survive_running_and_buffering_on_the_host` covers the
+  three stick gestures, the ordinary dash attack, both right-stick
+  modes, and a dedicated press buffered through recovery.
+- Before the change, `fighter_motion` measured 55 px and 0.33 s to
+  stop Alice from a full run. The opposite stick let her travel 157 px
+  farther and took 0.92 s to move back. The responsive ground law now
+  uses traction to stop movement in both cases. Alice now travels 22 px
+  and starts moving back in 0.15 s. Her held dash attack travels 55 px
+  where it traveled 154 px before. The authoring
+  pack that builds Mary-O now declares her fighter facet. Before this
+  change, her Smash seat used the adventure movement law and reached
+  300 px/s. Her current fighter tuning uses the responsive law and
+  keeps her own jump and fall profile. From a full run, the release
+  distance decreased from 112 px to 27 px. The two fighters still have
+  different jump, drift, and run speeds. Check the shorter attack travel
+  and Mary-O's shield and landing behavior in play.
+- The foot motion also needs correction. Alice's old run clip uses a
+  slow, sinusoidal foot path at full run speed. Use the shared humanoid
+  sequence for touchdown, load, push-off, and flight. Keep her pole carry.
+  Use the shared flat step for the walk. Start the stop pose at stick
+  release while the body brakes. On the same stage and inputs, the pose
+  started nine ticks earlier in the medium-quality capture. The loop
+  still has a fixed duration. To support different speeds with one clip,
+  investigate driving the gait phase from distance along the ground.
+  The climb pose already uses distance along a surface. Check the stop
+  and turn transitions at gameplay scale and over a range of speeds.
+- Keep a contact region for each strike and its active interval. Use the
+  joined bounds for broad scoring and use the active regions in the
+  rollout. GNU-ton uses contact time to admit ordinary strikes and uses
+  time to contact and duration to rank them. Check the full encounter
+  with his conductor active. The rollout still uses bounds for each
+  volume. Gameplay and prediction still sample each sprite strike at the
+  start of its active window. Resolve bounds with the prepared moveset
+  when it has the body and art sizes and the match move timings.
+
+In three rung-5 bouts, Scout and Goblin started 129 moves and missed 50
+attacks per live minute. The prior sample was 128 moves and 58 misses.
+Damage per live minute increased from 243 to 287. Rung 5 does not use the
+rollout. The trace shows more jabs that made contact and fewer grab
+attempts. Some attacks still missed above and below the target.
+
+In the repeat Fia–Alice sample, Fia used no Kickstarts. She made 33
+contacts and missed 45 other moves, up from 30 contacts and 30 other
+misses in the prior sample. Her six smashes all missed. Use these
+exchanges to examine why she starts moves while Alice can leave their
+contact regions.
+
+The 28 s shoulder replay gave the same result with both admission
+rules. In a 60 s run in the main arena, the scholar still chose only
+two jabs. His jabs did no recorded damage. The player dealt one point
+of damage across 41.5 s in Phase 2. This run still gives no evidence of
+better exchanges with the scholar in the main encounter.
+
+Boss construction reads its authored profile from the selected catalog
+(`782a2717a3`). The boss entity owns its phase and reward state. The
+startup copy of the profiles and its session reset are gone. The 60 s
+main-arena replay produced the same report after this change.
+
+The [follow-up measurements](../../../dev/ambition_dev_measurements/summaries/smash-playtest-follow-up-2026-12-08.md)
+give the motion, art, and encounter probes.
+
+The remaining acceptance tests are human input feel and control, visible
+foot contact during transitions, the quality of sustained exchanges,
+and GNU-ton's defense and punishment in the full encounter. The Scout
+and Goblin match must show better exchanges, with meaningful attack
+choices and ways to answer them. Use the contact and whiff counts to
+locate exchanges to review.
+
 ## 1. The product target
 
 Make a good fighter easy to author, fun to control and good to fight. A
@@ -507,13 +591,12 @@ the kit.
 See [GNU-ton as a fighter](../game/gnu-ton-fighter.md) and the existing boss
 fight plan. The boss duel lowers a subset of fighter moves through
 `game/ambition_content/src/bosses/gnu_ton/duel.rs`. The conductor reads
-ground and air choices from the fighter brain's `coverage_fit`, using
-the same clip samples, art floor, and body-relative bounds as his live
-strikes. Both down tilts in the first resolved-geometry run made contact.
-The native receiver ignored both hits. Review the target's protection state
-when the conductor selects a strike. The conductor still selects when to
-move, guard, roll, or attack. Count the giant's pattern attacks and the
-scholar's fighter actions separately. See the
+ground and air choices that can make contact during an active window.
+These choices use the clip samples, art floor, and body-relative bounds
+of his live strikes. A ground choice assumes the scholar stops to strike.
+The query starts after the target's damage protection ends. The conductor
+still controls movement, guarding, rolls, and attack timing. Count the
+giant's pattern attacks and the scholar's fighter actions separately. See the
 [shoulder and Fia probes](../../../dev/ambition_dev_measurements/summaries/smash-fq2-fq3-2026-12-08.md).
 
 GNU-ton reads each active window in the opponent's committed facing frame.

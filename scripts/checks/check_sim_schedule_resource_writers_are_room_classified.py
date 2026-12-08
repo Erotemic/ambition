@@ -336,7 +336,6 @@ WORLD_FACT_WRITERS: dict[str, str] = {
 #: is live, so no room rewind reaches back across them.
 SESSION_START: dict[str, str] = {
     "populate_quest_registry": "returns at once while `registry.initialized` (`ambition_content/src/quest.rs`)",
-    "populate_boss_encounter_registry": "returns at once while `registry.specs_loaded` (`boss_encounter/src/systems.rs`)",
     "complete_durable_restore": "returns at once while `restored.0`; it is the one place that sets it (`durable_horizon.rs`)",
     "restore_inventory_from_save": "\"Apply the saved inventory + wallet to the live state once\" (`items/src/persist.rs`)",
     "restore_lives_from_save": "returns at once while `restored.0` (`actor_monolith/src/body/life.rs`)",

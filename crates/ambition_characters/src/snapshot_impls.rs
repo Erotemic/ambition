@@ -1300,6 +1300,7 @@ fn put_attack_gesture_intent(
         match intent.strength {
             AttackStrength::Tilt => 0,
             AttackStrength::Smash => 1,
+            AttackStrength::Normal => 2,
         },
     );
     put_u8(
@@ -1330,6 +1331,7 @@ fn read_attack_gesture_intent(
         strength: match r.u8()? {
             0 => AttackStrength::Tilt,
             1 => AttackStrength::Smash,
+            2 => AttackStrength::Normal,
             _ => return None,
         },
         posture: match r.u8()? {

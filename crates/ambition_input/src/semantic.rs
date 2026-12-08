@@ -406,7 +406,7 @@ pub static ENGINE_ACTIONS: &[SemanticActionDef] = &[
         "strong_attack",
         ActionControlKind::Button,
         GAMEPLAY,
-        "Strong-attack hint; the sim classifies tilt vs smash",
+        "Smash attack",
     ),
     engine(
         "burst",

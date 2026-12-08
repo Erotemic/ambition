@@ -162,6 +162,8 @@ pub fn read_gameplay_control_frame_with_settings(
     );
     let tap_jump_held = controls.tap_jump
         && matches!(next_tap_jump_state, crate::settings::TriggerEdgeState::Pressed);
+    let strong_held = actions.pressed(&InputAction::StrongAttack);
+    let attack_held = actions.pressed(&InputAction::Attack) || strong_held;
 
     let frame = ControlFrame {
         // The device adapter does not know the seat's frame policy. That mode is
@@ -194,16 +196,19 @@ pub fn read_gameplay_control_frame_with_settings(
         special_pressed: actions.just_pressed(&InputAction::Special),
         special_held: actions.pressed(&InputAction::Special),
         attack_pressed: actions.just_pressed(&InputAction::Attack)
+            || actions.just_pressed(&InputAction::StrongAttack)
             || stick_attack.is_some(),
-        attack_held: actions.pressed(&InputAction::Attack),
-        attack_released: actions.just_released(&InputAction::Attack),
+        attack_held,
+        attack_released: !attack_held
+            && (actions.just_released(&InputAction::Attack)
+                || actions.just_released(&InputAction::StrongAttack)),
         // `RightStickMode::TiltAttack`/`SmashAttack` make the right stick force
         // `Tilt` or `Smash`. The stick outranks the button on the same frame,
         // because its purpose is to force a strength. A `StrongAttack` press
         // without a flick means `Smash`. Otherwise `Auto`: the interpreter
         // reads the stick, as an ordinary attack button asks.
         attack_strength_hint: stick_attack.unwrap_or(
-            if actions.pressed(&InputAction::StrongAttack) {
+            if strong_held {
                 ambition_platformer2d_core::AttackStrengthHint::Smash
             } else {
                 ambition_platformer2d_core::AttackStrengthHint::Auto

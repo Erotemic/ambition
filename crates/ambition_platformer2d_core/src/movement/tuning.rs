@@ -914,6 +914,10 @@ pub struct MovementTuning {
 }
 
 impl AxisLocomotion {
+    pub(crate) fn responsive_ground_brake(&self) -> f32 {
+        self.run_accel + self.ground_friction
+    }
+
     /// The top horizontal speed this body may reach in the AIR.
     ///
     /// The one reader of [`Self::max_air_speed`]. Every airborne speed target

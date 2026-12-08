@@ -1158,6 +1158,10 @@ impl VolumeGeometry {
 }
 
 impl HitVolume {
+    fn can_hit(&self) -> bool {
+        !matches!(self.reaction, Some(VolumeReaction::Windbox(_)))
+    }
+
     /// Where this volume's geometry comes from.
     pub fn geometry_source(&self) -> VolumeGeometry {
         self.geometry
@@ -1577,6 +1581,33 @@ pub struct MoveWindow {
     /// `apple_rain`-style specials use this. `None` for ordinary windows.
     #[serde(default)]
     pub sustain_effect: Option<EffectRef>,
+}
+
+impl MoveWindow {
+    fn capture(&self) -> Option<smash_capture::CaptureAttemptParams> {
+        self.sustain_effect.as_ref()
+            .filter(|effect| effect.key == smash_capture::CAPTURE_ATTEMPT)
+            .and_then(|effect| effect.params.hydrate().ok())
+    }
+
+    /// Get one contact region per strike or capture in this active window.
+    pub fn contact_regions<'a>(
+        &'a self,
+        strike: &'a dyn Fn(&MoveWindow, &HitVolume) -> Option<MoveCoverage>,
+    ) -> impl Iterator<Item = MoveContactRegion> + 'a {
+        let active = matches!(self.tag, WindowTag::Active);
+        let strikes = self.volumes.iter().filter(move |v| active && v.can_hit())
+            .filter_map(move |v| strike(self, v));
+        let capture = active.then(|| self.capture()).flatten().map(|params| {
+            let (min, max) = params.coverage();
+            MoveCoverage { min, max }
+        });
+        strikes.chain(capture).map(|bounds| MoveContactRegion {
+            start_s: self.start_s,
+            end_s: self.end_s,
+            bounds,
+        })
+    }
 }
 
 /// A timed one-shot on the move timeline.
@@ -3034,9 +3065,7 @@ impl MoveSpec {
         self.windows
             .iter()
             .filter(|w| matches!(w.tag, WindowTag::Active))
-            .filter_map(|w| w.sustain_effect.as_ref())
-            .filter(|effect| effect.key == crate::smash_capture::CAPTURE_ATTEMPT)
-            .filter_map(|effect| effect.params.hydrate().ok())
+            .filter_map(MoveWindow::capture)
     }
 
     /// The farthest body-local +x edge of an active strike or capture.
@@ -3101,7 +3130,7 @@ impl MoveSpec {
         // 48px). A brain then presses the push move from a range where it
         // cannot hit, and the push holds that range open. So hittable volumes
         // and [`VolumeReaction::Windbox`] volumes are separate fields.
-        let hittable = |v: &HitVolume| !matches!(v.reaction, Some(VolumeReaction::Windbox(_)));
+        let hittable = HitVolume::can_hit;
         let active_volumes = || {
             self.windows
                 .iter()
@@ -3109,12 +3138,6 @@ impl MoveSpec {
                 .flat_map(|w| w.volumes.iter())
         };
         let box_of = |v: &HitVolume| v.shape.coverage_box();
-        let union = |volumes: &mut dyn Iterator<Item = MoveCoverage>| {
-            volumes.reduce(|a, b| MoveCoverage {
-                min: (a.min.0.min(b.min.0), a.min.1.min(b.min.1)),
-                max: (a.max.0.max(b.max.0), a.max.1.max(b.max.1)),
-            })
-        };
         // A capture is a reach, and it is not in `volumes`.
         // [`smash_capture::CAPTURE_ATTEMPT`] sustains on an Active window's
         // `sustain_effect`. Without this, a grab has no region, and an option
@@ -3123,17 +3146,12 @@ impl MoveSpec {
         // command grab on an ordinary attack verb gets the same answer as the
         // neutral grab.
         let captures = || self.active_captures();
-        let capture_box = |p: &crate::smash_capture::CaptureAttemptParams| {
-            let (min, max) = p.coverage();
-            MoveCoverage { min, max }
-        };
-        let coverage = union(
-            &mut active_volumes()
-                .filter(|v| hittable(v))
-                .map(box_of)
-                .chain(captures().map(|p| capture_box(&p))),
-        );
-        let push_coverage = union(&mut active_volumes().filter(|v| !hittable(v)).map(box_of));
+        let authored = |_: &MoveWindow, v: &HitVolume| Some(box_of(v));
+        let contact_regions: std::sync::Arc<[MoveContactRegion]> = self.windows.iter()
+            .flat_map(|w| w.contact_regions(&authored)).collect();
+        let coverage = contact_regions.iter().map(|region| region.bounds).reduce(MoveCoverage::union);
+        let push_coverage = active_volumes().filter(|v| !hittable(v)).map(box_of)
+            .reduce(MoveCoverage::union);
         // A shield does not stop a grab, nor a strike the move authors as
         // unblockable (`VolumeGuard::Unblockable`, S0.3): the planner reads
         // the same fact the guard does. A ruleset can still set it for an
@@ -3313,6 +3331,7 @@ impl MoveSpec {
             hazard,
             threat_live_at_s,
             coverage,
+            contact_regions,
             push_coverage,
             push_dir,
             captures: captures().next().is_some(),
@@ -3369,12 +3388,27 @@ pub struct CancelWindow {
 /// volumes author themselves in: `+x` toward the owner's facing, `+y` toward its
 /// feet (so an anti-air's box has a negative `min.1`).
 ///
-/// A union, not a list: a "can this reach where they are" question needs the
-/// region the volumes span. For each volume separately, read the windows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MoveCoverage {
     pub min: (f32, f32),
     pub max: (f32, f32),
+}
+
+impl MoveCoverage {
+    pub fn union(self, other: Self) -> Self {
+        Self {
+            min: (self.min.0.min(other.min.0), self.min.1.min(other.min.1)),
+            max: (self.max.0.max(other.max.0), self.max.1.max(other.max.1)),
+        }
+    }
+}
+
+/// The bounds of one contact volume on a half-open interval of move time.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MoveContactRegion {
+    pub start_s: f32,
+    pub end_s: f32,
+    pub bounds: MoveCoverage,
 }
 
 /// How far into a smash's leading windup the charge pose sits, as a fraction of
@@ -3508,6 +3542,8 @@ pub struct MoveFrameData {
     /// summary: the vertical game (anti-air, juggle, spike) needs to know the
     /// opponent is above. See also [`Self::lift_side`].
     pub coverage: Option<MoveCoverage>,
+    /// Contact bounds at each active interval, in the same frame as `coverage`.
+    pub contact_regions: std::sync::Arc<[MoveContactRegion]>,
     /// The region this move can push without hitting: the union of its
     /// [`VolumeReaction::Windbox`] volumes. `None` for most moves.
     ///

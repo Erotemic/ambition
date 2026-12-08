@@ -30,6 +30,7 @@ pub(crate) fn frames(startup_s: f32, reach: f32, recovery_s: f32) -> MoveFrameDa
             min: (0.0, -12.0),
             max: (reach, 12.0),
         }),
+        contact_regions: Default::default(),
         // This fixture authors no windbox.
         push_coverage: None,
         push_dir: None,

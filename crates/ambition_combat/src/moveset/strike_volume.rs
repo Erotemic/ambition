@@ -2,7 +2,7 @@ use ambition_characters::actor::{
     character_catalog::CharacterCatalog, ActorFaction, CharacterForm,
 };
 use ambition_characters::control::DrivingParticipant;
-use ambition_entity_catalog::{HitVolume, MoveFrameData, MoveSpec, MoveWindow};
+use ambition_entity_catalog::{HitVolume, MoveSpec, MoveWindow};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 use bevy::ecs::system::SystemParam;
@@ -61,13 +61,6 @@ pub struct MoveStrikeBody<'a> {
 }
 
 impl MoveStrikeBody<'_> {
-    /// Derive attack bounds from the same geometry that supplies its hits.
-    pub fn frame_data(&self, spec: &MoveSpec) -> MoveFrameData {
-        let mut frames = spec.frame_data();
-        self.geometry.apply_coverage(&mut frames, spec);
-        frames
-    }
-
     /// Estimate seconds to contact with a target in the owner's motion frame.
     /// Target position and velocity are relative to the owner.
     pub fn contact_time(
@@ -82,10 +75,27 @@ impl MoveStrikeBody<'_> {
         self.geometry.contact_time(
             &playback.spec,
             playback.t,
-            horizon_s,
+            0.0..=horizon_s,
             target_center * mirror,
             target_velocity * mirror,
             target_half_extent,
+        )
+    }
+
+    /// Estimate contact after a new move starts. Use the motion frame of its
+    /// owner and the velocity of the target relative to that owner.
+    pub fn first_contact(
+        &self,
+        spec: &MoveSpec,
+        search_s: std::ops::RangeInclusive<f32>,
+        facing: f32,
+        target_center: ae::Vec2,
+        target_velocity: ae::Vec2,
+        target_half_extent: ae::Vec2,
+    ) -> Option<f32> {
+        let mirror = ae::Vec2::new(facing, 1.0);
+        self.geometry.contact_time(
+            spec, 0.0, search_s, target_center * mirror, target_velocity * mirror, target_half_extent,
         )
     }
 

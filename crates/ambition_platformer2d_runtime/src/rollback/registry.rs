@@ -478,7 +478,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 578 -> 579: a held portal pair counts the crossings out of it.
 // `HeldPortalPairs`' cursor encodes each record's crossings by its holder,
 // the end it last came out of, and other bodies' crossings.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 579;
+// 579 -> 580: An attack gesture can store ordinary attack intent on its own.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 580;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

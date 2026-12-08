@@ -708,13 +708,15 @@ fn my_move_lands(
     else {
         return None;
     };
-    if landed || !frames.active_spans.iter().any(|&(s, e)| s <= t && t < e) {
+    if landed {
         return None;
     }
-    let coverage = frames.coverage.as_ref()?;
     let delta = foe.pos - me.pos;
     let offset = ae::Vec2::new(delta.dot(side) * me.facing, delta.dot(down));
-    if !ambition_characters::brain::fighter::options::coverage_contacts(coverage, offset, foe.half_extent) {
+    if !frames.contact_regions.iter().any(|region| {
+        region.start_s <= t && t < region.end_s
+            && ambition_characters::brain::fighter::options::coverage_contacts(&region.bounds, offset, foe.half_extent)
+    }) {
         return None;
     }
     if foe.shield_raised && foe.on_ground && !frames.ignores_guard {

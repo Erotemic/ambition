@@ -66,7 +66,7 @@ AUTHORITIES = frozenset(
     """
     AbandonedCheckpointOperation AcceptedCheckpointRestore ActiveConversation ActiveSessionScope
     AuthoredOccurrences BagSpendsSinceCheckpoint BaseGravity BossDefeatsSinceCheckpoint
-    BossEncounterRegistry ClockState ConsumedSinceCheckpoint ControlledSubject CustodyBaseline
+    ClockState ConsumedSinceCheckpoint ControlledSubject CustodyBaseline
     GameplayElapsed GatePortalPhases ImpactHitstop MintedItemBaseline OccurrenceBaseline
     OwnedItemsBaseline PendingLifecycleCommit QuestRegistry RequestedClockScale
     RewardGrantsSinceCheckpoint SessionCheckpointOutcomes SessionMechanics StocksMatchSettled

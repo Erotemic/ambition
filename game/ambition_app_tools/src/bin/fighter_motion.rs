@@ -115,6 +115,10 @@ const METRICS: &[Metric] = &[
     Metric { key: "walk", label: "half-stick speed", unit: Unit::Speed, column: Some("walk_speed") },
     Metric { key: "stop_decel", label: "stop deceleration", unit: Unit::Accel, column: Some("traction") },
     Metric { key: "stop_dist", label: "stop slide", unit: Unit::Distance, column: None },
+    Metric { key: "brake_time", label: "run release to rest", unit: Unit::Time, column: None },
+    Metric { key: "turn_time", label: "run reverse to first step back", unit: Unit::Time, column: None },
+    Metric { key: "turn_dist", label: "run reverse overshoot", unit: Unit::Distance, column: None },
+    Metric { key: "turn_90", label: "run reverse to 90% speed", unit: Unit::Time, column: None },
     // GROUNDED-ATTACK-MOMENTUM (Q169): an attack pressed out of a full run.
     Metric { key: "atk_off_frames", label: "attack, run let go: length", unit: Unit::Time, column: None },
     Metric { key: "atk_off_slide", label: "  slide to rest", unit: Unit::Distance, column: None },
@@ -435,18 +439,46 @@ fn ground(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
         out.insert("run_90", (i + 1) as f32 * DT);
     }
 
-    // Stop out of that run.
-    let from = rig.sample();
-    let mut ticks = 0usize;
-    let mut s = from;
-    while s.vel.x.abs() > 2.0 && ticks < 120 {
-        s = rig.step(ControlFrame::default());
-        ticks += 1;
-    }
-    if ticks > 0 && from.vel.x.abs() > 2.0 {
-        let t = ticks as f32 * DT;
-        out.insert("stop_dist", (s.pos.x - from.pos.x).abs());
-        out.insert("stop_decel", from.vel.x.abs() / t);
+    // Begin each trial at run speed after the initial dash. Leave room to brake.
+    let run_ticks = speeds.iter().enumerate().skip(dash_ticks)
+        .find(|&(_, speed)| *speed >= 0.99 * run)
+        .map_or(speeds.len(), |(index, _)| index + 1);
+    for reverse in [false, true] {
+        rig.reset_at(start);
+        for _ in 0..run_ticks {
+            rig.step(hold(1.0, 0.0));
+        }
+        let from = rig.sample();
+        if !from.on_ground || from.vel.x <= 2.0 {
+            continue;
+        }
+        let mut furthest = from.pos.x;
+        let mut crossed = false;
+        for tick in 1..=120 {
+            let s = rig.step(if reverse { hold(-1.0, 0.0) } else { ControlFrame::default() });
+            if !s.on_ground || s.pos.x < rig.stage_left || s.pos.x > rig.stage_right {
+                break;
+            }
+            furthest = furthest.max(s.pos.x);
+            let time = tick as f32 * DT;
+            if reverse {
+                if s.vel.x < -2.0 && !crossed {
+                    out.insert("turn_time", time);
+                    out.insert("turn_dist", furthest - from.pos.x);
+                    crossed = true;
+                }
+                if s.vel.x <= -0.9 * from.vel.x {
+                    out.insert("turn_90", time);
+                    break;
+                }
+            } else if s.vel.x.abs() <= 2.0 {
+                let distance = furthest - from.pos.x;
+                out.insert("brake_time", time);
+                out.insert("stop_dist", distance);
+                out.insert("stop_decel", from.vel.x.abs() / time);
+                break;
+            }
+        }
     }
 
     // Half stick.

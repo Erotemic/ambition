@@ -13,7 +13,7 @@ use bevy::sprite::Anchor;
 
 use ambition_boss_encounter::BossConfig;
 use ambition_boss_encounter::{BossClusterQueryData, BossClusterRef, BossRef};
-use ambition_boss_encounter::{BossEncounterRegistry, ReleaseOnDeath};
+use ambition_boss_encounter::ReleaseOnDeath;
 use ambition_characters::brain::BossAttackState;
 use ambition_characters::control::ActorControl;
 use ambition_combat::components::{

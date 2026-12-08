@@ -90,29 +90,38 @@ impl Default for StopClock {
 }
 
 impl StopClock {
-    /// The clock after a frame of `dt` in which the body, `free` of any move
-    /// or pin, is drawn as `anim` and was drawn as `before`.
-    pub fn next(self, before: Option<CharacterAnim>, anim: CharacterAnim, free: bool, dt: f32) -> Self {
+    /// Advance the stop while the body coasts or stands.
+    pub fn next(
+        self,
+        before: Option<CharacterAnim>,
+        anim: CharacterAnim,
+        free: bool,
+        control: Option<&ambition_characters::control::ActorControl>,
+        dt: f32,
+    ) -> Self {
         let since_run = if matches!(anim, CharacterAnim::Run | CharacterAnim::Sprint) {
             0.0
         } else {
             self.since_run + dt
         };
-        match before {
-            Some(before) if free && anim == CharacterAnim::Idle && strides(before) => Self {
-                secs: 0.0,
-                from_run: self.since_run <= RUN_STOP_AFTER_RUN_SECS,
-                since_run,
-            },
-            Some(_) => Self { secs: self.secs + dt, since_run, ..self },
-            None => Self::default(),
+        let coasts = strides(anim) && control.is_some_and(|control| control.0.steer_axis().x == 0.0);
+        if free && (coasts || anim == CharacterAnim::Idle) {
+            if !self.secs.is_finite() && before.is_some_and(strides) {
+                return Self {
+                    secs: 0.0,
+                    from_run: self.since_run <= RUN_STOP_AFTER_RUN_SECS,
+                    since_run,
+                };
+            }
+            Self { secs: self.secs + dt, since_run, ..self }
+        } else {
+            Self { since_run, ..Self::default() }
         }
     }
 
-    /// The row the stop is drawn in while it lasts, slaved to its time: the
-    /// first [`STOP_SECS`] of a stand.
+    /// Use the stop row during braking and the first part of the stand.
     pub fn clip(self, anim: CharacterAnim, free: bool) -> Option<crate::ClipRequest> {
-        (free && anim == CharacterAnim::Idle && self.secs < STOP_SECS).then(|| {
+        (free && (anim == CharacterAnim::Idle || strides(anim)) && self.secs < STOP_SECS).then(|| {
             let chain: &'static [&'static str] = if self.from_run { &[RUN_STOP_CLIP, STOP_CLIP] } else { &[STOP_CLIP] };
             crate::ClipRequest::from_chain(chain).expect("a stop row").timed(crate::ClipTime::Phase(self.secs / STOP_SECS))
         })
@@ -906,10 +915,9 @@ pub(crate) fn advance_body_pose_history(
             Stillness { anim, free, look_up, crouch, crawl },
             dt,
         );
-        // The stop: the body stood after it walked or ran.
         let stop = previous
             .map_or_else(StopClock::default, |before| before.stop)
-            .next(previous.map(BodyPoseHistory::effective_anim), anim, free, dt);
+            .next(previous.map(BodyPoseHistory::effective_anim), anim, free, control, dt);
         // The climb row moves with the distance climbed.
         let climb_phase = {
             let before = previous.map_or(0.0, |before| before.climb_phase);
@@ -1713,7 +1721,7 @@ mod pose_view_tests {
             let mut clock = StopClock::default();
             let mut before = None;
             for &anim in gait.iter().chain(&[Idle]) {
-                clock = clock.next(before, anim, true, dt);
+                clock = clock.next(before, anim, true, None, dt);
                 before = Some(anim);
             }
             clock.clip(Idle, true).map(|request| request.clip().to_string())
@@ -1723,6 +1731,25 @@ mod pose_view_tests {
         let mut long_walk = vec![Run];
         long_walk.extend(std::iter::repeat_n(Walk, 60));
         assert_eq!(stop_after(&long_walk).as_deref(), Some("walk_stop"), "a second of walking after a run");
+    }
+
+    #[test]
+    fn the_stop_row_starts_during_braking() {
+        use ambition_characters::control::ActorControl;
+        use CharacterAnim::{Idle, Run, Walk};
+
+        let dt = 1.0 / 60.0;
+        let released = ActorControl::default();
+        let running = StopClock::default().next(None, Run, true, None, dt);
+        let braking = running.next(Some(Run), Walk, true, Some(&released), dt);
+        assert_eq!(braking.clip(Walk, true).unwrap().clip(), "run_stop");
+        let stopped = braking.next(Some(Walk), Idle, true, Some(&released), dt);
+        assert_eq!(stopped.secs, dt);
+
+        let mut steer = ActorControl::default();
+        steer.0.locomotion.x = 1.0;
+        let walking = braking.next(Some(Walk), Walk, true, Some(&steer), dt);
+        assert!(walking.clip(Walk, true).is_none());
     }
 
     /// A rider's airborne poses draw as its stand; everything else, and a

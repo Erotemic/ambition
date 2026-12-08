@@ -41,6 +41,8 @@ use ambition_platformer2d::mount::RidingOn;
 use ambition_platformer2d::characters::brain::{BossAttackProfile, BossAttackState};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
+use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited, PortalRooms, PortalTransfer};
+use bevy::ecs::{message::MessageCursor, system::SystemState};
 use ambition_sim_harness::combat_observation::{sim_id_of, CombatObservation, ScenarioRoles};
 use bevy::prelude::{Entity, World};
 
@@ -52,6 +54,7 @@ struct Options {
     room: String,
     boss: Option<String>,
     aim_at_boss: bool,
+    use_rising_portals: bool,
     policies: Vec<Policy>,
     seconds: f32,
     seeds: u64,
@@ -63,6 +66,7 @@ fn parse_options() -> Options {
     let mut room = None;
     let mut boss = None;
     let mut aim_at_boss = false;
+    let mut use_rising_portals = false;
     let mut policy = "all".to_string();
     let mut seconds = 180.0;
     let mut seeds = 2;
@@ -73,6 +77,7 @@ fn parse_options() -> Options {
             "--room" => room = Some(value()),
             "--boss" => boss = Some(value()),
             "--aim-at-boss" => aim_at_boss = true,
+            "--use-rising-portals" => use_rising_portals = true,
             "--policy" => policy = value(),
             "--seconds" => seconds = value().parse().unwrap_or_else(|_| usage("--seconds is a number")),
             "--seeds" => seeds = value().parse().unwrap_or_else(|_| usage("--seeds is a count")),
@@ -87,7 +92,7 @@ fn parse_options() -> Options {
         word => vec![Policy::parse(word).unwrap_or_else(|| usage(&format!("unknown policy {word}")))],
     };
     let out = out.unwrap_or_else(|| PathBuf::from("target/fight_discovery").join(&room));
-    Options { room, boss, aim_at_boss, policies, seconds, seeds, out }
+    Options { room, boss, aim_at_boss, use_rising_portals, policies, seconds, seeds, out }
 }
 
 fn usage(problem: &str) -> ! {
@@ -95,7 +100,7 @@ fn usage(problem: &str) -> ! {
         eprintln!("fight_discovery: {problem}");
     }
     eprintln!(
-        "usage: fight_discovery --room <arena> [--boss <id>] [--policy all|sandbag|random|aggressor] [--aim-at-boss] \
+        "usage: fight_discovery --room <arena> [--boss <id>] [--policy all|sandbag|random|aggressor] [--aim-at-boss] [--use-rising-portals] \
          [--seconds N] [--seeds N] [--out DIR]"
     );
     std::process::exit(2);
@@ -134,6 +139,35 @@ impl Policy {
     }
 }
 
+/// A portal above the player with an exit that brings them closer to the target.
+#[derive(Clone, Copy, Debug)]
+struct PortalGoal {
+    pos: ae::Vec2,
+    half_length: f32,
+}
+
+fn rising_portal(
+    obs: &AgentObservation,
+    target: ae::Vec2,
+    portals: &[&PlacedPortal],
+) -> Option<PortalGoal> {
+    let player = ae::Vec2::from(obs.player_pos);
+    if player.y < target.y + 70.0 {
+        return None;
+    }
+    portals.iter().copied().filter(|entry| {
+        entry.normal.y > 0.9 && entry.pos.y < player.y && entry.pos.y > player.y - 180.0
+            && entry.half_length > 0.5 * obs.player_size.0
+            && portals.iter().any(|exit| {
+                exit.channel == entry.channel.partner() && exit.normal.y < -0.9
+                    && exit.pos.y < entry.pos.y - 70.0
+                    && exit.pos.distance_squared(target) < player.distance_squared(target)
+            })
+    }).min_by(|a, b| {
+        a.pos.distance_squared(player).total_cmp(&b.pos.distance_squared(player))
+    }).map(|portal| PortalGoal { pos: portal.pos, half_length: portal.half_length })
+}
+
 struct Driver {
     policy: Policy,
     rng: u64,
@@ -154,7 +188,9 @@ impl Driver {
         (self.rng >> 11) as f32 / (1u64 << 53) as f32
     }
 
-    fn act(&mut self, obs: &AgentObservation, aim: Option<ae::Vec2>) -> AgentAction {
+    fn act(
+        &mut self, obs: &AgentObservation, aim: Option<ae::Vec2>, route: Option<PortalGoal>,
+    ) -> AgentAction {
         self.tick += 1;
         let mut action = AgentAction::default();
         match self.policy {
@@ -175,7 +211,17 @@ impl Driver {
             }
             Policy::Aggressor => {
                 let player = ae::Vec2::new(obs.player_pos.0, obs.player_pos.1);
-                if let Some(aim) = aim {
+                if let Some(entry) = route {
+                    let dx = entry.pos.x - player.x;
+                    let vx = obs.player_vel.0;
+                    let lateral = ((dx - 0.12 * vx) / 40.0).clamp(-1.0, 1.0);
+                    steer(&mut action, lateral);
+                    let span = (entry.half_length - obs.player_size.0 * 0.5).min(20.0);
+                    if obs.on_ground && self.jump_hold == 0 && dx.abs() < span && vx.abs() < 110.0 {
+                        self.jump_hold = 30;
+                        action.jump = true;
+                    }
+                } else if let Some(aim) = aim {
                     let d = aim - player;
                     steer(&mut action, if d.x.abs() > 48.0 { d.x.signum() } else { 0.0 });
                     let close = d.x.abs() < 90.0 && d.y.abs() < 110.0;
@@ -246,6 +292,8 @@ struct Tick {
     /// air are different fights.
     player_pos: ae::Vec2,
     player_grounded: bool,
+    route: Option<PortalGoal>,
+    transfer: Option<PortalTransfer>,
 }
 
 fn profile_name(profile: &BossAttackProfile) -> String {
@@ -369,6 +417,8 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
         nearest,
         player_pos,
         player_grounded: obs.on_ground,
+        route: None,
+        transfer: None,
     }
 }
 
@@ -395,6 +445,8 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let boss = find_boss(world, options.boss.as_deref())
         .unwrap_or_else(|| panic!("no boss{} in `{}`", options.boss.as_ref().map_or(String::new(), |b| format!(" `{b}`")), options.room));
     let player = find_player(world).expect("the arena seats a player");
+    let mut portal_query = SystemState::<(PortalRooms, bevy::prelude::Query<(Entity, &PlacedPortal)>)>::new(world);
+    let mut portal_messages = MessageCursor::<PortalBodyTransited>::default();
     let first = sim.observation();
     let arena_area = first.world_size.0 * first.world_size.1;
     let mut driver = Driver::new(policy, seed);
@@ -403,13 +455,28 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let mut outcome = "timeout";
     let frames = (options.seconds / DT) as usize;
     for frame in 0..frames {
-        let action = driver.act(&sim.observation(), aim);
+        let previous = sim.observation();
+        let route = aim.filter(|_| options.use_rising_portals && matches!(policy, Policy::Aggressor))
+            .and_then(|target| {
+                let (rooms, portals) = portal_query.get(sim.world_mut()).ok()?;
+                let room = rooms.of(player);
+                let local: Vec<_> = portals.iter()
+                    .filter_map(|(entity, portal)| (rooms.of(entity) == room).then_some(portal))
+                    .collect();
+                rising_portal(&previous, target, &local)
+            });
+        let action = driver.act(&previous, aim, route);
         let obs = sim.step(action);
         if obs.active_room != options.room {
             outcome = "left_the_arena";
             break;
         }
-        let tick = observe(sim.world_mut(), boss, player, &obs, frame as f32 * DT, options.aim_at_boss);
+        let world = sim.world_mut();
+        let mut tick = observe(world, boss, player, &obs, frame as f32 * DT, options.aim_at_boss);
+        tick.route = route;
+        tick.transfer = world.get_resource::<bevy::prelude::Messages<PortalBodyTransited>>()
+            .and_then(|messages| portal_messages.read(messages).filter(|event| event.body == player).last())
+            .map(|event| event.transfer);
         aim = tick.aim;
         let (boss_down, player_down) = (!tick.boss_alive, tick.player_resets > first.resets || tick.player_hp <= 0);
         ticks.push(tick);
@@ -899,6 +966,28 @@ fn report(options: &Options, all: &[(Run, Summary)]) -> String {
             let _ = writeln!(md, "  - from: {}", list.join(", "));
         }
     }
+    if options.use_rising_portals {
+        let _ = writeln!(md, "\n## Portal approaches\n");
+        for (run, _) in all.iter().filter(|(run, _)| matches!(run.policy, Policy::Aggressor)) {
+            let mut approaching = false;
+            for (index, tick) in run.ticks.iter().enumerate() {
+                if let Some(goal) = tick.route.filter(|_| !approaching) {
+                    let _ = writeln!(md, "- Seed {}, {:.2}s, {}. The player at {:?} aims for {:?}.",
+                        run.seed, tick.t, tick.phase, tick.player_pos, goal.pos);
+                }
+                approaching = tick.route.is_some();
+                if let Some(transfer) = tick.transfer {
+                    let _ = writeln!(md, "- {:.2}s, {}. Crossed at {:?} with {:?} px/s. Exited at {:?} with {:?} px/s.",
+                        tick.t, tick.phase, transfer.entry_pos, transfer.entry_vel, transfer.exit_pos, transfer.exit_vel);
+                    if let Some(landing) = run.ticks[index..].iter().take_while(|later| {
+                        later.phase == tick.phase && (later.t == tick.t || later.transfer.is_none())
+                    }).find(|later| later.player_grounded) {
+                        let _ = writeln!(md, "  - {:.2}s. Landed at {:?}.", landing.t, landing.player_pos);
+                    }
+                }
+            }
+        }
+    }
     // The choreography: the longest run shows the most of the boss's sequence.
     if let Some((run, summary)) = all.iter().max_by_key(|(r, _)| r.ticks.len()) {
         let _ = writeln!(md, "\n## Choreography ({} seed {}, {} beats)\n", run.policy.as_str(), run.seed, summary.beats.len());
@@ -990,6 +1079,8 @@ mod tests {
             nearest: None,
             player_pos: ae::Vec2::ZERO,
             player_grounded: true,
+            route: None,
+            transfer: None,
         }
     }
 

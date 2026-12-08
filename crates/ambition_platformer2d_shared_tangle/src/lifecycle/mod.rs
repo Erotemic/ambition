@@ -47,7 +47,7 @@ mod session;
 mod session_messages;
 mod session_mirror;
 pub use session_mirror::{
-    absent_outside_a_session, declare_session, reset_with_each_session, SessionDeclarations, retirement_ends_the_live_session, the_live_session_retired,
+    declare_session, SessionDeclarations, retirement_ends_the_live_session, the_live_session_retired,
 };
 
 pub use cleanup::despawn_scoped_entity;

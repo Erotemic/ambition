@@ -58,7 +58,7 @@ where
 ///
 /// Every plugin that installs `T` may declare it; the reset is registered
 /// once, so two installers do not reset it twice a frame.
-pub fn reset_with_each_session<T>(app: &mut App)
+fn reset_with_each_session<T>(app: &mut App)
 where
     T: Resource + Component<Mutability = Mutable> + Default,
 {
@@ -151,7 +151,7 @@ fn remove_with_the_session<T: Resource>(mut commands: Commands) {
 /// answer for a session that is gone. It is removed in
 /// [`SessionScopeSet::Cleanup`] when the live session retires. Whoever
 /// installs `T` at a session's activation declares it.
-pub fn absent_outside_a_session<T: Resource>(app: &mut App) {
+fn absent_outside_a_session<T: Resource>(app: &mut App) {
     app.add_message::<SessionScopeRetired>();
     app.add_systems(
         Update,

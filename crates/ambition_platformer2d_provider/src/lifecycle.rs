@@ -80,25 +80,28 @@ pub(crate) struct PlatformerStreamingReadiness {
 /// the one activation system every installed experience shares.
 pub(crate) struct PlatformerProviderRuntimePlugin;
 
+/// What a session's adoption installs. The provider owns the session
+/// lifecycle: an adoption installs the generation's own registries, its
+/// frozen cast and its boss catalog, and each leaves with the session.
+pub struct SessionAdoption;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for SessionAdoption {
+    /// Their readers take presence as "a session runs": a default
+    /// `SessionMechanics` would be an empty cast that still outranks the App
+    /// registries, and a retired cast left installed would be what a menu
+    /// shows.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .absent_outside_a_session::<ambition_platformer2d_construction::mechanics::SessionMechanics>()
+            .absent_outside_a_session::<ambition_characters::prepared::ActiveSessionCast>()
+            .absent_outside_a_session::<ambition_boss_encounter::ActiveSessionBosses>();
+    }
+}
+
 impl Plugin for PlatformerProviderRuntimePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ambition_sprite_sheet::SpriteContent>();
-        // The provider owns the session lifecycle: an adoption installs the
-        // generation's own registries, its frozen cast and its boss catalog,
-        // and each leaves with the session. Their readers take presence as "a
-        // session runs": a default `SessionMechanics` would be an empty cast
-        // that still outranks the App registries, and a retired cast left
-        // installed would be what a menu shows. Every other session mirror is
-        // reset by the plugin that installs it (`reset_with_each_session`).
-        ambition_platformer2d_shared_tangle::lifecycle::absent_outside_a_session::<
-            ambition_platformer2d_construction::mechanics::SessionMechanics,
-        >(app);
-        ambition_platformer2d_shared_tangle::lifecycle::absent_outside_a_session::<
-            ambition_characters::prepared::ActiveSessionCast,
-        >(app);
-        ambition_platformer2d_shared_tangle::lifecycle::absent_outside_a_session::<
-            ambition_boss_encounter::ActiveSessionBosses,
-        >(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<SessionAdoption>(app);
         // ⛔ THE ONE REGISTERED EVALUATOR, reused for every candidate's hold id —
         // `ShellActivationGates` maps a hold to an evaluator, and keeping the
         // answer in one place while the BLOCK stays transaction-specific is the

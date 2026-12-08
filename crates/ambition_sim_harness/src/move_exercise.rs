@@ -400,6 +400,8 @@ pub struct Subject {
     pub grounded: Option<bool>,
     pub playing: Option<String>,
     pub riding: bool,
+    /// The body is under a control hold, for example during a round opening.
+    pub control_held: bool,
     /// Whether the body still has more than one world pixel per second of motion.
     pub moving: bool,
     /// Whether this body's LOCOMOTION allows it to come to rest in the air.
@@ -437,14 +439,16 @@ pub fn subject(app: &mut App) -> Option<Subject> {
         Option<&ambition_platformer2d::actor::RidingOn>,
         Option<&ambition_platformer2d::actor::BodyFlightState>,
         Option<&ambition_platformer2d::actor::BodyPoseView>,
+        Option<&ambition_platformer2d::characters::control::ControlHolds>,
     )>();
     q.iter(world)
         .find(|(seat, ..)| seat.0 == 0)
-        .map(|(_, kin, ground, playing, riding, flight, pose)| Subject {
+        .map(|(_, kin, ground, playing, riding, flight, pose, holds)| Subject {
             facing: kin.facing,
             grounded: ground.map(|g| g.on_ground),
             playing: playing.map(|p| p.spec.id.clone()),
             riding: riding.is_some(),
+            control_held: holds.is_some_and(|holds| !holds.is_empty()),
             moving: kin.vel.length_squared() > 1.0,
             flies: flight.is_some_and(|f| f.fly_enabled),
             pose: pose.map(|p| p.anim),
@@ -1098,7 +1102,7 @@ pub fn settled_now(subject: Option<&Subject>) -> bool {
         return false;
     };
     // A directional press can put a coasting body back into a run.
-    if subject.playing.is_some() || subject.riding || subject.moving {
+    if subject.control_held || subject.playing.is_some() || subject.riding || subject.moving {
         return false;
     }
     // Grounded is rest for anybody. Airborne is rest only for a body whose
@@ -1216,6 +1220,7 @@ mod tests {
             grounded: Some(grounded),
             playing: playing.then(|| "some_move".to_string()),
             riding,
+            control_held: false,
             moving: false,
             flies,
             // ⛔ THE SETTLE RULE READS NEITHER, and stating that here keeps the
@@ -1264,6 +1269,15 @@ mod tests {
         subject.moving = true;
         assert!(!settled_now(Some(&subject)));
         subject.moving = false;
+        assert!(settled_now(Some(&subject)));
+    }
+
+    #[test]
+    fn a_standing_body_cannot_take_input_during_the_round_hold() {
+        let mut subject = resting(true, false, false, false);
+        subject.control_held = true;
+        assert!(!settled_now(Some(&subject)));
+        subject.control_held = false;
         assert!(settled_now(Some(&subject)));
     }
 

@@ -114,6 +114,62 @@ fn the_smash_grid_is_the_roster_the_shipped_host_can_seat() {
 // Every fighter on the grid now authors a repertoire; no generic-repertoire
 // migration ratchet remains.
 
+#[test]
+fn the_authored_portal_recoveries_cross_and_reach_stage_support() {
+    use ambition_platformer2d::{actor, engine_core as ae, portal, sim};
+    use bevy::ecs::message::Messages;
+
+    let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+    for fighter in ["npc_alice", "npc_gnu_ton"] {
+        let roster = ambition_demo_smash::smash_roster_with_passive_targets(
+            &pack, [fighter, "sandbag_infinite"],
+        );
+        let mut app = crate::common::smash::live_round(roster);
+        sim::enable_manual_stepping(&mut app);
+        let body = crate::common::smash::seat(&mut app, 0);
+        let world = app.world_mut();
+        let mut rooms = world.query::<&ae::RoomGeometry>();
+        let platform = rooms.iter(world).next().expect("the match has a stage").0.blocks.iter()
+            .max_by(|a, b| (a.aabb.max.x - a.aabb.min.x).total_cmp(&(b.aabb.max.x - b.aabb.min.x)))
+            .expect("the stage has a main platform").aabb;
+        let mut bodies = world.query::<(&mut actor::MotionModel, actor::BodyClusterQueryData)>();
+        let (mut model, mut clusters) = bodies.get_mut(world, body).expect("the fighter can move");
+        actor::transit_body(
+            &mut model,
+            &mut clusters.as_clusters_mut(),
+            ae::Vec2::new(platform.min.x - 90.0, platform.min.y + 80.0),
+            actor::TransitVelocity::Set(ae::Vec2::new(0.0, 300.0)),
+        );
+        let mut crossings = world.resource::<Messages<portal::PortalBodyTransited>>().get_cursor_current();
+        let mut crossed = false;
+        let mut supported = false;
+        for tick in 0..90 {
+            sim::drive_control_frame(app.world_mut(), sim::ControlFrame {
+                axis_y: if tick == 0 { -0.65 } else { 0.0 },
+                special_pressed: tick == 0,
+                special_held: tick == 0,
+                ..Default::default()
+            });
+            app.update();
+            let world = app.world();
+            crossed |= crossings.read(world.resource::<Messages<portal::PortalBodyTransited>>())
+                .any(|event| event.body == body);
+            let kinematics = world.get::<ae::BodyKinematics>(body).expect("the fighter is in play");
+            let bounds = kinematics.aabb();
+            let on_platform = world.get::<ae::BodyGroundState>(body).is_some_and(|ground| ground.on_ground)
+                && bounds.max.x >= platform.min.x && bounds.min.x <= platform.max.x
+                && (bounds.max.y - platform.min.y).abs() < 3.0;
+            let on_ledge = matches!(world.get::<actor::MotionModel>(body),
+                Some(actor::MotionModel::AxisSwept(axis)) if axis.state.ledge_grab.is_some());
+            if crossed && (on_platform || on_ledge) {
+                supported = true;
+                break;
+            }
+        }
+        assert!(crossed && supported, "{fighter}: crossing={crossed}, support={supported}");
+    }
+}
+
 /// a MASK could not promise this, and the gap was invisible because
 /// almost nobody exercised it. `MatchParticipantRoster::fighter_abilities`
 /// (cite-ok: a field that has since collapsed into `rules`; the history is the

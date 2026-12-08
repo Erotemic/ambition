@@ -1571,6 +1571,7 @@
                                 ),
                             ],
                             events: [
+                                (at_s: 0.198, kind: Impulse(local: (142.0, 0.0), mode: Add)),
                                 (
                                     at_s: 0.198,
                                     kind: Effect((
@@ -1583,9 +1584,9 @@
                                                 30.0,
                                                 6.0,
                                             ],
-                                            "lean_degrees": 20.0,
+                                            "lean_degrees": 15.0,
                                             "lifetime_s": 2.5,
-                                            "rise": 190.0,
+                                            "rise": 220.0,
                                             "tilt_degrees": 0.0,
                                         }),
                                     )),

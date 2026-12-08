@@ -63,6 +63,8 @@ OPTIONS:
                      [default: sandbag_infinite, the immortal training dummy]
     --target-behavior WHICH
                      passive | cpu                      [default: passive]
+    --target-guard START:END
+                     hold the target's shield from action tick START until END
     --view-width PX  how much WORLD is in the picture, centred on the subject
                      [default: 320, about six body widths]
                      ⭐ THE GAMEPLAY CAMERA FRAMES A STAGE (568-1600 px across by
@@ -294,6 +296,7 @@ fn main() {
                     | "--adapter"
                     | "--target"
                     | "--target-behavior"
+                    | "--target-guard"
                     | "--combat-overlay"
                     | "--overlay"
                     | "--spacing"
@@ -382,6 +385,17 @@ fn main() {
             );
             std::process::exit(2);
         }
+    };
+    let target_guard = if args.iter().any(|word| word == "--target-guard") {
+        match arg("--target-guard").as_deref().and_then(move_exercise::TargetGuard::parse) {
+            Some(guard) if passive_target => Some(guard),
+            _ => {
+                eprintln!("moveset_render: --target-guard wants START:END and requires a passive target");
+                std::process::exit(2);
+            }
+        }
+    } else {
+        None
     };
     let spacing: Option<f32> = match arg("--spacing") {
         None => None,
@@ -578,6 +592,7 @@ fn main() {
                 verb,
                 target: &target,
                 passive_target,
+                target_guard,
                 spacing,
                 target_offset,
                 view_width,
@@ -671,6 +686,7 @@ struct PairRequest<'a> {
     verb: &'static move_exercise::Verb,
     target: &'a str,
     passive_target: bool,
+    target_guard: Option<move_exercise::TargetGuard>,
     spacing: Option<f32>,
     target_offset: Option<Vec2>,
     /// World px across the picture, or `0` to leave the gameplay camera alone.
@@ -807,7 +823,7 @@ fn render_pair(
         .resource::<ambition_platformer2d::actor::ActiveSessionScope>().current();
     // The target is a seat with a stand-still brain, not a frozen body. A
     // live opponent walks into the strike.
-    let roster = if passive_target {
+    let mut roster = if passive_target {
         ambition_demo_smash::smash_roster_with_passive_targets(&ambition_demo_smash::smash_pack::PACK.prepared(), [
             character,
             target,
@@ -815,6 +831,9 @@ fn render_pair(
     } else {
         ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [character, target])
     };
+    if let Some(guard) = req.target_guard {
+        guard.bind(&mut roster.participants[1]);
+    }
     app.world_mut().insert_resource(roster);
     app.world_mut()
         .write_message(ShellCommand::GoTo(ShellRouteId::new(
@@ -969,12 +988,15 @@ fn render_pair(
     let mut action_tick = 0usize;
     // A press again (`--repress`) restarts the verb's schedule at its tick.
     let since_press = |tick: usize| req.repress.iter().filter(|at| **at <= tick).max().map_or(tick, |at| tick - at);
+    let advance = |app: &mut App, tick| {
+        if let Some(guard) = req.target_guard {
+            guard.drive(app, tick);
+        }
+        move_exercise::step(app, move_exercise::action_frame(verb, since_press(tick), facing));
+    };
 
     for shot in 0..frames {
-        move_exercise::step(
-            app,
-            move_exercise::action_frame(verb, since_press(action_tick), facing),
-        );
+        advance(app, action_tick);
         let tick = sim_tick(app);
         let at_action = action_tick;
         action_tick += 1;
@@ -1052,10 +1074,7 @@ fn render_pair(
 
         // Advance the rest of the stride on the same schedule.
         for _ in 1..stride {
-            move_exercise::step(
-                app,
-                move_exercise::action_frame(verb, since_press(action_tick), facing),
-            );
+            advance(app, action_tick);
             action_tick += 1;
             if let Some(id) = move_exercise::playing_move(app) {
                 observed.insert(id);
@@ -1070,10 +1089,7 @@ fn render_pair(
     let observed_in_shots = observed.clone();
     let mut after_capture: std::collections::BTreeSet<String> = Default::default();
     while !move_exercise::released_by(action_tick) {
-        move_exercise::step(
-            app,
-            move_exercise::action_frame(verb, since_press(action_tick), facing),
-        );
+        advance(app, action_tick);
         action_tick += 1;
         if let Some(id) = move_exercise::playing_move(app) {
             after_capture.insert(id.clone());
@@ -1112,7 +1128,8 @@ fn render_pair(
         // Who was in the scenario, in the recorder's vocabulary.
         "subject": character,
         "target": target,
-        "target_behavior": if passive_target { "passive" } else { "cpu" },
+        "target_behavior": if req.target_guard.is_some() { "guard" } else if passive_target { "passive" } else { "cpu" },
+        "target_guard": req.target_guard.map(|guard| [guard.start, guard.end]),
         // Whether the pictures carry geometry, so "no hitbox" differs from
         // "overlay off".
         "combat_overlay": combat_overlay,

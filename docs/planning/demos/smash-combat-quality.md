@@ -389,14 +389,17 @@ The current tools already provide most of the fast iteration path:
 - `moveset_takes --characters ID --verbs V --target ID --spacing PX`:
   record accepted moves, contacts, geometry and consequences. Choose a
   passive target to isolate the move and a real CPU to ask a different
-  question. Use `--chain` and `--chain-at` for input timing probes.
+  question. Use `--chain` and `--chain-at` for input timing probes. Use
+  `--target-guard START:END` to hold guard through ordinary target input.
 - `moveset_render --character ID --verb V --spacing PX --overlay on|off`:
   view the real draw with and without combat volumes. Use `--face-left`,
   `--view-width 0`, `--repress` and `--source-moveset` as applicable. Check
-  published art; the headless row estimate is not rendered evidence.
+  published art. Use the same `--target-guard` interval as the recorded take.
 - `moveset_report.py`: compare identical scenarios and preserve provenance.
   Use causal resolution facts when the build permits them. Record true
   overlap, accepted contact and accepted reaction as different facts.
+  The coverage atlas also reports the first capture and the guard state on
+  that tick from the recorded body relationship.
 - `smash_cpu_report` (in `ambition_app_tools`, with `game` feature): run
   `match-report` and `capture-probe` in the shipped composition. The
   standalone `smash_tool` has a thinner roster. Use the shipped ladder
@@ -492,6 +495,14 @@ move, guard, roll, or attack. Count the giant's pattern attacks and the
 scholar's fighter actions separately. See the
 [shoulder and Fia probes](../../../dev/ambition_dev_measurements/summaries/smash-fq2-fq3-2026-12-08.md).
 
+GNU-ton reads each active window in the opponent's committed facing frame.
+The query expands each strike bound by the target extent, then checks when
+relative motion can enter that region during the window. In the shoulder
+duel he guarded Scout's slow forward smash and attacked during its recovery.
+When Scout swung away nearby, GNU-ton attacked during the active window.
+The forecast uses bounds and constant velocity. It can overestimate contact
+for a thin hull or miss a change in velocity during startup.
+
 Use the existing fighter brain and ordinary body action path as the target
 for the scholar's reusable combat decisions. Let the encounter conductor
 own phase, platform bounds, scripted transitions, giant actions, home
@@ -523,6 +534,19 @@ encounter capture. Compare the same fighter in Smash and the encounter;
 explain intentional differences in health, movement, available actions and
 AI constraints. Fix common failures at the common owner. A stronger bot
 that simply ignores commitments or reads hidden inputs is not a better fight.
+
+### 6.3. Mary-O's fireball
+
+Mary-O's neutral special now releases a spark on action tick 8 and keeps
+the throw's recovery. It uses the shared weapon and projectile path.
+At starting offsets of 80, 136, and 190 px forward and 4 px up, the
+spark dealt 5 damage to Goblin. It bounced before the two farther hits.
+A Medium capture at 136 px shows the release beside the throwing hand.
+See the [Mario reference](../../related-work/smash-melee-combat-reference.md#marios-fireball-and-cape).
+The cape still needs a forward reflection window and a motion review.
+
+See the [special and home-rule measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq4-fq5-2026-12-08.md)
+for the fireball, the Oiler guard take, and the Coliseum inputs.
 
 ## 7. Acceptance and transfer
 
@@ -559,6 +583,14 @@ fridge can use the same threat and reaction contract with its own cold-air
 art. Keep the same native body capability path, separate control policy and
 appropriate game-specific tuning. The environmental campaign still owns
 creature anatomy, disposition, encounter design and actual home play.
+
+In `magical_void_coliseum`, body contact took health before the Void
+Polygons' melee attacks could connect. The resulting invulnerability
+prevented damage from the active moves. The three Void fighter rows now
+deal damage through their actions. In the approach replay, Void Projectile
+Polygon's dash attack and charge shot and Void Pointed Polygon's Falling
+Edge took health. In a replay with attack input, the Robot defeated both
+Polygons. The Pugnacious Polygon stayed out of this exchange.
 
 The campaign succeeds when:
 

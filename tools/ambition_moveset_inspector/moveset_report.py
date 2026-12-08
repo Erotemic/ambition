@@ -718,6 +718,7 @@ def report(
             # passive one are two measurements, and every number below depends on
             # which this was.
             "target_behavior": take.get("target_behavior"),
+            "target_guard": take.get("target_guard"),
             "hold_policy": take.get("hold_policy") or "move_exercise_default",
             "verb": take.get("verb"),
             "label": take.get("label"),
@@ -1017,7 +1018,8 @@ def _load(path: Path, character: str | None, verb: str | None) -> tuple[dict, fl
 def coverage_atlas(takes: list, sim_hz: float) -> tuple[list, str]:
     """Map initial target positions to the observed results of one move."""
     scenarios = {
-        (take["character"], take["target"], take["verb"], take["target_behavior"])
+        (take["character"], take["target"], take["verb"], take["target_behavior"],
+         tuple(take.get("target_guard") or ()))
         for take in takes
     }
     if len(scenarios) != 1 or any(take.get("chain") for take in takes):
@@ -1034,10 +1036,19 @@ def coverage_atlas(takes: list, sim_hz: float) -> tuple[list, str]:
             for tick, frame in enumerate(take["frames"])
             for hit in frame.get("target_receptions", [])
         ]
+        subject_id = take.get("subject_id")
+        capture = next((
+            {"tick": tick, "guarding": body.get("guarding")}
+            for tick, frame in enumerate(take["frames"])
+            for body in frame.get("bodies", [])
+            if subject_id and body.get("role") == "target" and body.get("held_by") == subject_id
+        ), None)
         if take.get("target_placement") != "placed":
             result = "Invalid placement"
         elif not take.get("reached_intended_move"):
             result = "Move unavailable" if take.get("outcome") == "unbound" else "Press failed"
+        elif capture:
+            result = "Capture"
         elif receptions:
             result = ", ".join(dict.fromkeys(hit["decision"] for hit in receptions))
         elif take.get("intended_authors_offense") is False:
@@ -1057,6 +1068,7 @@ def coverage_atlas(takes: list, sim_hz: float) -> tuple[list, str]:
             "active_windows": metrics["live_volume_windows"],
             "closest_bounds_gap_px": take.get("reach", {}).get("closest_bounds_gap_px"),
             "receptions": receptions,
+            "capture": capture,
             "consequences": [
                 contact for contact in metrics["consequence_chain"]
                 if contact["victim_role"] == "target"
@@ -1069,7 +1081,9 @@ def coverage_atlas(takes: list, sim_hz: float) -> tuple[list, str]:
         grid.setdefault(at, set()).add(cell["result"])
     forward = sorted({x for x, _ in grid})
     down = sorted({y for _, y in grid})
-    subject, target, verb, behavior = scenarios.pop()
+    subject, target, verb, behavior, guard = scenarios.pop()
+    if guard:
+        behavior = f"{behavior} on ticks {guard[0]}–{guard[1] - 1}"
     rows = [
         f"# {subject} {verb} against {target} ({behavior})",
         "",
@@ -1110,6 +1124,7 @@ def main() -> int:
                 "sim_hz": sim_hz,
                 "target": matches[0]["target"],
                 "target_behavior": matches[0]["target_behavior"],
+                "target_guard": matches[0].get("target_guard"),
                 "cells": cells,
             }
             (args.out / "coverage.json").write_text(json.dumps(atlas, indent=2), encoding="utf8")

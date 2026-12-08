@@ -1281,11 +1281,7 @@
                             equips: None,
                             flow: None,
                         ),
-                        // (`let n_b = strike(Strike {`)
-                        // NEUTRAL — `fireball`. The power-up her game is built around, thrown
-                        // rather than carried. a swung volume rather than a spawned projectile:
-                        // spawning one would be a second authority on a pattern her own game already
-                        // owns.
+                        // Release the body's spark as the throwing hand opens.
                         (
                             id: "fireball",
                             display_name: None,
@@ -1313,23 +1309,7 @@
                                     start_s: 0.14,
                                     end_s: 0.24000001,
                                     tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (32.0, 4.0),
-                                                half_extents: (24.0, 16.0),
-                                            ),
-                                            damage: 9,
-                                            knockback: 96.0,
-                                            knockback_growth: Some(1.72),
-                                            launch_dir: Some((0.9, -0.45)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
+                                    volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
@@ -1351,15 +1331,7 @@
                                 ),
                             ],
                             events: [
-                                (
-                                    at_s: 0.14,
-                                    kind: Vfx(
-                                        effect: "ember_wisp",
-                                        at: (32.0, 4.0),
-                                        scale: 1.1,
-                                        sfx: None,
-                                    ),
-                                ),
+                                (at_s: 0.14, kind: Ranged),
                                 (
                                     at_s: 0.14,
                                     kind: Sfx(

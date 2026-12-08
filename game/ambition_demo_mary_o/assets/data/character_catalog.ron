@@ -83,6 +83,27 @@
             ranged: None,
             special: None,
         ),
+        // The fighter throws a spark that can occupy the ground ahead.
+        // The home game's Cinder Beacon grants its own spark to the fire form.
+        "fighter_spark": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 280.0,
+                damage: 5,
+                flight: Some((
+                    gravity: 780.0,
+                    bounces: 2,
+                    bounce_on_world_contact: true,
+                    max_lifetime: 1.3,
+                    half_extent: (8.0, 8.0),
+                )),
+                visual: Some("mary_o_spark"),
+                refire_s: 0.52,
+                discharge: Some((muzzle: Offset(x: 0.55, y: -0.07), recoil: 0.0)),
+                max_live: Some(2),
+            ))),
+        ),
         // The coconut of the Laden Swallow. It has gravity and almost no
         // launch speed, so a shot that is fired down is a thing that is let
         // go. The weapon's recharge and its two live shots are the limit on
@@ -175,9 +196,8 @@
             ],
             hall_dialogue_id: Some("hall_mary_o"),
         ),
-        // The grown form. Its kit is the kit of `mary_o` (the same grants, the
-        // same feel, the same peaceful action set), so growing changes only
-        // her look and size, never her moveset.
+        // The tall fighter has a spark. The adventure uses the Classic form
+        // after growth and gives its spark to the fire form.
         "mary_o_tall": (
             display_name: "Mary-O (Tall)",
             manifest: "sprites/full/mary_o_v2_tall_spritesheet.ron",
@@ -186,7 +206,7 @@
             posed_body: Some(SameAs("mary_o")),
             composition: None,
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "fighter_spark",
             // Its strikes draw its own sheet (`mary_o_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("mary_o_strike_fx"),
             abilities: Some([RunJump]),

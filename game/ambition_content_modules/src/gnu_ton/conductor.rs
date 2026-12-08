@@ -109,22 +109,30 @@ impl Port for AppleTreesPort {
     }
 }
 
-/// The fighter's available grounded and aerial strikes.
+/// The fighter's available strikes and the threat from the target's move.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub struct DuelOptions {
+    pub ground: u32,
+    pub air: u32,
+    pub incoming: bool,
+}
+
 pub struct DuelChoicePort;
 
 impl Port for DuelChoicePort {
-    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.duel_choice", 1);
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.duel_choice", 2);
     const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
-    type Value = [u32; 2];
+    type Value = DuelOptions;
 
     fn encode(value: &Self::Value, out: &mut Vec<u8>) {
-        for index in value {
-            ambition_extension_sdk::wire::put_u32(out, *index);
-        }
+        use ambition_extension_sdk::wire::{put_bool, put_u32};
+        put_u32(out, value.ground);
+        put_u32(out, value.air);
+        put_bool(out, value.incoming);
     }
 
     fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<Self::Value, ambition_extension_sdk::wire::WireError> {
-        Ok([reader.u32()?, reader.u32()?])
+        Ok(DuelOptions { ground: reader.u32()?, air: reader.u32()?, incoming: reader.bool()? })
     }
 }
 
@@ -761,10 +769,10 @@ pub fn module() -> ModuleDescriptor {
     }
 }
 
-fn duel_choice(inv: &Invocation<'_>, posture: usize) -> Result<Option<usize>, Fault> {
+fn duel_options(inv: &Invocation<'_>) -> Result<DuelOptions, Fault> {
     match inv.observe::<DuelChoicePort>() {
-        Ok(choice) => Ok(choice[posture].checked_sub(1).map(|index| index as usize)),
-        Err(Fault::MissingObservation(_)) => Ok(None),
+        Ok(options) => Ok(*options),
+        Err(Fault::MissingObservation(_)) => Ok(DuelOptions::default()),
         Err(fault) => Err(fault),
     }
 }
@@ -1420,6 +1428,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // be a blow at him.
     let foe_swing = scholar.target_body.and_then(|body| body.swing);
     let foe_near = to_player.is_some_and(|to| to.x.abs() <= ch::arms::REACT_REACH && to.y.abs() <= ch::arms::REACT_REACH * 0.6);
+    let options = duel_options(inv)?;
     // ── The duel: with the player on the back, he fights ──
     let was_dueling = c.dueling;
     c.dueling = foe_over_back && c.clamp.is_none() && !scholar.between_phases && arriving.is_none()
@@ -1431,14 +1440,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && on_his_feet
         && c.reflex.is_none()
         && c.duel_move == 0
-        && foe_near
-        && foe_swing.is_some_and(|s| s.since >= ch::arms::REACT && (s.live || s.hurts_in > 0.0));
+        && options.incoming
+        && foe_swing.is_some_and(|s| s.since >= ch::arms::REACT);
     if c.dueling && c.footing() == Footing::Hop && c.reflex.is_none() && !escape {
-        if c.duel_move == 0 && c.footing_t >= 0.10 {
-            if let Some(choice) = duel_choice(inv, 1)? {
-                c.duel_move = choice as u32 + 1;
-                c.duel_turn = c.duel_turn.wrapping_add(1);
-            }
+        if c.duel_move == 0 && c.footing_t >= 0.10 && options.air != 0 {
+            c.duel_move = options.air;
+            c.duel_turn = c.duel_turn.wrapping_add(1);
         }
         c.duel_wait = ch::arms::DUEL_READY;
     } else if escape {
@@ -1509,7 +1516,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     c.duel_wait = ch::arms::ROLL_THEN;
                     c.step_to(Footing::Roll);
                 }
-                Some(to) => match duel_choice(inv, 0)? {
+                Some(to) => match options.ground.checked_sub(1).map(|index| index as usize) {
                     Some(choice) => {
                         c.duel_move = choice as u32 + 1;
                         c.duel_turn = turn.wrapping_add(1);

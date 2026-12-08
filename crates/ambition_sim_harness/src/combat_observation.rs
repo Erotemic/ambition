@@ -248,8 +248,7 @@ pub struct CombatObservation {
 }
 
 impl CombatObservation {
-    /// Read the tick. Every value comes from [`CombatGeometryView`]; identity is
-    /// joined beside it.
+    /// Read the combat geometry and join the body's identity, guard, and hold.
     ///
     /// ⛔ NOTHING HERE MUTATES. An observation that could change the run is not
     /// an observation of it.
@@ -298,6 +297,12 @@ impl CombatObservation {
                     "hitlag_s": body.hitlag_s,
                     "landing_lag_s": body.landing_lag_s,
                     "jump_squat_s": body.jump_squat_s,
+                    "guarding": world
+                        .get::<ambition_platformer2d::engine_core::BodyShieldState>(body.body)
+                        .map(|guard| guard.active),
+                    "held_by": world
+                        .get::<ambition_platformer2d::combat::capture::CapturedBy>(body.body)
+                        .and_then(|held| sim_id_of(world, held.captor)),
                     // ⭐⭐ THE MOVE CLOCK, WHICH IS WHAT MAKES A BOX READABLE.
                     // "a red box appeared" is not frame data; "tick 7 of 41,
                     // inside the authored Active window" is.

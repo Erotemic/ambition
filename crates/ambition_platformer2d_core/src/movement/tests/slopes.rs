@@ -365,13 +365,14 @@ fn a_switchback_is_climbed_holding_up_and_walked_down_without() {
     // with no landing.
     let mut landings = 0;
     for _ in 0..300 {
-        if scratch.kinematics.pos.x <= 590.0 { break; }
+        // The trailing edge can stay on flight 2 after the center passes the end.
+        if feet(&scratch) >= 772.0 - 0.01 { break; }
         if matches!(step_scratch(&world, &mut scratch, walk(-1.0)).ground_contact, GroundContactTransition::Landed { .. }) {
             landings += 1;
         }
         assert!(scratch.ground.on_ground, "in the air on flight 2 at {:?}", scratch.kinematics.pos);
     }
-    assert!(scratch.kinematics.pos.x <= 590.0, "stalled on the way down flight 2 at {:?}", scratch.kinematics.pos);
+    assert!((feet(&scratch) - 772.0).abs() <= 0.01, "it reached the landing from flight 2");
     for _ in 0..150 {
         if matches!(step_scratch(&world, &mut scratch, walk(1.0)).ground_contact, GroundContactTransition::Landed { .. }) {
             landings += 1;

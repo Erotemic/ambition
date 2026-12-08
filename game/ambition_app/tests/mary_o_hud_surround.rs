@@ -118,9 +118,18 @@ pub(crate) fn enter_mary_o(app: &mut App) {
         .write_message(ShellCommand::GoTo(ambition_platformer2d::game_shell::ShellRouteId::new(
             ambition_demo_mary_o::provider::MARY_O_GAMEPLAY_ROUTE,
         )));
-    for _ in 0..24 {
-        app.update();
-    }
+    // The player has settled once the HUD it carries has been laid out, which
+    // follows the route's readiness by a frame or two.
+    ambition_app::app::readiness::step_until_ready_where(
+        app,
+        ambition_demo_mary_o::provider::MARY_O_GAMEPLAY_ROUTE,
+        |world| {
+            world
+                .try_query_filtered::<&bevy::ui::ComputedNode, With<PlayerHudRoot>>()
+                .is_some_and(|mut hud| hud.iter(world).any(|node| node.size().min_element() > 1.0))
+        },
+    )
+    .unwrap_or_else(|missing| panic!("Mary O's route was not ready with its HUD laid out: {missing:?}"));
     assert!(
         app.world().resource::<ActiveGameplaySession>().0.is_some(),
         "the Mary O gameplay session must be active",

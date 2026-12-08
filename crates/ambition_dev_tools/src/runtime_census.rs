@@ -1751,10 +1751,13 @@ impl Plugin for RuntimeCensusPlugin {
         app.init_resource::<RuntimeCensus>();
         app.init_resource::<FrameIntervalCensus>();
         app.add_systems(First, advance_runtime_census);
-        // `PreStartup` is required: `Update` and the sim schedule are not initialized
-        // yet, so their graphs still hold the conditions this counts.
-        app.add_systems(PreStartup, report_schedule_conditions_census);
         let enabled = app.world().resource::<RuntimeCensus>().enabled();
+        // `PreStartup` is required: `Update` and the sim schedule are not initialized
+        // yet, so their graphs still hold the conditions this counts. Only when
+        // asked: a launch does not walk every schedule to print an inventory.
+        if enabled {
+            app.add_systems(PreStartup, report_schedule_conditions_census);
+        }
 
         // Reporters are registered only when enabled. Each one returns early on
         // `census.due()`, but an instrument must not add systems to frames that did

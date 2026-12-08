@@ -233,13 +233,9 @@ fn startup_naturally_auto_advances_on_the_shipping_timeline() {
     // Step until the run-in hands off on its own. Deliberately NOT a tick count
     // derived from the current card timings: cards get retimed and added, and
     // the invariant under test is "startup reaches the launcher with no input",
-    // not "startup takes N frames". The cap is a hang guard (60s of ticks).
-    for _ in 0..3600 {
-        if launcher_active(&app) {
-            break;
-        }
-        app.update();
-    }
+    // not "startup takes N frames".
+    ambition_app::app::readiness::step_until_ready(&mut app, shell_host::AMBITION_LAUNCHER_ROUTE)
+        .unwrap_or_else(|missing| panic!("the run-in did not hand off to the launcher: {missing:?}"));
     assert_eq!(
         active_route(&app),
         Some(shell_host::AMBITION_LAUNCHER_ROUTE.to_owned()),
@@ -383,16 +379,9 @@ fn the_title_music_survives_the_handoff_from_the_cards_to_the_launcher() {
     shell_host::compose_ambition_startup_sequence(&mut app);
     settle(&mut app);
     // The cards begin their track once its source is decoded, on other
-    // threads: a loaded test process can take longer than any frame count.
-    let started = std::time::Instant::now();
-    while app.world().resource::<MusicPlaybackState>().play_generation() == 0 {
-        assert!(
-            started.elapsed() < crate::common::ACTIVATION_CEILING,
-            "the startup cards never began a track",
-        );
-        app.update();
-        std::thread::sleep(std::time::Duration::from_millis(1));
-    }
+    // threads: wait for readiness, which includes the music having begun.
+    ambition_app::app::readiness::step_until_settled(&mut app)
+        .unwrap_or_else(|missing| panic!("the startup cards did not settle: {missing:?}"));
 
     // vacuity check FIRST. If the frontend never selected a track, everything
     // below passes over an empty world and proves nothing.

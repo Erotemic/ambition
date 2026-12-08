@@ -2,10 +2,10 @@
 
 ## Status
 
-**Accepted direction (2026-12-06); migration not authorized.** This records
+**Accepted direction (2026-12-06); the startup plan was authorized 2026-12-07.** This records
 maintainer guidance. It establishes policy, not a claim that the current
 implementation already satisfies it or permission to start a new campaign.
-Concrete startup work is held in the [deferred startup plan](../planning/engine/prevalidated-content-artifacts.md).
+Concrete startup work is held in the [startup plan](../planning/engine/prevalidated-content-artifacts.md).
 
 ## Context
 
@@ -121,5 +121,5 @@ Do not mechanically convert every error to a warning, ignore missing required
 capabilities, weaken exact state compatibility, or publish partial authoritative
 state. This decision does not grant generic undo for native side effects. It also
 does not require making a new diagnostic subsystem or a broad validation audit.
-Apply the policy when relevant mechanisms are changed. The startup plan remains
-explicitly deferred; this ADR does not change the active execution queue.
+Apply the policy when relevant mechanisms are changed. The startup plan's own page
+holds its authorization and order; this ADR does not change the queue.

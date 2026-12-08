@@ -350,7 +350,9 @@ pub(crate) fn app_in_room(room: &str) -> bevy::prelude::App {
         app.insert_resource(ambition_app::app::StartRoomOverride(room.to_owned()));
         app.insert_resource(ambition_app::app::StartRoomMustResolve);
     });
-    for _ in 0..ambition_app::app::shared_host_startup_ticks(app.world_mut()) + 30 {
+    ambition_app::app::readiness::step_until_settled(&mut app)
+        .unwrap_or_else(|missing| panic!("the boot did not settle: {missing:?}"));
+    for _ in 0..30 {
         app.update();
     }
     app

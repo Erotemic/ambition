@@ -122,18 +122,19 @@ fn validate_breakable_placements(
     if errors.is_empty() { Ok(()) } else { Err(errors) }
 }
 
-/// Prepare Ambition's world from the asset catalog the host built, and
-/// install it: the prepared world a session enters, the active LDtk project
-/// and its hot-reload watcher. Its own start-room and seating requests
-/// ([`StartRoomOverride`], [`StartingCharacterOverride`],
-/// [`SeatsAMatchInsteadOfAHomeBody`]) are consumed here.
+/// Record what Ambition's world is built from, and declare its reload source:
+/// the asset catalog the host built, the world manifest, and its own
+/// start-room and seating requests ([`StartRoomOverride`],
+/// [`StartingCharacterOverride`], [`SeatsAMatchInsteadOfAHomeBody`]), which are
+/// consumed here. The world itself (LDtk load and conversion) is built by
+/// [`ensure_ambition_world`] when a session first asks for it, so a title-only
+/// or another experience's boot never converts it.
 ///
 /// An App with no asset catalog (a provider declaration test) has no world to
 /// load and gets none.
 pub(crate) fn prepare_ambition_world(app: &mut App) {
-    let selected_pack = crate::pack::select(app.world_mut());
+    crate::pack::select(app.world_mut());
     app.init_resource::<ambition_platformer2d::sprite_sheet::SpriteContent>();
-    let sprite_content = app.world().resource::<ambition_platformer2d::sprite_sheet::SpriteContent>().clone();
     let Some(catalog) = app
         .world()
         .get_resource::<ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog>()
@@ -142,13 +143,6 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
         return;
     };
     let world_manifest = crate::worlds::select(app.world_mut());
-    // The App's pack, not a resource: the music is generated content, and
-    // without it the pack has no registry and validation skips music.
-    let music_registry = crate::audio_registries::music_registry_of(&selected_pack);
-    let character_catalog = app
-        .world()
-        .resource::<ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog>()
-        .clone();
     #[cfg(feature = "audio")]
     if let Some(path) = catalog
         .path_for(&ambition_platformer2d::asset_manager::platformer_assets::ids::sfx_bank())
@@ -159,6 +153,109 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
         ));
     }
 
+    // The host states a typed `--start-room` as these two resources, and a
+    // programmatic override (Platformer2dSimHarness / library callers) takes
+    // precedence over it. If the room does not resolve, the LDtk project's
+    // authored start room stays active, unless the request must resolve.
+    let strict_start_room = app
+        .world_mut()
+        .remove_resource::<StartRoomMustResolve>()
+        .is_some();
+    let resource_override = app
+        .world_mut()
+        .remove_resource::<StartRoomOverride>()
+        .map(|r| r.0);
+    // `StartingCharacterOverride` is composition input, not live gameplay
+    // authority. Consume it before publishing the session-root
+    // `StartingCharacter` component so the title route cannot observe a
+    // process-resident character selection.
+    let starting_character = app
+        .world_mut()
+        .remove_resource::<StartingCharacterOverride>()
+        .map(|selection| selection.0)
+        .unwrap_or_default();
+    // Consumed the same way and for the same reason: a composition decision,
+    // made before the world exists, that must not survive as process state.
+    let builds_a_home_body = app
+        .world_mut()
+        .remove_resource::<SeatsAMatchInsteadOfAHomeBody>()
+        .is_none();
+    app.insert_resource(AmbitionWorldRequest {
+        catalog: catalog.clone(),
+        world_manifest: world_manifest.clone(),
+        start_room: resource_override,
+        strict_start_room,
+        starting_character,
+        builds_a_home_body,
+    });
+
+    // The watcher does not resolve its own path: the catalog and the manifest
+    // are here. The feature is the app's `dev_hot_reload`, which it forwards to
+    // this crate's.
+    let hot_reload = match catalog.hot_reload_local_path(&world_manifest.primary().id) {
+        Some(path) => {
+            let mut state = ambition_platformer2d::dev_tools::WorldSourceHotReload::watching(path);
+            if state.last_modified.is_some() {
+                state.last_status = if cfg!(feature = "dev_hot_reload") {
+                    "LDtk hot reload watching; use Apply Reload or toggle Auto-Apply from the developer controls"
+                        .to_string()
+                } else {
+                    "LDtk hot reload polling; run with --features dev_hot_reload for Bevy file watching too"
+                        .to_string()
+                };
+            }
+            state
+        }
+        None => ambition_platformer2d::dev_tools::WorldSourceHotReload::unavailable(format!(
+            "LDtk hot reload inactive: profile {} does not support filesystem watching",
+            catalog.profile().label(),
+        )),
+    };
+
+    let mut hot_reload = hot_reload;
+    hot_reload.world_provider = Some(crate::provider::AMBITION_EXPERIENCE.to_string());
+    ambition_platformer2d::provider::declare_world_reload_source(
+        app,
+        crate::provider::AMBITION_EXPERIENCE,
+        ambition_platformer2d::provider::WorldReloadSource {
+            files: hot_reload.watch_path.iter().cloned().collect(),
+            read: read_ambition_world,
+        },
+    );
+    // Over the default `DevToolsSimPlugin` initialized.
+    app.insert_resource(hot_reload);
+}
+
+/// What [`prepare_ambition_world`] recorded for [`ensure_ambition_world`].
+#[derive(Resource)]
+pub(crate) struct AmbitionWorldRequest {
+    catalog: ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog,
+    world_manifest: ambition_platformer2d::world::world_manifest::WorldManifest,
+    start_room: Option<String>,
+    strict_start_room: bool,
+    starting_character: ambition_platformer2d_session::initial_body::StartingCharacter,
+    builds_a_home_body: bool,
+}
+
+/// Build Ambition's world once, from what [`prepare_ambition_world`] recorded,
+/// and install it: the prepared world a session enters and the active LDtk
+/// project. Does nothing when it is built already or nothing was recorded.
+pub(crate) fn ensure_ambition_world(world: &mut World) {
+    if world.contains_resource::<crate::provider::AmbitionPreparedWorld>() {
+        return;
+    }
+    let Some(AmbitionWorldRequest {
+        catalog,
+        world_manifest,
+        start_room: resource_override,
+        strict_start_room,
+        starting_character,
+        builds_a_home_body,
+    }) = world.remove_resource::<AmbitionWorldRequest>()
+    else {
+        return;
+    };
+    let selected_pack = crate::pack::select(world);
     let ldtk_project =
         match ldtk_world::LdtkProject::load_default(&catalog, &world_manifest) {
             Ok(project) => project,
@@ -186,29 +283,10 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
         }
         preparation_failed();
     }
-    // Room construction checks whether the world can run. Report graph findings for that world.
-    let content_report = crate::content_validation::validate_content_graph(&sprite_content,
-        &selected_pack,
-        music_registry.as_ref(),
-        &ldtk_project,
-        &world_manifest,
-        &character_catalog,
-    );
-    for finding in content_report.warnings.iter().chain(&content_report.errors) {
-        eprintln!("content validation warning: {finding}");
-    }
-    // The host states a typed `--start-room` as these two resources, and a
-    // programmatic override (Platformer2dSimHarness / library callers) takes
-    // precedence over it. If the room does not resolve, the LDtk project's
-    // authored start room stays active, unless the request must resolve.
-    let strict_start_room = app
-        .world_mut()
-        .remove_resource::<StartRoomMustResolve>()
-        .is_some();
-    let resource_override = app
-        .world_mut()
-        .remove_resource::<StartRoomOverride>()
-        .map(|r| r.0);
+    // Room construction checks whether the world can run. The whole-world
+    // graph audit is authoring work on unchanged content, so a launch does not
+    // run it: `content_validation::validate_embedded_content_graph` and its
+    // tests ask it of the shipped world, and a reload asks it of each edit.
     // A FLAG A HUMAN TYPED IS A REQUEST, NOT A PREFERENCE.
     //
     // * a PROGRAMMATIC override comes from a library caller (`Platformer2dSimHarness`, the RL
@@ -255,65 +333,11 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
         }
     }
     let ldtk_index = ldtk_world::LdtkRuntimeIndex::from_project(&ldtk_project);
-    // `StartingCharacterOverride` is composition input, not live gameplay
-    // authority. Consume it before publishing the session-root
-    // `StartingCharacter` component so the title route cannot observe a
-    // process-resident character selection.
-    let starting_character = app
-        .world_mut()
-        .remove_resource::<StartingCharacterOverride>()
-        .map(|selection| selection.0)
-        .unwrap_or_default();
-    // Consumed the same way and for the same reason: a composition decision,
-    // made before the world exists, that must not survive as process state.
-    let builds_a_home_body = app
-        .world_mut()
-        .remove_resource::<SeatsAMatchInsteadOfAHomeBody>()
-        .is_none();
-
-    // Immutable boot preparation. Every shell activation clones this value and
-    // inserts the resulting bundle on its exact session root.
-    app.insert_resource(crate::provider::AmbitionPreparedWorld {
+    world.insert_resource(crate::provider::AmbitionPreparedWorld {
         room_set,
         ldtk_index,
         starting_character,
         builds_a_home_body,
     });
-
-    // The watcher does not resolve its own path: the catalog and the manifest
-    // are here. The feature is the app's `dev_hot_reload`, which it forwards to
-    // this crate's.
-    let hot_reload = match catalog.hot_reload_local_path(&world_manifest.primary().id) {
-        Some(path) => {
-            let mut state = ambition_platformer2d::dev_tools::WorldSourceHotReload::watching(path);
-            if state.last_modified.is_some() {
-                state.last_status = if cfg!(feature = "dev_hot_reload") {
-                    "LDtk hot reload watching; use Apply Reload or toggle Auto-Apply from the developer controls"
-                        .to_string()
-                } else {
-                    "LDtk hot reload polling; run with --features dev_hot_reload for Bevy file watching too"
-                        .to_string()
-                };
-            }
-            state
-        }
-        None => ambition_platformer2d::dev_tools::WorldSourceHotReload::unavailable(format!(
-            "LDtk hot reload inactive: profile {} does not support filesystem watching",
-            catalog.profile().label(),
-        )),
-    };
-
-    let mut hot_reload = hot_reload;
-    hot_reload.world_provider = Some(crate::provider::AMBITION_EXPERIENCE.to_string());
-    ambition_platformer2d::provider::declare_world_reload_source(
-        app,
-        crate::provider::AMBITION_EXPERIENCE,
-        ambition_platformer2d::provider::WorldReloadSource {
-            files: hot_reload.watch_path.iter().cloned().collect(),
-            read: read_ambition_world,
-        },
-    );
-    app.insert_resource(ldtk_world::ActiveLdtkProject(ldtk_project))
-        // Over the default `DevToolsSimPlugin` initialized.
-        .insert_resource(hot_reload);
+    world.insert_resource(ldtk_world::ActiveLdtkProject(ldtk_project));
 }

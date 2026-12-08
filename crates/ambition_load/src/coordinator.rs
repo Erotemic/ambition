@@ -388,6 +388,20 @@ impl LoadCoordinator {
         self.plans.is_empty()
     }
 
+    /// No barrier of an active plan is still preparing: every load something
+    /// waits on has finished, failed or been cancelled. A plan stays held while
+    /// its route runs, so an active plan is not by itself work in flight, and
+    /// work no barrier requires (a prefetch) is not waited on.
+    pub fn barriers_settled(&self) -> bool {
+        self.plans.iter().all(|(load_id, plan)| {
+            plan.state != LoadPlanState::Active
+                || plan.barriers.keys().all(|barrier_id| {
+                    self.snapshot(load_id, barrier_id)
+                        .is_none_or(|snapshot| snapshot.readiness != BarrierReadiness::Preparing)
+                })
+        })
+    }
+
     pub fn len(&self) -> usize {
         self.plans.len()
     }

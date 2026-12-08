@@ -138,6 +138,17 @@ impl Plugin for AmbitionExperiencePlugin {
         // hers: a hub that selects Ambition names this plugin and no other
         // Ambition plugin. Its world first: the content's reload reads it.
         crate::world_preparation::prepare_ambition_world(app);
+        // The world is built when a session first asks for it, in the frame
+        // its preparation is requested and before the session source reads
+        // it: a title-only boot, or one that plays another experience, never
+        // converts it.
+        app.add_systems(
+            Update,
+            crate::world_preparation::ensure_ambition_world
+                .run_if(resource_exists::<crate::world_preparation::AmbitionWorldRequest>)
+                .run_if(ambition_preparation_requested)
+                .before(ambition_platformer2d::provider::PlatformerPreparationSet),
+        );
         install_ambition_game(app);
         let text = ambition_content_schemas::text::lowered_ambition_text(&crate::pack::select(app.world_mut()))
             .expect("Ambition's pack states its launcher row (`data/ambition_text.ron`)");
@@ -343,6 +354,19 @@ fn restate_ambition_seating(
     if catalog.get(&route.0) != Some(&wanted) {
         catalog.restate(&route.0, wanted);
     }
+}
+
+/// A session preparation for Ambition was requested this frame.
+fn ambition_preparation_requested(
+    mut events: MessageReader<ambition_platformer2d::game_shell::ShellEvent>,
+) -> bool {
+    events.read().any(|event| {
+        matches!(
+            event,
+            ambition_platformer2d::game_shell::ShellEvent::PreparationRequested(transaction)
+                if transaction.experience_id.as_str() == AMBITION_EXPERIENCE
+        )
+    })
 }
 
 /// The provider's session-world source: matching preparation requests clone

@@ -230,12 +230,8 @@ fn the_title_screen_opens_character_select_and_the_screen_starts_the_match() {
 
     // The stage. Preparation and activation are the SAME lifecycle every other
     // provider rides — the select screen only asked for the route.
-    for _ in 0..40 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     assert_eq!(
         active_route(&app).as_deref(),
         Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE),
@@ -284,12 +280,8 @@ fn coming_back_to_the_select_screen_offers_a_fresh_match() {
 
     launch_row(&mut app, "Smash Siblings");
     decide_a_solo_match(&mut app);
-    for _ in 0..40 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
 
     app.world_mut().write_message(ShellCommand::QuitToHome);
     settle(&mut app);
@@ -540,12 +532,8 @@ fn a_two_participant_roster_actually_seats_two_bodies() {
         .len();
     assert_eq!(declared, 2, "the roster is the premise of this test");
 
-    for _ in 0..40 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     // Give activation room to seat everybody.
     for _ in 0..60 {
         app.update();
@@ -640,12 +628,8 @@ fn an_adopted_seat_and_a_spawned_seat_agree_on_every_roster_declared_field() {
     launch_row(&mut app, "Smash Siblings");
     decide_a_solo_match(&mut app);
     settle(&mut app);
-    for _ in 0..40 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     for _ in 0..60 {
         app.update();
     }
@@ -828,12 +812,8 @@ fn a_keyboard_player_and_a_pad_player_drive_different_fighters() {
     click(&mut app, layout.start_button());
     settle(&mut app);
 
-    for _ in 0..60 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     for _ in 0..90 {
         app.update();
     }
@@ -967,12 +947,8 @@ fn a_decided_match_freezes_the_local_seating() {
         .len();
     assert_eq!(declared, 2, "the roster is this test's premise");
 
-    for _ in 0..60 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     for _ in 0..30 {
         app.update();
     }
@@ -1305,12 +1281,8 @@ fn a_grid_fighter_that_authors_no_feel_is_seated_on_smashs_default_fighter() {
         ]));
     decide_a_solo_match(&mut app);
     settle(&mut app);
-    for _ in 0..40 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     for _ in 0..60 {
         app.update();
     }
@@ -1379,12 +1351,8 @@ fn every_component_in_a_hosted_match_is_registered_derived_or_waived() {
     launch_row(&mut app, "Smash Siblings");
     decide_a_solo_match(&mut app);
     settle(&mut app);
-    for _ in 0..40 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     for _ in 0..60 {
         app.update();
     }
@@ -1495,12 +1463,8 @@ fn a_fighter_picked_in_smash_does_not_follow_the_player_into_ambition() {
 
     launch_row(&mut app, "Smash Siblings");
     pick_and_start(&mut app, ONI_LEADER);
-    for _ in 0..40 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     assert_eq!(
         active_route(&app).as_deref(),
         Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE),
@@ -1544,14 +1508,8 @@ fn a_fighter_picked_in_smash_does_not_follow_the_player_into_ambition() {
     );
 
     launch_row(&mut app, "Ambition");
-    for _ in 0..60 {
-        app.update();
-        if active_route(&app).as_deref()
-            == Some(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE)
-        {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_content::provider::AMBITION_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_content::provider::AMBITION_GAMEPLAY_ROUTE));
     assert_eq!(
         active_route(&app).as_deref(),
         Some(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE),
@@ -1798,7 +1756,7 @@ fn wait_for_the_round_to_go_live(app: &mut App) {
             return;
         }
         assert!(
-            started.elapsed() < crate::common::ACTIVATION_CEILING,
+            started.elapsed() < ambition_app::app::readiness::READINESS_CEILING,
             "the round did not go live: {seats} seat(s), {held} held by the opening"
         );
         app.update();
@@ -2344,12 +2302,8 @@ fn a_second_match_in_the_same_session_still_fights() {
         }
         decide_a_solo_match(app);
         settle(app);
-        for _ in 0..120 {
-            app.update();
-            if active_route(app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-                break;
-            }
-        }
+        ambition_app::app::readiness::step_until_ready(app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+            .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
         assert_eq!(
             active_route(app).as_deref(),
             Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE),
@@ -2469,12 +2423,8 @@ fn quitting_a_paused_match_to_the_title_does_not_freeze_the_next_one() {
         pick_fighter(app, 1, OTHER_PREPARED_FIGHTER);
         let layout = screen(app);
         click(app, layout.start_button());
-        for _ in 0..300 {
-            app.update();
-            if active_route(app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-                break;
-            }
-        }
+        ambition_app::app::readiness::step_until_ready(app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+            .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
         assert_eq!(
             active_route(app).as_deref(),
             Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE),
@@ -4576,12 +4526,8 @@ fn mary_o_plays_the_same_after_ambition_and_smash_had_the_host() {
 
     launch_row(&mut app, "Smash Siblings");
     decide_a_solo_match(&mut app);
-    for _ in 0..40 {
-        app.update();
-        if active_route(&app).as_deref() == Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE) {
-            break;
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_demo_smash::SMASH_GAMEPLAY_ROUTE)
+        .unwrap_or_else(|missing| panic!("{} was not ready: {missing:?}", ambition_demo_smash::SMASH_GAMEPLAY_ROUTE));
     assert_eq!(
         active_route(&app).as_deref(),
         Some(ambition_demo_smash::SMASH_GAMEPLAY_ROUTE),

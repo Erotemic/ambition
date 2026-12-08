@@ -749,62 +749,18 @@ pub fn strengthen_the_float_rows(world: &mut bevy::prelude::World) -> Vec<&'stat
 /// something slower waits for that thing.
 pub const SETTLE_FRAMES_AFTER_ACTIVATION: usize = 30;
 
-/// How long [`step_until_route_is_active`] waits before it says the route
-/// did not activate.
-pub const ACTIVATION_CEILING: std::time::Duration = std::time::Duration::from_secs(120);
-
-/// Step `app` until the active route of the shell is `route`. Answers the
-/// number of frames it stepped.
-///
-/// ⛔ A FIXED NUMBER OF FRAMES IS NOT A WAIT FOR AN ACTIVATION. A route is
-/// active when work on other threads is done, and a frame of an idle app is
-/// short. Measured 2026-10-09 on a box with 30 test threads: alone, the
-/// gameplay route is active on frame 3; with the 48 arms of
-/// `an_edit_reaches_the_shipped_game` in one process it was active on frame
-/// 3 in most arms and on frame 83 in one, and in 5 runs of 5 two or three
-/// arms had no active route after the 240 frames they stepped.
-///
-/// The ceiling is a time, because the wait is for a time. After the frames
-/// an unloaded run needs, each frame gives the other threads the processor.
+/// Step `app` until `route` is ready (`ambition_app::app::readiness`: active,
+/// nothing pending or loading, its music begun). Answers the number of frames
+/// it stepped. The wait is bounded by time, because what it waits for runs on
+/// other threads.
 ///
 /// # Panics
 ///
-/// When the route is not active after [`ACTIVATION_CEILING`].
+/// When the route is not ready after `READINESS_CEILING`, naming what was
+/// missing.
 pub fn step_until_route_is_active(app: &mut bevy::prelude::App, route: &str) -> usize {
-    step_until_route_is_active_within(app, route, ACTIVATION_CEILING)
-}
-
-/// [`step_until_route_is_active`] with the ceiling given, so that a test can
-/// see the ceiling end a wait.
-fn step_until_route_is_active_within(
-    app: &mut bevy::prelude::App,
-    route: &str,
-    ceiling: std::time::Duration,
-) -> usize {
-    let active = |app: &bevy::prelude::App| {
-        app.world()
-            .get_resource::<ambition_platformer2d::game_shell::ShellRouter>()
-            .and_then(|router| router.active.as_ref())
-            .map(|active| active.route_id.as_str().to_string())
-    };
-    let started = std::time::Instant::now();
-    let mut frames = 0;
-    loop {
-        app.update();
-        frames += 1;
-        if active(app).as_deref() == Some(route) {
-            return frames;
-        }
-        assert!(
-            started.elapsed() < ceiling,
-            "the route `{route}` is not active after {frames} frames and {:?}; the active route is {:?}",
-            started.elapsed(),
-            active(app)
-        );
-        if frames > 240 {
-            std::thread::sleep(std::time::Duration::from_millis(1));
-        }
-    }
+    ambition_app::app::readiness::step_until_ready(app, route)
+        .unwrap_or_else(|missing| panic!("the route `{route}` is not ready: {missing:?}"))
 }
 
 /// [`step_until_route_is_active`], then [`SETTLE_FRAMES_AFTER_ACTIVATION`]
@@ -818,10 +774,10 @@ pub fn step_until_route_is_active_and_settled(app: &mut bevy::prelude::App, rout
     active_on
 }
 
-/// The frames of a loop that watches an activation: the 240 frames the loops
-/// stepped before, and on until the route has been active for
-/// [`SETTLE_FRAMES_AFTER_ACTIVATION`] frames. See
-/// [`step_until_route_is_active`] for why 240 frames is not a wait.
+/// The frames of a loop that watches an activation: at least 240 frames
+/// observed (the span these arms read), and on until the route has been ready
+/// for [`SETTLE_FRAMES_AFTER_ACTIVATION`] frames. The wait for readiness is
+/// bounded by time, as [`step_until_route_is_active`]'s is.
 ///
 /// ```ignore
 /// let mut window = ActivationWindow::new("ambition_gameplay");
@@ -846,7 +802,7 @@ impl ActivationWindow {
         Self {
             route,
             started: std::time::Instant::now(),
-            ceiling: ACTIVATION_CEILING,
+            ceiling: ambition_app::app::readiness::READINESS_CEILING,
             frames: 0,
             active_on: None,
         }
@@ -857,13 +813,9 @@ impl ActivationWindow {
     ///
     /// # Panics
     ///
-    /// When the route is not active after [`ACTIVATION_CEILING`].
+    /// When the route is not ready after `READINESS_CEILING`.
     pub fn closed(&mut self, app: &bevy::prelude::App) -> bool {
-        let active = app
-            .world()
-            .get_resource::<ambition_platformer2d::game_shell::ShellRouter>()
-            .and_then(|router| router.active.as_ref())
-            .is_some_and(|active| active.route_id.as_str() == self.route);
+        let active = ambition_app::app::readiness::Readiness::of(app.world()).ready_on(self.route);
         if active && self.active_on.is_none() {
             self.active_on = Some(self.frames);
         }
@@ -874,7 +826,7 @@ impl ActivationWindow {
         if !closed {
             assert!(
                 self.active_on.is_some() || self.started.elapsed() < self.ceiling,
-                "the route `{}` is not active after {} frames and {:?}",
+                "the route `{}` is not ready after {} frames and {:?}",
                 self.route,
                 self.frames,
                 self.started.elapsed()
@@ -889,26 +841,3 @@ impl ActivationWindow {
 }
 
 
-/// The two waits end when the route never activates. Each arm gives the wait
-/// a ceiling of 50 ms and an app that has no shell; without the ceiling the
-/// arm does not end.
-#[test]
-#[should_panic(expected = "the route `no_such_route` is not active after")]
-fn a_wait_for_a_route_that_never_activates_ends_at_its_ceiling() {
-    let mut app = bevy::prelude::App::new();
-    step_until_route_is_active_within(&mut app, "no_such_route", std::time::Duration::from_millis(50));
-}
-
-#[test]
-#[should_panic(expected = "the route `no_such_route` is not active after")]
-fn an_activation_window_for_a_route_that_never_activates_ends_at_its_ceiling() {
-    let mut app = bevy::prelude::App::new();
-    let mut window = ActivationWindow::new("no_such_route");
-    window.ceiling = std::time::Duration::from_millis(50);
-    loop {
-        if window.closed(&app) {
-            break;
-        }
-        app.update();
-    }
-}

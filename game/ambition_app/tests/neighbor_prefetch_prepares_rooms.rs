@@ -21,11 +21,14 @@
 
 use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
 
-/// Prefetch is a host system on the FEEL clock, so a few frames of settled
-/// gameplay is all it takes — the assertion is about what it produced, not when.
+/// Prefetch is a host system on the FEEL clock that prepares one neighbour a
+/// frame, so a few frames of settled gameplay is all it takes: frames are its
+/// clock, not other threads. The assertion is about what it produced, not when.
 fn gameplay_after_startup() -> bevy::prelude::App {
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, false, crate::common::in_the_sandbox_hub);
-    for _ in 0..ambition_app::app::shared_host_startup_ticks(app.world_mut()) {
+    ambition_app::app::readiness::step_until_settled(&mut app)
+        .unwrap_or_else(|missing| panic!("the boot did not settle: {missing:?}"));
+    for _ in 0..30 {
         app.update();
     }
     app
@@ -657,7 +660,9 @@ fn host_with_bob_beside_alice(start_room: &str) -> (bevy::prelude::App, String) 
         app.insert_resource(ambition_app::app::StartRoomOverride(start_room.to_owned()));
         app.insert_resource(ambition_app::app::StartRoomMustResolve);
     });
-    for _ in 0..ambition_app::app::shared_host_startup_ticks(app.world_mut()) + 30 {
+    ambition_app::app::readiness::step_until_settled(&mut app)
+        .unwrap_or_else(|missing| panic!("the boot did not settle: {missing:?}"));
+    for _ in 0..30 {
         app.update();
     }
     let start = put_bob_beside_alice(&mut app);

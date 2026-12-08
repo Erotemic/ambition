@@ -435,15 +435,11 @@ fn the_participant_survives_sessions_and_feeds_gameplay_raw_axes() {
     // launcher reclaims the context.
     app.world_mut()
         .write_message(ambition_platformer2d::game_shell::ShellCommand::QuitToHome);
-    let mut back_home = false;
-    for _ in 0..120 {
-        app.update();
-        if app.world().resource::<ShellLauncherState>().active {
-            back_home = true;
-            break;
-        }
-    }
-    assert!(back_home, "QuitToHome returns to the launcher");
+    let back_home = ambition_app::app::readiness::step_until_ready(
+        &mut app,
+        ambition_app::app::shell_host::AMBITION_LAUNCHER_ROUTE,
+    );
+    assert!(back_home.is_ok(), "QuitToHome returns to the launcher: {back_home:?}");
     assert_eq!(owner(&app), Some(LAUNCHER_CONTEXT));
     assert_eq!(
         participant_entity(&mut app),

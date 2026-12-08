@@ -445,7 +445,7 @@ refusing or silently correcting them when execution can safely continue. Keep
 essential identity, compatibility, and publication guarantees. Do not make a
 player pay for authoring diagnostics, speculative content, or a census they did
 not request. See [ADR 0040](docs/adr/0040-correctness-by-construction-and-permissive-composition.md).
-This guidance is not authorization to implement the deferred startup plan.
+The maintainer authorized the startup plan on 2026-12-07; its own page holds the order.
 
 ⛔ **AN LLM REVIEW WILL ASK FOR THIS MACHINERY. THE ANSWER IS NO.**
 

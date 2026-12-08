@@ -1671,7 +1671,7 @@ def build_summary(bundle: Bundle) -> str:
             lines += [
                 f"⛔ **{len(late)} of {len(decodes)} notable decodes landed during "
                 f"SETTLED play** ({late_mp:.1f} MP) — more than {settle_s:.0f}s after "
-                "the last room finished loading. Each one cost a frame.",
+                "the last room finished loading. Each was decoded during play (observed timing, not a measured stall).",
                 "",
                 "Worst offenders by megapixels:",
                 "",

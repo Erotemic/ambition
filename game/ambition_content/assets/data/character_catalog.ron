@@ -19381,6 +19381,19 @@
             ),
             hall_dialogue_id: Some("hall_npc_authority_registrar"),
         ),
+        "npc_authority_inspector_general": (
+            display_name: "Inspector General",
+            cast: (importance: Primary),
+            manifest: "sprites/full/authority_inspector_general_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 187 cm.
+            standing_height: Some(72.5),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "faction_leader", "ga_duty_internal_security"],
+        ),
         // The Unfinished dimension, the one the Boss's agents are still
         // building (gate address INSTALLING,
         // `docs/planning/game/unfinished-dimension.md`): its residents. The

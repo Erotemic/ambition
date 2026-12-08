@@ -4,7 +4,11 @@
 many characters do not attack when provoked, or attack with a red cone instead
 of convincing art. This page owns the NPC-KIT-1/2 follow-through and the
 broader attack-quality pass. It is a plan, not a claim that these repairs have
-landed. No change to the main queue order is selected here.
+landed. The 2026-12-07 [Smash combat quality campaign](../demos/smash-combat-quality.md)
+precedes broad creature attack production. Small urgent missing-kit or
+missing-depiction fixes can proceed. Use proven fighter mechanics and the
+shared review loop in the later family batches; keep the home encounter
+acceptance on this page.
 
 **Evidence:** static review of the supplied Ambition source archive
 `ddaf4c617e3f` (2026-12-06). The archive can omit generated products. No live

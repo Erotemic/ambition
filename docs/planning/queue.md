@@ -66,8 +66,9 @@ calling it done, and go on to the next.
    These are bounded rows, not a second priority list.
 
 Moved to [`tracks.md`](tracks.md#moved-from-the-queue-2026-11-27) on
-2026-11-27: Smash parity (D72), which stays behind the main Ambition work
-(2026-11-22 review); small-viewport UI, which waits (Jon, 2026-11-17); and
+2026-11-27: Smash parity (D72), whose broad feature work stays later;
+the bounded fighter combat quality pass now precedes broad NPC attack
+production (2026-12-07); small-viewport UI, which waits (Jon, 2026-11-17); and
 the rig-impostor remainder, which waits for a body that carries a `PartPose`
 or a GPU lane.
 

@@ -7037,3 +7037,30 @@ Coal Bear: The baron receives you briefly. Mind the soot on the chair.
     <<transform "npc_coal_bear">>
     Coal Bear: There. The furnace settles when the hour does.
 ===
+
+title: hall_crow
+---
+Crow: *it tilts its head and studies you*
+-> Who are you?
+    Crow: I am a crow. I remember faces. I do not forget debts.
+-> Do you fly?
+    Crow: I fly when I choose to. The ground is fine too.
+===
+
+title: hall_camel
+---
+Dromedary Camel: *it chews its cud, unbothered*
+-> Where do you live?
+    Dromedary Camel: I live in the desert. I carry water in my body, not in my hump. The hump is fat.
+-> How do you walk?
+    Dromedary Camel: I pace. Both legs on one side move together. It is smooth once you are used to it.
+===
+
+title: hall_npc_foldweaver
+---
+Foldweaver: *it arches, then rolls forward and anchors again*
+-> What are you?
+    Foldweaver: I am a ribbon with two hands. I walk end over end.
+-> How do you talk?
+    Foldweaver: I bend my hood and flutter my fans. You are listening with your eyes. Good.
+===

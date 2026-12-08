@@ -136,7 +136,7 @@ fn portal_clip_wgsl_parses_and_validates() {
     let fragment_inputs = include_str!("../../../ambition_sprite_fx/src/shaders/mesh_fragment.wgsl")
         .replace("#define_import_path ambition_sprite_fx::mesh_fragment", "")
         .replace("#import bevy_render::view::View",
-            "struct View { world_from_view: mat4x4<f32>, world_position: vec3<f32> }")
+            "struct View { world_from_view: mat4x4<f32>, clip_from_view: mat4x4<f32>, world_position: vec3<f32> }")
         .replace("#import bevy_render::globals::Globals", "struct Globals { time: f32 }");
     let linear_to_srgb = "fn linear_to_srgb(color: vec3<f32>) -> vec3<f32> { return pow(color, vec3<f32>(1.0 / 2.2)); }";
     for (card_mesh, srgb_output) in [(false, false), (false, true), (true, false), (true, true)] {

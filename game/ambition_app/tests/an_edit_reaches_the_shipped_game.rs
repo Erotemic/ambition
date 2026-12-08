@@ -125,7 +125,7 @@ fn activation_id(app: &bevy::prelude::App) -> Option<u64> {
 /// # Panics
 ///
 /// When no generation is pending at the call (the arm's premise is gone), or
-/// when one is still pending after `common::ACTIVATION_CEILING`.
+/// when one is still pending after `ambition_app::app::readiness::READINESS_CEILING`.
 fn step_until_the_generation_settles(app: &mut bevy::prelude::App) {
     use ambition_content::reload::PendingGeneration;
     assert!(
@@ -136,7 +136,7 @@ fn step_until_the_generation_settles(app: &mut bevy::prelude::App) {
     let mut frames = 0usize;
     while app.world().contains_resource::<PendingGeneration>() {
         assert!(
-            started.elapsed() < crate::common::ACTIVATION_CEILING,
+            started.elapsed() < ambition_app::app::readiness::READINESS_CEILING,
             "the generation is still pending after {frames} frames ({:?})",
             started.elapsed()
         );
@@ -786,7 +786,7 @@ fn the_shipped_app_never_holds_two_session_roots_across_a_handoff() {
     let mut frame = 0usize;
     while activation_id(&app) == activation_before {
         assert!(
-            started.elapsed() < crate::common::ACTIVATION_CEILING,
+            started.elapsed() < ambition_app::app::readiness::READINESS_CEILING,
             "the handoff did not activate in {frame} frames ({:?})",
             started.elapsed()
         );
@@ -2290,7 +2290,7 @@ fn a_candidate_session_the_transaction_refuses_leaves_the_live_session_playable(
         .world()
         .resource::<ambition_platformer2d::publication::LastConstructionVerification>()
         .published
-        && started.elapsed() < crate::common::ACTIVATION_CEILING
+        && started.elapsed() < ambition_app::app::readiness::READINESS_CEILING
     {
         app.update();
     }
@@ -2480,7 +2480,7 @@ fn a_candidate_session_replaced_while_pending_is_discarded() {
     let started = std::time::Instant::now();
     let mut after = 0;
     while after < 10 {
-        assert!(started.elapsed() < crate::common::ACTIVATION_CEILING, "the second route did not settle in {:?}", started.elapsed());
+        assert!(started.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the second route did not settle in {:?}", started.elapsed());
         app.update();
         read(&app, &mut seen);
         let router = app.world().resource::<ShellRouter>();
@@ -3305,7 +3305,7 @@ fn a_newer_save_ends_the_generation_in_flight_and_the_old_one_is_never_seen() {
         let started = std::time::Instant::now();
         let mut after = 0;
         while after < 10 {
-            assert!(started.elapsed() < crate::common::ACTIVATION_CEILING, "the shell did not settle in {:?}", started.elapsed());
+            assert!(started.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the shell did not settle in {:?}", started.elapsed());
             app.update();
             assert_ne!(lab_banner(app), never, "⛔ A CANDIDATE THAT WAS ENDED HAD ITS CUTSCENES PUBLISHED");
             let done = done(app);

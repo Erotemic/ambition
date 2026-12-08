@@ -145,6 +145,7 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
     // a game that does not start: see `report_tracks_not_generated`.
     let mut not_generated = Vec::new();
     validate_room_links(&rooms, &links, &mut report);
+    warn_of_hall_doors_with_no_way_back(&links, &mut report);
     if let Some(music) = music {
         validate_room_music_tracks(project, music, &mut not_generated);
     }
@@ -207,6 +208,34 @@ fn validate_room_links(
             .into_iter()
             .map(|unresolved| unresolved.to_string()),
     );
+}
+
+/// A door out of the Hall of Bosses whose room has no way back to the Hall:
+/// the player walks through and comes out somewhere else. Advisory, because
+/// a one-way door is legal (ADR 0040: an unreachable-looking route keeps its
+/// authored behavior); a hot reload reports it to the author.
+fn warn_of_hall_doors_with_no_way_back(
+    links: &[ambition_platformer2d::world::rooms::RoomLink],
+    report: &mut ContentValidationReport,
+) {
+    const HALL: &str = "hall_of_bosses";
+    let returns_to_hall = |room: &str| {
+        links.iter().any(|link| {
+            (link.from_room == room && link.to_room == HALL)
+                || (link.bidirectional && link.from_room == HALL && link.to_room == room)
+        })
+    };
+    let one_way: Vec<String> = links
+        .iter()
+        .filter(|door| door.from_room == HALL && !returns_to_hall(&door.to_room))
+        .map(|door| format!("{} -> {}", door.from_zone, door.to_room))
+        .collect();
+    if !one_way.is_empty() {
+        report.push_warning(format!(
+            "these Hall of Bosses doors lead into a room with no way back to the Hall, so the \
+             player comes out somewhere else: {one_way:?}"
+        ));
+    }
 }
 
 fn validate_room_music_tracks(project: &LdtkProject, music: &MusicRegistry, not_generated: &mut Vec<String>) {

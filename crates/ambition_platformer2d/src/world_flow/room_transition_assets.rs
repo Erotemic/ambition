@@ -1604,8 +1604,9 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         .map(|(index, _)| rooms.rooms[*index].id.clone()).collect();
     if prefetch.skipped > 0 {
         // NOT silent. A cap that quietly drops work reads as "everything is
-        // prefetched" to the next person measuring a transition.
-        bevy::log::warn_once!(
+        // prefetched" to the next person measuring a transition. Information,
+        // not a warning: the budget doing its job is not a problem.
+        bevy::log::info_once!(
             target: "crate::room_transition",
             "the live room(s) [{}] have more neighbours than the prefetch budget; prefetching \
              preparation for {} and skipping {}. Those rooms take the ordinary covered \

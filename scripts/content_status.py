@@ -2,7 +2,7 @@
 """Tell which generated content is present, missing or stale. Fast, and it does not refuse.
 
 This script loads no game, needs no cargo, no renderer toolchain and no
-submodule. It uses only the Python standard library. It reads:
+submodule. It uses only the Python standard library and git. It reads:
 
 * the library manifest (`library.json`) and its producer families,
 * the accepted publication (`published.json` in the store) and the manifest of
@@ -19,6 +19,13 @@ not hashed again.
 The exit status is 0, also when content is missing: missing content does not
 stop the game. Use `--require-complete` to get status 1 when a family is
 missing or stale.
+
+`--lane` answers a narrower question, the one `run_tests.py` asks before its
+cargo jobs: would a test lane on this checkout measure the commit? It would
+not when a content submodule lacks its pinned commit or a declared source was
+never generated here; then the lane reports those jobs NOT RUN with the remedy
+instead of reading their failures as code failures. Input staleness does not
+block a lane (see `lane_blockers`).
 
 This is the fast question. The exact producer check is
 `python3 scripts/regen/generate_library_content.py --check`, which needs each
@@ -37,6 +44,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -237,14 +245,89 @@ def pack_sources(repository: Path, families: set[str] | None) -> list[dict]:
     return rows
 
 
+#: Submodules no test reads: the measurement ledger is written by lanes.
+NOT_CONTENT_SUBMODULES = ("dev/ambition_dev_measurements",)
+
+
+def git(cwd: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
+
+
+def submodule_pins(repository: Path) -> list[dict]:
+    """Each submodule's checkout against the commit the index pins.
+
+    `behind`, `diverged` and `pin-absent` all mean the checkout lacks the
+    pinned commit, so what a test reads from it is older than the commit
+    under test. `ahead` is local work on top of the pin and is not a fault.
+    """
+    listed = git(repository, "ls-files", "-s")
+    rows = []
+    for line in listed.stdout.splitlines() if listed.returncode == 0 else []:
+        meta, _, path = line.partition("\t")
+        mode, pin = meta.split()[:2]
+        if mode != "160000":
+            continue
+        checkout_dir = repository / path
+        row = {"path": path, "pin": pin, "checkout": None, "state": "not-checked-out",
+               "content": path not in NOT_CONTENT_SUBMODULES}
+        head = git(checkout_dir, "rev-parse", "HEAD") if (checkout_dir / ".git").exists() else None
+        if head is not None and head.returncode == 0:
+            checkout = head.stdout.strip()
+            row["checkout"] = checkout
+            if checkout == pin:
+                row["state"] = "at-pin"
+            elif git(checkout_dir, "cat-file", "-e", f"{pin}^{{commit}}").returncode != 0:
+                row["state"] = "pin-absent"
+            elif git(checkout_dir, "merge-base", "--is-ancestor", checkout, pin).returncode == 0:
+                row["state"] = "behind"
+            elif git(checkout_dir, "merge-base", "--is-ancestor", pin, checkout).returncode == 0:
+                row["state"] = "ahead"
+            else:
+                row["state"] = "diverged"
+        rows.append(row)
+    return rows
+
+
+#: What a checkout without its pin is, and how to give it the pin.
+SUBMODULE_FAULT = {
+    "not-checked-out": ("is not checked out", "git submodule update --init {path}"),
+    "behind": ("is checked out behind its pin {pin}", "git submodule update {path}"),
+    "diverged": ("has diverged from its pin {pin}", "git -C {path} merge {pin}"),
+    "pin-absent": ("lacks its pinned commit {pin}, which may not be pushed yet",
+                   "git -C {path} fetch origin, then git submodule update {path}"),
+}
+
+
+def lane_blockers(report: dict) -> list[str]:
+    """Why a test lane run on this checkout would not measure the commit.
+
+    Only exact facts: a content submodule without its pinned commit, or a
+    library source a pack declares that this machine never generated. Input
+    staleness is not one: its recorded inputs include the generators' own
+    scripts and the library manifest, so an edit there marks every family
+    stale while the content a test reads is unchanged (maintainer decision
+    2026-10-31: freshness is a diagnostic).
+    """
+    blockers = [f"{row['path']} " + ": ".join(SUBMODULE_FAULT[row["state"]]).format(path=row["path"], pin=row["pin"][:9])
+                for row in report.get("submodules", [])
+                if row["content"] and row["state"] in SUBMODULE_FAULT]
+    blockers += [f"{row['pack']} declares {row['path']}, which was never generated here: {report['make']}"
+                 for row in report["sources"] if row["state"] == "missing"]
+    return blockers
+
+
 def status(library: Path, families: set[str] | None, check_stale: bool) -> dict:
     lib = library_status(library, families, check_stale)
-    sources = pack_sources(repository_of(library), families)
+    repository = repository_of(library)
+    sources = pack_sources(repository, families)
     missing = [name for name, row in lib["families"].items() if row["state"] == "missing"]
     stale = [name for name, row in lib["families"].items() if row["state"] == "stale"]
     broken = [f"{row['pack']}: {row['path']}" for row in sources if row["state"] in ("missing-authored", "undeclared-library")]
-    return {"schema": SCHEMA, "libraries": [lib], "sources": sources, "missing": missing, "stale": stale,
-            "authoring_errors": broken, "complete": not (missing or stale or broken), "make": MAKE}
+    report = {"schema": SCHEMA, "libraries": [lib], "sources": sources, "missing": missing, "stale": stale,
+              "authoring_errors": broken, "complete": not (missing or stale or broken), "make": MAKE,
+              "submodules": submodule_pins(repository)}
+    report["lane_blockers"] = lane_blockers(report)
+    return report
 
 
 def render(report: dict) -> str:
@@ -284,6 +367,8 @@ def render(report: dict) -> str:
         lines.append("summary: the generated content is present and current")
     for error in report["authoring_errors"]:
         lines.append(f"error: {error}")
+    for blocker in report.get("lane_blockers", []):
+        lines.append(f"lane: NOT RUN while {blocker}")
     return "\n".join(lines)
 
 
@@ -296,10 +381,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-stale", action="store_true", help="do not compare recorded recipe inputs")
     parser.add_argument("--require-complete", action="store_true",
                         help="exit 1 when a family is missing or stale, or an authored source is absent")
+    parser.add_argument("--lane", action="store_true",
+                        help="exit 1 when a test lane on this checkout would not measure the commit "
+                             "(a content submodule without its pin, or a declared source never generated)")
     args = parser.parse_args(argv)
     report = status((ROOT / args.library).resolve(), set(args.family) if args.family else None, not args.no_stale)
     print(json.dumps(report, indent=1, sort_keys=True) if args.json else render(report))
-    return int(args.require_complete and not report["complete"])
+    return int((args.require_complete and not report["complete"]) or (args.lane and bool(report["lane_blockers"])))
 
 
 if __name__ == "__main__":

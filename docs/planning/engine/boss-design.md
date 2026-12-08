@@ -124,8 +124,8 @@ counts after a trailing strike.
 - Rule 4 is blocked: persistent threats (for example `zone_denial` hazards from
   a special) keep their lifetime in module code, not in authored or
   runtime-visible data. A seed-level `persists_s` is one candidate.
-- The roster's findings are the constants `EXPECTED_ERRORS` and
-  `EXPECTED_WARNINGS` in `game/ambition_content/tests/boss_fight_validator.rs`.
+- `game/ambition_content/tests/boss_fight_validator.rs` prints the roster's
+  findings as an advisory report; it does not pin their count (ADR 0040).
   The errors are rule 3 findings in Enrage, where the authored sequence chains a
   strike into the next telegraph. Whether that is unfair or intended escalation
   is a per-fight taste call (BD7 with Jon).

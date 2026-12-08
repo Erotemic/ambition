@@ -273,8 +273,9 @@ pub fn report_image_census(
             } else if during_gameplay {
                 eprintln!(
                     "[image] {at:8.3}s f{frame:>7} {width}x{height} {megapixels:6.1}MP live={live} {path} \
-                     {demand} — DECODED DURING GAMEPLAY, so it cost a frame. If a match \
-                     needs it, demand it at match preparation."
+                     {demand} — decoded during gameplay (observed timing; whether it \
+                     held a frame is not measured here). If a match needs it, demand \
+                     it at match preparation."
                 );
             } else {
                 eprintln!(

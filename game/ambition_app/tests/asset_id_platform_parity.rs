@@ -64,9 +64,8 @@ fn names_the_same_file(left: &str, right: &str) -> bool {
 
 fn production_catalog() -> Platformer2dAssetCatalog {
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
-    for _ in 0..ambition_app::app::shared_host_startup_ticks(app.world_mut()) {
-        app.update();
-    }
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_app::app::shell_host::AMBITION_LAUNCHER_ROUTE)
+        .unwrap_or_else(|missing| panic!("the launcher was not ready: {missing:?}"));
     app.world()
         .get_resource::<Platformer2dAssetCatalog>()
         .expect(

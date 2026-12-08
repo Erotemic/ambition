@@ -47,13 +47,16 @@ fn main() {
     let mut app = build_visible_app(VisibleRenderMode::NoWindow, true);
     println!("web-persona-boot: composed; stepping");
 
-    let startup_ticks = ambition_app::app::shared_host_startup_ticks(app.world_mut());
-    for frame in 0..startup_ticks {
-        app.update();
-        if frame % 20 == 0 {
-            println!("  frame {frame}");
+    let startup_ticks = match ambition_app::app::readiness::step_until_settled(&mut app) {
+        Ok(frames) => {
+            println!("  settled after {frames} frames");
+            frames
         }
-    }
+        Err(missing) => {
+            eprintln!("web-persona-boot: ⛔ the boot did not settle: {missing:?}");
+            std::process::exit(1);
+        }
+    };
 
     let route = app
         .world()

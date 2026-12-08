@@ -22,9 +22,8 @@ fn step(app: &mut bevy::prelude::App) {
 fn gameplay_after_startup(frame: std::time::Duration) -> bevy::prelude::App {
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, false, crate::common::in_the_sandbox_hub);
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(frame));
-    for _ in 0..ambition_app::app::shared_host_startup_ticks(app.world_mut()) {
-        app.update();
-    }
+    ambition_app::app::readiness::step_until_settled(&mut app)
+        .unwrap_or_else(|missing| panic!("the boot did not settle: {missing:?}"));
     app
 }
 

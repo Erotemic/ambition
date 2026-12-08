@@ -1753,6 +1753,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "prepared-content value handed to the provider lifecycle",
     ),
     (
+        "::world_preparation::AmbitionWorldRequest",
+        "the host's request to prepare Ambition's world when its route is selected; removed when the world is prepared",
+    ),
+    (
         "::bevy_runtime::indices::",
         "derived index of authored geometry, immutable per content epoch",
     ),

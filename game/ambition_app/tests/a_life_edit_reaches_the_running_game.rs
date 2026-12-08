@@ -98,7 +98,7 @@ fn an_edited_lunch_hour_reaches_his_next_plan_in_the_running_game() {
     assert!(matches!(outcome, ambition_content::reload::ReloadRequest::Requested { .. }), "{outcome:?}");
     let started = std::time::Instant::now();
     while app.world().contains_resource::<ambition_content::reload::PendingGeneration>() {
-        assert!(started.elapsed() < crate::common::ACTIVATION_CEILING, "the reload is still pending");
+        assert!(started.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the reload is still pending");
         app.update();
     }
     assert_eq!(lunch_hour_in_the_book(&app), Some(Value::Int(11)), "the reload did not publish the edited lives");

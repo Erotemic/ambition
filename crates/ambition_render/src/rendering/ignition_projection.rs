@@ -224,6 +224,22 @@ mod tests {
         app.init_resource::<IgnitionProjection>()
             .insert_resource(rules)
             .add_systems(Update, project);
+        // `project` reads the session's room set, so it runs only in a session.
+        let room = ambition_platformer2d_world::rooms::RoomSpec::new(
+            "room",
+            ambition_platformer2d_core::World::new(
+                "room",
+                ambition_platformer2d_core::Vec2::new(640.0, 480.0),
+                ambition_platformer2d_core::Vec2::new(16.0, 16.0),
+                Vec::new(),
+            ),
+        );
+        app.world_mut().spawn((
+            ambition_platformer2d_shared_tangle::lifecycle::SessionRoot(
+                ambition_platformer2d_shared_tangle::lifecycle::SessionScopeId(0),
+            ),
+            ambition_platformer2d_world::rooms::RoomSet::from_parts_or_panic("room", vec![room], Vec::new()),
+        ));
 
         let frame = || PreparedSpriteFrame::colored(Color::WHITE, Vec2::splat(8.0));
         let source = IgnitionSource { producer: "test".into(), key: "fire".into() };

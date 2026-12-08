@@ -366,8 +366,9 @@ def test_a_failed_cargo_job_on_a_stale_sprite_set_says_so(monkeypatch, repo: Pat
     monkeypatch.delenv(run_tests.NESTED_ENV, raising=False)
     monkeypatch.setattr(run_tests, "free_gb_on_target", lambda: 500.0)
     monkeypatch.setattr(run_tests, "append_cost_ledger", lambda *a, **k: None)
-    monkeypatch.setattr(run_tests, "published_sprites_stale", lambda _repo: "the published sprites are stale (stale: x)")
-    # `run` asks about sprites only outside pytest; this arm is about that note.
+    monkeypatch.setattr(run_tests, "content_preconditions",
+                        lambda _repo: ([], "generated content reads stale by its recorded inputs (sprites)"))
+    # `run` asks about content only outside pytest; this arm is about that note.
     monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
     cargo = tmp_path / "bin" / "cargo"
     cargo.parent.mkdir()
@@ -381,19 +382,29 @@ def test_a_failed_cargo_job_on_a_stale_sprite_set_says_so(monkeypatch, repo: Pat
     assert "environment" not in rows["passing job"], "a passing row keeps the shape it had"
 
 
-def test_the_sprite_check_is_the_publish_scripts_own(tmp_path: Path) -> None:
-    """`published_sprites_stale` asks `sprites.sh --check` and repeats its
-    reason; a fresh set is `None`."""
+def test_a_checkout_without_its_pinned_content_runs_no_cargo_job(monkeypatch, repo: Path, tmp_path: Path) -> None:
+    """A content submodule behind its pin: each cargo job is NOT RUN with the
+    remedy, not executed and read as a code failure; other jobs still run."""
     import run_tests
 
-    script = tmp_path / "scripts" / "regen" / "sprites.sh"
-    script.parent.mkdir(parents=True)
-    script.write_text("echo 'stale: the renderer changed'\nexit 1\n")
-    reason = run_tests.published_sprites_stale(tmp_path)
-    assert reason is not None and "stale: the renderer changed" in reason and "republish" in reason, reason
-    script.write_text("echo ok\nexit 0\n")
-    assert run_tests.published_sprites_stale(tmp_path) is None
-
+    monkeypatch.setattr(run_tests, "REPO", repo)
+    monkeypatch.delenv(run_tests.NESTED_ENV, raising=False)
+    monkeypatch.setattr(run_tests, "free_gb_on_target", lambda: 500.0)
+    monkeypatch.setattr(run_tests, "append_cost_ledger", lambda *a, **k: None)
+    monkeypatch.setattr(run_tests, "content_preconditions", lambda _repo: (
+        ["tools/r is checked out behind its pin abc: git submodule update tools/r"], None))
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    cargo = tmp_path / "bin" / "cargo"
+    cargo.parent.mkdir()
+    ran = tmp_path / "ran"
+    cargo.write_text(f"#!/bin/sh\ntouch {ran}\nexit 0\n")
+    cargo.chmod(0o755)
+    blocked = run_tests.Job("cargo job", [str(cargo), "test"])
+    other = run_tests.Job("python job", [sys.executable, "-c", "pass"])
+    assert run_tests.run([other, blocked], False) != 0, "NOT RUN is not a pass"
+    assert not ran.exists(), "the cargo job must not execute"
+    assert "git submodule update tools/r" in (blocked.missing or "")
+    assert {row["job"] for row in lane_ledger.rows(repo)} == {"python job"}
 
 def test_an_unrelated_edit_during_the_run_does_not_void_it(repo: Path) -> None:
     """A docs file changed by the host while the job ran: the change's paths

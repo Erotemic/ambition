@@ -23,8 +23,10 @@ import test_selection  # noqa: E402
 
 
 def tier() -> set[tuple[str, str]]:
-    """The slow tier: tests the routine run skips."""
-    path = REPO / "scripts/baselines/slow_tests.txt"
+    """The routine tier (the slow tier where none is written): tests the routine run skips."""
+    path = REPO / "scripts/baselines/routine_skip.txt"
+    if not path.exists():
+        path = REPO / "scripts/baselines/slow_tests.txt"
     out = set()
     for line in path.read_text().splitlines() if path.exists() else ():
         if line and not line.startswith("#"):
@@ -36,8 +38,9 @@ def tier() -> set[tuple[str, str]]:
 def report(selection: test_selection.Selection, paths: list[str]) -> str:
     lines = [f"{len(paths)} changed path(s)."]
     if selection.everything:
-        lines.append(f"EVERYTHING: {selection.everything}. Run ./run_tests.sh (the comprehensive run).")
-        return "\n".join(lines)
+        lines.append(f"EVERYTHING: {selection.everything}. `./run_tests.sh --changed` runs every crate and "
+                     "app_it module under the routine tier; ./run_tests.sh is the comprehensive run.")
+        selection = test_selection.everything_selection(REPO, selection)
     if not selection.packages and not selection.tooling:
         lines.append("Nothing to run: no change that a test reads.")
     if selection.tooling:

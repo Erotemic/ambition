@@ -2621,18 +2621,20 @@ mod tests {
 
         let cards = |app: &mut App| {
             let world = app.world_mut();
-            let mut query = world.query_filtered::<(&CardScope, &GlobalTransform, &Visibility), With<CardScenery>>();
-            query.iter(world).filter_map(|(scope, transform, visibility)| {
+            let mut query = world.query_filtered::<(&CardScope, &GlobalTransform, &Visibility, &CardPaintDepth), With<CardScenery>>();
+            query.iter(world).filter_map(|(scope, transform, visibility, paint)| {
                 let CardScope::Source(source) = *scope else { return None };
-                (*visibility != Visibility::Hidden).then_some((source, transform.translation()))
+                (*visibility != Visibility::Hidden).then_some((source, transform.translation(), paint.0))
             }).collect::<Vec<_>>()
         };
+        // A card stands where its sprite does; one in front of another paints after it.
         app.update();
         let plain = cards(&mut app);
         assert_eq!(plain.len(), 5, "the ladder body and four rungs are visible");
-        let (root, body) = *plain.iter().find(|(source, _)| app.world().get::<ThemedFixture>(*source).is_some()).unwrap();
+        let (root, body, body_paint) = *plain.iter().find(|(source, ..)| app.world().get::<ThemedFixture>(*source).is_some()).unwrap();
         assert_eq!(body.truncate(), Vec2::new(24.0, 64.0));
-        assert!(plain.iter().all(|(source, at)| *source == root || at.x == body.x && at.z > body.z));
+        assert!(plain.iter().all(|(source, at, paint)| *source == root || at.x == body.x && *paint > body_paint),
+            "the rungs stand on the ladder's body, in front of it: body {body:?}, cards {plain:?}");
 
         let image = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_fill(
             Extent3d { width: 16, height: 32, depth_or_array_layers: 1 },
@@ -2647,11 +2649,11 @@ mod tests {
         app.update();
         let themed = cards(&mut app);
         assert_eq!(themed.len(), 2, "two tiles replace the body and rungs");
-        assert!(themed.iter().all(|(source, at)| {
+        assert!(themed.iter().all(|(source, at, paint)| {
             app.world().get::<FixtureArtPiece>(*source).is_some()
-                && at.x == body.x && (at.y - body.y).abs() == 16.0 && at.z > body.z
-        }));
-        for (source, _) in &themed {
+                && at.x == body.x && (at.y - body.y).abs() == 16.0 && *paint > body_paint
+        }), "two tiles stand on the ladder, in front of where its body was: {themed:?}");
+        for (source, ..) in &themed {
             app.world_mut().entity_mut(*source).remove::<Sprite>();
         }
         app.update();

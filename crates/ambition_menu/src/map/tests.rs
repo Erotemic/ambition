@@ -84,35 +84,15 @@ fn installing_the_map_menu_adds_the_systems_it_owns() {
         .initialize(app.world_mut())
         .expect("the Update schedule initializes");
     // Counted, not named: Bevy strips system names without its `debug`
-    // feature, so a name check would pass vacuously. Count Startup too, so
-    // `populate_map_rooms` is covered; a count guard only sees the schedule it
-    // names.
-    #[cfg(feature = "ldtk")]
-    {
-        let mut startup = app
-            .world_mut()
-            .resource_mut::<bevy::ecs::schedule::Schedules>()
-            .remove(bevy::prelude::Startup)
-            .expect("the install added a Startup system");
-        startup
-            .initialize(app.world_mut())
-            .expect("the Startup schedule initializes");
-        assert_eq!(
-            startup.systems().expect("initialized").count(),
-            1,
-            "`install_map_menu_systems` should add exactly one Startup system \
-             (`populate_map_rooms`); the app's `after_map_menu_spawn` profile mark \
-             brackets its set and has nothing to time without it"
-        );
-    }
-
+    // feature, so a name check would pass vacuously. With `ldtk`,
+    // `populate_map_rooms` joins Update, run when the session's project arrives.
+    let owned = 3 + usize::from(cfg!(feature = "ldtk"));
     let installed = update.systems().expect("initialized").count();
     assert_eq!(
-        installed, 3,
+        installed, owned,
         "`install_map_menu_systems` added {installed} Update system(s); it owns \
-         exactly \
-         three — `handle_map_menu_hotkeys`, `map_menu_pointer_dismiss` and \
-         `sync_map_menu`. ⇒ If this DROPPED, the map menu is dead in every \
+         `handle_map_menu_hotkeys`, `map_menu_pointer_dismiss` and \
+         `sync_map_menu`, and with `ldtk` `populate_map_rooms`. ⇒ If this DROPPED, the map menu is dead in every \
          composition and nothing else in the tree says so (there is no app-level \
          map-menu test). If it GREW, raise this number deliberately and say what \
          joined them.\n\n\
@@ -153,7 +133,7 @@ fn the_installed_map_systems_are_session_gated() {
         .expect("the Update schedule initializes");
     assert_eq!(
         update.systems_len(),
-        3,
+        3 + usize::from(cfg!(feature = "ldtk")),
         "the installer's Update systems are missing, so 'they did not run' proves \
          nothing about the session gate"
     );

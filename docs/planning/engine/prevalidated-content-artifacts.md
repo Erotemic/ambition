@@ -1,6 +1,6 @@
 # Player-first startup and prepared content
 
-**Priority:** Deferred; outside the execution queue.
+**Priority:** Authorized by the maintainer 2026-12-07 (condition 1 of the execution gate below), as part of the dev-cycle campaign: P1, P2 and P4 first, then P3 and P6; P5 only if P3 shows parsing still matters.
 **Value test, after authorization:** Remove demonstrably redundant work; measure player-facing cost before investing in new preparation, artifact, or scheduling machinery. A measurement alone does not authorize implementation.
 **Scope:** Player-facing startup, content diagnostics and preparation, initial asset demand and first-play latency. The [asset preparation and residency](asset-preparation-and-residency.md) plan owns asset lifecycle implementation; this plan names startup-specific outcomes, not a parallel residency architecture. Do not change simulation authority or create a separate admission path.
 **Source baseline:** `ddaf4c617e3f`, 2026-12-06; updates the 2026-10-16 proposal. Recheck the current implementation and recent consolidation work before starting. The startup trace below was from an earlier executable, not an execution of this snapshot.
@@ -69,6 +69,48 @@ The graph warnings are examples of authoring observations, not a mandate to fix
 58 levels. Gate destinations can be assigned dynamically; jumping into an exit
 can be intended; grid alignment may be a convention or an actual representation
 requirement. Establish the semantics before changing severity or content.
+
+## Campaign measurements (2026-12-07, agent VM)
+
+Release `ambition_game_bin --headless`, run from the repository root on the
+agent VM (no GPU; slower than the December 6 desktop). Three runs each,
+before and after alternated; medians.
+
+| Measure | Before P1 (`0bfbbf6e0`) | After P1 |
+| --- | --- | --- |
+| Process start to first frame | 14.7 s (app construction 12.8 s) | 14.8 s: no measurable change |
+| Process start through the run-in to the launcher (2000 unthrottled ticks) | 18.9 s | 18.9 s |
+| Default launch log | 158 lines | 60 lines |
+| Full `app_it` (debug, 6 test threads) | 4197 s, 1373 tests, 25,028 test-seconds | 3969 s, 1373 passed, 23,639 test-seconds |
+| Full `app_it` after P2, P4 and the readiness fact (`238544be4`) | | 3955 s, 1370 passed and 1 failed (an unwaived new resource, fixed), 23,552 test-seconds |
+
+P1 removed real passes (a second portrait parse, the whole-world audit, the
+schedule inventories) but none was where launch time went. A `perf --call-graph
+dwarf` sample of the P1 launch attributes the main thread (95% of samples):
+the sprite sheet table 35% (`prepare_sheet_table`: RON parse of every sheet
+record 16%, part flipbooks and rigged sprites 16%), Yarn compilation 15%
+(the string table and the project each run the compiler: 6.4% + 8.6%), the
+content pack 10%, Ambition's world preparation 4% (LDtk load and merge), schedule
+build 2%, the art-publication selection JSON 2%. Parsing still matters, so P5's
+condition holds; demand-driven preparation (P4) is the first lever.
+
+In debug tests, the first App in a process pays about 20 s of one-time
+preparation and each later boot to the launcher 3.1 to 4.0 s; 1287 of 1371
+timed tests take 3 s or more.
+
+**P4 and the readiness fact (2026-12-07).** Ambition's world is prepared when
+its route is selected: a boot to the launcher and a Sanic session never build
+it, and entering Ambition's route does (checked on the shell host). Tests,
+the headless acceptance drive and the web persona example wait on one fact,
+`ambition_app::app::readiness` (route active with none pending, load
+barriers settled, reveal gate open, asked-for music begun) under a 120 s
+wall-clock ceiling; the frame-count startup budgets are gone. The full
+`app_it` moved by 0.4% (23,639 to 23,552 test-seconds): nearly every test
+boots Ambition itself, so demand-driven preparation saves them nothing, and
+the readiness waits replaced fixed frame counts with waits of about the same
+length. Their gain is that a test no longer races asynchronous loading. P2:
+two Core FX sheets nothing names (`automaton_explosions`,
+`math_sign_wave_vfx`) decode on demand.
 
 ## Starting point
 

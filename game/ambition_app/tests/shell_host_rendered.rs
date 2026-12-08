@@ -82,7 +82,7 @@ pub(crate) fn rendered_app_in_room_with(
         ));
         let started = std::time::Instant::now();
         while app.plugins_state() == bevy::app::PluginsState::Adding {
-            assert!(started.elapsed() < crate::common::ACTIVATION_CEILING);
+            assert!(started.elapsed() < ambition_app::app::readiness::READINESS_CEILING);
             bevy::tasks::tick_global_task_pools_on_main_thread();
         }
         if app.plugins_state() == bevy::app::PluginsState::Ready {
@@ -111,13 +111,8 @@ pub(crate) fn settle(app: &mut App) {
             break;
         }
     }
-    for _ in 0..1200 {
-        if app.world().resource::<ShellRouter>().pending.is_none() {
-            break;
-        }
-        app.update();
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
+    ambition_app::app::readiness::step_until_settled(app)
+        .unwrap_or_else(|missing| panic!("the route did not settle: {missing:?}"));
     for _ in 0..6 {
         app.update();
     }
@@ -183,7 +178,7 @@ fn settle_base_music(app: &mut App) {
             None => false,
         };
         if realized { return; }
-        assert!(started.elapsed() < crate::common::ACTIVATION_CEILING,
+        assert!(started.elapsed() < ambition_app::app::readiness::READINESS_CEILING,
             "music did not realize: goal={:?}, transport={:?}", intent.goal, transport.current());
         std::thread::sleep(Duration::from_millis(2));
     }

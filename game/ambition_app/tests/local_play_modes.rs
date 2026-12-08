@@ -477,7 +477,7 @@ pub(crate) fn capture_current_frame(app: &mut App) {
     }).after(CaptureCameraSet));
     let started = std::time::Instant::now();
     while !app.world().resource::<CaptureProgress>().completed {
-        assert!(started.elapsed() < crate::common::ACTIVATION_CEILING, "the frame capture did not complete");
+        assert!(started.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the frame capture did not complete");
         app.update();
     }
     assert!(!app.world().resource::<CaptureProgress>().failed);
@@ -1196,7 +1196,7 @@ fn a_crossing_waits_for_the_replacement_page_of_its_selected_entity_art() {
                     break (active.sequence, active.barrier.clone(), active.content_epoch);
                 }
             }
-            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the old art did not reach its starting state, ready={art_was_ready}");
+            assert!(start.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the old art did not reach its starting state, ready={art_was_ready}");
         };
         upload.store(true, Ordering::Relaxed);
         if keep_quality {
@@ -1228,7 +1228,7 @@ fn a_crossing_waits_for_the_replacement_page_of_its_selected_entity_art() {
                 assert!(replacement.path().unwrap().path().to_string_lossy().contains("sprites/half"));
                 break replacement;
             }
-            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the crossing never named the replacement page: {:?}", active.asset_stall_report);
+            assert!(start.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the crossing never named the replacement page: {:?}", active.asset_stall_report);
         };
         app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / 60.0)));
         upload.store(false, Ordering::Relaxed);
@@ -1240,7 +1240,7 @@ fn a_crossing_waits_for_the_replacement_page_of_its_selected_entity_art() {
                 assert!(prepared(&app, &replacement));
                 break;
             }
-            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the crossing did not commit after the page uploaded");
+            assert!(start.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the crossing did not commit after the page uploaded");
         }
     }
 }
@@ -1544,7 +1544,7 @@ fn two_live_rooms_keep_their_backdrops_until_replacements_upload() {
         loop {
             app.update();
             if reached(app) { return; }
-            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the two room backdrops did not settle");
+            assert!(start.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the two room backdrops did not settle");
         }
     };
     wait(&mut app, &mut |app| {

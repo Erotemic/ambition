@@ -488,8 +488,8 @@
             tags: ["npc"],
             // What it says to a body that talks to it BEFORE the switch: it is
             // not saved yet, so it does not say its thanks (the end of the
-            // castle says those). Every character must have a line
-            // (`every_character_says_something`).
+            // castle says those). Every character should have a line (a
+            // mute one on a Hall pedestal is warned about).
             fallback_dialogue: [
                 "The switch! It is past the big one, at the end of the bridge.",
                 "I can not go while that thing is on the bridge.",

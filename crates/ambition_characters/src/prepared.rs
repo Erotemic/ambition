@@ -3078,14 +3078,12 @@ pub fn stage_authored_character(
     } = prepare_for_registration(definition, bindings);
     let id = prepared.id().to_string();
 
-    // Transactional: assemble the candidate, and only publish if the id is
-    // free. A rejected registration leaves the previous authority active.
-    let mut candidate = app
-        .world()
-        .get_resource::<StagedCharacterOverrides>()
-        .cloned()
-        .unwrap_or_default();
-    if candidate.finalized {
+    // Transactional: every check reads the staged table as it stands, and the
+    // insert is the one write, after them. A rejected registration leaves the
+    // previous authority untouched. (It used to clone the whole table per
+    // registration, which made staging a cast quadratic in its size.)
+    let staged_so_far = app.world().get_resource::<StagedCharacterOverrides>();
+    if staged_so_far.is_some_and(|staged| staged.finalized) {
         panic!(
             "character `{id}` was registered after the preparation barrier closed. \
              Authoring is a `Plugin::build` operation: a contribution that arrives \
@@ -3100,23 +3098,27 @@ pub fn stage_authored_character(
     // A display name already spoken for by a DIFFERENT id is rejected before the
     // insert, so the registry can never hold the ambiguity that
     // `id_for_display_name` would then have to resolve arbitrarily.
-    if let Some(first_id) = candidate.id_for_display_name(prepared.display_name()) {
-        if first_id != prepared.id() {
-            return Err(CharacterRegistrationError::AmbiguousDisplayName {
-                display_name: prepared.display_name().to_string(),
-                first_id: first_id.to_string(),
-                second_id: prepared.id().to_string(),
+    if let Some(staged) = staged_so_far {
+        if let Some(first_id) = staged.id_for_display_name(prepared.display_name()) {
+            if first_id != prepared.id() {
+                return Err(CharacterRegistrationError::AmbiguousDisplayName {
+                    display_name: prepared.display_name().to_string(),
+                    first_id: first_id.to_string(),
+                    second_id: prepared.id().to_string(),
+                });
+            }
+        }
+        if let Some(first) = staged.by_id.get(&ambition_entity_catalog::CharacterId::new(prepared.id())) {
+            return Err(CharacterRegistrationError::DuplicateId {
+                character_id: id,
+                first_provider: first.provider().to_string(),
+                second_provider: provider,
             });
         }
     }
-    if let Some(first_provider) = candidate.insert(prepared) {
-        return Err(CharacterRegistrationError::DuplicateId {
-            character_id: id,
-            first_provider,
-            second_provider: provider,
-        });
-    }
-    app.insert_resource(candidate);
+    app.world_mut()
+        .get_resource_or_insert_with(StagedCharacterOverrides::default)
+        .insert(prepared);
 
     if !report.is_empty() {
         report.log(&format!("preparing character `{id}`"));

@@ -177,9 +177,11 @@ fn the_shipped_puppy_slug_is_seated_as_itself() {
         "the slug lost its surface cling by being seated: a crawler forced into \
          Smash is still a crawler"
     );
+    // A match seat attacks through its moves: its touch costs nothing,
+    // whatever its character authors for the game it comes from.
     assert_eq!(
-        slug.contact_damage, 1,
-        "its authored contact damage did not survive the seat"
+        slug.contact_damage, 0,
+        "a seated slug hurts on touch; in a match only its moves hurt"
     );
 
     // The control. Without it the assertions above pass on a stage that gives

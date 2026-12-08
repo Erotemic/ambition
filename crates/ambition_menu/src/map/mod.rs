@@ -163,14 +163,14 @@ impl bevy::prelude::Plugin for MapStatePlugin {
 /// host that never opens a session is not proven correct by staying quiet.
 pub fn install_map_menu_systems(app: &mut bevy::prelude::App) {
     app.init_resource::<browser::MapHierarchy>();
-    // Startup half. `populate_map_rooms` reads `Res<ActiveLdtkProject>` and
-    // writes the room list once. Its real prerequisite is that resource, so a
-    // `run_if` is enough.
+    // `populate_map_rooms` reads `Res<ActiveLdtkProject>` and writes the room
+    // list once. The project arrives when a session first builds the world,
+    // not at startup, so this runs when the project is added (or replaced).
     #[cfg(feature = "ldtk")]
     app.add_systems(
-        bevy::prelude::Startup,
+        bevy::prelude::Update,
         systems::populate_map_rooms.in_set(MapMenuSpawnSet).run_if(
-            bevy::prelude::resource_exists::<ambition_platformer2d_ldtk::ActiveLdtkProject>,
+            bevy::prelude::resource_exists_and_changed::<ambition_platformer2d_ldtk::ActiveLdtkProject>,
         ),
     );
     app.add_systems(

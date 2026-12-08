@@ -145,7 +145,18 @@ pub struct PortraitSheetRegistry {
 
 impl PortraitSheetRegistry {
     pub fn from_baked_table<T: AsRef<str>>(table: &[(&str, T)]) -> Self {
+        let (registry, failed) = Self::indexed(table);
+        for (asset_path, error) in failed {
+            warn!("PortraitSheetRegistry: failed to parse baked {asset_path}: {error}");
+        }
+        registry
+    }
+
+    /// Parse and index every manifest once: the registry of those that
+    /// parsed, and each one that did not, with its error.
+    fn indexed<T: AsRef<str>>(table: &[(&str, T)]) -> (Self, Vec<(String, String)>) {
         let mut registry = Self::default();
+        let mut failed = Vec::new();
         let mut loaded = 0usize;
         for (asset_path, text) in table {
             match parse_portrait_manifest(text.as_ref()) {
@@ -172,29 +183,20 @@ impl PortraitSheetRegistry {
                     registry.manifests.insert(path, manifest);
                     loaded += 1;
                 }
-                Err(error) => {
-                    warn!("PortraitSheetRegistry: failed to parse baked {asset_path}: {error}");
-                }
+                Err(error) => failed.push(((*asset_path).to_owned(), error)),
             }
         }
         registry.path_aliases = crate::library_aliases(registry.manifests.keys().map(String::as_str));
         registry.target_aliases = crate::library_aliases(registry.by_target.keys().map(String::as_str));
         info!("PortraitSheetRegistry: loaded {loaded} baked portrait manifests");
-        registry
+        (registry, failed)
     }
 
     /// [`Self::from_baked_table`], or each manifest that does not parse,
     /// with its error.
     pub(crate) fn checked<T: AsRef<str>>(table: &[(&str, T)]) -> Result<Self, Vec<(String, String)>> {
-        let failed: Vec<(String, String)> = table
-            .iter()
-            .filter_map(|(path, text)| parse_portrait_manifest(text.as_ref()).err().map(|error| ((*path).to_owned(), error)))
-            .collect();
-        if failed.is_empty() {
-            Ok(Self::from_baked_table(table))
-        } else {
-            Err(failed)
-        }
+        let (registry, failed) = Self::indexed(table);
+        if failed.is_empty() { Ok(registry) } else { Err(failed) }
     }
 
     pub fn get(&self, manifest_path: &str) -> Option<&PortraitSheetManifest> {

@@ -1255,6 +1255,12 @@ pub mod actor {
     /// Where the body is, and how it moves.
     pub use ambition_platformer2d_core::movement::{TransitVelocity, transit_body};
     pub use ambition_platformer2d_core::{BodyFlightState, BodyMode, BodyMotionFacts};
+    /// Which way the body's gravity pulls, as a frame its accelerations are read in.
+    pub use ambition_platformer2d_core::AccelerationFrame;
+    /// Whether the body is guarding.
+    pub use ambition_platformer2d_core::BodyShieldState;
+    /// The body that holds this one in a grab or a capture.
+    pub use ambition_combat::capture::CapturedBy;
     /// The body-local safe-position state used by reset/hazard observers.
     ///
     /// The implementation type still carries its historical player-centric name;
@@ -1328,6 +1334,8 @@ pub mod actor {
 ///
 /// Closed list.
 pub mod character {
+    /// Who holds a body's control: a cutscene, a move, a status.
+    pub use ambition_characters::control::ControlHolds;
     pub use ambition_characters::control::brain_binding::{
         validate_brain_override, AuthoredBrainContext, AutonomousDefault, AutonomousSource,
         BrainBinding, BrainBuildContext, BrainBuildError, PresetSource,
@@ -1647,6 +1655,8 @@ pub mod observation {
     /// The vocabulary an observation is expressed in. A consumer that can read a
     /// volume must be able to name its shape and its bounds.
     pub use ambition_platformer2d_core::{Aabb, AabbExt, CombatVolume, Vec2};
+    /// Whether a block of a room is a full collision surface.
+    pub use ambition_platformer2d_core::collision_semantics::is_full_collision_surface;
     /// The engine's own stable identity for a simulated entity.
     ///
     /// ⛔ A RAW ENTITY ID IS NOT AN IDENTITY: an entity index depends on every

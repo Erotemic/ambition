@@ -44,7 +44,7 @@ use ambition_platformer2d::combat::moveset::MovePlayback;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::entity_catalog::MoveFrameData;
-use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId, ShellRouter};
+use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
 
 fn pad_set(app: &mut App, pad: Entity, button: GamepadButton, value: f32) {
     app.world_mut()
@@ -54,19 +54,8 @@ fn pad_set(app: &mut App, pad: Entity, button: GamepadButton, value: f32) {
 }
 
 fn settle_to_launcher(app: &mut App) {
-    for _ in 0..ambition_app::app::shared_host_startup_ticks(app.world_mut()) * 2 {
-        app.update();
-        if app
-            .world()
-            .resource::<ShellRouter>()
-            .active
-            .as_ref()
-            .is_some_and(|active| active.route_id.as_str() == "ambition_launcher")
-        {
-            return;
-        }
-    }
-    panic!("the host never reached its launcher");
+    ambition_app::app::readiness::step_until_ready(app, ambition_app::app::shell_host::AMBITION_LAUNCHER_ROUTE)
+        .unwrap_or_else(|missing| panic!("the host never reached its launcher: {missing:?}"));
 }
 
 fn settle_into_a_live_round(app: &mut App) {

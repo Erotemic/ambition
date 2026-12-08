@@ -135,7 +135,7 @@ fn a_held_first_room_reopens_its_art_work_when_its_entity_page_changes() {
     let barrier = loop {
         app.update();
         if let Some(barrier) = pending(&app).filter(|barrier| ready(&app, barrier)) { break barrier; }
-        assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the held room never prepared its art");
+        assert!(start.elapsed() < ambition_app::app::readiness::READINESS_CEILING, "the held room never prepared its art");
     };
     let chest = |app: &App| app.world().resource::<GameAssets>().entities.get(EntitySprite::ChestClosed).unwrap().clone();
     let prepared = |app: &App, image: &Handle<Image>| app.world().resource::<AppGpuPreparedImages>().is_prepared(image.id().untyped());

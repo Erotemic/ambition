@@ -3,6 +3,10 @@
 //! hand angled down, hops along the floor at one low height and one forward
 //! speed, does not sail over a standing body, and dies on a wall or at the end
 //! of its range. Played in a flat room with rollback on.
+//!
+//! That flight is the robot's tuning: the ignored measurement below reports
+//! it, and the projectile engine's own tests pin the bounce it is made of.
+//! What is checked here is where the charge and the shot are held.
 
 #![cfg(feature = "rl_sim")]
 
@@ -167,30 +171,6 @@ fn measure_the_fireballs_flight_and_its_hits_on_a_standing_body() {
     );
 }
 
-/// On flat floor a tap falls to the floor near the hand and then hops: every
-/// hop to one height, and the top of the shot under the head of a body the
-/// robot's height. So it does not sail over a body that stands in its way:
-/// a tap hurts a standing body anywhere along its range.
-#[test]
-fn a_fireball_hops_low_and_even_and_hurts_a_standing_body_along_its_range() {
-    let flight = measured_flight();
-    let hops = flight.hop_heights();
-    assert!(hops.len() >= 2, "it hopped along the floor: {hops:?}");
-    let (low, high) = hops.iter().fold((f32::MAX, f32::MIN), |(lo, hi), h| (lo.min(*h), hi.max(*h)));
-    assert!(high - low < 1.5, "each hop rises to one height: {hops:?}");
-    let robot_height = 48.0;
-    assert!(
-        high + 2.0 * flight.half.y < robot_height * 0.9,
-        "a hop carries the shot's top to {} px, over the head of a body {robot_height} px tall",
-        high + 2.0 * flight.half.y,
-    );
-    let range = flight.range();
-    for fraction in [0.15, 0.5, 0.8] {
-        let distance = range * fraction;
-        assert!(tap_hits_a_standing_body(distance), "a tap flew past a body standing {distance:.0} px away");
-    }
-}
-
 /// The place the charge hangs while the fire button is held and the place the
 /// shot is born when it is let go are one place, in the palms of the hold:
 /// the robot's charge is drawn where its shot appears.
@@ -243,4 +223,3 @@ fn charge_and_birth(material: ambition_platformer2d::engine_core::frame::BodyMat
         .expect("the release fired a shot");
     (charge, born, body)
 }
-

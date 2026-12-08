@@ -62,7 +62,7 @@ STATUS_NAME = "run_tests_status.json"
 NESTED_ENV = "AMBITION_RUN_TESTS_OUTER_PID"
 # Share the repository disk-headroom policy rather than duplicating it in this runner.
 from scripts.checks.check_disk_headroom import MIN_FREE_GB, free_gb_on_target, target_dir  # noqa: E402
-from scripts.measure.slow_tier import TIER, read_tier  # noqa: E402
+from scripts.measure.slow_tier import ROUTINE, ROUTINE_THRESHOLD, TIER, read_tier  # noqa: E402
 
 # The floor for ABANDONING a run in progress, as opposed to refusing to
 # start one. Deliberately far below `MIN_FREE_GB`: dipping under the
@@ -2170,33 +2170,35 @@ UNRUNNABLE_SIGNATURES: tuple[tuple[re.Pattern, str], ...] = (
 )
 
 
-def published_sprites_stale(repo: Path) -> str | None:
-    """Why the published sprite set is not this renderer's, or `None` when it is.
+def content_preconditions(repo: Path) -> tuple[list[str], str | None]:
+    """What `scripts/content_status.py` says about the content a cargo job reads.
 
-    The drawing composition reads the published sheets, and a merge that moves
-    the renderer pointer makes them stale. Then an arm that reads a sheet row
-    fails like a code defect: measured 2026-10-13, the transform beat and the
-    drawn playthrough (`a part flipbook of sandbag has a clip blink_in, which is
-    not a row of its sheet`), both red for the asset set and not the code. The
-    verdict stays FAILED, because another failure in the same job can be real;
-    the row says what was stale and how to republish.
+    The first part is why a job would not measure the commit (a content
+    submodule without its pinned commit, a declared source never generated):
+    those jobs are recorded NOT RUN with the remedy. Measured twice
+    (2026-11-19, 2026-11-28): a renderer checkout behind its pin failed tests
+    for art the pin had and the checkout did not, and read as code failures.
+
+    The second is a note of input staleness. It is not a precondition: its
+    inputs include the generators' own scripts, so on a checkout where every
+    family read stale the full `app_it` passed (2026-12-07). It replaces a
+    `sprites.sh --check` note that cost 40 s a lane and called 2323 of the
+    targets stale for shared code.
     """
-    script = repo / "scripts" / "regen" / "sprites.sh"
+    script = repo / "scripts" / "content_status.py"
     if not script.exists():
-        return None
+        return [], None
     try:
-        check = subprocess.run(["bash", str(script), "--check"], cwd=repo,
+        check = subprocess.run([sys.executable, str(script), "--json"], cwd=repo,
                                capture_output=True, text=True, timeout=120)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return f"the sprite freshness check did not run ({error})"
-    if check.returncode == 0:
-        return None
-    said = [line for line in (check.stdout + check.stderr).splitlines()
-            if line.startswith(("stale:", "missing", "error"))]
-    reason = said[0] if said else "scripts/regen/sprites.sh --check failed"
-    return (f"the published sprites are stale ({reason[:160]}); republish with "
-            "./scripts/regen/sprites.sh before reading a failure that names a "
-            "sheet row or a flipbook clip")
+        report = json.loads(check.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError) as error:
+        return [], f"the content status did not run ({error})"
+    stale = report.get("stale") or []
+    note = (f"generated content reads stale by its recorded inputs ({', '.join(stale)}); "
+            f"if a failure names a sheet row, a clip or a cue, regenerate: {report.get('make')}"
+            if stale else None)
+    return list(report.get("lane_blockers") or []), note
 
 
 def unrunnable_reason(output: str) -> str | None:
@@ -3017,16 +3019,20 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
     # this loop with fake jobs under real job names and a status of its own;
     # its rows would certify checks that never ran.
     records_evidence = status == REPO / "target" / STATUS_NAME
-    # Asked once, before the jobs: a cargo job can build the drawing
-    # composition, and a stale sprite set fails its arms for the assets.
-    # Not under pytest: a test that drives this loop with a fake cargo job
-    # paid the real `sprites.sh --check` (38 s or more) for a note it never
-    # reads. `published_sprites_stale` has its own tests.
-    sprites_stale = (published_sprites_stale(REPO)
-                     if any(Path(j.argv[0]).name == "cargo" for j in jobs if j.argv)
-                     and not os.environ.get("PYTEST_CURRENT_TEST") else None)
-    if sprites_stale:
-        print(f"\033[33m  note: {sprites_stale}\033[0m")
+    # Asked once, before the jobs, of the content a cargo job reads. Not under
+    # pytest: a test that drives this loop with a fake cargo job would pay
+    # the real check for a verdict it never reads.
+    reads_content = lambda job: bool(job.argv) and Path(job.argv[0]).name == "cargo"
+    blockers, content_note = (content_preconditions(REPO)
+                               if any(reads_content(j) for j in jobs)
+                               and not os.environ.get("PYTEST_CURRENT_TEST") else ([], None))
+    if content_note:
+        print(f"\033[33m  note: {content_note}\033[0m")
+    if blockers:
+        remedy = "the checkout does not hold the content this commit pins: " + "; ".join(blockers)
+        for j in jobs:
+            if reads_content(j) and not j.missing:
+                j.missing = remedy
     results: list[JobResult] = []
     #: Each job's tests and their times (nextest only), for `test_cost.jsonl`.
     test_times: list[tuple[str, dict]] = []
@@ -3121,7 +3127,7 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
             if tree_before is not None and tree_after is not None:
                 lane_ledger.record(REPO, tree_before, j.name, j.argv, rc == 0, blocked,
                                    tree_after=tree_after, failure_evidence=evidence,
-                                   environment=sprites_stale)
+                                   environment=content_note)
                 if j.group is not None and j.whole is not None:
                     part = groups.setdefault(j.group, {"tree": tree_before, "ok": True,
                                                        "blocked": None, "ran": 0, "evidence": []})
@@ -3133,13 +3139,13 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
                         lane_ledger.record(REPO, part["tree"], f"{j.group}: every part", j.whole, part["ok"],
                                            part["blocked"], tree_after=tree_after,
                                            failure_evidence=part["evidence"],
-                                           environment=sprites_stale)
+                                           environment=content_note)
             if blocked:
                 print(f"\033[33m    INCOMPLETE ({j.name}) — {blocked}\033[0m")
             elif rc != 0:
                 print(f"\033[31m    FAILED ({j.name})\033[0m")
-                if sprites_stale:
-                    print(f"\033[33m    and {sprites_stale}\033[0m")
+                if content_note:
+                    print(f"\033[33m    and {content_note}\033[0m")
             write_status(status, {**base, "state": "running",
                                   "finished_jobs": len(results),
                                   "current_job": None,
@@ -3437,21 +3443,30 @@ def main() -> int:
                      "--with-slow or the exhaustive plan")
         paths = test_selection.changed_paths(REPO, args.changed)
         selection = test_selection.select(REPO, paths)
-        if selection.everything is None:
-            jobs = changed_jobs(selection, libtest_args, skip=read_tier(),
-                                python=not args.rust_alone)
-            print(f"run_tests: --changed: {len(paths)} changed path(s) since {args.changed} select "
-                  f"{len(selection.packages)} crate(s) and {len(selection.app_modules)} app_it "
-                  "module(s); the slow tier, doctests, clippy and the slower Python checkers are "
-                  "left to the full run. `python3 scripts/select_tests.py` says why.")
-            if not jobs:
-                print("run_tests: --changed: nothing a test reads has changed.")
-                return 0
-            return run(jobs, args.list, timings_json=args.timings_json,
-                       status_json=args.status_json, filtered=True, rust_only=args.rust,
-                       rust_alone=args.rust_alone, job_limit=args.jobs, only_job=args.only_job)
-        print(f"run_tests: --changed selects everything: {selection.everything}. "
-              "Running the default plan.")
+        # ⭐ THE ROUTINE LANE IS BOUNDED. A change to a crate the whole game
+        # composes selects nearly every `app_it` module, and the dependency
+        # graph alone made that a 65-minute check (2026-12-07). The routine
+        # tier skips each test that took ROUTINE_THRESHOLD seconds or more in
+        # the last full run, and a change that selects everything runs the
+        # whole workspace under the same tier instead of the comprehensive
+        # plan. The comprehensive `./run_tests.sh` runs every test.
+        routine = read_tier(ROUTINE) if ROUTINE.exists() else read_tier()
+        if selection.everything is not None:
+            print(f"run_tests: --changed selects everything: {selection.everything}. "
+                  "Running every crate and app_it module under the routine tier.")
+            selection = test_selection.everything_selection(REPO, selection)
+        jobs = changed_jobs(selection, libtest_args, skip=routine, python=not args.rust_alone)
+        print(f"run_tests: --changed: {len(paths)} changed path(s) since {args.changed} select "
+              f"{len(selection.packages)} crate(s) and {len(selection.app_modules)} app_it "
+              f"module(s); the routine tier ({len(routine)} tests of {ROUTINE_THRESHOLD:.0f} s or "
+              "more), doctests, clippy and the slower Python checkers are left to the full run. "
+              "`python3 scripts/select_tests.py` says why.")
+        if not jobs:
+            print("run_tests: --changed: nothing a test reads has changed.")
+            return 0
+        return run(jobs, args.list, timings_json=args.timings_json,
+                   status_json=args.status_json, filtered=True, rust_only=args.rust,
+                   rust_alone=args.rust_alone, job_limit=args.jobs, only_job=args.only_job)
 
     if args.fast:
         print("run_tests: --fast is a no-op now — the backbone IS the default. "

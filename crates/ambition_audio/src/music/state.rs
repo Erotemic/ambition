@@ -220,6 +220,19 @@ impl MusicDirectorState {
     pub fn has_ending(&self) -> bool {
         self.ending.is_some()
     }
+    /// Whether playback has caught up with `intent`. A goal of silence, or
+    /// none, has nothing to begin. A goal to play has begun once the director
+    /// records that selection, which it does only after its media was ready
+    /// and the channel started (a track's decode and a cue section load
+    /// happen on other threads, so this is a time, not a frame count).
+    pub fn has_begun(&self, intent: &MusicIntent) -> bool {
+        match &intent.goal {
+            Some(MusicGoal::Play(goal)) => {
+                self.mode != MusicDirectorMode::Idle && self.selection.as_ref() == Some(goal)
+            }
+            Some(MusicGoal::Silence { .. }) | None => true,
+        }
+    }
     pub(super) fn clear_active_cue(&mut self) {
         self.transport_completed = false;
         self.prepared_cue = None;

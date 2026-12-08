@@ -27,7 +27,12 @@ impl Plugin for AmbitionGameSimulationSetupPlugin {
             (
                 ambition_platformer2d::dev_tools::profiling::phase_mark("post_startup_begin"),
                 ambition_platformer2d::dev_tools::profiling::report_startup_phases,
-                ambition_platformer2d::dev_tools::profiling::report_schedule_census,
+                // Only when asked: a launch does not print its schedule inventory.
+                ambition_platformer2d::dev_tools::profiling::report_schedule_census.run_if(
+                    |census: Option<Res<ambition_platformer2d::dev_tools::runtime_census::RuntimeCensus>>| {
+                        census.is_some_and(|census| census.enabled())
+                    },
+                ),
             )
                 .chain(),
         )

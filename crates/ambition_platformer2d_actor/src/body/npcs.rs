@@ -17,7 +17,7 @@ use ambition_interaction::{Interactable, InteractionKind};
 
 /// The catalog `character_id` carried by an NPC interaction payload, if any.
 /// This is the identity key the catalog `barks` pools are authored against.
-fn npc_character_id(interactable: &Interactable) -> Option<&str> {
+pub(crate) fn npc_character_id(interactable: &Interactable) -> Option<&str> {
     match &interactable.kind {
         InteractionKind::Npc {
             character_id: Some(cid),

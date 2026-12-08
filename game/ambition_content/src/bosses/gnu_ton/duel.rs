@@ -22,7 +22,7 @@
 use bevy::prelude::*;
 
 use ambition_boss_encounter::BossConfig;
-use ambition_characters::actor::BodyHealth;
+use ambition_characters::actor::{BodyCombat, BodyHealth};
 use ambition_characters::brain::{BossAttackIntent, BossAttackProfile};
 use ambition_combat::components::ActorTarget;
 use ambition_combat::moveset::{
@@ -83,6 +83,8 @@ fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
     let aerial = spec.id.starts_with("air_");
     let mut spec = spec.clone();
     spec.id = format!("{PREFIX}{}", spec.id);
+    // The shoulder duel starts each attack after the previous attack's recovery.
+    spec.windows.retain(|window| !matches!(window.tag, WindowTag::Cancelable { .. }));
     let events = spec.events.len();
     spec.events
         .retain(|event| !matches!(&event.kind, MoveEventKind::Vfx { effect, .. } if effect.starts_with(CALLED_FIST)));
@@ -149,14 +151,14 @@ pub(in crate::bosses) fn observe_duel_choices(
         Option<&ResolvedMotionFrame>,
         &mut DuelChoices,
     )>,
-    bodies: Query<(&BodyKinematics, Option<&ResolvedMotionFrame>, Option<&MovePlayback>)>,
+    bodies: Query<(&BodyKinematics, Option<&ResolvedMotionFrame>, Option<&MovePlayback>, Option<&BodyCombat>)>,
 ) {
     use ambition_characters::brain::fighter::options::coverage_fit;
 
     for (scholar, me, target, moves, frame, mut choices) in &mut scholars {
         let score_choices = || {
             let foe_entity = target.entity?;
-            let (foe, foe_frame, foe_move) = bodies.get(foe_entity).ok()?;
+            let (foe, foe_frame, foe_move, foe_combat) = bodies.get(foe_entity).ok()?;
             let world_basis = AccelerationFrame::new(Vec2::Y);
             let basis = frame.map_or_else(
                 || world_basis,
@@ -169,15 +171,19 @@ pub(in crate::bosses) fn observe_duel_choices(
             let geometry = strikes.for_owner(scholar, me.canonical_size)?;
             let extent = world_basis.project_half_extents(foe.half_extent(), basis);
             let relative_vel = basis.to_local(foe.vel - me.vel).clamp_length_max(300.0);
+            let protected_for = foe_combat.map_or(0.0, |combat| combat.damage_invuln_timer);
             let best = |indices: std::ops::Range<usize>| {
                 indices
                     .filter_map(|index| {
                         let id = arms::DUEL_MOVES[index].0;
                         let spec = moves.0.moves.iter().find(|spec| spec.id.strip_prefix(PREFIX) == Some(id))?;
                         let frames = geometry.frame_data(spec);
+                        if protected_for > frames.startup_s {
+                            return None;
+                        }
                         let aim = offset + relative_vel * frames.startup_s.min(0.10);
                         let score = coverage_fit(frames.coverage.as_ref(), (aim.x.abs(), aim.y), extent.into());
-                        (score >= 0.32).then_some((index as u32 + 1, score - frames.startup_s * 0.3))
+                        (score >= 0.32).then_some((index as u32 + 1, score - spec.duration_s * 0.4))
                     })
                     .max_by(|a, b| a.1.total_cmp(&b.1))
                     .map_or(0, |(choice, _)| choice)
@@ -194,7 +200,12 @@ pub(in crate::bosses) fn observe_duel_choices(
                     ).is_some()
                 })
             });
-            Some(DuelOptions { ground: best(0..5), air: best(8..arms::DUEL_MOVES.len()), incoming })
+            Some(DuelOptions {
+                ground: best(0..arms::DASH_ATTACK),
+                air: best(arms::DASH_ATTACK + 1..arms::DUEL_MOVES.len()),
+                incoming,
+                protected: protected_for > 0.0,
+            })
         };
         choices.set_if_neq(DuelChoices(score_choices().unwrap_or_default()));
     }

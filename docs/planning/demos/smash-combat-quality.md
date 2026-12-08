@@ -506,6 +506,14 @@ When Scout swung away nearby, GNU-ton attacked during the active window.
 The forecast uses bounds and constant velocity. It can overestimate contact
 for a thin hull or miss a change in velocity during startup.
 
+At 25 px on the shoulder, GNU-ton chose two down tilts in the first
+replay. His selection now uses the attack's commitment time and checks
+whether the target's damage protection will expire before the strike.
+At the same position, a jab did 1 damage and a later forward smash did 2.
+The jab's immediate string is absent from the shoulder repertoire.
+The home damage protection lasts longer than the fighter's jab cancel
+window. The playable fighter keeps the hit-confirm string.
+
 Use the existing fighter brain and ordinary body action path as the target
 for the scholar's reusable combat decisions. Let the encounter conductor
 own phase, platform bounds, scripted transitions, giant actions, home

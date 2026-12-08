@@ -179,7 +179,11 @@ def write(out: Path, catalog: dict, *, prune=False):
             unit.get("runtime_defects") or any(status["state"] in ("missing", "partial", "stale")
                                                for status in [unit["status"], *unit["status"].get("tiers", {}).values()])
             for unit in actor_units)
-        character_rows[key] = dict(_select(actor, "id key provider display units relations lineages preview added_at added_at_commit added_at_evidence generated_at generated_at_evidence"),
+        found = actor.get("discovery") or {}
+        character_rows[key] = dict(_select(actor, "id key provider display units relations lineages preview added_at added_at_commit added_at_evidence generated_at generated_at_evidence evidence"),
+                                   owner={"pack": found.get("pack"), "provider": found.get("provider"), "source": found.get("source"),
+                                          "hall": (found.get("hall") or {}).get("state"), "uses": len(found.get("uses") or []),
+                                          "art": (found.get("art") or {}).get("state")} if found else None,
                                    catalog=_select(actor["catalog"], "tags manifest cast"),
                                    cover=cover, inventory_cover=inventory_cover, art_families=list(dict.fromkeys(families)),
                                    needs_art=needs_art,
@@ -187,7 +191,7 @@ def write(out: Path, catalog: dict, *, prune=False):
                                    coverage_gaps=list(dict.fromkeys(c["action"] for c in actor["coverage"]
                                                                     if not c["valid"] or c["resolution"]["state"] not in ("direct", "alias"))))
     chunk("characters", dict(identities=character_rows, character_groups=inventory.get("character_groups", []),
-                             lineages=inventory.get("lineages", {})))
+                             lineages=inventory.get("lineages", {}), discovery=inventory.get("discovery")))
     unit_rows = {}
     for key, unit in units.items():
         status = unit["status"]

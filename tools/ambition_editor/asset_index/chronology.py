@@ -123,11 +123,13 @@ def attach(report: dict, prepared: dict, repo: Path) -> None:
         from design_history.store import default_store
 
         archive = default_store()
-    for source in prepared.get('sources', []):
-        if source.get('schema') == 'character_catalog':
-            for key, entry in first_added(pack / source['path'], archive=archive).items():
-                if key not in added or timestamp(entry.date) < timestamp(added[key].date):
-                    added[key] = entry
+    catalogs = [pack / source['path'] for source in prepared.get('sources', []) if source.get('schema') == 'character_catalog']
+    # Every browsed pack's catalog: ids are one namespace across the hub's packs.
+    catalogs += [Path(path) for path in prepared.get('authored_catalogs', [])]
+    for path in dict.fromkeys(path.resolve() for path in catalogs):
+        for key, entry in first_added(path, archive=archive).items():
+            if key not in added or timestamp(entry.date) < timestamp(added[key].date):
+                added[key] = entry
     for actor in report['identities'].values():
         receipts = [(report['units'][uid].get('receipt') or {}) for uid in actor['units']]
         dates = [r['written_at'] for r in receipts if r.get('basis') == 'rendered' and timestamp(r.get('written_at')) is not None]

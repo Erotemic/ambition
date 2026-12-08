@@ -117,10 +117,26 @@ def _cast_ron(cast):
     return f"(importance: {cast['importance']}, roles: {{{groups}}})"
 
 
+def owner_pack(repo, pack, key):
+    """The pack that declares character `key` (`namespace:id`): the selected
+    pack, or the repository pack with that namespace. Never guessed by id."""
+    if not isinstance(key, str) or ":" not in key:
+        raise ValueError("Select a character.")
+    namespace = key.split(":", 1)[0]
+    if pack_sources(pack)[0] == namespace:
+        return pack
+    from .cast import select_packs
+    owners = [p.root for p in select_packs(repo, "repository")[0] if p.namespace == namespace and p.state == "available"]
+    if len(owners) != 1:
+        raise ValueError(f"No single pack declares the namespace {namespace!r}.")
+    return owners[0]
+
+
 def character_cast(repo, pack, data, *, save=False):
     key = data.get("id")
+    pack = owner_pack(repo, pack, key)
     namespace, _, sources = pack_sources(pack)
-    if not isinstance(key, str) or not key.startswith(namespace + ":"):
+    if not key.startswith(namespace + ":"):
         raise ValueError("Select a character from this pack.")
     character = key.split(":", 1)[1]
     matches = []

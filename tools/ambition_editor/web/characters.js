@@ -1,4 +1,6 @@
-/* Character identity comes from the prepared game catalog. */
+/* Character identity comes from the packs' catalogs: the prepared export
+   where it exists, each pack's authored rows otherwise (`asset_index/cast.py`).
+   The same facts answer `scripts/asset_inspector.py characters`. */
 (function () {
   "use strict";
   const C = window.ART_CATALOG;
@@ -6,7 +8,7 @@
   const I = C.inventory;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const enc = encodeURIComponent;
-  const defaultFilters = {family: "", lineage: "", attention: "", view: "", sort: "added-newest", tier: "", role: "", history: ""};
+  const defaultFilters = {family: "", lineage: "", attention: "", view: "", sort: "added-newest", tier: "", role: "", history: "", pack: ""};
   const filters = {...defaultFilters};
   const badge = (text, warn = false) => `<span class="chip ${warn ? 'c-warn' : 'c-info'}">${esc(text)}</span>`;
   const characterLink = (key, label) => `<a href="#character/${enc(key)}">${esc(label || I.identities[key]?.display || key)}</a>`;
@@ -114,7 +116,8 @@
     const actors = Object.values(I.identities).sort((a, b) => compare(a, b));
     const query = document.getElementById('q').value.trim().toLowerCase();
     const roles = new Map(actors.map(actor => [actor.key, rolesFor(actor)]));
-    const shown = actors.filter(actor => matchesTier(actor)
+    const packOf = actor => actor.owner?.pack || actor.provider;
+    const shown = actors.filter(actor => (!filters.pack || packOf(actor) === filters.pack) && matchesTier(actor)
       && matchesRole(actor, roles.get(actor.key)) && (!filters.family || familiesFor(actor).includes(filters.family)) &&
       (!filters.lineage || lineagesFor(actor).includes(filters.lineage)) &&
       (filters.history === '' || lineageItemCount(actor) > Number(filters.history)) &&
@@ -165,10 +168,15 @@
       ${[...roleOptions.keys()].sort().filter(group => roleOptions.get(group).size).map(group =>
         `<optgroup label="${esc(roleLabel(group))}">${[...roleOptions.get(group)].sort().map(role => roleOption(roleKey(group, role), roleLabel(role))).join('')}</optgroup>`).join('')}
       </select></label>`;
-    return `<h1>Characters</h1><p class="lede">The current ${esc(I.profile.provider || 'game')} character and boss roster. Forms and parts are under their character. Each entry has a detail page. Shared ancestry does not merge distinct characters.</p>
+    if (filters.view === 'designs') return designs();
+    const scope = I.discovery?.scope;
+    const scopeLine = scope ? `Scope: ${esc(scope.scope)} — ${scope.packs.map(p => esc(p.pack) + (p.state === 'available' ? '' : ` (${esc(p.state)})`)).join(', ')}${scope.complete ? '' : '. Some packs did not read: their characters are missing here, not absent from the game.'}` : '';
+    return `<h1>Characters</h1><p class="lede">${scope ? `The characters of ${scope.scope === 'hosted' ? 'every game the hub installs' : 'the selected pack'}, with each pack's own rows.` : `The current ${esc(I.profile.provider || 'game')} character and boss roster.`} Forms and parts are under their character. Each entry has a detail page. Shared ancestry does not merge distinct characters.</p>
+      ${scopeLine ? `<p class="sub">${scopeLine}</p>` : ''}
       <div class="controls character-controls">
         ${select('sort', 'Sort by', [['added-newest', 'Added to game (newest first)'], ['added-oldest', 'Added to game (oldest first)'], ['generated-newest', 'Art generated (newest first)'], ['generated-oldest', 'Art generated (oldest first)']])}
-        ${select('view', 'Show', [['entries', 'All entries']])}
+        ${select('view', 'Show', [['entries', 'All entries'], ['designs', 'Designs no character selects']])}
+        ${select('pack', 'Pack', [...new Set(actors.map(packOf))].sort().map(name => [name, name]))}
         ${tierSelect}
         ${roleSelect}
         ${select('family', 'Art family', [...new Set(actors.flatMap(familiesFor))].sort().map(name => [name, name]))}
@@ -177,9 +185,37 @@
         ${select('attention', 'Art status', [['generation', 'Needs generation'], ['coverage', 'Animation gaps'], ['reviews', 'Reviews that need work']])}
         <button id="clear-character-filters" type="button">Clear filters</button>
       </div><p id="character-count">${filters.view ? `${shown.length} of ${actors.length} entries` : `${groups.length} of ${I.character_groups.length} characters · ${actors.length} entries`}</p>
-      ${I.profile.state !== 'available' ? '<p class="empty">The prepared game catalog is unavailable. Rebuild the inspector with its content inspection binary.</p>' : ''}
+      ${I.profile.state !== 'available' ? '<p class="empty">The prepared game catalog is unavailable: entries show their authored catalog rows only, without animation coverage. Rebuild the inspector with its content inspection binary.</p>' : ''}
       ${filters.sort ? '<p class="sub">Added dates use the first catalog entry in the active or archived Git history. A date from an import gives the latest possible addition date. Generation dates use render receipts, or published image file dates when receipts are absent. Copying or restoring files can change file dates. Unknown dates sort last. Groups use their main character’s added date and the latest art date across their forms and parts.</p>' : ''}
       ${shown.length ? `<div class="grid characters-grid">${filters.view ? shown.map(card).join('') : groups.map(grouped).join('')}</div>` : '<p class="empty">No characters match these filters.</p>'}`;
+  }
+
+  function designs() {
+    const found = I.discovery || {designs: [], buckets: {}, drafts: []};
+    const groups = Object.entries(found.buckets).map(([bucket, label]) => [bucket, label, found.designs.filter(d => d.bucket === bucket)]);
+    const evidence = d => d.evidence.map(e => esc(Object.entries(e).filter(([k]) => k !== 'kind').map(([k, v]) => `${k} ${Array.isArray(v) ? v.join(', ') : v}`).join('; ')) + ` <span class="sub">[${esc(e.kind)}]</span>`).join('<br>');
+    return `<h1>Designs no character selects</h1><p class="lede">Renderer character products that no catalog row in this scope selects, grouped by the evidence their sources declare. An unused design is an ordinary state; these are not catalog entries.
+      The command line gives the same answer: <code>python3 scripts/asset_inspector.py characters list --where unconnected</code>.</p>
+      <p><a href="#characters" id="back-to-roster">← Characters</a></p>
+      ${groups.map(([bucket, label, rows]) => `<section class="box"><h2>${esc(bucket)} (${rows.length})</h2><p class="sub">${esc(label)}</p>
+        ${rows.length ? table(['Design', 'Intent', 'Published', 'Evidence', 'Next'], rows.map(d => [`<code>${esc(d.target)}</code>${d.source ? `<br><span class="sub">${esc(d.source)}</span>` : ''}`,
+          esc(d.intent), d.published ? 'yes' : 'no', evidence(d), (d.next || []).map(step => `<code>${esc(step)}</code>`).join('<br>')])) : '<p class="empty">None.</p>'}</section>`).join('')}
+      ${found.drafts.length ? `<section class="box"><h2>Unmerged drafts (${found.drafts.length})</h2>${table(['Draft', 'Id', 'Its art is selected by'], found.drafts.map(d => [esc(d.source), esc(d.id), esc((d.manifest_selected_by || []).join(', ') || 'nobody')]))}</section>` : ''}`;
+  }
+
+  function owner(actor) {
+    const d = actor.discovery;
+    if (!d) return '';
+    const uses = d.uses.length ? d.uses.map(u => `${esc(u.room || u.source)} <span class="sub">(${esc(u.entity || u.kind)})</span>`).join(' · ') : 'None outside the Hall in the sources read.';
+    const hall = d.hall;
+    return `<section class="box" id="character-owner"><h2>Owner, uses and the Hall</h2><dl class="kv">
+      <dt>Declared by</dt><dd>${esc(d.provider || 'standalone')} provider · pack <code>${esc(d.pack)}</code> · namespace <code>${esc(d.namespace)}</code>${actor.evidence === 'authored' ? ' ' + badge('authored row', true) : ''}</dd>
+      <dt>Source</dt><dd><code>${esc(d.source)}</code></dd>
+      <dt>Selected art</dt><dd><code>${esc(d.art.manifest || 'none')}</code> · ${esc(d.art.state)}${d.art.producer ? ` · made by <code>${esc(d.art.producer)}</code>` : ''}</dd>
+      <dt>Known uses</dt><dd>${uses}</dd>
+      <dt>Hall</dt><dd>${esc(hall.state)}${hall.reason ? ` (${esc(hall.reason)})` : ''}${hall.seats?.length ? ' · ' + hall.seats.map(esc).join(', ') : ''}${hall.next ? `<br><code>${esc(hall.next)}</code>` : ''}</dd>
+      <dt>Construction</dt><dd>${d.construction.facts.map(esc).join(' ')}<br><span class="sub">Unknown: ${esc(d.construction.unknown)}. Check: <code>${esc(d.construction.check)}</code></span></dd>
+      </dl></section>`;
   }
 
   function relations(actor) {
@@ -264,6 +300,7 @@
       <div id="character-reference">${selected ? ui.referenceBox(selected) : ''}</div>
       ${sameArt.length ? `<p>Entries using the same art: ${sameArt.map(other => characterLink(other.key)).join(' · ')}</p>` : ''}
       <dl class="kv"><dt>Added to game</dt><dd>${esc(addedLabel(actor))}${actor.added_at_commit ? ` · <code title="${esc(actor.added_at_commit)}">${esc(actor.added_at_commit.slice(0, 9))}</code>` : ''}</dd><dt>Art generated</dt><dd>${esc(generationLabel(actor))}</dd></dl>
+      ${owner(actor)}
       <section class="box"><h2>Forms, parts, and derivations</h2>${relations(actor)}</section>
       ${lineage(actor)}
       ${window.AssetReviews.section(actor.key, {kind: 'character', parts: animations(actor), partLabel: 'Animation'})}
@@ -346,7 +383,7 @@
     stopPreviews();
     const app = document.getElementById('app');
     if (!I) { app.innerHTML = '<p class="empty">Rebuild the inspector to read the current game catalog.</p>'; return; }
-    if (I.profile.state !== 'available') {
+    if (I.profile.state !== 'available' && !Object.keys(I.identities).length) {
       app.innerHTML = `<h1>Characters unavailable</h1><p>The game catalog could not be read. The notice above names the problem and its fix; then run <code>./scripts/asset_inspector.py</code> again.</p>
         <p>The art itself is indexed: browse the <a href="#gallery">All images</a>, <a href="#inventory/all">Inventory</a> or <a href="#generators">Generators</a>.</p>`;
       return;
@@ -359,6 +396,8 @@
       filters[element.dataset.characterFilter] = element.value;
       window.renderArtCharacters('', ui);
     });
+    const back = document.getElementById('back-to-roster');
+    if (back) back.onclick = event => { event.preventDefault(); filters.view = ''; window.renderArtCharacters('', ui); };
     const clear = document.getElementById('clear-character-filters');
     if (clear) clear.onclick = () => {
       Object.assign(filters, defaultFilters);

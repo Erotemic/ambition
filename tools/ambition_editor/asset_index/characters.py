@@ -387,6 +387,15 @@ def evidence_note(d: Discovery, designs: bool = False) -> dict:
     return note
 
 
+def page_facts(d: Discovery) -> dict:
+    """What the inspector page shows beside the roster: the scope, and the
+    designs no character in it selects (never as editable characters)."""
+    designs = d.designs()
+    return {"scope": d.roster.coverage(d.repo), "evidence": evidence_note(d, designs=True), "buckets": BUCKETS,
+            "designs": [dict(x, bucket=bucket_of(x), next=next_steps(d, x)) for x in designs.values() if bucket_of(x)],
+            "drafts": d.drafts()}
+
+
 def summary(d: Discovery) -> dict:
     roster = d.roster
     uses, _ = d.uses()

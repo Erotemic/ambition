@@ -166,3 +166,19 @@ def test_a_source_edit_is_seen_on_the_next_query(tmp_path):
     catalog = repo / "game/ambition_demo_sanic/assets/data/character_catalog.ron"
     catalog.write_text(catalog.read_text().replace('        "snake"', '        "newcomer": (manifest: "sprites/full/new_spritesheet.ron"),\n        "snake"'))
     assert cast.roster(repo, cache=cast.SourceCache(repo / ".agent/c.json")).resolve("newcomer")[0].key == "sanic_demo:newcomer"
+
+
+def test_a_cast_edit_is_routed_to_the_pack_that_declares_the_character(tmp_path):
+    from asset_index import edit_content
+
+    repo = _repo(tmp_path)
+    ambition = repo / "game/ambition_content/assets"
+    sanic_catalog = repo / "game/ambition_demo_sanic/assets/data/character_catalog.ron"
+    before = (ambition / "data/character_catalog.ron").read_text()
+    current = edit_content.character_cast(repo, ambition, {"id": "sanic_demo:snake"})
+    saved = edit_content.character_cast(repo, ambition, {"id": "sanic_demo:snake", "revision": current["revision"],
+                                                        "cast": {"importance": "Secondary", "roles": {}}}, save=True)
+    assert saved["cast"]["importance"] == "Secondary"
+    assert "importance: Secondary" in sanic_catalog.read_text()
+    assert (ambition / "data/character_catalog.ron").read_text() == before
+    assert cast.roster(repo).resolve("sanic_demo:snake")[0].get("cast")["importance"] == "Secondary"

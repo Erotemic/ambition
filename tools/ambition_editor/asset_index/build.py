@@ -492,7 +492,7 @@ def main(argv: list[str] | None = None) -> int:
         return characters.cli(repo, out, args)
     if args.command not in ("build", "serve"):
         report = inventory.collect(repo, out, profile=args.profile, python=args.renderer_python, binary=args.content_binary,
-                                   deep=args.deep, runtime_path=args.runtime_snapshot)
+                                   deep=args.deep, runtime_path=args.runtime_snapshot, discovery=False)
         rows = inventory.select(report, query=args.query, kind=args.kind, needs=args.needs_generation,
                                 game_only=args.current_game, lineage=args.lineage, missing=args.missing, strict=args.strict)
         selected = {cid: report["identities"][cid] for unit in rows for cid in unit["identities"]}

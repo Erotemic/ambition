@@ -167,10 +167,14 @@ class SourceCache:
 
 
 def _rel(repo: Path, path: Path) -> str:
-    try:
-        return path.resolve().relative_to(repo.resolve()).as_posix()
-    except ValueError:
-        return str(path)
+    """`path` relative to `repo` as declared (a worlds symlink keeps its pack path)."""
+    import os
+    for candidate, base in ((os.path.abspath(path), os.path.abspath(repo)), (path.resolve(), repo.resolve())):
+        try:
+            return Path(candidate).relative_to(base).as_posix()
+        except ValueError:
+            continue
+    return str(path)
 
 
 def read_pack(root: Path, provider: str | None = None, hosted: bool = False) -> Pack:

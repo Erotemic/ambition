@@ -29,10 +29,25 @@ from ambition_ldtk_tools.generate_hall_of_characters import (
     derived_dims,
     main_floors_for,
     make_entity,
-    merge_provider_entries,
-    provider_hall_entries,
-    parse_catalog,
 )
+from asset_index import cast  # noqa: E402  (the generator put its directory on the path)
+
+
+def _pack(repo: Path, game: str, catalog: str) -> None:
+    """A hub game's pack: `pack.ron` declaring one catalog."""
+    root = repo / dict(cast.HUB_GAMES)[game]
+    (root / "data").mkdir(parents=True)
+    (root / "pack.ron").write_text(
+        f'(id: "{game}", namespace: "{game}_ns", sources: '
+        '[(path: "data/character_catalog.ron", schema: "character_catalog", version: 1)])'
+    )
+    (root / "data" / "character_catalog.ron").write_text(catalog)
+
+
+def _plan(repo: Path, catalogs: dict[str, str], order: str = "") -> "cast.HallPlan":
+    for game, catalog in catalogs.items():
+        _pack(repo, game, catalog)
+    return cast.hall_plan(cast.roster(repo, "hosted", games=list(catalogs)), order)
 
 
 def test_slot_widths_tile_the_hall():
@@ -95,42 +110,20 @@ def test_derived_dims_sizes_to_the_roster():
     assert taller > height
 
 
-def test_merge_provider_entries_appends_and_dedupes():
-    """Provider-owned exhibit ids append after the catalog entries, routed by
-    tier, and an id already present in either section is skipped (no double
-    pedestal)."""
-    main = ["goblin", "robot"]
-    basement = ["npc_trex_enemy"]
-    merged_main, merged_basement, dialogue_ids = merge_provider_entries(
-        main,
-        basement,
-        {"robot": "hall_robot"},
-        [
-            ("sanic", "MainHall", "hall_sanic"),
-            ("mary_o", "MainHall", "hall_mary_o"),
-            ("smirking_behemoth_boss", "Basement", "hall_behemoth"),
-            ("robot", "MainHall", "hall_robot"),  # already present -> skipped
-        ],
-    )
-    assert merged_main == ["goblin", "robot", "sanic", "mary_o"]
-    assert merged_basement == ["npc_trex_enemy", "smirking_behemoth_boss"]
-    assert dialogue_ids == {
-        "robot": "hall_robot",
-        "sanic": "hall_sanic",
-        "mary_o": "hall_mary_o",
-        "smirking_behemoth_boss": "hall_behemoth",
-    }
-
-
-def test_merge_provider_entries_rejects_dialogue_binding_drift():
-    """A provider exhibit must not silently override a catalog-owned binding."""
-    with pytest.raises(ValueError, match="provider Hall dialogue mismatch"):
-        merge_provider_entries(
-            ["sanic"],
-            [],
-            {"sanic": "hall_old_sanic"},
-            [("sanic", "MainHall", "hall_sanic")],
-        )
+def test_provider_exhibits_follow_the_first_games_and_bind_their_conversations(tmp_path):
+    """Another hub game's rows are seated after Ambition's, by tier, with the
+    Hall conversation a row names; a provider row may not be Giant."""
+    plan = _plan(tmp_path, {
+        "ambition": _catalog({"goblin": "sprites/goblin.ron", "robot": "sprites/robot.ron"}),
+        "sanic": _catalog({"sanic": "sprites/sanic.ron"}, dialogue={"sanic": "hall_sanic"}),
+    })
+    assert plan.main == ["goblin", "robot", "sanic"]
+    assert plan.dialogue == {"sanic": "hall_sanic"}
+    with pytest.raises(ValueError, match="Giant"):
+        _plan(tmp_path / "giant", {
+            "ambition": _catalog({"robot": "sprites/robot.ron"}),
+            "sanic": _catalog({"colossus": "sprites/colossus.ron"}, tier="Giant"),
+        })
 
 
 def test_every_pedestal_gets_the_explicit_stand_still_override():
@@ -150,7 +143,7 @@ def test_every_pedestal_gets_the_explicit_stand_still_override():
         assert entity["fields"]["prompt"] == "Inspect"
 
 
-def test_parse_catalog_is_dependency_light_and_preserves_order():
+def test_the_hall_reads_only_the_characters_map_in_order(tmp_path):
     catalog = r'''
 (
     brain_presets: {
@@ -181,7 +174,8 @@ def test_parse_catalog_is_dependency_light_and_preserves_order():
     },
 )
 '''
-    main, basement, giants, dialogue = parse_catalog(catalog)
+    plan = _plan(tmp_path, {"ambition": catalog})
+    main, basement, giants, dialogue = plan.main, plan.basement, plan.giants, plan.dialogue
     assert giants == []
     assert main == ["alpha", "gamma"]
     assert "peaceful" not in main
@@ -227,7 +221,7 @@ def test_a_giant_stands_in_its_own_row_below_the_basement():
     assert spec["px_hei"] == derived_dims(1, 1, 1)[1]
 
 
-def test_an_unknown_tier_is_refused_not_dropped():
+def test_an_unknown_tier_is_refused_not_dropped(tmp_path):
     catalog = """
 (
     characters: {
@@ -238,19 +232,22 @@ def test_an_unknown_tier_is_refused_not_dropped():
 )
 """
     with pytest.raises(ValueError, match="Colossal"):
-        parse_catalog(catalog)
+        _plan(tmp_path, {"ambition": catalog})
 
 
-def _catalog(rows: dict[str, str]) -> str:
+def _catalog(rows: dict[str, str], *, tier: str = "MainHall", dialogue: dict[str, str] | None = None) -> str:
     """A catalog whose `characters` map has each id with the manifest given."""
+    dialogue = dialogue or {}
     body = "".join(
-        f'        "{cid}": (\n            manifest: "{manifest}",\n            tier: MainHall,\n        ),\n'
+        f'        "{cid}": (\n            manifest: "{manifest}",\n            tier: {tier},\n'
+        + (f'            hall_dialogue_id: Some("{dialogue[cid]}"),\n' if cid in dialogue else "")
+        + "        ),\n"
         for cid, manifest in rows.items()
     )
     return "(\n    characters: {\n" + body + "    },\n)\n"
 
 
-def test_a_provider_stand_in_is_not_a_second_stand():
+def test_a_provider_stand_in_is_not_a_second_stand(tmp_path):
     """A provider row that wears a sheet the Hall already shows is that
     character; a row with its own sheet is exhibited, bound to its Hall
     conversation only when it names one."""
@@ -262,7 +259,10 @@ def test_a_provider_stand_in_is_not_a_second_stand():
             "snake_again": "sprites/snake_spritesheet.ron",
         }
     )
-    assert provider_hall_entries(content, [provider]) == [("snake", "MainHall", None)]
+    plan = _plan(tmp_path, {"ambition": content, "sanic": provider})
+    assert plan.main == ["robot", "snake"]
+    assert plan.decisions["sanic_ns:duelist"]["represented_by"] == "ambition_ns:robot"
+    assert plan.decisions["sanic_ns:snake_again"]["decision"] == "stand-in"
 
 
 def test_the_committed_hall_is_the_one_the_catalogs_generate():
@@ -272,27 +272,22 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
     from ambition_ldtk_tools.generate_hall_of_characters import (
         BOSS_PROFILES,
         BOSS_SHEETS,
-        CATALOG_PATH,
         CHARGEN_SOURCES,
         FOYER_ID,
         HEADER,
         ORDER_PATH,
-        PROVIDER_CATALOGS,
         SPEC_PATH,
         WINGS,
-        art_and_boss_sources,
-        assemble_hall,
         build_gallery_specs,
+        hosted_roster,
     )
     from ambition_ldtk_tools.ron_parse import dumps as ron_dumps
 
-    catalog = CATALOG_PATH.read_text()
-    providers = [p.read_text() for p in PROVIDER_CATALOGS]
-    main, basement, giants, dialogue_ids, unnamed = assemble_hall(catalog, providers, ORDER_PATH.read_text())
-    assert not unnamed, f"give these exhibits a wing in {ORDER_PATH.name}: {unnamed}"
-    chargen, bosses = art_and_boss_sources(
-        [catalog, *providers], CHARGEN_SOURCES, BOSS_PROFILES.read_text(), BOSS_SHEETS.read_text()
-    )
+    roster = hosted_roster()
+    plan = cast.hall_plan(roster, ORDER_PATH.read_text())
+    main, basement, giants, dialogue_ids = plan.main, plan.basement, plan.giants, plan.dialogue
+    assert not plan.unnamed, f"give these exhibits a wing in {ORDER_PATH.name}: {plan.unnamed}"
+    chargen, bosses = cast.hall_wing_sources(roster, CHARGEN_SOURCES, BOSS_PROFILES, BOSS_SHEETS)
     specs = build_gallery_specs(main, basement, giants, dialogue_ids, chargen, bosses)
     expected = HEADER + ron_dumps(specs)
     assert SPEC_PATH.read_text() == expected, "the Hall is stale: regenerate it"
@@ -312,16 +307,16 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
         east = next(e for e in exits if e["fields"]["id"] == "east_exit")
         west = next(e for e in exhibit["entities"] if e["type"] == "LoadingZone")
         assert passage["world_y"] + east["px"][1] == exhibit["world_y"] + west["px"][1]
-        cast = [e["fields"]["character_id"] for e in exhibit["entities"] if e["type"] == "NpcSpawn"]
-        assert cast
-        seats.extend(cast)
+        seated = [e["fields"]["character_id"] for e in exhibit["entities"] if e["type"] == "NpcSpawn"]
+        assert seated
+        seats.extend(seated)
     assert sorted(seats) == sorted(main + basement + giants)
 
 
 def test_the_hall_seats_its_wings_in_order_and_the_unnamed_last():
     """The order file seats each floor wing by wing; an exhibit no wing names
     is seated after them in catalog order, and is reported."""
-    from ambition_ldtk_tools.generate_hall_of_characters import order_by_wings, parse_wings
+    order_by_wings, parse_wings = cast.order_by_wings, cast.parse_wings
 
     wings = parse_wings("# a comment\n[Robots]\nrobot_b\nrobot_a  # trailing\n\n[Dogs]\ndog\ngone\n")
     assert wings == [("Robots", ["robot_b", "robot_a"]), ("Dogs", ["dog", "gone"])]
@@ -331,27 +326,18 @@ def test_the_hall_seats_its_wings_in_order_and_the_unnamed_last():
 
 
 def test_an_exhibit_named_twice_in_the_order_is_refused():
-    from ambition_ldtk_tools.generate_hall_of_characters import parse_wings
     with pytest.raises(ValueError, match="named twice"):
-        parse_wings("[A]\nrobot\n[B]\nrobot\n")
+        cast.parse_wings("[A]\nrobot\n[B]\nrobot\n")
 
 
 def test_every_seated_character_has_an_authored_conversation():
     """Every generated pedestal has a dialogue ID that the game can start."""
     import re
 
-    from ambition_ldtk_tools.generate_hall_of_characters import (
-        CATALOG_PATH,
-        ORDER_PATH,
-        PROVIDER_CATALOGS,
-        assemble_hall,
-    )
+    from ambition_ldtk_tools.generate_hall_of_characters import CATALOG_PATH, ORDER_PATH, hosted_roster
 
-    main, basement, giants, dialogue_ids, _ = assemble_hall(
-        CATALOG_PATH.read_text(),
-        [path.read_text() for path in PROVIDER_CATALOGS],
-        ORDER_PATH.read_text(),
-    )
+    plan = cast.hall_plan(hosted_roster(), ORDER_PATH.read_text())
+    main, basement, giants, dialogue_ids = plan.main, plan.basement, plan.giants, plan.dialogue
     seats = main + basement + giants
     assert len(seats) == len(set(seats)), "duplicate Hall exhibits"
     dialogue_dir = CATALOG_PATH.parent.parent / "dialogue"

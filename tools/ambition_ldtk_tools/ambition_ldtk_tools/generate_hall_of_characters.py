@@ -9,14 +9,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-
-import yaml
 
 from ambition_ldtk_tools.ldtk.paths import default_hall_ldtk  # noqa: E402
 
@@ -47,6 +44,18 @@ ORDER_PATH = (
     / "hall_of_characters_order.txt"
 )
 HALL_LDTK_IDENTIFIER = "ambition-hall-world"
+# The roster and the Hall's seating decisions are the asset inspector's
+# (`tools/ambition_editor/asset_index/cast.py`): one reader of the packs, for
+# this generator and for discovery alike.
+sys.path.insert(0, str(REPO_ROOT / "tools" / "ambition_editor"))
+from asset_index import cast  # noqa: E402
+
+TIERS = cast.HALL_TIERS
+
+
+def hosted_roster() -> "cast.Roster":
+    """Every character row the hub's games declare."""
+    return cast.roster(REPO_ROOT, "hosted")
 
 # --- Layout dimensions ---
 # The hall GROWS to fit its roster: the number of main-hall floors and basement
@@ -67,8 +76,6 @@ BASEMENT_SLOTS_PER_ROW = 4
 GIANT_SLOT_WIDTH_PX = 1024
 GIANT_SLOT_HEIGHT_PX = 832
 GIANT_SLOTS_PER_ROW = 2
-#: The catalog's `CharacterTier`s, in the order the hall stacks them.
-TIERS = ("MainHall", "Basement", "Giant")
 CEILING_PX = 16
 FLOOR_THICKNESS_PX = 16
 HALL_WORLD_X = 40000  # to the right of every existing level (rightmost is x=39024)
@@ -154,115 +161,6 @@ def derived_dims(main_count: int, basement_count: int, giant_count: int = 0) -> 
     return width, height
 
 
-def _named_map_body(catalog_text: str, field_name: str) -> str:
-    """Return the balanced RON map body for a top-level named field.
-
-    The catalog contains several sibling maps whose rows intentionally share
-    the same indentation. Hall generation must inspect only ``characters``;
-    scanning the whole file would mistake brain/action preset ids for spawnable
-    character ids. This small balanced-brace scanner keeps the generator
-    dependency-light while making that ownership boundary explicit.
-    """
-    field = re.search(
-        rf"(?m)^ {{4}}{re.escape(field_name)}\s*:\s*\{{",
-        catalog_text,
-    )
-    if field is None:
-        raise ValueError(f"catalog is missing top-level {field_name!r} map")
-
-    open_brace = catalog_text.find("{", field.start(), field.end())
-    depth = 0
-    in_string = False
-    escaped = False
-    in_line_comment = False
-    for index in range(open_brace, len(catalog_text)):
-        char = catalog_text[index]
-        next_char = catalog_text[index + 1] if index + 1 < len(catalog_text) else ""
-
-        if in_line_comment:
-            if char == "\n":
-                in_line_comment = False
-            continue
-        if in_string:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-            continue
-        if char == '"':
-            in_string = True
-            continue
-        if char == "/" and next_char == "/":
-            in_line_comment = True
-            continue
-        if char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                return catalog_text[open_brace + 1 : index]
-
-    raise ValueError(f"catalog has unterminated top-level {field_name!r} map")
-
-
-def character_rows(catalog_text: str) -> dict[str, str]:
-    """Get the text of each row in the character map."""
-    characters_text = _named_map_body(catalog_text, "characters")
-    entry_pat = re.compile(r'^ {8}"(?P<id>[a-z0-9_]+)"\s*:\s*\(', re.MULTILINE)
-    matches = list(entry_pat.finditer(characters_text))
-    rows = {}
-    for idx, match in enumerate(matches):
-        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(characters_text)
-        rows[match.group("id")] = characters_text[match.end() : end]
-    return rows
-
-
-def character_rows(catalog_text: str) -> dict[str, str]:
-    """Get the text of each row in the character map."""
-    characters_text = _named_map_body(catalog_text, "characters")
-    matches = list(re.finditer(r'^ {8}"([a-z0-9_]+)"\s*:\s*\(', characters_text, re.MULTILINE))
-    ends = [match.start() for match in matches[1:]] + [len(characters_text)]
-    return {match.group(1): characters_text[match.end():end] for match, end in zip(matches, ends)}
-
-
-def parse_catalog(
-    catalog_text: str,
-) -> tuple[list[str], list[str], dict[str, str]]:
-    """Get the exhibits in floor order and their Hall dialogue IDs."""
-    rows = character_rows(catalog_text)
-    tiers: dict[str, str] = {}
-    hall_dialogue_ids: dict[str, str] = {}
-    forms: set[str] = set()
-    for cid, window in rows.items():
-        tm = re.search(r"tier:\s*([A-Za-z_]+)", window)
-        tiers[cid] = tm.group(1) if tm else "MainHall"
-        # An unknown tier used to seat the character nowhere, silently.
-        if tiers[cid] not in TIERS:
-            raise ValueError(f"{cid!r} has tier {tiers[cid]!r}; the Hall seats {TIERS}")
-        hm = re.search(r'hall_dialogue_id:\s*Some\(\s*"([^"]+)"\s*\)', window)
-        if hm:
-            hall_dialogue_ids[cid] = hm.group(1)
-        # A look of another character (`form_of`) has no place of its own:
-        # the Hall shows it on its character's body (`<<transform>>` in that
-        # character's conversation).
-        fm = re.search(r'^\s*form_of:\s*Some\(\s*"([^"]+)"\s*\)', window, re.MULTILINE)
-        if fm:
-            forms.add(cid)
-        # A part of a multipart character (`part_of`: a limb, the body a
-        # fight draws with no limbs) has no place either: the Hall has one
-        # stand for each semantic identity of a character.
-        if re.search(r'^\s*part_of:\s*Some\(\s*"([^"]+)"\s*\)', window, re.MULTILINE):
-            forms.add(cid)
-
-    ids = [cid for cid in rows if cid not in forms]
-    main = [cid for cid in ids if tiers[cid] == "MainHall"]
-    basement = [cid for cid in ids if tiers[cid] == "Basement"]
-    giants = [cid for cid in ids if tiers[cid] == "Giant"]
-    return main, basement, giants, hall_dialogue_ids
-
-
 def make_entity(
     type_name: str, px: tuple[int, int], size: tuple[int, int], fields: dict[str, Any]
 ) -> dict:
@@ -272,17 +170,6 @@ def make_entity(
         "size": [size[0], size[1]],
         "fields": fields,
     }
-
-
-def loading_zone(
-    zone_id: str, name: str, px: tuple[int, int], size: tuple[int, int],
-    target_room: str, target_zone: str, activation: str = "Door",
-) -> dict:
-    return make_entity("LoadingZone", px, size, {
-        "id": zone_id, "name": name, "activation": activation,
-        "target_room": target_room, "target_zone": target_zone,
-        "bidirectional": True,
-    })
 
 
 def loading_zone(
@@ -614,185 +501,6 @@ def build_spec(
 HEADER = "// Generated by generate_hall_of_characters.py.\n\n"
 
 
-# The catalogs of the other games the hub ships (`game/ambition_app/src/app/
-# hub_games.rs`: Sanic, Mary-O, Smash, and the versus arena in the app's own
-# catalog). Their rows are not in ambition_content's catalog, so the tier scan
-# of that file never sees them; every row of these files is exhibited too
-# ([`provider_hall_entries`]). At runtime each id resolves against the App-local
-# ASSEMBLED catalog. A game outside the hub (the pocket and twintrack demos) is
-# not listed.
-PROVIDER_CATALOGS: list[Path] = [
-    REPO_ROOT / "game" / game / "assets" / "data" / "character_catalog.ron"
-    for game in ("ambition_demo_sanic", "ambition_demo_mary_o", "ambition_demo_smash", "ambition_app")
-]
-
-
-def catalog_manifests(catalog_text: str) -> dict[str, str]:
-    """Get the sheet manifest of each character."""
-    manifests = {}
-    for cid, row in character_rows(catalog_text).items():
-        found = re.search(r'manifest:\s*"([^"]+)"', row)
-        if found:
-            manifests[cid] = found.group(1)
-    return manifests
-
-
-def provider_hall_entries(content_text: str, provider_texts: list[str]) -> list[tuple[str, str, str | None]]:
-    """Every row of the other games' catalogs that the Hall exhibits, as
-    ``(character_id, tier, hall_dialogue_id)``, in file order.
-
-    A transformation or a part (`form_of`, `part_of`) is not one
-    (``parse_catalog``). Nor is a STAND-IN: a row that wears the sheet of a
-    character already exhibited (Smash's duelists wear the player robots'
-    sheets, Sanic's base badnik wears Mary-O's AI Slop) is that character,
-    and the Hall has one stand for each. A row's Hall conversation
-    (`hall_dialogue_id`) is bound when it names one; an exhibit without one
-    speaks its barks, as most do (`the_full_hall_validates_...`).
-    """
-    worn = set(catalog_manifests(content_text).values())
-    entries: list[tuple[str, str, str | None]] = []
-    for text in provider_texts:
-        main, basement, giants, dialogue_ids = parse_catalog(text)
-        manifests = catalog_manifests(text)
-        tier_of = {cid: "MainHall" for cid in main} | {cid: "Basement" for cid in basement}
-        for cid in main + basement:
-            manifest = manifests.get(cid)
-            if manifest is not None and manifest in worn:
-                continue
-            if manifest is not None:
-                worn.add(manifest)
-            entries.append((cid, tier_of[cid], dialogue_ids.get(cid)))
-        if giants:
-            raise ValueError(f"provider rows {giants!r} are Giant tier; providers seat MainHall or Basement")
-    return entries
-
-
-def merge_provider_entries(
-    main_ids: list[str],
-    basement_ids: list[str],
-    hall_dialogue_ids: dict[str, str],
-    provider_entries: list[tuple[str, str, str | None]],
-) -> tuple[list[str], list[str], dict[str, str]]:
-    """Append authored provider-owned exhibits and their Hall dialogue binding.
-
-    The provider rows live in separate Rust-embedded catalog fragments, so this
-    cross-provider exhibit list is the Hall generator's only build-time view of
-    them. Runtime integration tests compare each generated binding against the
-    assembled catalog row, making any duplicate metadata drift fail loudly.
-
-    Skips an id already present in either section, so a native catalog row and
-    a provider reference never double up. Ordering is stable: catalog entries
-    first (in file order), then provider entries in authored order.
-    """
-    seen = set(main_ids) | set(basement_ids)
-    for cid, tier, dialogue_id in provider_entries:
-        if tier not in ("MainHall", "Basement"):
-            raise ValueError(f"provider exhibit {cid!r} has tier {tier!r}; providers seat MainHall or Basement")
-        existing = hall_dialogue_ids.get(cid)
-        if existing is not None and dialogue_id is not None and existing != dialogue_id:
-            raise ValueError(
-                f"provider Hall dialogue mismatch for {cid!r}: "
-                f"catalog={existing!r}, exhibit={dialogue_id!r}"
-            )
-        if dialogue_id is not None:
-            hall_dialogue_ids[cid] = dialogue_id
-        if cid in seen:
-            continue
-        seen.add(cid)
-        if tier == "Basement":
-            basement_ids.append(cid)
-        else:
-            main_ids.append(cid)
-    return main_ids, basement_ids, hall_dialogue_ids
-
-
-def parse_wings(order_text: str) -> list[tuple[str, list[str]]]:
-    """The wings of an order file: ``[name]`` lines, each followed by its ids,
-    one a line; ``#`` starts a comment. An id named twice is an error."""
-    wings: list[tuple[str, list[str]]] = []
-    seen: set[str] = set()
-    for raw in order_text.splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if not line:
-            continue
-        if line.startswith("[") and line.endswith("]"):
-            wings.append((line[1:-1].strip(), []))
-            continue
-        if not wings:
-            raise ValueError(f"{line!r} is named before any [wing]")
-        if line in seen:
-            raise ValueError(f"{line!r} is named twice in the Hall order")
-        seen.add(line)
-        wings[-1][1].append(line)
-    return wings
-
-
-def order_by_wings(ids: list[str], wings: list[tuple[str, list[str]]]) -> tuple[list[str], list[str]]:
-    """``ids`` in wing order, then the ids no wing names in their own order.
-    Returns the ordered list and those unnamed ids. A wing may name ids that
-    are not in ``ids`` (another floor's, or a character since removed)."""
-    rank = {cid: index for index, cid in enumerate(cid for _name, members in wings for cid in members)}
-    named = sorted((cid for cid in ids if cid in rank), key=rank.__getitem__)
-    unnamed = [cid for cid in ids if cid not in rank]
-    return named + unnamed, unnamed
-
-
-def assemble_hall(
-    catalog_text: str, provider_texts: list[str], order_text: str
-) -> tuple[list[str], list[str], list[str], dict[str, str], list[str]]:
-    """Every exhibit, seated: ``(main, basement, giants, hall_dialogue_ids,
-    unnamed)``. Each floor's ids are in wing order, then the ``unnamed`` ones
-    (no wing names them) in catalog order."""
-    main_ids, basement_ids, giant_ids, hall_dialogue_ids = parse_catalog(catalog_text)
-    main_ids, basement_ids, hall_dialogue_ids = merge_provider_entries(
-        main_ids, basement_ids, hall_dialogue_ids, provider_hall_entries(catalog_text, provider_texts)
-    )
-    wings = parse_wings(order_text)
-    unnamed: list[str] = []
-    for ids in (main_ids, basement_ids, giant_ids):
-        ordered, missing = order_by_wings(ids, wings)
-        ids[:] = ordered
-        unnamed += missing
-    return main_ids, basement_ids, giant_ids, hall_dialogue_ids, unnamed
-
-
-def art_and_boss_sources(
-    catalog_texts: list[str], chargen_root: Path, boss_profiles: str, boss_sheets: str,
-) -> tuple[set[str], set[str]]:
-    """Find character IDs that use chargen art or have boss roles."""
-    recipes = sorted(chargen_root.rglob("*.chargen.yaml"))
-    if not recipes:
-        raise ValueError(f"No chargen recipes in {chargen_root}. Initialize the sprite renderer submodule.")
-    targets = {path.name.removesuffix(".chargen.yaml") for path in recipes}
-    chargen = set()
-    for path in recipes:
-        recipe = yaml.safe_load(path.read_text())
-        cid = (recipe.get("game") or {}).get("character_id")
-        if cid:
-            chargen.add(cid)
-
-    bosses = set(re.findall(r'^\s*character:\s*"([^"\n]+)"', boss_profiles, re.MULTILINE))
-    bosses.update(re.findall(r'^\s*parts:\s*Some\(\s*"([^"\n]+)"', boss_sheets, re.MULTILINE))
-    parents = {}
-    for catalog in catalog_texts:
-        for cid, row in character_rows(catalog).items():
-            manifest = re.search(r'^\s*manifest:\s*"([^"]+)"', row, re.MULTILINE)
-            if manifest and Path(manifest.group(1)).stem.removesuffix("_spritesheet") in targets:
-                chargen.add(cid)
-            if re.search(r'^\s*tags:\s*\[[^\]]*"boss"', row, re.MULTILINE) or re.search(
-                r'"encounter"\s*:\s*\[[^\]]*"boss"', row
-            ):
-                bosses.add(cid)
-            parent = re.search(r'^\s*(?:form_of|part_of):\s*Some\(\s*"([^"]+)"', row, re.MULTILINE)
-            if parent:
-                parents[cid] = parent.group(1)
-    for cid in tuple(bosses):
-        while cid in parents and parents[cid] not in bosses:
-            cid = parents[cid]
-            bosses.add(cid)
-    return chargen, bosses
-
-
 def gallery_room(room: str, x: int, y: int, width: int, *, east_open: bool = False) -> dict:
     """Build a room with level ground and an optional opening to the east."""
     entities = [
@@ -855,7 +563,6 @@ def build_gallery_specs(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--catalog", type=Path, default=CATALOG_PATH)
     parser.add_argument("--out", type=Path, default=SPEC_PATH)
     parser.add_argument(
         "--ldtk",
@@ -877,20 +584,19 @@ def main(argv: list[str] | None = None) -> int:
 
     from .ron_parse import dumps as ron_dumps
 
-    catalog = args.catalog.read_text()
-    providers = [path.read_text() for path in PROVIDER_CATALOGS]
-    main_ids, basement_ids, giant_ids, hall_dialogue_ids, unnamed = assemble_hall(
-        catalog, providers, args.order.read_text()
-    )
-    if unnamed:
+    roster = hosted_roster()
+    if not roster.complete:
+        raise SystemExit("hall: a hosted pack does not read: " + "; ".join(
+            pack.error or pack.id for pack in roster.packs if pack.state != "available"))
+    plan = cast.hall_plan(roster, args.order.read_text())
+    if plan.unnamed:
         print(
-            f"hall: {len(unnamed)} exhibit(s) no wing of {args.order.name} names, seated last: "
-            + ", ".join(unnamed),
+            f"hall: {len(plan.unnamed)} exhibit(s) no wing of {args.order.name} names, seated last: "
+            + ", ".join(plan.unnamed),
             file=sys.stderr,
         )
-    chargen, bosses = art_and_boss_sources(
-        [catalog, *providers], args.chargen_sources, args.boss_profiles.read_text(), args.boss_sheets.read_text()
-    )
+    chargen, bosses = cast.hall_wing_sources(roster, args.chargen_sources, args.boss_profiles, args.boss_sheets)
+    main_ids, basement_ids, giant_ids, hall_dialogue_ids = plan.main, plan.basement, plan.giants, plan.dialogue
     specs = build_gallery_specs(main_ids, basement_ids, giant_ids, hall_dialogue_ids, chargen, bosses)
     if not args.spec_only:
         for spec in specs:

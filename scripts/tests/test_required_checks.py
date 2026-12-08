@@ -374,17 +374,15 @@ def test_a_failed_cargo_job_on_a_stale_sprite_set_says_so(monkeypatch, repo: Pat
     cargo.parent.mkdir()
     cargo.write_text("#!/bin/sh\necho \"thread 'arm' panicked at tests/x.rs:1:1:\"\nexit 101\n")
     cargo.chmod(0o755)
-    failing = run_tests.Job("failing cargo job", [str(cargo), "test"])
-    passing = run_tests.Job("passing job", [sys.executable, "-c", "pass"])
-    assert run_tests.run([passing, failing], False) != 0
+    failing = run_tests.Job("failing cargo job", [str(cargo), "test"], reads_content=True)
+    independent = run_tests.Job("independent cargo job", [str(cargo), "test", "-p", "alpha"])
+    assert run_tests.run([independent, failing], False) != 0
     rows = {row["job"]: row for row in lane_ledger.rows(repo)}
     assert "stale" in rows["failing cargo job"].get("environment", ""), rows["failing cargo job"]
-    assert "environment" not in rows["passing job"], "a passing row keeps the shape it had"
+    assert "environment" not in rows["independent cargo job"]
 
 
-def test_a_checkout_without_its_pinned_content_runs_no_cargo_job(monkeypatch, repo: Path, tmp_path: Path) -> None:
-    """A content submodule behind its pin: each cargo job is NOT RUN with the
-    remedy, not executed and read as a code failure; other jobs still run."""
+def test_missing_content_blocks_only_the_jobs_that_use_it(monkeypatch, repo: Path, tmp_path: Path) -> None:
     import run_tests
 
     monkeypatch.setattr(run_tests, "REPO", repo)
@@ -397,14 +395,14 @@ def test_a_checkout_without_its_pinned_content_runs_no_cargo_job(monkeypatch, re
     cargo = tmp_path / "bin" / "cargo"
     cargo.parent.mkdir()
     ran = tmp_path / "ran"
-    cargo.write_text(f"#!/bin/sh\ntouch {ran}\nexit 0\n")
+    cargo.write_text(f'#!/bin/sh\necho "$3" >> {ran}\nexit 0\n')
     cargo.chmod(0o755)
-    blocked = run_tests.Job("cargo job", [str(cargo), "test"])
-    other = run_tests.Job("python job", [sys.executable, "-c", "pass"])
+    blocked = run_tests.Job("game tests", [str(cargo), "test", "-p", "game"], reads_content=True)
+    other = run_tests.Job("geometry tests", [str(cargo), "test", "-p", "geometry"])
     assert run_tests.run([other, blocked], False) != 0, "NOT RUN is not a pass"
-    assert not ran.exists(), "the cargo job must not execute"
+    assert ran.read_text().splitlines() == ["geometry"]
     assert "git submodule update tools/r" in (blocked.missing or "")
-    assert {row["job"] for row in lane_ledger.rows(repo)} == {"python job"}
+    assert {row["job"] for row in lane_ledger.rows(repo)} == {"geometry tests"}
 
 def test_an_unrelated_edit_during_the_run_does_not_void_it(repo: Path) -> None:
     """A docs file changed by the host while the job ran: the change's paths

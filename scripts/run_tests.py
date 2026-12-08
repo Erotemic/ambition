@@ -180,6 +180,16 @@ APP_IT_BINARY = "ambition_app::app_it"
 #: process that keeps its caches. The changed lane runs them under libtest.
 APP_TEST_BINARIES = ("ambition_demo_mary_o_app::mary_o_it", "ambition_demo_sanic_app::sanic_it",
                      "ambition_demo_smash_app::smash_it", "ambition_demo_twintrack_app::twintrack_it")
+# These packages test with generated library assets or start a game with them.
+CONTENT_TEST_PACKAGES = {
+    "ambition_app", "ambition_app_tools", "ambition_body_seed", "ambition_boss_encounter",
+    "ambition_character_sprites", "ambition_combat", "ambition_content", "ambition_content_library",
+    "ambition_demo_mary_o", "ambition_demo_mary_o_app", "ambition_demo_sanic",
+    "ambition_demo_sanic_app", "ambition_demo_smash", "ambition_demo_smash_app",
+    "ambition_demo_twintrack_app", "ambition_platformer2d", "ambition_platformer2d_actor",
+    "ambition_platformer2d_assets", "ambition_platformer2d_publication",
+    "ambition_platformer2d_runtime", "ambition_render", "ambition_sprite_sheet",
+}
 #: libtest prints the time of each test only with an unstable flag, and only
 #: when `RUSTC_BOOTSTRAP` is set where the test binary runs. A runner sets it
 #: for the binary and not for rustc, so no crate is compiled again.
@@ -189,7 +199,7 @@ LIBTEST_TIMES = (["--config", 'target.x86_64-unknown-linux-gnu.runner=["env", "R
 
 def nextest_split(args: list[str], libtest: list[str], name: str,
                   skip: list[tuple[str, str]] = (), *, app_it: bool = True,
-                  lib: bool = True) -> list["Job"]:
+                  lib: bool = True, reads_content: bool = False) -> list["Job"]:
     """The jobs of one `cargo test` over `args`. Under nextest: the unit-test
     binaries (`--lib`) in one libtest job, `app_it` (when `app_it`) in a second
     libtest job, and every other binary under nextest. `args` stays the same in
@@ -216,7 +226,8 @@ def nextest_split(args: list[str], libtest: list[str], name: str,
                  if binary != APP_IT_BINARY and not is_lib(binary)]
     if not NEXTEST:
         names = [test for _, test in skip]
-        return [Job(name, cargo_test(args, [*libtest, *libtest_skips(names)]))]
+        return [Job(name, cargo_test(args, [*libtest, *libtest_skips(names)]),
+                    reads_content=reads_content)]
     config, report = LIBTEST_TIMES
     excluded = ["kind(lib)", "kind(proc-macro)"] if lib else []
     if app_it:
@@ -242,6 +253,7 @@ def nextest_split(args: list[str], libtest: list[str], name: str,
                         test_binary=APP_IT_BINARY, test_package="ambition_app"))
     for job in jobs:
         job.group, job.whole, job.parts = name, whole, len(jobs)
+        job.reads_content = reads_content
     return jobs
 
 
@@ -270,6 +282,7 @@ def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
     args = ["--workspace", *WORKSPACE_FEATURES]
     config, report = LIBTEST_TIMES
     packages = sorted(selection.packages)
+    reads_content = not CONTENT_TEST_PACKAGES.isdisjoint(packages)
     in_selection = [(binary, test) for binary, test in skip if binary.split("::", 1)[0] in packages]
     lib_skip = [test for binary, test in in_selection if "::" not in binary]
     apps = [binary for binary in APP_TEST_BINARIES if binary.split("::", 1)[0] in packages]
@@ -283,19 +296,20 @@ def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
         tier = " | ".join(f"(binary_id({binary}) & test(={test}))" for binary, test in rest_skip)
         expression += f" and not ({tier})"
     jobs.append(Job("changed: integration tests of the selected crates",
-                    cargo_test([*args, "--no-tests=warn", "-E", expression], [])))
+                    cargo_test([*args, "--no-tests=warn", "-E", expression], []),
+                    reads_content=reads_content))
     runner = ["--config", "target.x86_64-unknown-linux-gnu.runner="
               + json.dumps([sys.executable, str(REPO / "scripts/lib/unit_test_runner.py"),
                             ",".join(package.replace("-", "_") for package in packages)])]
     jobs.append(Job("changed: unit tests of the selected crates (libtest: one process per crate)",
                     [CARGO, "test", *args, "--no-fail-fast", "--lib", *runner, "--", *report, *libtest,
-                     *libtest_skips(lib_skip)]))
+                     *libtest_skips(lib_skip)], reads_content=reads_content))
     if apps:
         app_skip = [test for binary, test in in_selection if binary in apps]
         jobs.append(Job(f"changed: {len(apps)} demo app integration binaries (libtest: one process each)",
                         [CARGO, "test", *args, "--no-fail-fast",
                          *[arg for binary in apps for arg in ("--test", binary.split("::", 1)[1])],
-                         *config, "--", *report, *libtest, *libtest_skips(app_skip)]))
+                         *config, "--", *report, *libtest, *libtest_skips(app_skip)], reads_content=True))
     modules = sorted(selection.app_modules)
     if test_selection.APP_PACKAGE in selection.packages and modules:
         app_skip = [test for binary, test in in_selection
@@ -304,7 +318,7 @@ def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
                         [CARGO, "test", *args, "--no-fail-fast", "--test", APP_IT, *config, "--", *report, *libtest,
                          *[f"{module}::" for module in modules],
                          *[arg for test in app_skip for arg in ("--skip", test)]],
-                        test_binary=APP_IT_BINARY, test_package=test_selection.APP_PACKAGE))
+                        test_binary=APP_IT_BINARY, test_package=test_selection.APP_PACKAGE, reads_content=True))
     return jobs
 
 
@@ -449,7 +463,8 @@ def own_feature_test_job(crate: Path, package: str, libtest: list[str]) -> "Job 
     if not extra or not crate_has_tests(crate):
         return None
     return Job(package + OWN_FEATURES_SUFFIX,
-               [CARGO, "test", "-p", package, "--features", ",".join(extra), *libtest])
+               [CARGO, "test", "-p", package, "--features", ",".join(extra), *libtest],
+               reads_content=package in CONTENT_TEST_PACKAGES)
 
 
 def crate_has_tests(crate: Path) -> bool:
@@ -504,6 +519,7 @@ class Job:
     #: recorded as `unrunnable`, so the run is NOT RUN for it and not `done`.
     #: A job that is left out of the plan instead cannot show in any receipt (Q59).
     missing: str | None = None
+    reads_content: bool = False
 
 
 @dataclass
@@ -775,7 +791,7 @@ def portal_seam_job() -> Job:
     return Job("acceptance: portal windows are seamless",
                [sys.executable, "scripts/checks/check_portal_window_seams.py", "--build",
                 "--cases", "D,gnu_floor", "--tiers", "potato,high"],
-               builds=True)
+               builds=True, reads_content=True)
 
 
 def slow_python_checker_jobs() -> list[Job]:
@@ -948,7 +964,8 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
                 jobs.extend(nextest_split(package_args, list(libtest_args),
                                           f"{package} (default features)",
                                           app_it=package == "ambition_app",
-                                          lib=has_lib_target(crate)))
+                                          lib=has_lib_target(crate),
+                                          reads_content=package in CONTENT_TEST_PACKAGES))
                 # A package with no library has no doctests: `cargo test
                 # --doc` exits 101 ("no library targets found"), and the job
                 # failed a run whose tests all passed.
@@ -961,7 +978,8 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
     else:
         jobs.extend(nextest_split(["--workspace", *WORKSPACE_FEATURES], list(libtest_args),
                                   "workspace (default features)",
-                                  skip=[] if everything else list(skip)))
+                                  skip=[] if everything else list(skip),
+                                  reads_content=True))
         if NEXTEST:
             jobs.append(Job("workspace doctests",
                             [CARGO, "test", "--workspace", "--doc"]))
@@ -1045,7 +1063,7 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
     if not only or "ambition_content_library" in only:
         jobs.append(Job(SPRITE_TREE_EMBEDDED_JOB,
                         [CARGO, "test", "-p", "ambition_content_library", "--lib",
-                         "--features", "static_content", *libtest()]))
+                         "--features", "static_content", *libtest()], reads_content=True))
 
     # A demo host app's tests behind its own opt-in features (most are its
     # drawn host's, `visible`). A default run of the app compiles none of
@@ -1069,7 +1087,7 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
                          "--bin", "capture_scene", "--",
                          "central_hub_complex", "player",
                          "target/composition_boot.png", "320x180",
-                         "--warmup", "20"]))
+                         "--warmup", "20"], reads_content=True))
     # A portal window shows its far side exactly: the same pixels as a
     # camera there, at the cheapest and the richest tier. A Python checker that
     # drives a build, so `--rust-alone` (no interpreter) leaves it out.
@@ -1153,6 +1171,7 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
                 "workspace [every headless-safe feature] — one graph, every gated test",
                 [CARGO, "test", "--workspace", "--no-fail-fast",
                  "--features", ",".join(sorted(set(union_features) | {"ambition_app_tools/game"})), *libtest()],
+                reads_content=True,
             ))
         else:
             # The causal instrument against the real composition, kept for the
@@ -1160,7 +1179,7 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
             jobs.append(Job(
                 "ambition_app [causal] — the instrument against the real composition",
                 [CARGO, "test", "-p", "ambition_app", "--features", "rl_sim causal",
-                 "--test", "app_it", *libtest(["causal_explains_the_real_app"])],
+                 "--test", "app_it", *libtest(["causal_explains_the_real_app"])], reads_content=True,
             ))
 
     # The external-consumer fixture (Phase 6): its own [workspace], lockfile, and target dir,
@@ -2188,7 +2207,7 @@ UNRUNNABLE_SIGNATURES: tuple[tuple[re.Pattern, str], ...] = (
 
 
 def content_preconditions(repo: Path) -> tuple[list[str], str | None]:
-    """What `scripts/content_status.py` says about the content a cargo job reads.
+    """What `scripts/content_status.py` says about the generated content.
 
     The first part is why a job would not measure the commit (a content
     submodule without its pinned commit, a declared source never generated):
@@ -3036,19 +3055,16 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
     # this loop with fake jobs under real job names and a status of its own;
     # its rows would certify checks that never ran.
     records_evidence = status == REPO / "target" / STATUS_NAME
-    # Asked once, before the jobs, of the content a cargo job reads. Not under
-    # pytest: a test that drives this loop with a fake cargo job would pay
-    # the real check for a verdict it never reads.
-    reads_content = lambda job: bool(job.argv) and Path(job.argv[0]).name == "cargo"
+    # Check content once for jobs that use it. Test fixtures supply their own status.
     blockers, content_note = (content_preconditions(REPO)
-                               if any(reads_content(j) for j in jobs)
+                               if any(j.reads_content for j in jobs)
                                and not os.environ.get("PYTEST_CURRENT_TEST") else ([], None))
     if content_note:
         print(f"\033[33m  note: {content_note}\033[0m")
     if blockers:
         remedy = "the checkout does not hold the content this commit pins: " + "; ".join(blockers)
         for j in jobs:
-            if reads_content(j) and not j.missing:
+            if j.reads_content and not j.missing:
                 j.missing = remedy
     results: list[JobResult] = []
     #: Each job's tests and their times (nextest only), for `test_cost.jsonl`.
@@ -3141,10 +3157,11 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
             # hold the paths of a change, so a docs edit during a test run does
             # not void the run, and an edit to the change itself does.
             tree_after = lane_ledger.tested_tree(REPO) if tree_before is not None else None
+            job_content_note = content_note if j.reads_content else None
             if tree_before is not None and tree_after is not None:
                 lane_ledger.record(REPO, tree_before, j.name, j.argv, rc == 0, blocked,
                                    tree_after=tree_after, failure_evidence=evidence,
-                                   environment=content_note)
+                                   environment=job_content_note)
                 if j.group is not None and j.whole is not None:
                     part = groups.setdefault(j.group, {"tree": tree_before, "ok": True,
                                                        "blocked": None, "ran": 0, "evidence": []})
@@ -3156,13 +3173,13 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
                         lane_ledger.record(REPO, part["tree"], f"{j.group}: every part", j.whole, part["ok"],
                                            part["blocked"], tree_after=tree_after,
                                            failure_evidence=part["evidence"],
-                                           environment=content_note)
+                                           environment=job_content_note)
             if blocked:
                 print(f"\033[33m    INCOMPLETE ({j.name}) — {blocked}\033[0m")
             elif rc != 0:
                 print(f"\033[31m    FAILED ({j.name})\033[0m")
-                if content_note:
-                    print(f"\033[33m    and {content_note}\033[0m")
+                if job_content_note:
+                    print(f"\033[33m    and {job_content_note}\033[0m")
             write_status(status, {**base, "state": "running",
                                   "finished_jobs": len(results),
                                   "current_job": None,

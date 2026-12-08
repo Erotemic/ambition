@@ -101,6 +101,8 @@ OPTIONS:
                          not an opponent's reaction to it. `cpu` restores the
                          live duelist brain, which is a different measurement
                          and says so in the take.
+    --target-guard START:END
+                         hold the target's shield from action tick START until END
     --out PATH           where to write the takes
                          [default: tools/ambition_moveset_inspector/data/takes/takes.json]
     -h, --help           print this and exit
@@ -547,6 +549,7 @@ enum TargetBehavior {
     Passive,
     /// The live duelist brain: a real opponent, with a real opponent's noise.
     Cpu,
+    Guard(move_exercise::TargetGuard),
 }
 
 impl TargetBehavior {
@@ -562,6 +565,7 @@ impl TargetBehavior {
         match self {
             Self::Passive => "passive",
             Self::Cpu => "cpu",
+            Self::Guard(_) => "guard",
         }
     }
 }
@@ -577,14 +581,17 @@ fn reseat(app: &mut App, character: &str, target: &str, behavior: TargetBehavior
         .world()
         .resource::<ambition_platformer2d::actor::ActiveSessionScope>()
         .current();
-    let roster = match behavior {
+    let mut roster = match behavior {
         // The stand-still brain is a real driver. A CPU seat with no brain
         // profile is refused at preparation, so name the policy.
-        TargetBehavior::Passive => {
+        TargetBehavior::Passive | TargetBehavior::Guard(_) => {
             ambition_demo_smash::smash_roster_with_passive_targets(&ambition_demo_smash::smash_pack::PACK.prepared(), [character, target])
         }
         TargetBehavior::Cpu => ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [character, target]),
     };
+    if let TargetBehavior::Guard(guard) = behavior {
+        guard.bind(&mut roster.participants[1]);
+    }
     app.world_mut().insert_resource(roster);
     app.world_mut()
         .write_message(ambition_platformer2d::game_shell::ShellCommand::GoTo(
@@ -886,6 +893,7 @@ fn main() {
                     | "--characters"
                     | "--target"
                     | "--target-behavior"
+                    | "--target-guard"
                     | "--verbs"
                     | "--spacing"
                     | "--target-offsets"
@@ -978,6 +986,17 @@ fn main() {
                 std::process::exit(2);
             }
         },
+    };
+    let behavior = if args.iter().any(|word| word == "--target-guard") {
+        match (behavior, arg("--target-guard").as_deref().and_then(move_exercise::TargetGuard::parse)) {
+            (TargetBehavior::Passive, Some(guard)) => TargetBehavior::Guard(guard),
+            _ => {
+                eprintln!("moveset_takes: --target-guard wants START:END and requires a passive target");
+                std::process::exit(2);
+            }
+        }
+    } else {
+        behavior
     };
 
     // In the compose hook: a `NoWindow` build finishes its plugins before
@@ -1140,6 +1159,9 @@ fn main() {
             if placement.as_ref().is_none_or(Result::is_ok) {
                 let mut receipts = app.world().resource::<Messages<BodyHitResolved>>().get_cursor_current();
                 for tick in 0..TAKE_TICKS {
+                    if let TargetBehavior::Guard(guard) = behavior {
+                        guard.drive(&mut app, tick);
+                    }
                     step(&mut app, frame_at(tick));
                     unidentified.extend(record(&mut app, &roles, &mut frames, &mut receipts));
                 }
@@ -1348,6 +1370,10 @@ fn main() {
                 // The premise: a passive target produces no offence by
                 // construction, so `opponent_output: 0` proves nothing then.
                 "target_behavior": behavior.as_str(),
+                "target_guard": match behavior {
+                    TargetBehavior::Guard(guard) => Some([guard.start, guard.end]),
+                    _ => None,
+                },
                 // The scheduling policy is simulation-defining input. Publish
                 // its name so reports and cache identity need not infer it.
                 "hold_policy": "move_exercise_default",

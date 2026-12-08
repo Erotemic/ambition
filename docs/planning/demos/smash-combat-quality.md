@@ -389,14 +389,17 @@ The current tools already provide most of the fast iteration path:
 - `moveset_takes --characters ID --verbs V --target ID --spacing PX`:
   record accepted moves, contacts, geometry and consequences. Choose a
   passive target to isolate the move and a real CPU to ask a different
-  question. Use `--chain` and `--chain-at` for input timing probes.
+  question. Use `--chain` and `--chain-at` for input timing probes. Use
+  `--target-guard START:END` to hold guard through ordinary target input.
 - `moveset_render --character ID --verb V --spacing PX --overlay on|off`:
   view the real draw with and without combat volumes. Use `--face-left`,
   `--view-width 0`, `--repress` and `--source-moveset` as applicable. Check
-  published art; the headless row estimate is not rendered evidence.
+  published art. Use the same `--target-guard` interval as the recorded take.
 - `moveset_report.py`: compare identical scenarios and preserve provenance.
   Use causal resolution facts when the build permits them. Record true
   overlap, accepted contact and accepted reaction as different facts.
+  The coverage atlas also reports the first capture and the guard state on
+  that tick from the recorded body relationship.
 - `smash_cpu_report` (in `ambition_app_tools`, with `game` feature): run
   `match-report` and `capture-probe` in the shipped composition. The
   standalone `smash_tool` has a thinner roster. Use the shipped ladder

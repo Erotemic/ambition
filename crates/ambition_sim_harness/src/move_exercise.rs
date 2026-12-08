@@ -502,6 +502,34 @@ pub fn step(app: &mut App, frame: ControlFrame) {
     app.update();
 }
 
+/// Hold the target's guard from `start` until `end`, in action ticks.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct TargetGuard {
+    pub start: usize,
+    pub end: usize,
+}
+
+impl TargetGuard {
+    pub fn parse(interval: &str) -> Option<Self> {
+        let (start, end) = interval.split_once(':')?;
+        let (start, end) = (start.parse().ok()?, end.parse().ok()?);
+        (start < end).then_some(Self { start, end })
+    }
+
+    pub fn bind(self, target: &mut ambition_platformer2d::actor::MatchParticipant) {
+        use ambition_platformer2d::actor::{ControllerBinding, LocalInputSource};
+        target.controller = ControllerBinding::Human { source: LocalInputSource::Pad(1) };
+    }
+
+    pub fn drive(self, app: &mut App, tick: usize) {
+        use ambition_platformer2d::sim::{drive_slot_frame, PlayerSlot};
+        drive_slot_frame(app.world_mut(), PlayerSlot(1), ControlFrame {
+            shield_held: (self.start..self.end).contains(&tick),
+            ..Default::default()
+        });
+    }
+}
+
 /// Bring the fighter to the posture this verb needs, and say whether it worked.
 ///
 /// ⭐⭐ SHARED, BECAUSE THE TWO DRIVERS HAD DIFFERENT ALGORITHMS. The recorder

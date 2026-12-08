@@ -60,6 +60,9 @@ ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 # may load, bake or own character content.
 ambition_characters = { path = "../ambition_characters" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
+# The rest-row pin keeps the sim clock. Already in this crate's closure (world,
+# shared_tangle and vfx depend on it), so the direct edge adds no crate.
+ambition_time = { path = "../ambition_time" }
 ambition_content_pack = { path = "../ambition_content_pack", optional = true }
 ambition_interaction = { path = "../ambition_interaction" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }

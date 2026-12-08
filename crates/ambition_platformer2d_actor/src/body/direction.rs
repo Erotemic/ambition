@@ -1470,7 +1470,7 @@ pub fn pin_poses(
             }
             (Some(posed), Some(mut pinned))
                 if pinned.written_by(POSE_ROW_WRITER)
-                    || pinned.written_by(super::rest_row::REST_ROW_WRITER)
+                    || pinned.written_by(ambition_sprite_sheet::character::rest_row::REST_ROW_WRITER)
                     || !pinned.is_pinned() =>
             {
                 let elapsed = tick.get().saturating_sub(posed.since) as f32 * TICK_S;

@@ -68,7 +68,6 @@ mod interact;
 pub mod navigation;
 pub mod perception;
 mod pet;
-mod rest_row;
 mod rally;
 pub use rally::rally_allies_to_the_fight;
 mod beat_cues;
@@ -103,7 +102,6 @@ pub use pet::{
     PET_SECONDS, PET_WALK_SPEED, PetBeat, PetRequested, PetStage, advance_pet_beats,
     apply_pet_requests, project_pet_holds,
 };
-pub use rest_row::{REST_ROW_WRITER, pin_rest_rows};
 #[cfg(feature = "dialogue")]
 pub use talk_spacing::{TALK_GAP, TalkSpacing, space_the_talkers};
 #[cfg(test)]

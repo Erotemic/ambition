@@ -368,7 +368,7 @@ ADJUDICATED: dict[str, str] = {
         "A CHANGE GATE on authored data. `rest_rows` is rebuilt from the "
         "`CharacterCatalog` whenever the catalog changed; a rewind does not touch "
         "the catalog, so the map always equals its rest rows "
-        "(`crates/ambition_platformer2d_actor/src/body/rest_row.rs`, read 2026-11-28)"
+        "(`crates/ambition_sprite_sheet/src/character/rest_row.rs`, read 2026-11-28)"
     ),
     "publish_body_presentation_sources": (
         "A CHANGE GATE. `previous_cast` is the session cast the sources were last "

@@ -486,6 +486,8 @@ def summary(d: Discovery) -> dict:
         "designs": {"character_products": len(designs),
                     "connected": sum(x["intent"] in ("character", "form", "part") for x in designs.values()),
                     "outside_scope": sum(x["intent"] == "outside-scope" for x in designs.values()),
+                    "discovery_complete": bool(d.products().get("complete")),
+                    "discovery_failures": len(d.products().get("failures", [])),
                     "buckets": {name: buckets.get(name, 0) for name in BUCKETS}},
         "drafts": d.drafts(),
         "evidence": evidence_note(d, designs=True),
@@ -628,7 +630,10 @@ def _print_design(x: dict) -> None:
     for item in x["evidence"]:
         print("  Evidence: " + ", ".join(f"{k} {v}" for k, v in item.items() if k != "kind") + f" [{item['kind']}]")
     if x.get("hint"):
-        print(f"  Actor hint: {x['hint']} (a hint, not a game identity)")
+        selectors = [key.split(":", 1)[1] for item in x["evidence"] if item["kind"] == "selected manifest" for key in item["by"]]
+        differs = x["hint"].get("character_id") and selectors and x["hint"]["character_id"] not in selectors
+        print(f"  Actor hint: {x['hint']} (a hint, not a game identity"
+              + (f"; the game's id is {', '.join(selectors)}, one character, not two" if differs else "") + ")")
     if x.get("draft"):
         print(f"  Unmerged draft: {x['draft']['source']} (id {x['draft']['id']}; not admitted)")
     for step in x.get("next") or []:
@@ -688,6 +693,9 @@ def cli(repo: Path, out: Path, args) -> int:
               + (f", {x['outside_scope']} only by a pack outside it" if x["outside_scope"] else ""))
         for name, count in x["buckets"].items():
             print(f"  {name}: {count} — {BUCKETS[name]}")
+        if not x["discovery_complete"]:
+            print(f"  undiscovered: the renderer plan is INCOMPLETE ({x['discovery_failures']} failure(s)); designs of the failed "
+                  "modules are in no bucket, so these counts are a floor, not a census")
         print(f"{len(result['drafts'])} unmerged draft(s)" + "".join(f"\n  {row['source']} (id {row.get('id')})" for row in result["drafts"][:5]))
         _print_evidence(result["evidence"])
         print("Next: characters list --where <bucket>; characters inspect <name>")

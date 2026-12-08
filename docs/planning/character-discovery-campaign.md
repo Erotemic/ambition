@@ -92,6 +92,18 @@ command); `d56b377428` (D4 editor and edit routing, D5 draft); this commit
   (which already carries each target's actor metadata) to discovery; a traced
   build made one renderer product call, and the page's designs read "from the
   build's product report" with the CLI's buckets.
+- **Re-evaluation.** No Qwen endpoint or local model was reachable; a Haiku
+  agent repeated the task with the guide only, then again in a really
+  degraded environment (`--renderer-python /usr/bin/python3`: two renderer
+  modules fail to import `resvg_py`). Normal run: correct buckets (`camel`,
+  `crow` unconnected; `foldweaver` unpublished), Solid Snake and George Boo'l
+  explained by owner and manifest, the camel draft printed and nothing
+  written. Degraded run: identical Hall and catalog facts; it withdrew the
+  claim that the unconnected list was complete and made no registration or
+  publication claim from the incomplete evidence. Its notes led to: a
+  summary line that an incomplete plan's counts are a floor, the actor-hint
+  line naming the game's id when they differ ("one character, not two"), and
+  guide notes on option placement and the draft's gap comment.
 - **Measured after.** Warm inspect 0.63 s, summary 0.72 s, roster list 0.47 s.
   Real preflight of Mary-O characters awaits `cargo build --release -p
   ambition_demo_mary_o --bin mary_o_content_check` (not built here).

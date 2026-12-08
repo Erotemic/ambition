@@ -28,7 +28,9 @@ packs that did not read, sources it could not read, whether the selected
 publication index was read, and renderer discovery failures. Add `--json` for
 a script, `--all` or `--offset N` past the first 40 rows, `--refresh` after
 repairing the renderer environment (cached discovery is otherwise reused).
-`list --where drafts` lists unmerged drafts. The browser shows the
+`list --where drafts` lists unmerged drafts. Options may go anywhere after
+`characters`. With an INCOMPLETE plan the summary says its design counts are
+a floor: designs of modules that failed to import are in no bucket. The browser shows the
 same facts: `python3 scripts/asset_inspector.py` → **Characters** (pack filter;
 **Show → Designs no character selects**).
 
@@ -86,7 +88,8 @@ The output names the source to edit and the next command:
 - **A named design to integrate**: `inspect <target>` prints its source, its
   generate command and the manifest a row would select, plus a draft command
   (`ambition_ldtk_tools.character_notes --target <t> --display-name ...`) that
-  prints a peaceful, combat-free row for review and writes nothing. Add the row
+  prints a peaceful, combat-free row for review and writes nothing (its `# ...:
+  no gameplay_description` line names fields the target's notes lack). Add the row
   to the owning pack's catalog, then seat it with the printed Hall command
   (`cd tools/ambition_ldtk_tools && python3 -m ambition_ldtk_tools.generate_hall_of_characters`).
 - **Alternative art**: it shows the character's current art and the candidate.

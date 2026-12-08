@@ -2767,8 +2767,9 @@ fn the_capture_tools_documented_taps_seat_two_cpus_on_two_fighters() {
     // one — so a literal that is only checked for being ON the grid is a literal
     // that goes quietly wrong every time the cast changes.
     //
-    // Re-derived from `SelectLayout::portrait` centres, not by eye: cell 1 is
-    // (518.58, 105.25) and cell 4 is (761.43, 105.25).
+    // Re-derived from `SelectLayout::portrait` centres, not by eye. With 25
+    // cells (since Fia) the grid is 5 x 5: cell 1 is (574.96, 96.0) and cell 4
+    // is (770.08, 96.0).
     //
     // ⛔⛔ AND THEY MOVED AGAIN ON 2026-08-27, for a reason the last drift did
     // not have: `6a7517dc6` seated two more fighters, and 21 cells re-flow the
@@ -2778,8 +2779,8 @@ fn the_capture_tools_documented_taps_seat_two_cpus_on_two_fighters() {
     // came back `[Random, Random]`. ⭐ The FIGHTERS are unchanged: George Booul
     // is still cell 1 and R. Badely still cell 4, which is exactly why
     // naming them rather than trusting the literals is what caught this.
-    const PORTRAIT_A: Vec2 = Vec2::new(518.0, 105.0);
-    const PORTRAIT_B: Vec2 = Vec2::new(761.0, 105.0);
+    const PORTRAIT_A: Vec2 = Vec2::new(575.0, 96.0);
+    const PORTRAIT_B: Vec2 = Vec2::new(770.0, 96.0);
     /// The pair the documented capture is FOR: the demo's own authored fighter
     /// against Ambition's own. Named, because a cell index is not a character.
     const WANTED: [&str; 2] = ["smash_george_booul", "npc_pirate_admiral"];

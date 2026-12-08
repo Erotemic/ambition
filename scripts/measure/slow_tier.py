@@ -79,7 +79,7 @@ def with_log(row: dict, log: Path, binary_name: str) -> dict:
     return {**row, "binaries": [*binaries, entry], "commit": f"{row.get('commit', '?')} + {log.name}"}
 
 
-RUNNING = re.compile(r"^\s*Running \S+ \((?:.*/)?deps/(\w+?)-[0-9a-f]+\)")
+RUNNING = re.compile(r"^\s*Running (?:unittests )?\S+ \((?:.*/)?deps/(\w+?)-[0-9a-f]+\)")
 
 
 def binary_ids() -> dict[str, str]:
@@ -174,17 +174,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.routine:
         # Only a fresh full run of a binary measures it for this tier: the
         # ledger's rows can predate a runner change (the nextest rows paid a
-        # process start per test). A binary the logs do not cover keeps its
-        # rows of the routine file, and the slow tier rides along, since the
-        # routine lane skips it too.
+        # process start per test). A test the logs do not time keeps its row
+        # of the routine file: a lane log skips the tier it ran under, so its
+        # silence about a tiered test is not a measurement. The slow tier
+        # rides along, since the routine lane skips it too.
         if not args.from_log:
             ap.error("--routine takes its times from --from-log")
         times = log_times(args.from_log, args.log_binary)
         row = {"commit": " + ".join(log.name for log in args.from_log),
                "binaries": [{"binary": binary, "count": len(tests), "seconds": sum(tests.values()),
                              "slow": tests} for binary, tests in times.items()]}
-        kept = [entry for path_ in (TIER, ROUTINE) for entry in read_tier_seconds(path_)
-                if entry[0] not in times]
+        kept = [*read_tier_seconds(TIER),
+                *(entry for entry in read_tier_seconds(ROUTINE)
+                  if entry[1] not in times.get(entry[0], {}))]
         entries = sorted({(b, n): t for b, n, t in [*kept, *tier(row, threshold)]}.items(),
                          key=lambda item: (-item[1], item[0]))
         entries = [(binary, name, seconds) for (binary, name), seconds in entries]
@@ -196,8 +198,8 @@ def main(argv: list[str] | None = None) -> int:
                     if not (args.from_log and entry[0] == args.log_binary)]
         entries = tier(row, threshold, previous)
     total = sum(binary["seconds"] for binary in row["binaries"])
-    measured_binaries = {binary["binary"] for binary in row["binaries"]}
-    skipped = sum(seconds for binary, _, seconds in entries if binary in measured_binaries)
+    measured = {(binary["binary"], name) for binary in row["binaries"] for name in binary.get("slow", {})}
+    skipped = sum(seconds for binary, name, seconds in entries if (binary, name) in measured)
     print(f"run {row.get('commit', '?')}: {len(entries)} test(s) at or over {threshold:.0f} s, "
           f"{skipped:.0f} of {total:.0f} test-seconds ({skipped / total * 100:.0f}%)")
     if args.write:

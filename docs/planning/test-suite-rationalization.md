@@ -229,7 +229,33 @@ the comprehensive plan. Without the bound the dependency graph made a change
 to `ambition_platformer2d_core` a 65-minute check and a change to the app
 crate the whole suite. `python3 scripts/measure/slow_tier.py --routine
 --from-log <libtest --report-time log> --write` writes the tier from a full
-run.
+run; `--from-log` repeats, and a `cargo test` log names each binary in its
+`Running` lines. A test no log times keeps its row, since a lane log skips
+the tier it ran under.
+
+Measured, the worst case (a change that selects everything), six threads,
+the three jobs in sequence, build included:
+
+| Run | Integration (nextest) | Unit (libtest) | `app_it` | Total |
+|---|---|---|---|---|
+| 2026-12-07, tier = `app_it` only (238544be4) | 2871 s (1317 s build; 452 tests in 1550 s) | 514 s | 675 s (601 tests) | 4059 s |
+| 2026-12-08, tier + the six app binaries (5d7a76f3c) | 2167 s (1477 s build; 353 tests in 687 s) | 505 s | 688 s (604 tests) | 3360 s |
+
+The integration job was the dominant cost: 320 of its 452 tests were six
+app binaries, and under libtest those binaries spent 1050 s, 67% of their
+test-seconds in tests of 10 s or more. The tier now takes those tests
+(118 rows). The policy binary spent 204 s, mostly walking `game/` (427K
+files) once per policy; its walks are memoized and it builds at opt-level 3
+(36 s).
+
+The second run's tests took 1880 s without the build. Nextest still started
+a process per test, and in the four demo app binaries every test booted the
+app cold: their 150 remaining tests took 3235 test-seconds, where all 239
+take about 800 under libtest. The lane now runs those binaries under libtest
+(`APP_TEST_BINARIES` in `run_tests.py`). Both libtest jobs ran at full
+occupancy, so the tier now also takes their tests of 10 s or more from the
+run's own logs: 109 unit tests (1590 of the unit job's 2425 test-seconds)
+and 72 more `app_it` tests.
 
 ### Kept as a measurement instrument
 

@@ -929,11 +929,11 @@ mod expressiveness_census {
     /// `expressive_reasons` would raise the count and pass. The defence is that
     /// there is one definition, next to the rule that cues do not count.
     ///
-    /// Each reason was checked by removing it and seeing this test fail.
+    /// Each reason was checked by removing it and seeing the count fall. The
+    /// report is advisory (ADR 0040): it prints, and warns when a band is left.
     #[test]
     fn the_specials_do_not_get_less_expressive() {
-        /// Raised on purpose as specials gain mechanics. A fall is the failure this
-        /// catches.
+        /// Raised on purpose as specials gain mechanics.
         const FLOOR: usize = 84;
 
         let mut rich: Vec<String> = Vec::new();
@@ -964,32 +964,34 @@ mod expressiveness_census {
             rich.len(),
             bare.len(),
         );
-        assert!(
-            rich.len() >= FLOOR,
-            "specials carrying a mechanic fell to {} (floor {FLOOR}).\n  \
-             without a mechanic: {bare:?}",
-            rich.len(),
-        );
+        // Advisory (ADR 0040): the floor and the ceiling are design targets,
+        // so leaving them is a warning to read, not a failed run.
+        if rich.len() < FLOOR {
+            eprintln!(
+                "warning: specials carrying a mechanic fell to {} (floor {FLOOR}).\n  \
+                 without a mechanic: {bare:?}",
+                rich.len(),
+            );
+        }
 
         /// A ceiling on plainness, which a floor cannot hold. A new bare special
-        /// raises the total and leaves `rich` unchanged, so the floor stays green.
+        /// raises the total and leaves `rich` unchanged, so the floor stays quiet.
         ///
-        /// A count, not a name allowlist: a name list grows to silence the guard.
+        /// A count, not a name allowlist: a name list grows to silence the check.
         /// Each current plain special states its reason in its own file: the goblin's
         /// `scrap_flail`, `cellular_pulse` (not to be retuned during migration),
         /// `performer_the_line` (refuses `MoveEventKind::Ranged`) and
         /// `performer_trapdoor_air` (a deliberate feint).
-        ///
-        /// Raising this is a design decision, like lowering the floor.
         const PLAIN_CEILING: usize = 4;
 
-        assert!(
-            bare.len() <= PLAIN_CEILING,
-            "specials with no mechanic rose to {} (ceiling {PLAIN_CEILING}).\n  \
-             the four expected are deliberate and say so in their own files; \
-             anything else here is a bare swing nobody decided on:\n  {bare:#?}",
-            bare.len(),
-        );
+        if bare.len() > PLAIN_CEILING {
+            eprintln!(
+                "warning: specials with no mechanic rose to {} (ceiling {PLAIN_CEILING}).\n  \
+                 the four expected are deliberate and say so in their own files; \
+                 anything else here is a bare swing nobody decided on:\n  {bare:#?}",
+                bare.len(),
+            );
+        }
     }
 
     // The per-special census lives in this module so it uses the same

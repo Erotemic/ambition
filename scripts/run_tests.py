@@ -173,6 +173,13 @@ def cargo_test(args: list[str], libtest: list[str]) -> list[str]:
 #: libtest, with six threads each.
 APP_IT = "app_it"
 APP_IT_BINARY = "ambition_app::app_it"
+#: The demo app packages' integration binaries. Each test boots an app, and
+#: nextest starts a process per test, so every test pays a cold boot: on
+#: 2026-12-08 their 150 routine tests took 3235 test-seconds under nextest,
+#: against about 800 for all 239 under libtest, which boots them in one
+#: process that keeps its caches. The changed lane runs them under libtest.
+APP_TEST_BINARIES = ("ambition_demo_mary_o_app::mary_o_it", "ambition_demo_sanic_app::sanic_it",
+                     "ambition_demo_smash_app::smash_it", "ambition_demo_twintrack_app::twintrack_it")
 #: libtest prints the time of each test only with an unstable flag, and only
 #: when `RUSTC_BOOTSTRAP` is set where the test binary runs. A runner sets it
 #: for the binary and not for rustc, so no crate is compiled again.
@@ -249,7 +256,8 @@ def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
 
     - The selected crates' unit tests: one libtest job; the runner skips the
       other crates' binaries.
-    - Their other integration binaries: nextest, filtered by package.
+    - Their other integration binaries: nextest, filtered by package, except
+      the demo apps' (`APP_TEST_BINARIES`): one libtest job runs those.
     - `app_it`: the selected modules, as libtest filters (`module::`).
       Without `--exact` a filter matches by substring, and so does a skip: a
       slow-tier skip would also skip a test whose path contains that whole
@@ -264,10 +272,13 @@ def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
     packages = sorted(selection.packages)
     in_selection = [(binary, test) for binary, test in skip if binary.split("::", 1)[0] in packages]
     lib_skip = [test for binary, test in in_selection if "::" not in binary]
+    apps = [binary for binary in APP_TEST_BINARIES if binary.split("::", 1)[0] in packages]
+    in_process = {APP_IT_BINARY, *apps}
     rest_skip = [(binary, test) for binary, test in in_selection
-                 if "::" in binary and binary != APP_IT_BINARY]
+                 if "::" in binary and binary not in in_process]
     chosen = " | ".join(f"package(={package})" for package in packages)
-    expression = f"({chosen}) and not kind(lib) and not kind(proc-macro) and not binary_id({APP_IT_BINARY})"
+    expression = (f"({chosen}) and not kind(lib) and not kind(proc-macro) and not ("
+                  + " | ".join(f"binary_id({binary})" for binary in sorted(in_process)) + ")")
     if rest_skip:
         tier = " | ".join(f"(binary_id({binary}) & test(={test}))" for binary, test in rest_skip)
         expression += f" and not ({tier})"
@@ -279,6 +290,12 @@ def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
     jobs.append(Job("changed: unit tests of the selected crates (libtest: one process per crate)",
                     [CARGO, "test", *args, "--no-fail-fast", "--lib", *runner, "--", *report, *libtest,
                      *libtest_skips(lib_skip)]))
+    if apps:
+        app_skip = [test for binary, test in in_selection if binary in apps]
+        jobs.append(Job(f"changed: {len(apps)} demo app integration binaries (libtest: one process each)",
+                        [CARGO, "test", *args, "--no-fail-fast",
+                         *[arg for binary in apps for arg in ("--test", binary.split("::", 1)[1])],
+                         *config, "--", *report, *libtest, *libtest_skips(app_skip)]))
     modules = sorted(selection.app_modules)
     if test_selection.APP_PACKAGE in selection.packages and modules:
         app_skip = [test for binary, test in in_selection

@@ -4383,6 +4383,7 @@
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             tags: ["story", "mechanic", "peaceful"],
             barks: (
                 idle: ["Where did I put the smaller wrench?", "Oiler, could you look at this when you have a moment?"],

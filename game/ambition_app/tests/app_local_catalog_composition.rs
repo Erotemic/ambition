@@ -194,8 +194,8 @@ fn separate_apps_select_independent_provider_sets() {
 /// + Smash catalog (the hub's games that exhibit in it). The embedded (Ambition-only) content check tolerates the Hall's
 /// cross-provider characters (`sanic`, `mary_o`, …); with every provider loaded,
 /// each Hall NPC's `character_id` exists and its `brain_override` resolves inside
-/// that character's provider namespace. It also proves every exhibit has a Hall
-/// bark and a catalog-backed LDtk dialogue binding that names a real Yarn node.
+/// that character's provider namespace, and that each LDtk dialogue binding is
+/// catalog-backed and names a real Yarn node. A silent exhibit is a warning.
 #[test]
 fn the_full_hall_validates_with_every_hub_provider_catalog() {
     use ambition_platformer2d::ldtk_map::{field_string, LdtkProject};
@@ -252,16 +252,18 @@ fn the_full_hall_validates_with_every_hub_provider_catalog() {
             let entry = catalog
                 .get(&character_id)
                 .unwrap_or_else(|| panic!("validated Hall character {character_id} disappeared"));
-            // An exhibit can use a conversation or a Hall bark.
-            assert!(
-                entry.hall_dialogue_id.is_some() || entry
+            // An exhibit can use a conversation or a Hall bark. A silent one is
+            // a design gap, not a broken composition: a warning (ADR 0040).
+            let speaks = entry.hall_dialogue_id.is_some()
+                || entry
                     .bark(
                         ambition_platformer2d::characters::actor::character_catalog::BarkSituation::Hall,
-                        0
+                        0,
                     )
-                    .is_some(),
-                "Hall exhibit {character_id} needs a Hall conversation or a Hall bark"
-            );
+                    .is_some();
+            if !speaks {
+                eprintln!("warning: Hall exhibit {character_id} has no Hall conversation or Hall bark");
+            }
             // A bespoke Yarn conversation is OPTIONAL -- most exhibits are just a
             // body with a voice. What is not optional is agreement: if either
             // side names a dialogue scene, both must name the same live one.

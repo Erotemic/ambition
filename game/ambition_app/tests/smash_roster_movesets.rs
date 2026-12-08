@@ -674,9 +674,9 @@ fn the_smash_stage_reads_each_fighters_move_clocks_and_home_keeps_its_own() {
             without_lag.push(id.to_string());
         }
     }
-    // Sanic has no facet, George is Rust-authored, Mary-O and the four easter
-    // eggs play borrowed tables: those keep their own clocks for now.
-    let allowed = ["sanic", "smash_george_booul", "mary_o_tall", "director", "performer", "officer", "medic"];
+    // Sanic has no facet, George is Rust-authored, Mary-O, Fia and the four
+    // easter eggs play borrowed tables: those keep their own clocks for now.
+    let allowed = ["sanic", "smash_george_booul", "mary_o_tall", "npc_fia", "director", "performer", "officer", "medic"];
     without_lag.retain(|id| !allowed.contains(&id.as_str()));
     assert!(without_lag.is_empty(), "nair without landing lag on the Smash stage: {without_lag:?}");
 }

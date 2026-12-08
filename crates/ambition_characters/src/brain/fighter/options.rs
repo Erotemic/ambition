@@ -817,9 +817,8 @@ pub fn generate_options(
         times
     };
     let lead_for = |frames: &MoveFrameData, t: f32| {
-        let lead = ae::Vec2::from(lead_of(t));
         let motion = ActionTravel::starting(me, frames);
-        (lead + motion.prior_velocity * t - motion.displacement(t)).into()
+        motion.relative_to(&view, foe, t).into()
     };
     // Lead a moving target through projectile travel as well as startup.
     // Use each hazard's travel law (including stationary and turning
@@ -1251,21 +1250,26 @@ pub fn generate_options(
                     gap >= near && gap <= far
                 });
             }
-            // A planted anti-air or grab needs overlap during a live window.
+            // A planted move needs a live region at the target's height.
             let frames = &attack.frames;
             if (anti_air || frames.captures)
                 && frames.roots_steering
                 && !frames.has_timed_motion
                 && !frames.contact_regions.is_empty()
             {
-                return frames.contact_regions.iter().any(|region| {
-                    forecast_crosses(
-                        |time| ae::Vec2::from(lead_for(frames, time)),
-                        contact_centers(&region.bounds, foe_extent),
-                        region.start_s,
-                        region.end_s,
-                    )
-                });
+                let motion = ActionTravel::starting(me, frames);
+                let relative = |t| motion.relative_to(&view, foe, t);
+                if !contact_opportunity(frames, foe_extent, 0.0, f32::INFINITY, relative) {
+                    return false;
+                }
+                // A grab needs overlap if a free opponent slowed during the
+                // time since the observation. A poke can wager on its lead.
+                let free_time = (view.staleness_s() - seen_commitment(&view, foe)).max(0.0);
+                let drift = 0.5 * free_time * local_velocity(me, foe.vel).x;
+                return !frames.captures || drift == 0.0 || contact_opportunity(
+                    frames, foe_extent, 0.0, f32::INFINITY,
+                    |t| relative(t) - ae::Vec2::new(drift, 0.0),
+                );
             }
             // Admitted when the led foe is inside the region at ANY time the
             // move is live: when its threat opens, or during its active
@@ -1696,26 +1700,41 @@ fn foe_extent_in(foe: &PerceivedActor, frame: ae::AccelerationFrame) -> (f32, f3
     source.project_half_extents(half, frame).into()
 }
 
-/// Whether a strike that opens `strikes_in_s` from now meets the nearest foe:
-/// the led foe ([`led_foe`]) inside the move's region, with the admission's
-/// slack on both sides. `None` with no foe or no hit region.
-///
-/// The question admission asks of a swing before it is pressed, asked again
-/// while it is HELD: a charge freezes the move before its strike, and the foe
-/// keeps moving through the hold.
+/// Estimate contact when the strike opens `strikes_in_s` from now. Use its
+/// active windows when the motion is known. Return `None` with no foe or strike.
 pub fn strike_meets_foe(
     view: &Perceived<'_>,
     frames: &MoveFrameData,
     strikes_in_s: f32,
+    windup: StrikeWindup,
 ) -> Option<bool> {
     let foe = view.nearest_hostile()?;
     let coverage = frames.coverage.as_ref()?;
-    let aim = led_foe(view, foe, strikes_in_s);
-    let extent = foe_extent_in(foe, view.self_view.acceleration_frame());
+    let me = &view.self_view;
+    let extent = foe_extent_in(foe, me.acceleration_frame());
+    let motion = match windup {
+        StrikeWindup::Pending => ActionTravel::starting(me, frames),
+        StrikeWindup::Committed => ActionTravel::continuing(me, frames),
+    };
+    let relative = |t| motion.relative_to(view, foe, t);
+    if !frames.has_timed_motion && !frames.contact_regions.is_empty() {
+        return Some(contact_opportunity(
+            frames, extent, strikes_in_s - frames.startup_s, f32::INFINITY, relative,
+        ));
+    }
+    let aim = relative(strikes_in_s).into();
     Some(coverage_span(coverage, aim, extent).is_some_and(|(near, far)| {
         let gap = (aim.0 * aim.0 + aim.1 * aim.1).sqrt();
         gap >= near - ADMISSION_SLACK_PX && gap <= far + ADMISSION_SLACK_PX
     }))
+}
+
+#[derive(Clone, Copy)]
+pub enum StrikeWindup {
+    /// The attack has yet to apply its start impulse.
+    Pending,
+    /// The current velocity includes any start impulse.
+    Committed,
 }
 
 fn contact_centers(coverage: &MoveCoverage, foe_extent: (f32, f32)) -> ae::Aabb {
@@ -1759,14 +1778,26 @@ struct ActionTravel {
     coast_decel: f32,
 }
 
+fn local_velocity(me: &crate::perception::SelfView, velocity: ae::Vec2) -> ae::Vec2 {
+    let basis = me.acceleration_frame();
+    let mut local = basis.to_local(velocity);
+    if me.facing < 0.0 {
+        local.x = -local.x;
+    }
+    local
+}
+
 impl ActionTravel {
     fn starting(me: &crate::perception::SelfView, frames: &MoveFrameData) -> Self {
-        let basis = me.acceleration_frame();
-        let mut prior_velocity = basis.to_local(me.vel);
-        if me.facing < 0.0 {
-            prior_velocity.x = -prior_velocity.x;
-        }
-        let impulse = ae::Vec2::from(frames.start_impulse);
+        Self::with_impulse(me, frames, frames.start_impulse.into())
+    }
+
+    fn continuing(me: &crate::perception::SelfView, frames: &MoveFrameData) -> Self {
+        Self::with_impulse(me, frames, ae::Vec2::ZERO)
+    }
+
+    fn with_impulse(me: &crate::perception::SelfView, frames: &MoveFrameData, impulse: ae::Vec2) -> Self {
+        let prior_velocity = local_velocity(me, me.vel);
         Self {
             prior_velocity,
             velocity: prior_velocity + impulse,
@@ -1784,6 +1815,25 @@ impl ActionTravel {
             self.velocity.y * time,
         )
     }
+
+    fn relative_to(&self, view: &Perceived<'_>, foe: &PerceivedActor, time: f32) -> ae::Vec2 {
+        ae::Vec2::from(led_foe(view, foe, time)) + self.prior_velocity * time - self.displacement(time)
+    }
+}
+
+/// Check each live region on the forecast clock. A hold shifts the move's
+/// windows. A punish deadline truncates them.
+fn contact_opportunity(
+    frames: &MoveFrameData,
+    extent: (f32, f32),
+    time_shift: f32,
+    deadline: f32,
+    forecast: impl Fn(f32) -> ae::Vec2,
+) -> bool {
+    frames.contact_regions.iter().any(|region| {
+        forecast_crosses(&forecast, contact_centers(&region.bounds, extent),
+            (region.start_s + time_shift).max(0.0), (region.end_s + time_shift).min(deadline))
+    })
 }
 
 /// Intersect a short forecast with a contact region. Use two segments to
@@ -1832,12 +1882,8 @@ fn running_smash_has_opening(
         let velocity = local(actor.vel);
         forecast_crosses(|t| offset + velocity * t - motion.displacement(t), bounds, start, end)
     };
-    let has_contact = frames.contact_regions.iter().any(|region| {
-        crosses(
-            foe, contact_centers(&region.bounds, extent), region.start_s,
-            region.end_s.min(commitment),
-        )
-    });
+    let has_contact = contact_opportunity(frames, extent, 0.0, commitment,
+        |time| motion.relative_to(view, foe, time));
     has_contact && !view.hostiles().any(|other| {
         if std::ptr::eq(foe, other) {
             return false;

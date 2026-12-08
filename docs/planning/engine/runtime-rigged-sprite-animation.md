@@ -576,9 +576,8 @@ emitted sample), the hurt-volume reader, the encounter tick's boss rewards,
 boss scale lowering, summons, staged actor spawns and hosted replicated
 bodies. The owner now sits below the actor monolith, so every boss crate can
 name it.
-Still on the App catalog, deliberately: `populate_boss_encounter_registry`
-(a one-time load), the room transition's cache-invalidation check, music
-preparation without a session, and presentation (`anim_index`).
+The room transition cache, music preparation without a session, and
+`anim_index` read the App catalog.
 
 *Retiming audit (2026-11-29):* measured against the
 published records: of the 231 named rows in `boss_sheets.ron`, 225 copy their

@@ -3,10 +3,7 @@
 //! `BossProfile` stitches the two data registries into one struct —
 //! encounter numbers (`BossEncounterSpec` from `boss_encounters/<id>.ron`) plus
 //! behavior + reward (`BossBehaviorProfile` from `boss_profiles.ron`).
-//! `BossProfile::from_id` / `for_encounter_id_or_name` resolve one by id (with
-//! the `gradient_sentinel` -> `clockwork_warden` save alias);
-//! `default_boss_profiles` builds the full installed list. Consumed by
-//! `registry`/`systems` to register encounters.
+//! Boss construction reads these records from the selected catalog.
 
 /// Full authored profile for a boss encounter.
 ///
@@ -46,7 +43,7 @@ impl BossProfile {
     ///
     /// Returns `None` if the id has no authored encounter spec.
     pub fn from_id(catalog: &BossCatalog, id: &str) -> Option<Self> {
-        let encounter = default_boss_specs_by_id(catalog).get(id)?.clone();
+        let encounter = catalog.encounter(id)?.clone();
         let behavior = crate::behavior::BossBehaviorProfile::from_data(catalog, id);
         Some(Self {
             id: encounter.id.clone(),
@@ -88,20 +85,6 @@ impl BossProfile {
                     .and_then(|current| Self::from_id(catalog, current))
             })
     }
-}
-
-/// App-local encounter specs keyed by id. Per ADR 0017, named boss encounter
-/// numbers live in `ambition_content/assets/data/boss_encounters/<id>.ron`;
-/// gameplay-core only holds the generic schema and the installed roster.
-fn default_boss_specs_by_id(
-    catalog: &BossCatalog,
-) -> std::collections::BTreeMap<String, crate::BossEncounterSpec> {
-    let mut specs: std::collections::BTreeMap<String, crate::BossEncounterSpec> =
-        std::collections::BTreeMap::new();
-    for spec in catalog.encounter_specs() {
-        specs.insert(spec.id.clone(), spec.clone());
-    }
-    specs
 }
 
 /// Every authored boss profile, derived from the App-local encounter

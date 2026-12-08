@@ -116,7 +116,6 @@ impl CapabilityComposition for Capability {
             Capability::BossEncounters => {
                 app.is_plugin_added::<ambition_boss_encounter::BossEncounterSimulationPlugin>()
                     || app.is_plugin_added::<ambition_boss_encounter::conditions::BossConditionsPlugin>()
-                    || world.contains_resource::<ambition_boss_encounter::BossEncounterRegistry>()
             }
             Capability::HeldUse => {
                 app.is_plugin_added::<ambition_held_items::HeldItemSimulationPlugin>()

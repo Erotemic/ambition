@@ -148,12 +148,9 @@ session into the next; the count is not the goal.
 
 ### Scope and current authority
 
-Source explicitly groups **32** App resources as gameplay-session or
-activated-generation state (30 until the gate network's state and the
-conversation bag since the checkpoint joined on 2026-11-13; 46 until the checkpoint family and the room memories
-left on 2026-10-07; on 2026-10-08, 38 until the session clock left, 36 until the
-door countdown left, 35 until the switch queue left, 34 until the encounter
-view left and 33 until the four checkpoint baselines left):
+The domain declarations name **34** App resources with session or
+generation lifetimes. The domains reset 31 per session and remove three
+outside a session. See the [census](architecture-census.md#3-lifecycle-state-census).
 
 <!-- session-owner-census: SessionMechanics=1 -->
 <!-- session-root-family: SessionCheckpointState=6 -->
@@ -180,12 +177,8 @@ The census page lists the member names. The guard counts the optional
   `scripts/measure/architecture_census.py` lists the declarations.
 - **The two reset lists are a partition.** Their intersection is empty. Merging
   them removes a struct, not a truth.
-- **Most members are rollback state.** Of the 27, 23 are state-registered, 2
-  declare themselves derived (`ControlledSubject`, `EncounterView`, since
-  2026-12-06 the core's `RoomZoomRequests`), and 2 carry
-  no rollback decision (`BossEncounterRegistry`, `CutsceneTriggerQueue`). The
-  checkpoint family is 5 registered plus `AbandonedCheckpointOperation`, which is
-  host-side by design.
+- **Most members are rollback state.** The checkpoint family includes
+  five rollback components and the host's `AbandonedCheckpointOperation`.
 - **The reset exists only to compensate for process storage.** Both bundles reset
   at `SessionScopeSet::Activate`, before any provider builds the session world. A
   value stored on the session root needs no reset: a new root carries new
@@ -214,7 +207,7 @@ The census page lists the member names. The guard counts the optional
 | --- | --- | ---: |
 | current room / world / session state | ~~`LastCutsceneRoom`, `LastQuestRoom`, `RoomTransitionCooldown`~~ (LANDED, on the root), `SlotInteractionState` | 1 |
 | participant state | `ControlledSubject`, `PossessionState` | 2 |
-| encounter state | ~~`EncounterView`~~ (LANDED, on the root), `BossEncounterRegistry`, `AuthoredOccurrences` | 2 |
+| encounter state | ~~`EncounterView`~~ (on the root), ~~`BossEncounterRegistry`~~ (removed), `AuthoredOccurrences` | 1 |
 | simulation clocks / timeline state | `GameplayElapsed`, `LiveMatchTicks`, `SessionMatchOrdinal`, `ProjectileSeqCounter` | 4 |
 | checkpoint / restore state | ~~the six `SessionOwnedCheckpointState` members~~, ~~`CustodyBaseline`, `MintedItemBaseline`, `OccurrenceBaseline`, `OwnedItemsBaseline`~~ (LANDED, on the root), `SaveRestored` | 1 |
 | session request / admission queues | `CutsceneTriggerQueue`, ~~`SwitchActivationQueue`~~ (LANDED, on the root), `PendingLifecycleCommit` | 2 |

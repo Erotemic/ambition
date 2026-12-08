@@ -1,10 +1,6 @@
-//! Tests for `encounter_id_from_name` slugging and registry profile/runtime linking.
+//! Tests for the conversion from an encounter name to an ID.
 
 use super::*;
-
-/// Test fixture: the mockingbird's authored encounter id. Production names no
-/// boss — this literal is a test convenience for the registry-linking assertions.
-const MOCKINGBIRD_ENCOUNTER_ID: &str = "mockingbird";
 
 #[test]
 fn encounter_id_from_name_normalizes_capitalization_and_spaces() {
@@ -53,23 +49,4 @@ fn encounter_id_from_name_preserves_alphanumeric_runs() {
 fn encounter_id_from_name_drops_non_ascii() {
     assert_eq!(encounter_id_from_name("日本語 Boss"), "boss");
     assert_eq!(encounter_id_from_name("Ω-omega"), "omega");
-}
-
-// Verify the mockingbird reward profile registers into the read-only data
-// catalog — purely checking the registry shape (the boss's live state is
-// entity-local, not in the registry).
-#[test]
-fn mockingbird_profile_registers_in_the_catalog() {
-    let mut registry = BossEncounterRegistry::default();
-    registry.ensure_profile(
-        BossProfile::from_id(crate::test_boss_catalog(), "mockingbird")
-            .expect("mockingbird is authored"),
-    );
-    assert!(registry.profiles.contains_key(MOCKINGBIRD_ENCOUNTER_ID));
-    assert_eq!(
-        registry
-            .profile(MOCKINGBIRD_ENCOUNTER_ID)
-            .map(|p| p.id.as_str()),
-        Some(MOCKINGBIRD_ENCOUNTER_ID)
-    );
 }

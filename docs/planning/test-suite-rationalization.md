@@ -251,6 +251,15 @@ modules. Every job passed.
 |---|---|---|---|---|---|
 | 2026-12-08, combat change (23772e1e6) | 264 s (150 s build; 146 tests in 111 s) | 287 s (125 crates) | 157 s | 283 s | 991 s |
 
+A change that selects everything (a core crate, a manifest) is still over
+20 minutes: its tests take 1175 s and its rebuild 678 s. The rebuild is
+compile time (the workspace links with mold and builds dev without
+debuginfo), and the tests cannot absorb it: the routine `app_it` tests are
+about 410 s of wall time spread over every band (105 under 3 s, 76 of 3 to
+5 s, 187 of 5 to 7 s, 91 of 7 to 10 s), so even no `app_it` at all would
+leave about 1380 s. Bringing that case under 20 minutes is a coverage
+decision (a lower tier threshold, or fewer app tests), not a runner fix.
+
 The integration job was the dominant cost: 320 of its 452 tests were six
 app binaries, and under libtest those binaries spent 1050 s, 67% of their
 test-seconds in tests of 10 s or more. The tier now takes those tests

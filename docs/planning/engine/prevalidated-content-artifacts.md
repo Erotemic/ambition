@@ -84,6 +84,8 @@ before and after alternated; medians.
 | Full `app_it` (debug, 6 test threads) | 4197 s, 1373 tests, 25,028 test-seconds | 3969 s, 1373 passed, 23,639 test-seconds |
 | Full `app_it` after P2, P4 and the readiness fact (`238544be4`) | | 3955 s, 1370 passed and 1 failed (an unwaived new resource, fixed), 23,552 test-seconds |
 | Full `app_it` after P3/P6, the domain declaration and K42–K44 (`23772e1e6`) | | 3901 s, 1367 passed, 0 failed, 23,216 test-seconds |
+| Debug test boot (`boot_budget::probe_what_one_boot_costs`, one process) | first App about 20 s; each later boot 3.1 to 4.0 s | first App 14.9 s; each later boot 3.6 to 3.7 s (`346279d8d`) |
+| Release launch to title (`--headless-acceptance-cycle`, its `title ready` line: the launcher route ready, no session) | not measurable: older binaries refuse today's content | 13.7 s median (13.2, 13.7; a cold-cache first run 17.9) |
 
 P1 removed real passes (a second portrait parse, the whole-world audit, the
 schedule inventories) but none was where launch time went. A `perf --call-graph

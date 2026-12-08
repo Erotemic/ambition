@@ -684,6 +684,9 @@ pub fn run_shared_host_acceptance_cycle() -> SharedHostAcceptanceReport {
     let mut completed =
         shell_step_until_title_zero_state(&mut app, launcher);
     if completed {
+        // The launch-to-title mark: a harness timestamps this line against
+        // the process start.
+        eprintln!("[acceptance] title ready: `{launcher}` is ready and no session exists");
         routes.push(launcher.to_owned());
         title_zero_state_stops += 1;
     }

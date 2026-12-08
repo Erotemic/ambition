@@ -2666,7 +2666,7 @@
             sprite_tuning: Some((collision_scale: 1.15, frame_sample_inset: 2)),
             display_name: "General",
             cast: (importance: Primary),
-            manifest: "sprites/full/absurd_general_spritesheet.ron",
+            manifest: "sprites/full/authority_general_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // 180 cm.

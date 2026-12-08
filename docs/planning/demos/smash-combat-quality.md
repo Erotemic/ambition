@@ -545,6 +545,9 @@ A Medium capture at 136 px shows the release beside the throwing hand.
 See the [Mario reference](../../related-work/smash-melee-combat-reference.md#marios-fireball-and-cape).
 The cape still needs a forward reflection window and a motion review.
 
+See the [special and home-rule measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq4-fq5-2026-12-08.md)
+for the fireball, the Oiler guard take, and the Coliseum inputs.
+
 ## 7. Acceptance and transfer
 
 A reference fighter is ready for expansion when a reviewer can do the

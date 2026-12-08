@@ -6863,3 +6863,4 @@ Coal Bear: The baron receives you briefly. Mind the soot on the chair.
 -> Come back.
     <<transform "npc_coal_bear">>
     Coal Bear: There. The furnace settles when the hour does.
+===

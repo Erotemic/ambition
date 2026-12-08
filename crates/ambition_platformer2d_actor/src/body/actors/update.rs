@@ -2128,6 +2128,15 @@ pub(super) fn attack_kit_of(
     // grows once rather than repeatedly reallocating while resolving presses.
     let mut kit: Vec<AttackCandidate> = Vec::with_capacity(moveset.0.moves.len().min(16));
     for verb in [AttackVerb::Basic, AttackVerb::Smash, AttackVerb::Special] {
+        // A brain does not start a smash's windup out of a run. A player's
+        // smash press still smashes from a run, but the rollout prices one
+        // opponent, and a slow windup started at a run's closing speed is
+        // struck out of by the next foe (Dennis among three raiders). Before
+        // the press road kept the smash through a run, this press was the
+        // dash attack, which the basic presses still offer.
+        if verb == AttackVerb::Smash && running && grounded {
+            continue;
+        }
         for direction in [
             AttackDir::Neutral,
             AttackDir::Forward,

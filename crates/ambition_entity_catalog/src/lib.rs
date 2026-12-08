@@ -2348,10 +2348,9 @@ pub struct MoveSpec {
     pub start_impulse: Option<(f32, f32)>,
     /// Smash-charge payoff: the multiplier a fully charged release applies to
     /// this move's damage and knockback. The applied scale interpolates
-    /// `1.0 → charge_mult` by the charge fraction reached at release
-    /// (how far the owner's clock advanced through the leading Startup
-    /// window). The default `1.0` is no charge scaling. A smash roster authors
-    /// for example `2.0`, so a held smash lands twice as hard as a tap.
+    /// `1.0 → charge_mult` by the charge fraction at release. The field
+    /// defaults to `1.0`. Moveset preparation sets the usual payoff for an
+    /// ordinary smash with no charge settings.
     #[serde(default = "default_charge_mult")]
     pub charge_mult: f32,
     /// How a chargeable use of this move holds and releases its charge.
@@ -2991,17 +2990,17 @@ impl MoveSpec {
             return 0.0;
         };
         let pose = leading.start_s + (leading.end_s - leading.start_s) * CHARGE_POSE_FRACTION;
-        let first_active = self
-            .windows
-            .iter()
-            .filter(|w| matches!(w.tag, WindowTag::Active))
-            .map(|w| w.start_s)
-            .fold(f32::MAX, f32::min);
-        if first_active == f32::MAX {
+        let Some(first_active) = self.first_active_s() else {
             return pose.max(0.0);
-        }
+        };
         // Strictly before: a freeze on the first Active instant is a defect.
         pose.clamp(0.0, (first_active - CHARGE_POSE_EPSILON_S).max(0.0))
+    }
+
+    fn first_active_s(&self) -> Option<f32> {
+        self.windows_tagged(|tag| matches!(tag, WindowTag::Active))
+            .map(|window| window.start_s)
+            .reduce(f32::min)
     }
 
     /// The charge policy a smash-gesture use of this move plays under, or
@@ -3937,6 +3936,26 @@ pub struct MovesetContract {
 }
 
 impl MovesetContract {
+    /// Give ordinary smash strikes a payoff after the move bindings resolve.
+    /// An explicit policy or payoff takes priority. A zero maximum disables charge.
+    pub fn apply_smash_charge_defaults(&mut self) {
+        const FULL_CHARGE_MULTIPLIER: f32 = 1.4;
+        let smash_moves: std::collections::BTreeSet<&str> = self.verbs.iter()
+            .filter(|(verb, _)| base_verb_of(verb) == SMASH_VERB)
+            .map(|(_, id)| id.as_str())
+            .collect();
+        for mv in &mut self.moves {
+            if smash_moves.contains(mv.id.as_str())
+                && mv.charge_gesture == ChargeGesture::Smash
+                && mv.move_charge.is_none()
+                && mv.charge_mult == 1.0
+                && mv.first_active_s().is_some_and(|start| start > 0.0)
+            {
+                mv.charge_mult = FULL_CHARGE_MULTIPLIER;
+            }
+        }
+    }
+
     /// The moves a `Cancelable` window's `into` list actually admits.
     ///
     /// An authored list such as `["attack", "smash", "any_attack"]` resolves
@@ -4679,14 +4698,8 @@ impl EntityCatalogDoc {
                 // before the first Active instant by `derived_charge_hold_at_s`.
                 // Authoring overrides that clamp, so this refuses a bad
                 // override.
-                if let Some(policy) = mv.charge_policy().filter(|_| mv.move_charge.is_some()) {
-                    let first_active = mv
-                        .windows
-                        .iter()
-                        .filter(|w| matches!(w.tag, WindowTag::Active))
-                        .map(|w| w.start_s)
-                        .fold(f32::MAX, f32::min);
-                    if first_active < f32::MAX && policy.hold_at_s >= first_active {
+                if let (Some(policy), Some(first_active)) = (mv.move_charge.filter(MoveChargeSpec::holds), mv.first_active_s()) {
+                    if policy.hold_at_s >= first_active {
                         errors.push(CatalogError::ChargeHoldOutsideWindup {
                             entity: entity.id.clone(),
                             mv: mv.id.clone(),

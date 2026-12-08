@@ -36,7 +36,7 @@ use ambition_platformer2d::character::CharacterCatalog;
 /// - the match arms every seat, including two whose catalog rows are peaceful.
 #[test]
 fn the_smash_grid_is_the_roster_the_shipped_host_can_seat() {
-    use ambition_demo_smash::select::{smash_roster_of, stand_ins_of, SlotOccupant, SmashSelect};
+    use ambition_demo_smash::select::{smash_roster_of, stand_ins_of, SlotOccupant, SmashSelect, SmashSkins};
 
     let mut app =
         ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
@@ -109,6 +109,35 @@ fn the_smash_grid_is_the_roster_the_shipped_host_can_seat() {
         let kit = participant.action_set.as_ref().unwrap_or_else(|| panic!("seat wearing `{}` got no kit", participant.character));
         assert!(kit.melee.is_some(), "seat wearing `{}` reaches the stage unable to hit anybody", participant.character);
     }
+
+    let forms: std::collections::BTreeSet<_> = wish_list.iter().map(String::as_str).flat_map(|id| {
+        let root = catalog.form_of(id).unwrap_or(id);
+        std::iter::once(root).chain(catalog.forms_of(root))
+    }).filter(|id| registry.get(id).is_some()).collect();
+    let skins = SmashSkins::assemble(&grid, catalog, registry);
+    let mut checked = 0;
+    for id in forms {
+        let fighter = registry.get(id).unwrap();
+        let wears_fighter_kit = wish_list.iter().any(|entry| entry == id)
+            || matches!(catalog.form_of(id), Some("mary_o" | "sanic" | "npc_oiler"));
+        let skin_base = skins.0.iter().find(|(_, looks)| looks.iter().any(|look| look == id))
+            .map(|(base, _)| base.as_str());
+        let gameplay = skin_base.or_else(|| fighter.skin_of.as_ref().map(|base| base.as_str()))
+            .map_or(fighter, |base| registry.get(base).unwrap());
+        let moves = gameplay.moveset_in(ambition_platformer2d::characters::smash_fighter::FIGHTER_DAMAGE);
+        for verb in ["smash_forward", "smash_up", "smash_down"] {
+            let Some(mv) = moves.as_ref().and_then(|moves| moves.move_for_verb(verb)) else {
+                assert!(!wears_fighter_kit, "{id} has no {verb}");
+                eprintln!("{id} has no {verb} in its own kit");
+                continue;
+            };
+            let charge = mv.charge_policy().unwrap_or_else(|| panic!("{id} cannot charge {verb} ({})", mv.id));
+            assert!(charge.hold_at_s < mv.strike_start_s(), "{id} holds {verb} after the strike starts");
+            assert!(mv.charge_mult > 1.0, "{id} gets no strike payoff from charging {verb}");
+            checked += 1;
+        }
+    }
+    eprintln!("smash charge audit: {checked} resolved fighter attacks");
 }
 
 // Every fighter on the grid now authors a repertoire; no generic-repertoire

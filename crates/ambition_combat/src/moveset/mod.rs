@@ -3368,6 +3368,8 @@ pub struct RequestedMove<'m> {
     pub spec: Option<&'m MoveSpec>,
     pub cancel_names: &'static [&'static str],
     pub running_attack: bool,
+    /// The body turns to aim the selected strike when it starts.
+    pub turn_before_start: bool,
 }
 
 impl MoveRequest {
@@ -3380,11 +3382,13 @@ impl MoveRequest {
                 spec: moveset.move_for_flat_verb(GRAB_VERB, grounded, self.running),
                 cancel_names: &[GRAB_VERB],
                 running_attack: false,
+                turn_before_start: false,
             },
             RequestedVerb::Special => RequestedMove {
                 spec: moveset.move_for_directional_verb(SPECIAL_VERB, self.direction, grounded),
                 cancel_names: ambition_entity_catalog::cancel_names_for(SPECIAL_VERB, false),
                 running_attack: false,
+                turn_before_start: false,
             },
             RequestedVerb::Attack(strength) => {
                 let base = if strength == AttackStrength::Smash { SMASH_VERB } else { ATTACK_VERB };
@@ -3397,16 +3401,21 @@ impl MoveRequest {
                     && moveset
                         .move_for_verb_in_stance(&ambition_entity_catalog::dash_stance_verb(ATTACK_VERB), grounded)
                         .is_some();
+                let turned_smash = if strength == AttackStrength::Smash
+                    && grounded
+                    && self.direction == AttackDir::Back
+                    && self.held == HeldMelee::Unarmed
+                    && moveset.move_for_verb_in_stance("smash_back", true).is_none()
+                {
+                    moveset.move_for_directional_verb(SMASH_VERB, AttackDir::Forward, true)
+                } else {
+                    None
+                };
                 let spec = match self.held {
                     HeldMelee::NoMelee => None,
                     HeldMelee::Weapon => moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded),
-                    HeldMelee::Unarmed => moveset
-                        .move_for_attack(
-                            base,
-                            self.direction,
-                            grounded,
-                            running_attack,
-                        )
+                    HeldMelee::Unarmed => turned_smash
+                        .or_else(|| moveset.move_for_attack(base, self.direction, grounded, running_attack))
                         .or_else(|| {
                             (strength == AttackStrength::Smash && grounded && self.direction == AttackDir::Neutral)
                                 .then(|| moveset.move_for_directional_verb(SMASH_VERB, AttackDir::Forward, true))
@@ -3422,6 +3431,7 @@ impl MoveRequest {
                     spec,
                     cancel_names: ambition_entity_catalog::cancel_names_for(base, running_attack),
                     running_attack,
+                    turn_before_start: turned_smash.is_some(),
                 }
             }
         }
@@ -3850,7 +3860,7 @@ pub fn trigger_moveset_moves(
         // Ticks of B-reverse window this press would open. `0` = none — not a
         // special, or a match that declares no special turn.
         let mut special_turn_ticks = 0u8;
-        let mut pivot_turn = false;
+        let mut attack_turn = false;
         // The direction the resolved gesture asked for, carried onto the
         // accepted playback. `Forward` for a move no directional gesture
         // started — see `MovePlayback::attack_intent`.
@@ -4065,12 +4075,12 @@ pub fn trigger_moveset_moves(
                 .then_some(ambition_entity_catalog::ChargeGesture::Smash);
             // ⛔ PROPOSED, like everything else on this road. A press the
             // playing move refuses must not turn the fighter around.
-            pivot_turn = motion_facts.is_some_and(|facts| facts.turning_around);
+            attack_turn = motion_facts.is_some_and(|facts| facts.turning_around) ^ selected.turn_before_start;
             // ⭐ AND THE DIRECTION TRAVELS WITH THE MOVE. Resolved from the same
             // three facts the move was selected from, so the read-model swing
             // never has to guess it back out of a move id.
             attack_intent = attack_intent_of(
-                dir,
+                if selected.turn_before_start { AttackDir::Forward } else { dir },
                 if gesture_grounded {
                     AttackPosture::Grounded
                 } else {
@@ -4257,11 +4267,8 @@ pub fn trigger_moveset_moves(
             // where the move is certain to start. ⛔ BEFORE the start impulse:
             // the turn reverses the drift the fighter ARRIVED with, and running
             // it afterwards would reverse the move's own impulse too.
-            // ⭐ TWO ROADS ASK FOR ONE FLIP — the special arm's B-reverse and
-            // the attack arm's PIVOT — and they are exclusive by construction,
-            // being different verbs. `||`, so a reader does not have to wonder
-            // whether two flips could cancel.
-            if special_turn || pivot_turn {
+            // The accepted attack or special sets the facing before its impulse.
+            if special_turn || attack_turn {
                 kin.facing = -kin.facing;
             }
             // ⭐⭐ THE ACCEPTED DOUBLE-JUMP CANCEL, and this is its commit point
@@ -4381,11 +4388,8 @@ pub fn trigger_moveset_moves(
             // where the move is certain to start. ⛔ BEFORE the start impulse:
             // the turn reverses the drift the fighter ARRIVED with, and running
             // it afterwards would reverse the move's own impulse too.
-            // ⭐ TWO ROADS ASK FOR ONE FLIP — the special arm's B-reverse and
-            // the attack arm's PIVOT — and they are exclusive by construction,
-            // being different verbs. `||`, so a reader does not have to wonder
-            // whether two flips could cancel.
-            if special_turn || pivot_turn {
+            // The accepted attack or special sets the facing before its impulse.
+            if special_turn || attack_turn {
                 kin.facing = -kin.facing;
             }
             // ⭐⭐ THE ACCEPTED DOUBLE-JUMP CANCEL, and this is its commit point

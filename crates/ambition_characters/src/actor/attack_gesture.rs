@@ -481,7 +481,8 @@ pub fn resolve_attack_gesture(
         }
     }
 
-    if released {
+    // A release and a new press can both arrive before the simulation tick.
+    if released && !held {
         if let Some(active) = state.active {
             out.released = Some(active.with_phase(AttackInputPhase::Release));
         }
@@ -752,6 +753,16 @@ mod tests {
         assert!(out.pressed.is_some());
         assert!(out.released.is_some());
         assert!(state.active.is_none());
+    }
+
+    #[test]
+    fn a_new_attack_held_after_a_sub_tick_release_keeps_its_gesture() {
+        let tuning = AttackGestureTuning::default();
+        let mut state = AttackGestureState::default();
+        let out = tick(&mut state, tuning, ae::LocalAxes::X, 1.0, true, true, true, true);
+        assert!(out.pressed.is_some());
+        let next = tick(&mut state, tuning, ae::LocalAxes::ZERO, 1.0, false, true, false, false);
+        assert_eq!(next.held.unwrap().direction, AttackDir::Forward);
     }
 }
 

@@ -263,6 +263,9 @@ impl ContentSchemaHandler for MovesetSchema {
         }
         table.extend(resolved);
         if !out.failed() {
+            for contract in table.values_mut() {
+                contract.apply_smash_charge_defaults();
+            }
             out.lower(table);
         }
         Aggregation::Defined

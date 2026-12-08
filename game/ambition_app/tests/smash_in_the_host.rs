@@ -44,6 +44,10 @@ fn shell_host_app() -> App {
 /// not that road: the shell's own `Initialize` follows it in the same frame
 /// and replaces it with the launcher.
 fn shell_host_app_booting_to(route: Option<&str>) -> App {
+    shell_host_app_with(route, |_| {})
+}
+
+fn shell_host_app_with(route: Option<&str>, configure: impl FnOnce(&mut App)) -> App {
     let mut app = App::new();
     app.add_plugins(MinimalPlugins);
     // PINNED, because `app.update()` is otherwise a unit of WALL CLOCK.
@@ -56,6 +60,7 @@ fn shell_host_app_booting_to(route: Option<&str>) -> App {
     app.add_plugins(StatesPlugin);
     app.init_state::<ambition_platformer2d::platformer::schedule::GameMode>();
     app.insert_resource(shell_host::AmbitionShellHosted);
+    configure(&mut app);
     ambition_app::app::init_sandbox_resources(&mut app);
     ambition_app::app::add_simulation_plugins(&mut app);
     app.add_plugins(ambition_platformer2d::host::PlatformerHostPlugins);
@@ -3484,29 +3489,101 @@ fn a_pad_player_fighting_as(fighter: &str) -> (App, Entity, Entity) {
     (app, pad, body)
 }
 
+fn pad_axis(app: &mut App, pad: Entity, axis: GamepadAxis, value: f32) {
+    use bevy::input::gamepad::{RawGamepadAxisChangedEvent, RawGamepadEvent};
+    app.world_mut().write_message(RawGamepadEvent::Axis(
+        RawGamepadAxisChangedEvent::new(pad, axis, value),
+    ));
+}
+
+fn forward_smash_strike(
+    app: &mut App,
+    body: Entity,
+    hold: bool,
+    mut set_attack: impl FnMut(&mut App, bool),
+) -> (i32, f32, f32) {
+    use ambition_platformer2d::combat::{
+        moveset::{ActorMoveset, MovePlayback},
+        strike::{Hitbox, HitboxKnockback},
+    };
+
+    fn strike(app: &mut App, body: Entity) -> Option<(i32, f32, f32)> {
+        let world = app.world_mut();
+        world.query::<&Hitbox>().iter(world).find(|hit| hit.owner == body).map(|hit| {
+            let HitboxKnockback::LaunchSpeed { base, .. } = hit.knockback else {
+                panic!("the authored smash strike has no launch speed");
+            };
+            (hit.damage, base, hit.facing)
+        })
+    }
+
+    let wanted = app.world().get::<ActorMoveset>(body).unwrap().0
+        .move_for_verb("smash_forward").unwrap().id.clone();
+    set_attack(app, true);
+    let mut started = None;
+    assert!(hold_until(app, |app| {
+        if let Some(playback) = app.world().get::<MovePlayback>(body) {
+            started.get_or_insert_with(|| playback.spec.id.clone());
+            playback.spec.id == wanted
+        } else {
+            false
+        }
+    }).is_some(), "the physical attack did not start {wanted}, started {started:?}");
+
+    let mut frozen = None;
+    if hold {
+        for _ in 0..48 {
+            app.update();
+            assert!(strike(app, body).is_none(), "{wanted} struck during the hold");
+            let playback = app.world().get::<MovePlayback>(body).expect("the hold keeps the move active");
+            let fraction = playback.smash_charge_fraction().filter(|f| *f > 0.0);
+            if let Some((time, previous)) = frozen {
+                assert_eq!(playback.t, time, "the windup advanced during charge");
+                assert!(fraction.is_some_and(|f| f > previous), "charge did not grow while the input stayed down");
+            }
+            if let Some(fraction) = fraction {
+                frozen = Some((playback.t, fraction));
+            }
+        }
+        assert!(frozen.is_some(), "{wanted} never held its windup or gained charge");
+    }
+
+    set_attack(app, false);
+    for _ in 0..60 {
+        app.update();
+        if let Some(payload) = strike(app, body) {
+            let playback = app.world().get::<MovePlayback>(body).unwrap();
+            assert_eq!(playback.spec.id, wanted);
+            if let Some((time, fraction)) = frozen {
+                assert!(playback.t > time && playback.smash_charge_fraction().is_none());
+                assert_eq!(playback.charge_fraction(), Some(fraction));
+            }
+            return payload;
+        }
+    }
+    panic!("{wanted} did not produce a strike after release");
+}
+
 #[test]
 fn smash_inputs_survive_running_and_buffering_on_the_host() {
     use ambition_platformer2d::{
         actor, combat::moveset::{ActorMoveset, MovePlayback},
         persistence::settings::{RightStickMode, UserSettings},
     };
-    use bevy::input::gamepad::{GamepadAxis, RawGamepadAxisChangedEvent, RawGamepadEvent};
-
     let (mut app, pad, alice) = a_pad_player_fighting_as("npc_alice");
     let scout = crate::common::smash::seat(&mut app, 0);
-    let home = app.world().get::<actor::BodyKinematics>(alice).unwrap().pos;
-    let axis = |app: &mut App, axis, value| {
-        app.world_mut().write_message(RawGamepadEvent::Axis(
-            RawGamepadAxisChangedEvent::new(pad, axis, value),
-        ));
+    let grounded = |app: &App| {
+        app.world().get::<actor::BodyGroundState>(alice).is_some_and(|ground| ground.on_ground)
     };
+    assert!(hold_until(&mut app, grounded).is_some());
+    let home = app.world().get::<actor::BodyKinematics>(alice).unwrap().pos;
     let left_stick = |app: &mut App, x, y| {
-        axis(app, GamepadAxis::LeftStickX, x);
-        axis(app, GamepadAxis::LeftStickY, y);
+        pad_axis(app, pad, GamepadAxis::LeftStickX, x);
+        pad_axis(app, pad, GamepadAxis::LeftStickY, y);
     };
     let right_stick = |app: &mut App, x, y| {
-        axis(app, GamepadAxis::RightStickX, x);
-        axis(app, GamepadAxis::RightStickY, y);
+        pad_axis(app, pad, GamepadAxis::RightStickX, x);
+        pad_axis(app, pad, GamepadAxis::RightStickY, y);
     };
     let reset = |app: &mut App| {
         left_stick(app, 0.0, 0.0);
@@ -3518,8 +3595,11 @@ fn smash_inputs_survive_running_and_buffering_on_the_host() {
         let world = app.world_mut();
         let mut bodies = world.query::<(&mut actor::MotionModel, actor::BodyClusterQueryData)>();
         let (mut model, mut body) = bodies.get_mut(world, alice).unwrap();
-        actor::transit_body(&mut model, &mut body.as_clusters_mut(), home, actor::TransitVelocity::Zero);
+        let mut clusters = body.as_clusters_mut();
+        actor::transit_body(&mut model, &mut clusters, home, actor::TransitVelocity::Zero);
+        clusters.kinematics.facing = -1.0;
         settle(app);
+        assert!(hold_until(app, grounded).is_some());
     };
     let expected = |app: &App, body, verb: &str| {
         app.world().get::<ActorMoveset>(body).unwrap().0.move_for_verb(verb).unwrap().id.clone()
@@ -3584,6 +3664,73 @@ fn smash_inputs_survive_running_and_buffering_on_the_host() {
     Buttonlike::press(&KeyCode::ArrowDown, app.world_mut());
     Buttonlike::press(&KeyCode::KeyB, app.world_mut());
     expect_move(&mut app, scout, "smash_down");
+    Buttonlike::release(&KeyCode::KeyB, app.world_mut());
+    Buttonlike::release(&KeyCode::ArrowDown, app.world_mut());
+
+    app.world_mut().resource_mut::<UserSettings>().controls.right_stick_mode = RightStickMode::SmashAttack;
+    for button in [Some(GamepadButton::South), Some(GamepadButton::RightThumb), None] {
+        let set_attack = |app: &mut App, held| {
+            let value = if held { 1.0 } else { 0.0 };
+            match button {
+                Some(GamepadButton::South) => {
+                    left_stick(app, -value, 0.0);
+                    if held {
+                        app.update();
+                        app.update();
+                    }
+                    pad_hold(app, pad, GamepadButton::South, value);
+                }
+                Some(button) => pad_hold(app, pad, button, value),
+                None => right_stick(app, value, 0.0),
+            }
+        };
+        reset(&mut app);
+        let tap = forward_smash_strike(&mut app, alice, false, set_attack);
+        reset(&mut app);
+        let charged = forward_smash_strike(&mut app, alice, true, set_attack);
+        assert!(charged.0 > tap.0 && charged.1 > tap.1, "{button:?} charged {charged:?}, tap {tap:?}");
+        if button.is_none() {
+            assert!(tap.2 > 0.0 && charged.2 > 0.0, "the C-stick aims right while Alice faces left");
+        }
+        eprintln!("Alice in Smash, {button:?}: tap {tap:?}, charged {charged:?}");
+    }
+}
+
+#[test]
+fn alice_charges_the_same_controller_gesture_in_ambition() {
+    use ambition_platformer2d::{
+        actor::{BodyGroundState, BodyKinematics, PrimaryPlayerOnly},
+        combat::moveset::MovePlayback,
+        persistence::settings::{RightStickMode, UserSettings},
+        session::initial_body::StartingCharacter,
+    };
+
+    let mut app = shell_host_app_with(None, |app| {
+        crate::common::in_the_sandbox_hub(app);
+        app.insert_resource(ambition_app::app::StartingCharacterOverride(StartingCharacter::new("npc_alice")));
+    });
+    let pad = app.world_mut().spawn(bevy::input::gamepad::Gamepad::default()).id();
+    settle(&mut app);
+    launch_row(&mut app, "Ambition");
+    ambition_app::app::readiness::step_until_ready(&mut app, ambition_content::provider::AMBITION_GAMEPLAY_ROUTE).unwrap();
+    assert_eq!(primary_player_character(&mut app).as_deref(), Some("npc_alice"));
+    let world = app.world_mut();
+    let alice = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
+    let can_attack = |app: &App| {
+        app.world().get::<BodyGroundState>(alice).is_some_and(|ground| ground.on_ground)
+            && app.world().get::<MovePlayback>(alice).is_none()
+    };
+    app.world_mut().resource_mut::<UserSettings>().controls.right_stick_mode = RightStickMode::SmashAttack;
+    let stick = |app: &mut App, held| pad_axis(app, pad, GamepadAxis::RightStickX, if held { 1.0 } else { 0.0 });
+    assert!(hold_until(&mut app, can_attack).is_some());
+    app.world_mut().get_mut::<BodyKinematics>(alice).unwrap().facing = -1.0;
+    let tap = forward_smash_strike(&mut app, alice, false, stick);
+    assert!(hold_until(&mut app, can_attack).is_some());
+    app.world_mut().get_mut::<BodyKinematics>(alice).unwrap().facing = -1.0;
+    let charged = forward_smash_strike(&mut app, alice, true, stick);
+    assert!(charged.0 > tap.0 && charged.1 > tap.1, "Ambition charged {charged:?}, tap {tap:?}");
+    assert!(tap.2 > 0.0 && charged.2 > 0.0, "the C-stick aims right while Alice faces left");
+    eprintln!("Alice in Ambition, right stick: tap {tap:?}, charged {charged:?}");
 }
 
 /// Every move id this body reaches through a `special*` verb, read off its OWN

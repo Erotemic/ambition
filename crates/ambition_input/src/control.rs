@@ -129,10 +129,7 @@ pub fn read_gameplay_control_frame_with_settings(
         aim_y_raw
     };
 
-    // C-stick: in an attack mode, a right-stick deflection is a press, not an
-    // aim. Crossing `AIM_STICK_ATTACK_THRESHOLD` from rest throws the authored
-    // strength in that direction. The burst-trigger hysteresis stops a held
-    // stick from firing again each frame.
+    // In an attack mode, the right stick stays held until it crosses the release threshold.
     //
     // The direction uses its own pair (`attack_aim_x/y`), not `aim_x`/`aim_y`.
     // Aim values are levels (newest sample wins); the press and strength are
@@ -147,10 +144,13 @@ pub fn read_gameplay_control_frame_with_settings(
         controls.right_stick_deadzone,
         crate::settings::AIM_STICK_ATTACK_THRESHOLD,
     );
-    let stick_attack = controls
-        .right_stick_mode
-        .attack_strength()
-        .filter(|_| aim_stick_flicked);
+    let stick_strength = controls.right_stick_mode.attack_strength();
+    let stick_attack = stick_strength.filter(|_| aim_stick_flicked);
+    let stick_attack_held = stick_strength.is_some()
+        && next_aim_stick_state == crate::settings::TriggerEdgeState::Pressed;
+    let stick_attack_released = stick_strength.is_some()
+        && edges.aim_stick == crate::settings::TriggerEdgeState::Pressed
+        && !stick_attack_held;
     // TAP JUMP: the stick's up flick is a jump press, and the stick held up is
     // the jump held. The frame's `axis_y` is `-axis.y`, so up is `-axis.y`.
     let stick_up = if controls.tap_jump { (-axis.y).clamp(0.0, 1.0) } else { 0.0 };
@@ -162,8 +162,10 @@ pub fn read_gameplay_control_frame_with_settings(
     );
     let tap_jump_held = controls.tap_jump
         && matches!(next_tap_jump_state, crate::settings::TriggerEdgeState::Pressed);
-    let strong_held = actions.pressed(&InputAction::StrongAttack);
-    let attack_held = actions.pressed(&InputAction::Attack) || strong_held;
+    let strong_pressed = actions.just_pressed(&InputAction::StrongAttack);
+    let attack_held = actions.pressed(&InputAction::Attack)
+        || actions.pressed(&InputAction::StrongAttack)
+        || stick_attack_held;
 
     let frame = ControlFrame {
         // The device adapter does not know the seat's frame policy. That mode is
@@ -196,19 +198,20 @@ pub fn read_gameplay_control_frame_with_settings(
         special_pressed: actions.just_pressed(&InputAction::Special),
         special_held: actions.pressed(&InputAction::Special),
         attack_pressed: actions.just_pressed(&InputAction::Attack)
-            || actions.just_pressed(&InputAction::StrongAttack)
+            || strong_pressed
             || stick_attack.is_some(),
         attack_held,
         attack_released: !attack_held
             && (actions.just_released(&InputAction::Attack)
-                || actions.just_released(&InputAction::StrongAttack)),
+                || actions.just_released(&InputAction::StrongAttack)
+                || stick_attack_released),
         // `RightStickMode::TiltAttack`/`SmashAttack` make the right stick force
         // `Tilt` or `Smash`. The stick outranks the button on the same frame,
         // because its purpose is to force a strength. A `StrongAttack` press
         // without a flick means `Smash`. Otherwise `Auto`: the interpreter
         // reads the stick, as an ordinary attack button asks.
         attack_strength_hint: stick_attack.unwrap_or(
-            if strong_held {
+            if strong_pressed {
                 ambition_platformer2d_core::AttackStrengthHint::Smash
             } else {
                 ambition_platformer2d_core::AttackStrengthHint::Auto

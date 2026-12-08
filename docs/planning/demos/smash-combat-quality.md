@@ -77,11 +77,21 @@ Damage per live minute increased from 243 to 287. Rung 5 does not use the
 rollout. The trace shows more jabs that made contact and fewer grab
 attempts. Some attacks still missed above and below the target.
 
+In the repeat Fia–Alice sample, Fia used no Kickstarts. She made 33
+contacts and missed 45 other moves, up from 30 contacts and 30 other
+misses in the prior sample. Her six smashes all missed. Use these
+exchanges to examine why she starts moves while Alice can leave their
+contact regions.
+
 The 28 s shoulder replay gave the same result with both admission
 rules. In a 60 s run in the main arena, the scholar still chose only
 two jabs. His jabs did no recorded damage. The player dealt one point
 of damage across 41.5 s in Phase 2. This run still gives no evidence of
 better exchanges with the scholar in the main encounter.
+
+Boss construction reads its authored profile from the selected catalog
+(`782a2717a3`). The boss entity owns its phase and reward state. The
+startup copy of the profiles and its session reset are gone.
 
 The [follow-up measurements](../../../dev/ambition_dev_measurements/summaries/smash-playtest-follow-up-2026-12-08.md)
 give the motion, art, and encounter probes.

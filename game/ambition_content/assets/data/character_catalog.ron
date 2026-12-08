@@ -2830,6 +2830,27 @@
         ),
         hall_dialogue_id: Some("hall_npc_tech_bro_disruptor"),
         ),
+        // The political-compass baron: a literal bear on two legs, the right
+        // pole of the faction joke (docs/storylines/cannon_expansions.md F6).
+        // Hall exhibit for now; no world placement yet.
+        "npc_coal_bear": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Coal Bear",
+            manifest: "sprites/full/coal_bear_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // A baron on two legs: about 2.5 m to the top of the ears.
+            standing_height: Some(95.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["hub", "faction_leader"],
+        barks: (
+            on_hit: ["That ruffled the fur.", "The ledger stands either way.", "Ow. Minute it."],
+            provoked: ["You have declared war on the bear. Minute it."],
+            hall: ["The market sets the price; the baron sets the hour.", "Steam, coal, and a bear who reads the minute book twice."],
+        ),
+        ),
 
         // ===== Symmetry tutorial (Noether Chamber).
         "npc_emmy_noether": (

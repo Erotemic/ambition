@@ -7,7 +7,6 @@ import struct
 import zlib
 from pathlib import Path
 
-from ambition_ldtk_tools.edit.intgrid import LAYER_VALUE_NAMES
 from ambition_ldtk_tools.edit.set_field import find_level
 from ambition_ldtk_tools.room_support.inspect import ENTITY_COLORS, INTGRID_COLORS, Rect, _entity_rect, _field_map, _intgrid_layers, _iter_entities, _iter_entity_layers, room_summary
 

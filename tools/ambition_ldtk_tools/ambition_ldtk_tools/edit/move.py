@@ -1,58 +1,18 @@
-#!/usr/bin/env python3
-"""Move an existing entity instance to a new pixel position.
+"""Move an entity instance: the position and cache rules every move shares.
 
-Companion to `entity add` / `entity set-field`. Use this when an
-authored entity needs to nudge — most often after `door snap`
-returns a different y from the one originally fed to `area create`.
-
-Spec format (YAML or JSON):
-
-    level_id: central_hub_main
-    moves:
-      - target:
-          # Either iid (preferred, survives renames):
-          iid: LoadingZone-4310
-          # …or identifier + match (matches set_field.py semantics):
-          # identifier: LoadingZone
-          # match:
-          #   id: ninja_dojo_door
-        px: [376, 880]   # new top-left in level-local pixels
-        # `size` is optional — if present it also rewrites width/height.
-        # size: [48, 96]
-        # `to_level` is optional: move the entity INTO another level of this
-        # file; `px` is then in that level's local pixels.
-        # to_level: central_hub_dev_wing
-
-A move to another level keeps the entity's iid and fields; every EntityRef in
-the project that points at it is re-addressed to its new level and layer. The
-LDtk editor cannot cut and paste an entity between levels; this is that move.
-
-The move updates `__grid` from `px` and the level's grid size.
-Use `--dry-run` to see the semantic change and validation result.
+`entity move` (`edit/entity_edit.py`) is the command. A move keeps LDtk's
+cached `__grid`, `__worldX` and `__worldY` in step with `px`. A move to another
+level keeps the entity's iid and fields; every EntityRef in the project that
+points at it is re-addressed to its new level and layer. (The LDtk editor
+cannot cut and paste an entity between levels.)
 """
 
 from __future__ import annotations
 
-import argparse
-import sys
-from pathlib import Path
-
-# tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/move.py -> repo root.
-REPO_ROOT = Path(__file__).resolve().parents[4]
-
-from ambition_ldtk_tools.edit.postprocess import finish_prepared_edit
-from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
-
-from ambition_ldtk_tools.edit.set_field import (  # noqa: E402
-    find_ambition_layer,
-    find_level,
-    load_spec,
-    select_entities,
-)
-from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
+from ambition_ldtk_tools.edit.set_field import find_ambition_layer
 
 
-def _grid_size(project: dict, level: dict) -> int:
+def grid_size_of(project: dict, level: dict) -> int:
     # Each layer instance carries its own gridSize; the Ambition layer
     # is what we mutate so use that one. Fall back to project default.
     for li in level.get("layerInstances", []):
@@ -106,85 +66,5 @@ def move_to_level(project: dict, source_layer: dict, entity: dict, level: dict) 
                             ref["layerIid"] = destination.get("iid")
 
 
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("spec", type=Path)
-    parser.add_argument(
-        "--ldtk",
-        type=Path,
-        default=default_sandbox_ldtk(),
-    )
-    destination = parser.add_mutually_exclusive_group(required=True)
-    destination.add_argument("--dry-run", action="store_true")
-    destination.add_argument("--in-place", action="store_true")
-    destination.add_argument("--output", type=Path)
-    parser.add_argument("--backup", action="store_true")
-    parser.add_argument("--no-repair", action="store_true", help="Skip full validation of the normalized edit")
-    parser.add_argument(
-        "--schema",
-        type=Path,
-        default=REPO_ROOT
-        / "tools"
-        / "ambition_ldtk_tools"
-        / "schemas"
-        / "ldtk"
-        / "JSON_SCHEMA.json",
-    )
-    args = parser.parse_args(argv)
-    spec = load_spec(args.spec)
-    if not isinstance(spec, dict) or "level_id" not in spec or "moves" not in spec:
-        return _fail("spec must be a mapping with `level_id` and `moves`")
-
-    tx = LdtkTransaction(
-        args.ldtk,
-        dry_run=args.dry_run,
-        in_place=args.in_place,
-        output=args.output,
-        backup=args.backup,
-    )
-    project = tx.project
-    level = find_level(project, spec["level_id"])
-    layer = find_ambition_layer(level)
-
-    moves: list[str] = []
-    for move in spec["moves"]:
-        target = move.get("target") or {}
-        px = move.get("px")
-        size = move.get("size")
-        if px is None:
-            return _fail("each move must include `px: [x, y]`")
-        matched = select_entities(layer, target)
-        to_level = move.get("to_level")
-        destination = find_level(project, to_level) if to_level else level
-        for entity in matched:
-            old_px = list(entity.get("px") or [])
-            apply_move(
-                entity,
-                px,
-                size,
-                _grid_size(project, destination),
-                int(destination.get("worldX", 0)),
-                int(destination.get("worldY", 0)),
-            )
-            if to_level:
-                move_to_level(project, layer, entity, destination)
-            moves.append(
-                f"{entity.get('__identifier')} ({entity.get('iid')}): "
-                f"px {old_px} -> {entity['px']}"
-                + (f" in {to_level}" if to_level else "")
-                + (f", size -> {entity['width']}x{entity['height']}" if size else "")
-            )
-
-    print(f"Prepared {len(moves)} move(s)")
-    for line in moves:
-        print(f"  {line}")
-    return finish_prepared_edit(tx, validate=not args.no_repair, schema=args.schema)
-
-
-def _fail(msg: str) -> int:
-    print(f"error: {msg}", file=sys.stderr)
-    return 2
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+# The old private name.
+_grid_size = grid_size_of

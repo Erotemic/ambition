@@ -34,7 +34,7 @@ from ambition_ldtk_tools.area_authoring import (
     load_project,
     write_project,
 )
-from ambition_ldtk_tools.edit.entities import find_ambition_layer, find_level
+from ambition_ldtk_tools.edit.set_field import find_ambition_layer, find_level
 from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[4]

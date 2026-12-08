@@ -43,6 +43,7 @@ npc_general
 npc_general_hero
 npc_pulse_voyager_captain
 npc_tech_bro_disruptor
+npc_coal_bear
 npc_goblin_cantina_chieftain
 npc_goblin_cantina_bard
 npc_president_portrait

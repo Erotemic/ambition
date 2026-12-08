@@ -755,6 +755,19 @@ def validate(
     )
 
 
+_WORLDS: dict[tuple, dict] = {}
+
+
+def _read_world(path: Path) -> dict:
+    """A sibling world, parsed once per version of the file. Read only: an
+    edit validates its candidate against the same siblings twice."""
+    stat = path.stat()
+    key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+    if key not in _WORLDS:
+        _WORLDS[key] = json.loads(path.read_text())
+    return _WORLDS[key]
+
+
 def validate_project(
     project: dict,
     path: Path,
@@ -765,8 +778,14 @@ def validate_project(
     include_authoring_hygiene: bool = True,
     game_entity_manifests: list[Path] | None = None,
     include_entity_contract: bool = True,
+    schema_levels: set[str] | None = None,
 ):
-    """Validate a candidate with paths relative to its source project."""
+    """Validate a candidate with paths relative to its source project.
+
+    `schema_levels`: check only these levels (and the project root and defs)
+    against the official LDtk schema. The schema walk visits every IntGrid cell
+    and is most of the cost, so an edit names the levels it changed.
+    """
     errors = []
     warnings = []
 
@@ -825,7 +844,7 @@ def validate_project(
             )
             continue
         try:
-            secondary_project = json.loads(secondary_path.read_text())
+            secondary_project = _read_world(secondary_path)
         except Exception as ex:  # noqa: BLE001
             warnings.append(f"failed to parse secondary world {secondary_path}: {ex}")
             continue
@@ -857,8 +876,11 @@ def validate_project(
     # through, so it names no target of its own (`data/gate_network.ron`).
     secondary_arrivals |= gate_network_ring_zones(path)
 
+    schema_project = project
+    if schema_levels is not None:
+        schema_project = {**project, "levels": [lv for lv in project.get("levels") or [] if lv.get("identifier") in schema_levels]}
     schema_errors, schema_warnings = validate_official_schema(
-        project, schema_path, require_schema
+        schema_project, schema_path, require_schema
     )
     errors.extend(schema_errors)
     warnings.extend(schema_warnings)
@@ -1498,6 +1520,7 @@ def validate_project_issues(
     *,
     secondary_worlds: list[Path] | None = None,
     game_entity_manifests: list[Path] | None = None,
+    schema_levels: set[str] | None = None,
 ) -> list[Issue]:
     """Return diagnostics for a candidate before it replaces its source."""
     errors, warnings = validate_project(
@@ -1509,6 +1532,7 @@ def validate_project_issues(
         include_authoring_hygiene=False,
         game_entity_manifests=game_entity_manifests,
         include_entity_contract=False,
+        schema_levels=schema_levels,
     )
     issues = issues_from_messages(errors, warnings)
     issues.extend(authoring_hygiene_issues(project))

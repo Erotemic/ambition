@@ -76,10 +76,13 @@ class PreparedLdtkEdit:
     target: _FileVersion
     data: bytes
     difference: Report
+    #: What the candidate's validation found that the source did not: the edit's own findings.
     issues: tuple[Issue, ...]
     backup: bool
     validation_schema: Path | None
     dependencies: tuple[_FileVersion, ...]
+    #: Findings the source already had, which the edit neither made nor fixed.
+    preexisting: tuple[Issue, ...] = ()
 
     @property
     def changed(self) -> bool:
@@ -134,6 +137,17 @@ def _validation_paths(source: Path, schema: Path | None) -> tuple[Path, ...]:
     paths = [*sibling_worlds(source), *game_entity_manifest_candidates(source), *gate_network_catalogs(source)]
     paths.append(schema if schema is not None and schema.exists() else DEFAULT_SCHEMA_PATH)
     return tuple(sorted({path.absolute() for path in paths}))
+
+
+def changed_levels(before: dict, after: dict) -> set[str]:
+    """Identifiers of the levels added, removed or changed between two projects."""
+    old = {level.get("identifier"): level for level in before.get("levels") or []}
+    new = {level.get("identifier"): level for level in after.get("levels") or []}
+    return {level_id for level_id in old.keys() | new.keys() if old.get(level_id) != new.get(level_id)}
+
+
+def _issue_key(issue: Issue) -> tuple:
+    return (issue.severity, issue.code, issue.message, issue.level, issue.entity_iid, issue.field)
 
 
 @dataclass
@@ -200,22 +214,39 @@ class LdtkTransaction:
         target = _FileVersion.capture(self.output) if self.output is not None else source
         if self.normalize:
             normalize_project_for_editor(self.project)
+        preexisting: list[Issue] = []
         if validate:
             dependencies = tuple(_FileVersion.capture(path) for path in _validation_paths(source.path, schema))
             explicit_schema = schema if schema is not None and schema.exists() else None
-            issues = validate_project_issues(self.project, source.path, explicit_schema, explicit_schema is not None)
+            touched = changed_levels(self._original_project, self.project)
+
+            def check(project):
+                return validate_project_issues(
+                    project, source.path, explicit_schema, explicit_schema is not None, schema_levels=touched,
+                )
+
+            # Report, and refuse on, what this edit introduces. A finding the
+            # source already had (e.g. a copy validated away from its sibling
+            # worlds) is counted, not repeated.
+            before = {_issue_key(issue) for issue in check(self._original_project)}
+            found = check(self.project)
+            issues = [issue for issue in found if _issue_key(issue) not in before]
+            preexisting = [issue for issue in found if _issue_key(issue) in before]
         else:
             dependencies = ()
             issues = ()
         rendered = dump_editor_style(self.project)
-        warn_if_uid_leaked(target.path, self.project, rendered)
+        if self.project.get("nextUid") != self._original_project.get("nextUid"):
+            # Only an edit that allocated can have leaked; the file's own
+            # history is `check_ldtk_uid_leak.py`'s business.
+            warn_if_uid_leaked(target.path, self.project, rendered)
         difference = compare(
             self._original_project, self.project,
             before_label=str(source.path), after_label=str(target.path),
         )
         return PreparedLdtkEdit(
             source, target, rendered.encode(), difference, tuple(issues), self.backup and self.in_place,
-            schema, dependencies,
+            schema, dependencies, tuple(preexisting),
         )
 
     def write_if_changed(self) -> Path | None:

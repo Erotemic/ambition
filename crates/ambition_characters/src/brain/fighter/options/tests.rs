@@ -134,6 +134,44 @@ pub(crate) fn view_with(me_x: f32, foe_x: f32) -> WorldView {
     }
 }
 
+#[test]
+fn a_running_smash_punishes_a_whiff_if_the_other_foe_cannot_intervene() {
+    let mut view = view_with(300.0, 380.0);
+    view.self_view.running = true;
+    view.self_view.vel.x = 200.0;
+    view.self_view.facing = 1.0;
+    let mut smash = candidate("smash", 0.20, 60.0);
+    smash.binding.verb = AttackVerb::Smash;
+    smash.frames.contact_regions = [ambition_entity_catalog::MoveContactRegion {
+        start_s: 0.20,
+        end_s: 0.30,
+        bounds: smash.frames.coverage.unwrap(),
+    }].into();
+    let offered = |view: &WorldView| {
+        generate_options(
+            Perceived::cheating(view),
+            Situation::Advantage,
+            std::slice::from_ref(&smash),
+            &UtilityWeights::default(),
+        ).attacks.iter().any(|attack| attack.binding.verb == AttackVerb::Smash)
+    };
+    assert!(!offered(&view));
+    view.actors[0].phase = BodyPhase::AttackRecovery;
+    view.actors[0].phase_remaining = 0.32;
+    assert!(offered(&view));
+
+    let mut bystander = view.actors[0].clone();
+    bystander.id = "second foe".into();
+    bystander.pos.x = 460.0;
+    bystander.vel.x = -100.0;
+    bystander.phase = BodyPhase::Neutral;
+    bystander.threat_reach = Some(40.0);
+    view.actors.push(bystander);
+    assert!(!offered(&view));
+    view.actors[1].vel.x = 140.0;
+    assert!(offered(&view));
+}
+
 // ── the features ─────────────────────────────────────────────────────────
 
 /// The feature that makes the brain understand a new character. The hittable

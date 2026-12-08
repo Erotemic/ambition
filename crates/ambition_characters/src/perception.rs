@@ -457,6 +457,8 @@ pub struct SelfView {
     /// this; defaults to screen-down `(0, 1)`.
     pub gravity_down: ae::Vec2,
     pub on_ground: bool,
+    /// The body's current run gait.
+    pub running: bool,
     /// The floor (px) this body needs to stop from its present speed along
     /// `x`, if it brakes as hard as its own motion law lets it
     /// (`MotionModel::ground_stop_distance`). A brain adds it to its ledge

@@ -1583,7 +1583,7 @@ fn trace_decision(
         .supporting_floor()
         .map(|floor| format!("[{:.0}..{:.0}]", floor.min.x, floor.max.x));
     let line = format!(
-        "[fighter{}] situation={situation:?} x={:.0} y={:.0} vx={:.0} facing={:+.0} ground={} phase={:?} stage={} [{:.0}..{:.0}]x[{:.0}..{:.0}] floor_edge={:?} terrain={} supported={} support_x={} offered={:?} vetoed={:?} unmodelled={:?} chose={:?} least_bad={:?} attack={} routes={:?} recovery={} bounded_by={} emit_x={:.1}",
+        "[fighter{}] situation={situation:?} x={:.0} y={:.0} vx={:.0} facing={:+.0} ground={} running={} phase={:?} stage={} [{:.0}..{:.0}]x[{:.0}..{:.0}] floor_edge={:?} terrain={} supported={} support_x={} offered={:?} vetoed={:?} unmodelled={:?} chose={:?} least_bad={:?} attack={} routes={:?} recovery={} bounded_by={} emit_x={:.1}",
         match subject {
             Some(id) => format!(" {id}"),
             None => String::new(),
@@ -1601,6 +1601,7 @@ fn trace_decision(
         // that could explain it was absent.
         me.facing,
         me.on_ground,
+        me.running,
         me.phase,
         view.stage.is_known(),
         view.stage.bounds.min.x,
@@ -1673,6 +1674,7 @@ fn trace_decision(
         // instrument exists for — `Situation::Recovery → the action selected` —
         // could not be grouped at all.
         .field("situation", format!("{situation:?}"))
+        .field("running", me.running)
         // The authored move this decision presses, by id. `"none"` is a real
         // answer (no swing), distinct from a move named "none" existing.
         .field("attack", attack.unwrap_or("none").to_string())

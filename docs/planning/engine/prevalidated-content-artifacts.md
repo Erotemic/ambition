@@ -85,7 +85,7 @@ before and after alternated; medians.
 | Full `app_it` after P2, P4 and the readiness fact (`238544be4`) | | 3955 s, 1370 passed and 1 failed (an unwaived new resource, fixed), 23,552 test-seconds |
 | Full `app_it` after P3/P6, the domain declaration and K42–K44 (`23772e1e6`) | | 3901 s, 1367 passed, 0 failed, 23,216 test-seconds |
 | Debug test boot (`boot_budget::probe_what_one_boot_costs`, one process) | first App about 20 s; each later boot 3.1 to 4.0 s | first App 14.9 s; each later boot 3.6 to 3.7 s (`346279d8d`) |
-| Release launch to title (`--headless-acceptance-cycle`, its `title ready` line: the launcher route ready, no session) | not measurable: older binaries refuse today's content | 13.7 s median (13.2, 13.7; a cold-cache first run 17.9) |
+| Release launch to title (`--headless-acceptance-cycle`, its `title ready` line: the launcher route ready, no session) | 16.9 s median (17.4, 16.9, 16.8): today's tree with P3/P6's parallel sheet preparation and Yarn precompile reverted, since older binaries refuse today's content | 13.3 s median (13.3, 13.4, 13.3), alternated in one session |
 
 P1 removed real passes (a second portrait parse, the whole-world audit, the
 schedule inventories) but none was where launch time went. A `perf --call-graph

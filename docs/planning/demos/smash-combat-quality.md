@@ -344,10 +344,11 @@ The hit at 54 px and the miss at 12 px remain. Use the original 32 px case
 to check a convex forecast. A query can cache the hull's separating axes
 and apply the target's extent during the query.
 
-The shoulder-platform baseline used
-`fight_discovery` in `gnu_ton_shoulders`. In the 28 s aggressor run, the
-scholar used two jabs in the first phase. The run recorded no damage from
-his fighter moves.
+The shoulder-platform baseline used `fight_discovery` in
+`gnu_ton_shoulders`. In a 28 s aggressor run, the scholar used two jabs in
+the first phase. With the shared strike resolver he used two down tilts
+instead, on the same map and seed. Neither run recorded damage from his
+fighter moves. Scout dealt 17 damage and took four hits in each run.
 
 The center-to-edge spacing fix (`03939452ca`) made the CPU approach in the
 controlled range test. The [FQ1 measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq1-contact-2026-12-08.md)
@@ -473,13 +474,13 @@ Do not introduce a framework solely to count code or require zero unique art.
 ### 6.2. GNU-ton is the real combat customer
 
 See [GNU-ton as a fighter](../game/gnu-ton-fighter.md) and the existing boss
-fight plan. The reviewed boss duel lowers a selected subset of fighter moves
-through `game/ambition_content/src/bosses/gnu_ton/duel.rs` and the conductor
-chooses actions. Its `duel_choices` already calls the fighter brain's
-`coverage_fit`; build on this seam. Sharing a `MoveSpec` or a coverage
-score does not by itself prove shared combat decisions. Review the current source and find what still
-prevents an engaging fighter duel. Do not equate the giant's pattern attacks
-with the scholar's fighter actions.
+fight plan. The boss duel lowers a subset of fighter moves through
+`game/ambition_content/src/bosses/gnu_ton/duel.rs`. The conductor reads
+ground and air choices from the fighter brain's `coverage_fit`, using
+the same clip samples, art floor, and body-relative bounds as his live
+strikes. The conductor still selects when to move, guard, roll, or attack.
+Review those decisions in exchanges on the shoulders. Count the giant's
+pattern attacks and the scholar's fighter actions separately.
 
 Use the existing fighter brain and ordinary body action path as the target
 for the scholar's reusable combat decisions. Let the encounter conductor

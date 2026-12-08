@@ -460,11 +460,17 @@ impl Plugin for AmbitionBossContentPlugin {
         app.add_scoped_systems(
             sim,
             crate::AMBITION_RULES,
-            gnu_ton::duel::duel_gnu_ton
-                // It duels on a boss; with none standing there is no duel.
-                .run_if(any_with_component::<ambition_boss_encounter::BossConfig>)
-                .after(ambition_extension_host::ExtensionSet::Lower(ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE))
-                .before(ambition_platformer2d_shared_tangle::schedule::CombatSet::Trigger),
+            (
+                gnu_ton::duel::observe_duel_choices.in_set(
+                    ambition_extension_host::ExtensionSet::Collect(
+                        ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE,
+                    ),
+                ),
+                gnu_ton::duel::duel_gnu_ton
+                    .run_if(any_with_component::<ambition_boss_encounter::BossConfig>)
+                    .after(ambition_extension_host::ExtensionSet::Lower(ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE))
+                    .before(ambition_platformer2d_shared_tangle::schedule::CombatSet::Trigger),
+            ),
         );
         // Set GNU-ton's retreat command before the AI writes movement input.
         app.add_scoped_systems(

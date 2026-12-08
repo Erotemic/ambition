@@ -1251,10 +1251,13 @@ pub fn generate_options(
                     gap >= near && gap <= far
                 });
             }
-            // A planted attack can meet a falling foe only where a volume
-            // is live at that point in the fall.
+            // A planted anti-air or grab needs overlap during a live window.
             let frames = &attack.frames;
-            if anti_air && frames.roots_steering && !frames.has_timed_motion && !frames.contact_regions.is_empty() {
+            if (anti_air || frames.captures)
+                && frames.roots_steering
+                && !frames.has_timed_motion
+                && !frames.contact_regions.is_empty()
+            {
                 return frames.contact_regions.iter().any(|region| {
                     forecast_crosses(
                         |time| ae::Vec2::from(lead_for(frames, time)),

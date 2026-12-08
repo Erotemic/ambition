@@ -3866,6 +3866,12 @@ fn a_lift_with_the_foe_in_reach_is_not_a_route() {
 fn a_capture_needs_both_bodies_on_the_ground() {
     let mut collar = candidate("collar", 0.1, 60.0);
     collar.frames.captures = true;
+    collar.frames.roots_steering = true;
+    collar.frames.contact_regions = [ambition_entity_catalog::MoveContactRegion {
+        start_s: 0.1,
+        end_s: 0.2,
+        bounds: collar.frames.coverage.unwrap(),
+    }].into();
     let kit = [collar];
     let admitted = |view: &WorldView| {
         generate_options(Perceived::cheating(view), Situation::Neutral, &kit, &UtilityWeights::default())
@@ -3882,6 +3888,10 @@ fn a_capture_needs_both_bodies_on_the_ground() {
     let mut me_up = standing.clone();
     me_up.self_view.on_ground = false;
     assert!(!admitted(&me_up), "a body in the air cannot hold");
+    let mut closing = view_with(300.0, 370.0);
+    assert!(!admitted(&closing), "the grab box cannot reach a stationary foe outside it");
+    closing.actors[0].vel.x = -100.0;
+    assert!(admitted(&closing), "the foe enters the grab box while it is live");
 }
 
 /// A LUNGE IS LED FROM WHERE IT CARRIES THE BODY: a foe standing past the

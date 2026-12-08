@@ -19381,6 +19381,19 @@
             ),
             hall_dialogue_id: Some("hall_npc_authority_registrar"),
         ),
+        "npc_authority_high_registrar": (
+            display_name: "High Registrar",
+            cast: (importance: Primary),
+            manifest: "sprites/full/authority_high_registrar_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 182 cm.
+            standing_height: Some(70.6),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "faction_leader", "ga_duty_registration"],
+        ),
         "npc_authority_diplomatic_commissioner": (
             display_name: "Commissioner for Interdimensional Affairs",
             cast: (importance: Primary),

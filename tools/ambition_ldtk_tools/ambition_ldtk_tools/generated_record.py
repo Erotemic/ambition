@@ -170,6 +170,12 @@ def generator_for(ldtk: Path, level_id: str) -> str | None:
         if needle in path.read_text(errors="replace")
     }
     scripts = [d / "make_specs.py" for d in dirs if (d / "make_specs.py").exists()]
+    if len(scripts) != 1:
+        # A generator that spells its ids (`f"castle_godwin_{name}"`) is the
+        # district its levels are prefixed with.
+        prefixed = [d / "make_specs.py" for d in (root / GENERATORS_DIR).iterdir()
+                    if level_id.startswith(d.name + "_") and (d / "make_specs.py").exists()]
+        scripts = scripts if len(prefixed) != 1 else prefixed
     if len(scripts) == 1:
         return str(scripts[0].relative_to(root))
     return None

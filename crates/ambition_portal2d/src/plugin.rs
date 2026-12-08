@@ -176,15 +176,7 @@ impl Plugin for PortalSimulationPlugin {
             "resource.portal_frames_in_rooms",
             crate::retract_room_portal_frames,
         );
-        // A composition with no session lifecycle has no activation. The
-        // reader then reads an empty channel.
-        app.add_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>();
-        app.add_systems(
-            Update,
-            crate::forget_portal_frames_on_activation
-                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>)
-                .in_set(ambition_platformer2d_shared_tangle::lifecycle::SessionScopeSet::Activate),
-        );
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<crate::PortalDomain>(app);
         app.configure_sets(sim, PortalSet::Pose.before(PortalSet::Carves));
         app.configure_sets(sim, PortalSet::Frame.before(PortalSet::Transit));
         app.init_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();

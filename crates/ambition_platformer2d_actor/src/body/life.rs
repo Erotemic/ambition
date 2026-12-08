@@ -344,18 +344,6 @@ pub fn keep_life_ledger(mut ledger: ResMut<LifeLedger>, bodies: Query<(&Life, &C
     }
 }
 
-/// A new session's lives start from the book, not from the last session's.
-pub fn forget_life_ledger_on_activation(
-    mut activated: bevy::prelude::MessageReader<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>,
-    mut ledger: ResMut<LifeLedger>,
-) {
-    if activated.read().count() > 0 && (!ledger.rows.is_empty() || !ledger.bookings.is_empty()) {
-        ledger.rows.clear();
-        ledger.bookings.clear();
-        ledger.room_bookings.clear();
-    }
-}
-
 /// Put each body that came back at the last place its schedule sent it.
 pub fn put_returning_lives(
     mut bodies: Query<(&mut Life, ae::BodyClusterQueryData, &mut ae::movement::MotionModel)>,

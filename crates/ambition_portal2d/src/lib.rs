@@ -44,7 +44,7 @@ pub use color::{PortalChannel, PortalChannelColor, PortalGunColor};
 pub use connection::{resolve_portal_connections, PortalConnection, PortalConventionPolicy};
 pub use eviction::{
     evict_straddlers_on_portal_change,
-    forget_portal_frames_on_activation, portals_or_their_frames, retract_room_portal_frames, PortalFrameHistory,
+    portals_or_their_frames, retract_room_portal_frames, PortalFrameHistory,
     PortalFramesInRooms,
 };
 pub use generator::{
@@ -112,5 +112,14 @@ pub struct PortalDomain;
 impl ambition_platformer2d_core::snapshot::DomainDeclaration for PortalDomain {
     fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
         register_rollback_state(registrar);
+    }
+    /// The frame history describes one session's rooms. The first room of each
+    /// session has the same live key
+    /// ([`LiveRoomInstance::ACTIVATION`](ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION)),
+    /// so a frame the last session left would read as a portal of the new room
+    /// that closed, and the first tick's eviction would push a body away from
+    /// a plane that is not in its world (measured 2026-10-04 on the shell host).
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session.reset_with_each_session::<PortalFrameHistory>();
     }
 }

@@ -364,12 +364,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             "resource.life_ledger_bookings",
             crate::body::life::retract_room_bookings,
         );
-        app.add_systems(
-            Update,
-            crate::body::life::forget_life_ledger_on_activation
-                .in_set(ambition_platformer2d_shared_tangle::lifecycle::SessionScopeSet::Activate)
-                .run_if(on_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>),
-        );
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<crate::ActorDomain>(app);
         app.add_systems(
             sim,
             (

@@ -52,11 +52,11 @@ that its parameter list names, and `ResMut<T>` names none. Measured 2026-10-04:
 `forget_attempts_on_activation::<T>` (`session/reset/mod.rs`) is registered in
 a literal `Update` and writes `BrokenBricks`, `SpentPowerBlocks` and
 `SpentMonitors`, each registered with `rollback_resource_clone_checksum`. It
-is not in the scan and has no `WAIVERS` entry. Two systems that do the same work with a named type
-(`forget_portal_frames_on_activation`, `restart_heavy_object_cycle_on_activation`)
-were reported on the day they were written. The three are correct for one
-reason (the activation edge is before the timeline that a rewind can cross),
-but the scan gives that answer for the named two only. Not repaired.
+is not in the scan and has no `WAIVERS` entry. It is correct because the
+activation edge is before the timeline that a rewind can cross, the claim a
+domain declaration's `reset_with_each_session` makes for every default reset
+(the named twins that this scan once waived became declarations 2026-12-08).
+Not repaired.
 (`forget_narrative_inputs_on_activation::<M>` has the same shape and is not an
 instance: its ledger is an external input and is not registered for rollback.)
 
@@ -523,12 +523,17 @@ WAIVERS: dict[str, str] = {
         "this entry is void."
     ),
     "hand_the_save_to_the_activating_experience": (
-        "\u2b50 THE SAME CHAIN ARGUMENT AS `forget_portal_frames_on_activation` "
+        "\u2b50 THE WRITE PRECEDES THE TIMELINE, by a chain rather than by a rebase "
         "(the checkpoint coordinator's own twin was deleted in C03, "
-        "2026-10-07, when its values moved onto the session root): it is a member of `SessionScopeSet::Activate` "
-        "(`ambition_game_shell/src/session.rs`), between the bridge that announces "
-        "the activation and the providers that build the session, so no rollback "
-        "session exists for this scope while it writes `AmbitionGameSave`.\n"
+        "2026-10-07, when its values moved onto the session root). "
+        "`ambition_game_shell/src/session.rs` configures "
+        "`(GameplaySessionSet::Bridge, SessionScopeSet::Activate, "
+        "GameplaySessionSet::Providers).chain()`; this is a member of `Activate`, "
+        "a prepared root becomes LIVE only in `Providers`, and "
+        "`maintain_local_session` starts GGRS only for a live session world. So no "
+        "rollback session exists for this scope while it writes `AmbitionGameSave`. "
+        "\u26d4 THE RESIDUAL: the claim is the SET, not the schedule; the same "
+        "system in a plain `Update` slot could run on a frame GGRS has saved.\n"
         "    \u26d4 IT IS NOT A HYGIENE WAIVER. The save is durable data admitted "
         "into a session (Q132), and this is the admission: the activating "
         "experience gets its own save. Without it, another experience's room "
@@ -558,53 +563,6 @@ WAIVERS: dict[str, str] = {
         "review had to impose on `maintain_local_session` for the same reason. If "
         "the install ever becomes reachable without the commit, or vice versa, this "
         "entry is void."
-    ),
-    # ── added 2026-10-04, SESSION-EDGE-STATE ─────────────────────────────────
-    # Resets that the owner crate registers in `SessionScopeSet::Activate`.
-    # (The central session teardown they once sat beside was dissolved
-    # 2026-12-07 into `reset_with_each_session` declarations by each installer.)
-    # ⚠ Those declarations register the GENERIC `reset_session_mirror::<T>`,
-    # whose `ResMut<T>` this scan does not resolve to a type, so they are not
-    # rows here. Their claim is the one below: the SET, Activate before
-    # Providers, and on retirement a timeline that is being discarded.
-    "forget_portal_frames_on_activation": (
-        "THE WRITE PRECEDES THE TIMELINE, by a chain rather than by a rebase. "
-        "`ambition_game_shell/src/session.rs` configures "
-        "`(GameplaySessionSet::Bridge, SessionScopeSet::Activate, "
-        "GameplaySessionSet::Providers).chain()`; "
-        "`adopt_candidate_platformer_session` makes a prepared root LIVE in "
-        "`Providers`; and `maintain_local_session` starts GGRS only when "
-        "`gameplay_active` (`session_world_entity(world).is_some()`), which a "
-        "prepared root's `InactiveCandidate` keeps false. "
-        "`PortalPlugin` registers it in `SessionScopeSet::Activate`, and it "
-        "writes only on a `SessionScopeActivated`. The session world becomes "
-        "live in `Providers`, after `Activate`, and GGRS starts only for a live "
-        "session world. So no saved frame of this scope holds the value that "
-        "the write replaces. Held by "
-        "`shell_host_lifecycle::what_a_session_spawned_and_cycled_does_not_reach_the_next_session` "
-        "(with the reset not registered, `PortalFrameHistory` differs at tick 0). "
-        "\u26d4 THE RESIDUAL: the claim is the SET, not the schedule. The same "
-        "system in a plain `Update` slot could run after `Providers`, on a "
-        "frame that GGRS has saved, and this entry would then be false."
-    ),
-    "forget_life_ledger_on_activation": (
-        "THE WRITE PRECEDES THE TIMELINE, by the chain that "
-        "`forget_portal_frames_on_activation` states. The actor "
-        "monolith's body plugin registers it in `SessionScopeSet::Activate`, "
-        "and it writes only on a `SessionScopeActivated`: a new session's "
-        "lives start from the book, not from the last session's `LifeLedger`. "
-        "\u26d4 THE RESIDUAL: the claim is the SET, not the schedule; see "
-        "`forget_portal_frames_on_activation`."
-    ),
-    "restart_heavy_object_cycle_on_activation": (
-        "THE WRITE PRECEDES THE TIMELINE, by the chain that "
-        "`forget_portal_frames_on_activation` states. "
-        "`AmbitionBossContentPlugin` registers it in `SessionScopeSet::Activate`, "
-        "and it writes only on a `SessionScopeActivated`. Held by "
-        "`shell_host_lifecycle::what_a_session_spawned_and_cycled_does_not_reach_the_next_session` "
-        "(with the reset not registered, `CutRopeHeavyObjectCycle` differs on 31 "
-        "frames). \u26d4 THE RESIDUAL: the claim is the SET, not the schedule; "
-        "see `forget_portal_frames_on_activation`."
     ),
     # ── added 2026-09-02 with the widening, triaged by ambition-df ───────────
     # These six appeared the moment `rollback_types` stopped reading one file.

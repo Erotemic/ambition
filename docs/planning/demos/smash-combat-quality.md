@@ -255,6 +255,24 @@ results):**
 | Renderer `authoring/swing_effects.py` describes the hitbox as the trail. `game/ambition_demo_smash/assets/data/room_rules.ron` sets `art_hit_area_min: Some(0.5)` and `authored_coverage.rs::strike_region` joins art-derived volumes back to the root. | The minimum-size and root-join policies already compensate for stingy art. Measure their actual effect and what dead zones remain. Neither guarantees useful directional coverage; compare home rules, which need not have the same floor. |
 | `crates/ambition_combat/src/moveset/strike_volume.rs::MoveStrikeBody::hitbox` samples sprite geometry at `clip_phase_at(window.start_s)`; `authored_coverage_of` shares the window-entry convention. | An animated swing can move away from its fixed local active shape. Check the live sweep, not just animation frames. Segmented active windows and explicit native volumes already exist. Distinguish motion of a whole body from motion of a limb within its attack. |
 
+The fighter kit uses resolved coverage. The current rollout's `my_move_lands`
+uses forward reach and body heights. GNU-ton's `duel_choices` uses coverage
+from `MoveSpec::frame_data`, which reads the authored fallback shapes. These
+paths can give different answers for a close thrust or an anti-air. Compare
+their decisions with the same recorded exchange. Derive inexpensive queries
+from resolved strike shapes where the exchange needs them. Score commitment,
+spacing, and other tactical effects after the geometry query. An attacker can
+have good contact in more than one part of a strike region.
+
+For aligned boxes, the set of target centers that can make contact is the
+strike box expanded by the target half-extents. The geometry crate already
+uses this construction for box sweeps. Use the same region for a point test
+and a line query. Evaluate separate regions when a gap between strikes matters.
+This can also give movement a set of useful positions. Intersect that set
+with stage support before using it to choose an approach. For a convex strike,
+use the atlas to find where the box approximation gives a wrong answer before
+adding a more exact region.
+
 **First playable implementation slice:**
 
 1. Record a small baseline in the actual Smash composition: short jab/poke,
@@ -311,6 +329,20 @@ selected cells with timing variation, approach, retreat, jump/fall and
 posture to identify robust versus timing-sensitive opportunities. Use
 coarse-to-fine probes around meaningful boundaries, not exhaustive per-move
 or startup validation. Render representative misses and hits at game scale.
+
+Use the same placement and input schedule for a take and its render. Add new
+scenario inputs to `ambition_sim_harness` when a real exchange needs them.
+For example, use a target's guard press to measure block and recovery from
+the same initial offset as a passive-target take.
+
+The first atlas used Alice and Pointed Polygon with regenerated art. Alice's
+jab hit at forward offsets of 12, 32, and 54 px with the target 4 or 16 px
+above her center. Her forward aerial hit at 54 px when the target started
+16 px above her center. It missed from 12 and 32 px at that height. Examine
+the near part of that aerial next. The shoulder-platform baseline used
+`fight_discovery` in `gnu_ton_shoulders`. In the 28 s aggressor run, the
+scholar used two jabs in the first phase. The run recorded no damage from
+his fighter moves.
 
 **Acceptance for this slice:** show a before/after case where a normal
 attack that ought to connect now does, including a near-range or vertical

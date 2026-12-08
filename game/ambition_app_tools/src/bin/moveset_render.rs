@@ -57,6 +57,8 @@ OPTIONS:
     --verb VERB      repertoire verb to perform (see below)
     --spacing PX     walk the subject to within PX of the target before the press
                      [default: the match's own seat placement]
+    --target-offset FORWARD,DOWN
+                     place the target at this offset in pixels before the press
     --target ID      who the move is performed against
                      [default: sandbag_infinite, the immortal training dummy]
     --target-behavior WHICH
@@ -275,8 +277,10 @@ fn main() {
     let arg = |name: &str| args.windows(2).find(|w| w[0] == name).map(|w| w[1].clone());
     if let Some(bad) = args
         .iter()
+        .enumerate()
         .skip(1)
-        .filter(|a| a.starts_with('-'))
+        .filter(|(index, a)| a.starts_with('-') && args[index - 1] != "--target-offset")
+        .map(|(_, a)| a)
         .find(|a| {
             !matches!(
                 a.as_str(),
@@ -293,6 +297,7 @@ fn main() {
                     | "--combat-overlay"
                     | "--overlay"
                     | "--spacing"
+                    | "--target-offset"
                     | "--view-width"
                     | "--home"
                     | "--source-moveset"
@@ -387,6 +392,17 @@ fn main() {
                 std::process::exit(2);
             }
         },
+    };
+    let target_offset = if args.iter().any(|word| word == "--target-offset") {
+        match arg("--target-offset").as_deref().and_then(move_exercise::parse_target_offset) {
+            Some(offset) if spacing.is_none() => Some(offset),
+            _ => {
+                eprintln!("moveset_render: --target-offset wants a finite FORWARD,DOWN pair and cannot be combined with --spacing");
+                std::process::exit(2);
+            }
+        }
+    } else {
+        None
     };
     // How much world is in the picture. `0` gives the frame back to the
     // gameplay camera, which is what a player sees.
@@ -563,6 +579,7 @@ fn main() {
                 target: &target,
                 passive_target,
                 spacing,
+                target_offset,
                 view_width,
                 aspect: size.x as f32 / size.y as f32,
                 frames,
@@ -655,6 +672,7 @@ struct PairRequest<'a> {
     target: &'a str,
     passive_target: bool,
     spacing: Option<f32>,
+    target_offset: Option<Vec2>,
     /// World px across the picture, or `0` to leave the gameplay camera alone.
     view_width: f32,
     /// The capture's width/height, so a framing states a rectangle the picture
@@ -886,9 +904,13 @@ fn render_pair(
     // Spacing before posture, through the same `stage_for_press` the recorder
     // uses. A directional aerial needs the target behind, below, or dropping
     // onto her; the two tools must stage one scenario.
-    let (closed, _asked) = move_exercise::stage_for_press(app, verb, spacing);
+    let (closed, _asked) = if req.target_offset.is_none() {
+        move_exercise::stage_for_press(app, verb, spacing)
+    } else {
+        (None, None)
+    };
     let prepared = quiet && move_exercise::prepare(app, verb)
-        && move_exercise::stage_airborne(app, verb);
+        && (req.target_offset.is_some() || move_exercise::stage_airborne(app, verb));
 
     let scenario = ScenarioRoles::from_seats(app.world_mut(), 0, 1);
     let subject_entity = scenario.subject()
@@ -928,6 +950,11 @@ fn render_pair(
             }
         }
     }
+    let target_offset_at_press = match req.target_offset {
+        Some(offset) => Some(move_exercise::stage_target_offset(app, &scenario, offset)
+            .map_err(|reason| format!("invalid target offset {offset}: {reason}"))?),
+        None => move_exercise::target_offset(app.world(), &scenario),
+    };
     let spacing_at_press = move_exercise::gap_to_seat(app, 1).map(f32::abs);
     let intended = move_exercise::intended_move(app, character, verb.verb);
 
@@ -1095,6 +1122,8 @@ fn render_pair(
             "art": l.art, "hurtboxes": l.hurtboxes, "strikes": l.strikes,
         })),
         "requested_spacing": spacing,
+        "requested_target_offset": req.target_offset.map(|offset| offset.to_array()),
+        "target_offset_at_press": target_offset_at_press.map(|offset| offset.to_array()),
         // The lens: close-ups or stage shots. `0` means the gameplay camera
         // framed them.
         "view_width": view_width,

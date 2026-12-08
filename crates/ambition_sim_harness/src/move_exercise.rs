@@ -26,8 +26,12 @@
 //! from the product shell. A driver that composes a smash match supplies the
 //! composition; this only knows how to press.
 
+use crate::combat_observation::ScenarioRoles;
+use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::sim::ControlFrame;
-use bevy::prelude::App;
+use ambition_platformer2d::world::ResolvedMotionFrame;
+use bevy::ecs::system::RunSystemOnce;
+use bevy::prelude::{App, Entity, Vec2, World};
 
 /// A full stick is a SMASH. A tilt has to ask for less.
 pub const TILT_AXIS: f32 = 0.65;
@@ -948,6 +952,67 @@ pub fn place_seat_relative(app: &mut App, seat: usize, offset: (f32, f32)) -> bo
         return true;
     }
     false
+}
+
+fn subject_axes(
+    world: &World,
+    subject: Entity,
+) -> Option<(ae::BodyKinematics, ae::AccelerationFrame)> {
+    let body = *world.get::<ae::BodyKinematics>(subject)?;
+    let down = world.get::<ResolvedMotionFrame>(subject).map_or(Vec2::Y, |frame| frame.down());
+    Some((body, ae::AccelerationFrame::new(down)))
+}
+
+/// The target center in the subject's forward and down axes.
+pub fn target_offset(world: &World, scenario: &ScenarioRoles) -> Option<Vec2> {
+    let (subject, basis) = subject_axes(world, scenario.subject()?)?;
+    let target = world.get::<ae::BodyKinematics>(scenario.target()?)?;
+    let local = basis.to_local(target.pos - subject.pos);
+    Some(Vec2::new(local.x * subject.facing.signum(), local.y))
+}
+
+/// Place a target in open space before the press.
+pub fn stage_target_offset(
+    app: &mut App,
+    scenario: &ScenarioRoles,
+    offset: Vec2,
+) -> Result<Vec2, &'static str> {
+    let (subject, basis) = scenario.subject()
+        .and_then(|id| subject_axes(app.world(), id))
+        .ok_or("missing_subject")?;
+    let target = scenario.target()
+        .and_then(|id| app.world().get::<ae::BodyKinematics>(id))
+        .ok_or("missing_target")?;
+    let delta = basis.to_world(Vec2::new(offset.x * subject.facing.signum(), offset.y));
+    let position = subject.pos + delta;
+    if !position.is_finite() {
+        return Err("invalid_position");
+    }
+    let bounds = ae::Aabb::new(position, target.half_extent());
+    let clear = app.world_mut()
+        .run_system_once(move |world: ambition_platformer2d::world::collision::CollisionWorld| {
+            world.solids().map(|solids| {
+                !solids.blocks.iter().any(|block| {
+                    ae::collision_semantics::is_full_collision_surface(block.kind)
+                        && ae::AabbExt::strict_intersects(bounds, block.aabb)
+                })
+            })
+        })
+        .ok().flatten().ok_or("missing_stage")?;
+    if !clear {
+        return Err("inside_solid");
+    }
+    if !place_seat_relative(app, 1, (delta.x, delta.y)) {
+        return Err("missing_target");
+    }
+    target_offset(app.world(), scenario).ok_or("missing_target")
+}
+
+/// Read a forward and down offset in pixels.
+pub fn parse_target_offset(word: &str) -> Option<Vec2> {
+    let (forward, down) = word.split_once(',')?;
+    let offset = Vec2::new(forward.trim().parse().ok()?, down.trim().parse().ok()?);
+    offset.is_finite().then_some(offset)
 }
 
 /// One seat's position.

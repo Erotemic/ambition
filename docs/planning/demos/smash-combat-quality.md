@@ -91,7 +91,8 @@ better exchanges with the scholar in the main encounter.
 
 Boss construction reads its authored profile from the selected catalog
 (`782a2717a3`). The boss entity owns its phase and reward state. The
-startup copy of the profiles and its session reset are gone.
+startup copy of the profiles and its session reset are gone. The 60 s
+main-arena replay produced the same report after this change.
 
 The [follow-up measurements](../../../dev/ambition_dev_measurements/summaries/smash-playtest-follow-up-2026-12-08.md)
 give the motion, art, and encounter probes.

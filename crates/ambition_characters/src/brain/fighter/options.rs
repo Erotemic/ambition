@@ -2449,10 +2449,8 @@ fn movement_options(
                 push(MovementVerb::Approach, 0.5);
                 push(MovementVerb::Retreat, 0.4);
             }
-            if at_reach && me.on_ground && foe_standing {
-                // Inside the mix margin of the top ground option: now and then
-                // the neutral is entered from the air — against a body on the
-                // ground, where the aerial lands on something.
+            if at_reach && me.on_ground && foe_standing && !can_swing {
+                // Look for an aerial opening when no ground attack can reach.
                 push(MovementVerb::ShortHop, 0.45);
             }
             if can_jump {

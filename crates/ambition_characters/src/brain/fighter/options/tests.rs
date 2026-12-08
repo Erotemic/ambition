@@ -3894,6 +3894,21 @@ fn a_capture_needs_both_bodies_on_the_ground() {
     assert!(admitted(&closing), "the foe enters the grab box while it is live");
 }
 
+#[test]
+fn a_neutral_hop_opens_an_approach_when_no_ground_strike_can_reach() {
+    let view = view_with(300.0, 330.0);
+    let poke = candidate("poke", 0.1, 60.0);
+    let mut high_poke = poke.clone();
+    high_poke.frames.coverage.as_mut().unwrap().min.1 = -48.0;
+    high_poke.frames.coverage.as_mut().unwrap().max.1 = -24.0;
+    let offers_hop = |candidate: &AttackCandidate| {
+        generate_options(Perceived::cheating(&view), Situation::Neutral, std::slice::from_ref(candidate), &UtilityWeights::default())
+            .movement.iter().any(|option| option.verb == MovementVerb::ShortHop)
+    };
+    assert!(offers_hop(&high_poke));
+    assert!(!offers_hop(&poke));
+}
+
 /// A LUNGE IS LED FROM WHERE IT CARRIES THE BODY: a foe standing past the
 /// box is met by a move that lunges into it, and a foe standing inside the
 /// box is lunged through.

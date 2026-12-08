@@ -523,11 +523,12 @@ fn apply_intent(
         }
         ShadowIntent::Drive { lateral } => {
             let lateral = lateral.clamp(-1.0, 1.0);
-            // Airborne lateral authority is modelled at full ground speed
-            // because that is the floor of what was measured, not because the
-            // two are the same number. The vertical component is preserved: a
-            // drive does not cancel a fall.
-            f.vel = side * (lateral * tuning.ground_speed) + down * f.vel.dot(down);
+            let speed = if let Some(ground) = tuning.responsive_ground.as_ref().filter(|_| f.on_ground) {
+                ground.responsive_ground_velocity(f.vel.dot(side), lateral, 1.0, false, false, dt)
+            } else {
+                lateral * tuning.ground_speed
+            };
+            f.vel = side * speed + down * f.vel.dot(down);
             if lateral.abs() > 1e-3 {
                 f.facing = lateral.signum();
             }

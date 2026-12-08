@@ -222,6 +222,31 @@ impl GroundMap {
             .min_by(|a, b| self.surfaces[*a].top.total_cmp(&self.surfaces[*b].top).then(a.cmp(b)))
     }
 
+    /// For feet that stand above a surface on a support the map does not
+    /// hold (another body: a fighter that lands on a beaten one): the
+    /// surface under the feet, and a point on it toward `toward`, at most a
+    /// body width past the feet, as a slope leg lands; it routes from there
+    /// (or, still on a wider support, is advised another step). `None` when
+    /// the feet
+    /// stand on a surface, or nothing is under them within `depth`.
+    pub fn step_off(&self, feet: Vec2, toward: Vec2, depth: f32) -> Option<(usize, Vec2)> {
+        let under = self.surface_under(feet, depth)?;
+        let span = &self.surfaces[under];
+        if span.top - self.frame.below(feet) <= LAND_TOLERANCE {
+            return None;
+        }
+        let along = self.frame.along(feet);
+        let offset = self.frame.along(toward) - along;
+        let direction = if offset != 0.0 {
+            offset.signum()
+        } else if along - span.left > span.right - along {
+            -1.0
+        } else {
+            1.0
+        };
+        Some((under, self.point_on(under, along + direction * (self.half.x * 2.0 + ARRIVE_TOLERANCE))))
+    }
+
     /// The start support, the target support, and the point beside the target.
     pub fn approach(&self, feet: Vec2, target: Vec2, beside: f32, depth: f32) -> Option<(usize, usize, Vec2)> {
         let from = self.surface_at(feet)?;

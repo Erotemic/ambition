@@ -397,7 +397,11 @@ pub fn advise_navigation(
         let toward = route_goal.or(pending_visit.map(|visit| visit.place)).unwrap_or(physical_feet);
         let on_slope = if ground.on_ground && map.surface_at(physical_feet).is_none() {
             match ae::walkable_lines::standing_material_line(world, kinematics, down) {
-                Ok(support) => support.and_then(|line| map.slope_exit(line, physical_feet, toward)),
+                Ok(Some(line)) => map.slope_exit(line, physical_feet, toward),
+                // On no surface and no line: on something the map does not
+                // hold, such as a beaten body. It steps off onto the surface
+                // under it; waiting there would wait forever.
+                Ok(None) => map.step_off(physical_feet, toward, TARGET_DEPTH),
                 Err(_) => {
                     advice.by_body.insert(entity, waiting(RouteWait::Unsupported));
                     continue;

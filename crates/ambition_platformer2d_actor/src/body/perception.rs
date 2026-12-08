@@ -104,6 +104,7 @@ pub struct PerceptionBody {
     /// Local gravity direction (unit) — carried so a brain can reason frame-local.
     pub gravity_down: ae::Vec2,
     pub on_ground: bool,
+    pub running: bool,
     /// See [`SelfView::stop_distance`].
     pub stop_distance: f32,
     /// See [`SelfView::coast_distance`].
@@ -1055,6 +1056,7 @@ pub fn build_world_view<'p>(
         half_extent: body.half_extent,
         gravity_down: body.gravity_down,
         on_ground: body.on_ground,
+        running: body.running,
         stop_distance: body.stop_distance,
         coast_distance: body.coast_distance,
         alive: body.alive,
@@ -1335,6 +1337,7 @@ pub(crate) fn perception_body_for(
     // `engine.movement-model-is-never-optional` because that rule matches the
     // spelling `Option<&MotionModel>`, not `Option<&ae::MotionModel>`.
     motion_model: &ae::MotionModel,
+    running: bool,
     // The capture relationship, resolved by the caller. Passed rather than
     // queried for the reason the whole signature is passed: this function reads
     // authorities the caller already holds, and a lookup here would be a second
@@ -1389,6 +1392,7 @@ pub(crate) fn perception_body_for(
         faction,
         gravity_down,
         on_ground: body.ground.on_ground,
+        running,
         alive: body.health.alive(),
         can_fire: action_set.is_some_and(|a| a.ranged.is_some()),
         // Movement capability is read off the body's own

@@ -1,16 +1,16 @@
 # Smash combat quality campaign
 
-**State:** proposed execution plan, 2026-12-07. The maintainer wants better
+**State:** implementation in progress. The maintainer wants better
 fighter combat before the large environmental creature attack campaign.
 Smash is the controlled test of combat quality for Ambition. The main
 result is reusable combat for the flagship, especially fighters in boss
 encounters, not a polished demo in isolation. Promote this bounded combat
 pass, not all of D72. The flagship remains the primary game.
 
-**Evidence:** static review of Ambition source `fca2d7174774` and selected
-Melee source paths at `cf1955f4cc84`. No live match, render, benchmark or
-human playtest ran for this plan. The source and content can
-change. Reproduce each defect before editing it.
+The initial evidence came from Ambition source `fca2d7174774` and selected
+Melee source paths at `cf1955f4cc84`. The sections below record later match
+traces and renders. Human play review remains open. Reproduce each defect
+before editing it.
 
 [Inventory §17](smash-parity-inventory.md#17-current-implementation-order)
 owns the execution order and feature status. The
@@ -348,6 +348,13 @@ cache the strike edge normals and the box axes. Expand each projected
 interval by the target's projected half-extent to test contact. Use that
 query to compare future forecasts against the recorded receipts.
 
+Alice's Signature publishes a single hull for the full cut. A second
+active window would still read that hull. The renderer can already publish
+separate shapes for multiple named contacts. Use those shapes and contiguous
+active windows when a strike needs several poses. The existing pulse keeps
+one hit record across those windows. Measure how far the source geometry
+moves between samples before adding a sweep for that motion.
+
 The shoulder-platform baseline used `fight_discovery` in
 `gnu_ton_shoulders`. In a 28 s aggressor run, the scholar used two jabs in
 the first phase. With the shared strike resolver he used two down tilts
@@ -565,6 +572,17 @@ rows. Its forward rush was removed.
 
 See the [special and home-rule measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq4-fq5-2026-12-08.md)
 for the fireball, the Oiler guard take, and the Coliseum inputs.
+
+### 6.4. Other protected specials
+
+The PCA's light charge launches an animated Conway glider. Higher
+charges retain their larger Life patterns. The same light-charge input
+hit Goblin for 7 from 130 px away before and after the visual change.
+In separate takes, Officer drew and hit with his sidearm, Performer hit
+on the return from her trapdoor, and the Admiral regained stage support
+after riding the shark. Projectile Polygon banked her charge with guard
+and spent the bank when she fired. See the
+[protected special inputs and receipts](../../../dev/ambition_dev_measurements/summaries/smash-fq4-fq5-2026-12-08.md#other-protected-specials).
 
 ## 7. Acceptance and transfer
 

@@ -118,9 +118,25 @@ def water(wid, x, y, w, h):
     return entity("WaterVolume", x, y, w, h, id=wid, name=wid.replace("_", " "))
 
 
+def paint_text(paints) -> str:
+    """The spec lines that paint IntGrid cells as part of making the room:
+    each of `paints` is `(layer, value, (x, y), (w, h))`, value a number or
+    the layer's value name. Paint here, not after `area create`, and the room
+    made alone (`level regenerate`) is whole."""
+    if not paints:
+        return ""
+    rows = ",\n        ".join(
+        f'(layer: "{layer}", value: {_value(value)}, px: [{round(x)}, {round(y)}], size: [{round(w)}, {round(h)}])'
+        for layer, value, (x, y), (w, h) in paints
+    )
+    return f"\n    intgrid: (paint: [\n        {rows},\n    ]),"
+
+
 def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zoom=None, extra="", dangerous=False,
-         parallax_theme=None):
+         parallax_theme=None, paint=()):
     """The spec text of a room: its camera and title are added here.
+
+    `paint`: the room's IntGrid cells, as `paint_text` takes them.
 
     `dangerous`: the room is out of town, where an NPC on the player's side
     joins the player's fights (`RoomMetadata::dangerous`).
@@ -148,7 +164,7 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     bg_color: "{bg}",
     biome: "{biome}",
     parallax_theme: "{parallax_theme or biome}",
-    music_track: "{music}",{danger}{extra}
+    music_track: "{music}",{danger}{extra}{paint_text(paint)}
     entities: [
         {text}
     ],
@@ -183,11 +199,27 @@ def ensure_world(world: Path, uid_offset: int) -> int:
     return code
 
 
-def make_rooms(world: Path, specs: list[Path], keep_position: bool = False, overwrite_hand_edits: bool = False) -> int:
+def selected_rooms(argv=None) -> set[str] | None:
+    """The rooms a generator run is limited to: `--rooms=a,b` on its command
+    line (every district generator takes it, through `make_rooms`), or None
+    for all of them."""
+    for arg in sys.argv[1:] if argv is None else argv:
+        if arg.startswith("--rooms="):
+            return {room for room in arg.split("=", 1)[1].split(",") if room}
+    return None
+
+
+def make_rooms(world: Path, specs: list[Path], keep_position: bool = False, overwrite_hand_edits: bool = False,
+               rooms: set[str] | None = None) -> int:
     """Make each room again from its spec. Each room's doors name the other
     rooms, so the world is whole only after the last one: until then it is
     enough that each was written. `keep_position`: a room that exists stays
     where the LDtk editor has it (`area create --keep-position`).
+
+    `rooms` (default: the run's `--rooms=`) limits the run to those rooms; the
+    others are left as they are. The generator's later steps still run, and
+    they are written to be repeated (a guarded entity add, a paint), so the
+    rooms made come out whole: `level regenerate` is this.
 
     A room edited in LDtk since this generator last wrote it is not replaced
     (`ambition_ldtk_tools.generated_record`): `area create` refuses, and the
@@ -198,11 +230,20 @@ def make_rooms(world: Path, specs: list[Path], keep_position: bool = False, over
     from ambition_ldtk_tools import ron_parse
 
     keep = ["--keep-position"] if keep_position else []
-    if overwrite_hand_edits:
+    if overwrite_hand_edits or "--overwrite-hand-edits" in sys.argv[1:]:
         keep.append("--overwrite-hand-edits")
+        overwrite_hand_edits = True
     owned = set(generated_record.load(world)["ldtk_owned"])
     made = []
-    level_ids = {path: str(ron_parse.load(path.read_text())["level_id"]) for path in specs}
+    texts = {path: path.read_text() for path in specs}
+    level_ids = {path: str(ron_parse.load(texts[path])["level_id"]) for path in specs}
+    rooms = selected_rooms() if rooms is None else rooms
+    if rooms is not None:
+        specs = [path for path in specs if level_ids[path] in rooms]
+        if not specs:
+            # The rooms asked for are another world's (a generator may make
+            # rooms in several), or none of this generator's.
+            return 0
     now = dict(generated_record.status(world)) if world.exists() and not overwrite_hand_edits else {}
     edited = [level_ids[path] for path in specs if now.get(level_ids[path]) == "HAND-EDITED"]
     if edited:
@@ -219,7 +260,7 @@ def make_rooms(world: Path, specs: list[Path], keep_position: bool = False, over
             return code
         made.append(level_ids[path])
     _MADE.setdefault(world.resolve(), set()).update(made)
-    generated_record.record(world, made)
+    generated_record.record(world, made, {level_ids[p]: generated_record.spec_generator(texts[p]) for p in specs})
     return 0
 
 
@@ -235,7 +276,9 @@ def add_entities(yaml_text: str, ldtk: Path, scratch: Path, *, unless: str | Non
 
 
 def paint(world: Path, room_id: str, layer: str, value: int, x: int, y: int, w: int, h: int) -> int:
-    """Paint cells before the generator validates the completed world."""
+    """Paint cells after `make_rooms`. Prefer `room(..., paint=...)`, which
+    makes the cells part of the room's spec; a step here is still run again
+    by every run, `--rooms=` ones included."""
     code, _ = run("intgrid", "paint", "--ldtk", str(world), "--level", room_id, "--layer", layer,
                   "--value", str(value), "--px", f"{x},{y}", "--size", f"{w},{h}", "--no-repair")
     return code

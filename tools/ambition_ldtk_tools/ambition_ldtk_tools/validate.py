@@ -1437,15 +1437,16 @@ def gate_network_ring_zones(path: Path) -> set[tuple[str, str]]:
 
 
 def gate_network_catalogs(path: Path) -> list[Path]:
-    from ambition_ldtk_tools.ldtk.paths import default_worlds_dir
+    from ambition_ldtk_tools.ldtk.paths import default_content_assets_dir, default_worlds_dir
 
     candidates = [path.parent.parent / "data" / "gate_network.ron"]
     try:
         # The content pack's worlds are links into the map assets: a world
-        # named by either path is the pack's.
+        # named by either path is the pack's. So is one in the copy
+        # `AMBITION_LDTK_WORLDS_DIR` names, which keeps the pack's data.
         linked = (default_worlds_dir() / path.name).resolve()
         if path.resolve().parent == default_worlds_dir().resolve() or linked == path.resolve():
-            candidates.append(default_worlds_dir().parent / "data" / "gate_network.ron")
+            candidates.append(default_content_assets_dir() / "data" / "gate_network.ron")
     except OSError:
         pass
     return candidates

@@ -251,6 +251,8 @@ def cmd_level(args, rest):
         return _delegate("ambition_ldtk_tools.edit.level_clone", rest)
     if args.level_action == "ownership":
         return _delegate("ambition_ldtk_tools.generated_record", rest)
+    if args.level_action == "regenerate":
+        return _delegate("ambition_ldtk_tools.regenerate", rest)
     return _todo(f"level {args.level_action}")
 
 
@@ -636,6 +638,13 @@ def build_parser() -> argparse.ArgumentParser:
             "levels edited in LDtk since their generator wrote them (exit 1 if any); "
             "`adopt` makes levels LDtk-owned, so their generator skips them; "
             "`survey <spec>...` says which levels the specs still make as the world holds them."
+        ),
+    )
+    level_sub.add_parser(
+        "regenerate",
+        help=(
+            "Make one generator-made room again, whole (spec, paints, entity adds), "
+            "leaving other rooms alone. Usage: level regenerate <level> [--dry-run]"
         ),
     )
     level_sub.add_parser(

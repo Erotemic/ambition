@@ -176,6 +176,61 @@ authored to do. What stays: the capabilities they use have their own tests
 leg, the hub switch's state in the save, the movement and combat crates' unit
 tests).
 
+### Removed: one move's or one item's feel (2026-12-07)
+
+`the_robots_fireball_hops::a_fireball_hops_low_and_even_and_hurts_a_standing_body_along_its_range`
+(38 s), `smash_change_form::max_powers_suplex_carries_the_foe_over_his_head_and_down_behind_him`
+(11 s) and `::neither_forms_up_b_carries_him_into_the_ceiling_blast_line` (25 s),
+`combat_stances::the_crescent_string_is_three_steps`, `::the_crescent_string_turns_with_the_stick`
+and `::a_lunge_thrust_that_lands_becomes_a_flurry` (55 s together). Times are
+the 2026-12-07 full run's (six threads).
+
+Why: each pinned one authored tuning of one fighter or item. What stays: the
+projectile engine's bounce tests (`fireball_bounces_off_floor_top`, the bounce
+budget, one-way tops), the charge's hand anchor, Oiler's form change and its
+refusal, and each stance's whole kit with its pogo and carry.
+
+### A checkout without its pinned content is NOT RUN (2026-12-07)
+
+`run_tests.py` asks `scripts/content_status.py` once before its cargo jobs.
+A content submodule whose checkout lacks its pinned commit (behind it,
+diverged from it, or without the object), or a library source a pack declares
+and this machine never generated, makes each cargo job NOT RUN with the
+remedy instead of running it and reading its failures as code failures. Both
+were recorded causes of false reds (2026-11-19, 2026-11-28).
+
+Input staleness is a note, not a precondition. Its recorded inputs include
+the generators' own scripts and the library manifest: on 2026-12-07
+`content_status` called fonts, backgrounds, music and sfx stale and
+`sprites.sh --check` called 2323 sprite targets stale for shared code, and
+the full `app_it` passed on that checkout. The `sprites.sh --check` note (40 s
+a lane) is replaced by `content_status` (6 s).
+
+### Designer expectations are advisory (2026-12-07, ADR 0040)
+
+- `every_character_says_something` is deleted. The ambient bark ticker warns
+  once per character that stands on a Hall pedestal with no line, where the
+  silence is seen; the character still stands.
+- `every_hall_door_leads_to_a_room_that_returns_to_the_hall` is a warning of
+  the content graph audit (`content_validation`), which a hot reload runs on
+  each candidate. A one-way door is legal.
+- Kept failing on purpose: `every_boss_of_the_shipped_rooms_has_a_copy_in_the_hall`
+  (Jon asked on 2026-11-11 for a check that fails), and the mechanical
+  inventories (identity resolves, a preset resolves to a melee slot, rollback
+  probes, schemas reload).
+
+### The routine lane is bounded (2026-12-07)
+
+`./run_tests.sh --changed` skips the routine tier
+(`scripts/baselines/routine_skip.txt`: each test of 10 s or more in the last
+full run of its binary, and the slow tier), and a change that selects
+everything runs every crate and `app_it` module under that tier instead of
+the comprehensive plan. Without the bound the dependency graph made a change
+to `ambition_platformer2d_core` a 65-minute check and a change to the app
+crate the whole suite. `python3 scripts/measure/slow_tier.py --routine
+--from-log <libtest --report-time log> --write` writes the tier from a full
+run.
+
 ### Kept as a measurement instrument
 
 `dev_checks::smash_cpus_damage_each_other::two_cpus_in_the_shipped_composition_damage_each_other`

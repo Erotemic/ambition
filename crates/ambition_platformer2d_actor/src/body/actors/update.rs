@@ -2833,6 +2833,8 @@ pub fn tick_npc_idle_barks(
     // cannot silently erase provider-authored dialogue.
     character_catalog: Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
     mut state: Local<NpcIdleBarkState>,
+    // Characters already reported mute on a Hall pedestal, so each is said once.
+    mut reported_mute: Local<std::collections::BTreeSet<String>>,
 ) {
     let dt = world_time.sim_dt();
     if dt <= 0.0 {
@@ -2882,6 +2884,19 @@ pub fn tick_npc_idle_barks(
             situation,
             rotation,
         ) else {
+            // A pedestal is where a character introduces itself, so silence
+            // there reads as unfinished. Advisory: the character still stands.
+            if situation == BarkSituation::Hall {
+                if let Some(cid) = crate::body::npcs::npc_character_id(&interaction.interactable) {
+                    if reported_mute.insert(cid.to_owned()) {
+                        bevy::log::warn!(
+                            "character '{cid}' stands on a Hall pedestal with no `barks.hall` line and no \
+                             `fallback_dialogue`, so the ambient bark ticker skips it and it stays mute; \
+                             give its catalog row a line"
+                        );
+                    }
+                }
+            }
             continue;
         };
         let Some(clock) = clock else {

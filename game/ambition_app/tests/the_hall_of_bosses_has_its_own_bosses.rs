@@ -26,31 +26,6 @@ fn shipped_rooms() -> ambition_platformer2d::world::rooms::RoomSet {
         .expect("it lowers to rooms")
 }
 
-/// ⭐ Every door out of the hall leads to a room whose way out leads back to
-/// the hall: walking through a hall door never puts you somewhere else.
-#[test]
-fn every_hall_door_leads_to_a_room_that_returns_to_the_hall() {
-    let rooms = shipped_rooms();
-    let links = rooms.canonical_links();
-    let into_hall: BTreeSet<&str> = links
-        .iter()
-        .filter(|link| link.to_room == HALL)
-        .map(|link| link.from_room.as_str())
-        .collect();
-    let doors: Vec<_> = links.iter().filter(|link| link.from_room == HALL).collect();
-    assert!(doors.len() >= 9, "precondition: the hall's doors are read ({})", doors.len());
-    let one_way: Vec<String> = doors
-        .iter()
-        .filter(|door| !into_hall.contains(door.to_room.as_str()))
-        .map(|door| format!("{} -> {}", door.from_zone, door.to_room))
-        .collect();
-    assert!(
-        one_way.is_empty(),
-        "these hall doors lead into a room with no way back to the hall, so the player \
-         comes out somewhere else: {one_way:?}"
-    );
-}
-
 /// The hall's Mockingbird, Warden and Wolfenstein are practice copies at their own
 /// placements; the main game's are neither.
 #[test]

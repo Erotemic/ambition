@@ -81,7 +81,8 @@ before and after alternated; medians.
 | Process start to first frame | 14.7 s (app construction 12.8 s) | 14.8 s: no measurable change |
 | Process start through the run-in to the launcher (2000 unthrottled ticks) | 18.9 s | 18.9 s |
 | Default launch log | 158 lines | 60 lines |
-| Full `app_it` (debug, 6 test threads) | 4197 s, 1373 tests, 25,028 test-seconds | (pending) |
+| Full `app_it` (debug, 6 test threads) | 4197 s, 1373 tests, 25,028 test-seconds | 3969 s, 1373 passed, 23,639 test-seconds |
+| Full `app_it` after P2, P4 and the readiness fact (`238544be4`) | | 3955 s, 1370 passed and 1 failed (an unwaived new resource, fixed), 23,552 test-seconds |
 
 P1 removed real passes (a second portrait parse, the whole-world audit, the
 schedule inventories) but none was where launch time went. A `perf --call-graph
@@ -96,6 +97,20 @@ condition holds; demand-driven preparation (P4) is the first lever.
 In debug tests, the first App in a process pays about 20 s of one-time
 preparation and each later boot to the launcher 3.1 to 4.0 s; 1287 of 1371
 timed tests take 3 s or more.
+
+**P4 and the readiness fact (2026-12-07).** Ambition's world is prepared when
+its route is selected: a boot to the launcher and a Sanic session never build
+it, and entering Ambition's route does (checked on the shell host). Tests,
+the headless acceptance drive and the web persona example wait on one fact,
+`ambition_app::app::readiness` (route active with none pending, load
+barriers settled, reveal gate open, asked-for music begun) under a 120 s
+wall-clock ceiling; the frame-count startup budgets are gone. The full
+`app_it` moved by 0.4% (23,639 to 23,552 test-seconds): nearly every test
+boots Ambition itself, so demand-driven preparation saves them nothing, and
+the readiness waits replaced fixed frame counts with waits of about the same
+length. Their gain is that a test no longer races asynchronous loading. P2:
+two Core FX sheets nothing names (`automaton_explosions`,
+`math_sign_wave_vfx`) decode on demand.
 
 ## Starting point
 

@@ -32,7 +32,7 @@ Generate its path-consumer inventory with
 | required_checks.py | Main check selector for a source change. |
 | last_test_run.py | Read the main runner's recorded result. |
 | asset_inspector.py | Supported Ambition Editor CLI launcher. |
-| content_status.py | Fast content-readiness query without a renderer or build. |
+| content_status.py | Fast content-readiness query without a renderer or build. `--lane`: whether a test lane here would measure the commit (run_tests.py asks it; a content submodule without its pin makes cargo jobs NOT RUN). |
 | chargen_studio.sh | Supported launcher for the independent character-authoring UI. |
 | agent_worktree.sh | Worktree coordinator interface. |
 | mirror_assets_for_worktree.py | Prepare generated assets for a worktree. |

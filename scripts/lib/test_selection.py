@@ -252,6 +252,20 @@ def smoke_modules(root: Path, modules: dict[str, str], ledger: Path) -> dict[str
     return out
 
 
+def everything_selection(root: Path, selection: Selection) -> Selection:
+    """`selection` widened to every workspace member and every `app_it`
+    module, keeping why it selects everything: the routine lane of a change
+    that no narrower rule places."""
+    widened = Selection(everything=selection.everything, tooling=list(selection.tooling),
+                        unclaimed=list(selection.unclaimed))
+    for package in load_workspace(root).members:
+        widened.add_package(package, f"everything: {selection.everything}")
+    for module in app_modules(root):
+        if module != DEV_CHECKS:
+            widened.add_module(module, f"everything: {selection.everything}")
+    return widened
+
+
 def estimate(root: Path, selection: Selection, skip: set[tuple[str, str]] = frozenset(),
              ledger: Path | None = None) -> float | None:
     """The test time the selection would take, in seconds summed over tests, from the

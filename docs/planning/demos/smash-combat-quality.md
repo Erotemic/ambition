@@ -485,9 +485,12 @@ fight plan. The boss duel lowers a subset of fighter moves through
 `game/ambition_content/src/bosses/gnu_ton/duel.rs`. The conductor reads
 ground and air choices from the fighter brain's `coverage_fit`, using
 the same clip samples, art floor, and body-relative bounds as his live
-strikes. The conductor still selects when to move, guard, roll, or attack.
-Review those decisions in exchanges on the shoulders. Count the giant's
-pattern attacks and the scholar's fighter actions separately.
+strikes. Both down tilts in the first resolved-geometry run made contact.
+The native receiver ignored both hits. Review the target's protection state
+when the conductor selects a strike. The conductor still selects when to
+move, guard, roll, or attack. Count the giant's pattern attacks and the
+scholar's fighter actions separately. See the
+[shoulder and Fia probes](../../../dev/ambition_dev_measurements/summaries/smash-fq2-fq3-2026-12-08.md).
 
 Use the existing fighter brain and ordinary body action path as the target
 for the scholar's reusable combat decisions. Let the encounter conductor
@@ -502,6 +505,13 @@ actual encounter; retain authored boss beats and restrictions. No blanket
 requirement to give the scholar every Smash move in the boss. In particular,
 portal recovery must work for his playable fighter; choose an appropriate
 portal return for the encounter without breaking its phase design.
+
+Alice and GNU-ton can cross their authored portals and reach the Smash
+ledge from 90 px out and 80 px below the lip with no side input. At that
+starting position Alice previously crossed and fell past the ledge.
+The exit rises 213 px and a side impulse carries the fighter toward the
+platform. Alice also reached the ledge from 160 px below. GNU-ton's
+longer startup left him too low from that depth.
 
 In the first boss witness, the player must be able to bait an attack, dodge
 or space it, punish the opening, and see GNU-ton react and adapt. He must

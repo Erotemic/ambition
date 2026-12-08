@@ -710,13 +710,10 @@ pub mod arms {
     /// Start recovery this far below the saddle.
     pub const RECOVER_UNDER: f32 = 44.0;
 
-    /// He reads the player's blow (the conductor sees the move the player
-    /// plays). With no move of his own, and the player this near, his book
-    /// goes up `REACT` seconds into a blow that has not struck yet: a quick
-    /// blow is there before the book, a slow one is not. And when a blow of
-    /// the player is over, with this much of it or more still to play, he
-    /// strikes at once: a blow on his book, or at the air, is paid for.
+    /// Time to read a blow. Then he guards if it can reach him soon.
     pub const REACT: f32 = 0.13;
+    pub const GUARD_LOOKAHEAD: f32 = 0.18;
+    /// Maximum distance to use a recovery opening.
     pub const REACT_REACH: f32 = 150.0;
     pub const PUNISH_LEAST: f32 = 0.05;
 
@@ -751,41 +748,23 @@ pub mod arms {
     /// it). For the rest he has his book up: a blow on his guard does nothing.
     /// So the way to hurt him is the way to hurt a fighter: make him miss, and
     /// strike before the book comes up.
-    pub const DUEL_MOVES: [(&str, f32, f32); 11] = [
+    pub const DUEL_MOVES: [(&str, f32, f32); 9] = [
         ("jab", 0.7, 0.46),
         ("tilt_forward", 0.9, 0.62),
         ("tilt_up", 0.9, 0.62),
         ("tilt_down", 0.85, 0.58),
         ("smash_forward", 1.55, 1.25),
-        // The rest of the jab's string (`string_next`).
-        ("jab_2", 0.7, 0.46),
-        ("jab_3", 0.95, 0.66),
         // Out of his run (`DASH_ATTACK`).
         ("gnu_ton_dash_attack", 1.05, 0.76),
         ("air_neutral", 0.56, 0.5),
         ("air_forward", 0.57, 0.5),
         ("air_down", 0.67, 0.6),
     ];
-    /// The jab is a string of three. With the player still at his elbow
-    /// this long after a jab started, the next of the string starts (when
-    /// the jab is over: the game starts a move when the last is gone).
-    pub const STRING_AT: f32 = 0.2;
-    pub const STRING_REACH: f32 = 70.0;
-
-    /// The move that follows the move at `choice` in a string.
-    pub fn string_next(choice: usize) -> Option<usize> {
-        match choice {
-            0 => Some(5),
-            5 => Some(6),
-            _ => None,
-        }
-    }
-
     /// He runs at a player who is far, and from this far he strikes out of
     /// the run: the place of the dash attack in `DUEL_MOVES`. He slides on in
     /// it for this long, to this far from where the player was (the move's
     /// reach is short: it is his shoulder).
-    pub const DASH_ATTACK: usize = 7;
+    pub const DASH_ATTACK: usize = 5;
     pub const DASH_ATTACK_FROM: f32 = 150.0;
     pub const DASH_SLIDE: f32 = 0.26;
     pub const DASH_SLIDE_TO: f32 = 40.0;

@@ -1,37 +1,122 @@
-//! ONE AUTHORITY FOR WHERE A MOVE HITS: the region the brain admits a swing
-//! by is the region the strike will occupy.
-//!
-//! The strike spawn (`moveset::spawn_strike_volumes`) prefers, for every
-//! sprite-sourced volume, the sprite's authored hit polygon for the move's clip
-//! (`AuthoredAttackVolumeResolver`, placed by the feet pixel and the drawn
-//! scale), and falls back to the RON shape. `MoveSpec::frame_data` knows only
-//! the RON shape. Measured 2026-10-30 (pointed vs pugnacious, rung 9, three
-//! runs): `polygon_air_forward`'s RON box sat at y 131..165 while its live
-//! hitbox sat at y 79..125 — the brain admitted by one map and the body swung
-//! by another, and `inside` whiffs were the result.
-//!
-//! This module derives the kit's coverage by the SAME per-volume rule, from
-//! the same resolver, so the two cannot disagree. The caller supplies the
-//! resolver as a closure over the body it already holds (character, size,
-//! drawn quad, art floor); this module names none of them.
-//!
-//! [`strike_region`] is the ONE rule that turns a drawn hit polygon into the
-//! region that hits. The spawn and the brain both call it.
+//! Resolve attack geometry in the body's frame. Live strikes use the shape.
+//! Tactical queries can use its bounds.
 
-use ambition_entity_catalog::{MoveCoverage, MoveSpec, WindowTag};
+use ambition_characters::actor::character_catalog::CharacterCatalog;
+use ambition_entity_catalog::{ClipPhase, HitVolume, MoveCoverage, MoveFrameData, MoveSpec, MoveWindow, VolumeGeometry, VolumeReaction, VolumeShape, WindowTag};
 use ambition_platformer2d_core as ae;
+use ae::AabbExt;
 
-/// The region an authored hit polygon strikes: the polygon and the body
-/// centre it grows from, hulled (body-local, so the root is the origin).
-///
-/// The art draws the blade, the staff tip or the fist; it does not draw the
-/// arm that joins it to the body. Without the root a foe that stands against
-/// the attacker is inside the swing but outside the drawn tip, and is not
-/// hit (Jon, playtest 2026-10-31: Alice's jab and up tilt passed over a
-/// pointed polygon that nearly overlapped her). Every character's every
-/// art-drawn strike takes this rule; no move opts out.
-pub fn strike_region(authored: &ae::CombatVolume) -> ae::CombatVolume {
-    authored.reaching_back_to(ae::Vec2::ZERO)
+use crate::authored_volumes::AuthoredAttackVolumeResolver;
+
+/// Make the physical volume in canonical body axes. Apply the facing once.
+pub(crate) fn local_volume(shape: &VolumeShape, facing: f32) -> ae::CombatVolume {
+    let volume = match *shape {
+        VolumeShape::Rect { offset, half_extents } =>
+            ae::CombatVolume::aabb(ae::Aabb::new(offset.into(), half_extents.into())),
+        VolumeShape::Circle { offset, radius } => ae::CombatVolume::circle(offset.into(), radius),
+    };
+    volume.place_body_local(ae::Vec2::ZERO, facing, ae::Vec2::Y)
+}
+
+/// Select clip geometry for a body at its draw scale and under its combat rules.
+pub struct BodyStrikeGeometry<'a> {
+    catalog: &'a CharacterCatalog,
+    authored: &'a AuthoredAttackVolumeResolver,
+    character: Option<&'a str>,
+    canonical_size: ae::Vec2,
+    drawn_quad: Option<ae::Vec2>,
+    art_floor: f32,
+}
+
+impl<'a> BodyStrikeGeometry<'a> {
+    pub fn new(
+        catalog: &'a CharacterCatalog,
+        authored: &'a AuthoredAttackVolumeResolver,
+        character: Option<&'a str>,
+        canonical_size: ae::Vec2,
+        drawn_quad: Option<ae::Vec2>,
+        art_floor: f32,
+    ) -> Self {
+        Self { catalog, authored, character, canonical_size, drawn_quad, art_floor }
+    }
+
+    fn sample(&self, clip: &str, phase: ClipPhase) -> ae::SampledVolume {
+        self.authored
+            .resolve(self.catalog, self.character, clip, self.canonical_size, self.drawn_quad, Some(phase))
+            .map(|volume| {
+                if self.art_floor > 0.0 {
+                    volume.at_least(ae::Vec2::splat(self.art_floor * self.canonical_size.y))
+                } else {
+                    volume
+                }
+            })
+    }
+
+    pub(crate) fn sprite_strike(
+        &self,
+        spec: &MoveSpec,
+        window: &MoveWindow,
+        volume: &HitVolume,
+    ) -> ae::SampledVolume {
+        sprite_strike(spec, window, volume, &|clip, phase| self.sample(clip, phase))
+    }
+
+    pub fn apply_coverage(&self, frames: &mut MoveFrameData, spec: &MoveSpec) {
+        apply_authored_coverage(frames, spec, &|clip, phase| self.sample(clip, phase));
+    }
+
+    /// Find the first possible contact as a target moves through the active windows.
+    /// Position, velocity, and half-extents use the attack's facing frame.
+    /// The target moves at constant velocity. Each volume uses its bounds.
+    pub(crate) fn contact_time(
+        &self,
+        spec: &MoveSpec,
+        elapsed_s: f32,
+        horizon_s: f32,
+        target_center: ae::Vec2,
+        target_velocity: ae::Vec2,
+        target_half_extent: ae::Vec2,
+    ) -> Option<f32> {
+        let resolve = |clip: &str, phase| self.sample(clip, phase);
+        spec.windows
+            .iter()
+            .filter(|window| window.tag == WindowTag::Active)
+            .filter_map(|window| {
+                let begin = (window.start_s - elapsed_s).max(0.0);
+                let end = window.end_s - elapsed_s;
+                if begin > horizon_s || begin >= end {
+                    return None;
+                }
+                window_coverage(spec, window, &resolve)
+                    .filter_map(|coverage| {
+                        let centers = ae::Aabb {
+                            min: ae::Vec2::from(coverage.min),
+                            max: ae::Vec2::from(coverage.max),
+                        }
+                        .contact_centers(target_half_extent);
+                        let contact = ae::geometry::aabb_line_interval(target_center, target_velocity, centers)?;
+                        let time = begin.max(contact.enter);
+                        (time <= horizon_s && time < end && time <= contact.exit).then_some(time)
+                    })
+                    .min_by(f32::total_cmp)
+            })
+            .min_by(f32::total_cmp)
+    }
+}
+
+/// Include the root so the strike covers the gap from the body to the limb or weapon.
+fn sprite_strike(
+    spec: &MoveSpec,
+    window: &MoveWindow,
+    volume: &HitVolume,
+    resolve: &dyn Fn(&str, ClipPhase) -> ae::SampledVolume,
+) -> ae::SampledVolume {
+    if volume.geometry_source() == VolumeGeometry::Sprite {
+        resolve(&spec.clip.clip, spec.clip_phase_at(window.start_s))
+            .map(|shape| shape.reaching_back_to(ae::Vec2::ZERO))
+    } else {
+        ae::SampledVolume::Unauthored
+    }
 }
 
 /// The body-local region (facing `+x`, `+y` toward the feet) this move's
@@ -62,45 +147,40 @@ pub fn authored_coverage_over(
     resolve: &dyn Fn(&str, ambition_entity_catalog::ClipPhase) -> ae::SampledVolume,
     keep: impl Fn(usize) -> bool,
 ) -> Option<MoveCoverage> {
-    use ambition_entity_catalog::{VolumeGeometry, VolumeReaction};
-    let clip = spec.clip.clip.as_str();
-    let region = |volume: &ae::CombatVolume| {
-        let b = strike_region(volume).bounds();
-        MoveCoverage { min: (b.min.x, b.min.y), max: (b.max.x, b.max.y) }
-    };
     spec.windows
         .iter()
         .enumerate()
         .filter(|(index, w)| matches!(w.tag, WindowTag::Active) && keep(*index))
-        .map(|(_, w)| w)
-        .flat_map(|w| {
-            let strikes = w
-                .volumes
-                .iter()
-                .filter(|v| !matches!(v.reaction, Some(VolumeReaction::Windbox(_))))
-                .filter_map(move |v| match v.geometry_source() {
-                    VolumeGeometry::Moveset => Some(v.shape.coverage_box()),
-                    VolumeGeometry::Sprite => match resolve(clip, spec.clip_phase_at(w.start_s)) {
-                        ae::SampledVolume::Shape(volume) => Some(region(&volume)),
-                        ae::SampledVolume::Empty => None,
-                        ae::SampledVolume::Unauthored => Some(v.shape.coverage_box()),
-                    },
-                });
-            let captures = w
-                .sustain_effect
-                .iter()
-                .filter(|effect| effect.key == ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT)
-                .filter_map(|effect| effect.params.hydrate::<ambition_entity_catalog::smash_capture::CaptureAttemptParams>().ok())
-                .map(|params| {
-                    let (min, max) = params.coverage();
-                    MoveCoverage { min, max }
-                });
-            strikes.chain(captures)
-        })
+        .flat_map(|(_, window)| window_coverage(spec, window, resolve))
         .reduce(|a, b| MoveCoverage {
             min: (a.min.0.min(b.min.0), a.min.1.min(b.min.1)),
             max: (a.max.0.max(b.max.0), a.max.1.max(b.max.1)),
         })
+}
+
+fn window_coverage<'a>(
+    spec: &'a MoveSpec,
+    window: &'a MoveWindow,
+    resolve: &'a dyn Fn(&str, ClipPhase) -> ae::SampledVolume,
+) -> impl Iterator<Item = MoveCoverage> + 'a {
+    let strikes = window.volumes.iter()
+        .filter(|volume| !matches!(volume.reaction, Some(VolumeReaction::Windbox(_))))
+        .filter_map(move |volume| match sprite_strike(spec, window, volume, resolve) {
+            ae::SampledVolume::Shape(volume) => {
+                let bounds = volume.bounds();
+                Some(MoveCoverage { min: bounds.min.into(), max: bounds.max.into() })
+            }
+            ae::SampledVolume::Empty => None,
+            ae::SampledVolume::Unauthored => Some(volume.shape.coverage_box()),
+        });
+    let captures = window.sustain_effect.iter()
+        .filter(|effect| effect.key == ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT)
+        .filter_map(|effect| effect.params.hydrate::<ambition_entity_catalog::smash_capture::CaptureAttemptParams>().ok())
+        .map(|params| {
+            let (min, max) = params.coverage();
+            MoveCoverage { min, max }
+        });
+    strikes.chain(captures)
 }
 
 /// Rewrite a kit candidate's region and reach from [`authored_coverage_of`].

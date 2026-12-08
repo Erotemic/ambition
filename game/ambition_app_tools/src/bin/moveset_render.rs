@@ -16,6 +16,8 @@
 //! intended move and the observed ones, and reports a mismatch instead of
 //! caching under the requested name.
 
+#![recursion_limit = "256"]
+
 use ambition_platformer2d::actor::{ActorMoveset, MovePlayback};
 use ambition_platformer2d::dev_tools::CombatOverlayLayers;
 use ambition_platformer2d::observation::SimId;
@@ -57,10 +59,16 @@ OPTIONS:
     --verb VERB      repertoire verb to perform (see below)
     --spacing PX     walk the subject to within PX of the target before the press
                      [default: the match's own seat placement]
+    --target-offset FORWARD,DOWN
+                     place the target at this offset in pixels before the press
     --target ID      who the move is performed against
                      [default: sandbag_infinite, the immortal training dummy]
     --target-behavior WHICH
                      passive | cpu                      [default: passive]
+    --target-guard START:END
+                     hold the target's shield from action tick START until END
+    --target-press VERB@TICK
+                     start a grounded target move on the given action tick
     --view-width PX  how much WORLD is in the picture, centred on the subject
                      [default: 320, about six body widths]
                      ⭐ THE GAMEPLAY CAMERA FRAMES A STAGE (568-1600 px across by
@@ -275,8 +283,10 @@ fn main() {
     let arg = |name: &str| args.windows(2).find(|w| w[0] == name).map(|w| w[1].clone());
     if let Some(bad) = args
         .iter()
+        .enumerate()
         .skip(1)
-        .filter(|a| a.starts_with('-'))
+        .filter(|(index, a)| a.starts_with('-') && args[index - 1] != "--target-offset")
+        .map(|(_, a)| a)
         .find(|a| {
             !matches!(
                 a.as_str(),
@@ -290,9 +300,12 @@ fn main() {
                     | "--adapter"
                     | "--target"
                     | "--target-behavior"
+                    | "--target-guard"
+                    | "--target-press"
                     | "--combat-overlay"
                     | "--overlay"
                     | "--spacing"
+                    | "--target-offset"
                     | "--view-width"
                     | "--home"
                     | "--source-moveset"
@@ -378,6 +391,19 @@ fn main() {
             std::process::exit(2);
         }
     };
+    let option = |name| args.iter().any(|arg| arg == name).then(|| arg(name).unwrap_or_default());
+    let target_input = move_exercise::TargetInput::from_options(
+        option("--target-guard").as_deref(), option("--target-press").as_deref(),
+    ).and_then(|input| {
+        if input.is_some() && !passive_target {
+            Err("a target input schedule requires a passive target")
+        } else {
+            Ok(input)
+        }
+    }).unwrap_or_else(|reason| {
+        eprintln!("moveset_render: {reason}");
+        std::process::exit(2);
+    });
     let spacing: Option<f32> = match arg("--spacing") {
         None => None,
         Some(word) => match word.parse::<f32>() {
@@ -387,6 +413,17 @@ fn main() {
                 std::process::exit(2);
             }
         },
+    };
+    let target_offset = if args.iter().any(|word| word == "--target-offset") {
+        match arg("--target-offset").as_deref().and_then(move_exercise::parse_target_offset) {
+            Some(offset) if spacing.is_none() => Some(offset),
+            _ => {
+                eprintln!("moveset_render: --target-offset wants a finite FORWARD,DOWN pair and cannot be combined with --spacing");
+                std::process::exit(2);
+            }
+        }
+    } else {
+        None
     };
     // How much world is in the picture. `0` gives the frame back to the
     // gameplay camera, which is what a player sees.
@@ -562,7 +599,9 @@ fn main() {
                 verb,
                 target: &target,
                 passive_target,
+                target_input,
                 spacing,
+                target_offset,
                 view_width,
                 aspect: size.x as f32 / size.y as f32,
                 frames,
@@ -654,7 +693,9 @@ struct PairRequest<'a> {
     verb: &'static move_exercise::Verb,
     target: &'a str,
     passive_target: bool,
+    target_input: Option<move_exercise::TargetInput>,
     spacing: Option<f32>,
+    target_offset: Option<Vec2>,
     /// World px across the picture, or `0` to leave the gameplay camera alone.
     view_width: f32,
     /// The capture's width/height, so a framing states a rectangle the picture
@@ -789,7 +830,7 @@ fn render_pair(
         .resource::<ambition_platformer2d::actor::ActiveSessionScope>().current();
     // The target is a seat with a stand-still brain, not a frozen body. A
     // live opponent walks into the strike.
-    let roster = if passive_target {
+    let mut roster = if passive_target {
         ambition_demo_smash::smash_roster_with_passive_targets(&ambition_demo_smash::smash_pack::PACK.prepared(), [
             character,
             target,
@@ -797,6 +838,9 @@ fn render_pair(
     } else {
         ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [character, target])
     };
+    if let Some(input) = req.target_input {
+        input.bind(&mut roster.participants[1]);
+    }
     app.world_mut().insert_resource(roster);
     app.world_mut()
         .write_message(ShellCommand::GoTo(ShellRouteId::new(
@@ -886,9 +930,13 @@ fn render_pair(
     // Spacing before posture, through the same `stage_for_press` the recorder
     // uses. A directional aerial needs the target behind, below, or dropping
     // onto her; the two tools must stage one scenario.
-    let (closed, _asked) = move_exercise::stage_for_press(app, verb, spacing);
+    let (closed, _asked) = if req.target_offset.is_none() {
+        move_exercise::stage_for_press(app, verb, spacing)
+    } else {
+        (None, None)
+    };
     let prepared = quiet && move_exercise::prepare(app, verb)
-        && move_exercise::stage_airborne(app, verb);
+        && (req.target_offset.is_some() || move_exercise::stage_airborne(app, verb));
 
     let scenario = ScenarioRoles::from_seats(app.world_mut(), 0, 1);
     let subject_entity = scenario.subject()
@@ -928,6 +976,11 @@ fn render_pair(
             }
         }
     }
+    let target_offset_at_press = match req.target_offset {
+        Some(offset) => Some(move_exercise::stage_target_offset(app, &scenario, offset)
+            .map_err(|reason| format!("invalid target offset {offset}: {reason}"))?),
+        None => move_exercise::target_offset(app.world(), &scenario),
+    };
     let spacing_at_press = move_exercise::gap_to_seat(app, 1).map(f32::abs);
     let intended = move_exercise::intended_move(app, character, verb.verb);
 
@@ -942,12 +995,15 @@ fn render_pair(
     let mut action_tick = 0usize;
     // A press again (`--repress`) restarts the verb's schedule at its tick.
     let since_press = |tick: usize| req.repress.iter().filter(|at| **at <= tick).max().map_or(tick, |at| tick - at);
+    let advance = |app: &mut App, tick| {
+        if let Some(input) = req.target_input {
+            input.drive(app, scenario.target(), tick);
+        }
+        move_exercise::step(app, move_exercise::action_frame(verb, since_press(tick), facing));
+    };
 
     for shot in 0..frames {
-        move_exercise::step(
-            app,
-            move_exercise::action_frame(verb, since_press(action_tick), facing),
-        );
+        advance(app, action_tick);
         let tick = sim_tick(app);
         let at_action = action_tick;
         action_tick += 1;
@@ -1025,10 +1081,7 @@ fn render_pair(
 
         // Advance the rest of the stride on the same schedule.
         for _ in 1..stride {
-            move_exercise::step(
-                app,
-                move_exercise::action_frame(verb, since_press(action_tick), facing),
-            );
+            advance(app, action_tick);
             action_tick += 1;
             if let Some(id) = move_exercise::playing_move(app) {
                 observed.insert(id);
@@ -1043,10 +1096,7 @@ fn render_pair(
     let observed_in_shots = observed.clone();
     let mut after_capture: std::collections::BTreeSet<String> = Default::default();
     while !move_exercise::released_by(action_tick) {
-        move_exercise::step(
-            app,
-            move_exercise::action_frame(verb, since_press(action_tick), facing),
-        );
+        advance(app, action_tick);
         action_tick += 1;
         if let Some(id) = move_exercise::playing_move(app) {
             after_capture.insert(id.clone());
@@ -1085,7 +1135,9 @@ fn render_pair(
         // Who was in the scenario, in the recorder's vocabulary.
         "subject": character,
         "target": target,
-        "target_behavior": if passive_target { "passive" } else { "cpu" },
+        "target_behavior": req.target_input.map_or(if passive_target { "passive" } else { "cpu" }, move_exercise::TargetInput::name),
+        "target_guard": req.target_input.and_then(move_exercise::TargetInput::guard_interval),
+        "target_press": req.target_input.and_then(move_exercise::TargetInput::press_schedule),
         // Whether the pictures carry geometry, so "no hitbox" differs from
         // "overlay off".
         "combat_overlay": combat_overlay,
@@ -1095,6 +1147,8 @@ fn render_pair(
             "art": l.art, "hurtboxes": l.hurtboxes, "strikes": l.strikes,
         })),
         "requested_spacing": spacing,
+        "requested_target_offset": req.target_offset.map(|offset| offset.to_array()),
+        "target_offset_at_press": target_offset_at_press.map(|offset| offset.to_array()),
         // The lens: close-ups or stage shots. `0` means the gameplay camera
         // framed them.
         "view_width": view_width,

@@ -767,6 +767,19 @@ impl AccelerationFrame {
         Vec2::new(world.dot(self.side), world.dot(self.down))
     }
 
+    /// The half-extents of this frame's box along the destination axes.
+    pub fn project_half_extents(self, half: Vec2, destination: Self) -> Vec2 {
+        Vec2::new(
+            self.half_extent_along(half, destination.side),
+            self.half_extent_along(half, destination.down),
+        )
+    }
+
+    /// The half-extent of this frame's box along a unit world axis.
+    pub fn half_extent_along(self, half: Vec2, axis: Vec2) -> f32 {
+        self.to_local(axis).abs().dot(half)
+    }
+
     /// Local body to world for an axis-aligned half-extent. Returns the world
     /// AABB half-extent that bounds the rotated box: exact for cardinal frames
     /// (90° swaps width and height), a bound for off-axis frames. Identity

@@ -22,7 +22,9 @@ def repo_root_from_ldtk(ldtk: Path) -> Path:
     for parent in [p, *p.parents]:
         if (parent / "crates").exists() and (parent / "tools").exists():
             return parent
-    return Path.cwd().resolve()
+    # A copy outside the checkout (a scratch world, a test fixture) is read
+    # against this checkout's catalogs.
+    return Path(__file__).resolve().parents[4]
 
 
 def _repo_root(anchor: Path | None = None) -> Path:
@@ -37,8 +39,16 @@ def default_content_assets_dir(anchor: Path | None = None) -> Path:
     return _repo_root(anchor) / "game" / "ambition_content" / "assets"
 
 
+#: Points every tool and generator at a copy of the worlds (`level regenerate`
+#: makes a room in a scratch copy before it installs the result).
+WORLDS_DIR_ENV = "AMBITION_LDTK_WORLDS_DIR"
+
+
 def default_worlds_dir(anchor: Path | None = None) -> Path:
-    """Return the authoritative LDtk world directory."""
+    """Return the authoritative LDtk world directory (or the copy that
+    `AMBITION_LDTK_WORLDS_DIR` names)."""
+    if os.environ.get(WORLDS_DIR_ENV):
+        return Path(os.environ[WORLDS_DIR_ENV])
     return default_content_assets_dir(anchor) / "worlds"
 
 

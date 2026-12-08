@@ -104,6 +104,14 @@ Tooling: the brawler rows read their windows from the moveset (no copy), may
 change view per frame (side, three-quarter, front), and strike circles are
 placed from the solved limbs.
 
+Hydraulic Clamp now starts its lunge on tick 11. From 36 px away, Pointed
+Polygon was 16 px in front of Oiler on the tick before capture. The first
+take left only 2 px, and Oiler stepped past the target. The rig reads the
+lunge, squeeze and throw times from the move. With the target holding
+guard, the clamp captured from 36, 76 and 108 px and missed from 180 px.
+The caster's Pressure Burst hit from 124 px and missed from 36 px.
+See the [Oiler take](../../../dev/ambition_dev_measurements/summaries/smash-fq4-fq5-2026-12-08.md#oiler).
+
 ## Open
 
 1. Sounds: DONE. 13 picks (chosen by Claude at Jon's request, 2026-12-07) from `untracked/sfx-candidates/oiler/`

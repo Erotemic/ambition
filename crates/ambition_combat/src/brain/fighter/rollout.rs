@@ -63,6 +63,7 @@ pub struct ShadowFighter {
     pub vel: ae::Vec2,
     /// ±1, toward local `side`.
     pub facing: f32,
+    /// Half-extents in the rollout's side and down axes.
     pub half_extent: ae::Vec2,
     pub on_ground: bool,
     /// Mid-air jumps left. Without it the shadow has no air game at all:
@@ -200,12 +201,17 @@ fn fighter_from_self(view: &SelfView, gravity_down: ae::Vec2) -> ShadowFighter {
 
 fn fighter_from_actor(actor: &PerceivedActor, gravity_down: ae::Vec2) -> ShadowFighter {
     let down = gravity_down.normalize_or_zero();
+    let frame = ae::AccelerationFrame::new(down);
+    let half_extent = actor.gravity_down.filter(|&actor_down| actor_down != frame.down)
+        .map_or(actor.half_extent, |actor_down| {
+            ae::AccelerationFrame::new(actor_down).project_half_extents(actor.half_extent, frame)
+        });
     ShadowFighter {
         started_offstage: false,
         pos: actor.pos,
         vel: actor.vel,
         facing: if actor.facing < 0.0 { -1.0 } else { 1.0 },
-        half_extent: actor.half_extent,
+        half_extent,
         on_ground: actor.on_ground,
         ground_level: actor.on_ground.then(|| actor.pos.dot(down)),
         // A foe's remaining jumps are not observable — the body does not show
@@ -659,9 +665,7 @@ fn integrate(f: &mut ShadowFighter, dt: f32, down: ae::Vec2, tuning: &ShadowTuni
     // correction for the same reason.
     let frame = ae::AccelerationFrame::new(down);
     let lateral = f.pos.dot(frame.side);
-    // The AABB's own extent along `side`: exact for any frame, cardinal or not.
-    let half_width =
-        (f.half_extent.x * frame.side.x).abs() + (f.half_extent.y * frame.side.y).abs();
+    let half_width = f.half_extent.x;
     let supported = f
         .ground_span
         .map(|span| {
@@ -707,12 +711,10 @@ fn my_move_lands(
     if landed || !frames.active_spans.iter().any(|&(s, e)| s <= t && t < e) {
         return None;
     }
+    let coverage = frames.coverage.as_ref()?;
     let delta = foe.pos - me.pos;
-    let lateral = delta.dot(side) * me.facing;
-    let vertical = delta.dot(down).abs();
-    let in_reach = lateral >= -foe.half_extent.x && lateral <= frames.reach + foe.half_extent.x;
-    let overlapping = vertical <= me.half_extent.y + foe.half_extent.y;
-    if !in_reach || !overlapping {
+    let offset = ae::Vec2::new(delta.dot(side) * me.facing, delta.dot(down));
+    if !ambition_characters::brain::fighter::options::coverage_contacts(coverage, offset, foe.half_extent) {
         return None;
     }
     if foe.shield_raised && foe.on_ground && !frames.ignores_guard {

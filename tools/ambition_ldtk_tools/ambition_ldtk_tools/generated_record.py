@@ -58,18 +58,22 @@ def record_path(ldtk: Path) -> Path:
 def load(ldtk: Path) -> dict:
     path = record_path(ldtk)
     if not path.exists():
-        return {"schema": SCHEMA, "generated": {}, "ldtk_owned": []}
+        return {"schema": SCHEMA, "generated": {}, "ldtk_owned": [], "generators": {}}
     data = json.loads(path.read_text())
     if data.get("schema") != SCHEMA:
         raise SystemExit(f"{path}: unknown schema {data.get('schema')!r}")
     data.setdefault("generated", {})
     data.setdefault("ldtk_owned", [])
+    data.setdefault("generators", {})
     return data
 
 
 def save(ldtk: Path, data: dict) -> None:
     data["ldtk_owned"] = sorted(set(data["ldtk_owned"]))
     data["generated"] = dict(sorted(data["generated"].items()))
+    data["generators"] = dict(sorted(data.get("generators", {}).items()))
+    if not data["generators"]:
+        del data["generators"]
     record_path(ldtk).write_text(json.dumps(data, indent=2) + "\n")
 
 
@@ -123,14 +127,102 @@ def _levels(ldtk: Path) -> dict:
     return {level["identifier"]: level for level in json.loads(Path(ldtk).read_text()).get("levels", [])}
 
 
-def record(ldtk: Path, level_ids) -> None:
-    """Record each of `level_ids` as its generator leaves it now."""
+def record(ldtk: Path, level_ids, generator: str | dict | None = None) -> None:
+    """Record each of `level_ids` as its generator leaves it now.
+
+    `generator`: the script that made them (repo-relative), or a map from
+    level to script. `level regenerate` runs it."""
     data = load(ldtk)
     levels = _levels(ldtk)
     for level_id in level_ids:
         if level_id in levels:
             data["generated"][level_id] = fingerprint(levels[level_id])
+            made_by = generator.get(level_id) if isinstance(generator, dict) else generator
+            if made_by:
+                data["generators"][level_id] = made_by
     save(ldtk, data)
+
+
+GENERATORS_DIR = Path("game/ambition_map_assets/ambition_content/generators")
+
+
+def spec_generator(spec_text: str) -> str | None:
+    """The script named by a spec's `Written by PATH` header."""
+    import re
+
+    found = re.search(r"Written by (\S+\.py)", spec_text[:400])
+    return found.group(1) if found else None
+
+
+def generator_for(ldtk: Path, level_id: str) -> str | None:
+    """The script that makes `level_id`: as recorded, else the one district
+    generator whose sources name it."""
+    recorded = load(ldtk)["generators"].get(level_id)
+    if recorded:
+        return recorded
+    from ambition_ldtk_tools.ldtk.paths import _repo_root
+
+    import re
+
+    root = _repo_root()
+    # A generator names each room it makes once, as a constant
+    # (`MINE = "math_mobius_mine"`) or as the district-prefixed id it spells.
+    named = re.compile(rf'^\s*[A-Za-z_]\w*\s*=\s*"{re.escape(level_id)}"', re.M)
+    dirs = {
+        path.parent
+        for path in (root / GENERATORS_DIR).glob("*/*.py")
+        if named.search(path.read_text(errors="replace"))
+    }
+    scripts = [d / "make_specs.py" for d in dirs if (d / "make_specs.py").exists()]
+    if len(scripts) != 1:
+        prefixed = [d / "make_specs.py" for d in (root / GENERATORS_DIR).iterdir()
+                    if level_id.startswith(d.name + "_") and (d / "make_specs.py").exists()]
+        scripts = scripts if len(prefixed) != 1 else prefixed
+    if len(scripts) == 1:
+        return str(scripts[0].relative_to(root))
+    return None
+
+
+def owner(ldtk: Path, level_id: str) -> tuple[str, str | None]:
+    """`(status, generator)` of one level; status as `status` reports it."""
+    data = load(ldtk)
+    if level_id in data["ldtk_owned"]:
+        return "ldtk-owned", None
+    if level_id not in data["generated"]:
+        return "unrecorded", generator_for(ldtk, level_id)
+    level = _levels(ldtk).get(level_id)
+    same = level is not None and data["generated"][level_id] == fingerprint(level)
+    return ("generated" if same else "HAND-EDITED"), generator_for(ldtk, level_id)
+
+
+def describe_owner(ldtk: Path, level_id: str) -> str:
+    """One line: who owns the level and where a change to it belongs."""
+    status, generator = owner(ldtk, level_id)
+    if status == "ldtk-owned":
+        return "owner: LDtk (the .ldtk file is the truth; edit it with the entity/intgrid commands or the LDtk editor)"
+    if status == "unrecorded":
+        if generator:
+            return (f"owner: generator {generator}, unrecorded (its next run replaces this level without "
+                    f"checking for LDtk edits; change the script, then `level regenerate {level_id}`)")
+        return "owner: LDtk (no generator makes this level; edit it with the entity/intgrid commands or the LDtk editor)"
+    by = generator or "its generator"
+    state = "in sync with" if status == "generated" else "HAND-EDITED since the last run of"
+    return f"owner: generator {by} ({state} it; change the script, then `level regenerate {level_id}`)"
+
+
+def edit_note(ldtk: Path, level_id: str | None) -> str | None:
+    """What an author editing `level_id` directly should know, or None."""
+    if not level_id:
+        return None
+    status, generator = owner(ldtk, level_id)
+    if status == "ldtk-owned" or not generator and status == "unrecorded":
+        return None
+    by = generator or "its generator"
+    return (
+        f"note: {level_id} is made by {by}. This edit is lost at its next regeneration "
+        f"(which refuses while the level differs from its record). To keep it, either move it into the script "
+        f"and run `level regenerate {level_id}`, or `level ownership adopt {level_id}` to own the room in LDtk."
+    )
 
 
 def check(ldtk: Path, level: dict) -> str | None:
@@ -269,6 +361,10 @@ def main(argv=None) -> int:
         raise SystemExit(f"{args.ldtk} has no level {', '.join(missing)}")
     if args.action == "adopt":
         data["ldtk_owned"] = [*data["ldtk_owned"], *args.levels]
+        # The LDtk file is now the truth: a fingerprint of what the generator
+        # once wrote would be a second one.
+        for level_id in args.levels:
+            data["generated"].pop(level_id, None)
     else:
         data["ldtk_owned"] = [level_id for level_id in data["ldtk_owned"] if level_id not in args.levels]
         # The generator's next apply writes the level again; until then there is

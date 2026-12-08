@@ -16,6 +16,9 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools <subcommand> 
 
 ## Common commands
 
+Routine room work (find, probe, edit, regenerate one room, describe a look):
+[canonical workflows](../../docs/recipes/ldtk-authoring.md#canonical-workflows).
+
 ```bash
 # Validate gameplay/editor contracts without mutating the file.
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools validate \
@@ -53,8 +56,7 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools area create \
   tools/ambition_ldtk_tools/specs/goblin_encounter_area.yaml \
   --replace-existing
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools entity add \
-  tools/ambition_ldtk_tools/specs/hub_lab_door.yaml \
-  --in-place
+  tools/ambition_ldtk_tools/specs/hub_lab_door.yaml   # a batch spec; or --level/--identifier/--px flags
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools def register-entity \
   tools/ambition_ldtk_tools/specs/encounter_and_switch_entities.yaml \
   --in-place

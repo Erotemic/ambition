@@ -255,6 +255,23 @@ results):**
 | Renderer `authoring/swing_effects.py` describes the hitbox as the trail. `game/ambition_demo_smash/assets/data/room_rules.ron` sets `art_hit_area_min: Some(0.5)` and `authored_coverage.rs::strike_region` joins art-derived volumes back to the root. | The minimum-size and root-join policies already compensate for stingy art. Measure their actual effect and what dead zones remain. Neither guarantees useful directional coverage; compare home rules, which need not have the same floor. |
 | `crates/ambition_combat/src/moveset/strike_volume.rs::MoveStrikeBody::hitbox` samples sprite geometry at `clip_phase_at(window.start_s)`; `authored_coverage_of` shares the window-entry convention. | An animated swing can move away from its fixed local active shape. Check the live sweep, not just animation frames. Segmented active windows and explicit native volumes already exist. Distinguish motion of a whole body from motion of a limb within its attack. |
 
+At the start of FQ1, the fighter kit used resolved coverage and the rollout
+used forward reach and body heights. The rollout now uses the kit's bounds
+(`7f76d01049`). GNU-ton's `duel_choices` used coverage from the fallback
+shapes in `MoveSpec::frame_data`. Compare that decision with the live
+exchange. Score commitment, spacing, and other tactical effects after the
+geometry query. An attacker can have good contact in more than one part of a
+strike region.
+
+For aligned boxes, the set of target centers that can make contact is the
+strike box expanded by the target half-extents. The geometry crate already
+uses this construction for box sweeps. Use the same region for a point test
+and a line query. Evaluate separate regions when a gap between strikes matters.
+This can also give movement a set of useful positions. Intersect that set
+with stage support before using it to choose an approach. For a convex strike,
+use the atlas to find where the box approximation gives a wrong answer before
+adding a more exact region.
+
 **First playable implementation slice:**
 
 1. Record a small baseline in the actual Smash composition: short jab/poke,
@@ -312,6 +329,46 @@ posture to identify robust versus timing-sensitive opportunities. Use
 coarse-to-fine probes around meaningful boundaries, not exhaustive per-move
 or startup validation. Render representative misses and hits at game scale.
 
+Use the same placement and input schedule for a take and its render. Add new
+scenario inputs to `ambition_sim_harness` when a real exchange needs them.
+For example, use a target's guard press to measure block and recovery from
+the same initial offset as a passive-target take.
+
+The first atlas used Alice and Pointed Polygon with regenerated art. Alice's
+jab hit at forward offsets of 12, 32, and 54 px with the target 4 or 16 px
+above her center. Her forward aerial hit at 54 px when the target started
+16 px above her center. It missed from 12 and 32 px at that height. In the
+32 px case, the bounds overlapped and the strike hull missed. The lower cut
+in renderer revision `73f63a38` hits once for 8 damage from the same start.
+The hit at 54 px and the miss at 12 px remain. On the first active tick of
+the 32 px take, the old box bounds overlapped by 4.9 px. The strike and
+hurtbox projections had a 6.9 px gap along one strike edge normal. The new
+cut overlapped by 2.7 px on the limiting axis and did damage. A query can
+cache the strike edge normals and the box axes. Expand each projected
+interval by the target's projected half-extent to test contact. Use that
+query to compare future forecasts against the recorded receipts.
+
+The shoulder-platform baseline used `fight_discovery` in
+`gnu_ton_shoulders`. In a 28 s aggressor run, the scholar used two jabs in
+the first phase. With the shared strike resolver he used two down tilts
+instead, on the same map and seed. Neither run recorded damage from his
+fighter moves. Scout dealt 17 damage and took four hits in each run.
+
+The center-to-edge spacing fix (`03939452ca`) made the CPU approach in the
+controlled range test. The [FQ1 measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq1-contact-2026-12-08.md)
+show an increase in attack whiffs after that fix and a decrease after the
+contact region score. The new median is still above the first. Rung 5 has
+the rollout disabled. The rollout has a separate test for the projected
+anti-air contact and the gap before a thrust.
+
+The ground transition take started Scout's forward tilt and dash attack
+from the same 64 px forward, 4 px up target offset. They hit Goblin once
+for 6 and 8 damage, respectively. The earlier dash take lost its run
+gesture when the recorder reduced stick deflection on the press tick.
+The recorder now keeps full deflection. In the aerial transition take,
+Scout landed on action tick 13 and buffered jab on tick 24. The jab
+started on tick 27, at the end of the 14-tick landing lag.
+
 **Acceptance for this slice:** show a before/after case where a normal
 attack that ought to connect now does, including a near-range or vertical
 coverage case; show the same move still whiffing or being defended when
@@ -332,14 +389,18 @@ The current tools already provide most of the fast iteration path:
 - `moveset_takes --characters ID --verbs V --target ID --spacing PX`:
   record accepted moves, contacts, geometry and consequences. Choose a
   passive target to isolate the move and a real CPU to ask a different
-  question. Use `--chain` and `--chain-at` for input timing probes.
+  question. Use `--chain` and `--chain-at` for input timing probes. Use
+  `--target-guard START:END` to hold guard through ordinary target input.
+  Use `--target-press VERB@TICK` when the target needs to attack.
 - `moveset_render --character ID --verb V --spacing PX --overlay on|off`:
   view the real draw with and without combat volumes. Use `--face-left`,
   `--view-width 0`, `--repress` and `--source-moveset` as applicable. Check
-  published art; the headless row estimate is not rendered evidence.
+  published art. Use the same target inputs as the recorded take.
 - `moveset_report.py`: compare identical scenarios and preserve provenance.
   Use causal resolution facts when the build permits them. Record true
   overlap, accepted contact and accepted reaction as different facts.
+  The coverage atlas also reports the first capture and the guard state on
+  that tick from the recorded body relationship.
 - `smash_cpu_report` (in `ambition_app_tools`, with `game` feature): run
   `match-report` and `capture-probe` in the shipped composition. The
   standalone `smash_tool` has a thinner roster. Use the shipped ladder
@@ -403,28 +464,55 @@ where it fits, retuned for body proportions and attack intent (§4.1). Override
 or author a unique action when a generic recipe is not good. Do not force
 non-humanoids into a human rig.
 
-Fia is already in the character catalog as `npc_fia` with a chargen sheet;
-she is not in the reviewed Smash roster. Use her existing character row and
-art ownership. Give her a real repertoire, seat terms and roster entry;
-verify the prepared body has the intended moves, not a generic fallback.
-Use her established character identity and abilities to design a distinct
-kit (the exact moves are open). Do not change her ordinary NPC disposition
-just to make her playable in Smash. Reuse a selected Alice motion
-improvement on Fia and show both in the running game. Document what required
-new per-character code or asset work, remove avoidable duplication, and
-record the short repeatable onboarding path in the existing authoring guide.
-Do not introduce a framework solely to count code or require zero unique art.
+Fia now uses her existing `npc_fia` row in the Smash roster. Her home
+brain uses `stand_still` and her home action set uses `bare_hands`. She
+borrows the brawler's directional normals and throws. The pack gives
+her own jab, forward aerial, specials, and recovery. Her art uses the
+same strike pose sequence as Alice, with a palm contact, free-arm guard,
+and different foot targets. See the [chargen fighter steps](../../tools/generated-visual-tools.md#prepare-a-chargen-fighter).
+
+At a starting offset of 36 px forward and 16 px up, Tap Check did 3
+damage and its confirmed follow-up did 5. At 58 px the jab missed and
+the follow-up did not start. When the target held guard at 36 px, it took
+zero damage. The second press started another Tap Check after recovery.
+Press Fit did 8 damage at both offsets.
+Kickstart returned to the platform from 70 px out at lip height and
+80 px below, and from 90 px out and 160 px below. The take began with
+300 px/s downward velocity and steered toward the platform after the press.
+
+Review the rest of Fia's borrowed normals and throws in live matches.
+Use these accepted moves and contact points when adapting poses or tuning
+the kit.
 
 ### 6.2. GNU-ton is the real combat customer
 
 See [GNU-ton as a fighter](../game/gnu-ton-fighter.md) and the existing boss
-fight plan. The reviewed boss duel lowers a selected subset of fighter moves
-through `game/ambition_content/src/bosses/gnu_ton/duel.rs` and the conductor
-chooses actions. Its `duel_choices` already calls the fighter brain's
-`coverage_fit`; build on this seam. Sharing a `MoveSpec` or a coverage
-score does not by itself prove shared combat decisions. Review the current source and find what still
-prevents an engaging fighter duel. Do not equate the giant's pattern attacks
-with the scholar's fighter actions.
+fight plan. The boss duel lowers a subset of fighter moves through
+`game/ambition_content/src/bosses/gnu_ton/duel.rs`. The conductor reads
+ground and air choices from the fighter brain's `coverage_fit`, using
+the same clip samples, art floor, and body-relative bounds as his live
+strikes. Both down tilts in the first resolved-geometry run made contact.
+The native receiver ignored both hits. Review the target's protection state
+when the conductor selects a strike. The conductor still selects when to
+move, guard, roll, or attack. Count the giant's pattern attacks and the
+scholar's fighter actions separately. See the
+[shoulder and Fia probes](../../../dev/ambition_dev_measurements/summaries/smash-fq2-fq3-2026-12-08.md).
+
+GNU-ton reads each active window in the opponent's committed facing frame.
+The query expands each strike bound by the target extent, then checks when
+relative motion can enter that region during the window. In the shoulder
+duel he guarded Scout's slow forward smash and attacked during its recovery.
+When Scout swung away nearby, GNU-ton attacked during the active window.
+The forecast uses bounds and constant velocity. It can overestimate contact
+for a thin hull or miss a change in velocity during startup.
+
+At 25 px on the shoulder, GNU-ton chose two down tilts in the first
+replay. His selection now uses the attack's commitment time and checks
+whether the target's damage protection will expire before the strike.
+At the same position, a jab did 1 damage and a later forward smash did 2.
+The jab's immediate string is absent from the shoulder repertoire.
+The home damage protection lasts longer than the fighter's jab cancel
+window. The playable fighter keeps the hit-confirm string.
 
 Use the existing fighter brain and ordinary body action path as the target
 for the scholar's reusable combat decisions. Let the encounter conductor
@@ -440,6 +528,13 @@ requirement to give the scholar every Smash move in the boss. In particular,
 portal recovery must work for his playable fighter; choose an appropriate
 portal return for the encounter without breaking its phase design.
 
+Alice and GNU-ton can cross their authored portals and reach the Smash
+ledge from 90 px out and 80 px below the lip with no side input. At that
+starting position Alice previously crossed and fell past the ledge.
+The exit rises 213 px and a side impulse carries the fighter toward the
+platform. Alice also reached the ledge from 160 px below. GNU-ton's
+longer startup left him too low from that depth.
+
 In the first boss witness, the player must be able to bait an attack, dodge
 or space it, punish the opening, and see GNU-ton react and adapt. He must
 have useful attack choices at multiple ranges and heights, recover when
@@ -450,6 +545,26 @@ encounter capture. Compare the same fighter in Smash and the encounter;
 explain intentional differences in health, movement, available actions and
 AI constraints. Fix common failures at the common owner. A stronger bot
 that simply ignores commitments or reads hidden inputs is not a better fight.
+
+### 6.3. Mary-O's fireball
+
+Mary-O's neutral special now releases a spark on action tick 8 and keeps
+the throw's recovery. It uses the shared weapon and projectile path.
+At starting offsets of 80, 136, and 190 px forward and 4 px up, the
+spark dealt 5 damage to Goblin. It bounced before the two farther hits.
+A Medium capture at 136 px shows the release beside the throwing hand.
+See the [Mario reference](../../related-work/smash-melee-combat-reference.md#marios-fireball-and-cape).
+
+Cape Spin has a forward reflection region from 0.12 s to 0.25 s.
+The projectile resolver checks it at the same time as bodies and walls.
+A returned shot credits the move that returned it. From 116 px away, a
+spark launched from a press on tick 0 returned and dealt 5 damage to its
+shooter. A press on tick 22 sent the spark through after the window closed
+and dealt 5 damage to Mary-O. The cape uses the existing motion and effect
+rows. Its forward rush was removed.
+
+See the [special and home-rule measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq4-fq5-2026-12-08.md)
+for the fireball, the Oiler guard take, and the Coliseum inputs.
 
 ## 7. Acceptance and transfer
 
@@ -486,6 +601,14 @@ fridge can use the same threat and reaction contract with its own cold-air
 art. Keep the same native body capability path, separate control policy and
 appropriate game-specific tuning. The environmental campaign still owns
 creature anatomy, disposition, encounter design and actual home play.
+
+In `magical_void_coliseum`, body contact took health before the Void
+Polygons' melee attacks could connect. The resulting invulnerability
+prevented damage from the active moves. The three Void fighter rows now
+deal damage through their actions. In the approach replay, Void Projectile
+Polygon's dash attack and charge shot and Void Pointed Polygon's Falling
+Edge took health. In a replay with attack input, the Robot defeated both
+Polygons. The Pugnacious Polygon stayed out of this exchange.
 
 The campaign succeeds when:
 

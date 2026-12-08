@@ -13,7 +13,8 @@
 //! means the press did not reach the move (a posture gate, a spent recovery,
 //! a shield). Dropping those would show only the moves that already work.
 
-use bevy::ecs::system::RunSystemOnce;
+use ambition_platformer2d::damage::{BodyHitResolution, BodyHitResolved};
+use bevy::ecs::{message::MessageCursor, system::RunSystemOnce};
 use bevy::prelude::*;
 
 /// Ticks recorded per take. Long enough for a five-second shark ride to show its
@@ -21,7 +22,7 @@ use bevy::prelude::*;
 const TAKE_TICKS: usize = 150;
 use ambition_sim_harness::combat_observation::{CombatObservation, ScenarioRoles};
 use ambition_sim_harness::move_exercise;
-use move_exercise::{settle, step, VERBS};
+use move_exercise::{settle, step, target_offset, VERBS};
 
 /// Everything one recorded tick says.
 #[derive(Default)]
@@ -77,6 +78,10 @@ OPTIONS:
                          press [default: the match's own seat placement]
                          ⭐ A move recorded from across the stage can never show
                          a CONTACT. This is how reach is asked about.
+    --target-offsets 'FORWARD,DOWN;FORWARD,DOWN'
+                         place the target at each offset in pixels before a press
+                         positive FORWARD follows facing; positive DOWN follows gravity
+                         the target can fall or move during each take
     --chain VERB         after the first verb, request this one too
     --chain-at TICK      the action tick the chained verb is REQUESTED on
                          [default: 37, the tick the first verb's own schedule
@@ -96,6 +101,10 @@ OPTIONS:
                          not an opponent's reaction to it. `cpu` restores the
                          live duelist brain, which is a different measurement
                          and says so in the take.
+    --target-guard START:END
+                         hold the target's shield from action tick START until END
+    --target-press VERB@TICK
+                         start a grounded target move on the given action tick
     --out PATH           where to write the takes
                          [default: tools/ambition_moveset_inspector/data/takes/takes.json]
     -h, --help           print this and exit
@@ -536,12 +545,13 @@ fn platforms(app: &mut App) -> Vec<serde_json::Value> {
 /// A scenario parameter: a move against a fighter that walks into it is a
 /// different measurement from one against a fighter that stands still. The
 /// take records which one was used.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 enum TargetBehavior {
     /// Seated, damageable, and making no decisions.
     Passive,
     /// The live duelist brain: a real opponent, with a real opponent's noise.
     Cpu,
+    Input(move_exercise::TargetInput),
 }
 
 impl TargetBehavior {
@@ -557,6 +567,7 @@ impl TargetBehavior {
         match self {
             Self::Passive => "passive",
             Self::Cpu => "cpu",
+            Self::Input(input) => input.name(),
         }
     }
 }
@@ -572,14 +583,17 @@ fn reseat(app: &mut App, character: &str, target: &str, behavior: TargetBehavior
         .world()
         .resource::<ambition_platformer2d::actor::ActiveSessionScope>()
         .current();
-    let roster = match behavior {
+    let mut roster = match behavior {
         // The stand-still brain is a real driver. A CPU seat with no brain
         // profile is refused at preparation, so name the policy.
-        TargetBehavior::Passive => {
+        TargetBehavior::Passive | TargetBehavior::Input(_) => {
             ambition_demo_smash::smash_roster_with_passive_targets(&ambition_demo_smash::smash_pack::PACK.prepared(), [character, target])
         }
         TargetBehavior::Cpu => ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [character, target]),
     };
+    if let TargetBehavior::Input(input) = behavior {
+        input.bind(&mut roster.participants[1]);
+    }
     app.world_mut().insert_resource(roster);
     app.world_mut()
         .write_message(ambition_platformer2d::game_shell::ShellCommand::GoTo(
@@ -633,7 +647,10 @@ fn moveset_of(app: &mut App, character: &str) -> Option<ambition_entity_catalog:
 /// offence, and that claim is unprovable for a technique. `TechniqueOffer`
 /// says where a technique is delivered, not whether it deals damage.
 fn authors_offense(spec: &ambition_entity_catalog::MoveSpec) -> bool {
-    spec.windows.iter().any(|w| !w.volumes.is_empty())
+    spec.windows.iter().any(|w| {
+        !w.volumes.is_empty()
+            || matches!(w.tag, ambition_entity_catalog::WindowTag::ReflectProjectiles { .. })
+    })
         || spec.events.iter().any(|e| {
             matches!(
                 e.kind,
@@ -810,15 +827,34 @@ fn target_reach(frames: &[serde_json::Value]) -> (bool, Option<(f32, f32)>) {
     (overlapped, best)
 }
 
-/// strikes already identified, so this refuses a regression rather than
-/// demanding something new.
+/// Record the target's reception with the geometry from the same tick.
 fn record(
     app: &mut App,
     scenario: &ScenarioRoles,
     frames: &mut Vec<serde_json::Value>,
+    receipts: &mut MessageCursor<BodyHitResolved>,
 ) -> Vec<String> {
     let frame = sample(app.world_mut(), scenario);
     let unidentified = frame.unidentified.clone();
+    let target_receptions = receipts.read(app.world().resource::<Messages<BodyHitResolved>>())
+        .filter(|hit| scenario.target() == Some(hit.body) && hit.attacker == scenario.subject())
+        .map(|hit| {
+            let decision = match hit.resolution {
+                BodyHitResolution::Ignored => "Ignored",
+                BodyHitResolution::Protected => "Protected",
+                BodyHitResolution::Blocked => "Blocked",
+                BodyHitResolution::Armored => "Armored",
+                BodyHitResolution::WalletShielded { .. } => "Wallet shielded",
+                BodyHitResolution::Damaged { .. } => "Hit",
+            };
+            serde_json::json!({
+                "decision": decision,
+                "damage": hit.resolution.damage_applied(),
+                "move_instance": hit.attacker_move_instance,
+                "offset": target_offset(app.world(), scenario).map(|offset| offset.to_array()),
+            })
+        })
+        .collect::<Vec<_>>();
     frames.push(serde_json::json!({
         // The absolute tick, so a causal fact can be placed beside this frame.
         // The frame index is how far into the exercise; a reader needs both.
@@ -827,6 +863,7 @@ fn record(
         "hitboxes": frame.hitboxes,
         "projectiles": frame.projectiles,
         "contacts": frame.contacts,
+        "target_receptions": target_receptions,
         "move": frame.move_id,
         "move_instance": frame.move_instance,
         "grounded": frame.grounded,
@@ -850,8 +887,10 @@ fn main() {
     // silently records the default fighter.
     if let Some(bad) = args
         .iter()
+        .enumerate()
         .skip(1)
-        .filter(|a| a.starts_with('-'))
+        .filter(|(index, a)| a.starts_with('-') && args[index - 1] != "--target-offsets")
+        .map(|(_, a)| a)
         .find(|a| {
             !matches!(
                 a.as_str(),
@@ -859,8 +898,11 @@ fn main() {
                     | "--characters"
                     | "--target"
                     | "--target-behavior"
+                    | "--target-guard"
+                    | "--target-press"
                     | "--verbs"
                     | "--spacing"
+                    | "--target-offsets"
                     | "--chain"
                     | "--chain-at"
             )
@@ -909,6 +951,21 @@ fn main() {
             }
         },
     };
+    let offsets = match arg("--target-offsets") {
+        Some(word) if spacing.is_none() => word
+            .split(';')
+            .map(|pair| move_exercise::parse_target_offset(pair).map(Some))
+            .collect::<Option<Vec<_>>>()
+            .unwrap_or_else(|| {
+                eprintln!("moveset_takes: --target-offsets wants finite FORWARD,DOWN pairs separated by semicolons");
+                std::process::exit(2);
+            }),
+        None if !args.iter().any(|word| word == "--target-offsets") => vec![None],
+        _ => {
+            eprintln!("moveset_takes: --target-offsets requires a value and cannot be combined with --spacing");
+            std::process::exit(2);
+        }
+    };
     // A name that matches nothing is a refusal, not an empty run.
     let only: Option<Vec<String>> = arg("--verbs").map(|list| {
         let asked: Vec<String> = list.split(',').map(|v| v.trim().to_string()).collect();
@@ -936,6 +993,20 @@ fn main() {
             }
         },
     };
+    let option = |name| args.iter().any(|arg| arg == name).then(|| arg(name).unwrap_or_default());
+    let target_input = move_exercise::TargetInput::from_options(
+        option("--target-guard").as_deref(), option("--target-press").as_deref(),
+    ).and_then(|input| {
+        if input.is_some() && matches!(behavior, TargetBehavior::Cpu) {
+            Err("a target input schedule requires a passive target")
+        } else {
+            Ok(input)
+        }
+    }).unwrap_or_else(|reason| {
+        eprintln!("moveset_takes: {reason}");
+        std::process::exit(2);
+    });
+    let behavior = target_input.map_or(behavior, TargetBehavior::Input);
 
     // In the compose hook: a `NoWindow` build finishes its plugins before
     // returning, and Bevy 0.19 panics on `add_plugins` after that. See
@@ -945,6 +1016,7 @@ fn main() {
         true,
         |app| {
             app.add_plugins(bevy::log::LogPlugin::default());
+            causal_trace::arm(app);
         },
     );
     // This tool owns the clock from here. Otherwise the rollback host
@@ -954,9 +1026,6 @@ fn main() {
     // need periods one nanosecond apart. The app's `SimulationHost` resource
     // says which host it has.
     ambition_platformer2d::sim::enable_manual_stepping(&mut app);
-    // The inspector, when this build has one. Installed before the first
-    // update so every recorded tick has its frame stamp.
-    causal_trace::arm(&mut app);
     for _ in 0..30 {
         app.update();
     }
@@ -1002,10 +1071,11 @@ fn main() {
         // against what the move authors. See `authors_offense`.
         let repertoire = moveset_of(&mut app, character);
 
-        for verb in VERBS.iter().filter(|verb| {
-            only.as_ref()
-                .is_none_or(|only| only.iter().any(|v| v == verb.verb))
-        }) {
+        for (verb, offset) in VERBS
+            .iter()
+            .filter(|verb| only.as_ref().is_none_or(|only| only.iter().any(|v| v == verb.verb)))
+            .flat_map(|verb| offsets.iter().map(move |offset| (verb, *offset)))
+        {
             // A fresh match for every take, not only when the settle fails.
             // Otherwise each take depends on the one before: for example
             // `afford_recovery` refuses an up-B whose airtime already spent a
@@ -1033,7 +1103,11 @@ fn main() {
             let staging = move_exercise::staging_for(verb);
             // Spacing before posture: walk to close the gap on the ground,
             // then an aerial verb takes off from there.
-            let (closed, asked) = move_exercise::stage_for_press(&mut app, verb, spacing);
+            let (closed, asked) = if offset.is_none() {
+                move_exercise::stage_for_press(&mut app, verb, spacing)
+            } else {
+                (None, None)
+            };
             if closed == Some(false) {
                 println!(
                     "[take] {character:<24} {:<16} WARNING - could not close to {} px ({} staging); \
@@ -1058,7 +1132,7 @@ fn main() {
             // that meets a grounded opponent on the way down is the shipped use.
             // See `move_exercise::descend_to_meet`. The renderer does not do
             // this: it wants a clean pose, and the apex is where the pose reads.
-            if prepared && !move_exercise::stage_airborne(&mut app, verb) {
+            if offset.is_none() && prepared && !move_exercise::stage_airborne(&mut app, verb) {
                 println!(
                     "[take] {character:<24} {:<16} WARNING - could not fall into range of the \
                      target before the press; this take records the press from where she was",
@@ -1068,6 +1142,11 @@ fn main() {
             // After the re-seat and before the press. Roles are entity
             // identities, and every re-seat spawns new bodies.
             let roles = ScenarioRoles::from_seats(app.world_mut(), 0, 1);
+            let placement = offset.map(|offset| move_exercise::stage_target_offset(&mut app, &roles, offset));
+            let target_offset_at_press = match placement {
+                Some(result) => result.ok(),
+                None => target_offset(app.world(), &roles),
+            }.map(|offset| offset.to_array());
             // Measure at the press, as the name says. A connect launches the
             // target, so the gap after the take is larger.
             let spacing_at_press = move_exercise::gap_to_seat(&mut app, 1).map(f32::abs);
@@ -1086,14 +1165,15 @@ fn main() {
                 Some(second) => move_exercise::chained_frame(verb, second, chain_at, tick, facing),
                 None => move_exercise::action_frame(verb, tick, facing),
             };
-            step(&mut app, frame_at(0));
-            // The press tick is frame zero. `ResolvedAttackGesture::pressed`
-            // is set only on the press tick, so a later start would lose the
-            // gesture on every frame.
-            unidentified.extend(record(&mut app, &roles, &mut frames));
-            for tick in 1..TAKE_TICKS {
-                step(&mut app, frame_at(tick));
-                unidentified.extend(record(&mut app, &roles, &mut frames));
+            if placement.as_ref().is_none_or(Result::is_ok) {
+                let mut receipts = app.world().resource::<Messages<BodyHitResolved>>().get_cursor_current();
+                for tick in 0..TAKE_TICKS {
+                    if let Some(input) = target_input {
+                        input.drive(&mut app, roles.target(), tick);
+                    }
+                    step(&mut app, frame_at(tick));
+                    unidentified.extend(record(&mut app, &roles, &mut frames, &mut receipts));
+                }
             }
 
             // A take with an unidentified body is not canonical, so it is not
@@ -1236,6 +1316,9 @@ fn main() {
             // and none collapses into another (an unbound verb is not a
             // success). Otherwise this panel and `moveset_render` can disagree.
             let intended = move_exercise::intended_move(&mut app, character, verb.verb);
+            let intended_authors_offense = intended.as_ref().and_then(|id| {
+                repertoire.as_ref()?.moves.iter().find(|spec| &spec.id == id).map(authors_offense)
+            });
             let verdict = move_exercise::outcome(prepared, intended.as_deref(), &moves);
             let reached = verdict.reached();
             // Why a miss missed (see `target_reach`). Without this, live shapes
@@ -1248,23 +1331,28 @@ fn main() {
                     .flatten()
                     .any(|c| c["victim_role"].as_str() == Some("target"))
             });
+            let received = frames.iter().any(|f| {
+                f["target_receptions"].as_array().is_some_and(|hits| !hits.is_empty())
+            });
             println!(
                 "[take] {character:<24} {:<16} moves={:?} starts={move_starts} hitboxes<={live} shots<={shots} rode={rode}{}{}",
                 verb.verb,
                 moves,
                 // Say it on the line, not only in the file: "no contact"
                 // without a reason sends the reader to the hitbox.
-                match (live > 0, landed, overlapped, gap) {
+                match (live > 0 && !received, landed, overlapped, gap) {
                     (true, false, false, Some((x, y))) => format!(
-                        " OUT OF REACH: shapes never overlapped the target (closest {:.0}x, {:.0}y px) -- the SCENARIO, not the hitbox",
+                        " OUT OF REACH: shapes never overlapped the target (closest {:.0}x, {:.0}y px)",
                         x.max(0.0),
                         y.max(0.0)
                     ),
                     (true, false, true, _) =>
-                        " NO CONTACT THOUGH THE SHAPES OVERLAPPED -- the engine, not the scenario".to_string(),
+                        " NO CONTACT THOUGH THE SHAPES OVERLAPPED".to_string(),
                     _ => String::new(),
                 },
-                if reached {
+                if let Some(Err(reason)) = placement {
+                    format!(" INVALID TARGET POSITION: {reason}")
+                } else if reached {
                     String::new()
                 } else {
                     format!(
@@ -1294,12 +1382,14 @@ fn main() {
                 // The premise: a passive target produces no offence by
                 // construction, so `opponent_output: 0` proves nothing then.
                 "target_behavior": behavior.as_str(),
+                "target_guard": target_input.and_then(move_exercise::TargetInput::guard_interval),
+                "target_press": target_input.and_then(move_exercise::TargetInput::press_schedule),
                 // The scheduling policy is simulation-defining input. Publish
                 // its name so reports and cache identity need not infer it.
                 "hold_policy": "move_exercise_default",
                 // The scenario's staging. Takes staged differently do not
                 // compare, and a reader needs the geometry behind a miss.
-                "staging": staging.as_str(),
+                "staging": if offset.is_some() { "target_offset" } else { staging.as_str() },
                 // What was requested beside what the engine did, so the take
                 // shows whether the engine took the second verb early, late,
                 // or not at all.
@@ -1310,6 +1400,9 @@ fn main() {
                 })),
                 "requested_spacing": spacing,
                 "spacing_at_press": spacing_at_press,
+                "requested_target_offset": offset.map(|offset| offset.to_array()),
+                "target_offset_at_press": target_offset_at_press,
+                "target_placement": placement.map(|result| result.map_or_else(|reason| reason, |_| "placed")),
                 "view": [x0, y0, x1, y1],
                 "platforms": stage,
                 // What the engine did. A take that reached no move says so.
@@ -1335,6 +1428,7 @@ fn main() {
                 // be miscredited, so the take could not detect contamination.
                 "opponent_output": opponent_output,
                 "intended_move": intended,
+                "intended_authors_offense": intended_authors_offense,
                 "reached_intended_move": reached,
                 // Which kind of "no": an unbound verb, a press that reached
                 // another move, or a posture that could not be set up.

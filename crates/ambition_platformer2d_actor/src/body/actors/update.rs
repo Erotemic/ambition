@@ -770,49 +770,23 @@ pub fn tick_actor_brains(
                     snapshot.navigation = navigation.of(this_actor_entity);
                     snapshot.execution_withheld = withheld.contains(this_actor_entity);
                     snapshot.pattern = pattern_situations.get(this_actor_entity).ok().cloned();
-                    // ONE AUTHORITY FOR WHERE A MOVE HITS. The kit's regions
-                    // came from the RON boxes; the strike spawn places a
-                    // sprite-sourced volume by the sprite's authored hit polygon
-                    // instead. Measured 2026-10-30 (rung 9 pair): the brain
-                    // admitted `polygon_air_forward` with its box over the foe
-                    // while the live hitbox sat 50 px higher. Same resolver,
-                    // same inputs, same per-volume rule as the spawn.
                     if let Some(moveset) = moveset {
-                        let character_id =
-                            worn_character.map(ambition_characters::actor::CharacterForm::id);
-                        let quad = drawn_quad.map(|quad| quad.0);
                         let art_floor = room_rules
                             .of(this_actor_entity)
                             .map_or(0.0, |rules| rules.art_hit_area_min);
-                        let size = body.kin.canonical_size;
-                        let resolve = |clip: &str, phase: ambition_entity_catalog::ClipPhase| {
-                            coverage_source
-                                .resolver
-                                .resolve(
-                                    &coverage_source.catalog,
-                                    character_id,
-                                    clip,
-                                    size,
-                                    quad,
-                                    Some(phase),
-                                )
-                                .map(|volume| {
-                                    if art_floor > 0.0 {
-                                        volume.at_least(ae::Vec2::splat(art_floor * size.y))
-                                    } else {
-                                        volume
-                                    }
-                                })
-                        };
+                        let geometry = ambition_combat::authored_coverage::BodyStrikeGeometry::new(
+                            &coverage_source.catalog,
+                            &coverage_source.resolver,
+                            worn_character.map(ambition_characters::actor::CharacterForm::id),
+                            body.kin.canonical_size,
+                            drawn_quad.map(|quad| quad.0),
+                            art_floor,
+                        );
                         for candidate in &mut snapshot.attack_kit {
                             if let Some(spec) =
                                 moveset.0.moves.iter().find(|m| m.id == candidate.move_id)
                             {
-                                ambition_combat::authored_coverage::apply_authored_coverage(
-                                    &mut candidate.frames,
-                                    spec,
-                                    &resolve,
-                                );
+                                geometry.apply_coverage(&mut candidate.frames, spec);
                             }
                         }
                     }

@@ -6850,3 +6850,17 @@ title: hall_zeus_noodle
 Zeus Noodle: I have thunderbolts AND meatballs.
 Zeus Noodle: Kneel, or be al dente.
 ===
+
+title: hall_npc_coal_bear
+---
+Coal Bear: The baron receives you briefly. Mind the soot on the chair.
+-> What is a coal baron, exactly?
+    Coal Bear: A man who sells the ground's stored summer. You burn it; I keep the ledger.
+-> Show me the elemental.
+    <<transform "npc_coal_bear_elemental">>
+    Coal Bear: Careful. The waistcoat was new.
+    Coal Bear: The coal does not negotiate. It burns.
+-> Come back.
+    <<transform "npc_coal_bear">>
+    Coal Bear: There. The furnace settles when the hour does.
+===

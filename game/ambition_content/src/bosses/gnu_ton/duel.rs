@@ -22,14 +22,19 @@
 use bevy::prelude::*;
 
 use ambition_boss_encounter::BossConfig;
-use ambition_characters::actor::BodyHealth;
+use ambition_characters::actor::{BodyCombat, BodyHealth};
 use ambition_characters::brain::{BossAttackIntent, BossAttackProfile};
-use ambition_combat::moveset::{cancel_move_playback, ActorMoveset, MoveEnd, MovePlayback};
+use ambition_combat::components::ActorTarget;
+use ambition_combat::moveset::{
+    cancel_move_playback, ActorMoveset, MoveEnd, MovePlayback, MoveStrikeResolver,
+};
 use ambition_content_modules::gnu_ton::choreography::arms;
-use ambition_content_modules::gnu_ton::conductor::{Conductor, GNU_TON_ID};
+use ambition_content_modules::gnu_ton::conductor::{Conductor, DuelOptions, GNU_TON_ID};
 use ambition_content_schemas::rules::GnuTonDuelRules;
 use ambition_entity_catalog::{MoveEventKind, MoveSpec, VolumeShape, WindowTag};
 use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+use ambition_platformer2d_core::{AccelerationFrame, BodyKinematics, Vec2};
+use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
 
 /// The fighter whose table he fights with.
 pub const FIGHTER: &str = "npc_gnu_ton";
@@ -39,6 +44,7 @@ const PREFIX: &str = "gnu_duel_";
 
 /// Records which move choice the boss has started.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
+#[require(DuelChoices)]
 pub struct GnuTonDuel {
     /// The count of the choice that was last started.
     turn: u32,
@@ -77,6 +83,8 @@ fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
     let aerial = spec.id.starts_with("air_");
     let mut spec = spec.clone();
     spec.id = format!("{PREFIX}{}", spec.id);
+    // The shoulder duel starts each attack after the previous attack's recovery.
+    spec.windows.retain(|window| !matches!(window.tag, WindowTag::Cancelable { .. }));
     let events = spec.events.len();
     spec.events
         .retain(|event| !matches!(&event.kind, MoveEventKind::Vfx { effect, .. } if effect.starts_with(CALLED_FIST)));
@@ -125,36 +133,82 @@ fn duel_specs(pack: &crate::pack::SelectedContentPack, tuning: &GnuTonDuelRules)
         .collect()
 }
 
-/// Score the current target against the fighter's authored strike coverage.
-pub(in crate::bosses) fn duel_choices(world: &World, scholar: Entity) -> Option<[u32; 2]> {
-    use ambition_characters::brain::fighter::options::coverage_fit;
-    use ambition_combat::components::ActorTarget;
-    use ambition_platformer2d_core::{BodyKinematics, Vec2};
+#[derive(Component, Default, PartialEq)]
+pub(in crate::bosses) struct DuelChoices(DuelOptions);
 
-    let config = world.get::<BossConfig>(scholar)?;
-    if config.behavior.id != GNU_TON_ID {
-        return None;
+pub(in crate::bosses) fn duel_choices(world: &World, scholar: Entity) -> Option<DuelOptions> {
+    world.get::<DuelChoices>(scholar).map(|choices| choices.0)
+}
+
+/// Score the permitted strikes before the conductor chooses an action.
+pub(in crate::bosses) fn observe_duel_choices(
+    strikes: MoveStrikeResolver,
+    mut scholars: Query<(
+        Entity,
+        &BodyKinematics,
+        &ActorTarget,
+        &ActorMoveset,
+        Option<&ResolvedMotionFrame>,
+        &mut DuelChoices,
+    )>,
+    bodies: Query<(&BodyKinematics, Option<&ResolvedMotionFrame>, Option<&MovePlayback>, Option<&BodyCombat>)>,
+) {
+    use ambition_characters::brain::fighter::options::coverage_fit;
+
+    for (scholar, me, target, moves, frame, mut choices) in &mut scholars {
+        let score_choices = || {
+            let foe_entity = target.entity?;
+            let (foe, foe_frame, foe_move, foe_combat) = bodies.get(foe_entity).ok()?;
+            let world_basis = AccelerationFrame::new(Vec2::Y);
+            let basis = frame.map_or_else(
+                || world_basis,
+                ResolvedMotionFrame::basis,
+            );
+            let offset = basis.to_local(foe.pos - me.pos);
+            if offset.x.abs() > 160.0 || offset.y.abs() > 140.0 {
+                return None;
+            }
+            let geometry = strikes.for_owner(scholar, me.canonical_size)?;
+            let extent = world_basis.project_half_extents(foe.half_extent(), basis);
+            let relative_vel = basis.to_local(foe.vel - me.vel).clamp_length_max(300.0);
+            let protected_for = foe_combat.map_or(0.0, |combat| combat.damage_invuln_timer);
+            let best = |indices: std::ops::Range<usize>| {
+                indices
+                    .filter_map(|index| {
+                        let id = arms::DUEL_MOVES[index].0;
+                        let spec = moves.0.moves.iter().find(|spec| spec.id.strip_prefix(PREFIX) == Some(id))?;
+                        let frames = geometry.frame_data(spec);
+                        if protected_for > frames.startup_s {
+                            return None;
+                        }
+                        let aim = offset + relative_vel * frames.startup_s.min(0.10);
+                        let score = coverage_fit(frames.coverage.as_ref(), (aim.x.abs(), aim.y), extent.into());
+                        (score >= 0.32).then_some((index as u32 + 1, score - spec.duration_s * 0.4))
+                    })
+                    .max_by(|a, b| a.1.total_cmp(&b.1))
+                    .map_or(0, |(choice, _)| choice)
+            };
+            let incoming = foe_move.is_some_and(|playing| {
+                let foe_basis = foe_frame.map_or(world_basis, ResolvedMotionFrame::basis);
+                strikes.for_owner(foe_entity, foe.canonical_size).is_some_and(|attack| {
+                    attack.contact_time(
+                        playing,
+                        arms::GUARD_LOOKAHEAD,
+                        foe_basis.to_local(me.pos - foe.pos),
+                        foe_basis.to_local(me.vel - foe.vel).clamp_length_max(300.0),
+                        world_basis.project_half_extents(me.half_extent(), foe_basis),
+                    ).is_some()
+                })
+            });
+            Some(DuelOptions {
+                ground: best(0..arms::DASH_ATTACK),
+                air: best(arms::DASH_ATTACK + 1..arms::DUEL_MOVES.len()),
+                incoming,
+                protected: protected_for > 0.0,
+            })
+        };
+        choices.set_if_neq(DuelChoices(score_choices().unwrap_or_default()));
     }
-    let me = world.get::<BodyKinematics>(scholar)?;
-    let target = world.get::<ActorTarget>(scholar)?.entity?;
-    let foe = world.get::<BodyKinematics>(target)?;
-    let offset = foe.pos - me.pos;
-    if offset.x.abs() > 160.0 || offset.y.abs() > 140.0 {
-        return Some([0; 2]);
-    }
-    let moves = world.get::<ActorMoveset>(scholar)?;
-    let extent = foe.size() * 0.5;
-    let best = |indices: std::ops::Range<usize>| {
-        indices.filter_map(|index| {
-            let id = format!("{PREFIX}{}", arms::DUEL_MOVES[index].0);
-            let frames = moves.0.move_by_id(&id)?.frame_data();
-            let aim = offset + (foe.vel - me.vel).clamp_length_max(300.0) * frames.startup_s.min(0.10);
-            let aim = Vec2::new(aim.x.abs(), aim.y);
-            let score = coverage_fit(frames.coverage.as_ref(), (aim.x, aim.y), (extent.x, extent.y));
-            (score >= 0.32).then_some((index as u32 + 1, score - frames.startup_s * 0.3))
-        }).max_by(|a, b| a.1.total_cmp(&b.1)).map_or(0, |(choice, _)| choice)
-    };
-    Some([best(0..5), best(8..arms::DUEL_MOVES.len())])
 }
 
 /// While the scholar fights on the giant's back, play the move he chose on

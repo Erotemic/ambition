@@ -146,11 +146,9 @@ mod tests {
 #[cfg(test)]
 mod portal_recovery_tests {
     use ambition_entity_catalog::smash_portal::{PortalPairParams, PORTAL_PAIR};
-    use ambition_entity_catalog::MoveEventKind;
+    use ambition_entity_catalog::{ImpulseMode, MoveEventKind};
 
-    /// Her up-B opens a portal pair and does not also throw an impulse. With both,
-    /// she would recover on the impulse and the portals would be scenery, while
-    /// "it opens a portal" still passed.
+    /// The portal supplies the height. A side impulse can carry her to the ledge.
     #[test]
     fn the_up_special_recovers_through_a_portal_rather_than_an_arc() {
         let kit = crate::authored_movesets::shipped("npc_alice");
@@ -175,25 +173,10 @@ mod portal_recovery_tests {
              her where she started"
         );
 
-        assert!(
-            up_b.start_impulse.is_none(),
-            "the up-special still throws a start impulse alongside its portal \
-             pair, so the arc is the recovery and the portals are scenery"
-        );
-        // An impulse is its own event kind (`MoveEventKind::Impulse`), not an
-        // `Effect` with a telling key.
-        let thrown: Vec<(f32, &ambition_entity_catalog::ImpulseMode)> = up_b
-            .events
-            .iter()
-            .filter_map(|ev| match &ev.kind {
-                MoveEventKind::Impulse { mode, .. } => Some((ev.at_s, mode)),
-                _ => None,
-            })
-            .collect();
-        assert!(
-            thrown.is_empty(),
-            "the up-special throws {thrown:?} beside its portal pair, so the arc \
-             is the recovery and the portals are scenery"
-        );
+        assert!(up_b.start_impulse.is_none_or(|(_, down)| down >= 0.0));
+        assert!(up_b.events.iter().all(|event| match event.kind {
+            MoveEventKind::Impulse { local: (_, down), mode: ImpulseMode::Add | ImpulseMode::Set } => down >= 0.0,
+            _ => true,
+        }));
     }
 }

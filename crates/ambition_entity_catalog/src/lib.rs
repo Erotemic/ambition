@@ -839,6 +839,11 @@ pub enum WindowTag {
     Recovery,
     /// The owner cannot be hit.
     Invuln,
+    /// Return a projectile that touches this region in the move's facing frame.
+    ReflectProjectiles {
+        shape: VolumeShape,
+        speed_scale: f32,
+    },
     /// The owner takes hits without hitstun. Super armor: every hit.
     Armor,
     /// Threshold armor: the owner takes hits that deal less than `damage`
@@ -3370,65 +3375,6 @@ pub struct CancelWindow {
 pub struct MoveCoverage {
     pub min: (f32, f32),
     pub max: (f32, f32),
-}
-
-impl MoveCoverage {
-    /// How far this move reaches in one direction: the distance from the
-    /// owner's origin to the far side of the box along `toward`, or `0.0` when
-    /// the box does not lie that way.
-    ///
-    /// This generalizes [`MoveFrameData::reach`]: for a foe straight ahead of
-    /// a forward volume, it equals `reach`. For a foe overhead it is how far
-    /// the move reaches up, which an anti-air needs.
-    ///
-    /// `inflate` grows the box on every side. A hitbox catches a hurtbox, so
-    /// pass the target's half-extent.
-    ///
-    /// A slab intersection from the origin: a box that does not span the ray
-    /// returns `0.0`, not a nearest-approach value.
-    pub fn extent_toward(&self, toward: (f32, f32), inflate: (f32, f32)) -> f32 {
-        self.span_toward(toward, inflate).map_or(0.0, |(_, far)| far)
-    }
-
-    /// Where this move's region starts and stops along `toward`: the near and
-    /// far sides of the box, or `None` when the box does not lie that way.
-    ///
-    /// Use the near side too, not only [`extent_toward`]. A strike box hangs
-    /// out from the body (for example `pointed_polygon`'s thrust spans
-    /// x ∈ [20, 76]), so `gap <= far` alone admits a foe who stands in the gap
-    /// between body and box.
-    ///
-    /// [`extent_toward`]: Self::extent_toward
-    pub fn span_toward(&self, toward: (f32, f32), inflate: (f32, f32)) -> Option<(f32, f32)> {
-        let len = (toward.0 * toward.0 + toward.1 * toward.1).sqrt();
-        if !(len > 0.0) {
-            return None;
-        }
-        let (dx, dy) = (toward.0 / len, toward.1 / len);
-        let (lo_x, hi_x) = (self.min.0 - inflate.0, self.max.0 + inflate.0);
-        let (lo_y, hi_y) = (self.min.1 - inflate.1, self.max.1 + inflate.1);
-        // Per-axis entry/exit of the ray `t · d` through each slab. A zero
-        // component means the ray never leaves that slab: it is inside it for
-        // all `t` or misses.
-        let slab = |lo: f32, hi: f32, d: f32| -> Option<(f32, f32)> {
-            if d.abs() < f32::EPSILON {
-                return (lo <= 0.0 && 0.0 <= hi).then_some((f32::NEG_INFINITY, f32::INFINITY));
-            }
-            let (a, b) = (lo / d, hi / d);
-            Some((a.min(b), a.max(b)))
-        };
-        let (Some((nx, fx)), Some((ny, fy))) = (slab(lo_x, hi_x, dx), slab(lo_y, hi_y, dy)) else {
-            return None;
-        };
-        let far = fx.min(fy);
-        let near = nx.max(ny);
-        if near > far || far <= 0.0 {
-            return None;
-        }
-        // If the origin is inside the box, the region opens at the origin. A
-        // negative "near" would read as a gap behind the body.
-        Some((near.max(0.0), far))
-    }
 }
 
 /// How far into a smash's leading windup the charge pose sits, as a fraction of

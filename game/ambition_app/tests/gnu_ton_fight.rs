@@ -1362,6 +1362,54 @@ fn he_guards_a_slow_blow_he_reads_and_strikes_when_it_is_over() {
     assert!(struck_at - over_at <= 6, "he waited {} frames after the player's blow was over", struck_at - over_at);
 }
 
+#[test]
+fn he_does_not_guard_a_nearby_smash_that_faces_away() {
+    use ambition_platformer2d::combat::moveset::MovePlayback;
+    use ambition_platformer2d::sim::AttackStrengthHint;
+
+    let mut sim = arena();
+    untouchable_player(&mut sim);
+    step_until(&mut sim, 600, "his first move", |sim| scene(sim).performing.is_some());
+    let s = scene(&mut sim);
+    let back = s.giant_back.aabb(&s.giant, s.giant_unmirrored);
+    place_player(&mut sim, ae::Vec2::new(s.scholar.pos.x - 45.0, back.min.y - 21.0));
+    for _ in 0..10 {
+        sim.step(AgentAction { move_x: -1.0, ..Default::default() });
+        let (me, _) = player(&mut sim);
+        if me.facing < 0.0 && me.vel.y == 0.0 {
+            break;
+        }
+    }
+    sim.step(AgentAction {
+        move_x: -1.0, attack: true, attack_held: true,
+        attack_strength: AttackStrengthHint::Smash, ..Default::default()
+    });
+
+    let mut nearby_active = false;
+    let mut attacked_during_smash = false;
+    for _ in 0..35 {
+        sim.step(AgentAction::default());
+        let (me, _) = player(&mut sim);
+        let scholar = scene(&mut sim).scholar;
+        let world = sim.world_mut();
+        let mut players = world.query_filtered::<&MovePlayback, PrimaryPlayerOnly>();
+        let away = players.iter(world).next().is_some_and(|pb| {
+            (scholar.pos.x - me.pos.x) * pb.facing < -30.0
+                && (scholar.pos.x - me.pos.x).abs() < 150.0
+                && pb.spec.windows.iter().any(|window| {
+                    !window.volumes.is_empty() && (window.start_s..window.end_s).contains(&pb.t)
+                })
+        });
+        if away {
+            nearby_active = true;
+            let (guarded, move_id) = his_guard_and_move(&mut sim);
+            attacked_during_smash |= !guarded && move_id.is_some_and(|id| id.starts_with("gnu_duel_"));
+        }
+    }
+    assert!(nearby_active, "the player must swing away on the shoulder within reaction range");
+    assert!(attacked_during_smash, "he must remain free to attack while the blow faces away");
+}
+
 /// With the giant's arms on it and the player on its back, HE fights: he
 /// plays moves of the fighter `npc_gnu_ton` on his own body, and they hurt.
 /// The giant does not punch then.

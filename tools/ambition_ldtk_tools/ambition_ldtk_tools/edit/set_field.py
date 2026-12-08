@@ -1,75 +1,24 @@
 #!/usr/bin/env python3
-"""Set field instance values on existing LDtk entities.
+"""Field values on placed entities: typed writes and EntityRef resolution.
 
-Use this instead of hand-editing the LDtk JSON when you need to flip a
-flag (e.g. `bidirectional`) or rename a target on an entity that's
-already in the project. Mutating through the tool means the file goes
-through the standard repair + validate pass on the way out, keeping
-`__smartColor`, cached `__worldX`/`__worldY`, `realEditorValues`, and the field defs aligned.
-
-Spec format (YAML or JSON):
-
-    level_id: pirate_cove
-    edits:
-      - target:
-          # Either select by `iid` (most precise; survives renames):
-          iid: LoadingZone-4310
-          # …or by entity identifier + a field/value match (for stable
-          # surface keys like `id`):
-          # identifier: LoadingZone
-          # match:
-          #   id: pirate_cove_to_arena
-        fields:
-          bidirectional: false
-          target_zone: mockingbird_arena_locked
-
-An `EntityRef` field (ADR 0020's `mounted_on`) names the TARGET, not the
-four-key object LDtk stores:
-
-    fields:
-      mounted_on: EnemySpawn-6806        # the target's iid, and that is all
-
-⛔ **the other three keys are DERIVED from the file being edited, never
-written in a spec.** LDtk stores a ref as `{entityIid, layerIid, levelIid,
-worldIid}`; a spec that carried its own `layerIid` would keep pointing at
-whatever the container was called on the day it was typed, and a stale one
-produces a ref that resolves to nothing while looking perfectly authored.
-Naming the target and reading its containers out of the project is the only
-version of this that cannot go stale — the same rule `build_level`'s spec-local
-`ref:` handles already follow (`_resolve_entity_ref_handles`). Pass `null` to
-clear a ref.
-
-The tool errors out if:
-  * the level doesn't exist;
-  * no entity matches the target selector (or more than one does);
-  * an `EntityRef` names an iid that is not in the project (a dangling mount
-    link is the silent failure this whole path exists to prevent);
-  * a field name isn't declared on the entity def (loud catch — silent
-    write-through would leave the LDtk editor refusing to load the
-    field next time).
+`entity set-field` (`edit/entity_edit.py`) is the command. A value is coerced
+to the field's declared type. An `EntityRef` field takes the target's iid, and
+its `layerIid`/`levelIid`/`worldIid` are read from the project being edited,
+never written by hand, so they cannot go stale. A field the definition does not
+declare is an error.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
-import sys
 from pathlib import Path
 
-# tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/set_field.py -> repo root.
-REPO_ROOT = Path(__file__).resolve().parents[4]
-
-from ambition_ldtk_tools.edit.postprocess import run_repair_and_validate
-from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
 from ambition_ldtk_tools.area_authoring import (  # noqa: E402
     coerce_field_value,
     find_entity_def,
-    load_project,
     make_field_instance,
-    write_project,
 )
-from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
 
 
 def load_spec(path: Path) -> dict:
@@ -247,92 +196,3 @@ def apply_field_edit(project: dict, entity: dict, field_name: str, new_value) ->
             fi.update(instance_payload)
             return
     entity["fieldInstances"].append(instance_payload)
-
-
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("spec", type=Path)
-    parser.add_argument(
-        "--ldtk",
-        type=Path,
-        default=default_sandbox_ldtk(),
-    )
-    parser.add_argument("--in-place", action="store_true")
-    parser.add_argument("--output", type=Path, default=None)
-    parser.add_argument("--backup", action="store_true")
-    parser.add_argument("--no-repair", action="store_true")
-    parser.add_argument(
-        "--schema",
-        type=Path,
-        default=REPO_ROOT
-        / "tools"
-        / "ambition_ldtk_tools"
-        / "schemas"
-        / "ldtk"
-        / "JSON_SCHEMA.json",
-    )
-    args = parser.parse_args(argv)
-    if not args.in_place and args.output is None:
-        parser.error("choose --in-place or --output <path>")
-
-    spec = load_spec(args.spec)
-    if not isinstance(spec, dict) or "level_id" not in spec or "edits" not in spec:
-        return _fail("spec must be a mapping with `level_id` and `edits`")
-
-    tx = LdtkTransaction(
-        args.ldtk,
-        in_place=args.in_place,
-        output=args.output,
-        backup=args.backup,
-    )
-    project = tx.project
-    level = find_level(project, spec["level_id"])
-    # Every Entities layer, not just `Ambition`: camera zones live on
-    # `AmbitionCameras` since the layer split, and a selector that searched one
-    # layer reported "no entity matched" for an entity the level has.
-    find_ambition_layer(level)
-    layer = {
-        "entityInstances": [
-            entity
-            for li in level.get("layerInstances", [])
-            if li.get("__type", li.get("type")) == "Entities"
-            for entity in li.get("entityInstances", [])
-        ]
-    }
-
-    edits = []
-    for edit in spec["edits"]:
-        target = edit.get("target") or {}
-        fields = edit.get("fields") or {}
-        if not fields:
-            return _fail("edit must include at least one field under `fields`")
-        matched = select_entities(layer, target)
-        for entity in matched:
-            for fname, fvalue in fields.items():
-                apply_field_edit(project, entity, fname, fvalue)
-            edits.append(
-                f"{entity.get('__identifier')} ({entity.get('iid')}): "
-                + ", ".join(f"{k}={v!r}" for k, v in fields.items())
-            )
-
-    if edits:
-        tx.note_changed(edits)
-    target_path = tx.finish(
-        noop_message="entity set-field: no matching edits were applied",
-        write_message="wrote {path}",
-    )
-    print(f"applied {len(edits)} edit(s):")
-    for line in edits:
-        print(f"  {line}")
-    if target_path is None or args.no_repair:
-        return 0
-    return run_repair_and_validate(target_path, args.schema)
-
-
-def _fail(msg: str) -> int:
-    print(f"error: {msg}", file=sys.stderr)
-    return 2
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

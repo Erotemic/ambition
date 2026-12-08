@@ -49,7 +49,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
 from ambition_ldtk_tools.area_authoring import load_project  # noqa: E402
-from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
 
 
 def _entity_field_dict(entity: dict) -> dict:
@@ -180,7 +179,8 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--ldtk",
         type=Path,
-        default=default_sandbox_ldtk(),
+        default=None,
+        help="world file (default: the one holding --level, else every world)",
     )
     parser.add_argument(
         "--level",
@@ -188,7 +188,8 @@ def main(argv=None) -> int:
         help="restrict to one level identifier (default: all levels)",
     )
     parser.add_argument(
-        "--identifier",
+        "--identifier", "--type",
+        dest="identifier",
         default=None,
         help="restrict to one entity identifier (e.g. LoadingZone, NpcSpawn)",
     )
@@ -218,15 +219,21 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
 
-    project = load_project(args.ldtk)
+    from ambition_ldtk_tools.ldtk.locate import display, find_world, world_files
+
+    if args.ldtk is not None:
+        worlds = [args.ldtk]
+    elif args.level:
+        worlds = [find_world(args.level)]
+    else:
+        worlds = world_files()
     field_filters = [_parse_field_filter(raw) for raw in args.field]
-    rows = collect(
-        project,
-        args.level,
-        args.identifier,
-        field_filters,
-        args.iid,
-    )
+    rows = []
+    for world in worlds:
+        if args.iid and len(worlds) > 1 and f'"{args.iid}"' not in world.read_text():
+            continue
+        for row in collect(load_project(world), args.level, args.identifier, field_filters, args.iid):
+            rows.append({"world": display(world), **row})
 
     if args.format == "json":
         json.dump(rows, sys.stdout, indent=2)
@@ -238,7 +245,17 @@ def main(argv=None) -> int:
         if args.summary
         else None
     )
+    if args.level and len(worlds) == 1:
+        from ambition_ldtk_tools.generated_record import describe_owner
+
+        print(f"{args.level} in {display(worlds[0])}; {describe_owner(worlds[0], args.level)}")
+    elif len({row["world"] for row in rows}) > 1 or (rows and not args.level):
+        for world in sorted({row["world"] for row in rows}):
+            print(f"world: {world}  ({sum(row['world'] == world for row in rows)} match(es))")
     print_table(rows, summary_fields)
+    if rows:
+        row = rows[0]
+        print(f"edit one with: entity <move|set-field|duplicate|delete> --level {row['level']} --iid {row['iid']} ...")
     return 0
 
 

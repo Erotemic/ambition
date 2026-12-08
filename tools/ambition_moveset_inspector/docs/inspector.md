@@ -516,6 +516,25 @@ cargo run -p ambition_app_tools --features game --bin moveset_takes -- \
     --characters npc_pirate_admiral --target projectile_polygon
 ```
 
+### Measure where an attack can connect
+
+Use `--target-offsets` to sample target positions for one move. Each pair gives
+the target center in pixels from the attacker. Positive values go forward and
+down. The target can move and fall after placement. The report shows the result
+at each sampled starting position. The JSON also gives the contact positions,
+the active intervals, and the result from the target's damage receiver.
+
+```bash
+target/debug/moveset_takes --characters npc_alice --target pointed_polygon \
+    --verbs attack --target-offsets '16,-4;32,-4;16,-16;32,-16' \
+    --out /tmp/alice-coverage/takes.json
+python3 tools/ambition_moveset_inspector/moveset_report.py \
+    --takes /tmp/alice-coverage/takes.json --coverage --out /tmp/alice-coverage
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+    --character npc_alice --target pointed_polygon --verb attack \
+    --target-offset 32,-16 --view-width 0 --overlay on --out /tmp/alice-coverage/render
+```
+
 ### Shapes
 
 Strikes are drawn as the shape they ACTUALLY are — convex polygon, disc, rotated

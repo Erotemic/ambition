@@ -1,9 +1,19 @@
 #!/usr/bin/env python3
-"""Inspect and edit authored LDtk IntGrid cells.
+"""Inspect and paint a level's IntGrid cells (Collision, Climbable, Water, ...).
 
-`summarize` reports per-value counts and bounds for an IntGrid layer. `erase`
-zeros cells overlapping a pixel rectangle. The default layer is `Collision`;
-other IntGrid layers such as `Water` and `Climbable` may be selected explicitly."""
+    intgrid summarize --level L [--layer Collision]
+    intgrid query     --level L --px X,Y --size W,H [--layer Climbable]
+    intgrid paint     --level L --px X,Y --size W,H --value Ladder --layer Climbable
+    intgrid erase     --level L --px X,Y --size W,H [--layer Collision]
+
+A rect covers every cell it overlaps. `--value` is a number or the value's
+name from the world's own layer definition (`Solid`, `OneWayUp`, `Ladder`,
+`MurkyWater`, ...). `--level` finds the world file. `paint` and `erase` write
+it unless you pass `--dry-run` or `--output PATH`, and print the semantic diff.
+
+In a generator-made room, paint in the room's spec (`intgrid: (paint: [...])`)
+so that regenerating the room keeps the cells.
+"""
 
 from __future__ import annotations
 
@@ -12,30 +22,16 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-# tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/intgrid.py -> repo root.
-REPO_ROOT = Path(__file__).resolve().parents[4]
+from ambition_ldtk_tools.area_authoring import load_project
+from ambition_ldtk_tools.edit.set_field import find_level
 
-from ambition_ldtk_tools.area_authoring import (  # noqa: E402
-    load_project,
-    write_project,
-)
-from ambition_ldtk_tools.edit.set_field import find_level  # noqa: E402
-from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk  # noqa: E402
 
-# IntGrid layer value → identifier lookup. Mirrored from sandbox.ldtk's
-# defs.layers; kept here so we can pretty-print rather than show raw ints.
-LAYER_VALUE_NAMES: dict[str, dict[int, str]] = {
-    "Collision": {
-        1: "Solid",
-        2: "OneWayUp",
-        3: "BlinkSoft",
-        4: "BlinkHard",
-        5: "Hazard",
-    },
-    "Water": {1: "ClearWater", 2: "MurkyWater"},
-    "Climbable": {1: "Ladder", 2: "Vine", 3: "Wall"},
-    "Structure": {1: "Post", 2: "Beam", 3: "Rail"},
-}
+def value_names(project: dict, layer_id: str) -> dict[int, str]:
+    """`{value: name}` of an IntGrid layer, from the world's layer definition."""
+    for layer_def in project.get("defs", {}).get("layers", []):
+        if layer_def.get("identifier") == layer_id:
+            return {int(v["value"]): str(v.get("identifier") or f"value{v['value']}") for v in layer_def.get("intGridValues", [])}
+    return {}
 
 
 def find_intgrid_layer(level: dict, layer_id: str) -> dict:
@@ -43,346 +39,173 @@ def find_intgrid_layer(level: dict, layer_id: str) -> dict:
         if li.get("__identifier") == layer_id and li.get("__type") == "IntGrid":
             return li
     raise SystemExit(
-        f"level '{level['identifier']}' has no IntGrid layer '{layer_id}'. "
-        f"Known IntGrid layers: "
-        + ", ".join(
-            li.get("__identifier", "?")
-            for li in level.get("layerInstances", [])
-            if li.get("__type") == "IntGrid"
-        )
+        f"level '{level['identifier']}' has no IntGrid layer '{layer_id}'. Its IntGrid layers: "
+        + ", ".join(li.get("__identifier", "?") for li in level.get("layerInstances", []) if li.get("__type") == "IntGrid")
     )
 
 
-def _iter_overlap_cells(
-    layer: dict, px: int, py: int, w: int, h: int
-) -> Iterable[tuple[int, int]]:
+def overlap_cells(layer: dict, px: int, py: int, w: int, h: int) -> Iterable[tuple[int, int]]:
+    """Each `(cx, cy)` of `layer` that the pixel rect overlaps."""
     grid = int(layer["__gridSize"])
     c_wid = int(layer["__cWid"])
     c_hei = int(layer["__cHei"])
-    cx0 = max(0, px // grid)
-    cy0 = max(0, py // grid)
-    cx1 = min(c_wid, (px + w + grid - 1) // grid)
-    cy1 = min(c_hei, (py + h + grid - 1) // grid)
-    for cy in range(cy0, cy1):
-        for cx in range(cx0, cx1):
+    for cy in range(max(0, py // grid), min(c_hei, (py + h + grid - 1) // grid)):
+        for cx in range(max(0, px // grid), min(c_wid, (px + w + grid - 1) // grid)):
             yield cx, cy
 
 
-def _cmd_summarize(args: argparse.Namespace) -> int:
+_iter_overlap_cells = overlap_cells
+
+
+def paint_rect(layer: dict, px: int, py: int, w: int, h: int, value: int) -> tuple[int, int]:
+    """Set every cell the rect overlaps to `value` (0 erases).
+
+    Returns `(changed, overwrote)`: cells that changed, and how many of those
+    held another non-zero value. `area create` (spec `paint`) and
+    `intgrid paint` both paint through this."""
+    c_wid = int(layer["__cWid"])
+    csv = layer.setdefault("intGridCsv", [])
+    changed = overwrote = 0
+    for cx, cy in overlap_cells(layer, px, py, w, h):
+        idx = cy * c_wid + cx
+        if csv[idx] != value:
+            overwrote += bool(csv[idx] and value)
+            csv[idx] = value
+            changed += 1
+    return changed, overwrote
+
+
+def parse_value(project: dict, layer_id: str, raw: str) -> int:
+    if str(raw).lstrip("-").isdigit():
+        return int(raw)
+    names = value_names(project, layer_id)
+    for value, name in names.items():
+        if name.lower() == str(raw).lower():
+            return value
+    raise SystemExit(f"{layer_id} has no value {raw!r}; its values: " + ", ".join(f"{v}={n}" for v, n in sorted(names.items())))
+
+
+def _parse_pair(raw: list[str], label: str) -> tuple[int, int]:
+    parts = [p for token in raw for p in token.replace(",", " ").split()]
+    if len(parts) != 2:
+        raise SystemExit(f"--{label} expects X,Y (or X Y); got {' '.join(raw)!r}")
+    return int(parts[0]), int(parts[1])
+
+
+def _open(args):
+    from ambition_ldtk_tools.ldtk.locate import resolve_ldtk
+
+    args.ldtk = resolve_ldtk(args.ldtk, args.level)
     project = load_project(args.ldtk)
     level = find_level(project, args.level)
-    layer = find_intgrid_layer(level, args.layer)
-    grid = int(layer["__gridSize"])
-    c_wid = int(layer["__cWid"])
-    c_hei = int(layer["__cHei"])
+    return project, level, find_intgrid_layer(level, args.layer)
+
+
+def _cmd_summarize(args: argparse.Namespace) -> int:
+    project, _, layer = _open(args)
+    grid, c_wid, c_hei = int(layer["__gridSize"]), int(layer["__cWid"]), int(layer["__cHei"])
     csv = layer.get("intGridCsv") or []
     if len(csv) != c_wid * c_hei:
         raise SystemExit(f"intGridCsv length {len(csv)} != cWid*cHei={c_wid * c_hei}")
     counts: dict[int, int] = {}
     bboxes: dict[int, tuple[int, int, int, int]] = {}
-    for cy in range(c_hei):
-        for cx in range(c_wid):
-            v = csv[cy * c_wid + cx]
-            if v == 0:
-                continue
-            counts[v] = counts.get(v, 0) + 1
-            if v not in bboxes:
-                bboxes[v] = (cx, cy, cx, cy)
-            else:
-                bx0, by0, bx1, by1 = bboxes[v]
-                bboxes[v] = (min(bx0, cx), min(by0, cy), max(bx1, cx), max(by1, cy))
-    print(
-        f"# {args.layer} in '{args.level}': {c_wid}×{c_hei} cells "
-        f"(gridSize={grid}, room {c_wid * grid}×{c_hei * grid}px)"
-    )
+    for idx, v in enumerate(csv):
+        if not v:
+            continue
+        cx, cy = idx % c_wid, idx // c_wid
+        counts[v] = counts.get(v, 0) + 1
+        bx0, by0, bx1, by1 = bboxes.get(v, (cx, cy, cx, cy))
+        bboxes[v] = (min(bx0, cx), min(by0, cy), max(bx1, cx), max(by1, cy))
+    print(f"# {args.layer} in '{args.level}': {c_wid}×{c_hei} cells (gridSize={grid}, room {c_wid * grid}×{c_hei * grid}px)")
     if not counts:
         print("  (no non-zero cells)")
-        return 0
-    names = LAYER_VALUE_NAMES.get(args.layer, {})
+    names = value_names(project, args.layer)
     for v in sorted(counts):
         bx0, by0, bx1, by1 = bboxes[v]
-        px0, py0 = bx0 * grid, by0 * grid
-        px1, py1 = (bx1 + 1) * grid - 1, (by1 + 1) * grid - 1
-        name = names.get(v, f"value{v}")
         print(
-            f"  value={v} ({name}): {counts[v]:>4} cells, "
-            f"bbox cells=({bx0},{by0})..({bx1},{by1}) "
-            f"px=({px0},{py0})..({px1},{py1})"
+            f"  value={v} ({names.get(v, f'value{v}')}): {counts[v]:>4} cells, "
+            f"bbox px x={bx0 * grid}..{(bx1 + 1) * grid} y={by0 * grid}..{(by1 + 1) * grid}"
         )
     return 0
 
 
 def _cmd_query(args: argparse.Namespace) -> int:
-    """Read-only: report the IntGrid values present in a px/size rect.
-
-    The read-only complement of `paint`/`erase` — answers "what's at this
-    location?" (Solid / Hazard / ladder / water) without opening the LDtk
-    editor or grepping `intGridCsv`. Mirrors the erase/paint --px/--size
-    surface so an author can probe the exact rect they're about to edit.
-    Never modifies the file.
-    """
-    px = _parse_pair(args.px, "px")
-    size = _parse_pair(args.size, "size")
-    project = load_project(args.ldtk)
-    level = find_level(project, args.level)
-    layer = find_intgrid_layer(level, args.layer)
-    grid = int(layer["__gridSize"])
+    """Read-only: the IntGrid values in a px/size rect."""
+    px, size = _parse_pair(args.px, "px"), _parse_pair(args.size, "size")
+    project, _, layer = _open(args)
     c_wid = int(layer["__cWid"])
     csv = layer.get("intGridCsv") or []
-    names = LAYER_VALUE_NAMES.get(args.layer, {})
+    names = value_names(project, args.layer)
     by_value: dict[int, list[tuple[int, int]]] = {}
-    for cx, cy in _iter_overlap_cells(layer, px[0], px[1], size[0], size[1]):
-        v = csv[cy * c_wid + cx]
-        by_value.setdefault(v, []).append((cx, cy))
+    for cx, cy in overlap_cells(layer, px[0], px[1], size[0], size[1]):
+        by_value.setdefault(csv[cy * c_wid + cx], []).append((cx, cy))
     total = sum(len(cells) for cells in by_value.values())
-    print(
-        f"# {args.layer} query in '{args.level}': "
-        f"px=({px[0]},{px[1]}) size=({size[0]},{size[1]}), "
-        f"gridSize={grid} — {total} cell(s) overlap"
-    )
+    print(f"# {args.layer} in '{args.level}' x={px[0]}..{px[0] + size[0]} y={px[1]}..{px[1] + size[1]}: {total} cell(s)")
     if total == 0:
         print("  (rect is outside the layer's cell grid)")
-        return 0
     for v in sorted(by_value):
         cells = by_value[v]
-        name = "empty" if v == 0 else names.get(v, f"value{v}")
-        if args.verbose:
-            listing = ", ".join(f"({cx},{cy})" for cx, cy in cells)
-        else:
-            sample = ", ".join(f"({cx},{cy})" for cx, cy in cells[:6])
-            listing = sample + ("" if len(cells) <= 6 else f", +{len(cells) - 6} more")
-        print(f"  value={v} ({name}): {len(cells):>4} cell(s)  cells={listing}")
+        shown = cells if args.verbose else cells[:6]
+        listing = ", ".join(f"({cx},{cy})" for cx, cy in shown) + ("" if len(shown) == len(cells) else f", +{len(cells) - 6} more")
+        print(f"  value={v} ({'empty' if v == 0 else names.get(v, f'value{v}')}): {len(cells):>4} cell(s)  cells={listing}")
     return 0
 
 
 def _cmd_paint(args: argparse.Namespace) -> int:
-    """Set every IntGrid cell overlapping a px/size rect to a target value.
+    from ambition_ldtk_tools.edit.postprocess import finish_prepared_edit
+    from ambition_ldtk_tools.generated_record import edit_note
+    from ambition_ldtk_tools.ldtk.locate import resolve_ldtk
+    from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
-    Symmetric with `_cmd_erase` (which sets cells to 0). Use this to add
-    a Solid floor / wall to a level whose IntGrid is empty in that
-    region without resorting to entity-instance Solids (which then need
-    to lower).
-    """
-    px = _parse_pair(args.px, "px")
-    size = _parse_pair(args.size, "size")
-    project = load_project(args.ldtk)
-    level = find_level(project, args.level)
+    px, size = _parse_pair(args.px, "px"), _parse_pair(args.size, "size")
+    args.ldtk = resolve_ldtk(args.ldtk, args.level)
+    tx = LdtkTransaction(args.ldtk, dry_run=args.dry_run, in_place=args.output is None, output=args.output)
+    level = find_level(tx.project, args.level)
     layer = find_intgrid_layer(level, args.layer)
-    c_wid = int(layer["__cWid"])
-    csv = list(layer.get("intGridCsv") or [])
-    value = int(args.value)
-    painted = 0
-    overwrote = 0
-    detail: list[tuple[int, int, int]] = []
-    for cx, cy in _iter_overlap_cells(layer, px[0], px[1], size[0], size[1]):
-        idx = cy * c_wid + cx
-        prev = csv[idx]
-        if prev == value:
-            continue
-        csv[idx] = value
-        painted += 1
-        if prev != 0:
-            overwrote += 1
-        detail.append((cx, cy, prev))
-    layer["intGridCsv"] = csv
+    value = 0 if args.action == "erase" else parse_value(tx.project, args.layer, args.value)
+    changed, overwrote = paint_rect(layer, px[0], px[1], size[0], size[1], value)
+    name = "empty" if value == 0 else value_names(tx.project, args.layer).get(value, f"value{value}")
     print(
-        f"intgrid paint: level={args.level} layer={args.layer} "
-        f"rect px={list(px)} size={list(size)} value={value} "
-        f"painted {painted} cell(s) ({overwrote} overwrote a non-zero value)"
+        f"intgrid {args.action}: {args.level} {args.layer} x={px[0]}..{px[0] + size[0]} y={px[1]}..{px[1] + size[1]} "
+        f"-> {value} ({name}): {changed} cell(s) changed, {overwrote} overwrote another value"
     )
-    if args.verbose and detail:
-        names = LAYER_VALUE_NAMES.get(args.layer, {})
-        target_name = names.get(value, f"value{value}")
-        for cx, cy, prev in detail:
-            prev_name = names.get(prev, f"value{prev}")
-            print(f"  cell ({cx},{cy}) {prev} ({prev_name}) -> {value} ({target_name})")
-    if painted == 0:
-        return 0  # no-op is still success
-    if args.dry_run:
-        return 0
-
-    target = args.output or args.ldtk
-    write_project(target, project)
-    if args.no_repair:
-        return 0
-    import subprocess
-
-    rc = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "ambition_ldtk_tools.repair",
-            str(target),
-            "--in-place",
-        ]
-    ).returncode
-    if rc != 0:
-        return rc
-    cmd_val = [
-        sys.executable,
-        "-m",
-        "ambition_ldtk_tools.validate",
-        str(target),
-    ]
-    return subprocess.run(cmd_val).returncode
-
-
-def _cmd_erase(args: argparse.Namespace) -> int:
-    px = _parse_pair(args.px, "px")
-    size = _parse_pair(args.size, "size")
-    project = load_project(args.ldtk)
-    level = find_level(project, args.level)
-    layer = find_intgrid_layer(level, args.layer)
-    c_wid = int(layer["__cWid"])
-    csv = list(layer.get("intGridCsv") or [])
-    cleared = 0
-    detail: list[tuple[int, int, int]] = []
-    for cx, cy in _iter_overlap_cells(layer, px[0], px[1], size[0], size[1]):
-        idx = cy * c_wid + cx
-        v = csv[idx]
-        if v != 0:
-            csv[idx] = 0
-            cleared += 1
-            detail.append((cx, cy, v))
-    layer["intGridCsv"] = csv
-    print(
-        f"intgrid erase: level={args.level} layer={args.layer} "
-        f"rect px={list(px)} size={list(size)} cleared {cleared} cell(s)"
-    )
-    if args.verbose and detail:
-        names = LAYER_VALUE_NAMES.get(args.layer, {})
-        for cx, cy, v in detail:
-            label = names.get(v, f"value{v}")
-            print(f"  cell ({cx},{cy}) was {v} ({label})")
-    if cleared == 0:
-        return 0  # no-op is still success
-    if args.dry_run:
-        return 0
-
-    target = args.output or args.ldtk
-    write_project(target, project)
-    if args.no_repair:
-        return 0
-    import subprocess
-
-    rc = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "ambition_ldtk_tools.repair",
-            str(target),
-            "--in-place",
-        ]
-    ).returncode
-    if rc != 0:
-        return rc
-    cmd_val = [
-        sys.executable,
-        "-m",
-        "ambition_ldtk_tools.validate",
-        str(target),
-    ]
-    return subprocess.run(cmd_val).returncode
-
-
-def _parse_pair(raw: str, label: str) -> tuple[int, int]:
-    parts = raw.split(",")
-    if len(parts) != 2:
-        raise SystemExit(f"--{label} expects X,Y; got {raw!r}")
-    return int(parts[0]), int(parts[1])
-
-
-def _add_shared_args(p: argparse.ArgumentParser) -> None:
-    """Add --ldtk + --layer to a subparser. Subparser-local instead of
-    parent-level so callers can put them in any order relative to the
-    subcommand on the CLI (argparse subparsers don't inherit top-level
-    args after the subcommand fires)."""
-    p.add_argument(
-        "--ldtk",
-        type=Path,
-        default=default_sandbox_ldtk(),
-    )
-    p.add_argument(
-        "--layer",
-        default="Collision",
-        choices=sorted(LAYER_VALUE_NAMES),
-        help="IntGrid layer to operate on (default Collision)",
-    )
+    note = edit_note(args.ldtk, args.level)
+    code = finish_prepared_edit(tx, validate=not args.no_repair, schema=None)
+    if note and changed:
+        print(note)
+    return code
 
 
 def main(argv=None) -> int:
-    if argv is None:
-        argv = sys.argv[1:]
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-
+    parser = argparse.ArgumentParser(
+        prog="ambition_ldtk_tools intgrid", description=__doc__.split("\n\n")[0],
+        epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     sub = parser.add_subparsers(dest="action", required=True)
-
-    sp_sum = sub.add_parser("summarize", help="Print per-value cell counts + bboxes")
-    _add_shared_args(sp_sum)
-    sp_sum.add_argument("--level", required=True)
-    sp_sum.set_defaults(func=_cmd_summarize)
-
-    sp_query = sub.add_parser(
-        "query",
-        help="Read-only: list the IntGrid values present in a px/size rect "
-        "(what collision/hazard/etc. is here)",
-    )
-    _add_shared_args(sp_query)
-    sp_query.add_argument("--level", required=True)
-    sp_query.add_argument("--px", required=True, help="top-left X,Y of the rect")
-    sp_query.add_argument("--size", required=True, help="W,H of the rect")
-    sp_query.add_argument(
-        "--verbose",
-        action="store_true",
-        help="list every cell (otherwise only a per-value sample)",
-    )
-    sp_query.set_defaults(func=_cmd_query)
-
-    sp_erase = sub.add_parser(
-        "erase",
-        help="Zero out every cell overlapping the given px/size rect",
-    )
-    _add_shared_args(sp_erase)
-    sp_erase.add_argument("--level", required=True)
-    sp_erase.add_argument("--px", required=True, help="top-left X,Y of the rect")
-    sp_erase.add_argument("--size", required=True, help="W,H of the rect")
-    sp_erase.add_argument(
-        "--verbose",
-        action="store_true",
-        help="print every cleared cell (otherwise only the count)",
-    )
-    sp_erase.add_argument("--output", type=Path, default=None)
-    sp_erase.add_argument("--dry-run", action="store_true")
-    sp_erase.add_argument("--no-repair", action="store_true")
-    sp_erase.set_defaults(func=_cmd_erase)
-
-    sp_paint = sub.add_parser(
-        "paint",
-        help="Set every cell overlapping the given px/size rect to "
-        "--value (1 Solid, 2 OneWayPlatform, etc.)",
-    )
-    _add_shared_args(sp_paint)
-    sp_paint.add_argument("--level", required=True)
-    sp_paint.add_argument("--px", required=True, help="top-left X,Y of the rect")
-    sp_paint.add_argument("--size", required=True, help="W,H of the rect")
-    sp_paint.add_argument(
-        "--value",
-        required=True,
-        type=int,
-        help="IntGrid value (1=Solid, 2=OneWayPlatform, 3=BlinkSoft, "
-        "4=BlinkHard, 5=Hazard) — see edit/intgrid.py::LAYER_VALUE_NAMES.",
-    )
-    sp_paint.add_argument(
-        "--verbose",
-        action="store_true",
-        help="print every painted cell (otherwise only the count)",
-    )
-    sp_paint.add_argument("--output", type=Path, default=None)
-    sp_paint.add_argument("--dry-run", action="store_true")
-    sp_paint.add_argument("--no-repair", action="store_true")
-    sp_paint.set_defaults(func=_cmd_paint)
-
-    args = parser.parse_args(argv)
+    for action, helptext, func in [
+        ("summarize", "per-value cell counts and bounds", _cmd_summarize),
+        ("query", "read-only: the values in a px/size rect", _cmd_query),
+        ("paint", "set the cells a rect overlaps to --value", _cmd_paint),
+        ("erase", "zero the cells a rect overlaps", _cmd_paint),
+    ]:
+        p = sub.add_parser(action, help=helptext)
+        p.add_argument("--level", required=True, help="the room (level identifier)")
+        p.add_argument("--layer", default="Collision", help="IntGrid layer (default Collision)")
+        p.add_argument("--ldtk", type=Path, default=None, help="world file; default: the one holding --level")
+        if action != "summarize":
+            p.add_argument("--px", required=True, nargs="+", help="top-left X,Y of the rect")
+            p.add_argument("--size", required=True, nargs="+", help="W,H of the rect")
+            p.add_argument("--verbose", action="store_true", help="list every cell")
+        if action == "paint":
+            p.add_argument("--value", required=True, help="value number or name (Solid, OneWayUp, Ladder, ...)")
+        if action in {"paint", "erase"}:
+            p.add_argument("--output", type=Path, default=None, help="write the edited world here instead")
+            p.add_argument("--dry-run", action="store_true", help="print the change, write nothing")
+            p.add_argument("--in-place", action="store_true", help=argparse.SUPPRESS)
+            p.add_argument("--no-validate", "--no-repair", dest="no_repair", action="store_true",
+                           help="skip validation (generators that validate once at the end)")
+        p.set_defaults(func=func)
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     return args.func(args) or 0
 
 

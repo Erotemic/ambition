@@ -114,6 +114,136 @@ fn the_smash_grid_is_the_roster_the_shipped_host_can_seat() {
 // Every fighter on the grid now authors a repertoire; no generic-repertoire
 // migration ratchet remains.
 
+#[test]
+fn the_authored_portal_recoveries_cross_and_reach_stage_support() {
+    use ambition_platformer2d::{actor, engine_core as ae, portal, sim};
+    use bevy::ecs::message::Messages;
+
+    let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+    for fighter in ["npc_alice", "npc_gnu_ton"] {
+        let roster = ambition_demo_smash::smash_roster_with_passive_targets(
+            &pack, [fighter, "sandbag_infinite"],
+        );
+        let mut app = crate::common::smash::live_round(roster);
+        sim::enable_manual_stepping(&mut app);
+        let body = crate::common::smash::seat(&mut app, 0);
+        let world = app.world_mut();
+        let mut rooms = world.query::<&ae::RoomGeometry>();
+        let platform = rooms.iter(world).next().expect("the match has a stage").0.blocks.iter()
+            .max_by(|a, b| (a.aabb.max.x - a.aabb.min.x).total_cmp(&(b.aabb.max.x - b.aabb.min.x)))
+            .expect("the stage has a main platform").aabb;
+        let mut bodies = world.query::<(&mut actor::MotionModel, actor::BodyClusterQueryData)>();
+        let (mut model, mut clusters) = bodies.get_mut(world, body).expect("the fighter can move");
+        actor::transit_body(
+            &mut model,
+            &mut clusters.as_clusters_mut(),
+            ae::Vec2::new(platform.min.x - 90.0, platform.min.y + 80.0),
+            actor::TransitVelocity::Set(ae::Vec2::new(0.0, 300.0)),
+        );
+        let mut crossings = world.resource::<Messages<portal::PortalBodyTransited>>().get_cursor_current();
+        let mut crossed = false;
+        let mut supported = false;
+        for tick in 0..90 {
+            sim::drive_control_frame(app.world_mut(), sim::ControlFrame {
+                axis_y: if tick == 0 { -0.65 } else { 0.0 },
+                special_pressed: tick == 0,
+                special_held: tick == 0,
+                ..Default::default()
+            });
+            app.update();
+            let world = app.world();
+            crossed |= crossings.read(world.resource::<Messages<portal::PortalBodyTransited>>())
+                .any(|event| event.body == body);
+            let kinematics = world.get::<ae::BodyKinematics>(body).expect("the fighter is in play");
+            let bounds = kinematics.aabb();
+            let on_platform = world.get::<ae::BodyGroundState>(body).is_some_and(|ground| ground.on_ground)
+                && bounds.max.x >= platform.min.x && bounds.min.x <= platform.max.x
+                && (bounds.max.y - platform.min.y).abs() < 3.0;
+            let on_ledge = matches!(world.get::<actor::MotionModel>(body),
+                Some(actor::MotionModel::AxisSwept(axis)) if axis.state.ledge_grab.is_some());
+            if crossed && (on_platform || on_ledge) {
+                supported = true;
+                break;
+            }
+        }
+        assert!(crossed && supported, "{fighter}: crossing={crossed}, support={supported}");
+    }
+}
+
+#[test]
+fn mary_os_cape_returns_a_spark_only_while_the_cape_is_open() {
+    use ambition_platformer2d::{
+        actor, combat::{moveset::MovePlayback, projectile_outcomes::{ProjectileOutcome, ProjectileOutcomeKind}},
+        damage::BodyHitResolved, engine_core as ae, sim,
+    };
+    use bevy::ecs::message::Messages;
+
+    let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+    for (fire_at, expect_reflection) in [(0, true), (22, false)] {
+        let mut roster = ambition_demo_smash::smash_roster(&pack, ["mary_o_tall"; 2]);
+        roster.participants[1].controller = actor::ControllerBinding::Human { source: actor::LocalInputSource::Pad(1) };
+        let mut app = crate::common::smash::live_round(roster);
+        sim::enable_manual_stepping(&mut app);
+        let defender = crate::common::smash::seat(&mut app, 0);
+        let shooter = crate::common::smash::seat(&mut app, 1);
+        let world = app.world_mut();
+        let defender_pos = world.get::<ae::BodyKinematics>(defender).unwrap().pos;
+        let mut bodies = world.query::<(&mut actor::MotionModel, actor::BodyClusterQueryData)>();
+        let (mut model, mut clusters) = bodies.get_mut(world, shooter).unwrap();
+        actor::transit_body(
+            &mut model, &mut clusters.as_clusters_mut(),
+            defender_pos + ae::Vec2::new(116.0, -4.0),
+            actor::TransitVelocity::Set(ae::Vec2::ZERO),
+        );
+        let mut outcomes = world.resource::<Messages<ProjectileOutcome>>().get_cursor_current();
+        let mut receipts = world.resource::<Messages<BodyHitResolved>>().get_cursor_current();
+        let mut cape = None;
+        let mut reflected = false;
+        let mut hit = None;
+        for tick in 0..90 {
+            sim::drive_slot_frame(app.world_mut(), sim::PlayerSlot(1), sim::ControlFrame {
+                special_pressed: tick == fire_at,
+                special_held: tick == fire_at,
+                ..Default::default()
+            });
+            sim::drive_control_frame(app.world_mut(), sim::ControlFrame {
+                axis_x: if tick == 0 { 1.0 } else { 0.0 },
+                special_pressed: tick == 0,
+                special_held: tick == 0,
+                ..Default::default()
+            });
+            app.update();
+            let world = app.world();
+            if let Some(playing) = world.get::<MovePlayback>(defender).filter(|p| p.spec.id == "cape_spin") {
+                cape = Some(playing.instance);
+            }
+            reflected |= outcomes.read(world.resource::<Messages<ProjectileOutcome>>()).any(|outcome| {
+                outcome.kind == ProjectileOutcomeKind::Reflected
+                    && outcome.previous_credit_body == Some(shooter)
+                    && outcome.credit_body == Some(defender)
+            });
+            for receipt in receipts.read(world.resource::<Messages<BodyHitResolved>>()) {
+                if receipt.source == ambition_platformer2d::combat::HitSource::Projectile
+                    && receipt.resolution.damage_applied() > 0
+                {
+                    hit = Some((receipt.body, receipt.attacker, receipt.attacker_move_instance));
+                    break;
+                }
+            }
+            if hit.is_some() {
+                break;
+            }
+        }
+        assert!(cape.is_some(), "Mary-O must perform Cape Spin");
+        assert_eq!(reflected, expect_reflection, "spark released from input on tick {fire_at}");
+        if expect_reflection {
+            assert_eq!(hit, Some((shooter, Some(defender), cape)));
+        } else {
+            assert!(hit.is_some_and(|(body, attacker, _)| body == defender && attacker == Some(shooter)));
+        }
+    }
+}
+
 /// a MASK could not promise this, and the gap was invisible because
 /// almost nobody exercised it. `MatchParticipantRoster::fighter_abilities`
 /// (cite-ok: a field that has since collapsed into `rules`; the history is the

@@ -31,22 +31,8 @@
 // `alice_moveset`:
 // See the module doc. Sixteen presses.
 //
-// (`rise: 190.0,`)
-// Jon: *"the second portal appears too high, I want it to be placed so its
-// above the main surface level, but in the visible part of the stage."* The
-// smash ruleset's `CEILING_BLAST_MARGIN_PX` is 240, so a 320px rise put the
-// exit outside the playable box.
-//
-// 190 with `lean_degrees: 20`: measured from 90px off the main platform's
-// lip, facing it, with a neutral stick, the pair puts her on the ledge from
-// 0, 80 and 160px below the lip (240 is too deep). 150 straight up caught her
-// in a fall loop under the ledge from every depth until the pair closed.
-// Since the movement kernel crosses a pair inside its step, 25 sets her down
-// on the stage's corner from 0 and 80 and drops her past the face from 160.
-//
-// (`lean_degrees: 20.0,`)
-// The shaft leans the way she faces, which off the stage is toward it, so
-// a panicked neutral stick still goes up and over.
+// The exit leans toward her facing. The exit rises 213 px with neutral
+// aim. A forward impulse carries her toward the ledge after the crossing.
 //
 // (`half_extent: (26.0, 6.0),`)
 // Wide and shallow: you fall into it, so the horizontal mouth matters.
@@ -1659,6 +1645,7 @@
                                 ),
                             ],
                             events: [
+                                (at_s: 0.07, kind: Impulse(local: (142.0, 0.0), mode: Add)),
                                 (
                                     at_s: 0.07,
                                     kind: Effect((
@@ -1671,9 +1658,9 @@
                                                 26.0,
                                                 6.0,
                                             ],
-                                            "lean_degrees": 20.0,
+                                            "lean_degrees": 15.0,
                                             "lifetime_s": 2.5,
-                                            "rise": 190.0,
+                                            "rise": 220.0,
                                             "tilt_degrees": 0.0,
                                         }),
                                     )),

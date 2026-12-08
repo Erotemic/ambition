@@ -61,12 +61,13 @@ hitbox's size and local offset, and independently sets damage, launch and
 target flags. `ftcoll.c::ftColl_8007AD18` transforms the attached offset by
 the joint and stores the preceding position on subsequent updates;
 `ftColl_8007AE80` visits the fighter's hit capsules. This supports studying
-motion-following, deliberately sized gameplay shapes independently of the
-rendered limb contour. Retaining a prior position alone does not establish
-exact continuous collision semantics; follow the collision consumers before
-claiming a particular sweep algorithm or hit test. The archive lacks the
-original per-character hitbox command data, so this is not a numerical
-comparison of attack generosity or exact frame data.
+motion-following gameplay shapes with sizes that can differ from the limb
+contour. `src/melee/lb/lbcollision.c::lbColl_80007ECC` passes the previous and
+current hit positions and the two hurt capsule endpoints to `lbColl_80006E58`.
+The shield path uses the same calculation with a fixed point for both shield
+endpoints. These paths test the movement between hit positions. The archive
+lacks the original character hitbox commands for a numerical comparison of
+coverage or timing.
 
 For the [FQ1 coverage and spacing slice](../planning/demos/smash-combat-quality.md#41-attack-coverage-and-engagement-spacing-fq1-priority),
 compare how the chosen action's contact region is represented, moves,
@@ -95,6 +96,20 @@ when the corresponding fighter or scenario needs it.
 | Fighter-specific special behavior | `kinds/ftMars/ftmarsspecial*.c`, `kinds/ftLink/`, `kinds/ftSamus/ftsamusspecial*.c` |
 | Mary-O: close Mario reference | `kinds/ftMario/` and the common fighter states; compare Mario's modern control and movement too. Study action purpose and motion without copying art or source. |
 | CPU actions | `ftcpuattack.c`; keep the Ambition brain and native input road as the implementation owners |
+
+### Mario's fireball and cape
+
+In the local Melee checkout, `kinds/ftMario/ftmariospecialn.c` releases a
+separate fireball when the animation script sets its release flag. The
+thrower's action continues after release. The ground and air transitions
+carry the animation time. Mary-O now uses a timed release and a bouncing
+spark in her fighter kit.
+
+`kinds/ftMario/ftmariospecials.c` uses a separate animation flag to open and
+close a cape reflection volume. Its air action limits how often the cape
+can change the vertical motion. Mary-O's Cape Spin now has a timed
+reflection volume in front of her. The air boost remains a separate
+motion question.
 
 ## How to compare with a modern target
 

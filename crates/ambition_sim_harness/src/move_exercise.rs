@@ -26,8 +26,12 @@
 //! from the product shell. A driver that composes a smash match supplies the
 //! composition; this only knows how to press.
 
+use crate::combat_observation::ScenarioRoles;
+use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::sim::ControlFrame;
-use bevy::prelude::App;
+use ambition_platformer2d::world::ResolvedMotionFrame;
+use bevy::ecs::system::RunSystemOnce;
+use bevy::prelude::{App, Entity, Vec2, World};
 
 /// A full stick is a SMASH. A tilt has to ask for less.
 pub const TILT_AXIS: f32 = 0.65;
@@ -64,17 +68,15 @@ impl Verb {
     /// ⛔ `edge` IS THE PRESS TICK. Every button here is a rising edge; holding
     /// the flag true is a press every tick, which re-triggers instead of holding.
     pub fn frame(&self, edge: bool, facing: f32) -> ControlFrame {
-        // ⛔ A SMASH REACHES FULL STICK; a tilt must not. This is the measurement
-        // that cost a whole recording: every directional take reported the SMASH
-        // until the tilt stopped driving `1.0`.
-        let reach = if self.button == Button::Smash {
+        // Keep full deflection for a smash or a running attack.
+        let magnitude = if self.button == Button::Smash || self.run_up {
             1.0
         } else {
             TILT_AXIS
         };
         let mut frame = ControlFrame {
-            axis_x: self.axis_x * reach * facing.signum(),
-            axis_y: self.axis_y * reach,
+            axis_x: self.axis_x * magnitude * facing.signum(),
+            axis_y: self.axis_y * magnitude,
             ..Default::default()
         };
         match self.button {
@@ -398,6 +400,8 @@ pub struct Subject {
     pub grounded: Option<bool>,
     pub playing: Option<String>,
     pub riding: bool,
+    /// The body is under a control hold, for example during a round opening.
+    pub control_held: bool,
     /// Whether the body still has more than one world pixel per second of motion.
     pub moving: bool,
     /// Whether this body's LOCOMOTION allows it to come to rest in the air.
@@ -435,14 +439,16 @@ pub fn subject(app: &mut App) -> Option<Subject> {
         Option<&ambition_platformer2d::actor::RidingOn>,
         Option<&ambition_platformer2d::actor::BodyFlightState>,
         Option<&ambition_platformer2d::actor::BodyPoseView>,
+        Option<&ambition_platformer2d::characters::control::ControlHolds>,
     )>();
     q.iter(world)
         .find(|(seat, ..)| seat.0 == 0)
-        .map(|(_, kin, ground, playing, riding, flight, pose)| Subject {
+        .map(|(_, kin, ground, playing, riding, flight, pose, holds)| Subject {
             facing: kin.facing,
             grounded: ground.map(|g| g.on_ground),
             playing: playing.map(|p| p.spec.id.clone()),
             riding: riding.is_some(),
+            control_held: holds.is_some_and(|holds| !holds.is_empty()),
             moving: kin.vel.length_squared() > 1.0,
             flies: flight.is_some_and(|f| f.fly_enabled),
             pose: pose.map(|p| p.anim),
@@ -494,6 +500,79 @@ pub fn playing_move(app: &mut App) -> Option<String> {
 pub fn step(app: &mut App, frame: ControlFrame) {
     ambition_platformer2d::sim::drive_control_frame(app.world_mut(), frame);
     app.update();
+}
+
+/// An input schedule for the second fighter.
+#[derive(Clone, Copy)]
+pub enum TargetInput {
+    Guard { start: usize, end: usize },
+    Press { verb: &'static Verb, at: usize },
+}
+
+impl TargetInput {
+    pub fn from_options(guard: Option<&str>, press: Option<&str>) -> Result<Option<Self>, &'static str> {
+        match (guard, press) {
+            (Some(interval), None) => Self::guard(interval).map(Some).ok_or("--target-guard wants START:END"),
+            (None, Some(request)) => Self::press(request).map(Some).ok_or("--target-press wants a grounded VERB@TICK"),
+            (Some(_), Some(_)) => Err("choose --target-guard or --target-press"),
+            (None, None) => Ok(None),
+        }
+    }
+
+    fn guard(interval: &str) -> Option<Self> {
+        let (start, end) = interval.split_once(':')?;
+        let (start, end) = (start.parse().ok()?, end.parse().ok()?);
+        (start < end).then_some(Self::Guard { start, end })
+    }
+
+    fn press(request: &str) -> Option<Self> {
+        let (name, at) = request.split_once('@')?;
+        let verb = verb_named(name)?;
+        (!verb.airborne && !verb.run_up).then_some(Self::Press { verb, at: at.parse().ok()? })
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Guard { .. } => "guard",
+            Self::Press { .. } => "press",
+        }
+    }
+
+    pub fn guard_interval(self) -> Option<[usize; 2]> {
+        match self {
+            Self::Guard { start, end } => Some([start, end]),
+            _ => None,
+        }
+    }
+
+    pub fn press_schedule(self) -> Option<(&'static str, usize)> {
+        match self {
+            Self::Press { verb, at } => Some((verb.verb, at)),
+            _ => None,
+        }
+    }
+
+    pub fn bind(self, target: &mut ambition_platformer2d::actor::MatchParticipant) {
+        use ambition_platformer2d::actor::{ControllerBinding, LocalInputSource};
+        target.controller = ControllerBinding::Human { source: LocalInputSource::Pad(1) };
+    }
+
+    pub fn drive(self, app: &mut App, target: Option<Entity>, tick: usize) {
+        use ambition_platformer2d::sim::{drive_slot_frame, PlayerSlot};
+        let input = match self {
+            Self::Guard { start, end } => ControlFrame {
+                shield_held: (start..end).contains(&tick),
+                ..Default::default()
+            },
+            Self::Press { verb, at } if tick >= at => {
+                let facing = target.and_then(|id| app.world().get::<ae::BodyKinematics>(id))
+                    .map_or(-1.0, |body| body.facing);
+                action_frame(verb, tick - at, facing)
+            }
+            Self::Press { .. } => ControlFrame::default(),
+        };
+        drive_slot_frame(app.world_mut(), PlayerSlot(1), input);
+    }
 }
 
 /// Bring the fighter to the posture this verb needs, and say whether it worked.
@@ -950,6 +1029,67 @@ pub fn place_seat_relative(app: &mut App, seat: usize, offset: (f32, f32)) -> bo
     false
 }
 
+fn subject_axes(
+    world: &World,
+    subject: Entity,
+) -> Option<(ae::BodyKinematics, ae::AccelerationFrame)> {
+    let body = *world.get::<ae::BodyKinematics>(subject)?;
+    let down = world.get::<ResolvedMotionFrame>(subject).map_or(Vec2::Y, |frame| frame.down());
+    Some((body, ae::AccelerationFrame::new(down)))
+}
+
+/// The target center in the subject's forward and down axes.
+pub fn target_offset(world: &World, scenario: &ScenarioRoles) -> Option<Vec2> {
+    let (subject, basis) = subject_axes(world, scenario.subject()?)?;
+    let target = world.get::<ae::BodyKinematics>(scenario.target()?)?;
+    let local = basis.to_local(target.pos - subject.pos);
+    Some(Vec2::new(local.x * subject.facing.signum(), local.y))
+}
+
+/// Place a target in open space before the press.
+pub fn stage_target_offset(
+    app: &mut App,
+    scenario: &ScenarioRoles,
+    offset: Vec2,
+) -> Result<Vec2, &'static str> {
+    let (subject, basis) = scenario.subject()
+        .and_then(|id| subject_axes(app.world(), id))
+        .ok_or("missing_subject")?;
+    let target = scenario.target()
+        .and_then(|id| app.world().get::<ae::BodyKinematics>(id))
+        .ok_or("missing_target")?;
+    let delta = basis.to_world(Vec2::new(offset.x * subject.facing.signum(), offset.y));
+    let position = subject.pos + delta;
+    if !position.is_finite() {
+        return Err("invalid_position");
+    }
+    let bounds = ae::Aabb::new(position, target.half_extent());
+    let clear = app.world_mut()
+        .run_system_once(move |world: ambition_platformer2d::world::collision::CollisionWorld| {
+            world.solids().map(|solids| {
+                !solids.blocks.iter().any(|block| {
+                    ae::collision_semantics::is_full_collision_surface(block.kind)
+                        && ae::AabbExt::strict_intersects(bounds, block.aabb)
+                })
+            })
+        })
+        .ok().flatten().ok_or("missing_stage")?;
+    if !clear {
+        return Err("inside_solid");
+    }
+    if !place_seat_relative(app, 1, (delta.x, delta.y)) {
+        return Err("missing_target");
+    }
+    target_offset(app.world(), scenario).ok_or("missing_target")
+}
+
+/// Read a forward and down offset in pixels.
+pub fn parse_target_offset(word: &str) -> Option<Vec2> {
+    let (forward, down) = word.split_once(',')?;
+    let offset = Vec2::new(forward.trim().parse().ok()?, down.trim().parse().ok()?);
+    offset.is_finite().then_some(offset)
+}
+
 /// One seat's position.
 fn seat_pos(app: &mut App, seat: usize) -> Option<(f32, f32)> {
     let world = app.world_mut();
@@ -1035,7 +1175,7 @@ pub fn settled_now(subject: Option<&Subject>) -> bool {
         return false;
     };
     // A directional press can put a coasting body back into a run.
-    if subject.playing.is_some() || subject.riding || subject.moving {
+    if subject.control_held || subject.playing.is_some() || subject.riding || subject.moving {
         return false;
     }
     // Grounded is rest for anybody. Airborne is rest only for a body whose
@@ -1153,6 +1293,7 @@ mod tests {
             grounded: Some(grounded),
             playing: playing.then(|| "some_move".to_string()),
             riding,
+            control_held: false,
             moving: false,
             flies,
             // ⛔ THE SETTLE RULE READS NEITHER, and stating that here keeps the
@@ -1201,6 +1342,15 @@ mod tests {
         subject.moving = true;
         assert!(!settled_now(Some(&subject)));
         subject.moving = false;
+        assert!(settled_now(Some(&subject)));
+    }
+
+    #[test]
+    fn a_standing_body_cannot_take_input_during_the_round_hold() {
+        let mut subject = resting(true, false, false, false);
+        subject.control_held = true;
+        assert!(!settled_now(Some(&subject)));
+        subject.control_held = false;
         assert!(settled_now(Some(&subject)));
     }
 

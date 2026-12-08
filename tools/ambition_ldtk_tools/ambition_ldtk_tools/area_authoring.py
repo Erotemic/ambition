@@ -997,6 +997,22 @@ def build_level(project: dict, spec: dict) -> dict:
             **base_layer,
         })
 
+    # The room's own painting, last, over everything built above:
+    # `intgrid: (paint: [(layer: "Climbable", value: "Ladder", px: [x, y], size: [w, h])])`.
+    # Painting here, not after `area create`, is what lets one room be made
+    # again alone and come out whole.
+    paints = (spec.get("intgrid") or {}).get("paint") or []
+    if paints:
+        from ambition_ldtk_tools.edit.intgrid import paint_rect, parse_value
+
+        by_id = {lyr["__identifier"]: lyr for lyr in layer_instances if lyr.get("__type") == "IntGrid"}
+        for item in paints:
+            target = by_id.get(item["layer"])
+            if target is None:
+                raise SystemExit(f"spec paint names IntGrid layer {item['layer']!r}; this world has {sorted(by_id)}")
+            (x, y), (w, h) = item["px"], item["size"]
+            paint_rect(target, int(x), int(y), int(w), int(h), parse_value(project, item["layer"], str(item["value"])))
+
     level = {
         "identifier": level_id,
         "iid": level_iid,

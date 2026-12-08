@@ -549,6 +549,19 @@ impl StrikeVictimItem<'_, '_> {
             .swept_body_contact(self.entity, self.kinematics, self.motion, self.crossed, geometry, room, cells)
     }
 
+    /// Sweep against one region in this body's material frame.
+    pub fn contact_along_region(
+        &self,
+        region: ae::CombatVolume,
+        cells: &ae::frame::material_cast::MaterialCastCells<'_>,
+        geometry: Option<&ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    ) -> Result<Option<super::components::BodySweepContact>, ae::frame::thread::Refusal> {
+        let mut regions = super::components::DamageableVolumes::default();
+        regions.replace_body_volumes(std::iter::once(region));
+        regions.swept_body_contact(self.entity, self.kinematics, self.motion, self.crossed, geometry, room, cells)
+    }
+
     /// The "away" axis in the VICTIM's local frame (§B11).
     ///
     /// Not the world axis: under sideways gravity the pair separates along

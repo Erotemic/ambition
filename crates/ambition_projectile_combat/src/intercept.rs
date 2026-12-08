@@ -8,6 +8,31 @@ use ambition_projectiles::entity::ProjectileOwner;
 use bevy::prelude::*;
 
 use ambition_combat::allegiance::AttackAllegiance;
+use ambition_combat::components::BodySweepContact;
+use ambition_combat::hitbox::StrikeVictimItem;
+use ambition_combat::moveset::MovePlayback;
+use ambition_platformer2d_core as ae;
+use ambition_platformer2d_shared_tangle::{body::geometry::BodyGeometry, lifecycle::LiveRoomInstance};
+
+/// The earliest contact with a live reflection region on this body.
+pub(crate) fn authored_reflection(
+    victim: &StrikeVictimItem<'_, '_>,
+    playing: &MovePlayback,
+    cells: &ae::frame::material_cast::MaterialCastCells<'_>,
+    geometry: Option<&BodyGeometry>,
+    room: Option<LiveRoomInstance>,
+) -> Result<Option<(BodySweepContact, f32)>, ae::frame::thread::Refusal> {
+    let mut earliest: Option<(BodySweepContact, f32)> = None;
+    for (region, speed_scale) in playing.reflection_regions() {
+        let Some(contact) = victim.contact_along_region(region, cells, geometry, room)? else {
+            continue;
+        };
+        if earliest.as_ref().is_none_or(|(hit, _)| contact.hit.toi < hit.hit.toi) {
+            earliest = Some((contact, speed_scale));
+        }
+    }
+    Ok(earliest)
+}
 
 /// What an interception DOES to the shot it caught.
 #[derive(Clone, Debug, PartialEq)]

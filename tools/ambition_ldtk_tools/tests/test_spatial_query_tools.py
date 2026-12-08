@@ -17,7 +17,8 @@ sys.path.insert(0, str(REPO_ROOT / "tools" / "ambition_ldtk_tools"))
 
 from ambition_ldtk_tools.edit.gates import main as gates_main  # noqa: E402
 from ambition_ldtk_tools.edit.intgrid import main as intgrid_main  # noqa: E402
-from ambition_ldtk_tools.edit.measure import main as measure_main  # noqa: E402
+from ambition_ldtk_tools.edit.probe import main as measure_main  # noqa: E402
+from ambition_ldtk_tools.room_support.geometry import RoomGeometry, gap  # noqa: E402
 
 
 def _entity(ident: str, iid: str, x: int, y: int, w: int, h: int, fields: dict) -> dict:
@@ -194,7 +195,7 @@ def test_intgrid_query_reports_nothing_above_the_floor():
         assert "Solid" not in out, out
 
 
-def test_entity_measure_center_and_nearest_solid():
+def test_entity_probe_reports_box_and_floor():
     td, path = _write_project()
     with td:
         rc, out = _run(
@@ -202,10 +203,28 @@ def test_entity_measure_center_and_nearest_solid():
             ["--ldtk", str(path), "--level", "TestLevel", "--iid", "sw-1"],
         )
         assert rc == 0
-        # Switch sw-1 px=(32,16) size 16x16 -> center (40,24).
-        assert "center=(40,24)" in out, out
-        # Center cell (2,1); floor at cell y=5 -> 4 cells * 16px = 64px down.
-        assert "down=64px" in out, out
+        # Switch sw-1 px=(32,16) size 16x16; the Solid floor row starts at y=80.
+        assert "box      x=32..48 y=16..32 (16x16)" in out, out
+        assert "y=80 solid (Collision cells), 48 below" in out, out
+
+
+def test_geometry_headroom_over_a_platform_sweep():
+    # A one-way ledge at y=32..48 over x=96..128, and a platform at y=64
+    # whose sweep (dx=80) carries it under the ledge: 16 px between them.
+    project = make_project()
+    level = project["levels"][0]
+    level["layerInstances"][1]["entityInstances"] += [
+        _entity("OneWayPlatform", "ledge", 96, 32, 32, 16, {}),
+        _entity("MovingPlatform", "carrier", 0, 64, 32, 16, {"sweep_dx": 80.0, "one_way": True}),
+    ]
+    geo = RoomGeometry.of(project, level)
+    carrier, ledge = geo.find("carrier"), geo.find("ledge")
+    assert (carrier.reach.x0, carrier.reach.x1) == (0, 112)
+    assert gap(carrier.reach, ledge.rect) == (-16, 16)
+    hit = geo.ceiling_above(100, carrier.rect.y0, skip=carrier)
+    assert hit is None  # a one-way ledge is no ceiling
+    floor = geo.floor_below(100, 0)
+    assert (floor.y, floor.kind) == (32, "one-way")
 
 
 def test_entity_measure_missing_entity_returns_nonzero():

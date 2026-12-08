@@ -166,7 +166,14 @@ def room_summary(project: dict, level_id: str) -> dict[str, object]:
             gravity_zones.append(row)
         elif ident == "LoadingZone":
             loading_zones.append(row)
-        elif ident == "MovingPlatform":
+        elif ident == "MovingPlatform" or (ident == "DamageVolume" and fields_map.get("path_points")):
+            from ambition_ldtk_tools.room_support.geometry import _placed
+
+            mover = _placed(entity)
+            row["iid"] = entity.get("iid")
+            row["motion"] = mover.motion
+            if mover.swept:
+                row["reach"] = {"x": [mover.swept.x0, mover.swept.x1], "y": [mover.swept.y0, mover.swept.y1]}
             moving_platforms.append(row)
         elif ident == "CameraZone":
             camera_zones.append(row)
@@ -264,14 +271,19 @@ def format_summary_text(summary: dict[str, object], *, include_entities: bool = 
                 if name in fields:
                     bits.append(f"{name}={fields[name]!r}")
             suffix = " " + ", ".join(bits) if bits else ""
+            if row.get("motion"):
+                suffix += f"; {row['motion']}"
+            if row.get("reach"):
+                reach = row["reach"]
+                suffix += f", reach x={reach['x'][0]}..{reach['x'][1]} y={reach['y'][0]}..{reach['y'][1]}"
             lines.append(
-                f"  {row['identifier']} layer={row['layer']} px={row['px']} size={row['size']}{suffix}"
+                f"  {row['identifier']} {row.get('iid', '')} px={row['px']} size={row['size']}{suffix}"
             )
 
     list_named("Player starts", "player_starts", ("name",))
     list_named("Gravity zones", "gravity_zones", ("id", "name", "dir"))
     list_named("Loading zones", "loading_zones", ("id", "activation", "target_room", "target_zone"))
-    list_named("Moving platforms", "moving_platforms", ("name", "sweep_dx", "speed", "path_id"))
+    list_named("Movers", "moving_platforms", ("name", "speed"))
     list_named("Camera zones", "camera_zones", ("id", "mode", "priority"))
 
     issues = summary.get("issues") or []

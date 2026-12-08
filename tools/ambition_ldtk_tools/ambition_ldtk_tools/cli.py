@@ -263,8 +263,8 @@ def cmd_entity(args, rest):
         return _delegate("ambition_ldtk_tools.edit.entity_layer_rules", [args.entity_action, *rest])
     if args.entity_action == "query":
         return _delegate("ambition_ldtk_tools.edit.query", rest)
-    if args.entity_action == "measure":
-        return _delegate("ambition_ldtk_tools.edit.measure", rest)
+    if args.entity_action in {"probe", "measure"}:
+        return _delegate("ambition_ldtk_tools.edit.probe", rest)
     if args.entity_action == "check":
         return _delegate("ambition_ldtk_tools.edit.check", rest)
     if args.entity_action == "snap-to-floor":
@@ -388,7 +388,7 @@ def _hoist_before_action(rest: list[str], flag: str, command: str):
 
 
 def cmd_room(args, rest):
-    if args.room_action in {"describe", "render", "bundle-debug", "relationships"}:
+    if args.room_action in {"describe", "view", "render", "bundle-debug", "relationships"}:
         # `room.py` owns its argparse surface. The modal parser only captures
         # the action, so normalize `room describe --ldtk FILE ...` into the
         # delegated parser's expected `--ldtk FILE describe ...` shape.
@@ -689,13 +689,14 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     entity_sub.add_parser(
-        "measure",
+        "probe",
         help=(
-            "Read-only: an entity's size + center + nearest Solid in each "
-            "direction (placement context). Use --level, --identifier / --iid, "
-            "optionally --layer."
+            "Read-only spatial facts: box, cells inside, floor below, headroom "
+            "above (over a mover's sweep), movers crossing, neighbours, art "
+            "anchors. Usage: entity probe --level L --iid I [--iid J] [--json]"
         ),
     )
+    entity_sub.add_parser("measure", help="Older name of `entity probe`")
     entity_sub.add_parser(
         "check",
         help=(
@@ -881,6 +882,14 @@ def build_parser() -> argparse.ArgumentParser:
             "gravity zones, loading zones, moving platforms, cameras, and "
             "static review notes. Usage: room describe --level <id> "
             "[--ldtk FILE] [--format text|json] [--entities]"
+        ),
+    )
+    room_sub.add_parser(
+        "view",
+        help=(
+            "Read-only text picture of a region: terrain glyphs, lettered entity "
+            "boxes, mover sweeps. Usage: room view --level <id> "
+            "[--rect X Y W H | --around IID] [--cell PX]"
         ),
     )
     room_sub.add_parser(

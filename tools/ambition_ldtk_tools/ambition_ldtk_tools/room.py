@@ -23,18 +23,57 @@ from ambition_ldtk_tools.room_support.relationships import (
 from ambition_ldtk_tools.room_support.render import render_room_png, render_room_svg
 
 
+def _world(args: argparse.Namespace) -> Path:
+    from ambition_ldtk_tools.ldtk.locate import resolve_ldtk
+
+    if args.ldtk is None and not getattr(args, "level", None):
+        return DEFAULT_LDTK
+    args.ldtk = resolve_ldtk(args.ldtk, args.level)
+    return args.ldtk
+
+
 def _cmd_describe(args: argparse.Namespace) -> int:
-    project = load_project(args.ldtk)
+    from ambition_ldtk_tools.generated_record import describe_owner, owner
+
+    project = load_project(_world(args))
     summary = room_summary(project, args.level)
+    status, generator = owner(args.ldtk, args.level)
+    summary["owner"] = {"status": status, "generator": generator}
     if args.format == "json":
         print(json.dumps(summary, indent=2, sort_keys=True))
     else:
+        print(describe_owner(args.ldtk, args.level))
         print(format_summary_text(summary, include_entities=args.entities), end="")
     return 0
 
 
+def _cmd_view(args: argparse.Namespace) -> int:
+    from ambition_ldtk_tools.edit.set_field import find_level
+    from ambition_ldtk_tools.room_support.geometry import Rect, RoomGeometry
+    from ambition_ldtk_tools.room_support.view import render
+
+    project = load_project(_world(args))
+    level = find_level(project, args.level)
+    geo = RoomGeometry.of(project, level)
+    if args.around:
+        e = geo.find(args.around)
+        pad = args.pad
+        rect = e.reach.grow(pad)
+    elif args.rect:
+        x, y, w, h = args.rect
+        rect = Rect(x, y, x + w, y + h)
+    else:
+        rect = Rect(0, 0, geo.width, geo.height)
+    rect = Rect(max(0, rect.x0), max(0, rect.y0), min(geo.width, rect.x1), min(geo.height, rect.y1))
+    cell = args.cell or geo.grid
+    if (rect.w // cell) > args.max_cols:
+        cell = -(-rect.w // args.max_cols)
+    print(render(geo, rect, cell, show_backdrops=args.backdrops), end="")
+    return 0
+
+
 def _cmd_render(args: argparse.Namespace) -> int:
-    project = load_project(args.ldtk)
+    project = load_project(_world(args))
     out = args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     suffix = out.suffix.lower()
@@ -51,7 +90,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
 
 
 def _cmd_bundle_debug(args: argparse.Namespace) -> int:
-    project = load_project(args.ldtk)
+    project = load_project(_world(args))
     write_bundle(
         project=project,
         ldtk=args.ldtk,
@@ -67,7 +106,7 @@ def _cmd_bundle_debug(args: argparse.Namespace) -> int:
 
 
 def _cmd_relationships(args: argparse.Namespace) -> int:
-    project = load_project(args.ldtk)
+    project = load_project(_world(args))
     report = relationship_report(project, args.level)
     world = args.ldtk.stem if args.level is None else f"{args.ldtk.stem} / {args.level}"
     if args.format == "json":
@@ -91,8 +130,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--ldtk",
         type=Path,
-        default=DEFAULT_LDTK,
-        help="LDtk project path (default: Ambition sandbox.ldtk)",
+        default=None,
+        help="world file (default: the one holding --level)",
     )
     sub = parser.add_subparsers(dest="action", required=True)
 
@@ -101,6 +140,21 @@ def build_parser() -> argparse.ArgumentParser:
     describe.add_argument("--format", choices=["text", "json"], default="text")
     describe.add_argument("--entities", action="store_true", help="include every entity row")
     describe.set_defaults(func=_cmd_describe)
+
+    view = sub.add_parser(
+        "view",
+        help="Text picture of a level region: terrain glyphs and lettered entity boxes",
+        description=__import__("ambition_ldtk_tools.room_support.view", fromlist=["x"]).__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    view.add_argument("--level", required=True, help="level identifier")
+    view.add_argument("--rect", type=int, nargs=4, metavar=("X", "Y", "W", "H"), help="region in level px (default: whole level)")
+    view.add_argument("--around", metavar="IID", help="frame this entity (its sweep when it moves) plus --pad")
+    view.add_argument("--pad", type=int, default=96, help="margin around --around, px (default 96)")
+    view.add_argument("--cell", type=int, help="px per character (default: the level grid)")
+    view.add_argument("--max-cols", type=int, default=120, help="widen --cell to fit (default 120)")
+    view.add_argument("--backdrops", action="store_true", help="also draw boxes that cover the whole view")
+    view.set_defaults(func=_cmd_view)
 
     render = sub.add_parser("render", help="Render room geometry/entities to SVG or PNG")
     render.add_argument("--level", required=True, help="level identifier")

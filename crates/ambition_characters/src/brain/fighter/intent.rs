@@ -17,7 +17,7 @@
 //!
 //! The profile's `tactics` flag turns it on; every shipped rung is off.
 
-use super::options::{foe_commitment, side_gap, MovementVerb, OptionSet};
+use super::options::{foe_commitment, foe_near_edge, own_near_edge, MovementVerb, OptionSet};
 use super::situation::{is_landing, Situation};
 use crate::brain::attack_kit::AttackCandidate;
 use crate::perception::{BodyPhase, Perceived, PerceivedActor};
@@ -92,7 +92,7 @@ pub fn select(
     }
     let foe = view.nearest_hostile()?;
     let commitment = foe_commitment(&view, foe);
-    let gap = side_gap(&view);
+    let gap = foe_near_edge(&view, foe);
     if commitment > 0.0 && opened(&view, foe) {
         let lands = kit
             .iter()
@@ -130,7 +130,7 @@ pub fn constrain(intent: &Intent, view: Perceived<'_>, options: &mut OptionSet, 
     let Some(foe) = view.hostiles().find(|actor| actor.id == intent.target) else {
         return;
     };
-    let gap = side_gap(&view);
+    let gap = foe_near_edge(&view, foe);
     match intent.kind {
         IntentKind::Space => {
             let Some(threat) = foe.threat_reach else {
@@ -138,10 +138,11 @@ pub fn constrain(intent: &Intent, view: Perceived<'_>, options: &mut OptionSet, 
             };
             let low = threat + SPACE_MARGIN_PX;
             let high = low + SPACE_BAND_PX;
+            let threat_distance = own_near_edge(&view, foe);
             options.movement.retain(|option| {
-                if gap < low {
+                if threat_distance < low {
                     !toward(option.verb)
-                } else if gap <= high {
+                } else if threat_distance <= high {
                     !toward(option.verb) && option.verb != MovementVerb::Retreat
                 } else {
                     option.verb != MovementVerb::Retreat

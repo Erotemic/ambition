@@ -117,12 +117,37 @@ fn seen_commitment(view: &Perceived<'_>, foe: &PerceivedActor) -> f32 {
 /// The side-axis gap between the two bodies' boxes, `INFINITY` with nobody to
 /// measure to. Never negative: overlapping boxes are a gap of zero.
 pub fn side_gap(view: &Perceived<'_>) -> f32 {
-    let me = &view.self_view;
     let Some(foe) = view.nearest_hostile() else {
         return f32::INFINITY;
     };
-    let side = me.acceleration_frame().side;
-    ((foe.pos - me.pos).dot(side).abs() - me.half_extent.x - foe.half_extent.x).max(0.0)
+    (foe_near_edge(view, foe) - view.self_view.half_extent.x).max(0.0)
+}
+
+/// Side distance from this body's center to the foe's near edge.
+pub(super) fn foe_near_edge(view: &Perceived<'_>, foe: &PerceivedActor) -> f32 {
+    let me = &view.self_view;
+    let frame = me.acceleration_frame();
+    let center = (foe.pos - me.pos).dot(frame.side);
+    near_edge(center, foe_extent_in(foe, frame).0)
+}
+
+/// Side distance from the foe's center to this body's near edge.
+pub(super) fn own_near_edge(view: &Perceived<'_>, foe: &PerceivedActor) -> f32 {
+    let (center, half_width) = own_side_in_foe_frame(view, foe);
+    near_edge(center, half_width)
+}
+
+fn near_edge(center: f32, half_width: f32) -> f32 {
+    (center.abs() - half_width).max(0.0)
+}
+
+fn own_side_in_foe_frame(view: &Perceived<'_>, foe: &PerceivedActor) -> (f32, f32) {
+    let me = &view.self_view;
+    let ours = me.acceleration_frame();
+    let theirs = foe.gravity_down.map_or(ours, ae::AccelerationFrame::new);
+    let center = (me.pos - foe.pos).dot(theirs.side);
+    let half_width = half_extent_on_axis(me.half_extent, ours, theirs.side);
+    (center, half_width)
 }
 
 /// IS A SWING COMING THAT REACHES ME — the foe is in a swing's startup or active
@@ -131,7 +156,6 @@ pub fn side_gap(view: &Perceived<'_>) -> f32 {
 /// genre's "shield when the attack comes in range" and behind the spot dodge
 /// that is its mix-up; a swing that cannot reach is nothing to answer.
 pub fn incoming_attack(view: &Perceived<'_>) -> bool {
-    let me = &view.self_view;
     let Some(foe) = view.nearest_hostile() else {
         return false;
     };
@@ -141,9 +165,8 @@ pub fn incoming_attack(view: &Perceived<'_>) -> bool {
     let Some(reach) = foe.attack_reach else {
         return false;
     };
-    let side = me.acceleration_frame().side;
-    let foe_faces_me = (me.pos - foe.pos).dot(side) * foe.facing >= 0.0;
-    foe_faces_me && side_gap(view) <= reach + INCOMING_SLACK_PX
+    let (center, half_width) = own_side_in_foe_frame(view, foe);
+    center * foe.facing >= 0.0 && near_edge(center, half_width) <= reach + INCOMING_SLACK_PX
 }
 
 /// A scored movement option.
@@ -2192,10 +2215,9 @@ fn movement_options(
     // close; at it, the dash-dance — away when moving in and in when moving
     // away, which is the genre's neutral at a stand-off and comes out of the
     // body's own velocity rather than a stored phase.
-    let gap = side_gap(view);
-    let spacing_band = my_reach > 0.0 && target.is_some();
-    let beyond_reach = spacing_band && gap > my_reach * 1.15;
-    let at_reach = spacing_band && !beyond_reach;
+    let spacing = target.filter(|_| my_reach > 0.0).map(|foe| foe_near_edge(view, foe));
+    let beyond_reach = spacing.is_some_and(|edge| edge > my_reach * 1.15);
+    let at_reach = spacing.is_some() && !beyond_reach;
     let side = me.acceleration_frame().side;
     let moving_in = toward_foe != 0.0 && me.vel.dot(side) * toward_foe > 0.0;
     // A STAND-OFF is two bodies on the ground with nothing committed; that is

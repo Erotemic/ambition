@@ -68,17 +68,15 @@ impl Verb {
     /// ⛔ `edge` IS THE PRESS TICK. Every button here is a rising edge; holding
     /// the flag true is a press every tick, which re-triggers instead of holding.
     pub fn frame(&self, edge: bool, facing: f32) -> ControlFrame {
-        // ⛔ A SMASH REACHES FULL STICK; a tilt must not. This is the measurement
-        // that cost a whole recording: every directional take reported the SMASH
-        // until the tilt stopped driving `1.0`.
-        let reach = if self.button == Button::Smash {
+        // Keep full deflection for a smash or a running attack.
+        let magnitude = if self.button == Button::Smash || self.run_up {
             1.0
         } else {
             TILT_AXIS
         };
         let mut frame = ControlFrame {
-            axis_x: self.axis_x * reach * facing.signum(),
-            axis_y: self.axis_y * reach,
+            axis_x: self.axis_x * magnitude * facing.signum(),
+            axis_y: self.axis_y * magnitude,
             ..Default::default()
         };
         match self.button {

@@ -255,14 +255,13 @@ results):**
 | Renderer `authoring/swing_effects.py` describes the hitbox as the trail. `game/ambition_demo_smash/assets/data/room_rules.ron` sets `art_hit_area_min: Some(0.5)` and `authored_coverage.rs::strike_region` joins art-derived volumes back to the root. | The minimum-size and root-join policies already compensate for stingy art. Measure their actual effect and what dead zones remain. Neither guarantees useful directional coverage; compare home rules, which need not have the same floor. |
 | `crates/ambition_combat/src/moveset/strike_volume.rs::MoveStrikeBody::hitbox` samples sprite geometry at `clip_phase_at(window.start_s)`; `authored_coverage_of` shares the window-entry convention. | An animated swing can move away from its fixed local active shape. Check the live sweep, not just animation frames. Segmented active windows and explicit native volumes already exist. Distinguish motion of a whole body from motion of a limb within its attack. |
 
-The fighter kit uses resolved coverage. The current rollout's `my_move_lands`
-uses forward reach and body heights. GNU-ton's `duel_choices` uses coverage
-from `MoveSpec::frame_data`, which reads the authored fallback shapes. These
-paths can give different answers for a close thrust or an anti-air. Compare
-their decisions with the same recorded exchange. Derive inexpensive queries
-from resolved strike shapes where the exchange needs them. Score commitment,
-spacing, and other tactical effects after the geometry query. An attacker can
-have good contact in more than one part of a strike region.
+At the start of FQ1, the fighter kit used resolved coverage and the rollout
+used forward reach and body heights. The rollout now uses the kit's bounds
+(`7f76d01049`). GNU-ton's `duel_choices` used coverage from the fallback
+shapes in `MoveSpec::frame_data`. Compare that decision with the live
+exchange. Score commitment, spacing, and other tactical effects after the
+geometry query. An attacker can have good contact in more than one part of a
+strike region.
 
 For aligned boxes, the set of target centers that can make contact is the
 strike box expanded by the target half-extents. The geometry crate already
@@ -356,6 +355,14 @@ show an increase in attack whiffs after that fix and a decrease after the
 contact region score. The new median is still above the first. Rung 5 has
 the rollout disabled. The rollout has a separate test for the projected
 anti-air contact and the gap before a thrust.
+
+The ground transition take started Scout's forward tilt and dash attack
+from the same 64 px forward, 4 px up target offset. They hit Goblin once
+for 6 and 8 damage, respectively. The earlier dash take lost its run
+gesture when the recorder reduced stick deflection on the press tick.
+The recorder now keeps full deflection. In the aerial transition take,
+Scout landed on action tick 13 and buffered jab on tick 24. The jab
+started on tick 27, at the end of the 14-tick landing lag.
 
 **Acceptance for this slice:** show a before/after case where a normal
 attack that ought to connect now does, including a near-range or vertical
@@ -452,6 +459,9 @@ Fia is already in the character catalog as `npc_fia` with a chargen sheet;
 she is not in the reviewed Smash roster. Use her existing character row and
 art ownership. Give her a real repertoire, seat terms and roster entry;
 verify the prepared body has the intended moves, not a generic fallback.
+The shipped take recorder can seat her for a test today. The first take
+played the generic `attack` and fell back to `attack_air` on a forward
+aerial press. Up special had no binding. Use these cases to check the new kit.
 Use her established character identity and abilities to design a distinct
 kit (the exact moves are open). Do not change her ordinary NPC disposition
 just to make her playable in Smash. Reuse a selected Alice motion

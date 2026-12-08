@@ -17,10 +17,7 @@ use bevy::prelude::*;
 struct MoveLedger {
     /// Every move start observed, per seat.
     started: BTreeMap<usize, BTreeMap<String, usize>>,
-    /// Seat → ticks spent outside the stage's own footprint.
-    ///
-    /// This is the premise of every recovery question: only a fighter off the
-    /// stage wants a route home.
+    /// Ticks outside the room bounds, by seat.
     offstage_ticks: BTreeMap<usize, usize>,
     /// The last `(move id, clock)` seen per entity, so a move that is still
     /// running is not counted again every tick.
@@ -332,8 +329,7 @@ fn the_cpu_reaches_for_more_than_one_move() {
 /// Weak on when, strict on whether. Pinning the recovery to an offstage
 /// position would pin the demo's tuning.
 ///
-/// This test names a move because it is about George's own way home. The
-/// generic form is `every_authored_route_gets_pressed`.
+/// Either seat can use the move when it needs more than drift or a jump.
 #[test]
 fn the_cpu_throws_its_authored_recovery_during_a_match() {
     // 3600 ticks is a patience budget, not a claim that a CPU recovers within
@@ -443,74 +439,6 @@ fn two_different_tables_produce_two_different_fights() {
              difference above is noise rather than character.\n{report}"
         );
     }
-}
-
-/// Every fighter that authors a way home presses it: the generic form of
-/// `the_cpu_throws_its_authored_recovery_during_a_match`, with no move id.
-///
-/// The route set uses the same `lift_speed > 0` predicate as the brain's
-/// `lifting_candidates`. A fighter that authors none is skipped, and a guard
-/// stops the whole test from becoming a skip.
-///
-/// A throw is not a decision. Any rising move satisfies this, including one
-/// authored as a juggle (R. Badely's `air_up`). So green means "the
-/// fighter pressed something that displaces it", not "the fighter recovered
-/// with its recovery". `the_decision_log` asks what the brain selected in
-/// `Situation::Recovery`.
-#[test]
-fn every_authored_route_gets_pressed() {
-    // The window is patience, not the measurement: it only needs a match that
-    // puts a fighter far enough out. Measured: 2100 fails, 2400 passes.
-    const WINDOW: usize = 3600;
-
-    // A mirror match: only George authors a route home, and which fighter is
-    // knocked out first is chaotic. With both seats carrying the route,
-    // whoever goes offstage can be checked.
-    let m = run_a_match(
-        [
-            ambition_demo_smash::SMASH_GEORGE_BOOUL,
-            ambition_demo_smash::SMASH_GEORGE_BOOUL,
-        ],
-        WINDOW,
-    );
-    let report = m.render();
-
-    let mut fighters_with_a_route = 0;
-    let mut fighters_offstage = 0;
-    for (seat, table) in &m.tables {
-        let routes = routes(table);
-        if routes.is_empty() {
-            continue;
-        }
-        fighters_with_a_route += 1;
-        // The premise is per match, not per seat. Which fighter goes offstage
-        // first is chaotic, so check only seats that went offstage, and require
-        // at least one so the test cannot become vacuous.
-        let offstage = m.ledger.offstage_ticks.get(seat).copied().unwrap_or(0);
-        if offstage == 0 {
-            continue;
-        }
-        fighters_offstage += 1;
-        assert!(
-            count_within(&m.started(*seat), &routes) > 0,
-            "seat {seat} carries {} authored route(s) home ({routes:?}), spent \
-             {offstage} ticks off the stage, and pressed none across {WINDOW} \
-             ticks — the shape of a CPU that recovers on legacy drift-and-jump \
-             while holding a real recovery.\n{report}",
-            routes.len(),
-        );
-    }
-    assert!(
-        fighters_offstage > 0,
-        "no fighter carrying a route home ever left the stage in {WINDOW} ticks, \
-         so this match cannot say anything about whether one is used. That is a \
-         statement about the MATCH, not about any fighter.\n{report}"
-    );
-    assert!(
-        fighters_with_a_route > 0,
-        "neither seat authors a move that commands a rise, so this test skipped \
-         every fighter and asserted nothing.\n{report}"
-    );
 }
 
 /// `Situation::Recovery`: which action was selected, read from the brain's

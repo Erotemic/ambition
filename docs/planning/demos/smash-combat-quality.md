@@ -492,6 +492,14 @@ move, guard, roll, or attack. Count the giant's pattern attacks and the
 scholar's fighter actions separately. See the
 [shoulder and Fia probes](../../../dev/ambition_dev_measurements/summaries/smash-fq2-fq3-2026-12-08.md).
 
+GNU-ton reads each active window in the opponent's committed facing frame.
+The query expands each strike bound by the target extent, then checks when
+relative motion can enter that region during the window. In the shoulder
+duel he guarded Scout's slow forward smash and attacked during its recovery.
+When Scout swung away nearby, GNU-ton attacked during the active window.
+The forecast uses bounds and constant velocity. It can overestimate contact
+for a thin hull or miss a change in velocity during startup.
+
 Use the existing fighter brain and ordinary body action path as the target
 for the scholar's reusable combat decisions. Let the encounter conductor
 own phase, platform bounds, scripted transitions, giant actions, home

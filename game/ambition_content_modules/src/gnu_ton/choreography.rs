@@ -710,13 +710,10 @@ pub mod arms {
     /// Start recovery this far below the saddle.
     pub const RECOVER_UNDER: f32 = 44.0;
 
-    /// He reads the player's blow (the conductor sees the move the player
-    /// plays). With no move of his own, and the player this near, his book
-    /// goes up `REACT` seconds into a blow that has not struck yet: a quick
-    /// blow is there before the book, a slow one is not. And when a blow of
-    /// the player is over, with this much of it or more still to play, he
-    /// strikes at once: a blow on his book, or at the air, is paid for.
+    /// Time to read a blow. Then he guards if it can reach him soon.
     pub const REACT: f32 = 0.13;
+    pub const GUARD_LOOKAHEAD: f32 = 0.18;
+    /// Maximum distance to use a recovery opening.
     pub const REACT_REACH: f32 = 150.0;
     pub const PUNISH_LEAST: f32 = 0.05;
 

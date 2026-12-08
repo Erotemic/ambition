@@ -68,6 +68,27 @@ impl MoveStrikeBody<'_> {
         frames
     }
 
+    /// Estimate seconds to contact with a target in the owner's motion frame.
+    /// Target position and velocity are relative to the owner.
+    pub fn contact_time(
+        &self,
+        playback: &MovePlayback,
+        horizon_s: f32,
+        target_center: ae::Vec2,
+        target_velocity: ae::Vec2,
+        target_half_extent: ae::Vec2,
+    ) -> Option<f32> {
+        let mirror = ae::Vec2::new(playback.facing, 1.0);
+        self.geometry.contact_time(
+            &playback.spec,
+            playback.t,
+            horizon_s,
+            target_center * mirror,
+            target_velocity * mirror,
+            target_half_extent,
+        )
+    }
+
     /// Resolve a hitbox value, or `None` when the volume's selected sprite
     /// sample is authored empty: no strike, and nothing stands in for it.
     /// Only move playback can spawn the live strike.

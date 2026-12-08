@@ -29,7 +29,7 @@ use ambition_combat::moveset::{
     cancel_move_playback, ActorMoveset, MoveEnd, MovePlayback, MoveStrikeResolver,
 };
 use ambition_content_modules::gnu_ton::choreography::arms;
-use ambition_content_modules::gnu_ton::conductor::{Conductor, GNU_TON_ID};
+use ambition_content_modules::gnu_ton::conductor::{Conductor, DuelOptions, GNU_TON_ID};
 use ambition_content_schemas::rules::GnuTonDuelRules;
 use ambition_entity_catalog::{MoveEventKind, MoveSpec, VolumeShape, WindowTag};
 use ambition_platformer2d::sprite_sheet::character::PinnedRow;
@@ -132,9 +132,9 @@ fn duel_specs(pack: &crate::pack::SelectedContentPack, tuning: &GnuTonDuelRules)
 }
 
 #[derive(Component, Default, PartialEq)]
-pub(in crate::bosses) struct DuelChoices([u32; 2]);
+pub(in crate::bosses) struct DuelChoices(DuelOptions);
 
-pub(in crate::bosses) fn duel_choices(world: &World, scholar: Entity) -> Option<[u32; 2]> {
+pub(in crate::bosses) fn duel_choices(world: &World, scholar: Entity) -> Option<DuelOptions> {
     world.get::<DuelChoices>(scholar).map(|choices| choices.0)
 }
 
@@ -149,15 +149,17 @@ pub(in crate::bosses) fn observe_duel_choices(
         Option<&ResolvedMotionFrame>,
         &mut DuelChoices,
     )>,
-    bodies: Query<&BodyKinematics>,
+    bodies: Query<(&BodyKinematics, Option<&ResolvedMotionFrame>, Option<&MovePlayback>)>,
 ) {
     use ambition_characters::brain::fighter::options::coverage_fit;
 
     for (scholar, me, target, moves, frame, mut choices) in &mut scholars {
         let score_choices = || {
-            let foe = bodies.get(target.entity?).ok()?;
+            let foe_entity = target.entity?;
+            let (foe, foe_frame, foe_move) = bodies.get(foe_entity).ok()?;
+            let world_basis = AccelerationFrame::new(Vec2::Y);
             let basis = frame.map_or_else(
-                || AccelerationFrame::new(Vec2::Y),
+                || world_basis,
                 ResolvedMotionFrame::basis,
             );
             let offset = basis.to_local(foe.pos - me.pos);
@@ -165,8 +167,7 @@ pub(in crate::bosses) fn observe_duel_choices(
                 return None;
             }
             let geometry = strikes.for_owner(scholar, me.canonical_size)?;
-            let extent = AccelerationFrame::new(Vec2::Y)
-                .project_half_extents(foe.half_extent(), basis);
+            let extent = world_basis.project_half_extents(foe.half_extent(), basis);
             let relative_vel = basis.to_local(foe.vel - me.vel).clamp_length_max(300.0);
             let best = |indices: std::ops::Range<usize>| {
                 indices
@@ -181,7 +182,19 @@ pub(in crate::bosses) fn observe_duel_choices(
                     .max_by(|a, b| a.1.total_cmp(&b.1))
                     .map_or(0, |(choice, _)| choice)
             };
-            Some([best(0..5), best(8..arms::DUEL_MOVES.len())])
+            let incoming = foe_move.is_some_and(|playing| {
+                let foe_basis = foe_frame.map_or(world_basis, ResolvedMotionFrame::basis);
+                strikes.for_owner(foe_entity, foe.canonical_size).is_some_and(|attack| {
+                    attack.contact_time(
+                        playing,
+                        arms::GUARD_LOOKAHEAD,
+                        foe_basis.to_local(me.pos - foe.pos),
+                        foe_basis.to_local(me.vel - foe.vel).clamp_length_max(300.0),
+                        world_basis.project_half_extents(me.half_extent(), foe_basis),
+                    ).is_some()
+                })
+            });
+            Some(DuelOptions { ground: best(0..5), air: best(8..arms::DUEL_MOVES.len()), incoming })
         };
         choices.set_if_neq(DuelChoices(score_choices().unwrap_or_default()));
     }

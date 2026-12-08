@@ -16,7 +16,7 @@ in the game.
 ```bash
 python3 scripts/asset_inspector.py characters summary              # counts, buckets, coverage
 python3 scripts/asset_inspector.py characters inspect solid_snake  # a character, a renderer target, a draft, or a search
-python3 scripts/asset_inspector.py characters list --where unconnected   # published named designs no character selects
+python3 scripts/asset_inspector.py characters list --where unconnected   # selected named designs no character selects
 python3 scripts/asset_inspector.py characters list --where unpublished   # named designs with no selected art
 python3 scripts/asset_inspector.py characters list --where alternatives  # other art for an existing character
 python3 scripts/asset_inspector.py characters list --where unplaced      # no known non-Hall use
@@ -61,7 +61,7 @@ selects has no Hall line at all, because the Hall seats catalog rows.
 | character id | A row of a pack's `character_catalog` `characters` map. Unique across the hub's packs. |
 | namespace / provider | The pack's `pack.ron` namespace (`mary_o_demo`) and its hub game (`mary_o`). The inspector key is `namespace:id`. |
 | selected manifest | The row's `manifest`. Art links to a character only through this exact path. |
-| published | The selected publication (`published.json`) holds the sheet; "file absent" means the record exists but its file does not. Without the index, publication is **unknown**: nothing is called unpublished and named designs go to the `unknown` bucket. |
+| selected / published | The selected publication (the library's `published.json`) selects the sheet; "selected, payload absent" means it is selected but its file is missing. Without the index, publication is **unknown**: nothing is called unpublished and named designs go to the `unknown` bucket. |
 | known use | An LDtk `NpcSpawn`/`EnemySpawn` outside the Hall, an encounter wave, a boss profile or parts, a Smash fighter or roster entry, a versus seat. Rooms built in code are listed as not read. |
 | Hall | The policy's decision (exhibit, form or part shown on its parent, stand-in sharing art) and the actual seat in `hall_of_characters.ldtk`. |
 | construction | Per context (room, Hall, fighter, form/part): what the owners say, with a same-pack example of a route the character lacks. Never a spawn guarantee: run the printed `preflight` command to check art. |
@@ -73,6 +73,10 @@ or runtime-collection exclusion (`authored/sprites.yaml`, with its reason);
 an actor hint naming nobody (named design); otherwise unclassified.
 
 ## When an answer surprises you
+
+A named design is reported unconnected only when every pack that could
+select it read; otherwise it is `unknown` (registration unknown).
+`list --where` accepts every bucket and list the summary names.
 
 If a character you can see in the game is reported missing, question the
 scope and the sources read before inventing an explanation. A negative from a
@@ -106,3 +110,17 @@ The output names the source to edit and the next command:
 Costs: about 0.6 s warm. Cold, the authored sources take a second or two and
 the renderer's product plan several seconds. Caches live in
 `.agent/asset_inspector/character-*.json` and are safe to delete.
+
+## Known limits
+
+- The tools' hub list (`HUB_GAMES` in `tools/ambition_editor/asset_index/cast.py`)
+  copies the host's install list in `game/ambition_app/src/app/shell_host.rs`;
+  change both together.
+- Rooms that Sanic, Mary-O, Smash and versus build in code are not read, so
+  their "no known use" is weak evidence.
+- Versus has no content check binary of its own, so its characters cannot be
+  preflighted; the other packs' binaries need a build before their first
+  preflight (the error prints the command).
+
+The design and its receipts are in the Git history of the closed campaign
+(`docs/planning/character-discovery-campaign.md`, removed 2026-12-08).

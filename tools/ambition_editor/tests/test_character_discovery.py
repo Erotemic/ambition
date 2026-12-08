@@ -123,8 +123,15 @@ def test_the_hall_reports_forms_stand_ins_and_missing_seats_separately(tmp_path)
     assert by_key["ambition:knight"]["uses"][0]["kind"] == "encounter-wave"
 
 
+def _complete(repo, **scope):
+    """Discovery over packs that all read (the fixture has no Mary-O or versus pack)."""
+    d = _discovery(repo, games=["ambition", "sanic"], **scope)
+    d._repository = cast.roster(repo, "repository")
+    return d
+
+
 def test_designs_are_bucketed_by_declared_evidence_only(tmp_path):
-    d = _discovery(_repo(tmp_path))
+    d = _complete(_repo(tmp_path))
     designs = d.designs()
     assert designs["target:ghost"]["intent"] == "named-design"
     assert characters.bucket_of(designs["target:ghost"]) == "unpublished"
@@ -146,7 +153,7 @@ def test_a_draft_is_shown_as_a_draft_beside_the_owner_of_its_art(tmp_path):
 
 def test_the_command_reports_partial_coverage_without_failing(tmp_path, capsys):
     repo = _repo(tmp_path)
-    args = SimpleNamespace(action="list", name=None, where="unpublished", published=None, scope="hosted", game=None,
+    args = SimpleNamespace(action="list", name=None, where="unknown", published=None, scope="hosted", game=None,
                            pack=None, limit=40, offset=0, all=False, json=True, renderer_python=None, refresh=False)
     d = _discovery(repo)
     original = characters.Discovery
@@ -196,7 +203,7 @@ def test_an_absent_publication_index_is_unknown_never_unpublished(tmp_path):
 
 
 def test_only_a_named_design_is_offered_a_row_and_a_seat(tmp_path):
-    d = _discovery(_repo(tmp_path))
+    d = _complete(_repo(tmp_path))
     d._products["units"]["target:mystery"] = {"target": "mystery", "sheets": ["sprites/full/mystery_spritesheet.ron"],
                                               "hint": None, "source": "targets/mystery.py", "command": "regen mystery",
                                               "source_state": "available"}
@@ -266,3 +273,29 @@ def test_preflight_runs_in_the_pack_that_declares_the_character(tmp_path):
     assert routed.pack == (crate / "assets").resolve() and routed.binary.name == "sanic_content_check" and ids == ["snake"]
     with pytest.raises(ValueError, match="different packs"):
         preflight.owner_context(context, ["hero", "snake"])
+
+
+def test_an_unread_pack_makes_registration_unknown_not_absent(tmp_path):
+    repo = _repo(tmp_path)
+    d = _discovery(repo)  # Mary-O and versus have no pack in this repository: they do not read.
+    ghost = d.designs()["target:ghost"]
+    assert ghost["intent"] == "unknown" and characters.bucket_of(ghost) == "unknown"
+    assert any(item["kind"] == "registration" for item in ghost["evidence"])
+    assert d.designs()["target:solid_serpent"]["intent"] == "character"  # a positive discovery stands
+    complete = _discovery(repo, games=["ambition", "sanic"])
+    complete._repository = complete.roster  # every pack that could select it read
+    assert complete.designs()["target:ghost"]["intent"] == "named-design"
+
+
+def test_a_context_selects_its_packs_own_checker_unless_told_otherwise(tmp_path, monkeypatch):
+    from asset_index import preflight
+    repo = _repo(tmp_path)
+    crate = repo / "game/ambition_demo_sanic"
+    (crate / "src/bin").mkdir(parents=True)
+    (crate / "src/bin/sanic_content_check.rs").write_text("fn main() {}")
+    (crate / "Cargo.toml").write_text('[package]\nname = "ambition_demo_sanic"\n')
+    monkeypatch.delenv("AMBITION_ART_CONTENT_BIN", raising=False)
+    assert preflight.Context.resolve(repo, profile=str(crate / "assets"), python="python3").binary.name == "sanic_content_check"
+    explicit = tmp_path / "mine"
+    assert preflight.Context.resolve(repo, profile=str(crate / "assets"), binary=explicit, python="python3").binary == explicit.absolute()
+    assert "unknown" in characters.WHERE

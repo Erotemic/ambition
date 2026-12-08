@@ -27,18 +27,16 @@ from . import cast
 from .ron_spans import Document
 
 PRODUCTS_SCHEMA = "ambition.character_products.v1"
-WHERE = ("unconnected", "unpublished", "alternatives", "support", "unclassified",
-         "unplaced", "missing-hall", "unpublished-art", "drafts")
 #: Design intents, strongest evidence first.
 INTENTS = ("character", "form", "part", "outside-scope", "support", "excluded", "alternate-design", "alternative-art",
            "study", "named-design", "unclassified", "unknown")
 BUCKETS = {
-    "unconnected": "published named designs with no character in this scope",
-    "unpublished": "named designs whose art is not in the selected publication",
+    "unconnected": "named designs selected in the publication that no character in this scope selects",
+    "unpublished": "named designs the publication has not selected",
     "alternatives": "replacement or earlier art for a character that selects other art",
     "support": "review studies, art the runtime collection excludes (with its reason), and art other sources name",
     "unclassified": "character art with no declared intent (no actor hint)",
-    "unknown": "designs whose source, plan or publication evidence is unavailable",
+    "unknown": "designs whose source, plan, publication or registration evidence is unavailable",
 }
 LISTS = {
     "unplaced": "characters with no known non-Hall use in the sources read",
@@ -46,6 +44,11 @@ LISTS = {
     "unpublished-art": "characters whose selected art the selected publication lacks (unknown when its index is absent)",
     "drafts": "unmerged character drafts (not admitted by any pack)",
 }
+#: What `list --where` accepts: every design bucket and every character list.
+WHERE = (*BUCKETS, *LISTS)
+#: One vocabulary for a sheet in the selected publication (`paths.publication_file`):
+#: its selection, and whether the selected payload is present.
+SELECTED, NOT_SELECTED, PAYLOAD_ABSENT, UNKNOWN = "selected", "not selected", "selected, payload absent", "unknown"
 HALL_COMMAND = "(cd tools/ambition_ldtk_tools && python3 -m ambition_ldtk_tools.generate_hall_of_characters)"
 
 
@@ -102,10 +105,11 @@ class Discovery:
     def publication(self) -> dict | None:
         """The selected publication's logical files, or None when its index is absent."""
         if self._publication is None:
-            path = self.repo / "game/ambition_content_library/generated/art_publication/published.json"
+            from .paths import publication_file
             try:
-                self._publication = {"files": json.loads(path.read_text())["files"], "root": path.parent}
-            except (OSError, ValueError, KeyError):
+                path = publication_file(self.repo)
+                self._publication = {"files": json.loads(path.read_text())["files"], "root": path.parent} if path else {}
+            except (OSError, ValueError, KeyError, TypeError):
                 self._publication = {}
         return self._publication or None
 
@@ -145,12 +149,12 @@ class Discovery:
             return {"manifest": None, "state": "none declared"}
         publication = self.publication()
         if publication is None:
-            return {"manifest": manifest, "state": "unknown", "note": "the selected publication index is absent"}
+            return {"manifest": manifest, "state": UNKNOWN, "note": "the selected publication index is absent"}
         entry = publication["files"].get(manifest.removeprefix("game://"))
         if entry is None:
-            return {"manifest": manifest, "state": "not in the selected publication"}
+            return {"manifest": manifest, "state": NOT_SELECTED}
         present = (publication["root"] / entry["path"]).is_file()
-        return {"manifest": manifest, "state": "selected" if present else "selected, file absent",
+        return {"manifest": manifest, "state": SELECTED if present else PAYLOAD_ABSENT,
                 "producer": entry.get("unit")}
 
     def example(self, c: cast.Character, wanted) -> str | None:
@@ -375,6 +379,7 @@ def relate_designs(d: Discovery) -> dict[str, dict]:
     lineages = _lineages(d.repo)
     excluded = _exclusions(d.repo)
     drafts = {(row.get("manifest") or ""): row for row in d.drafts()}
+    unread = sorted({p.id for p in [*d.roster.packs, *d.repository.packs] if p.state != "available"})
     designs = {}
     for uid, unit in products.get("units", {}).items():
         declared = {sheet: [c.key for c in rows.get(sheet, [])] for sheet in unit["sheets"]}
@@ -421,6 +426,10 @@ def relate_designs(d: Discovery) -> dict[str, dict]:
         if unit.get("source_state") != "available" and intent in ("named-design", "unclassified"):
             intent = "unknown"
             evidence.append({"kind": "source", "state": unit.get("source_state")})
+        if unread and intent in ("named-design", "unclassified"):
+            # No row selects it in the packs that read; an unread pack might.
+            intent = "unknown"
+            evidence.append({"kind": "registration", "state": "unknown: " + ", ".join(unread) + " did not read"})
         if outside:
             evidence.append({"kind": "selected outside this scope", "by": outside})
         draft = next((drafts[s] for s in unit["sheets"] if s in drafts), None)
@@ -553,7 +562,7 @@ def next_steps(d: Discovery, design: dict) -> list[str]:
         steps.append("no declared intent (no actor hint, lineage, review config or exclusion): read the source to decide "
                      "whether it is a character, a part or a study before connecting it")
     elif intent == "unknown":
-        reasons = [f"{item['kind']} {item.get('state')}" for item in design["evidence"] if item["kind"] == "source"]
+        reasons = [f"{item['kind']} {item.get('state')}" for item in design["evidence"] if item["kind"] in ("source", "registration")]
         steps.append("evidence unavailable (" + (", ".join(reasons) or "publication index absent")
                      + "); repair it and ask again before deciding anything")
     for item in design["evidence"]:
@@ -581,7 +590,7 @@ def select(d: Discovery, where: str, published: bool | None = None) -> list[dict
     if where == "unpublished-art":
         # Unknown is not unpublished: with no publication index nothing is listed.
         return [_brief(c) | {"art": c["art"]} for c in chars
-                if c["art"]["state"] in ("not in the selected publication", "selected, file absent")]
+                if c["art"]["state"] in (NOT_SELECTED, PAYLOAD_ABSENT)]
     raise ValueError(f"unknown --where {where!r}; choose {WHERE}")
 
 
@@ -619,7 +628,7 @@ def _print_character(c: dict) -> None:
 
 
 def _publication_label(published: bool | None) -> str:
-    return {True: "published", False: "not in the selected publication", None: "publication unknown"}[published]
+    return {True: SELECTED, False: NOT_SELECTED, None: UNKNOWN + " publication"}[published]
 
 
 def _print_design(x: dict) -> None:
@@ -761,8 +770,8 @@ def add_parser(sub) -> None:
     parser.add_argument("action", choices=("summary", "inspect", "list"))
     parser.add_argument("name", nargs="?", help="inspect: a character id or key, a renderer target, or a search")
     parser.add_argument("--where", default="unconnected", choices=WHERE, help="list: which rows")
-    parser.add_argument("--published", dest="published", action="store_true", default=None, help="list designs: only published")
-    parser.add_argument("--unpublished", dest="published", action="store_false", help="list designs: only unpublished")
+    parser.add_argument("--published", dest="published", action="store_true", default=None, help="list designs: only those the publication selects")
+    parser.add_argument("--unpublished", dest="published", action="store_false", help="list designs: only those it does not select")
     parser.add_argument("--scope", default="hosted", choices=cast.SCOPES)
     parser.add_argument("--game", action="append", help="hosted scope: install only these hub games (repeatable)")
     parser.add_argument("--pack", help="pack scope: a pack directory, hub game, pack id or namespace")

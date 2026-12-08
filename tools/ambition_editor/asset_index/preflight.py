@@ -35,10 +35,11 @@ class Context:
         interpreter = shutil.which(interpreter) or interpreter
         if os.path.dirname(interpreter):
             interpreter = str(Path(interpreter).absolute())
+        pack = sources.pack_dir(repo, profile)
         return cls(
-            repo, sources.pack_dir(repo, profile),
+            repo, pack,
             (repo / manifest if manifest is not None else library_path(repo)).resolve(),
-            (binary or sources.default_binary(repo)).absolute(), interpreter,
+            sources.pack_binary(repo, pack, binary).absolute(), interpreter,
         )
 
     def describe(self) -> dict:

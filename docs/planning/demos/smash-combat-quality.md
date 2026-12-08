@@ -108,8 +108,9 @@ See the [input and encounter measurements](../../../dev/ambition_dev_measurement
   movement sweep before platform carry. The pose reader and the sheet
   sample this clock. The run and walk share phase across the gait change.
   A portal crossing does not add its change of position to the gait.
-  The stop uses the existing pose blend. Check both foot contacts at
-  game scale, especially on the first step, at turns, and during braking.
+  The stop uses the presentation pose blend. Share the stop phase with
+  landmarks when it affects contact. Check both foot contacts at game
+  scale, especially on the first step, at turns, and during braking.
 - The full GNU-ton replay can aim for a rising portal with movement
   and jump inputs. The near entrance reduced the Phase 2 approach to
   about 95 px. Scout's held jump then peaked 5 px below the opening.

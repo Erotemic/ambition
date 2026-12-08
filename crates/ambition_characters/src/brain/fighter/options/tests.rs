@@ -2473,6 +2473,21 @@ fn a_launch_is_pressed_at_a_foe_above_and_withheld_at_one_alongside() {
     );
 }
 
+#[test]
+fn a_steep_launch_does_not_approach_a_level_foe() {
+    let mut lift = hitless_lifting_candidate("lift", 750.0);
+    lift.frames.lift_side = 150.0;
+    let mut view = view_with(300.0, 360.0);
+    let kit = [lift];
+    let weights = UtilityWeights::v1();
+    let level = generate_options(Perceived::cheating(&view), Situation::Neutral, &kit, &weights);
+    assert!(level.best_motion().is_none());
+
+    view.actors[0].pos.y -= 300.0;
+    let overhead = generate_options(Perceived::cheating(&view), Situation::Neutral, &kit, &weights);
+    assert_eq!(overhead.best_motion().unwrap().move_id, "lift");
+}
+
 /// ⛔⛤ **A BURST COVERS THE GROUND IT COVERS AFTER IT FIRES, AND THE PRICE
 /// COUNTED THE WINDUP TOO — REVIEWED 2026-09-20.**
 ///

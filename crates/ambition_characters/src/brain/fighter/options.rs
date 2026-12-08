@@ -200,10 +200,7 @@ pub struct MotionOption {
     /// The press that reaches [`Self::move_id`] — a motion is still performed
     /// on the attack seam, because that is the button the move is bound to.
     pub binding: AttackBinding,
-    /// `0..=1`. How much of the way to the objective this motion actually
-    /// travels — a tent over `travelled / gap`, peaking at 1 where the motion
-    /// arrives and falling to 0 as it overshoots to twice the gap. See
-    /// `motion_options`, which is private to this module.
+    /// The estimated fraction of the gap that this motion closes, from 0 to 1.
     pub score: f32,
 }
 
@@ -502,15 +499,7 @@ impl OptionSet {
     }
 }
 
-/// How well a pure-motion move has to serve the objective before pressing it
-/// beats simply walking.
-///
-/// ⭐ **HALF, AND THE HALF IS THE ARGUMENT.** [`MotionOption`]'s score is
-/// alignment times speed share, so `0.5` is "either it points almost exactly
-/// where I want to go at moderate speed, or it is the fastest thing I own and
-/// points broadly the right way". Below that the body is better off walking,
-/// which costs nothing and can be changed its mind about next tick; a move
-/// cannot.
+/// A motion move must leave at most half the gap before it replaces walking.
 pub const MOTION_WORTH_PRESSING: f32 = 0.5;
 
 /// Extra distance in pixels for a predicted contact across a decision interval.
@@ -1476,7 +1465,7 @@ pub fn generate_options(
             .then_with(|| a.move_id.cmp(&b.move_id))
     });
 
-    let motions = motion_options(kit, foe_local, basis);
+    let motions = motion_options(kit, ae::Vec2::from(foe_local));
 
     // ⛔ MEASURED 2026-10-29 (pointed vs pugnacious, 60 s, rung 5): with the
     // dash-dance asked before the attack list existed, moves started fell
@@ -1502,104 +1491,29 @@ pub fn generate_options(
     }
 }
 
-/// Every kit move whose only effect is to move this body, scored by whether
-/// that motion goes where the body is trying to go.
-///
-/// ⛔⛤ **THE OBJECTIVE IS THE FOE, AND THAT IS WHAT MAKES THIS ONE RULE RATHER
-/// THAN A TABLE OF CHARACTER CASES.** The medic's vertical launch and Emmy's
-/// are the same move shape doing opposite jobs — measured on the grid sweep,
-/// 2026-09-19: the medic threw hers 48 times in 91 starts for 39% damage while
-/// `medic_tourniquet` sat unused at 90px, and removing Emmy's cost her 180
-/// points of damage and grew her gap from 82 to 123. What separates them is
-/// not the move, it is WHERE THE OPPONENT IS: the medic's foe is level with
-/// her, so a launch straight up carries her away from the only thing she wants
-/// to reach; Emmy's is above and across, so the same launch is her approach.
-/// Asking for the alignment answers both without naming either.
-///
-/// ⛔⛤ **AND IT IS SCORED IN PIXELS AGAINST THE GAP, NOT AS A SHARE OF THE
-/// KIT'S FASTEST MOTION — REVIEWED 2026-09-20.** The share was chosen so that
-/// *"the weights stay comparable across bodies whose numbers are on different
-/// scales"*, and it bought that by throwing away the only thing that makes a
-/// displacement useful or useless. `alignment × speed/fastest` has no length in
-/// it, so the gap magnitude cancels: a full-strength recovery scored exactly the
-/// same against an opponent 5px away as against one 280px away, and
-/// `medic_rescue_lift` — which applies about `(34, -905)` — was worth the same
-/// whether it arrived or flew past.
-///
-/// ⭐ **THE SCORE IS A SYMMETRIC TENT OVER `travelled / gap`**, peaking at 1
-/// where the motion arrives and reaching 0 at nothing and at twice the gap
-/// alike. Comparability across bodies is preserved by the RATIO, which is what
-/// the share was reaching for — a ratio of two lengths is dimensionless
-/// whatever scale the body is on. See [`travel_of`] for where the distance
-/// comes from.
-fn motion_options(
-    kit: &[AttackCandidate],
-    foe_local: (f32, f32),
-    basis: ae::AccelerationFrame,
-) -> Vec<MotionOption> {
-    let _ = basis;
-    // ⛔ THE SAME THREE-WAY SPLIT THE ATTACK RETAIN MAKES, read from the other
-    // side: a move that hits is an attack, a move that shoves is a shove, and
-    // what is left over is only motion. A move that touches nothing and moves
-    // nothing is a buff and belongs to neither list.
-    let is_pure_motion = |c: &AttackCandidate| {
-        c.legality == ActionLegality::Now
-            && c.frames.coverage.is_none()
-            && c.frames.push_coverage.is_none()
-            && travel_of(&c.frames).is_some()
-    };
-    // ⚠ NOTHING TO GO TOWARD IS NOT "ANYWHERE IS FINE". With the foe on top of
-    // this body there is no direction that serves the objective, and this is
-    // exactly the state a body that has just launched itself is NOT in — so
-    // scoring every motion 1 here would re-open the loop this list exists to
-    // close.
-    let gap = (foe_local.0 * foe_local.0 + foe_local.1 * foe_local.1).sqrt();
+/// Score travel by the distance left at the end of the move.
+fn motion_options(kit: &[AttackCandidate], foe_local: ae::Vec2) -> Vec<MotionOption> {
+    let gap = foe_local.length();
     if gap <= 0.0 {
         return Vec::new();
     }
     let mut motions: Vec<MotionOption> = kit
         .iter()
-        .filter(|c| is_pure_motion(c))
-        .filter_map(|c| {
-            let travelled = match travel_of(&c.frames)? {
-                Travel::Thrown { dir, distance } => {
-                    let alignment =
-                        ((dir.0 * foe_local.0 + dir.1 * foe_local.1) / gap).clamp(0.0, 1.0);
-                    alignment * distance
-                }
-                // ⭐ A STEERED RIDE GOES WHERE IT IS POINTED, so there is no
-                // alignment to lose: the whole distance counts toward whatever
-                // the objective is. That is the mechanic — the admiral's shark
-                // is flown with the control stick — and it is why a vehicle is
-                // worth more than a burst of the same length.
-                Travel::Steered { distance } => distance,
+        .filter(|candidate| {
+            candidate.legality == ActionLegality::Now
+                && candidate.frames.coverage.is_none()
+                && candidate.frames.push_coverage.is_none()
+        })
+        .filter_map(|candidate| {
+            let remaining = match travel_of(&candidate.frames)? {
+                Travel::Thrown { displacement } => foe_local.distance(displacement),
+                Travel::Steered { distance } => (gap - distance).abs(),
             };
-            let fraction = travelled / gap;
-            // ⛔⛤ **SYMMETRIC, AND THE ASYMMETRIC VERSION WAS MEASURED AND
-            // REJECTED THE SAME DAY.** The first tent forgave overshoot at half
-            // the rate it punished falling short, reasoning that *"arriving
-            // long is a fighter who is now past the opponent, which in a
-            // platform game is a position rather than a loss"*. That is a
-            // statement about recovering to the STAGE, and this score's
-            // objective is the FOE. Overshooting them does not close the gap —
-            // it puts the same gap on the other side, so the next decision
-            // meets the same world and presses again.
-            //
-            // ⭐ MEASURED on the grid sweep: at the forgiving falloff
-            // `player_robot_v3` threw `phase_shift` **186 times** at a mean
-            // gap of 129px for **27%/22%** on 9 distinct moves — 210px of
-            // teleport into a 129px gap is 1.6×, which the forgiving rule
-            // scored 0.69 and the symmetric one scores 0.37. That is the same
-            // limit cycle the move caused when it was on the ATTACK list, and
-            // it found the other list.
-            //
-            // ⇒ Worth nothing at twice the gap in either direction.
-            let score = (1.0 - (fraction - 1.0).abs()).max(0.0);
             Some(MotionOption {
-                move_id: c.move_id.clone(),
-                frames: c.frames.clone(),
-                binding: c.binding,
-                score,
+                move_id: candidate.move_id.clone(),
+                frames: candidate.frames.clone(),
+                binding: candidate.binding,
+                score: (1.0 - remaining / gap).max(0.0),
             })
         })
         .collect();
@@ -1618,7 +1532,7 @@ fn motion_options(
 enum Travel {
     /// A commanded velocity, in the direction the move throws, carried for as
     /// long as the move owns the body.
-    Thrown { dir: (f32, f32), distance: f32 },
+    Thrown { displacement: ae::Vec2 },
     /// A vehicle the rider STEERS while it carries them, so only the distance
     /// is fixed and the direction is whatever is asked for.
     Steered { distance: f32 },
@@ -1644,9 +1558,8 @@ enum Travel {
 /// and no magnitude. What the move does own is how long it owns the body, and
 /// past that edge the brain is deciding again anyway.
 fn travel_of(frames: &ambition_entity_catalog::MoveFrameData) -> Option<Travel> {
-    let (mx, my) = motion_of(frames);
-    let speed = (mx * mx + my * my).sqrt();
-    if speed > 0.0 {
+    let velocity = ae::Vec2::from(motion_of(frames));
+    if velocity.length_squared() > 0.0 {
         // ⛔⛤ **THE BURST STARTS WHEN IT FIRES, AND THIS COUNTED THE WINDUP
         // AS TRAVEL — REVIEWED 2026-09-20.** `total_s` is the whole move;
         // `lift_at_s` is when the impulse arrives, and the body is standing
@@ -1663,8 +1576,7 @@ fn travel_of(frames: &ambition_entity_catalog::MoveFrameData) -> Option<Travel> 
         // motion during frames the body provably does not move.
         let carried_s = (frames.total_s - frames.lift_at_s).max(0.0);
         return Some(Travel::Thrown {
-            dir: (mx / speed, my / speed),
-            distance: speed * carried_s,
+            displacement: velocity * carried_s,
         });
     }
     // ⛔⛤ **A SUSTAINED RIDE ONLY, NOT EVERY ROUTE THAT PUBLISHES A `carry` —
@@ -1706,7 +1618,7 @@ fn travel_of(frames: &ambition_entity_catalog::MoveFrameData) -> Option<Travel> 
 /// `None` for a move that throws nothing; a steered ride is not a throw.
 pub fn thrown_motion(frames: &MoveFrameData) -> Option<((f32, f32), f32)> {
     match travel_of(frames)? {
-        Travel::Thrown { distance, .. } => Some((motion_of(frames), distance)),
+        Travel::Thrown { displacement } => Some((motion_of(frames), displacement.length())),
         Travel::Steered { .. } => None,
     }
 }

@@ -487,6 +487,17 @@ Kickstart returned to the platform from 70 px out at lip height and
 80 px below, and from 90 px out and 160 px below. The take began with
 300 px/s downward velocity and steered toward the platform after the press.
 
+In three 24 s CPU bouts against Alice, Fia used Kickstart 22 times. The
+approach score counted the motion along the line to the opponent and lost
+the distance across that line. The score now uses the distance left after
+the full displacement. Fia used Kickstart twice in the repeated bouts.
+Press Fit made contact in four of eight uses, up from zero of three. Fia
+also missed more strikes in absolute terms once the hitless Kickstart
+uses were excluded. The estimate uses the move's own displacement and
+the observed opponent position. Landing, drift, and the first attack a
+fighter can use after the motion are possible refinements. See the
+[paired bout measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq2-fq3-2026-12-08.md#fia-against-alice).
+
 Review the rest of Fia's borrowed normals and throws in live matches.
 Use these accepted moves and contact points when adapting poses or tuning
 the kit.

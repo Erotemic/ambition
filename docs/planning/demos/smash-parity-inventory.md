@@ -132,7 +132,7 @@ Preserve these and build new features on their seams.
 
 | Feature | Status | Effort | Engine | Notes |
 |---|---:|---:|---:|---|
-| True hold/release smash charge | ✔ | M | E1 | `MoveSpec::charge_gesture` (`Smash` is the default). No CPU throws a smash on the shipped ladder, so no CPU charges one (see *Shipped but unreached*). |
+| True hold/release smash charge | ✔ | M | E1 | The moveset compiler supplies a charge payoff for ordinary smash strikes with a windup. The attack button, dedicated strong attack, and right stick in Smash Attack mode can hold the windup. See the [charge regression](smash-combat-quality.md#smash-charge-regression). |
 | Charge cues and pose | ✔ | S | — | Presentation reads resolved charge state. |
 | Charge storage | ✔ | M | E1 | `MoveChargeSpec::stores`, opt-in; decided in `cancel_move_playback`. Customer: Projectile Polygon's power ball. |
 | Jab 1 → 2 → 3 chains | ✔ | — | E1 | Held Attack continues only to a successor the window names. |

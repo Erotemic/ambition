@@ -366,6 +366,8 @@ mod the_attack_stick {
         let tick = latch.take();
 
         assert!(tick.attack_pressed, "the sub-tick flick lost its press");
+        assert!(tick.attack_released);
+        assert!(!tick.attack_held);
         assert!(tick.attack_from_aim_stick);
         assert_eq!(tick.attack_strength_hint, AttackStrengthHint::Tilt);
         assert!(
@@ -387,10 +389,29 @@ mod the_attack_stick {
     fn a_held_stick_presses_once() {
         let (flick, held) = push(RightStickMode::TiltAttack, bevy::math::Vec2::new(1.0, 0.0));
         assert!(flick.attack_pressed);
+        assert!(flick.attack_held && held.attack_held);
         assert!(
             !held.attack_pressed,
             "the stick re-fired while it was still held out"
         );
+    }
+
+    #[test]
+    fn attack_releases_when_the_last_source_comes_up() {
+        use bevy::math::Vec2;
+        let mut actions = aiming(Vec2::X);
+        let filters = filters(RightStickMode::SmashAttack);
+        let (_, edges) = read_gameplay_control_frame_with_settings(&actions, filters, GameplayEdgeState::default());
+
+        actions.press(&Action::Attack);
+        actions.set_axis_pair(&Action::AimStick, Vec2::ZERO);
+        let (frame, edges) = read_gameplay_control_frame_with_settings(&actions, filters, edges);
+        assert!(frame.attack_held && !frame.attack_released);
+        assert_eq!(frame.attack_strength_hint, AttackStrengthHint::Auto);
+
+        actions.release(&Action::Attack);
+        let (frame, _) = read_gameplay_control_frame_with_settings(&actions, filters, edges);
+        assert!(!frame.attack_held && frame.attack_released);
     }
 
     /// The default mode is unchanged: the right stick aims and never attacks.
@@ -404,6 +425,7 @@ mod the_attack_stick {
             );
             assert_eq!(frame.attack_strength_hint, AttackStrengthHint::Auto);
             assert!(!frame.attack_from_aim_stick);
+            assert!(!frame.attack_held && !frame.attack_released);
         }
     }
 

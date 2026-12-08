@@ -22,6 +22,35 @@ not reopen S0 or copy the engine work queues.
 
 ## Playtest follow-up
 
+### Smash charge regression
+
+The first input fix proved move selection. Alice, Mary-O, Bob, the PCA,
+and Sanic could start a smash. The source audit found no charge policy
+on any of their 15 smash strikes.
+Scout already had a charge policy in Ambition. The right stick also
+supplied an attack press without a hold or release.
+
+After the moveset compiler resolves borrowed and overridden bindings,
+an ordinary smash with a windup gets a 1.4 full-charge multiplier.
+The existing charge policy derives the hold point from startup and uses
+the one-second maximum. An explicit policy or multiplier takes priority.
+An explicit policy with a zero maximum opts out. Attack, Strong Attack,
+and the right stick in its attack modes use one hold level. Releasing the
+last source sends the release edge.
+
+A grounded smash aimed behind the body can use its authored back smash.
+If the kit has no back smash, use the forward smash and turn at move
+start. This makes the right stick's horizontal aim work in both directions.
+
+The hosted test held Alice's forward smash through the attack button, the
+dedicated strong button, and the right stick. The charge grew while the
+windup stayed fixed. The strike started on release and carried more damage
+and launch speed. The same right-stick test passed in Ambition. The roster
+audit covered 102 smash bindings. See the
+[charge measurements](../../../dev/ambition_dev_measurements/summaries/smash-playtest-follow-up-2026-12-08.md#smash-charge-regression).
+
+### Earlier playtest work
+
 Work in this order. Restore smash inputs. Tune ground control on Alice
 and Mary-O. Measure and correct the foot motion. Then use sustained
 matches and GNU-ton's encounter to test attack selection. Extend the

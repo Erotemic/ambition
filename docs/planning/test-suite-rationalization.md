@@ -251,14 +251,24 @@ modules. Every job passed.
 |---|---|---|---|---|---|
 | 2026-12-08, combat change (23772e1e6) | 264 s (150 s build; 146 tests in 111 s) | 287 s (125 crates) | 157 s | 283 s | 991 s |
 
-A change that selects everything (a core crate, a manifest) is still over
-20 minutes: its tests take 1175 s and its rebuild 678 s. The rebuild is
-compile time (the workspace links with mold and builds dev without
-debuginfo), and the tests cannot absorb it: the routine `app_it` tests are
-about 410 s of wall time spread over every band (105 under 3 s, 76 of 3 to
-5 s, 187 of 5 to 7 s, 91 of 7 to 10 s), so even no `app_it` at all would
-leave about 1380 s. Bringing that case under 20 minutes is a coverage
-decision (a lower tier threshold, or fewer app tests), not a runner fix.
+A change that selects everything (a core crate, a manifest) was still over
+20 minutes under that tier: 1857 s, its tests 1175 s. The tests had to give
+way, since the rebuild is compile time (the workspace links with mold and
+builds dev without debuginfo). So a change that reaches more than half the
+workspace's crates runs under the wide tier (`scripts/baselines/routine_skip_wide.txt`,
+`slow_tier.py --wide`): each test of 6 s or more, 1646 rows with the routine
+tier inside it. Under it `app_it` runs the 242 routine tests under 6 s, the
+demo apps their few cheap tests, and the unit job is nearly unchanged (its
+time is mostly one process per crate). The comprehensive run still runs
+everything, and a combat or content change keeps the routine tier.
+
+| Run | Integration (nextest) | Unit (libtest) | Demo apps | `app_it` | Total |
+|---|---|---|---|---|---|
+| 2026-12-08, everything, a one-line edit of `ambition_snapshot` (99 crates rebuilt), wide tier | 266 s (188 s build) | 281 s | 12 s | 225 s | 783 s |
+
+Every job passed. The build of a deep change scales with how much source
+changed, not only with how many crates it reaches: the same 99 crates took
+678 s after step 6's edits to some forty crates, and 188 s after one line.
 
 The integration job was the dominant cost: 320 of its 452 tests were six
 app binaries, and under libtest those binaries spent 1050 s, 67% of their

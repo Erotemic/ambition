@@ -62,7 +62,8 @@ STATUS_NAME = "run_tests_status.json"
 NESTED_ENV = "AMBITION_RUN_TESTS_OUTER_PID"
 # Share the repository disk-headroom policy rather than duplicating it in this runner.
 from scripts.checks.check_disk_headroom import MIN_FREE_GB, free_gb_on_target, target_dir  # noqa: E402
-from scripts.measure.slow_tier import ROUTINE, ROUTINE_THRESHOLD, TIER, read_tier  # noqa: E402
+from scripts.measure.slow_tier import (ROUTINE, ROUTINE_THRESHOLD, TIER, WIDE, WIDE_THRESHOLD,  # noqa: E402
+                                       read_tier)
 
 # The floor for ABANDONING a run in progress, as opposed to refusing to
 # start one. Deliberately far below `MIN_FREE_GB`: dipping under the
@@ -3484,17 +3485,25 @@ def main() -> int:
         # the last full run, and a change that selects everything runs the
         # whole workspace under the same tier instead of the comprehensive
         # plan. The comprehensive `./run_tests.sh` runs every test.
+        #
+        # A change that reaches more than half the workspace's crates (a core
+        # crate, a manifest) also rebuilds most of it, about 11 minutes, so its
+        # tests run under the wide tier (WIDE_THRESHOLD seconds): under the
+        # routine tier it was a 31-minute check (2026-12-08).
         routine = read_tier(ROUTINE) if ROUTINE.exists() else read_tier()
         if selection.everything is not None:
             print(f"run_tests: --changed selects everything: {selection.everything}. "
-                  "Running every crate and app_it module under the routine tier.")
+                  "Running every crate and app_it module.")
             selection = test_selection.everything_selection(REPO, selection)
-        jobs = changed_jobs(selection, libtest_args, skip=routine, python=not args.rust_alone)
+        workspace = len(test_selection.load_workspace(REPO).members)
+        wide = len(selection.packages) * 2 > workspace and WIDE.exists()
+        tier, threshold = (read_tier(WIDE), WIDE_THRESHOLD) if wide else (routine, ROUTINE_THRESHOLD)
+        jobs = changed_jobs(selection, libtest_args, skip=tier, python=not args.rust_alone)
         print(f"run_tests: --changed: {len(paths)} changed path(s) since {args.changed} select "
-              f"{len(selection.packages)} crate(s) and {len(selection.app_modules)} app_it "
-              f"module(s); the routine tier ({len(routine)} tests of {ROUTINE_THRESHOLD:.0f} s or "
-              "more), doctests, clippy and the slower Python checkers are left to the full run. "
-              "`python3 scripts/select_tests.py` says why.")
+              f"{len(selection.packages)} of {workspace} crate(s) and {len(selection.app_modules)} "
+              f"app_it module(s); the {'wide' if wide else 'routine'} tier ({len(tier)} tests of "
+              f"{threshold:.0f} s or more), doctests, clippy and the slower Python checkers are "
+              "left to the full run. `python3 scripts/select_tests.py` says why.")
         if not jobs:
             print("run_tests: --changed: nothing a test reads has changed.")
             return 0

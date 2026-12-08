@@ -631,10 +631,15 @@ def test_the_schedule_map_gap_is_measured_not_assumed():
     `body/direction.rs` beside `release`, `send` and `shove` (`BrainCommand`),
     and `show_captions`, the boss conduct's caption lowering, installed as the
     tail of `drain_captions.pipe(show_captions)` (`VfxMessage::Caption`).
+
+    **83** on 2026-12-08, POPULATION: `ambition_preparation_requested` joined,
+    the provider's run condition that prepares Ambition's world only when a
+    preparation for its experience is requested (startup P4). It reads
+    `ShellEvent` inside a `run_if`, which no `add_systems` body names.
     """
     unlocated = guard.unlocated_message_systems()
-    assert 34 <= len(unlocated) <= 82, (
-        f"{len(unlocated)} unlocated message systems; 82 on 2026-12-07 (the authored command `release` was located by a MODULE path segment, `release::release_what_leaving_bodies_hold`, until the scan stopped reading path segments as systems); 81 on 2026-12-03 (two joined since "
+    assert 34 <= len(unlocated) <= 83, (
+        f"{len(unlocated)} unlocated message systems; 83 on 2026-12-08 (population: `ambition_preparation_requested`, the run condition that prepares Ambition's world only when its route is chosen, reads `ShellEvent` in a `run_if`); 82 on 2026-12-07 (the authored command `release` was located by a MODULE path segment, `release::release_what_leaving_bodies_hold`, until the scan stopped reading path segments as systems); 81 on 2026-12-03 (two joined since "
         "2026-11-28, all population); 80 on 2026-11-28 (seven joined, "
         "one left since 2026-11-20, all population); 74 on 2026-11-20 (nine joined, "
         "three left since 2026-11-13, all population); 68 on 2026-11-13 (the banner "

@@ -2061,6 +2061,7 @@
             tags: ["animal", "bird", "corvid", "no_hands"],
             authoring_description: "A black crow with glossy plumage, a straight dark bill, walking and hopping poses, and broad flight wings.",
             hall_dialogue_id: Some("hall_crow"),
+            max_health: Some(3),
         ),
         "camel": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -2076,6 +2077,7 @@
             tags: ["animal", "camelid", "desert", "quadruped", "no_hands"],
             authoring_description: "A single-humped dromedary with long lashes, a cleft upper lip, broad padded feet, and a lateral pacing gait.",
             hall_dialogue_id: Some("hall_camel"),
+            max_health: Some(8),
         ),
         "npc_foldweaver": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -2091,6 +2093,7 @@
             tags: ["alien", "ribbon_bodied", "gripping_pads"],
             authoring_description: "An ambulatory alien whose continuous flattened muscular ribbon arches between two gripping pads. It advances end over end like a slinky, compressing the ribbon as the rear pad rolls over the planted pad, entirely in the travel plane. The sensory hood inverts with each transfer. Its lateral feeding fans and grasping palps are located near one end. It communicates by bending its hood and fluttering its fans.",
             hall_dialogue_id: Some("hall_npc_foldweaver"),
+            max_health: Some(3),
         ),
         "centaur": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),

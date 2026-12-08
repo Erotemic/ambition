@@ -64,11 +64,6 @@
       "class": "the camera stage"
     },
     {
-      "file": "crates/ambition_render/src/rendering/card_view.rs",
-      "code": "planes: Query<&Camera, With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>>,",
-      "class": "each camera for itself"
-    },
-    {
       "file": "crates/ambition_render/src/rendering/card_view/gameplay.rs",
       "code": "(With<MainCamera>, With<Camera2d>, Without<CardViewCamera>),",
       "class": "each camera for itself"

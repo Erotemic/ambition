@@ -11,6 +11,19 @@ This module is the join. It normalizes ``ACTOR_METADATA`` into the three fields
 `CharacterCatalogEntry` carries (`authoring_description`, `gameplay_description`,
 `fallback_dialogue`) and reports what a target failed to supply.
 
+## Two seams: an admitted row, and an owned body
+
+The fragment this tool prints is the minimal catalog registration: an id, a
+display name, the manifest, and the peaceful presets. That row makes a
+character exist and be exhibited. It says nothing about how the body moves.
+
+A character-owned body is the second seam on the same row: `standing_height`,
+the `body_kind` proportions, and a `locomotion` of its own. Those fields let a
+character walk the world at its own scale and gait instead of inheriting the
+default frame height and the shared hall walk. The seams stay independent: a
+row may carry prose alone, and authoring a body asks for no new metadata and
+no new check.
+
 # # Why normalization is the whole job
 
 The targets do not agree on a shape, because each was authored separately:

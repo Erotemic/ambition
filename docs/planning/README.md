@@ -71,6 +71,7 @@ links to.
 - [`contextual-input-and-island-pause-2026-11-24.md`](contextual-input-and-island-pause-2026-11-24.md) — the contextual binding contract (what each control means per context) and island pause.
 - [`ambition-hazard-placement-campaign.md`](ambition-hazard-placement-campaign.md) — where the authored hazard art goes, room by room: a placement brief for content authoring.
 - [`treant-uproot-ground-strikes.md`](treant-uproot-ground-strikes.md) — authored flat-floor prototype and the remaining native ground-targeting contract.
+- [`character-discovery-campaign.md`](character-discovery-campaign.md) — finding published character art that no catalog row hooks up, and integrating it; closed 2026-12-08 with its receipt.
 
 ### Game (`game/`)
 

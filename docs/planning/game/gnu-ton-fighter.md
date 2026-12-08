@@ -41,10 +41,10 @@ boss kit where applicable; keep phase-specific tuning explicit.
     The sheet the boss body wears (`boss_art_keys.ron`, `gnu_ton_rider`).
 - **The table.** `game/ambition_content/assets/data/movesets/gnu_ton.ron`:
   28 moves (a jab string of three, three tilts, three smashes, five aerials,
-  dash attack, taunt, five specials, the grab kit). The roster fighter plays it. The boss
-  plays FIVE of its moves on the giant's back: the same `MoveSpec`, made for
-  the main game (hearts and a fixed launch) and for his larger body. So a
-  move's times are tuned in one place and are felt in both games.
+  dash attack, taunt, five specials, the grab kit). The roster fighter plays
+  it. The boss uses nine of the moves on the giant's back. Each uses the
+  same source `MoveSpec` with hearts, fixed launch, and reach for his larger
+  body. Both games use the source move's timing.
 
 ## The fighter (`npc_gnu_ton`)
 
@@ -100,11 +100,11 @@ punch then: he is the fight.
 - **He goes to the player.** Out of his reach he walks; from far he runs,
   and he strikes out of the run (his dash attack, with a slide to the
   player).
-- **He chooses a move by where the player is**: at his elbow the jab (each
-  third time the low sweep), at the quill's length the thrust (each fourth
-  time the book), over him the flourish.
-- **The jab is a string of three**: with the player still at his elbow, the
-  next of it starts.
+- **He chooses a move that can reach the player.** He scores the same strike
+  bounds his body uses. He checks how long the move will commit him and
+  whether the player's damage protection will expire before contact. The
+  shoulder repertoire uses the first jab. The playable fighter can continue
+  into the jab string on hit.
 - **He rolls through the player** (each fifth choice at his elbow), with his
   book up in the middle of the roll, and strikes from the other side. With
   no room behind the player he rolls away.
@@ -113,14 +113,10 @@ punch then: he is the fight.
   choreography says how long he is open: the move, and a time after it
   (`DUEL_MOVES`). So the way to hurt him is the way to hurt a fighter: make
   him miss, and strike before the book comes up.
-- **He reads the player's blow** (the conductor's view of the player has the
-  move he plays: `swing` of `target_body`, `ambition.boss.conduct` v7). With
-  no move of his own, his book goes up 0.13 s into a blow that has not
-  struck yet: the robot's jab and tilts (0.05 to 0.07 s) are there before
-  the book, its smashes (0.22 to 0.3 s) are not. He starts no move into a
-  blow he reads. And when a blow of the player is over, he does not wait
-  for his turn: he strikes at once. So a blow on his book, or at the air
-  beside him, is paid for.
+- **He reads the player's blow.** After the reaction time, he can guard a
+  strike whose active volume can meet him in the player's committed facing
+  frame. He can strike during a nearby swing that faces away or during the
+  recovery of a swing he guarded.
 - **A blow launches him**: away from the blow, in an arc, with no guard and
   no move until he has his feet again. The launch grows with each blow since
   the giant last threw (300, 450, 600 px/s), with the hearts of the blow, and
@@ -132,12 +128,10 @@ punch then: he is the fight.
 - With the player gone from the back for 1.1 s, or when the arms go into
   their lines, he hops to his saddle.
 
-What this is NOT: his launch is a path the conductor computes (gravity, the
-ends of the back, the floor of the hall), not the engine's launch of a
-fighter. The player's blow gives its hearts and its side, not its launch
-vector; he has no DI and no tech. The roll and the string are his choice by
-count, not an answer to what the player does. A fighter's body under a
-boss's encounter is still the large step (the debts document).
+The conductor calculates the scholar's launch from the damage, strike
+side, gravity, back platform, and hall floor. It also sets the roll cadence.
+Shared fighter launch and landing reactions remain an open item in the
+debts document.
 
 To photograph a blow with no player that swings: `capture_scene
 --boss-blow TICK[xHEARTS]`.

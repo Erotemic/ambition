@@ -1758,8 +1758,8 @@
         // `pca_shadow_ball` holds the charge and fires this. A tap is 3% and a
         // nudge; a full hold (Ultimate's 133 frames, the move's 2.2 s) is
         // 25%, flies 1.6 times as fast, is three times the size and launches
-        // five times as hard, a kill at about Mewtwo's percent. Each tier's
-        // look is a Life oscillator in a membrane.
+        // five times as hard, a kill at about Mewtwo's percent. A light charge
+        // launches a Conway glider. Higher charges show a Life oscillator.
         "pca_life_cannon": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.24, active_s: 0.08, recover_s: 0.30, damage: 1, reach_px: 30.0)),
@@ -1781,7 +1781,7 @@
                     speed_mult: 1.6,
                     size_mult: 3.0,
                     visuals: [
-                        "pca_charge_shot_tier1",
+                        "glider",
                         "pca_charge_shot_tier2",
                         "pca_charge_shot_tier3",
                         "pca_charge_shot_tier4",

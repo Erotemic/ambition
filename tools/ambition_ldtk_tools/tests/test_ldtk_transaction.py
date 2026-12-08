@@ -6,7 +6,11 @@ import struct
 import pytest
 
 from ambition_ldtk_tools.edit.level_clone import main as clone_level
-from ambition_ldtk_tools.edit.move import main as move_entity
+from ambition_ldtk_tools.edit.entity_edit import main as entity_edit
+
+
+def move_entity(argv):
+    return entity_edit("move", argv)
 from ambition_ldtk_tools.edit.tilesets import main as add_tileset
 from ambition_ldtk_tools.ldtk import (
     ApplyEntityLayerTagRule,
@@ -163,16 +167,19 @@ def test_a_clone_refused_by_validation_leaves_no_write_or_backup(tmp_path, capsy
     assert not source.with_suffix(".ldtk.bak").exists()
 
 
-def test_tileset_add_validates_before_writing_the_world_or_backup(tmp_path, tileset_png):
+def test_an_edit_is_not_refused_for_findings_the_world_already_had(tmp_path, tileset_png, capsys):
+    # The mini world fails validation before the edit (no schema, no real
+    # defs); a tileset add introduces nothing new, so it writes and only
+    # counts the old findings. Refusal on introduced errors: the clone test.
     source = tmp_path / "invalid.ldtk"
     write_json(source, mini_project())
     before = source.read_bytes()
     assert add_tileset([
-        "add", str(source), str(tileset_png), "16", "--in-place", "--backup",
+        "add", str(source), str(tileset_png), "16", "--in-place",
         "--schema", str(tmp_path / "no-schema.json"),
-    ]) == 1
-    assert source.read_bytes() == before
-    assert not source.with_suffix(".ldtk.bak").exists()
+    ]) == 0
+    assert "the file already had are not repeated" in capsys.readouterr().out
+    assert source.read_bytes() != before
 
 
 def test_tileset_add_installs_through_a_mount_after_preview(tmp_path, tileset_png, capsys):

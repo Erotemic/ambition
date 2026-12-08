@@ -44,7 +44,13 @@ def make_project(grid: int = 16) -> dict:
         "jsonVersion": "1.5.3",
         "defaultGridSize": grid,
         "worldLayout": "Free",
-        "defs": {"layers": [], "entities": [], "tilesets": [], "enums": []},
+        "defs": {
+            "layers": [{
+                "identifier": "Collision", "__type": "IntGrid", "type": "IntGrid",
+                "intGridValues": [{"value": 1, "identifier": "Solid"}, {"value": 2, "identifier": "OneWayUp"}],
+            }],
+            "entities": [], "tilesets": [], "enums": [],
+        },
         "levels": [
             {
                 "identifier": "TestLevel",

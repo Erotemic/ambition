@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator
 
-from ambition_ldtk_tools.edit.intgrid import LAYER_VALUE_NAMES
+from ambition_ldtk_tools.edit.intgrid import value_names
 from ambition_ldtk_tools.edit.set_field import find_level
 from ambition_ldtk_tools.ldtk import default_sandbox_ldtk
 from ambition_ldtk_tools.ldtk.issues import Issue
@@ -176,7 +176,7 @@ def room_summary(project: dict, level_id: str) -> dict[str, object]:
     intgrid: dict[str, object] = {}
     for layer in _intgrid_layers(level):
         layer_id = str(layer.get("__identifier"))
-        names = LAYER_VALUE_NAMES.get(layer_id, {})
+        names = value_names(project, layer_id)
         stats = _intgrid_stats(layer)
         intgrid[layer_id] = {
             "grid_size": int(layer.get("__gridSize") or 16),

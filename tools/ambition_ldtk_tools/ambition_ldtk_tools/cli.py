@@ -255,16 +255,12 @@ def cmd_level(args, rest):
 
 
 def cmd_entity(args, rest):
-    if args.entity_action == "add":
-        return _delegate("ambition_ldtk_tools.edit.entities", rest)
-    if args.entity_action == "set-field":
-        return _delegate("ambition_ldtk_tools.edit.set_field", rest)
-    if args.entity_action == "move":
-        return _delegate("ambition_ldtk_tools.edit.move", rest)
+    if args.entity_action in {"add", "duplicate", "set-field", "move", "delete"}:
+        from ambition_ldtk_tools.edit import entity_edit
+
+        return entity_edit.main(args.entity_action, rest)
     if args.entity_action == "change-layer":
         return _delegate("ambition_ldtk_tools.edit.entity_layer_rules", [args.entity_action, *rest])
-    if args.entity_action == "delete":
-        return _delegate("ambition_ldtk_tools.edit.delete", rest)
     if args.entity_action == "query":
         return _delegate("ambition_ldtk_tools.edit.query", rest)
     if args.entity_action == "measure":
@@ -670,9 +666,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp_entity = sub.add_parser("entity", help="Entity instance edits")
     entity_sub = sp_entity.add_subparsers(dest="entity_action", required=True)
-    entity_sub.add_parser("add", help="Add entity instance(s)")
-    entity_sub.add_parser("set-field", help="Set field instances on existing entities")
-    entity_sub.add_parser("move", help="Move an existing entity")
+    entity_sub.add_parser("add", help="Place a new entity: --level L --identifier T --px X Y [--size W H] [--set k=v]")
+    entity_sub.add_parser("duplicate", help="Copy an entity: --level L --iid I [--px X Y] [--set k=v]")
+    entity_sub.add_parser("set-field", help="Set fields: --level L --iid I --set k=v [--set ...]")
+    entity_sub.add_parser("move", help="Move or resize: --level L --iid I --px X Y [--size W H]")
     entity_sub.add_parser(
         "change-layer",
         help=(
@@ -682,7 +679,7 @@ def build_parser() -> argparse.ArgumentParser:
             "(--dry-run | --in-place | --output PATH)"
         ),
     )
-    entity_sub.add_parser("delete", help="Delete entity instance(s) from a level")
+    entity_sub.add_parser("delete", help="Delete an entity: --level L --iid I")
     entity_sub.add_parser(
         "query",
         help=(
@@ -949,13 +946,38 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def _leaf_help(ap: argparse.ArgumentParser, argv: list[str]):
+    """`(args, rest)` that hand `--help` to the command's own parser.
+
+    The modal parser declares each leaf (`entity move`, `intgrid paint`) with
+    no flags, so its own `-h` would print an empty usage line. When the help
+    flag follows a complete command, the command's module answers it."""
+    flags = {"-h", "--help"}
+    if not flags & set(argv):
+        return None
+    bare = [a for a in argv if a not in flags]
+    import contextlib
+    import io
+
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            args, rest = ap.parse_known_args(bare)
+    except SystemExit:
+        return None
+    actions = [v for k, v in vars(args).items() if k.endswith("_action") and isinstance(v, str)]
+    if not actions:
+        return None
+    return args, [*rest, "--help"]
+
+
 def main(argv: list[str] | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
     ap = build_parser()
     # parse_known_args lets us forward leftover flags to the delegated
     # legacy mains without re-declaring every flag here.
-    args, rest = ap.parse_known_args(argv)
+    parsed = _leaf_help(ap, argv) or ap.parse_known_args(argv)
+    args, rest = parsed
     return args.func(args, rest)
 
 

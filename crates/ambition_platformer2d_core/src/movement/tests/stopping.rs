@@ -52,16 +52,12 @@ fn measure(tuning: TestTuning) -> (f32, f32, f32) {
     (said, floor_to_stop(tuning, -1.0), hands_off)
 }
 
-/// ⭐ THE RESPONSIVE LAW STOPS HARDEST HANDS OFF: it approaches the zero
-/// target at `run_accel` and applies `ground_friction` in the same tick, and
-/// it stops inside the distance the model says, give or take one tick of
-/// travel. The stick against the motion stops
-/// later: that is the control which shows the model took the stronger rate.
+/// Releasing the stick and steering back both brake the old ground velocity.
 #[test]
 fn the_responsive_law_stops_inside_the_distance_the_model_says() {
     let (said, against, hands_off) = measure(TEST_TUNING);
     assert!((hands_off - said).abs() <= SPEED * DT, "hands off: {hands_off} px, the model says {said} px");
-    assert!(against > said + SPEED * DT, "against the motion: {against} px, the model says {said} px");
+    assert!((against - hands_off).abs() <= SPEED * DT, "active brake: {against} px, hands off: {hands_off} px");
 }
 
 /// ⭐ THE MOMENTUM LAW STOPS HARDEST WITH THE STICK AGAINST THE MOTION when

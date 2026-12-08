@@ -115,6 +115,11 @@ const METRICS: &[Metric] = &[
     Metric { key: "walk", label: "half-stick speed", unit: Unit::Speed, column: Some("walk_speed") },
     Metric { key: "stop_decel", label: "stop deceleration", unit: Unit::Accel, column: Some("traction") },
     Metric { key: "stop_dist", label: "stop slide", unit: Unit::Distance, column: None },
+    Metric { key: "brake_time", label: "run release to rest", unit: Unit::Time, column: None },
+    Metric { key: "brake_dist", label: "run release distance", unit: Unit::Distance, column: None },
+    Metric { key: "turn_time", label: "run reverse to first step back", unit: Unit::Time, column: None },
+    Metric { key: "turn_dist", label: "run reverse overshoot", unit: Unit::Distance, column: None },
+    Metric { key: "turn_90", label: "run reverse to 90% speed", unit: Unit::Time, column: None },
     // GROUNDED-ATTACK-MOMENTUM (Q169): an attack pressed out of a full run.
     Metric { key: "atk_off_frames", label: "attack, run let go: length", unit: Unit::Time, column: None },
     Metric { key: "atk_off_slide", label: "  slide to rest", unit: Unit::Distance, column: None },
@@ -447,6 +452,40 @@ fn ground(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
         let t = ticks as f32 * DT;
         out.insert("stop_dist", (s.pos.x - from.pos.x).abs());
         out.insert("stop_decel", from.vel.x.abs() / t);
+    }
+
+    // Use the same run before each response. Measure on the platform.
+    for reverse in [false, true] {
+        rig.reset_at(start);
+        for _ in 0..30 {
+            rig.step(hold(1.0, 0.0));
+        }
+        let from = rig.sample();
+        let mut furthest = from.pos.x;
+        let mut crossed = false;
+        for tick in 1..=120 {
+            let s = rig.step(if reverse { hold(-1.0, 0.0) } else { ControlFrame::default() });
+            if s.pos.x < rig.stage_left || s.pos.x > rig.stage_right {
+                break;
+            }
+            furthest = furthest.max(s.pos.x);
+            let time = tick as f32 * DT;
+            if reverse {
+                if s.vel.x < -2.0 && !crossed {
+                    out.insert("turn_time", time);
+                    out.insert("turn_dist", furthest - from.pos.x);
+                    crossed = true;
+                }
+                if s.vel.x <= -0.9 * from.vel.x {
+                    out.insert("turn_90", time);
+                    break;
+                }
+            } else if s.vel.x.abs() <= 2.0 {
+                out.insert("brake_time", time);
+                out.insert("brake_dist", furthest - from.pos.x);
+                break;
+            }
+        }
     }
 
     // Half stick.

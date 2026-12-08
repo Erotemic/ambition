@@ -20,6 +20,7 @@
     sources: [
         // The cast: every row is a character the demo registers.
         (path: "data/character_catalog.ron", schema: "character_catalog", version: 1),
+        (path: "data/fighters/mary_o_tall.ron", schema: "smash_fighter", version: 1),
         (path: "data/movesets/mary_o.ron", schema: "moveset", version: 1),
         // Her music and SFX: what her session may play, and how each synth
         // cue sounds.

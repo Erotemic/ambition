@@ -903,6 +903,7 @@ sphinx
 lich
 sheet_ghost
 sheet_ghost_horse
+npc_foldweaver
 
 [Fantasy townsfolk]
 kobold
@@ -951,6 +952,8 @@ oryx
 greater_kudu
 okapi
 masai_giraffe
+crow
+camel
 
 [Math Town residents]
 npc_exercise_reader

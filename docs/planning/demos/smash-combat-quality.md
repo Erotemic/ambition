@@ -49,6 +49,38 @@ and launch speed. The same right-stick test passed in Ambition. The roster
 audit covered 102 smash bindings. See the
 [charge measurements](../../../dev/ambition_dev_measurements/summaries/smash-playtest-follow-up-2026-12-08.md#smash-charge-regression).
 
+`4819d71773` extends the hosted test to Alice's gamepad up smash from
+the input buffer, Scout's keyboard down smash, and Mary-O's right-stick
+down smash from a run. All three held the windup, gained charge without
+a live strike, and dealt more damage and launch after release. The
+same suite checks Alice's forward smash in both games. Playtest the
+timing on physical devices.
+
+### Combat after the charge repair
+
+- `8ab74633c2` shares the responsive velocity step between live steering
+  and the rollout's grounded drive. The step retains `e4fddb7d18`.
+  Alice and Mary-O repeated their earlier trajectories. Both stood still
+  at 0.08 steering. Improve small corrections and publish each walk and
+  run cycle's travel with the poses. Measure foot slip against the support.
+- `4c12e515b1` gives the CPU a running smash option when a live region
+  can meet a committed target before another opponent can intervene.
+  The option test finds the opening and the Dennis replay still records
+  his damage against the raiders. A live running-smash hit remains open.
+- `a555d95c1d` times Fia's Press Brake to the palm extension. The
+  fixed-offset takes preserve its contact range. In three Fia–Alice
+  bouts, Fia made 45 contacts and missed 31 times, from 33 and 45.
+  The sample included two jab follow-ups and one up-smash contact.
+  Fia did not choose Press Brake. Check its full exchange separately.
+- `134dc203f8` lets GNU-ton finish a live strike if the player moves off
+  the shoulder. In the main arena with direct pursuit, his opening smash
+  reached its active window and a later jab hit. The standard 60 s run
+  still had no scholar attacks in Phase 2. Improve access to exchanges
+  in that phase and let the shared brain choose more of the scholar's
+  actions within the encounter limits.
+
+See the [input and encounter measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-charge-and-duel-2026-12-08.md).
+
 ### Earlier playtest work
 
 Work in this order. Restore smash inputs. Tune ground control on Alice

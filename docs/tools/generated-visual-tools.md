@@ -69,6 +69,25 @@ actor page to make a quality variant.
 For character authoring, see [adding a character](../recipes/adding-a-character.md).
 The Hall of Characters is the visual review surface for the roster.
 
+### Prepare a chargen fighter
+
+1. Use the character's catalog row. Give it a locomotion preset so the
+   provider prepares its body. Keep its home brain and action set in that
+   row. Put stage-specific body settings in the fighter facet.
+2. In the renderer, start with the chargen motion library. Give a signature
+   strike its own stance, load, contact, follow-through, and recovery.
+   Use `Kit` for targets in the body's own arm and leg lengths and
+   `strike_keys` for the order and timing of the poses. Fia uses the same
+   functions as Alice and sets her own hand and foot targets.
+3. Add the move source and fighter facet to the content pack. Use existing
+   moves through the pack's borrow or take fields where they fit. Bind
+   a distinct move where the fighter needs one. Add the existing character
+   ID to the Smash roster.
+4. Regenerate the sprite target and its quality variants. Use
+   `moveset_takes` to check the accepted move and its hit from known
+   offsets. Use `moveset_render` at Medium to check that the contact
+   pose agrees with the hit. Check that a recovery reaches stage support.
+
 ## Maintained character lineage variants
 
 Important old looks are authored values or assets rendered by the current

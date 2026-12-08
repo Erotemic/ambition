@@ -1,0 +1,11 @@
+// Fia accelerates quickly through a short step. Her air drift is slower.
+(
+    character: "npc_fia",
+    knockback_weight: Some(1.04),
+    body: Some((
+        initial_dash_speed: Some(328.0),
+        run_accel: Some(480.0),
+        max_air_speed: Some(166.0),
+        ground_friction: Some(740.0),
+    )),
+)

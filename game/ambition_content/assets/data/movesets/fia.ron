@@ -1,0 +1,143 @@
+// Fia starts from the brawler's guard, throws, and directional normals.
+// Her palm strikes are short. She uses a low slide to enter that range.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_fia",
+            contracts: (
+                borrows: Some((
+                    archetype: "pugnacious_polygon",
+                    prefixes: ["polygon_brawler", "pugnacious_polygon"],
+                )),
+                moveset: Some((
+                    verbs: {},
+                    moves: [
+                        (
+                            id: "npc_fia_jab",
+                            display_name: Some("Tap Check"),
+                            clip: (clip: "jab"),
+                            duration_s: 0.25,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.0667, tag: Startup, motion_scale: 0.2),
+                                (start_s: 0.0667, end_s: 0.1167, tag: Active, motion_scale: 0.1, volumes: [(
+                                    shape: Rect(offset: (20.0, -8.0), half_extents: (18.0, 12.0)),
+                                    damage: 3, knockback: 122.0, launch_dir: Some((1.0, -0.38)),
+                                )]),
+                                (start_s: 0.1167, end_s: 0.25, tag: Recovery, motion_scale: 0.5),
+                                (start_s: 0.1167, end_s: 0.25,
+                                 tag: Cancelable(into: ["npc_fia_jab2"], condition: OnHit)),
+                            ],
+                            events: [(at_s: 0.05, kind: Sfx(cue: "swing.light"))],
+                            gates: (grounded: Some(true)),
+                        ),
+                        (
+                            id: "npc_fia_air_forward",
+                            display_name: Some("Press Fit"),
+                            clip: (clip: "air_forward"),
+                            duration_s: 0.45,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.8),
+                                (start_s: 0.15, end_s: 0.2167, tag: Active, motion_scale: 0.72, volumes: [(
+                                    shape: Rect(offset: (27.0, 10.0), half_extents: (24.0, 14.0)),
+                                    damage: 8, knockback: 200.0, launch_dir: Some((1.0, -0.28)),
+                                )]),
+                                (start_s: 0.2167, end_s: 0.45, tag: Recovery, motion_scale: 0.8),
+                            ],
+                            events: [(at_s: 0.1333, kind: Sfx(cue: "swing.aerial"))],
+                            gates: (grounded: Some(false)),
+                            landing_lag_s: Some(0.1667),
+                            autocancel_after_s: Some(0.38),
+                        ),
+                        (
+                            id: "npc_fia_haymaker",
+                            display_name: Some("Bench Test"),
+                            clip: (clip: "special"),
+                            duration_s: 0.66,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2333, tag: Startup, motion_scale: 0.25),
+                                (start_s: 0.2333, end_s: 0.3, tag: Active, motion_scale: 0.1, volumes: [(
+                                    shape: Circle(offset: (24.0, 5.0), radius: 28.0),
+                                    damage: 10, knockback: 235.0, launch_dir: Some((1.0, -0.64)),
+                                )]),
+                                (start_s: 0.3, end_s: 0.66, tag: Recovery, motion_scale: 0.45),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.2333, kind: Vfx(effect: "classic_burst", at: (24.0, 5.0), scale: 0.8)),
+                            ],
+                        ),
+                        (
+                            id: "npc_fia_collar",
+                            display_name: Some("Work Slide"),
+                            clip: (clip: "attack_down"),
+                            duration_s: 0.53,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 0.25),
+                                (start_s: 0.1, end_s: 0.25, tag: Active, motion_scale: 0.15, volumes: [(
+                                    shape: Rect(offset: (24.0, 14.0), half_extents: (22.0, 15.0)),
+                                    damage: 6, knockback: 158.0, launch_dir: Some((0.7, -0.9)),
+                                )]),
+                                (start_s: 0.25, end_s: 0.53, tag: Recovery, motion_scale: 0.44),
+                            ],
+                            events: [
+                                (at_s: 0.1, kind: Impulse(local: (310.0, 0.0), mode: Add)),
+                                (at_s: 0.1, kind: Sfx(cue: "swing.light")),
+                            ],
+                            gates: (grounded: Some(true), stops_at_ledge: true),
+                        ),
+                        (
+                            id: "npc_fia_ground_slam",
+                            display_name: Some("Kickstand"),
+                            clip: (clip: "smash_down"),
+                            duration_s: 0.65,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.2, end_s: 0.2833, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (0.0, 21.0), half_extents: (36.0, 12.0)),
+                                    damage: 9, knockback: 215.0, launch_dir: Some((0.2, -1.0)),
+                                )]),
+                                (start_s: 0.2833, end_s: 0.65, tag: Recovery, motion_scale: 0.38),
+                            ],
+                            events: [(at_s: 0.2, kind: Vfx(effect: "classic_burst", at: (0.0, 26.0), scale: 0.55))],
+                            gates: (grounded: Some(true)),
+                        ),
+                        (
+                            id: "npc_fia_body_drop",
+                            display_name: Some("Drop Test"),
+                            clip: (clip: "air_down"),
+                            duration_s: 0.64,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.35),
+                                (start_s: 0.15, end_s: 0.33, tag: Active, motion_scale: 0.18, volumes: [(
+                                    shape: Rect(offset: (2.0, 27.0), half_extents: (21.0, 18.0)),
+                                    damage: 10, knockback: 225.0, launch_dir: Some((0.24, 1.0)),
+                                )]),
+                                (start_s: 0.33, end_s: 0.64, tag: Recovery, motion_scale: 0.5),
+                            ],
+                            events: [(at_s: 0.15, kind: Impulse(local: (40.0, 420.0), mode: Set))],
+                            gates: (grounded: Some(false)),
+                            landing_lag_s: Some(0.26),
+                        ),
+                        (
+                            id: "npc_fia_uppercut",
+                            display_name: Some("Kickstart"),
+                            clip: (clip: "fia_lift", fallbacks: ["jump"]),
+                            duration_s: 0.50,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.1167, tag: Startup, motion_scale: 0.3),
+                                (start_s: 0.1167, end_s: 0.50, tag: Recovery, motion_scale: 0.8),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.1167, kind: Impulse(local: (146.0, -790.0), mode: Set)),
+                                (at_s: 0.1167, kind: Vfx(effect: "classic_burst", at: (-4.0, 24.0), scale: 0.75)),
+                            ],
+                            gates: (recovery: SpendAndFreefall),
+                        ),
+                    ],
+                )),
+            ),
+        ),
+    ],
+)

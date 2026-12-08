@@ -340,9 +340,13 @@ above her center. Her forward aerial hit at 54 px when the target started
 16 px above her center. It missed from 12 and 32 px at that height. In the
 32 px case, the bounds overlapped and the strike hull missed. The lower cut
 in renderer revision `73f63a38` hits once for 8 damage from the same start.
-The hit at 54 px and the miss at 12 px remain. Use the original 32 px case
-to check a convex forecast. A query can cache the hull's separating axes
-and apply the target's extent during the query.
+The hit at 54 px and the miss at 12 px remain. On the first active tick of
+the 32 px take, the old box bounds overlapped by 4.9 px. The strike and
+hurtbox projections had a 6.9 px gap along one strike edge normal. The new
+cut overlapped by 2.7 px on the limiting axis and did damage. A query can
+cache the strike edge normals and the box axes. Expand each projected
+interval by the target's projected half-extent to test contact. Use that
+query to compare future forecasts against the recorded receipts.
 
 The shoulder-platform baseline used `fight_discovery` in
 `gnu_ton_shoulders`. In a 28 s aggressor run, the scholar used two jabs in
@@ -456,20 +460,23 @@ where it fits, retuned for body proportions and attack intent (§4.1). Override
 or author a unique action when a generic recipe is not good. Do not force
 non-humanoids into a human rig.
 
-Fia is already in the character catalog as `npc_fia` with a chargen sheet;
-she is not in the reviewed Smash roster. Use her existing character row and
-art ownership. Give her a real repertoire, seat terms and roster entry;
-verify the prepared body has the intended moves, not a generic fallback.
-The shipped take recorder can seat her for a test today. The first take
-played the generic `attack` and fell back to `attack_air` on a forward
-aerial press. Up special had no binding. Use these cases to check the new kit.
-Use her established character identity and abilities to design a distinct
-kit (the exact moves are open). Do not change her ordinary NPC disposition
-just to make her playable in Smash. Reuse a selected Alice motion
-improvement on Fia and show both in the running game. Document what required
-new per-character code or asset work, remove avoidable duplication, and
-record the short repeatable onboarding path in the existing authoring guide.
-Do not introduce a framework solely to count code or require zero unique art.
+Fia now uses her existing `npc_fia` row in the Smash roster. Her home
+brain uses `stand_still` and her home action set uses `bare_hands`. She
+borrows the brawler's directional normals and throws. The pack gives
+her own jab, forward aerial, specials, and recovery. Her art uses the
+same strike pose sequence as Alice, with a palm contact, free-arm guard,
+and different foot targets. See the [chargen fighter steps](../../tools/generated-visual-tools.md#prepare-a-chargen-fighter).
+
+At a starting offset of 36 px forward and 16 px up, Tap Check did 3
+damage and its confirmed follow-up did 5. At 58 px the jab missed and
+the follow-up did not start. Press Fit did 8 damage at both offsets.
+Kickstart returned to the platform from 70 px out at lip height and
+80 px below, and from 90 px out and 160 px below. The take began with
+300 px/s downward velocity and steered toward the platform after the press.
+
+Review the rest of Fia's borrowed normals and throws in live matches.
+Use these accepted moves and contact points when adapting poses or tuning
+the kit.
 
 ### 6.2. GNU-ton is the real combat customer
 

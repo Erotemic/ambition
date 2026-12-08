@@ -338,11 +338,22 @@ the same initial offset as a passive-target take.
 The first atlas used Alice and Pointed Polygon with regenerated art. Alice's
 jab hit at forward offsets of 12, 32, and 54 px with the target 4 or 16 px
 above her center. Her forward aerial hit at 54 px when the target started
-16 px above her center. It missed from 12 and 32 px at that height. Examine
-the near part of that aerial next. The shoulder-platform baseline used
+16 px above her center. It missed from 12 and 32 px at that height. In the
+32 px case, the bounds overlapped and the strike hull missed. The lower cut
+in renderer revision `73f63a38` hits once for 8 damage from the same start.
+The hit at 54 px and the miss at 12 px remain. Use the original 32 px case
+to check a convex forecast. A query can cache the hull's separating axes
+and apply the target's extent during the query.
+
+The shoulder-platform baseline used
 `fight_discovery` in `gnu_ton_shoulders`. In the 28 s aggressor run, the
 scholar used two jabs in the first phase. The run recorded no damage from
 his fighter moves.
+
+The center-to-edge spacing fix (`03939452ca`) made the CPU approach in the
+controlled range test. In three 18 s Scout versus Goblin runs at rung 5, the
+median attack whiffs per live minute increased from 50.2 to 69.0. Repeat the
+match with the shared coverage query and trace which attacks still miss.
 
 **Acceptance for this slice:** show a before/after case where a normal
 attack that ought to connect now does, including a near-range or vertical

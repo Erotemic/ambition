@@ -103,6 +103,8 @@ OPTIONS:
                          and says so in the take.
     --target-guard START:END
                          hold the target's shield from action tick START until END
+    --target-press VERB@TICK
+                         start a grounded target move on the given action tick
     --out PATH           where to write the takes
                          [default: tools/ambition_moveset_inspector/data/takes/takes.json]
     -h, --help           print this and exit
@@ -543,13 +545,13 @@ fn platforms(app: &mut App) -> Vec<serde_json::Value> {
 /// A scenario parameter: a move against a fighter that walks into it is a
 /// different measurement from one against a fighter that stands still. The
 /// take records which one was used.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 enum TargetBehavior {
     /// Seated, damageable, and making no decisions.
     Passive,
     /// The live duelist brain: a real opponent, with a real opponent's noise.
     Cpu,
-    Guard(move_exercise::TargetGuard),
+    Input(move_exercise::TargetInput),
 }
 
 impl TargetBehavior {
@@ -565,7 +567,7 @@ impl TargetBehavior {
         match self {
             Self::Passive => "passive",
             Self::Cpu => "cpu",
-            Self::Guard(_) => "guard",
+            Self::Input(input) => input.name(),
         }
     }
 }
@@ -584,13 +586,13 @@ fn reseat(app: &mut App, character: &str, target: &str, behavior: TargetBehavior
     let mut roster = match behavior {
         // The stand-still brain is a real driver. A CPU seat with no brain
         // profile is refused at preparation, so name the policy.
-        TargetBehavior::Passive | TargetBehavior::Guard(_) => {
+        TargetBehavior::Passive | TargetBehavior::Input(_) => {
             ambition_demo_smash::smash_roster_with_passive_targets(&ambition_demo_smash::smash_pack::PACK.prepared(), [character, target])
         }
         TargetBehavior::Cpu => ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [character, target]),
     };
-    if let TargetBehavior::Guard(guard) = behavior {
-        guard.bind(&mut roster.participants[1]);
+    if let TargetBehavior::Input(input) = behavior {
+        input.bind(&mut roster.participants[1]);
     }
     app.world_mut().insert_resource(roster);
     app.world_mut()
@@ -645,7 +647,10 @@ fn moveset_of(app: &mut App, character: &str) -> Option<ambition_entity_catalog:
 /// offence, and that claim is unprovable for a technique. `TechniqueOffer`
 /// says where a technique is delivered, not whether it deals damage.
 fn authors_offense(spec: &ambition_entity_catalog::MoveSpec) -> bool {
-    spec.windows.iter().any(|w| !w.volumes.is_empty())
+    spec.windows.iter().any(|w| {
+        !w.volumes.is_empty()
+            || matches!(w.tag, ambition_entity_catalog::WindowTag::ReflectProjectiles { .. })
+    })
         || spec.events.iter().any(|e| {
             matches!(
                 e.kind,
@@ -894,6 +899,7 @@ fn main() {
                     | "--target"
                     | "--target-behavior"
                     | "--target-guard"
+                    | "--target-press"
                     | "--verbs"
                     | "--spacing"
                     | "--target-offsets"
@@ -987,17 +993,20 @@ fn main() {
             }
         },
     };
-    let behavior = if args.iter().any(|word| word == "--target-guard") {
-        match (behavior, arg("--target-guard").as_deref().and_then(move_exercise::TargetGuard::parse)) {
-            (TargetBehavior::Passive, Some(guard)) => TargetBehavior::Guard(guard),
-            _ => {
-                eprintln!("moveset_takes: --target-guard wants START:END and requires a passive target");
-                std::process::exit(2);
-            }
+    let option = |name| args.iter().any(|arg| arg == name).then(|| arg(name).unwrap_or_default());
+    let target_input = move_exercise::TargetInput::from_options(
+        option("--target-guard").as_deref(), option("--target-press").as_deref(),
+    ).and_then(|input| {
+        if input.is_some() && matches!(behavior, TargetBehavior::Cpu) {
+            Err("a target input schedule requires a passive target")
+        } else {
+            Ok(input)
         }
-    } else {
-        behavior
-    };
+    }).unwrap_or_else(|reason| {
+        eprintln!("moveset_takes: {reason}");
+        std::process::exit(2);
+    });
+    let behavior = target_input.map_or(behavior, TargetBehavior::Input);
 
     // In the compose hook: a `NoWindow` build finishes its plugins before
     // returning, and Bevy 0.19 panics on `add_plugins` after that. See
@@ -1159,8 +1168,8 @@ fn main() {
             if placement.as_ref().is_none_or(Result::is_ok) {
                 let mut receipts = app.world().resource::<Messages<BodyHitResolved>>().get_cursor_current();
                 for tick in 0..TAKE_TICKS {
-                    if let TargetBehavior::Guard(guard) = behavior {
-                        guard.drive(&mut app, tick);
+                    if let Some(input) = target_input {
+                        input.drive(&mut app, roles.target(), tick);
                     }
                     step(&mut app, frame_at(tick));
                     unidentified.extend(record(&mut app, &roles, &mut frames, &mut receipts));
@@ -1322,13 +1331,16 @@ fn main() {
                     .flatten()
                     .any(|c| c["victim_role"].as_str() == Some("target"))
             });
+            let received = frames.iter().any(|f| {
+                f["target_receptions"].as_array().is_some_and(|hits| !hits.is_empty())
+            });
             println!(
                 "[take] {character:<24} {:<16} moves={:?} starts={move_starts} hitboxes<={live} shots<={shots} rode={rode}{}{}",
                 verb.verb,
                 moves,
                 // Say it on the line, not only in the file: "no contact"
                 // without a reason sends the reader to the hitbox.
-                match (live > 0, landed, overlapped, gap) {
+                match (live > 0 && !received, landed, overlapped, gap) {
                     (true, false, false, Some((x, y))) => format!(
                         " OUT OF REACH: shapes never overlapped the target (closest {:.0}x, {:.0}y px)",
                         x.max(0.0),
@@ -1370,10 +1382,8 @@ fn main() {
                 // The premise: a passive target produces no offence by
                 // construction, so `opponent_output: 0` proves nothing then.
                 "target_behavior": behavior.as_str(),
-                "target_guard": match behavior {
-                    TargetBehavior::Guard(guard) => Some([guard.start, guard.end]),
-                    _ => None,
-                },
+                "target_guard": target_input.and_then(move_exercise::TargetInput::guard_interval),
+                "target_press": target_input.and_then(move_exercise::TargetInput::press_schedule),
                 // The scheduling policy is simulation-defining input. Publish
                 // its name so reports and cache identity need not infer it.
                 "hold_policy": "move_exercise_default",

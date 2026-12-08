@@ -719,6 +719,7 @@ def report(
             # which this was.
             "target_behavior": take.get("target_behavior"),
             "target_guard": take.get("target_guard"),
+            "target_press": take.get("target_press"),
             "hold_policy": take.get("hold_policy") or "move_exercise_default",
             "verb": take.get("verb"),
             "label": take.get("label"),
@@ -1019,7 +1020,7 @@ def coverage_atlas(takes: list, sim_hz: float) -> tuple[list, str]:
     """Map initial target positions to the observed results of one move."""
     scenarios = {
         (take["character"], take["target"], take["verb"], take["target_behavior"],
-         tuple(take.get("target_guard") or ()))
+         tuple(take.get("target_guard") or ()), tuple(take.get("target_press") or ()))
         for take in takes
     }
     if len(scenarios) != 1 or any(take.get("chain") for take in takes):
@@ -1081,9 +1082,11 @@ def coverage_atlas(takes: list, sim_hz: float) -> tuple[list, str]:
         grid.setdefault(at, set()).add(cell["result"])
     forward = sorted({x for x, _ in grid})
     down = sorted({y for _, y in grid})
-    subject, target, verb, behavior, guard = scenarios.pop()
+    subject, target, verb, behavior, guard, press = scenarios.pop()
     if guard:
         behavior = f"{behavior} on ticks {guard[0]}–{guard[1] - 1}"
+    if press:
+        behavior = f"{behavior} {press[0]} on tick {press[1]}"
     rows = [
         f"# {subject} {verb} against {target} ({behavior})",
         "",
@@ -1125,6 +1128,7 @@ def main() -> int:
                 "target": matches[0]["target"],
                 "target_behavior": matches[0]["target_behavior"],
                 "target_guard": matches[0].get("target_guard"),
+                "target_press": matches[0].get("target_press"),
                 "cells": cells,
             }
             (args.out / "coverage.json").write_text(json.dumps(atlas, indent=2), encoding="utf8")

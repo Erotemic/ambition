@@ -502,18 +502,54 @@ pub fn step(app: &mut App, frame: ControlFrame) {
     app.update();
 }
 
-/// Hold the target's guard from `start` until `end`, in action ticks.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub struct TargetGuard {
-    pub start: usize,
-    pub end: usize,
+/// An input schedule for the second fighter.
+#[derive(Clone, Copy)]
+pub enum TargetInput {
+    Guard { start: usize, end: usize },
+    Press { verb: &'static Verb, at: usize },
 }
 
-impl TargetGuard {
-    pub fn parse(interval: &str) -> Option<Self> {
+impl TargetInput {
+    pub fn from_options(guard: Option<&str>, press: Option<&str>) -> Result<Option<Self>, &'static str> {
+        match (guard, press) {
+            (Some(interval), None) => Self::guard(interval).map(Some).ok_or("--target-guard wants START:END"),
+            (None, Some(request)) => Self::press(request).map(Some).ok_or("--target-press wants a grounded VERB@TICK"),
+            (Some(_), Some(_)) => Err("choose --target-guard or --target-press"),
+            (None, None) => Ok(None),
+        }
+    }
+
+    fn guard(interval: &str) -> Option<Self> {
         let (start, end) = interval.split_once(':')?;
         let (start, end) = (start.parse().ok()?, end.parse().ok()?);
-        (start < end).then_some(Self { start, end })
+        (start < end).then_some(Self::Guard { start, end })
+    }
+
+    fn press(request: &str) -> Option<Self> {
+        let (name, at) = request.split_once('@')?;
+        let verb = verb_named(name)?;
+        (!verb.airborne && !verb.run_up).then_some(Self::Press { verb, at: at.parse().ok()? })
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Guard { .. } => "guard",
+            Self::Press { .. } => "press",
+        }
+    }
+
+    pub fn guard_interval(self) -> Option<[usize; 2]> {
+        match self {
+            Self::Guard { start, end } => Some([start, end]),
+            _ => None,
+        }
+    }
+
+    pub fn press_schedule(self) -> Option<(&'static str, usize)> {
+        match self {
+            Self::Press { verb, at } => Some((verb.verb, at)),
+            _ => None,
+        }
     }
 
     pub fn bind(self, target: &mut ambition_platformer2d::actor::MatchParticipant) {
@@ -521,12 +557,21 @@ impl TargetGuard {
         target.controller = ControllerBinding::Human { source: LocalInputSource::Pad(1) };
     }
 
-    pub fn drive(self, app: &mut App, tick: usize) {
+    pub fn drive(self, app: &mut App, target: Option<Entity>, tick: usize) {
         use ambition_platformer2d::sim::{drive_slot_frame, PlayerSlot};
-        drive_slot_frame(app.world_mut(), PlayerSlot(1), ControlFrame {
-            shield_held: (self.start..self.end).contains(&tick),
-            ..Default::default()
-        });
+        let input = match self {
+            Self::Guard { start, end } => ControlFrame {
+                shield_held: (start..end).contains(&tick),
+                ..Default::default()
+            },
+            Self::Press { verb, at } if tick >= at => {
+                let facing = target.and_then(|id| app.world().get::<ae::BodyKinematics>(id))
+                    .map_or(-1.0, |body| body.facing);
+                action_frame(verb, tick - at, facing)
+            }
+            Self::Press { .. } => ControlFrame::default(),
+        };
+        drive_slot_frame(app.world_mut(), PlayerSlot(1), input);
     }
 }
 

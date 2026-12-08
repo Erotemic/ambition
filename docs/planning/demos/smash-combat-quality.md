@@ -391,10 +391,11 @@ The current tools already provide most of the fast iteration path:
   passive target to isolate the move and a real CPU to ask a different
   question. Use `--chain` and `--chain-at` for input timing probes. Use
   `--target-guard START:END` to hold guard through ordinary target input.
+  Use `--target-press VERB@TICK` when the target needs to attack.
 - `moveset_render --character ID --verb V --spacing PX --overlay on|off`:
   view the real draw with and without combat volumes. Use `--face-left`,
   `--view-width 0`, `--repress` and `--source-moveset` as applicable. Check
-  published art. Use the same `--target-guard` interval as the recorded take.
+  published art. Use the same target inputs as the recorded take.
 - `moveset_report.py`: compare identical scenarios and preserve provenance.
   Use causal resolution facts when the build permits them. Record true
   overlap, accepted contact and accepted reaction as different facts.
@@ -472,7 +473,9 @@ and different foot targets. See the [chargen fighter steps](../../tools/generate
 
 At a starting offset of 36 px forward and 16 px up, Tap Check did 3
 damage and its confirmed follow-up did 5. At 58 px the jab missed and
-the follow-up did not start. Press Fit did 8 damage at both offsets.
+the follow-up did not start. When the target held guard at 36 px, it took
+zero damage. The second press started another Tap Check after recovery.
+Press Fit did 8 damage at both offsets.
 Kickstart returned to the platform from 70 px out at lip height and
 80 px below, and from 90 px out and 160 px below. The take began with
 300 px/s downward velocity and steered toward the platform after the press.
@@ -543,7 +546,14 @@ At starting offsets of 80, 136, and 190 px forward and 4 px up, the
 spark dealt 5 damage to Goblin. It bounced before the two farther hits.
 A Medium capture at 136 px shows the release beside the throwing hand.
 See the [Mario reference](../../related-work/smash-melee-combat-reference.md#marios-fireball-and-cape).
-The cape still needs a forward reflection window and a motion review.
+
+Cape Spin has a forward reflection region from 0.12 s to 0.25 s.
+The projectile resolver checks it at the same time as bodies and walls.
+A returned shot credits the move that returned it. From 116 px away, a
+spark launched from a press on tick 0 returned and dealt 5 damage to its
+shooter. A press on tick 22 sent the spark through after the window closed
+and dealt 5 damage to Mary-O. The cape uses the existing motion and effect
+rows. Its forward rush was removed.
 
 See the [special and home-rule measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq4-fq5-2026-12-08.md)
 for the fireball, the Oiler guard take, and the Coliseum inputs.

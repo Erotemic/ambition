@@ -590,7 +590,9 @@ not prove zero.
 ## Acceptance
 
 - adding a rewindable domain type changes its domain declaration, not a central
-  gameplay-type census;
+  gameplay-type census (landed 2026-12-08: `DomainDeclaration` states a
+  domain's rows, session resets and absences, restore pins and leave steps;
+  the runtime's list names domains, not their types);
 - representative dynamic authoritative families survive rewind/recreation with
   correct semantic identity;
 - no known future-affecting state depends on non-rewinding scratch/process memory;

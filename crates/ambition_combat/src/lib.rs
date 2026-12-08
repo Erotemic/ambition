@@ -647,6 +647,22 @@ mod tests {
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
 
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct CombatDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for CombatDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// A hitstop's expiry is an absolute tick, and a session's tick starts
+    /// at zero. A pending emission belongs to the session that fired it.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<impact_hitstop::ImpactHitstop>()
+            .reset_with_each_session::<projectile_spawn::PendingProjectileEmissions>();
+    }
+}
+
 /// Install combat's SETTLE-phase presentation systems into `schedule`.
 ///
 /// ⭐ THE CAPABILITY INSTALLS ITSELF, same shape as
@@ -725,7 +741,7 @@ pub fn install_settle_presentation_systems(
     // roads that produce one resolve on different frames.
     app.init_resource::<impact_hitstop::ImpactHitstop>();
     // Its expiry is an absolute tick, and a session's tick starts at zero.
-    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<impact_hitstop::ImpactHitstop>(app);
+    ambition_platformer2d_shared_tangle::lifecycle::declare_session::<CombatDomain>(app);
     app.add_systems(
         schedule.clone(),
         impact_hitstop::request_impact_hitstop_on_resolved_hits

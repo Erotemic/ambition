@@ -747,3 +747,12 @@ mod tests;
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct ItemsDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for ItemsDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}

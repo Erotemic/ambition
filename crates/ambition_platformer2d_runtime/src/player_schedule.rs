@@ -42,7 +42,7 @@ impl Plugin for PlayerSchedulePlugin {
         // The time of day the clock head turns (still without a `DayCycle`).
         app.init_resource::<ambition_time::DayClock>();
         // The time of day is session-relative, as the tick is.
-        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_time::DayClock>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<ambition_time::TimeDomain>(app);
         app.register_required_components_with::<ambition_platformer2d_shared_tangle::markers::PlayerEntity, ambition_platformer2d_core::CenteredAabb>(
             || ambition_platformer2d_core::CenteredAabb::new(ambition_platformer2d_core::Vec2::ZERO, ambition_platformer2d_core::Vec2::ZERO),
         );

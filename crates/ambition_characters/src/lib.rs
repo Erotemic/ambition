@@ -52,3 +52,16 @@ pub mod technique;
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct CharactersDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for CharactersDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// A buffered gesture belongs to the session whose seat pressed it.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session.reset_with_each_session::<control::SlotInteractionState>();
+    }
+}

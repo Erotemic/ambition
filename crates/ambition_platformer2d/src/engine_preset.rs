@@ -10,7 +10,7 @@
 //! A domain's rollback rows are the one thing its own plugin cannot install:
 //! a row is declared once per registrar (the schema recorder, and the backend
 //! a rollback host selected), and the backend's registrar is a type no domain
-//! names. So a domain's plugin states its rows (`RollbackRows`), and this
+//! names. So a domain's plugin states its rows (`DomainDeclaration`), and this
 //! module, where both registrars are in scope, installs a domain only through
 //! [`add_domain`]: the plugin and its rows, in one statement.
 //!
@@ -19,7 +19,7 @@
 
 use bevy::app::{App, Plugin, PluginGroup, PluginGroupBuilder};
 
-use ambition_platformer2d_core::snapshot::RollbackRows;
+use ambition_platformer2d_core::snapshot::DomainDeclaration;
 use ambition_platformer2d_runtime::profile::{Capability, EngineProfile};
 use ambition_platformer2d_runtime::SimulationHost;
 
@@ -89,14 +89,14 @@ impl PluginGroup for PlatformerEnginePlugins {
 ///
 /// Unused in a build that selects no such domain.
 #[allow(dead_code)]
-fn add_domain<D: Plugin + RollbackRows>(builder: PluginGroupBuilder, domain: D) -> PluginGroupBuilder {
+fn add_domain<D: Plugin + DomainDeclaration>(builder: PluginGroupBuilder, domain: D) -> PluginGroupBuilder {
     builder.add(domain).add(DomainRollbackRows::<D>(std::marker::PhantomData))
 }
 
 /// Install a selected domain that is a plugin group: its plugins and its
 /// rollback rows. Unused in a build that selects no such domain.
 #[allow(dead_code)]
-fn add_domain_group<D: PluginGroup + RollbackRows + 'static>(builder: PluginGroupBuilder, domain: D) -> PluginGroupBuilder {
+fn add_domain_group<D: PluginGroup + DomainDeclaration + 'static>(builder: PluginGroupBuilder, domain: D) -> PluginGroupBuilder {
     builder.add_group(domain).add(DomainRollbackRows::<D>(std::marker::PhantomData))
 }
 
@@ -153,12 +153,12 @@ pub(crate) fn room_wave_encounter(
 /// same two ways by the core.
 struct DomainRollbackRows<D>(std::marker::PhantomData<fn() -> D>);
 
-impl<D: RollbackRows + 'static> Plugin for DomainRollbackRows<D> {
+impl<D: DomainDeclaration + 'static> Plugin for DomainRollbackRows<D> {
     fn build(&self, app: &mut App) {
-        D::register_rollback_state(&mut ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app));
+        D::rollback_rows(&mut ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app));
         #[cfg(feature = "rollback")]
         if app.world().get_resource::<SimulationHost>().is_some_and(|host| host.is_rollback()) {
-            D::register_rollback_state(&mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app));
+            D::rollback_rows(&mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app));
         }
     }
 }

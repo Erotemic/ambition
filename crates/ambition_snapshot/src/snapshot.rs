@@ -599,7 +599,7 @@ pub struct RequiredRollbackState {
 }
 
 #[cfg(feature = "ecs")]
-pub use crate::registration::{RollbackRegistrar, RollbackRows};
+pub use crate::registration::{DomainDeclaration, RollbackRegistrar, SessionRegistrar};
 
 #[cfg(test)]
 mod peer_digest_tests {

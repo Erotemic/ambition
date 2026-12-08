@@ -251,6 +251,15 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 pub use rollback_registration::register_rollback_state;
 
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct SimViewDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for SimViewDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}
+
 #[cfg(test)]
 mod moving_view_tests;
 

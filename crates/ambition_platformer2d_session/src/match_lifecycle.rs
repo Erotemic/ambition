@@ -24,11 +24,8 @@ pub struct MatchLifecyclePlugin;
 /// The shell route's own release of it is a different boundary: a gameplay
 /// session can change without leaving the route.
 pub fn reset_match_with_each_session(app: &mut App) {
-    use ambition_platformer2d_shared_tangle::lifecycle::{reset_with_each_session, SessionScopeActivated, SessionScopeSet};
-    reset_with_each_session::<ambition_match::StocksMatchSettled>(app);
-    reset_with_each_session::<ambition_match::SuddenDeathEntered>(app);
-    reset_with_each_session::<ambition_match::live_match_clock::LiveMatchTicks>(app);
-    reset_with_each_session::<ambition_match::seating::SessionMatchOrdinal>(app);
+    use ambition_platformer2d_shared_tangle::lifecycle::{declare_session, SessionScopeActivated, SessionScopeSet};
+    declare_session::<ambition_match::MatchDomain>(app);
     app.add_systems(
         Update,
         crate::match_activation::forget_the_active_match

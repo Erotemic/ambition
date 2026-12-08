@@ -43,3 +43,22 @@ pub use lifetime::{stamp_match_object, sweep_objects_from_ended_matches};
 pub mod live_match_clock;
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct MatchDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for MatchDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// Each is stamped with a match whose peer projection is the
+    /// session-relative ordinal, so a stale stamp would read as the next
+    /// session's first match (`match_lifecycle::reset_match_with_each_session`).
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<StocksMatchSettled>()
+            .reset_with_each_session::<SuddenDeathEntered>()
+            .reset_with_each_session::<live_match_clock::LiveMatchTicks>()
+            .reset_with_each_session::<seating::SessionMatchOrdinal>();
+    }
+}

@@ -53,12 +53,7 @@ pub struct HeldItemSimulationPlugin;
 impl Plugin for HeldItemSimulationPlugin {
     fn build(&self, app: &mut App) {
         let sim = app.sim_schedule();
-        // A leaving participant's bodies put down what they hold, or the leave
-        // is refused.
-        app.add_systems(
-            ambition_platformer2d_shared_tangle::lifecycle::ParticipantLeavePrepare,
-            release::release_what_leaving_bodies_hold,
-        );
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<HeldItemsDomain>(app);
         // THE ITEM DOMAIN PUBLISHES ITS OWN QUESTION. Registered from the
         // domain's own plugin and naming no other domain — which is the whole
         // acceptance for the condition contract: a provider that had to be
@@ -2169,3 +2164,20 @@ mod schedule_tests;
 
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct HeldItemsDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for HeldItemsDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// The next session's file is its baseline, so a retraction there must
+    /// take back none of this session's spends. A leaving participant's
+    /// bodies put down what they hold, or the leave is refused.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<BagSpendsSinceCheckpoint>()
+            .prepare_participant_leave(release::release_what_leaving_bodies_hold);
+    }
+}

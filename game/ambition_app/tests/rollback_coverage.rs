@@ -496,7 +496,7 @@ fn assert_components_accounted(sim: &mut Platformer2dSimHarness, room: &str) {
         let mut report = format!(
             "Components live on simulated entities in `{room}` that GGRS will not\n\
              rewind. Each is a rollback desync waiting to happen. For each one:\n\
-             register it in `register_engine_rollback_state`, declare it derived,\n\
+             register it in its domain's `DomainDeclaration::rollback_rows`, declare it derived,\n\
              or add a justified waiver to WAIVED in this file.\n\n",
         );
         for (type_name, count) in &unaccounted {
@@ -1217,6 +1217,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
         "ambition_platformer2d_shared_tangle::lifecycle::session_mirror::SessionMirrors",
         "the types declared with `reset_with_each_session`, filled while the App is built so a resource with two installers is reset once. Nothing writes it after the build and no system reads it; it holds no game state",
+    ),
+    (
+        "ambition_platformer2d_shared_tangle::lifecycle::session_mirror::SessionDomains",
+        "the domains whose session part is declared (`declare_session`), filled while the App is built so a domain with several installing plugins is declared once. Nothing writes it after the build and no system reads it; it holds no game state",
     ),
     (
         "ambition_platformer2d_runtime::external_effects::ExternalEffectFamilies",
@@ -2645,7 +2649,7 @@ fn every_mutable_ambition_resource_is_registered_derived_or_waived() {
     if !unaccounted.is_empty() {
         let mut report = String::from(
             "Resources live in the simulated world that GGRS will not rewind.\n\
-             For each one: register it in `register_engine_rollback_state` (or the\n\
+             For each one: register it in its domain's `DomainDeclaration` (or the\n\
              owning content plugin's rollback seam), declare it derived, or add a\n\
              justified waiver to RESOURCE_WAIVED / WAIVED in this file.\n\n",
         );

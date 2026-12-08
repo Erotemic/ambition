@@ -429,3 +429,12 @@ pub fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::
     );
 
 }
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct InteractionDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for InteractionDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}

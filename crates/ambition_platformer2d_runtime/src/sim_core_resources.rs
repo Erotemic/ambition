@@ -218,17 +218,12 @@ impl Plugin for SimCoreResourcesPlugin {
         // session's residue would refuse the next session's first one.
         // Quest progress is reloaded from the session's save.
         {
-            use ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session;
-            reset_with_each_session::<ambition_time::time_control::RequestedClockScale>(app);
-            reset_with_each_session::<ambition_time::ClockState>(app);
-            reset_with_each_session::<ambition_time::WorldTime>(app);
-            reset_with_each_session::<ambition_time::SimTick>(app);
-            reset_with_each_session::<ambition_projectiles::ProjectileSeqCounter>(app);
-            reset_with_each_session::<ambition_platformer2d_world::rooms::GatePortalPhases>(app);
-            reset_with_each_session::<ambition_platformer2d_world::rooms::GateNetworkState>(app);
-            reset_with_each_session::<ambition_platformer2d_world::rooms::DoorLockPhases>(app);
-            reset_with_each_session::<ambition_platformer2d_session::lifecycle_commit::PendingLifecycleCommit>(app);
-            reset_with_each_session::<ambition_persistence::quest::QuestRegistry>(app);
+            use ambition_platformer2d_shared_tangle::lifecycle::declare_session;
+            declare_session::<ambition_time::TimeDomain>(app);
+            declare_session::<ambition_projectiles::ProjectilesDomain>(app);
+            declare_session::<ambition_platformer2d_world::WorldDomain>(app);
+            declare_session::<ambition_platformer2d_session::GameplaySessionDomain>(app);
+            declare_session::<ambition_persistence::PersistenceDomain>(app);
         }
         // The boss catalog is not initialised here: `BossEncounterSimulationPlugin`
         // installs it, and a composition without that plugin has none. Room

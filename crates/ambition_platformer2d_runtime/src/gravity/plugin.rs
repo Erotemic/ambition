@@ -41,7 +41,7 @@ impl Plugin for GravityPlugin {
         // Gravity a switch flipped does not outlive its session: its only
         // other roads back down are a replay and a transition, neither of
         // which is a session edge.
-        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_platformer2d_shared_tangle::gravity::BaseGravity>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<ambition_platformer2d_shared_tangle::SharedTangleDomain>(app);
         // A rewound room puts back the gravity turns it made after the tick it
         // was saved at (ISL-2d).
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<ambition_platformer2d_shared_tangle::gravity::GravityTurnsInRooms>(app);

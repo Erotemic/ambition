@@ -105,3 +105,12 @@ pub use snag::{fits_through, Outline};
 pub use rollback_registration::{
     register_portal_generator_rollback_state, register_portal_rollback_state, register_rollback_state,
 };
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct PortalDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for PortalDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}

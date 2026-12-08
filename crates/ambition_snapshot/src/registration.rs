@@ -2,14 +2,57 @@
 
 use crate::snapshot::{SnapshotCursor, SnapshotResolve, SnapshotState};
 
-/// The rollback rows an installable unit brings with it.
+/// One domain's part in the rewind and the session, declared in one place.
 ///
-/// Implemented by a selected domain's plugin, so a composition that installs
-/// the plugin declares its rows with every registrar it has in the same
-/// statement (the facade's `add_domain`): a domain cannot be installed
-/// without its rows, nor its rows declared for a domain that is not there.
-pub trait RollbackRows {
-    fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R);
+/// A domain states its rollback rows and what its state does at the session's
+/// edges: which resources mirror one session, which exist only while one
+/// runs, what it pins when a checkpoint restore is accepted and what it
+/// stages when a participant leaves. The composition derives every
+/// registration from this declaration: it declares the rows with each
+/// registrar it has (the schema recorder, and the rollback backend it
+/// selected), and each plugin that installs the domain's state declares its
+/// session part (`declare_session` in the session lifecycle, once per domain
+/// however many plugins ask). A room snapshot's save codec comes from the
+/// same rows. So a new rewindable or session-scoped type changes its domain's
+/// declaration, not a list elsewhere.
+pub trait DomainDeclaration {
+    /// The domain's rollback rows.
+    fn rollback_rows<R: RollbackRegistrar>(_registrar: &mut R) {}
+
+    /// The domain's part in the session lifecycle.
+    fn session<S: SessionRegistrar>(_session: &mut S) {}
+}
+
+/// Declares a domain's part in the session lifecycle, which implements it and
+/// owns the edges and schedules named here.
+pub trait SessionRegistrar {
+    /// `T` mirrors one live session: it returns to its default when a session
+    /// activates, before any provider builds that session's world, and when
+    /// the live session retires.
+    fn reset_with_each_session<T>(&mut self) -> &mut Self
+    where
+        T: bevy_ecs::resource::Resource
+            + bevy_ecs::component::Component<Mutability = bevy_ecs::component::Mutable>
+            + Default;
+
+    /// `T` is present exactly while a session runs: its readers take its
+    /// presence as "a session runs". It is removed when the live session
+    /// retires.
+    fn absent_outside_a_session<T: bevy_ecs::resource::Resource>(&mut self) -> &mut Self;
+
+    /// Systems that pin the domain's restore inputs when a checkpoint restore
+    /// is accepted. They read live state and write only their pin.
+    fn pin_on_restore<M>(
+        &mut self,
+        systems: impl bevy_ecs::schedule::IntoScheduleConfigs<bevy_ecs::system::ScheduleSystem, M>,
+    ) -> &mut Self;
+
+    /// Systems that stage what a leaving participant's bodies do, or refuse
+    /// the leave. They change nothing else.
+    fn prepare_participant_leave<M>(
+        &mut self,
+        systems: impl bevy_ecs::schedule::IntoScheduleConfigs<bevy_ecs::system::ScheduleSystem, M>,
+    ) -> &mut Self;
 }
 
 /// Backend-neutral registrar for domain-owned rollback state.

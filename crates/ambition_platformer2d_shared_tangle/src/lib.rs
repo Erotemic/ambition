@@ -62,3 +62,23 @@ pub mod temporary_control;
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct SharedTangleDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for SharedTangleDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// Gravity a switch flipped does not outlive its session: its only other
+    /// roads back down are a replay and a transition, neither of which is a
+    /// session edge. The authored-occurrence ledger says an object lies in a
+    /// room, which suppresses that object when the room is built, so an
+    /// inherited ledger deletes things from the next session's world; a load
+    /// re-seeds it after this reset.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<gravity::BaseGravity>()
+            .reset_with_each_session::<lifecycle::AuthoredOccurrences>();
+    }
+}

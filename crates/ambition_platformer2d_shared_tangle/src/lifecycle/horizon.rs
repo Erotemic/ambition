@@ -238,7 +238,7 @@ impl Plugin for LifecycleCheckpointHorizonPlugin {
         // inherited ledger deletes things from the next session's world. A LOAD
         // re-seeds it after this reset, because `CandidateDurableHorizon::install`
         // runs in `GameplaySessionSet::Providers`, after `SessionScopeSet::Activate`.
-        super::reset_with_each_session::<super::AuthoredOccurrences>(app);
+        super::declare_session::<crate::SharedTangleDomain>(app);
         app.init_resource::<super::AuthoredOccurrences>()
             .add_systems(
                 sim,

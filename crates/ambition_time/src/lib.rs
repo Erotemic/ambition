@@ -24,6 +24,28 @@ pub use day::{DayClock, DayCycle, DayPhase, advance_day_clock};
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_snapshot::snapshot::DomainDeclaration)).
+pub struct TimeDomain;
+
+impl ambition_snapshot::snapshot::DomainDeclaration for TimeDomain {
+    fn rollback_rows<R: ambition_snapshot::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// A session starts at the same clock on every peer, whatever the App
+    /// ran before it: the tick (`Q128`), the clock's pace and step (a session
+    /// that ended in a hitstop left them below neutral: measured 2026-10-04,
+    /// the next began at a pace of 0.42 on that host only), and the time of
+    /// day, which is session-relative as the tick is.
+    fn session<S: ambition_snapshot::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<time_control::RequestedClockScale>()
+            .reset_with_each_session::<ClockState>()
+            .reset_with_each_session::<WorldTime>()
+            .reset_with_each_session::<SimTick>()
+            .reset_with_each_session::<DayClock>();
+    }
+}
 mod snapshot_impls;
 
 use bevy::ecs::system::SystemParam;

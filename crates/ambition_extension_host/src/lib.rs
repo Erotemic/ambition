@@ -50,6 +50,16 @@ pub use exec::{
 };
 pub use store::{register_rollback_state, BodyRecords, RecordSet, SessionRecords, StoredRecord, ViewRecords};
 
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct ExtensionHostDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for ExtensionHostDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}
+
+
 /// The host-owned steps of one phase. The composition places them in
 /// its schedule; the host chains them.
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]

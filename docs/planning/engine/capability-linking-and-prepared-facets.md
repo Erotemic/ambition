@@ -597,8 +597,8 @@ the core. Its plugin brings the whole contract: playback state and its
 session retirement, the systems in the core's cutscene phase, the cutscene
 input context (declared in the set every in-session surface declares in),
 the `play_cutscene` script port with its unanswered asks, the room-write
-log and retractor, and its rollback rows (the plugin's `RollbackRows`,
-which includes the value contract's). The facade's engine group adds it
+log and retractor, and its rollback rows and session resets (the plugin's
+`DomainDeclaration`, whose rows include the value contract's). The facade's engine group adds it
 under the feature named after the crate unless the composition leaves
 `Capability::Cutscenes` out, through `add_domain`, which declares its rows
 with both registrars in the same statement. The core group no longer carries it: a composition without the facade

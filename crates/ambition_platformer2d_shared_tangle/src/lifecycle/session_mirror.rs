@@ -1,13 +1,14 @@
 //! Process-global state that mirrors one live session, declared by its owner.
 //!
 //! A resource that holds one session's state is dangerous only if the next
-//! session can read what the last one left in it. The plugin that installs
-//! such a resource says so with [`reset_with_each_session`], beside its
-//! `init_resource`, so a composition without that plugin has neither the
-//! resource nor its reset, and the session lifecycle names no capability's
-//! state. A resource whose presence itself means "a session runs" is declared
-//! with [`absent_outside_a_session`] by whoever installs it.
+//! session can read what the last one left in it. Its domain says so in its
+//! declaration (`DomainDeclaration::session`), and each plugin that installs
+//! the domain's state calls [`declare_session`], so a composition without
+//! those plugins has neither the resource nor its reset, and the session
+//! lifecycle names no capability's state. A resource whose presence itself
+//! means "a session runs" is declared absent outside a session the same way.
 
+use ambition_platformer2d_core::snapshot::{DomainDeclaration, SessionRegistrar};
 use bevy::ecs::component::Mutable;
 use bevy::prelude::*;
 
@@ -84,6 +85,61 @@ where
                 .in_set(SessionScopeSet::Cleanup),
         ),
     );
+}
+
+/// The domains whose session part is already declared.
+#[derive(Resource, Default)]
+struct SessionDomains(std::collections::HashSet<std::any::TypeId>);
+
+/// The session lifecycle's [`SessionRegistrar`]: what a domain's declaration
+/// asks of the session, installed into `App`.
+pub struct SessionDeclarations<'a>(&'a mut App);
+
+impl SessionRegistrar for SessionDeclarations<'_> {
+    fn reset_with_each_session<T>(&mut self) -> &mut Self
+    where
+        T: Resource + Component<Mutability = Mutable> + Default,
+    {
+        reset_with_each_session::<T>(self.0);
+        self
+    }
+
+    fn absent_outside_a_session<T: Resource>(&mut self) -> &mut Self {
+        absent_outside_a_session::<T>(self.0);
+        self
+    }
+
+    fn pin_on_restore<M>(
+        &mut self,
+        systems: impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, M>,
+    ) -> &mut Self {
+        self.0.add_systems(super::CheckpointDomainPin, systems);
+        self
+    }
+
+    fn prepare_participant_leave<M>(
+        &mut self,
+        systems: impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, M>,
+    ) -> &mut Self {
+        self.0.add_systems(super::ParticipantLeavePrepare, systems);
+        self
+    }
+}
+
+/// Declare domain `D`'s part in the session ([`DomainDeclaration::session`]).
+///
+/// Each plugin that installs some of the domain's state calls this, so a
+/// composition without any of them has neither the state nor its session
+/// part. The part is installed once, however many plugins ask.
+pub fn declare_session<D: DomainDeclaration + 'static>(app: &mut App) {
+    if app
+        .world_mut()
+        .get_resource_or_init::<SessionDomains>()
+        .0
+        .insert(std::any::TypeId::of::<D>())
+    {
+        D::session(&mut SessionDeclarations(app));
+    }
 }
 
 fn remove_with_the_session<T: Resource>(mut commands: Commands) {

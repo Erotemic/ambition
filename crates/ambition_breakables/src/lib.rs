@@ -134,6 +134,15 @@ pub mod consumption;
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
 
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct BreakablesDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for BreakablesDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}
+
 mod volumes;
 pub use volumes::refresh_breakable_damageable_volumes;
 

@@ -33,3 +33,22 @@ pub mod construction;
 mod rollback_registration;
 
 pub mod inventory;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct PickupsDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for PickupsDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// The next session's file is its baseline, so a retraction there must
+    /// take back none of this session's pickups, grants or bag moves. What a
+    /// restore will put back is pinned when it is accepted.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<pickups::ConsumedSinceCheckpoint>()
+            .reset_with_each_session::<pickup::minted_horizon::RewardGrantsSinceCheckpoint>()
+            .reset_with_each_session::<pickup::minted_horizon::BagChangesSinceCheckpoint>()
+            .pin_on_restore(pickup::restore_pin::pin_item_restore_inputs);
+    }
+}

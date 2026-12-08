@@ -962,19 +962,13 @@ impl Plugin for ItemCheckpointHorizonPlugin {
                 .in_set(ambition_combat::events::RestoreConsequenceSet::ReplayContent)
                 .after(ambition_boss_encounter::BossDefeatRetraction),
         )
-        // What a restore will put back is pinned when it is accepted.
-        .add_systems(
-            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainPin,
-            super::restore_pin::pin_item_restore_inputs,
-        )
         .init_resource::<RewardGrantsSinceCheckpoint>()
         .init_resource::<ambition_held_items::BagSpendsSinceCheckpoint>()
         .init_resource::<BagChangesSinceCheckpoint>();
     // The next session's file is its baseline, so a retraction there must
     // take back none of this session's grants, spends or bag moves.
-    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<RewardGrantsSinceCheckpoint>(app);
-    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_held_items::BagSpendsSinceCheckpoint>(app);
-    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<BagChangesSinceCheckpoint>(app);
+    ambition_platformer2d_shared_tangle::lifecycle::declare_session::<crate::PickupsDomain>(app);
+    ambition_platformer2d_shared_tangle::lifecycle::declare_session::<ambition_held_items::HeldItemsDomain>(app);
     app
         // All checkpoint readers must consume the commit in its simulation frame.
         // LoadWorld clears messages before a replay of the next frame.

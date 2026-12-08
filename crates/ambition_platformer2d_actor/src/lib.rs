@@ -38,3 +38,19 @@ mod clock_discipline_tests;
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct ActorDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for ActorDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// Possession holds the bodies of one session, which the next one never
+    /// has.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<control::possession::PossessionState>()
+            .reset_with_each_session::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>();
+    }
+}

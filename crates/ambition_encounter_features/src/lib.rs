@@ -178,14 +178,12 @@ pub use spawn_service::EncounterSpawnServicePlugin;
 
 /// Wave encounters as the unit a composition selects: the driver and its
 /// schedule, the spawn service and the `encounter.cleared` condition, and the
-/// rollback rows the composition declares with them (`RollbackRows`).
+/// rollback rows the composition declares with them (`DomainDeclaration`).
 pub struct WaveEncounterPlugins;
 
-impl ambition_platformer2d_core::snapshot::RollbackRows for WaveEncounterPlugins {
-    /// None of its own: a clear's writes are held outside rollback state
-    /// (`HeldSaveWrites`), and its lifecycle rewinds with its room.
-    fn register_rollback_state<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(_registrar: &mut R) {}
-}
+/// No rows of its own: a clear's writes are held outside rollback state
+/// (`HeldSaveWrites`), and its lifecycle rewinds with its room.
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for WaveEncounterPlugins {}
 
 impl bevy::app::PluginGroup for WaveEncounterPlugins {
     fn build(self) -> bevy::app::PluginGroupBuilder {

@@ -3699,3 +3699,12 @@ mod back_tests {
         );
     }
 }
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct MountDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for MountDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}

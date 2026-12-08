@@ -240,6 +240,8 @@ the three jobs in sequence, build included:
 |---|---|---|---|---|
 | 2026-12-07, tier = `app_it` only (238544be4) | 2871 s (1317 s build; 452 tests in 1550 s) | 514 s | 675 s (601 tests) | 4059 s |
 | 2026-12-08, tier + the six app binaries (5d7a76f3c) | 2167 s (1477 s build; 353 tests in 687 s) | 505 s | 688 s (604 tests) | 3360 s |
+| 2026-12-08, demo apps under libtest, slow unit tests tiered (d1ae558e3) | 955 s (822 s build; 203 tests in 130 s) | 383 s | 247 s demo apps + 584 s (532 tests) | 2169 s |
+| 2026-12-08, tier refreshed from that run, plus the domain declaration (d1ae558e3 + step 6) | 829 s (678 s build; 203 tests in 149 s) | 367 s | 184 s demo apps + 475 s (477 tests) | 1857 s |
 
 The integration job was the dominant cost: 320 of its 452 tests were six
 app binaries, and under libtest those binaries spent 1050 s, 67% of their
@@ -256,6 +258,20 @@ take about 800 under libtest. The lane now runs those binaries under libtest
 occupancy, so the tier now also takes their tests of 10 s or more from the
 run's own logs: 109 unit tests (1590 of the unit job's 2425 test-seconds)
 and 72 more `app_it` tests.
+
+The last run's tests took 1175 s; its build (678 s) recompiled from the core
+crates, which a change there costs, and a change to a game crate costs a
+fraction of it. The first two builds also recompiled Bevy, because the timing
+harness set `RUSTC_BOOTSTRAP` for cargo itself: that flag is part of rustc's
+fingerprint, so a build with it and a build without it each discard the
+other's artifacts. The lane sets it only where a test binary runs (a cargo
+runner), and a measurement must do the same.
+
+What the bound costs: the routine tier now skips 1237 tests, 890 of them
+`app_it` tests that boot the app for 10 s or more under six-way contention.
+The full suite runs them. Times near the threshold move with contention, so
+regenerating the tier from each run keeps moving tests across it: regenerate
+when the lane's test time passes 20 minutes, not after every run.
 
 ### Kept as a measurement instrument
 

@@ -27,6 +27,24 @@ pub mod setup;
 pub mod rooms;
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct GameplaySessionDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for GameplaySessionDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// `PendingLifecycleCommit` keeps the EARLIEST intent, so a retired
+    /// session's residue would refuse the next session's first one. The
+    /// restored-save latch is per session: the next one restores into its
+    /// fresh world.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<lifecycle_commit::PendingLifecycleCommit>()
+            .reset_with_each_session::<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>();
+    }
+}
 #[cfg(test)]
 mod item_schedule_tests;
 

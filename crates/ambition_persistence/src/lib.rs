@@ -12,6 +12,19 @@ pub mod store;
 
 pub use rollback_registration::register_rollback_state;
 
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct PersistenceDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for PersistenceDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// Quest progress is reloaded from each session's save.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session.reset_with_each_session::<quest::QuestRegistry>();
+    }
+}
+
 /// The directory this App reads and writes its settings, save and developer
 /// files in. Defaults to the platform data dir, so production is unchanged.
 ///

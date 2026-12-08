@@ -419,7 +419,7 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
         // restores, and its admission takes the dying participant out.
         app.init_resource::<ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>();
         // The next session's file is its baseline.
-        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_platformer2d_items::pickups::ConsumedSinceCheckpoint>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<ambition_platformer2d_items::PickupsDomain>(app);
         // The save flags and switches rooms that rewind alone wrote, held
         // until their tick is confirmed (CW3): a rewound room drops those it
         // held after the tick it was saved at, and a replay reads the save
@@ -652,8 +652,7 @@ impl Plugin for WorldPrepSchedulePlugin {
         // Both are stamped with a match whose peer projection is the
         // session-relative ordinal, so a stale stamp would read as the next
         // session's first match: see `match_lifecycle::reset_match_with_each_session`.
-        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_match::StocksMatchSettled>(app);
-        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ambition_match::SuddenDeathEntered>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<ambition_match::MatchDomain>(app);
         app.add_message::<crate::stocks_match::SuddenDeathBegan>();
         // the same rule as `BodyHitResolved` below, applied to the clock.
         // `state_the_matchs_pace` writes a `ClockScaleRequest` and this plugin

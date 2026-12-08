@@ -37,7 +37,7 @@ impl Plugin for ConversationPlugin {
         // A conversation belongs to the session that opened it. Its
         // participants are despawned with that session, and the next one must
         // not begin with this state in its first snapshot or input declaration.
-        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ActiveConversation>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<crate::ConversationDomain>(app);
         app.init_resource::<crate::ui_bridge::PresentedConversation>();
         // The conversation's changes, dated in their room, so a room that
         // rewinds puts back the conversation it had (ISL-1b). Logged at the

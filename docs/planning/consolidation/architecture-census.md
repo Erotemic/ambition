@@ -186,17 +186,18 @@ because their semantic lifetime is one session or one activated generation.
 
 | ID | Family | Semantic owner | Storage/representation | Current state | Classification | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| LIFE-SESSION-RESOURCE-AGGREGATE | Session-lived App resources, each declared by its installer | gameplay session | process/App Resources, each with a `reset_with_each_session::<T>` declaration beside its install | The central `SessionScopedResources` bundle was dissolved on 2026-12-07. The plugin that installs a session-lived resource declares it; activation resets it for correctness and retirement for hygiene, and a composition without the domain has neither. | owner-declared state | SOURCE_CONFIRMED |
+| LIFE-SESSION-RESOURCE-AGGREGATE | Session-lived App resources, each declared by its domain | gameplay session | process/App Resources, each named by its domain's `DomainDeclaration::session` | The central `SessionScopedResources` bundle was dissolved on 2026-12-07. Since 2026-12-08 a domain's declaration states its session-lived resources beside its rollback rows, and each plugin that installs its state calls `declare_session`; activation resets them for correctness and retirement for hygiene, and a composition without the domain has neither. | owner-declared state | SOURCE_CONFIRMED |
 | LIFE-CHECKPOINT-RESOURCE-AGGREGATE | SessionCheckpointState root-owned checkpoint coordinator | gameplay session | 6 components of the SessionRoot (required by `SessionRoot` through `SessionCheckpointHorizonPlugin`) | SessionCheckpointState names six components of the session root for one gameplay-session checkpoint coordinator. The reset system and the SessionOwnedCheckpointState aggregate are deleted (C03, 2026-10-07); a new root is born with the defaults. | owner-scoped state | SOURCE_CONFIRMED |
 | LIFE-SESSION-MECHANICS | Generation-owned mechanics stored as App resource | content generation within gameplay session | Resource | SessionMechanics is an App Resource whose semantic owner is the activated generation. Retirement removes it; activation overwrites it. | actual storage owner is broader than semantic owner | SOURCE_CONFIRMED |
 | LIFE-ROOT-OWNED-WORLD | Session-root-owned world components | gameplay session / room | Components on SessionRoot and on each live room root | `RoomSet`, initial-body policy and session requests are on the canonical `SessionRoot`; `RoomGeometry` and `MovingPlatformSet` are on each live room's own root. None is a process-global resource. | owner-scoped state | SOURCE_CONFIRMED |
 
 ### Explicit narrower-lifetime App resources
 
-Since 2026-12-07 no central list names the session-lived process resources:
-each installer declares its own with `reset_with_each_session::<T>`, and
+Since 2026-12-07 no central list names the session-lived process resources.
+Since 2026-12-08 each domain's `DomainDeclaration` names its own (the runtime
+no longer resets other crates' types), and
 `python3 scripts/measure/architecture_census.py` lists the declarations (32 on
-that day, plus three declared `absent_outside_a_session`).
+2026-12-07, plus three declared `absent_outside_a_session`).
 
 `SessionCheckpointState` (a root family, NOT an App resource since C03 landed it on 2026-10-07) holds **6** checkpoint-coordinator components of the session root:
 

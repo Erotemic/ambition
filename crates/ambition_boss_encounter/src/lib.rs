@@ -169,7 +169,7 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
                 .run_if(bevy::prelude::resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>),
         );
         // One session's profiles: the next activation populates them again.
-        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<BossEncounterRegistry>(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<BossEncounterDomain>(app);
         app.add_message::<EncounterGate>();
         app.add_message::<PayloadReleased>();
         app.add_message::<BossPhaseChanged>();
@@ -178,9 +178,6 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         // A slow-motion finish asks the sim clock for its hang (`finish`).
         app.add_message::<ambition_time::time_control::ClockScaleRequest>();
         app.init_resource::<BossDefeatsSinceCheckpoint>();
-        // The next session's file is its baseline, so a replay there must
-        // retract none of this session's defeats.
-        ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<BossDefeatsSinceCheckpoint>(app);
         app.add_message::<BossDefeatRetracted>();
         // A room rewound takes back the defeats it recorded after the tick it
         // was saved at, with their consequences (ISL-2d).
@@ -310,3 +307,20 @@ pub struct ContentQuestRewardSet;
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct BossEncounterDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for BossEncounterDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+    /// One session's profiles: the next activation populates them again. The
+    /// next session's file is its baseline, so a replay there must retract
+    /// none of this session's defeats.
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<BossEncounterRegistry>()
+            .reset_with_each_session::<BossDefeatsSinceCheckpoint>();
+    }
+}

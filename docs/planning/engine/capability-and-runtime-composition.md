@@ -142,7 +142,7 @@ these answers:
 | It installs the domain's systems | The domain's own plugin, in the core's public phases |
 | It orders against the domain's set | A public set owned below both, named for the guarantee (`lifecycle::CheckpointEstablish`), which the domain's set joins |
 | It lends the core an operation that is really the core's | The core owns it and publishes it; the domain calls it. Checkpoint establishment is the session's (`checkpoint::RestCheckpoints`); the shrine only rests. |
-| It declares the domain's rollback rows | The domain's plugin implements `snapshot::RollbackRows`, and the facade preset installs a domain only through `add_domain` (or `add_domain_group`), which adds the plugin and declares its rows with the schema recorder and, under a rollback host, with the backend's registrar. A domain's plugin cannot declare them itself (the backend's registrar is a type no domain names), and since 2026-12-06 there is no separate row list to keep in step with the installs. |
+| It declares the domain's rollback rows | The domain's plugin implements `snapshot::DomainDeclaration` (its rows and its session part), and the facade preset installs a domain only through `add_domain` (or `add_domain_group`), which adds the plugin and declares its rows with the schema recorder and, under a rollback host, with the backend's registrar. A domain's plugin cannot declare them itself (the backend's registrar is a type no domain names), and since 2026-12-06 there is no separate row list to keep in step with the installs. |
 | It asks whether the domain is installed (a profile check) | The domain's plugin declares itself in `capability::InstalledCapabilities`; the check reads that and names no crate |
 | It installs, through the domain's plugin, a system that is not the domain's (the banner drain, a switch's authored verb) | The system moves to its owner in the core first. The domain keeps only an ordering against the owner's set. |
 | A read model in the core reads the domain's presentation state (the camera read `EncounterView` for a fight's zoom) | The request is the core's, in the reader's own vocabulary, and the domain publishes to it under its own name (`camera_ease::RoomZoomRequests`) |
@@ -853,8 +853,9 @@ Loading or unloading arbitrary rewind-owning native plugins at runtime is out of
 scope. Preserve wire IDs and encoding during an ownership-only move; the
 same-build policy stands.
 
-The current `register_engine_rollback_state` still composes broad built-in
-declarations independently of runtime omissions. A broad schema is not itself
+The current `register_engine_rollback_state` lists each built-in domain's
+declaration (`DomainDeclaration::rollback_rows`) independently of runtime
+omissions. A broad schema is not itself
 a desync. The planned selection must drive both the schema and concrete backend
 passes. Keep them typed: `RollbackRegistrar` has generic methods and cannot be
 used as an object-safe `dyn` service. Do not add type-erased rollback lookup to

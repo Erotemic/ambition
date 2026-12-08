@@ -25,3 +25,12 @@ pub use mob_seed::EncounterMobSeed;
 
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
+pub struct ActorSpawnDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for ActorSpawnDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}

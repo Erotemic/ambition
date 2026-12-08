@@ -44,6 +44,7 @@ pub fn rebuild_addressed_work_after_peer_restore(world: &mut World) {
 }
 
 pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
+    use ambition_platformer2d_core::snapshot::DomainDeclaration;
     crate::behavior_inbox::register_rollback_state(registrar);
     crate::obstructions::register_rollback_state(registrar);
     crate::behavior_events::register_rollback_state(registrar);
@@ -72,52 +73,49 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     // registrar; each capability names its own concrete types and projections.
     // This is composition, not a type census: adding state to an existing domain
     // edits only that domain, and the runtime contains no gameplay type paths.
-    ambition_held_items::register_rollback_state(registrar);
-    ambition_abilities::register_rollback_state(registrar);
-    ambition_body_seed::register_rollback_state(registrar);
-    ambition_platformer2d_actor_spawn::register_rollback_state(registrar);
-    ambition_encounter::register_rollback_state(registrar);
-    ambition_combat::register_rollback_state(registrar);
-    ambition_breakables::register_rollback_state(registrar);
-    ambition_world_returns::register_rollback_state(registrar);
-    ambition_world_items::register_rollback_state(registrar);
-    ambition_match::register_rollback_state(registrar);
-    ambition_damage::register_rollback_state(registrar);
-    ambition_platformer2d_actor::register_rollback_state(registrar);
-    ambition_platformer2d_session::register_rollback_state(registrar);
-    ambition_mount::register_rollback_state(registrar);
-    ambition_characters::register_rollback_state(registrar);
+    <ambition_held_items::HeldItemsDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_abilities::AbilitiesDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_body_seed::BodySeedDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_platformer2d_actor_spawn::ActorSpawnDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_encounter::EncounterDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_combat::CombatDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_breakables::BreakablesDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_world_returns::WorldReturnsDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_world_items::WorldItemsDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_match::MatchDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_damage::DamageDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_platformer2d_actor::ActorDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_platformer2d_session::GameplaySessionDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_mount::MountDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_characters::CharactersDomain as DomainDeclaration>::rollback_rows(registrar);
     // ⭐ THE FLOOR DECLARES ITS OWN NOW, and the precedent that settled it is the
     // line right below: `ambition_time` is equally a floor crate and has done so
     // since 2026-08-26. Two floor crates answering the question differently was
     // the last split left in the federation.
-    ambition_platformer2d_core::register_rollback_state(registrar);
-    ambition_time::register_rollback_state(registrar);
-    ambition_boss_encounter::register_rollback_state(registrar);
+    <ambition_platformer2d_core::CoreDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_time::TimeDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_boss_encounter::BossEncounterDomain as DomainDeclaration>::rollback_rows(registrar);
     #[cfg(feature = "dialogue")]
-    ambition_conversation::register_rollback_state(registrar);
-    ambition_sprite_sheet::register_rollback_state(registrar);
-    ambition_platformer2d_shared_tangle::register_rollback_state(registrar);
-    ambition_vfx::register_rollback_state(registrar);
-    ambition_items::register_rollback_state(registrar);
+    <ambition_conversation::ConversationDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_sprite_sheet::SpriteSheetDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_platformer2d_shared_tangle::SharedTangleDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_vfx::VfxDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_items::ItemsDomain as DomainDeclaration>::rollback_rows(registrar);
     // Portal rollback state exists only when the portal capability is enabled.
     #[cfg(feature = "portal")]
-    ambition_portal2d::register_rollback_state(registrar);
-    ambition_persistence::register_rollback_state(registrar);
-    ambition_projectiles::register_rollback_state(registrar);
-    ambition_platformer2d_items::register_rollback_state(registrar);
-    ambition_extension_host::register_rollback_state(registrar);
-    ambition_sim_view::register_rollback_state(registrar);
-    ambition_platformer2d_world::register_rollback_state(registrar);
+    <ambition_portal2d::PortalDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_persistence::PersistenceDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_projectiles::ProjectilesDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_platformer2d_items::PickupsDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_extension_host::ExtensionHostDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_sim_view::SimViewDomain as DomainDeclaration>::rollback_rows(registrar);
+    <ambition_platformer2d_world::WorldDomain as DomainDeclaration>::rollback_rows(registrar);
     registrar.declare_rollback_derived_resource::<crate::authored_switch_commands::AuthoredSwitchCommands>(
         ENGINE,
         "derived.authored_switch_commands",
         "authored switch verbs prepared for the active room; recomputed from the room set and LDtk project",
     );
-    ambition_platformer2d_interaction::register_rollback_state(registrar);
-    ambition_platformer2d_world::rooms::register_gate_portal_rollback_state(registrar);
-    ambition_platformer2d_world::rooms::register_gate_network_rollback_state(registrar);
-    ambition_platformer2d_world::rooms::register_door_lock_rollback_state(registrar);
+    <ambition_platformer2d_interaction::InteractionDomain as DomainDeclaration>::rollback_rows(registrar);
 
     // Rollback participation. These anchors cover the canonical session root,
     // every simulated body, projectile-only entities, encounter authorities,

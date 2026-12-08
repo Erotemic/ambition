@@ -609,64 +609,64 @@ ABSENCE_CONTRACTS: list[dict] = [
         "id": "central-rollback-does-not-enumerate-domains",
         "paths": ["crates/ambition_platformer2d_runtime/src/rollback/mod.rs"],
         "patterns": [
-            # The host may compose a domain's ONE public rollback offer. It may
-            # not reach through that seam to name any concrete gameplay type.
+            # The host may compose a domain's ONE declaration (its `...Domain`
+            # type). It may not reach through it to name a concrete gameplay type.
             {
                 "grep": r"ambition_platformer2d_actor::",
-                "match": r"ambition_platformer2d_actor::(?!register_rollback_state\b)",
+                "match": r"ambition_platformer2d_actor::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_boss_encounter::",
-                "match": r"ambition_boss_encounter::(?!register_rollback_state\b)",
+                "match": r"ambition_boss_encounter::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_characters::",
-                "match": r"ambition_characters::(?!register_rollback_state\b)",
+                "match": r"ambition_characters::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_combat::",
-                "match": r"ambition_combat::(?!register_rollback_state\b)",
+                "match": r"ambition_combat::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_conversation::",
-                "match": r"ambition_conversation::(?!register_rollback_state\b)",
+                "match": r"ambition_conversation::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_cutscene::",
-                "match": r"ambition_cutscene::(?!register_rollback_state\b)",
+                "match": r"ambition_cutscene::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_encounter::",
-                "match": r"ambition_encounter::(?!register_rollback_state\b)",
+                "match": r"ambition_encounter::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_items::",
-                "match": r"ambition_items::(?!register_rollback_state\b)",
+                "match": r"ambition_items::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_platformer2d_shared_tangle::",
-                "match": r"ambition_platformer2d_shared_tangle::(?!register_rollback_state\b)",
+                "match": r"ambition_platformer2d_shared_tangle::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_portal2d::",
-                "match": r"ambition_portal2d::(?!register_rollback_state\b)",
+                "match": r"ambition_portal2d::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_projectiles::",
-                "match": r"ambition_projectiles::(?!register_rollback_state\b)",
+                "match": r"ambition_projectiles::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_sprite_sheet::",
-                "match": r"ambition_sprite_sheet::(?!register_rollback_state\b)",
+                "match": r"ambition_sprite_sheet::(?!\w+Domain\b)",
             },
             {
                 "grep": r"ambition_vfx::",
-                "match": r"ambition_vfx::(?!register_rollback_state\b)",
+                "match": r"ambition_vfx::(?!\w+Domain\b)",
             },
         ],
         "reason": (
             "Domain-owned rollback migration. The runtime may compose a domain's "
-            "single `register_rollback_state` offer, but the concrete types and "
+            "single declaration (`DomainDeclaration`), but the concrete types and "
             "their projections belong in the crate that owns them. A new "
             "gameplay registration therefore changes the owning crate, not a "
             "runtime `domains/` census. Runtime-adjacent state — engine_core, "

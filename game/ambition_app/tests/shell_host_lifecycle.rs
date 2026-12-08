@@ -2481,7 +2481,7 @@ fn a_session_that_follows_another_starts_as_a_fresh_hosts_does() {
             "{succession:?}: peer-compared state differs between a session that \
              followed another one and the first session of a fresh host with the \
              same save. The old session left it, and nothing reset it at the \
-             session edge (declare it with `reset_with_each_session` where it is installed).\n  {}",
+             session edge (name it in its domain's `DomainDeclaration::session`).\n  {}",
             unexpected
                 .iter()
                 .map(|(name, hits)| format!(

@@ -946,15 +946,17 @@ pub struct CutsceneSchedulePlugin;
 /// `seen_flag` into the current save: a scene left playing, or a trigger left
 /// queued, would capture the next session's input and write this session's
 /// flag into the next one's file.
-fn forget_playback_with_each_session(app: &mut bevy::prelude::App) {
-    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<ActiveCutscene>(app);
-    ambition_platformer2d_shared_tangle::lifecycle::reset_with_each_session::<CutsceneTriggerQueue>(app);
-}
-
-/// Installing playback brings its rows (`rollback_registration`).
-impl ambition_platformer2d_core::snapshot::RollbackRows for CutsceneSchedulePlugin {
-    fn register_rollback_state<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+/// Installing playback brings its rows (`rollback_registration`) and its
+/// session part.
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for CutsceneSchedulePlugin {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
         rollback_registration::register_rollback_state(registrar);
+    }
+
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session
+            .reset_with_each_session::<ActiveCutscene>()
+            .reset_with_each_session::<CutsceneTriggerQueue>();
     }
 }
 
@@ -988,7 +990,7 @@ impl Plugin for CutsceneSchedulePlugin {
         // The room this session last announced: a component of the session root.
         ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<ambition_cutscene::LastCutsceneRoom>(app);
         app.init_resource::<ActiveCutscene>();
-        forget_playback_with_each_session(app);
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<Self>(app);
         // The cutscene's changes, dated in their room, so a room that rewinds
         // puts back the cutscene it had (ISL-1b). Logged at the tail of the
         // tick, after the playback and anything else that writes it.
@@ -1054,7 +1056,7 @@ mod tests {
             app.init_resource::<ActiveSessionScope>();
             app.init_resource::<CutsceneTriggerQueue>();
             app.init_resource::<ActiveCutscene>();
-            forget_playback_with_each_session(&mut app);
+            ambition_platformer2d_shared_tangle::lifecycle::declare_session::<CutsceneSchedulePlugin>(&mut app);
             app.world_mut().resource_mut::<CutsceneTriggerQueue>().request("intro");
             let mut held = PlayingCutscene::new(
                 CutsceneRuntime::new(ambition_cutscene::CutsceneScript::new(

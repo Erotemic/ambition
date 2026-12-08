@@ -82,6 +82,15 @@ pub use body_clusters::{
     Grounding, RecoveryRefresh, ResetFacing, BodyInStorage, LinearTravel, PortalRestriction, SourceTurn, SweepSample, CrossedTravel, DEFAULT_RECOVERY_CHARGES,
 };
 pub use rollback_registration::register_rollback_state;
+
+/// This domain's part in the rewind and the session ([`DomainDeclaration`](crate::snapshot::DomainDeclaration)).
+pub struct CoreDomain;
+
+impl crate::snapshot::DomainDeclaration for CoreDomain {
+    fn rollback_rows<R: crate::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}
 // TODO(compat-remove): migrate geometry/frame callers to `ambition_geometry`, then remove
 // these extraction-era re-exports from `ambition_platformer2d_core`.
 pub use ambition_geometry::combat_volume::{CombatVolume, SampledVolume};

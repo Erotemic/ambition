@@ -316,7 +316,7 @@ speedup of a test; report them apart. Status:
 | A06 | void fighters | deleted 2026-12-04; the unaware-attacker contract is now an owner test (`a_resolved_hit_makes_an_unseen_striker_a_remembered_foe`) |
 | A07 | Mockingbird winded window | deleted 2026-12-04 |
 | A08 | final-boss encore, guitar rays | deleted 2026-12-04; the pending-attack cancellation remains |
-| A09 | GNU-ton generic portal contacts | waits: an agent edits `gnu_ton_fight` today |
+| A09 | GNU-ton generic portal contacts | deleted 2026-12-08: `a_gnu_ton_fist_hits_once_after_three_cuts_and_replays_its_scaled_launch` (74.9 s) and `both_gnu_ton_fists_damage_separate_bodies_through_their_paths_in_one_tick` (74.5 s) placed GNU-ton's fists by hand and spawned their hitboxes, so no fight ran; the combat owner tests hold the contracts (`a_strike_through_two_chained_pairs_hurts_where_the_room_lets_it_reach`, `a_scaled_reflected_strike_carries_its_launch_through_an_unequal_native_pair`, `a_chained_half_scale_strike_keeps_its_launch_after_the_source_rebases`). Kept: `both_gnu_ton_fists_keep_their_owner_through_scaled_pairs_and_a_third_cut`, which checks the giant's own limbs |
 | B01 | Smash roster checks in separate boots | merged: five boots into `the_smash_grid_is_the_roster_the_shipped_host_can_seat`; the pinned unarmed list deleted |
 | B02 | Smash ring-out matrix | deleted 2026-12-04 |
 | B03 | ambient bark timing | deleted 2026-12-04 (`hall_barks`, the gallery cadence) |

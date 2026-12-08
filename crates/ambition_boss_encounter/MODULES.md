@@ -29,7 +29,6 @@
 | [`pattern`](src/pattern/mod.rs) | The boss pattern's thinking: tick, control flow, validator, seeds and profile. |
 | [`playtest`](src/playtest.rs) | A temporary playtest aid: a player's shot takes a boss to its next phase. |
 | [`profile`](src/profile.rs) | Assembled per-boss profile: the content-facing bundle. |
-| [`registry`](src/registry.rs) | `BossEncounterRegistry`: the read-only boss data catalog. |
 | [`retraction`](src/retraction.rs) | BOSS-REPLAY-RETRACTION (Q51, Q56): a replay that makes a boss undefeated again makes it undefeated for every boss family, and the consequences of the defeat go with it. |
 | [`rewards`](src/rewards.rs) | Boss reward-chest sync: the ECS mirror of "this boss placement is cleared, so its authored `DropChest` reward exists in the room". |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_boss_encounter`. |

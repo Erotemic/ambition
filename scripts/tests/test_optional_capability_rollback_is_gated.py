@@ -60,7 +60,14 @@ def _registration_lines() -> list[tuple[int, str, bool]]:
     lines = ROLLBACK.read_text(encoding="utf-8").split("\n")
     found: list[tuple[int, str, bool]] = []
     for i, line in enumerate(lines):
-        match = re.search(r"^\s*([a-z_0-9]+)::(?:\w+::)*register_\w*rollback_state\(", line)
+        # A domain's rows are its declaration's (`<crate::XDomain as
+        # DomainDeclaration>::rollback_rows`); the runtime's own modules still
+        # call `register_rollback_state`.
+        match = re.search(
+            r"^\s*<?([a-z_0-9]+)::(?:\w+::)*"
+            r"(?:register_\w*rollback_state\(|\w+ as DomainDeclaration>::rollback_rows\()",
+            line,
+        )
         if not match:
             continue
         # A gate sits on the line above, or on the one above that with a comment

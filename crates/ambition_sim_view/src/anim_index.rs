@@ -80,6 +80,7 @@ pub(crate) struct ActorPoseData {
     /// A rider sits its mount (`crate::pose_view::seated`).
     pub riding: bevy::prelude::Has<ambition_mount::RidingOn>,
     pub playback: Option<&'static ambition_combat::moveset::MovePlayback>,
+    pub control: Option<&'static ambition_characters::control::ActorControl>,
     pub unmirrored: bevy::prelude::Has<ae::Unmirrored>,
 }
 
@@ -735,7 +736,7 @@ pub(crate) fn advance_actor_anim_poses(
         let (frame, added) = index.publish_at(position, a.body, a.feature_id.as_str(), rooms.of(a.body));
         let facing = ae::mirror_side(a.kin.facing, a.unmirrored);
         if !added {
-            frame.stop = frame.stop.next(Some(frame.anim), anim, free, dt);
+            frame.stop = frame.stop.next(Some(frame.anim), anim, free, a.control, dt);
             frame.turn = frame.turn.next(Some((frame.anim, frame.facing)), anim, facing, free, dt);
         }
         frame.anim = anim;

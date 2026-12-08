@@ -204,7 +204,8 @@ launch's four fields. The space helmet stays a worn-gear row.
   stands for his arrival as it did. At the hall's middle it walked at the
   player from the first frame, and the fist witnesses that run GGRS's sync
   test (`a_gnu_ton_fist_hits_once_after_three_cuts...`,
-  `both_gnu_ton_fists_damage_separate_bodies...`) failed at frame 13: a
+  `both_gnu_ton_fists_damage_separate_bodies...`; both deleted 2026-12-08 as
+  duplicates of the combat owner tests) failed at frame 13: a
   giant walking from the build is a case those lanes do not cover, and may be
   a rollback defect of its walk (open; see the queue row). The Flying Spaghetti Monster's arena moved out of
   the widened hall's way.

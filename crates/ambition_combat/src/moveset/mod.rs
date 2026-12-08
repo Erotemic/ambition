@@ -2511,7 +2511,7 @@ pub fn out_of_shield_admits(
             rises_out_of_shield(gate, dir, ae::OutOfShieldAction::UpSpecial)
                 || is_the_guard_special(moveset, action_set, dir, grounded)
         }
-        RequestedVerb::Attack | RequestedVerb::Smash => {
+        RequestedVerb::Attack(_) => {
             rises_out_of_shield(gate, dir, ae::OutOfShieldAction::UpAttack)
         }
     }
@@ -3317,8 +3317,7 @@ pub fn chain_successor<'m>(
 /// The verb a request names, before the moveset turns it into a move.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RequestedVerb {
-    Attack,
-    Smash,
+    Attack(AttackStrength),
     Special,
     Grab,
 }
@@ -3387,13 +3386,14 @@ impl MoveRequest {
                 cancel_names: ambition_entity_catalog::cancel_names_for(SPECIAL_VERB, false),
                 running_attack: false,
             },
-            RequestedVerb::Attack | RequestedVerb::Smash => {
-                let base = if self.verb == RequestedVerb::Smash { SMASH_VERB } else { ATTACK_VERB };
-                // A run pre-empts the smash gesture (the flick that enters a
-                // run is the flick a smash reads), but only when the fighter
-                // authors a running attack.
+            RequestedVerb::Attack(strength) => {
+                let base = if strength == AttackStrength::Smash { SMASH_VERB } else { ATTACK_VERB };
+                // Only the ordinary attack uses the running stance.
                 let running_attack = self.running
                     && grounded
+                    && strength == AttackStrength::Normal
+                    && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
+                    && self.held == HeldMelee::Unarmed
                     && moveset
                         .move_for_verb_in_stance(&ambition_entity_catalog::dash_stance_verb(ATTACK_VERB), grounded)
                         .is_some();
@@ -3402,11 +3402,16 @@ impl MoveRequest {
                     HeldMelee::Weapon => moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded),
                     HeldMelee::Unarmed => moveset
                         .move_for_attack(
-                            if running_attack { ATTACK_VERB } else { base },
+                            base,
                             self.direction,
                             grounded,
                             running_attack,
                         )
+                        .or_else(|| {
+                            (strength == AttackStrength::Smash && grounded && self.direction == AttackDir::Neutral)
+                                .then(|| moveset.move_for_directional_verb(SMASH_VERB, AttackDir::Forward, true))
+                                .flatten()
+                        })
                         .or_else(|| {
                             (base == SMASH_VERB)
                                 .then(|| moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded))
@@ -3437,12 +3442,12 @@ impl MoveRequest {
         selected: Option<&MoveSpec>,
         held_string: bool,
     ) -> Option<&'m MoveSpec> {
-        let attack = matches!(self.verb, RequestedVerb::Attack | RequestedVerb::Smash);
-        let branch = (self.verb == RequestedVerb::Attack && self.direction != AttackDir::Neutral)
+        let basic = matches!(self.verb, RequestedVerb::Attack(AttackStrength::Normal | AttackStrength::Tilt));
+        let branch = (basic && self.direction != AttackDir::Neutral)
             .then(|| chain_successor(moveset, playback, Some(self.direction)))
             .flatten();
         let again = held_string
-            || (attack
+            || (basic
                 && (self.direction == AttackDir::Neutral
                     || selected.is_some_and(|spec| spec.id == playback.spec.id)));
         branch.or_else(|| again.then(|| chain_successor(moveset, playback, None)).flatten())
@@ -4010,42 +4015,10 @@ pub fn trigger_moveset_moves(
             // A dedicated pogo press IS a down-air (the move carrying the pogo
             // on-hit technique); a plain melee press resolves by aim. When only
             // pogo is pressed, force Down so an aerial body reaches `attack_air_down`.
-            let (base_verb, dir, gesture_grounded) = if pogo_pressed && gesture.pressed.is_none() {
-                (ATTACK_VERB, AttackDir::Down, grounded)
-            } else if let Some(intent) = gesture.pressed {
-                (
-                    if intent.strength == AttackStrength::Smash {
-                        SMASH_VERB
-                    } else {
-                        ATTACK_VERB
-                    },
-                    intent.direction,
-                    intent.posture == AttackPosture::Grounded,
-                )
-            } else {
-                (ATTACK_VERB, AttackDir::Down, grounded)
-            };
-            // A HELD ITEM OWNS THIS PRESS: a weapon answers with its swing
-            // (no smash or running variant — those are the wearer's), and an
-            // item with no melee answers on its own road, so nothing runs here.
-            // A RUN PRE-EMPTS THE SMASH GESTURE, and it has to, because
-            // the two inputs are the same one. `resolve_attack_gesture` calls a
-            // press a SMASH when a direction FLICK preceded it inside the
-            // window — and flicking a direction is exactly how a player enters
-            // a run, so the canonical dash-attack input (tap forward, press
-            // Attack) was answered with a forward smash and the running attack
-            // was unreachable by the way it is actually performed.
-            //
-            // this is the genre's answer, not a preference. Ultimate,
-            // Smash 4, Brawl and Melee all resolve Attack-out-of-a-run as the
-            // running attack; none of them lets a forward smash come straight
-            // out of one without a cancel first. So there is no knob here —
-            // where the games AGREE, we ship what they do.
-            //
-            // conditioned on the move being AUTHORED, which is what keeps
-            // this from stealing a smash. A fighter with no running attack
-            // resolves its press exactly as before, rather than falling through
-            // to a tilt.
+            let (strength, dir, gesture_grounded) = gesture.pressed.map_or(
+                (AttackStrength::Normal, AttackDir::Down, grounded),
+                |intent| (intent.strength, intent.direction, intent.posture == AttackPosture::Grounded),
+            );
             // Slash recoil can stop a run before the move starts.
             let attack_from_run = frame.melee_pressed
                 && movement_events_this_tick(steps.get(entity).ok(), step_tick.as_deref().map(|tick| tick.0))
@@ -4055,7 +4028,7 @@ pub fn trigger_moveset_moves(
             // on its own road, so nothing runs here.
             let held_melee = HeldMelee::of(held);
             let request = MoveRequest {
-                verb: if base_verb == SMASH_VERB { RequestedVerb::Smash } else { RequestedVerb::Attack },
+                verb: RequestedVerb::Attack(strength),
                 direction: dir,
                 grounded: gesture_grounded,
                 running: running || attack_from_run,
@@ -4088,7 +4061,7 @@ pub fn trigger_moveset_moves(
                     .map(|facts| facts.air_jump_rise_owned)
                     .unwrap_or(0.0);
             }
-            started_by = (base_verb == SMASH_VERB && !running_attack)
+            started_by = (strength == AttackStrength::Smash)
                 .then_some(ambition_entity_catalog::ChargeGesture::Smash);
             // ⛔ PROPOSED, like everything else on this road. A press the
             // playing move refuses must not turn the fighter around.

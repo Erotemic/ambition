@@ -3484,6 +3484,108 @@ fn a_pad_player_fighting_as(fighter: &str) -> (App, Entity, Entity) {
     (app, pad, body)
 }
 
+#[test]
+fn smash_inputs_survive_running_and_buffering_on_the_host() {
+    use ambition_platformer2d::{
+        actor, combat::moveset::{ActorMoveset, MovePlayback},
+        persistence::settings::{RightStickMode, UserSettings},
+    };
+    use bevy::input::gamepad::{GamepadAxis, RawGamepadAxisChangedEvent, RawGamepadEvent};
+
+    let (mut app, pad, alice) = a_pad_player_fighting_as("npc_alice");
+    let scout = crate::common::smash::seat(&mut app, 0);
+    let home = app.world().get::<actor::BodyKinematics>(alice).unwrap().pos;
+    let axis = |app: &mut App, axis, value| {
+        app.world_mut().write_message(RawGamepadEvent::Axis(
+            RawGamepadAxisChangedEvent::new(pad, axis, value),
+        ));
+    };
+    let left_stick = |app: &mut App, x, y| {
+        axis(app, GamepadAxis::LeftStickX, x);
+        axis(app, GamepadAxis::LeftStickY, y);
+    };
+    let right_stick = |app: &mut App, x, y| {
+        axis(app, GamepadAxis::RightStickX, x);
+        axis(app, GamepadAxis::RightStickY, y);
+    };
+    let reset = |app: &mut App| {
+        left_stick(app, 0.0, 0.0);
+        right_stick(app, 0.0, 0.0);
+        for button in [GamepadButton::South, GamepadButton::RightThumb] {
+            pad_hold(app, pad, button, 0.0);
+        }
+        assert!(hold_until(app, |app| app.world().get::<MovePlayback>(alice).is_none()).is_some());
+        let world = app.world_mut();
+        let mut bodies = world.query::<(&mut actor::MotionModel, actor::BodyClusterQueryData)>();
+        let (mut model, mut body) = bodies.get_mut(world, alice).unwrap();
+        actor::transit_body(&mut model, &mut body.as_clusters_mut(), home, actor::TransitVelocity::Zero);
+        settle(app);
+    };
+    let expected = |app: &App, body, verb: &str| {
+        app.world().get::<ActorMoveset>(body).unwrap().0.move_for_verb(verb).unwrap().id.clone()
+    };
+    let expect_move = |app: &mut App, body, verb| {
+        let wanted = expected(app, body, verb);
+        assert!(hold_until(app, |app| {
+            app.world().get::<MovePlayback>(body).is_some_and(|p| p.spec.id == wanted)
+        }).is_some(), "the physical input must start {verb} ({wanted})");
+    };
+
+    // A press five updates after the flick is still a smash.
+    for (x, y, verb) in [
+        (-1.0, 0.0, "smash_forward"),
+        (0.0, 1.0, "smash_up"),
+        (0.0, -1.0, "smash_down"),
+    ] {
+        reset(&mut app);
+        left_stick(&mut app, x, y);
+        for _ in 0..5 {
+            app.update();
+        }
+        pad_hold(&mut app, pad, GamepadButton::South, 1.0);
+        expect_move(&mut app, alice, verb);
+    }
+
+    reset(&mut app);
+    left_stick(&mut app, -1.0, 0.0);
+    for _ in 0..15 {
+        app.update();
+    }
+    pad_hold(&mut app, pad, GamepadButton::South, 1.0);
+    expect_move(&mut app, alice, "attack_dash");
+
+    for (mode, verb) in [
+        (RightStickMode::SmashAttack, "smash_forward"),
+        (RightStickMode::TiltAttack, "attack_forward"),
+    ] {
+        reset(&mut app);
+        app.world_mut().resource_mut::<UserSettings>().controls.right_stick_mode = mode;
+        left_stick(&mut app, -1.0, 0.0);
+        for _ in 0..15 {
+            app.update();
+        }
+        right_stick(&mut app, -1.0, 0.0);
+        expect_move(&mut app, alice, verb);
+    }
+
+    left_stick(&mut app, 0.0, 0.0);
+    right_stick(&mut app, 0.0, 0.0);
+    assert!(hold_until(&mut app, |app| {
+        app.world().get::<MovePlayback>(alice).is_some_and(|p| p.spec.duration_s - p.t < 0.11)
+    }).is_some());
+    left_stick(&mut app, 0.0, 1.0);
+    pad_hold(&mut app, pad, GamepadButton::RightThumb, 1.0);
+    app.update();
+    assert_eq!(app.world().get::<MovePlayback>(alice).unwrap().spec.id, expected(&app, alice, "attack_forward"));
+    left_stick(&mut app, 0.0, 0.0);
+    pad_hold(&mut app, pad, GamepadButton::RightThumb, 0.0);
+    expect_move(&mut app, alice, "smash_up");
+
+    Buttonlike::press(&KeyCode::ArrowDown, app.world_mut());
+    Buttonlike::press(&KeyCode::KeyB, app.world_mut());
+    expect_move(&mut app, scout, "smash_down");
+}
+
 /// Every move id this body reaches through a `special*` verb, read off its OWN
 /// authored moveset.
 ///

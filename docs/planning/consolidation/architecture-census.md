@@ -42,8 +42,8 @@ These single-owner shapes hold now. Code against them.
 
 Open pressure:
 
-- **32** process/App resources are explicitly documented by source as session- or
-  generation-owned and are still App resources (section 3; campaign C03).
+- The domain declarations name **34** App resources with session or
+  generation lifetimes (section 3, campaign C03).
 - Each optional read of a session-owned canonical authority states what its
   absence means (C07 converged 2026-10-08; `session-authority-none-arms.md`).
 - The facade crate and the large crates still need ownership review (sections 11
@@ -196,20 +196,20 @@ because their semantic lifetime is one session or one activated generation.
 Since 2026-12-07 no central list names the session-lived process resources.
 Since 2026-12-08 each domain's `DomainDeclaration` names its own (the runtime
 no longer resets other crates' types), and
-`python3 scripts/measure/architecture_census.py` lists the declarations (32 on
-2026-12-07, plus three declared `absent_outside_a_session`).
+`python3 scripts/measure/architecture_census.py` lists the declarations.
+The source has 31 resources with a session reset and three resources
+that are absent outside a session.
 
 `SessionCheckpointState` (a root family, NOT an App resource since C03 landed it on 2026-10-07) holds **6** checkpoint-coordinator components of the session root:
 
 `SessionCheckpointOperations, SessionCheckpointOutcomes, AcceptedCheckpointRestore, AbandonedCheckpointOperation, SessionStartupResume, OutstandingCheckpointRequest`.
 
-`SessionMechanics` is one more App resource whose semantic owner is the activated
-content generation. The unique total is **32** — the two App-resource lists are disjoint, so
-it is their sum (the root family is not counted). `scripts/checks/check_session_owner_census_matches_source.py` checks
-both name lists and every restated count against source.
+`SessionMechanics` is one of the three resources absent outside a
+session. The active content generation owns it. The total of 34 App
+resources excludes the components on the session root.
 
-Fifteen members are optional (`Option<ResMut<..>>`, present only when their
-capability is installed), and they are counted: `BossEncounterRegistry`, the four
+The 2026-10-08 reset bundle counted fifteen optional members,
+including the retired boss profile copy, the four
 since-checkpoint records, `ActiveCutscene`, `CutsceneTriggerQueue`,
 `ActiveConversation`, `CutsceneSkipHold`, `SimTick`, `ImpactHitstop`,
 `RequestedClockScale`, `ClockState`, `WorldTime` and `GatePortalPhases` (parsed

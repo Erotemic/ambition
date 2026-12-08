@@ -1,10 +1,6 @@
 //! Named Ambition boss content registration.
 //!
-//! Owns Ambition's immutable App-local boss fragment and the live
-//! [`BossEncounterRegistry`] resource used by an active session. The general
-//! boss machinery (profiles, specs, encounter registry/system, patterns) still
-//! lives in `ambition_boss_encounter`; this module owns the bespoke per-boss
-//! *behavior* that names individual bosses, and the idle-bark ticker:
+//! Registers Ambition's boss catalog fragment and its boss behavior systems.
 
 use ambition_platformer2d_shared_tangle::schedule::GameplayGated;
 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
@@ -310,7 +306,6 @@ impl Plugin for AmbitionBossContentPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::CombatSet::ContentFlavor),
         );
 
-        app.insert_resource(ambition_boss_encounter::BossEncounterRegistry::default());
         app.add_systems(Update, inugami::frame_the_pursuit.before(ambition_sim_view::camera_snapshot::CameraObservationSet));
         app.add_systems(Update, gnu_ton::conductor::frame_exhibition.before(ambition_sim_view::camera_snapshot::CameraObservationSet));
 
@@ -318,15 +313,7 @@ impl Plugin for AmbitionBossContentPlugin {
         // never by the host's sim plugin (anti-god rule 5).
         app.init_resource::<CutRopeBossArenaState>();
         app.init_resource::<CutRopeHeavyObjectCycle>();
-        // A composition with no session lifecycle has no activation. The
-        // reader then reads an empty channel.
-        app.add_message::<ambition_platformer2d::platformer::lifecycle::SessionScopeActivated>();
-        app.add_systems(
-            Update,
-            cut_rope::restart_heavy_object_cycle_on_activation
-                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_platformer2d::platformer::lifecycle::SessionScopeActivated>)
-                .in_set(ambition_platformer2d::platformer::lifecycle::SessionScopeSet::Activate),
-        );
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<cut_rope::CutRopeDomain>(app);
         app.init_resource::<PendingCutRopeRoomReplay>();
         // Content's own narrative vocabulary, registered the same way the
         // engine registers its own — which is the whole reason the ledger is

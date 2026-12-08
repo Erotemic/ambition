@@ -508,12 +508,12 @@ with the same save. The rules:
   a new family ends by default). `OwnedSfxMessage` crosses, because its reader
   plays only for the live audio owner. The camera rests
   (`rest_the_camera_on_activation`).
-- **Session state resets at the activation.** The plugin that installs a
-  session-lived resource declares it with `reset_with_each_session::<T>`. An
-  owner whose reset is not a default resets it itself in
-  `SessionScopeSet::Activate`: portal frames
-  (`forget_portal_frames_on_activation`), the cut-rope heavy-object cycle
-  (`restart_heavy_object_cycle_on_activation`) and every per-attempt ledger
+- **Session state resets at the activation.** The domain that owns a
+  session-lived resource declares it (`DomainDeclaration::session`,
+  `reset_with_each_session::<T>`), among them portal frames
+  (`PortalDomain`), the life ledger (`ActorDomain`) and the cut-rope
+  heavy-object cycle (`CutRopeDomain`). An owner whose reset is not a default
+  resets it itself in `SessionScopeSet::Activate`: every per-attempt ledger
   (`install_attempt_scoped` registers `forget_attempts_on_activation`).
 - **A session is built from its own experience's save.** Persistence prepares
   it (`prepare_the_save_of`); the builder reads it through `CandidateSave`, and

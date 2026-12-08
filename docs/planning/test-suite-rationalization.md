@@ -243,6 +243,33 @@ the three jobs in sequence, build included:
 | 2026-12-08, demo apps under libtest, slow unit tests tiered (d1ae558e3) | 955 s (822 s build; 203 tests in 130 s) | 383 s | 247 s demo apps + 584 s (532 tests) | 2169 s |
 | 2026-12-08, tier refreshed from that run, plus the domain declaration (d1ae558e3 + step 6) | 829 s (678 s build; 203 tests in 149 s) | 367 s | 184 s demo apps + 475 s (477 tests) | 1857 s |
 
+A routine change, measured the same way: a change to one `ambition_combat`
+file (`23772e1e6`, the file touched), which selects four jobs and 149 `app_it`
+modules. Every job passed.
+
+| Run | Integration (nextest) | Unit (libtest) | Demo apps | `app_it` | Total |
+|---|---|---|---|---|---|
+| 2026-12-08, combat change (23772e1e6) | 264 s (150 s build; 146 tests in 111 s) | 287 s (125 crates) | 157 s | 283 s | 991 s |
+
+A change that selects everything (a core crate, a manifest) was still over
+20 minutes under that tier: 1857 s, its tests 1175 s. The tests had to give
+way, since the rebuild is compile time (the workspace links with mold and
+builds dev without debuginfo). So a change that reaches more than half the
+workspace's crates runs under the wide tier (`scripts/baselines/routine_skip_wide.txt`,
+`slow_tier.py --wide`): each test of 6 s or more, 1646 rows with the routine
+tier inside it. Under it `app_it` runs the 242 routine tests under 6 s, the
+demo apps their few cheap tests, and the unit job is nearly unchanged (its
+time is mostly one process per crate). The comprehensive run still runs
+everything, and a combat or content change keeps the routine tier.
+
+| Run | Integration (nextest) | Unit (libtest) | Demo apps | `app_it` | Total |
+|---|---|---|---|---|---|
+| 2026-12-08, everything, a one-line edit of `ambition_snapshot` (99 crates rebuilt), wide tier | 266 s (188 s build) | 281 s | 12 s | 225 s | 783 s |
+
+Every job passed. The build of a deep change scales with how much source
+changed, not only with how many crates it reaches: the same 99 crates took
+678 s after step 6's edits to some forty crates, and 188 s after one line.
+
 The integration job was the dominant cost: 320 of its 452 tests were six
 app binaries, and under libtest those binaries spent 1050 s, 67% of their
 test-seconds in tests of 10 s or more. The tier now takes those tests
@@ -299,7 +326,7 @@ speedup of a test; report them apart. Status:
 | A06 | void fighters | deleted 2026-12-04; the unaware-attacker contract is now an owner test (`a_resolved_hit_makes_an_unseen_striker_a_remembered_foe`) |
 | A07 | Mockingbird winded window | deleted 2026-12-04 |
 | A08 | final-boss encore, guitar rays | deleted 2026-12-04; the pending-attack cancellation remains |
-| A09 | GNU-ton generic portal contacts | waits: an agent edits `gnu_ton_fight` today |
+| A09 | GNU-ton generic portal contacts | deleted 2026-12-08: `a_gnu_ton_fist_hits_once_after_three_cuts_and_replays_its_scaled_launch` (74.9 s) and `both_gnu_ton_fists_damage_separate_bodies_through_their_paths_in_one_tick` (74.5 s) placed GNU-ton's fists by hand and spawned their hitboxes, so no fight ran; the combat owner tests hold the contracts (`a_strike_through_two_chained_pairs_hurts_where_the_room_lets_it_reach`, `a_scaled_reflected_strike_carries_its_launch_through_an_unequal_native_pair`, `a_chained_half_scale_strike_keeps_its_launch_after_the_source_rebases`). Kept: `both_gnu_ton_fists_keep_their_owner_through_scaled_pairs_and_a_third_cut`, which checks the giant's own limbs |
 | B01 | Smash roster checks in separate boots | merged: five boots into `the_smash_grid_is_the_roster_the_shipped_host_can_seat`; the pinned unarmed list deleted |
 | B02 | Smash ring-out matrix | deleted 2026-12-04 |
 | B03 | ambient bark timing | deleted 2026-12-04 (`hall_barks`, the gallery cadence) |

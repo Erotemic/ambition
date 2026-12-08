@@ -12,6 +12,10 @@ use ambition_characters::brain::fighter::options::AttackOption;
 use ambition_characters::perception::WorldView;
 
 fn frames(startup_s: f32, reach: f32, max_damage: i32, max_knockback: f32) -> MoveFrameData {
+    let coverage = (reach > 0.0).then(|| ambition_entity_catalog::MoveCoverage {
+        min: (0.0, -12.0),
+        max: (reach, 12.0),
+    });
     MoveFrameData {
         total_s: startup_s + 0.1 + 0.2,
         charge_hold_at_s: None,
@@ -28,10 +32,12 @@ fn frames(startup_s: f32, reach: f32, max_damage: i32, max_knockback: f32) -> Mo
         // SPLIT states its own time.
         threat_live_at_s: None,
         // A forward poke of that length — the shape these fixtures mean.
-        coverage: (reach > 0.0).then(|| ambition_entity_catalog::MoveCoverage {
-            min: (0.0, -12.0),
-            max: (reach, 12.0),
-        }),
+        coverage,
+        contact_regions: coverage.into_iter().map(|bounds| ambition_entity_catalog::MoveContactRegion {
+            start_s: startup_s,
+            end_s: startup_s + 0.1,
+            bounds,
+        }).collect(),
         // This fixture authors no windbox.
         push_coverage: None,
         push_dir: None,
@@ -88,20 +94,33 @@ fn state(me_x: f32, foe_x: f32) -> ShadowState {
 }
 
 #[test]
-fn rollout_honors_the_near_edge_and_height_of_an_anti_air() {
+fn rollout_checks_the_contact_region_at_the_elapsed_time() {
     let mut shadow = state(300.0, 300.0);
     let mut attack = frames(0.05, 46.0, 4, 70.0);
-    attack.coverage = Some(ambition_entity_catalog::MoveCoverage {
+    use ambition_entity_catalog::{MoveContactRegion, MoveCoverage};
+    let high = MoveCoverage {
         min: (18.0, -70.0),
         max: (46.0, -22.0),
-    });
+    };
+    let low = MoveCoverage { min: (18.0, -12.0), max: (46.0, 22.0) };
+    attack.coverage = Some(high.union(low));
+    attack.contact_regions = [
+        MoveContactRegion { start_s: 0.05, end_s: 0.1, bounds: low },
+        MoveContactRegion { start_s: 0.1, end_s: 0.15, bounds: high },
+    ].into();
     shadow.me.phase = ShadowPhase::Move { frames: attack, t: 0.06, landed: false };
 
     shadow.foe.pos = shadow.me.pos + ae::Vec2::new(0.0, -22.0);
     assert_eq!(my_move_lands(&shadow.me, &shadow.foe, ae::Vec2::X, ae::Vec2::Y), None);
 
     shadow.foe.pos = shadow.me.pos + ae::Vec2::new(24.0, -54.0);
+    assert_eq!(my_move_lands(&shadow.me, &shadow.foe, ae::Vec2::X, ae::Vec2::Y), None);
+    let ShadowPhase::Move { ref mut t, .. } = shadow.me.phase else { unreachable!() };
+    *t = 0.1;
     assert_eq!(my_move_lands(&shadow.me, &shadow.foe, ae::Vec2::X, ae::Vec2::Y), Some(4));
+
+    shadow.foe.pos.x = shadow.me.pos.x;
+    assert_eq!(my_move_lands(&shadow.me, &shadow.foe, ae::Vec2::X, ae::Vec2::Y), None);
 }
 
 fn profile(rollout_k: u32, rollout_depth: u32) -> FighterBrainProfile {

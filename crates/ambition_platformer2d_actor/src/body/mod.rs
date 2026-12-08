@@ -68,7 +68,6 @@ mod interact;
 pub mod navigation;
 pub mod perception;
 mod pet;
-mod rest_row;
 mod rally;
 pub use rally::rally_allies_to_the_fight;
 mod beat_cues;
@@ -103,7 +102,6 @@ pub use pet::{
     PET_SECONDS, PET_WALK_SPEED, PetBeat, PetRequested, PetStage, advance_pet_beats,
     apply_pet_requests, project_pet_holds,
 };
-pub use rest_row::{REST_ROW_WRITER, pin_rest_rows};
 #[cfg(feature = "dialogue")]
 pub use talk_spacing::{TALK_GAP, TalkSpacing, space_the_talkers};
 #[cfg(test)]
@@ -366,12 +364,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             "resource.life_ledger_bookings",
             crate::body::life::retract_room_bookings,
         );
-        app.add_systems(
-            Update,
-            crate::body::life::forget_life_ledger_on_activation
-                .in_set(ambition_platformer2d_shared_tangle::lifecycle::SessionScopeSet::Activate)
-                .run_if(on_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>),
-        );
+        ambition_platformer2d_shared_tangle::lifecycle::declare_session::<crate::ActorDomain>(app);
         app.add_systems(
             sim,
             (

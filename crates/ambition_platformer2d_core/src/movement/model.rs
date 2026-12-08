@@ -751,16 +751,15 @@ impl MotionModel {
     /// of one body width is enough for a walker and too short for a body
     /// that coasts. The law owns the braking rate, so the law answers. Each
     /// law takes the stronger of its two ground rates (input against the
-    /// motion, hands off). The responsive law applies BOTH of its rates when
-    /// the stick is released (it approaches a zero target at `run_accel` and
-    /// then applies `ground_friction`), so hands off it brakes at their sum.
+    /// motion, hands off). The responsive law uses the sum of run acceleration
+    /// and ground friction for both.
     /// A crawler sets its speed directly and stops at once.
     pub fn ground_stop_distance(&self, speed: f32) -> f32 {
         let decel = match self {
             Self::AxisSwept(axis) => {
                 let locomotion = &axis.params.locomotion;
                 match locomotion.horizontal_law {
-                    AxisHorizontalLaw::Responsive => locomotion.run_accel + locomotion.ground_friction,
+                    AxisHorizontalLaw::Responsive => locomotion.responsive_ground_brake(),
                     AxisHorizontalLaw::Momentum(law) => law.ground_reverse_accel.max(law.ground_coast_decel),
                 }
             }
@@ -781,7 +780,7 @@ impl MotionModel {
             Self::AxisSwept(axis) => {
                 let locomotion = &axis.params.locomotion;
                 match locomotion.horizontal_law {
-                    AxisHorizontalLaw::Responsive => locomotion.run_accel + locomotion.ground_friction,
+                    AxisHorizontalLaw::Responsive => locomotion.responsive_ground_brake(),
                     AxisHorizontalLaw::Momentum(law) => law.ground_coast_decel,
                 }
             }

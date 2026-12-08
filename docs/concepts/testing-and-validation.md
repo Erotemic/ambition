@@ -63,7 +63,11 @@ A change it cannot place (the workspace manifest or lock, the app crate,
 it (`--paths a b` for a hypothetical change). The selection is read from the
 manifests and sources (`scripts/lib/test_selection.py`); nobody keeps a list
 of paths. It leaves the slow tier, doctests, clippy and the slower Python
-checkers to the default plan, which runs at a handoff or milestone.
+checkers to the default plan, which runs at a handoff or milestone. It skips
+the routine tier (`scripts/baselines/routine_skip.txt`, tests of 10 s or
+more); a change that reaches more than half the workspace's crates skips the
+wide tier instead (`routine_skip_wide.txt`, 6 s or more), so that check also
+stays under 20 minutes with its rebuild.
 
 Useful modes:
 

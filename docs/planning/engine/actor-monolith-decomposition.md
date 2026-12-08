@@ -912,6 +912,25 @@ Measured with `measure_kernel_module_graph.py`: `body` 21,326 production
 lines (37,841 in all) before, 21,214 (37,729) after; still a DAG, and no
 single edge splits the largest component.
 
+### K44 — The rest row at the sprite sheet — DONE 2026-12-08
+
+`rest_row` pins the row a catalog look names as its rest (`rest_row`) on each
+body nothing else has pinned. It reads the catalog's types
+(`ambition_characters`), the sim clock and `PinnedRow`, the channel the
+sprite sheet defines, and nothing in the actor crate. It is
+`ambition_sprite_sheet::character::rest_row`, beside `PinnedRow`, with its
+test. Combat also had every read, but a rest look is not combat; the sprite
+sheet owns the pin channel and the rows. Its one new direct edge,
+`ambition_time`, was already in the sprite sheet's closure (world,
+shared_tangle and vfx depend on it), so no consumer links a new crate. The
+runtime chains it before `direction::pin_poses`, and `direction` names
+`REST_ROW_WRITER` at the new path. No rollback row (derived every tick); the
+schedule-memory adjudication follows the path.
+
+Measured with `measure_kernel_module_graph.py`: `body` 21,214 production
+lines (37,729 in all) before, 20,962 (37,477) after; still a DAG, and no
+single edge splits the largest component.
+
 ### Migration acceptance for each packet
 
 Capture a before/after record with: removed file paths and edges, resolved

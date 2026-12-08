@@ -43,6 +43,13 @@ THRESHOLD = 60.0
 #: with `--routine`; the comprehensive run still runs every test.
 ROUTINE = REPO / "scripts" / "baselines" / "routine_skip.txt"
 ROUTINE_THRESHOLD = 10.0
+#: The wide tier: what `./run_tests.sh --changed` skips when the change reaches
+#: more than half the workspace's crates (a core crate, a manifest). Such a
+#: change rebuilds most of the workspace, about 11 minutes, so its tests get the
+#: rest of the 20; the routine tier left it a 31-minute check (2026-12-08).
+#: Written with `--wide`; it holds the routine tier as well.
+WIDE = REPO / "scripts" / "baselines" / "routine_skip_wide.txt"
+WIDE_THRESHOLD = 6.0
 #: Binaries the tier never takes. The workspace policies are structural checks
 #: that execute no simulation; they stay in the default lane, and their cost is
 #: fixed in their scanner, not by running them less.
@@ -53,6 +60,14 @@ HEADER = """\
 # `--with-slow`, `--heavy` and the exhaustive plan run them.
 # Written by `python3 scripts/measure/slow_tier.py --write` from the per-test
 # ledger. One test per line: binary, test, seconds in the measured run.
+"""
+WIDE_HEADER = """\
+# The wide tier: the tests `./run_tests.sh --changed` skips when the change
+# reaches more than half the workspace's crates. It holds the routine tier and
+# each test that took WIDE_THRESHOLD seconds or more in the measured run (six
+# threads, the whole binary running). The comprehensive `./run_tests.sh` runs
+# them. Written by `python3 scripts/measure/slow_tier.py --wide --write`.
+# One test per line: binary, test, seconds in the measured run.
 """
 ROUTINE_HEADER = """\
 # The routine tier: the tests `./run_tests.sh --changed` skips, each of which
@@ -79,6 +94,8 @@ def with_log(row: dict, log: Path, binary_name: str) -> dict:
     return {**row, "binaries": [*binaries, entry], "commit": f"{row.get('commit', '?')} + {log.name}"}
 
 
+#: A nextest result line: `PASS [  1.234s] (12/34) package::binary test::name`.
+NEXTEST_TIME = re.compile(r"^\s+(?:PASS|FAIL) \[\s*([0-9.]+)s\]\s+(?:\(\d+/\d+\)\s+)?(\S+::\S+)\s+(\S+)")
 RUNNING = re.compile(r"^\s*Running (?:unittests )?\S+ \((?:.*/)?deps/(\w+?)-[0-9a-f]+\)")
 
 
@@ -95,7 +112,8 @@ def log_times(logs: list[Path], default_binary: str) -> dict[str, dict[str, floa
     """binary id -> {test: seconds} from libtest `--report-time` logs.
 
     A `cargo test` log names each binary in its `Running` line; a log of one
-    binary run directly has none and is `default_binary`'s.
+    binary run directly has none and is `default_binary`'s. A nextest line
+    names its own binary.
     """
     ids, out = None, {}
     for log in logs:
@@ -106,6 +124,8 @@ def log_times(logs: list[Path], default_binary: str) -> dict[str, dict[str, floa
                 binary = ids.get(running.group(1), running.group(1))
             elif match := REPORT_TIME.match(line):
                 out.setdefault(binary, {})[match.group(1)] = float(match.group(2))
+            elif match := NEXTEST_TIME.match(line):
+                out.setdefault(match.group(2), {})[match.group(3)] = float(match.group(1))
     if not out:
         raise SystemExit(f"slow_tier: no `test ... ok <Ns>` line in {', '.join(map(str, logs))}")
     return out
@@ -161,17 +181,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--routine", action="store_true",
                     help=f"the routine tier ({ROUTINE.relative_to(REPO)}, {ROUTINE_THRESHOLD:.0f} s) "
                          "instead of the slow tier")
+    ap.add_argument("--wide", action="store_true",
+                    help=f"the wide tier ({WIDE.relative_to(REPO)}, {WIDE_THRESHOLD:.0f} s), "
+                         "which holds the routine tier")
     ap.add_argument("--from-log", type=Path, action="append",
                     help="a libtest `--report-time` log of full runs of whole binaries (repeatable); "
                          "a log without cargo's `Running` lines is --log-binary's")
     ap.add_argument("--log-binary", default="ambition_app::app_it")
     ap.add_argument("--write", action="store_true", help="rewrite the tier's baseline file")
     args = ap.parse_args(argv)
-    path, header = (ROUTINE, ROUTINE_HEADER) if args.routine else (TIER, HEADER)
+    path, header = ((WIDE, WIDE_HEADER) if args.wide else
+                    (ROUTINE, ROUTINE_HEADER) if args.routine else (TIER, HEADER))
     threshold = args.threshold if args.threshold is not None else (
-        ROUTINE_THRESHOLD if args.routine else THRESHOLD)
+        WIDE_THRESHOLD if args.wide else ROUTINE_THRESHOLD if args.routine else THRESHOLD)
 
-    if args.routine:
+    if args.routine or args.wide:
         # Only a fresh full run of a binary measures it for this tier: the
         # ledger's rows can predate a runner change (the nextest rows paid a
         # process start per test). A test the logs do not time keeps its row
@@ -179,13 +203,15 @@ def main(argv: list[str] | None = None) -> int:
         # silence about a tiered test is not a measurement. The slow tier
         # rides along, since the routine lane skips it too.
         if not args.from_log:
-            ap.error("--routine takes its times from --from-log")
+            ap.error("--routine and --wide take their times from --from-log")
         times = log_times(args.from_log, args.log_binary)
         row = {"commit": " + ".join(log.name for log in args.from_log),
                "binaries": [{"binary": binary, "count": len(tests), "seconds": sum(tests.values()),
                              "slow": tests} for binary, tests in times.items()]}
         kept = [*read_tier_seconds(TIER),
                 *(entry for entry in read_tier_seconds(ROUTINE)
+                  if args.wide or entry[1] not in times.get(entry[0], {})),
+                *(entry for entry in (read_tier_seconds(WIDE) if args.wide else ())
                   if entry[1] not in times.get(entry[0], {}))]
         entries = sorted({(b, n): t for b, n, t in [*kept, *tier(row, threshold)]}.items(),
                          key=lambda item: (-item[1], item[0]))
@@ -204,7 +230,8 @@ def main(argv: list[str] | None = None) -> int:
           f"{skipped:.0f} of {total:.0f} test-seconds ({skipped / total * 100:.0f}%)")
     if args.write:
         lines = [f"{binary}\t{name}\t{seconds:.0f}" for binary, name, seconds in entries]
-        path.write_text(header.replace("ROUTINE_THRESHOLD", f"{threshold:.0f}") + "\n".join(lines) + "\n",
+        path.write_text(header.replace("ROUTINE_THRESHOLD", f"{threshold:.0f}")
+                        .replace("WIDE_THRESHOLD", f"{threshold:.0f}") + "\n".join(lines) + "\n",
                         encoding="utf-8")
         print(f"wrote {path.relative_to(REPO)}")
     else:

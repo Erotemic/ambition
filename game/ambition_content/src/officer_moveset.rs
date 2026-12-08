@@ -342,8 +342,11 @@ mod he_uses_the_gust {
     /// with this move's launch, compared against the kit's best launch at that
     /// percent.
     ///
-    /// The finisher is the up smash: under the real launch law his down smash is
-    /// `(142, 2.82)` and his up smash `(158, 5.83)`, 565 against 1032 at 150%.
+    /// His hardest finisher is the up smash: under the real launch law his down
+    /// smash is `(142, 2.82)`, his forward smash `(162, 3.25)` and his up smash
+    /// `(158, 5.83)`, so the up smash has the most kill potential at 150%. It
+    /// need not be his pick at this gap: its region only partly covers a foe
+    /// 40 px ahead, and the forward smash's covers all of him.
     ///
     /// The 80% row checks that the switch happens at a measurable point; 0% and
     /// 150% alone would pass a switch at 1% or at 149%.
@@ -380,11 +383,21 @@ mod he_uses_the_gust {
             damaged.contains("smash"),
             "by 80% the answer is a move that launches, not the fast one: got {damaged}"
         );
+        let finisher = best(150);
+        assert!(finisher.contains("smash"), "and it stays a smash at 150%: got {finisher}");
+        let mut v = view(400.0, 440.0);
+        v.actors[0].damage_taken = 150;
+        let options = generate_options(Perceived::cheating(&v), Situation::Neutral, &kit, &UtilityWeights::v1());
+        let hardest = options
+            .attacks
+            .iter()
+            .max_by(|a, b| a.features.kill_potential.total_cmp(&b.features.kill_potential))
+            .map(|a| a.move_id.as_str());
         assert_eq!(
-            best(150),
-            "officer_smash_up",
-            "and it stays the answer, because his up smash is the one whose \
-             launch keeps climbing: (158, 5.83) against the down smash's (142, 2.82)"
+            hardest,
+            Some("officer_smash_up"),
+            "kill potential is the move's: his up smash's launch keeps climbing, \
+             (158, 5.83) against the forward smash's (162, 3.25)"
         );
     }
 

@@ -50,7 +50,6 @@ pub use ambition_boss_special_port::BossStage;
 pub use events::BossPhaseChanged;
 mod ids;
 mod profile;
-mod registry;
 mod retraction;
 mod life_switch;
 pub use life_switch::apply_boss_life_switches;
@@ -108,7 +107,6 @@ pub use ambition_encounter::{
 };
 pub use profile::{default_boss_profiles, BossProfile, BossRewardProfile};
 pub use pattern::profile::PRACTICE_CHEST_PURSE;
-pub use registry::BossEncounterRegistry;
 pub use retraction::{
     defeats_a_restore_retracts, retract_defeat_records, retract_in_a_copy_what_a_restore_retracts,
     forget_boss_defeats_at_checkpoint, forget_boss_defeats_on_a_fresh_run,
@@ -118,10 +116,7 @@ pub use retraction::{
 pub use rewards::{sync_boss_reward_chests_ecs, BossRewardAnchor};
 pub use roster::BossSpecRoster;
 pub use specs::default_boss_specs;
-pub use systems::{
-    boss_phase_transition_feedback, notify_bosses_on_mount_death, populate_boss_encounter_registry,
-    update_boss_encounters,
-};
+pub use systems::{boss_phase_transition_feedback, notify_bosses_on_mount_death, update_boss_encounters};
 
 /// Installs the boss-encounter capability: its sim systems, its messages and its
 /// resources.
@@ -141,11 +136,6 @@ pub use systems::{
 /// would be a second authority over the schedule.
 pub struct BossEncounterSimulationPlugin;
 
-/// The boss registry's fresh-run reducer. (`CheckpointDomainApply`)
-fn forget_boss_progress_on_fresh_run(mut registry: bevy::prelude::ResMut<BossEncounterRegistry>) {
-    *registry = BossEncounterRegistry::default();
-}
-
 impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         use ambition_platformer2d_shared_tangle::schedule::{ProgressionSet, SimScheduleExt};
@@ -159,16 +149,6 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         );
 
         app.init_resource::<BossCatalog>();
-        app.init_resource::<BossEncounterRegistry>();
-        // A New Game wipes the save these profiles' progress was read from:
-        // `Default` clears `specs_loaded`, so the populate pass builds them
-        // again from the empty save on the next tick.
-        app.add_systems(
-            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
-            forget_boss_progress_on_fresh_run
-                .run_if(bevy::prelude::resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>),
-        );
-        // One session's profiles: the next activation populates them again.
         ambition_platformer2d_shared_tangle::lifecycle::declare_session::<BossEncounterDomain>(app);
         app.add_message::<EncounterGate>();
         app.add_message::<PayloadReleased>();
@@ -233,23 +213,11 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
                 .in_set(ProgressionSet::BossAdvance)
                 .in_set(boss_capability),
         );
-        // The registry fills from the LDtk project + save once (its `initialized`
-        // short-circuit; the reset flow flips it back). It was registered by the
-        // progression plugin, which every composition carries, so a composition
-        // that leaves named bosses out failed this system's parameter validation
-        // on its first tick; the capability's own plugin registers it now.
         app.add_systems(
             sim,
             crate::clusters::withdraw_contact_outside_the_fight
                 .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::AfterIntegrate)
                 .before(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::ContactDamage)
-                .in_set(boss_capability),
-        );
-        app.add_systems(
-            sim,
-            populate_boss_encounter_registry
-                .run_if(|registry: bevy::prelude::Res<BossEncounterRegistry>| !registry.specs_loaded)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Progression)
                 .in_set(boss_capability),
         );
         // TR1: a scripted mount walk ends with its ride, before the control
@@ -315,12 +283,8 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for BossEncounterDo
     fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
         register_rollback_state(registrar);
     }
-    /// One session's profiles: the next activation populates them again. The
-    /// next session's file is its baseline, so a replay there must retract
-    /// none of this session's defeats.
+    /// Use the next session's save as its baseline for defeat retraction.
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
-        session
-            .reset_with_each_session::<BossEncounterRegistry>()
-            .reset_with_each_session::<BossDefeatsSinceCheckpoint>();
+        session.reset_with_each_session::<BossDefeatsSinceCheckpoint>();
     }
 }

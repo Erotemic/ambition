@@ -1259,7 +1259,7 @@ pub fn integrate_normal_spine(
                     //
                     // ⛔ The crouch stance still applies: crouching out of a
                     // dash plants you, exactly as crouching out of a run does.
-                    let mut v = if ctx.initial_dash_dir != 0.0 {
+                    if ctx.initial_dash_dir != 0.0 {
                         let speed = if tuning.locomotion.initial_dash_speed > 0.0 {
                             tuning.locomotion.initial_dash_speed
                         } else {
@@ -1284,6 +1284,8 @@ pub fn integrate_normal_spine(
                         } else {
                             want
                         }
+                    } else if run.abs() <= 0.1 {
+                        approach(along, 0.0, tuning.locomotion.responsive_ground_brake() * dt)
                     } else {
                         // THE WALK: a stick under the dash threshold on a body
                         // that authors a walk speed walks, ramping across the
@@ -1301,13 +1303,17 @@ pub fn integrate_normal_spine(
                             && run.abs() > 0.1
                             && along.signum() == run.signum()
                             && along.abs() > target.abs();
-                        let rate = if carrying { super::abilities::SURGE_CARRY_DECEL } else { accel };
-                        approach(along, target, rate * dt)
-                    };
-                    if run.abs() <= 0.1 {
-                        v = approach(v, 0.0, tuning.locomotion.ground_friction * dt);
+                        if along * target < 0.0 {
+                            let brake = tuning.locomotion.responsive_ground_brake();
+                            let at_rest = along.abs() / brake;
+                            let speed = approach(along, 0.0, brake * dt);
+                            // Accelerate in the new direction after the old motion stops.
+                            approach(speed, target, accel * (dt - at_rest).max(0.0))
+                        } else {
+                            let rate = if carrying { super::abilities::SURGE_CARRY_DECEL } else { accel };
+                            approach(along, target, rate * dt)
+                        }
                     }
-                    v
                 } else if run > 0.1 {
                     // the AIR cap, which is the ground cap unless the body
                     // authored its own. Air ACCELERATION was already a separate

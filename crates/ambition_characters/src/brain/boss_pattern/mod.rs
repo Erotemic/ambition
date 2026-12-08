@@ -1065,9 +1065,7 @@ pub struct PatternSituation {
 /// snapshot and the encounter's [`PatternSituation`].
 #[derive(Default, Clone, Debug)]
 pub struct BossPatternContext {
-    /// Boss encounter phase this tick (forwarded by the system from
-    /// `BossEncounterRegistry`). Drives pattern selection + the
-    /// `is_attacking()` gate.
+    /// The boss's current phase. It controls pattern selection and `is_attacking()`.
     pub encounter_phase: BossEncounterPhase,
     /// Boss's current authoritative world position. Read by the
     /// movement profile's velocity computation.

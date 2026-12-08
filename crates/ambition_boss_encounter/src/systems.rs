@@ -1,7 +1,6 @@
 //! Boss-encounter Bevy systems: the per-frame driver.
 //!
-//! `populate_boss_encounter_registry` (startup) loads the read-only profile
-//! catalog. `update_boss_encounters` (per sim tick) seeds and wakes bosses in
+//! `update_boss_encounters` seeds and wakes bosses in
 //! every live room, ticks each phase machine, publishes events, mirrors phase
 //! HP/phase onto the boss ECS clusters and
 //! syncs reward chests. `boss_phase_transition_feedback` consumes the
@@ -16,7 +15,7 @@ use ambition_cutscene::CutsceneTriggerQueue;
 use ambition_persistence::quest::QuestRegistry;
 use ambition_body_seed::{FlightStatedByRole, FormOwners, FormRebindTargets, IntrinsicForm};
 
-use super::{BossCatalog, BossEncounterRegistry, default_boss_profiles, events::publish_events};
+use super::events::publish_events;
 
 /// The encounter steers the body in free flight, and the body strikes: its
 /// moveset's bound verbs are what a driver presses (`bind_possessed_verbs`),
@@ -69,39 +68,6 @@ fn release_retreating_boss(
             });
         }
     });
-}
-
-pub fn populate_boss_encounter_registry(
-    catalog: Res<BossCatalog>,
-    mut registry: ResMut<BossEncounterRegistry>,
-) {
-    if registry.specs_loaded {
-        return;
-    }
-    if catalog.is_empty() {
-        bevy::log::info!(
-            target: "ambition_boss_encounter",
-            "boss_encounter registry: App has no boss catalog fragments"
-        );
-        registry.specs_loaded = true;
-        return;
-    }
-    // Per ADR 0017: named boss encounter specs are authored in
-    // `ambition_content/assets/data/boss_encounters/<id>.ron` and assembled
-    // into the App-local catalog before this runs. Log a one-time startup
-    // census, so a missing provider or an empty catalog is visible.
-    let profiles = default_boss_profiles(&catalog);
-    let total = profiles.len();
-    bevy::log::info!(
-        target: "ambition_boss_encounter",
-        "boss_encounter registry: {total} App-local profile(s) loaded"
-    );
-    for profile in profiles {
-        registry.ensure_profile(profile);
-    }
-    // The registry is a read-only data catalog (profiles only). Persisted
-    // "cleared" is applied per entity in `update_boss_encounters`.
-    registry.specs_loaded = true;
 }
 
 /// Drive every boss's entity-local phase mechanism: seed from the encounter

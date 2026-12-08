@@ -153,8 +153,6 @@ pub(in crate::bosses) fn observe_duel_choices(
     )>,
     bodies: Query<(&BodyKinematics, Option<&ResolvedMotionFrame>, Option<&MovePlayback>, Option<&BodyCombat>)>,
 ) {
-    use ambition_characters::brain::fighter::options::coverage_fit;
-
     for (scholar, me, target, moves, frame, mut choices) in &mut scholars {
         let score_choices = || {
             let foe_entity = target.entity?;
@@ -172,20 +170,18 @@ pub(in crate::bosses) fn observe_duel_choices(
             let extent = world_basis.project_half_extents(foe.half_extent(), basis);
             let relative_vel = basis.to_local(foe.vel - me.vel).clamp_length_max(300.0);
             let protected_for = foe_combat.map_or(0.0, |combat| combat.damage_invuln_timer);
-            let best = |indices: std::ops::Range<usize>| {
+            let best = |indices: std::ops::Range<usize>, velocity: Vec2| {
                 indices
                     .filter_map(|index| {
                         let id = arms::DUEL_MOVES[index].0;
                         let spec = moves.0.moves.iter().find(|spec| spec.id.strip_prefix(PREFIX) == Some(id))?;
-                        let frames = geometry.frame_data(spec);
-                        if protected_for > frames.startup_s {
-                            return None;
-                        }
-                        let aim = offset + relative_vel * frames.startup_s.min(0.10);
-                        let score = coverage_fit(frames.coverage.as_ref(), (aim.x.abs(), aim.y), extent.into());
-                        (score >= 0.32).then_some((index as u32 + 1, score - spec.duration_s * 0.4))
+                        let contact = geometry.first_contact(
+                            spec, protected_for..=spec.duration_s, offset.x.signum(),
+                            offset, velocity, extent,
+                        )?;
+                        Some((index as u32 + 1, contact + spec.duration_s * 0.4))
                     })
-                    .max_by(|a, b| a.1.total_cmp(&b.1))
+                    .min_by(|a, b| a.1.total_cmp(&b.1))
                     .map_or(0, |(choice, _)| choice)
             };
             let incoming = foe_move.is_some_and(|playing| {
@@ -201,8 +197,8 @@ pub(in crate::bosses) fn observe_duel_choices(
                 })
             });
             Some(DuelOptions {
-                ground: best(0..arms::DASH_ATTACK),
-                air: best(arms::DASH_ATTACK + 1..arms::DUEL_MOVES.len()),
+                ground: best(0..arms::DASH_ATTACK, basis.to_local(foe.vel).clamp_length_max(300.0)),
+                air: best(arms::DASH_ATTACK + 1..arms::DUEL_MOVES.len(), relative_vel),
                 incoming,
                 protected: protected_for > 0.0,
             })

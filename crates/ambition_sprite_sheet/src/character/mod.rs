@@ -15,6 +15,7 @@ pub mod catalog_join;
 pub mod color_shift;
 pub mod landmarks_published;
 pub mod rigged;
+pub mod rest_row;
 pub mod sheets;
 
 pub use anim::{non_looping, row_loops, stance_row, CROUCH_VARIANT_SUFFIX, ActorAnimOverride, claim_pose, release_pose, PoseClaims, PoseTerm, SCRIPT_POSE_PRIORITY, CharacterAnim, FollowThrough, PinnedLayer, PinnedRow, SwingToward};

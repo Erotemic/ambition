@@ -13,7 +13,7 @@
 
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_characters::actor::CharacterForm;
-use ambition_sprite_sheet::character::PinnedRow;
+use super::PinnedRow;
 use ambition_time::SimTick;
 use bevy::prelude::*;
 use std::collections::BTreeMap;

@@ -341,6 +341,10 @@ Tests live at the narrowest scope owning the invariant. Never widen a production
 
 Do not hand-edit the level. Read `docs/concepts/hall-of-characters-is-not-special.md`.
 
+To find a character, its art, its uses or its Hall seat, ask
+`python3 scripts/asset_inspector.py characters inspect <name>` (five packs
+declare characters; Ambition's catalog is one). See `docs/recipes/character-discovery.md`.
+
 ## Before a non-trivial patch
 
 For LDtk, gates, hitboxes, and other spatial authoring, follow

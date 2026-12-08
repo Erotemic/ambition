@@ -1,12 +1,63 @@
 # Character discovery and integration campaign
 
-**State:** selected when the maintainer gives this document to an implementing
+**State:** closed 2026-12-08 (receipt below). Was: selected when the maintainer gives this document to an implementing
 agent. Implement the campaign end to end. This is a bounded authoring-tool
 campaign, not a proposal for a new runtime architecture or a request to add
 characters to the game. It does not change the execution order of other
 campaigns. Reviewed source: `a61ac21b309a8d418c72646f1a80806aa8066447`,
 2026-12-08. Reconcile the observations below with the working checkout; other
 agents may already have changed the cast or the renderer.
+
+## Progress and closure receipt (Opus 5.5, 2026-12-08)
+
+**Closed.** All six packages landed. The supported tools and guide are
+[character discovery](../recipes/character-discovery.md). Commits:
+renderer `b5724ca7` (actor hints in `products --catalog`); `40b87b7305`
+(D1/D3 shared roster and Hall decisions); `d09f71f10f` (D2/D4/D5 `characters`
+command); `d56b377428` (D4 editor and edit routing, D5 draft); this commit
+(D6 guide, evaluation fixes, receipt).
+
+- **One owner per fact.** `tools/ambition_editor/asset_index/cast.py` reads
+  `pack.ron` and the declared catalogs (hosted, pack or repository scope,
+  partial per pack), known uses (LDtk spawns, encounter waves, boss
+  profiles/parts, Smash fighters and roster, versus seats) and the Hall
+  policy. The Hall generator, `inspect_hall_sprites`, the CLI and the
+  Characters tab all read it. `ron_spans.Document.value` is the typed RON
+  reader (`pyron` drops enum names), so no third parser was added.
+- **Removed duplicates.** The Hall generator's regex catalog readers, its
+  static `PROVIDER_CATALOGS` list, its separate stand-in and wing scans, and
+  `codegen_character_catalog.py` (a second missing-target discovery that
+  guessed kits). On the real roster the new Hall path gave the same seats,
+  order, dialogue and wings; the regenerated spec was byte-identical.
+- **Kept separate on purpose.** The tools' `HUB_GAMES` copies the host's
+  install list (`shell_host.rs`/`hub_games.rs` install plugins in code; a
+  shared data file would need a Rust build to adopt). The Rust content check
+  remains the owner of prepared rows and animation coverage; discovery rows
+  it lacks are labeled `authored`. Browser preflight still uses the selected
+  pack's context; the CLI prints `--profile <pack>` for other packs.
+- **Census (hosted, this tree).** 874 rows (Ambition 847, Mary-O 14, Sanic 8,
+  Smash 3, versus 2); 839 seated, 21 shown by a parent, 14 stand-ins; 630
+  with a known non-Hall use (code-built rooms of four packs not read). 876
+  renderer character products: 835 selected; unconnected published named
+  designs `camel`, `crow`; unpublished `foldweaver`; 21 alternatives
+  (including `authority_general` for `npc_general`); 13 support; 4
+  unclassified; one unmerged draft (`npc_george_booul`). These are evidence,
+  not defects.
+- **Cost (12-core VM, load ~0.5).** Roster-only list 1.5 s cold, 0.46 s warm;
+  first design query 6.2 s (renderer plan), inspect 0.56 s and summary
+  0.75 s warm; fully cold summary 7.4 s. No Rust build, sheet scan, world
+  lowering, PNG decode, Git history or preview. No game startup cost,
+  publication requirement, generation obligation or validation gate.
+- **Evaluation.** A Haiku agent given only the guide, `AGENTS.md` and the task
+  found Solid Snake's Mary-O owner and Magic placement, George Boo'l's Smash
+  row and draft, `authority_general` as alternate art, and named the edit for
+  `camel`; it did not re-register anything, call the spectral-pulse preset a
+  character or claim absence from partial evidence. It mistook designs for
+  characters in the `unplaced` list and invented a `character_id` row field.
+  Its confusions led to: display-name lookup, a full answer for one search
+  hit, "no row, nothing to seat" and the Hall command in a design's next
+  steps, draft paths in the summary, each use's source file, explained
+  renderer notes, and a guide note that the two lists are independent.
 
 ## Goal and success condition
 
@@ -410,14 +461,16 @@ a small set of commands of this shape:
 python3 scripts/asset_inspector.py characters summary
 python3 scripts/asset_inspector.py characters inspect solid_snake
 python3 scripts/asset_inspector.py characters inspect authority_general
-python3 scripts/asset_inspector.py characters list --where unregistered --published
+python3 scripts/asset_inspector.py characters list --where unconnected --published
 python3 scripts/asset_inspector.py characters list --where unplaced
 python3 scripts/asset_inspector.py characters list --where missing-hall
 python3 scripts/asset_inspector.py characters list --where unpublished
 python3 scripts/asset_inspector.py characters list --scope repository --json
 ```
 
-These commands are proposed, not present at the reviewed commit. Choose one
+These commands are implemented as shown (`unregistered` became the
+`unconnected`/`unpublished`/`alternatives`/`support`/`unclassified` design
+buckets). They were proposed, not present at the reviewed commit. Choose one
 coherent vocabulary, then update the examples to match what is implemented.
 Give `inspect` both exact character identity and exact generator/product
 lookup; support a name search for discovery. On multiple matches, return a

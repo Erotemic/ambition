@@ -63,8 +63,15 @@ pack, so another engine game is inspected the same way (`--profile`,
 
 - **Overview** joins the library's producer families (`scripts/content_status.py`)
   with a count of each kind and a list of what needs attention.
-- **Characters** and **Inventory** read the sprite publication and the game
-  catalog, as described below. A character a pack declares as a Smash fighter
+- **Characters** shows every game the hub installs (Ambition, Sanic, Mary-O,
+  Smash, versus; `--profile PATH` shows one pack), with a Pack filter. Each
+  detail page names the owning pack and catalog line, the selected art, known
+  uses, the Hall decision and seat, and construction evidence. **Show →
+  Designs no character selects** lists renderer designs by declared evidence;
+  they are not catalog entries. The same facts answer
+  `python3 scripts/asset_inspector.py characters` ([guide](../../docs/recipes/character-discovery.md)).
+  **Inventory** reads the sprite publication and the game catalog, as
+  described below. A character a pack declares as a Smash fighter
   (a `smash_fighter` source naming it) is tagged `smash-fighter`.
   The Characters panel also has temporary boss entries from the content tool's
   boss art bindings, references, and room placements. Select Boss in the
@@ -149,7 +156,9 @@ Every asset can take a review: characters (bosses too), images (props, effects,
 backgrounds, tiles, icons and held items), music, sound effects, fonts and
 worlds. All reviews use one format. See [Asset reviews](#asset-reviews).
 
-The Characters view needs the content check binary. The inspector uses the
+Animation coverage in the Characters view needs the content check binary
+(Ambition's prepared catalog); without it, entries show their authored rows.
+Cast edits go to the pack that declares the character. The inspector uses the
 newer of its release and debug builds. When the binary is missing or older than
 an engine Rust source, a build or the served page's refresh rebuilds it in
 release mode, then reads the catalog again. `--no-cargo` turns that off. By hand:

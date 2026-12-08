@@ -382,7 +382,7 @@ def evidence_note(d: Discovery, designs: bool = False) -> dict:
     if designs:
         products = d.products()
         note["products"] = {"available": products.get("available"), "complete": products.get("complete"),
-                            "cache": products.get("cache"), "warnings": len(products.get("warnings", []))}
+                            "cache": products.get("cache"), "warnings": products.get("warnings", [])}
         note["publication"] = "selected index read" if d.publication() else "absent: publication facts are unknown"
     return note
 
@@ -412,15 +412,16 @@ def summary(d: Discovery) -> dict:
                     "connected": sum(x["intent"] in ("character", "form", "part") for x in designs.values()),
                     "outside_scope": sum(x["intent"] == "outside-scope" for x in designs.values()),
                     "buckets": {name: buckets.get(name, 0) for name in BUCKETS}},
-        "drafts": len(d.drafts()),
+        "drafts": d.drafts(),
         "evidence": evidence_note(d, designs=True),
     }
 
 
 def inspect(d: Discovery, name: str) -> dict:
     """Every match for `name`: a character key or id, a renderer target, or a search."""
-    matches = [dict(d.character(c), type="character") for c in d.roster.resolve(name)]
     wanted = name.strip().lower().removeprefix("target:")
+    found = d.roster.resolve(name) or [c for c in d.roster.characters.values() if c.display.lower() == wanted]
+    matches = [dict(d.character(c), type="character") for c in found]
     designs = d.designs()
     for design in designs.values():
         if design["target"].lower() == wanted:
@@ -433,11 +434,20 @@ def inspect(d: Discovery, name: str) -> dict:
             if wanted in c.id.lower() or wanted in c.display.lower():
                 matches.append({"type": "character", "key": c.key, "display": c.display, "pack": c.pack.id})
         for design in designs.values():
-            if wanted in design["target"].lower():
+            hint = design.get("hint") or {}
+            if wanted in design["target"].lower() or wanted in (hint.get("character_id") or "").lower() \
+                    or wanted in (hint.get("display_name") or "").lower():
                 matches.append({"type": "design", "target": design["target"], "intent": design["intent"]})
+        for draft in d.drafts():
+            if wanted in (draft.get("id") or "").lower():
+                matches.append({"type": "draft", "key": draft["id"], "pack": draft["pack"]})
         for c in d.repository.characters.values():
             if c.key not in d.roster.characters and (c.id.lower() == wanted):
                 matches.append({"type": "character outside this scope", "key": c.key, "pack": c.pack.id})
+    exact = [m for m in matches if "source" in m or "evidence" in m]
+    if len(matches) == 1 and not exact:
+        # One search hit: answer it in full rather than ask again.
+        return inspect(d, matches[0].get("key") or matches[0].get("target"))
     return {"query": name, "matches": matches, "evidence": evidence_note(d, designs=bool(designs))}
 
 
@@ -448,12 +458,13 @@ def next_steps(d: Discovery, design: dict) -> list[str]:
             steps.append(f"source: {design['source']}")
         if not design["published"] and design["generate"]:
             steps.append(f"generate: {design['generate']}")
-        steps.append(f"a catalog row would select manifest: {design['sheets'][0]}")
+        steps.append(f"no catalog row selects it, so the Hall has nothing to seat; a row would select manifest {design['sheets'][0]}")
         if design.get("draft"):
             steps.append(f"an unmerged draft exists: {design['draft']['source']}")
         elif design["intent"] == "named-design":
             steps.append("draft a row (prints, writes nothing): PYTHONPATH=tools/ambition_ldtk_tools:tools/ambition_sprite2d_renderer "
                          f"python3 -m ambition_ldtk_tools.character_notes --target {design['target']} --display-name \"...\"")
+        steps.append(f"after adding the row to the owning pack's catalog, seat it: {HALL_COMMAND}")
     for item in design["evidence"]:
         if item["kind"] in ("actor hint", "design lineage") and item.get("character"):
             steps.append(f"{item['character']} currently selects {item.get('selected')}; switching art is a design decision")
@@ -494,7 +505,8 @@ def _print_character(c: dict) -> None:
     producer = f"; made by {art['producer']}" if art.get("producer") else ""
     print(f"  Selected art: {art.get('manifest')} [{art['state']}{producer}]")
     if c["uses"]:
-        grouped = Counter(f"{u.get('room') or Path(u['source']).name} ({u.get('entity') or u['kind']})" for u in c["uses"])
+        grouped = Counter(f"{u['room']} ({u['entity']}, {u['source']})" if u.get("room") else f"{u['source']} ({u['kind']})"
+                          for u in c["uses"])
         shown = ", ".join(f"{name}{f' x{count}' if count > 1 else ''}" for name, count in list(grouped.items())[:6])
         more = f" and {len(grouped) - 6} more" if len(grouped) > 6 else ""
         print(f"  Known uses: {shown}{more}")
@@ -537,6 +549,8 @@ def _print_evidence(note: dict) -> None:
         p = note["products"]
         print(f"  designs: renderer plan {'available' if p['available'] else 'UNAVAILABLE'}"
               f"{'' if p['complete'] else ', incomplete discovery'} ({p['cache']}); publication: {note['publication']}")
+        if p["warnings"]:
+            print(f"  renderer discovery notes: {len(p['warnings'])} (helper modules it does not register as targets; --json lists them)")
 
 
 def cli(repo: Path, out: Path, args) -> int:
@@ -560,7 +574,7 @@ def cli(repo: Path, out: Path, args) -> int:
               + (f", {x['outside_scope']} only by a pack outside it" if x["outside_scope"] else ""))
         for name, count in x["buckets"].items():
             print(f"  {name}: {count} — {BUCKETS[name]}")
-        print(f"{result['drafts']} unmerged draft(s)")
+        print(f"{len(result['drafts'])} unmerged draft(s)" + "".join(f"\n  {row['source']} (id {row.get('id')})" for row in result["drafts"][:5]))
         _print_evidence(result["evidence"])
         print("Next: characters list --where <bucket>; characters inspect <name>")
         return 0

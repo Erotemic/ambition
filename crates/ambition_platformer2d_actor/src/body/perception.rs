@@ -107,8 +107,8 @@ pub struct PerceptionBody {
     pub running: bool,
     /// See [`SelfView::stop_distance`].
     pub stop_distance: f32,
-    /// See [`SelfView::coast_distance`].
-    pub coast_distance: f32,
+    /// See [`SelfView::ground_coast_decel`].
+    pub ground_coast_decel: f32,
     pub alive: bool,
     pub can_fire: bool,
     pub can_blink: bool,
@@ -1058,7 +1058,7 @@ pub fn build_world_view<'p>(
         on_ground: body.on_ground,
         running: body.running,
         stop_distance: body.stop_distance,
-        coast_distance: body.coast_distance,
+        ground_coast_decel: body.ground_coast_decel,
         alive: body.alive,
         faction: body.faction,
         can_fire: body.can_fire,
@@ -1306,9 +1306,9 @@ mod tests;
 /// The side axis is the axis its run law brakes on and the axis
 /// `WorldView::floor_ahead` measures the floor on. It is world x only under
 /// screen-down gravity: a body under sideways gravity runs along world y.
-fn ground_distances(motion_model: &ae::MotionModel, vel: ae::Vec2, gravity_down: ae::Vec2) -> (f32, f32) {
-    let along = vel.dot(ae::AccelerationFrame::new(gravity_down).side).abs();
-    (motion_model.ground_stop_distance(along), motion_model.ground_coast_distance(along))
+fn ground_stop_distance(motion_model: &ae::MotionModel, vel: ae::Vec2, gravity_down: ae::Vec2) -> f32 {
+    let along = vel.dot(ae::AccelerationFrame::new(gravity_down).side);
+    motion_model.ground_stop_distance(along)
 }
 
 /// Project a live actor body into the perception input its own world view is
@@ -1365,11 +1365,10 @@ pub(crate) fn perception_body_for(
         body.dash,
         axis_motion.params,
     );
-    let (stop_distance, coast_distance) = ground_distances(motion_model, body.kin.vel, gravity_down);
     PerceptionBody {
         launch_law,
-        stop_distance,
-        coast_distance,
+        stop_distance: ground_stop_distance(motion_model, body.kin.vel, gravity_down),
+        ground_coast_decel: motion_model.ground_coast_deceleration(),
         // The identity `build_world_view` uses to skip this body's own row.
         // Taken from the body's OWN peer row rather than passed separately: it
         // is the same entity `peers_seen_by` compared against, and a body with

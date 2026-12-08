@@ -1012,9 +1012,17 @@ fn decide(
                     .attacks
                     .iter()
                     .find(|attack| Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id))
-                    .and_then(|attack| attack.frames.charge_hold_at_s)
-                    .map_or(0, |hold_at| {
-                        super::charge::hold_ticks_within(situation, commitment, hold_at, cfg.tick_hz)
+                    .map_or(0, |attack| {
+                        let frames = &attack.frames;
+                        frames.charge_hold_at_s.map_or(0, |hold_at| {
+                            super::charge::hold_ticks_within(
+                                situation,
+                                (commitment > 0.0).then(|| commitment - jitter as f32 / cfg.tick_hz.max(1.0)),
+                                hold_at,
+                                frames.threat_live_at_s.unwrap_or(frames.startup_s),
+                                cfg.tick_hz,
+                            )
+                        })
                     }),
                 // ⭐ A BASIC ATTACK HOLDS TOO, and for a different gesture: a
                 // held Smash is a CHARGE, a held anything-else CONTINUES A

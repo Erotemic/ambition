@@ -52,6 +52,12 @@ struct Args {
     /// Ticks between the end of one swing and the next press.
     #[arg(long, default_value_t = 40)]
     rest_ticks: u32,
+    /// Wait for the CPU within this center gap before each press.
+    #[arg(long)]
+    press_gap: Option<f32>,
+    /// Start the whiffer at this damage percent.
+    #[arg(long, default_value_t = 0, value_parser = clap::value_parser!(i32).range(0..))]
+    whiffer_damage: i32,
     /// Run the CPU with the tactical intent on (every rung of the shipped
     /// ladder, `tactics: true`): the experiment's arm against the baseline.
     #[arg(long)]
@@ -104,6 +110,21 @@ fn seat_state(app: &mut App, seat: usize) -> Option<(f32, f32, i32, Option<(f32,
     })
 }
 
+fn trace_cpu_move(app: &mut App, before_running: bool, tick: u64, took: i32, gap: f32, swing: Option<&Swing>) -> bool {
+    use ambition_platformer2d::{actor::MatchSeat, combat::moveset::MovePlayback, engine_core::BodyMotionFacts};
+    let world = app.world_mut();
+    let mut query = world.query::<(&MatchSeat, &BodyMotionFacts, Option<&MovePlayback>)>();
+    let Some((_, motion, playback)) = query.iter(world).find(|(seat, _, _)| seat.0 == 1) else { return false; };
+    if let Some(playback) = playback {
+        if playback.t <= 1.0 / 60.0 || took > 0 {
+            let whiff_age = swing.map(|swing| (tick - swing.started) as f32 / 60.0 - swing.active_end_s);
+            eprintln!("  tick {tick}: CPU {:?}, {:.3}s, running before={before_running}, damage={took}, gap={gap:.1}, time since foe active end={whiff_age:?}",
+                playback.spec.id, playback.t);
+        }
+    }
+    motion.running
+}
+
 fn main() {
     let args = Args::parse();
     let Some(verb) = move_exercise::verb_named(&args.verb) else {
@@ -135,6 +156,7 @@ fn main() {
         app.update();
     }
     let mut roster = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), [args.whiffer.as_str(), args.cpu.as_str()]);
+    roster.participants[0].starting_damage = args.whiffer_damage;
     if let Some(cpu) = roster.participants.get_mut(1) {
         cpu.controller = ambition_platformer2d::versus_match::ControllerBinding::Cpu {
             brain_profile: Some(format!("{}_l{}", ambition_demo_smash::SMASH_DUELIST_BRAIN, args.level)),
@@ -172,7 +194,9 @@ fn main() {
     let mut swing: Option<Swing> = None;
     let mut press_tick: Option<u64> = None;
     let mut rest = args.rest_ticks;
-    let mut last_damage = (0i32, 0i32);
+    let mut last_damage = (args.whiffer_damage, 0);
+    let trace_moves = std::env::var_os("AMBITION_MATCH_REPORT_TRACE_MOVES").is_some();
+    let mut cpu_running = false;
     for tick in 0..ticks {
         let (Some(me), Some(cpu)) = (seat_state(&mut app, 0), seat_state(&mut app, 1)) else {
             move_exercise::step(&mut app, Default::default());
@@ -180,11 +204,16 @@ fn main() {
         };
         let (my_x, my_facing, my_damage, my_move) = me;
         let (cpu_x, _, cpu_damage, _) = cpu;
+        let gap = (cpu_x - my_x).abs();
         let took = my_damage - last_damage.0;
         let dealt = cpu_damage - last_damage.1;
         last_damage = (my_damage, cpu_damage);
         tally.whiffer_damage += took.max(0);
         tally.cpu_damage += dealt.max(0);
+
+        if trace_moves {
+            cpu_running = trace_cpu_move(&mut app, cpu_running, tick, took, gap, swing.as_ref());
+        }
 
         // Classify the swing in flight.
         if let Some(open) = swing.as_mut() {
@@ -244,11 +273,11 @@ fn main() {
                 let mut turn = ambition_platformer2d::sim::ControlFrame::default();
                 turn.axis_x = toward * 0.3;
                 turn
-            } else if rest == 0 {
+            } else if rest == 0 && args.press_gap.is_none_or(|limit| gap <= limit) {
                 press_tick = Some(tick);
                 verb.frame(true, my_facing)
             } else {
-                rest -= 1;
+                rest = rest.saturating_sub(1);
                 Default::default()
             }
         } else {

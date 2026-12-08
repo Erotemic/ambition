@@ -1196,10 +1196,15 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                                 c.wave_dir[slot] = dir;
                                 c.wave_generation[slot] = c.wave_generation[slot].wrapping_add(1);
                             }
-                            c.stomp_x = (start + dir * 124.0).clamp(hall.left + 68.0, hall.right - 68.0);
-                            let upper = c.escort_anchor.map_or(primary_saddle, v);
+                            c.stomp_x = (aim_now.x + dir * STOMP_ROUTE_APPROACH)
+                                .clamp(hall.left + 68.0, hall.right - 68.0);
+                            let shoulders = ch::arms::Shoulders::of(duel_ledges, duel_back, saddle);
+                            let offset = scholar_pos.x - saddle.x + dir * ch::arms::EDGE * 3.0;
+                            let exit_x = saddle.x + shoulders.nearest_place(offset, ch::arms::EDGE);
+                            let shoulder_y = shoulder_top(duel_ledges, duel_back, exit_x)
+                                .map_or(saddle.y, |top| top - scholar_size.y * 0.5);
                             let head_clearance = (scholar_size.y * 0.5).max(ESCAPE_PORTAL_HALF) + 12.0;
-                            c.stomp_upper = a(upper - Vec2::Y * head_clearance);
+                            c.stomp_upper = [exit_x, shoulder_y - head_clearance];
                             c.stomp_route = Some(STOMP_ROUTE_S);
                             inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 17.0 })?;
                             play(inv, SFX_STOMP, feet)?;
@@ -2194,6 +2199,10 @@ fn hold_punch_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault>
 }
 
 const STOMP_ROUTE_S: f32 = 2.05;
+/// Floor travel from the stomp target to the new entrance.
+const STOMP_ROUTE_APPROACH: f32 = 96.0;
+/// Height of the opening above the hall floor.
+const STOMP_ROUTE_HEIGHT: f32 = 84.0;
 
 fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
     let Some(left) = c.stomp_route else { return Ok(()) };
@@ -2205,10 +2214,10 @@ fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
         slot: 5,
         ends: [
             PortalEnd { at: c.stomp_upper, normal: [0.0, -1.0], half_length: half, half_thickness: None },
-            PortalEnd { at: [c.stomp_x, c.hall_floor - 112.0], normal: [0.0, 1.0], half_length: half, half_thickness: None },
+            PortalEnd { at: [c.stomp_x, c.hall_floor - STOMP_ROUTE_HEIGHT], normal: [0.0, 1.0], half_length: half, half_thickness: None },
         ],
         looks: [24, 25],
-        closes_on_use: false,
+        closes_on_use: true,
     })
 }
 

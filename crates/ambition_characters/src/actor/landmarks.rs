@@ -144,6 +144,8 @@ pub struct LandmarkClip {
     /// it: the query that reads the table infers nothing.
     pub looping: bool,
     pub frame_duration_s: f32,
+    /// Ground travel per loop in sheet pixels.
+    pub gait_cycle_px: Option<f32>,
     pub frames: Vec<LandmarkFrame>,
 }
 
@@ -228,6 +230,7 @@ mod tests {
                 LandmarkClip {
                     looping: true,
                     frame_duration_s: 0.5,
+                    gait_cycle_px: None,
                     frames: vec![frame(1.0), frame(2.0), frame(3.0), frame(4.0)],
                 },
             )]),

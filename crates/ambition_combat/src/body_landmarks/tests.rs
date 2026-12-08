@@ -13,6 +13,7 @@ fn table() -> BodyLandmarkTable {
     let clip = |xs: &[f32]| LandmarkClip {
         looping: true,
         frame_duration_s: 0.1,
+        gait_cycle_px: None,
         frames: xs
             .iter()
             .map(|&x| {
@@ -220,6 +221,7 @@ fn a_rig_and_a_package_keep_one_time_for_a_looping_and_a_one_shot_clip() {
                     LandmarkClip {
                         looping: loops(name),
                         frame_duration_s: FRAME_S,
+                        gait_cycle_px: None,
                         frames: vec![LandmarkFrame::default(); FRAMES],
                     },
                 )

@@ -95,7 +95,7 @@ pub use integration::{winch_rate_for, WIRE_CRUISE_FRAC};
 pub use kernel::{step_motion, MotionStepContext, MotionStepResult, SupportFact};
 pub use settled::{SettledMotion, SettledMotionStatus};
 pub use model::{
-    catch_the_grapple, catch_the_wire, cut_the_wire, footstool_victim, knock_off_ledge, let_go_of_the_wire, switch_motion_model,
+    catch_the_grapple, catch_the_wire, coast_displacement, cut_the_wire, footstool_victim, knock_off_ledge, let_go_of_the_wire, switch_motion_model,
     AxisManeuverState, AxisSweptMotion, BodySpawnShape, MotionModel, MotionModelKind, MotionModelSpec,
     GrappleRope, PhasedJumpState, SurfaceMomentumMotion, WireState,
 };

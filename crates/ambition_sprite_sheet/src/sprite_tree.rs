@@ -46,7 +46,7 @@ pub fn landmarks_of(published: &super::published::Published) -> Option<super::la
     };
     let mut clips = std::collections::BTreeMap::new();
     let mut boxes = std::collections::BTreeMap::new();
-    let mut any = false;
+    let mut any = !published.gait_cycle_px.is_empty();
     for (name, clip) in &published.clips {
         if name.contains('~') {
             continue;
@@ -104,6 +104,7 @@ pub fn landmarks_of(published: &super::published::Published) -> Option<super::la
             name.clone(),
             lp::BakedLandmarkClip {
                 frame_duration_s: clip.frame_duration_s,
+                gait_cycle_px: published.gait_cycle_px.get(name).copied(),
                 looping: clip.looping,
                 frames,
             },

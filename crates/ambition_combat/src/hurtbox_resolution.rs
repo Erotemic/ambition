@@ -31,9 +31,51 @@ pub struct BodyPoseClock {
     /// Seconds since this pose was entered, in the body's own proper time.
     pub elapsed_s: f32,
     pub gait: Gait,
-    /// Seconds since this gait was entered, in the body's own proper time: the
-    /// phase of a walk or run clip.
+    /// Sample time within the current gait row.
     pub gait_elapsed_s: f32,
+    pub gait_cycles: GaitCycles,
+}
+
+/// Ground travel and duration of the two locomotion rows.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct GaitCycles {
+    walk: Option<GaitCycle>,
+    run: Option<GaitCycle>,
+    frame_height: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct GaitCycle {
+    distance_px: f32,
+    duration_s: f32,
+}
+
+impl GaitCycles {
+    pub fn from_landmarks(table: &ambition_characters::actor::BodyLandmarkTable) -> Self {
+        let cycle = |name| {
+            let clip = table.clip(name)?;
+            let distance_px = clip.gait_cycle_px?;
+            (clip.looping && distance_px > 0.0 && clip.frame_duration_s > 0.0 && !clip.frames.is_empty())
+                .then(|| GaitCycle {
+                    distance_px,
+                    duration_s: clip.frame_duration_s * clip.frames.len() as f32,
+                })
+        };
+        Self { walk: cycle("walk"), run: cycle("run"), frame_height: table.frame_height }
+    }
+
+    pub fn has_travel(self) -> bool {
+        self.walk.is_some() || self.run.is_some()
+    }
+
+    fn cycle(self, gait: Gait) -> Option<(&'static str, GaitCycle)> {
+        match gait {
+            Gait::Walking => self.walk.map(|cycle| ("walk", cycle)),
+            Gait::Running => self.run.map(|cycle| ("run", cycle))
+                .or_else(|| self.walk.map(|cycle| ("walk", cycle))),
+            _ => None,
+        }
+    }
 }
 
 /// Reaction beats with separate time origins.
@@ -73,7 +115,28 @@ impl BodyPoseClock {
             elapsed_s,
             gait: Gait::Standing,
             gait_elapsed_s: 0.0,
+            gait_cycles: GaitCycles::default(),
         }
+    }
+
+    /// The row and sample time for a locomotion loop driven by distance.
+    pub fn distance_gait(&self) -> Option<(&'static str, f32)> {
+        let (row, _) = self.gait_cycles.cycle(self.gait)?;
+        (self.pose == POSE_IDLE).then_some((row, self.gait_elapsed_s))
+    }
+
+    fn advance_gait(&mut self, gait: Gait, travel: f32, pixels_to_world: Option<f32>, dt: f32) {
+        self.gait_elapsed_s = if let Some((_, cycle)) = self.gait_cycles.cycle(gait) {
+            let phase = self.gait_cycles.cycle(self.gait)
+                .map_or(0.0, |(_, previous)| self.gait_elapsed_s / previous.duration_s);
+            let advance = pixels_to_world.map_or(dt / cycle.duration_s, |scale| travel / (cycle.distance_px * scale));
+            (phase + advance).rem_euclid(1.0) * cycle.duration_s
+        } else if self.gait == gait {
+            self.gait_elapsed_s + dt
+        } else {
+            0.0
+        };
+        self.gait = gait;
     }
 }
 
@@ -396,6 +459,7 @@ pub fn resolve_body_hurtboxes(
 #[allow(clippy::type_complexity)]
 pub fn advance_body_pose_clocks(
     world_time: Res<ambition_time::WorldTime>,
+    tick: Option<Res<ambition_time::SimTick>>,
     // A connect's room holds its bodies' pose clocks too (ISL-1b).
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
     mut bodies: Query<(
@@ -410,11 +474,18 @@ pub fn advance_body_pose_clocks(
             Option<&ambition_platformer2d_core::BodyKinematics>,
             Option<&ambition_platformer2d_core::BodyMotionFacts>,
             Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
+            Option<&ambition_platformer2d_core::BodyFrameOutput>,
+        ),
+        (
+            Option<&ambition_sprite_sheet::character::SpritePosedBody>,
+            Option<&crate::components::ActorRenderSize>,
         ),
         (Option<&mut BodyPoseClock>, Option<&mut BodyReactionClock>),
     ), Or<(With<BodyPoseClock>, With<BodyReactionClock>)>>,
 ) {
-    for (entity, ((combat, step), ground, body_mode, scale), (kinematics, facts, frame), (clock, reaction)) in &mut bodies {
+    for (entity, ((combat, step), ground, body_mode, scale),
+        (kinematics, facts, frame, movement), (posed, render_size), (clock, reaction)) in &mut bodies
+    {
         // The body's OWN proper time, the same clock `advance_move_playback` uses.
         // A dilated body's hitstun profile and its move profile must not disagree
         // about how much time passed, or a bullet-time hit resolves against a
@@ -450,16 +521,22 @@ pub fn advance_body_pose_clocks(
                 )
                 .side;
                 let speed = (kinematics.vel / kinematics.material.scale()).dot(side).abs();
-                grounded_gait(speed, facts.running, facts.skidding, STANDING_BELOW)
+                let running = facts.running || (clock.gait_cycles.has_travel() && facts.initial_dashing);
+                grounded_gait(speed, running, facts.skidding, STANDING_BELOW)
             }
             _ => Gait::Standing,
         };
-        if clock.gait == gait {
-            clock.gait_elapsed_s += dt;
-        } else {
-            clock.gait = gait;
-            clock.gait_elapsed_s = 0.0;
-        }
+        let events = movement.and_then(|output| output.events_at(tick.as_ref().map(|tick| tick.0)));
+        let travel = events
+            .filter(|events| events.chart_changes.is_empty() && events.blinks.is_empty() && events.reset.is_none())
+            .zip(kinematics)
+            .map_or(0.0, |(events, kin)| {
+                events.ground_travel * kin.facing.signum() / kin.material.scale()
+            });
+        let pixels_to_world = clock.gait_cycles.has_travel().then(|| {
+            crate::body_landmarks::drawn_world_per_pixel(posed, render_size, clock.gait_cycles.frame_height)
+        }).flatten();
+        clock.advance_gait(gait, travel, pixels_to_world, dt);
     }
 }
 

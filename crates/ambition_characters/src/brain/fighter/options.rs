@@ -816,16 +816,10 @@ pub fn generate_options(
         }
         times
     };
-    // ⭐ WHERE THE FOE IS WHEN THIS MOVE IS LIVE, measured from where THIS
-    // BODY will be: the move's own lunge (`start_impulse`, body-local, added
-    // at the press) carries the body too. Measured 2026-10-30 (pugnacious
-    // mirror, rung 9): both seats pressed the lunging command grab from
-    // 137 px on a lead that knew only their walking speed, and the lunges
-    // carried them through each other before the grab opened.
-    let lead_for = |frames: &ambition_entity_catalog::MoveFrameData, t: f32| {
-        let (along, across) = lead_of(t);
-        let (ix, iy) = frames.start_impulse;
-        (along - ix * t, across - iy * t)
+    let lead_for = |frames: &MoveFrameData, t: f32| {
+        let lead = ae::Vec2::from(lead_of(t));
+        let motion = ActionTravel::starting(me, frames);
+        (lead + motion.prior_velocity * t - motion.displacement(t)).into()
     };
     // Lead a moving target through projectile travel as well as startup.
     // Use each hazard's travel law (including stationary and turning
@@ -966,27 +960,14 @@ pub fn generate_options(
             let travel = if c.frames.recovery_route.offers_a_way_home() {
                 0.0
             } else {
-                let (ix, iy) = c.frames.start_impulse;
-                let (mx, my) = motion_of(&c.frames);
-                let (lx, ly) = (ix + mx, iy + my);
-                let speed = (lx * lx + ly * ly).sqrt();
-                // ⭐ A MOVE THAT ROOTS ITS OWNER TAKES THE STICK, so the speed
-                // the body brings into it is not braked: the body slides on the
-                // way it was going, at its law's hands-off rate, for as long as
-                // the move holds it. Measured 2026-10-13, Sanic at rung 5: he
-                // started `sonic_boom` (rooted) at about 530 px/s and coasted
-                // off the stage at `friction` 400 px/s². `min` with the
-                // undamped travel over the move bounds the slide by the move's
-                // length, the same worst case as the move's own self-motion.
-                let along = me.vel.dot(basis.side);
-                if c.frames.roots_steering && me.on_ground && along != 0.0 {
-                    let facing = if me.facing < 0.0 { -1.0 } else { 1.0 };
-                    let slide = me.coast_distance.min(along.abs() * c.frames.total_s);
-                    let (dx, dy) = (lx * c.frames.total_s + along.signum() * facing * slide, ly * c.frames.total_s);
-                    my_world.travel_share(dx, dy, (dx * dx + dy * dy).sqrt())
+                let frames = &c.frames;
+                let timed_motion = ae::Vec2::from(motion_of(frames)) * frames.total_s;
+                let travel = if frames.roots_steering && me.on_ground {
+                    ActionTravel::starting(me, frames).displacement(frames.total_s)
                 } else {
-                    my_world.travel_share(lx, ly, speed * c.frames.total_s)
-                }
+                    ae::Vec2::from(frames.start_impulse) * frames.total_s
+                } + timed_motion;
+                my_world.travel_share(travel.x, travel.y, travel.length())
             };
             let features = Features {
                 reach_fit,
@@ -1268,6 +1249,22 @@ pub fn generate_options(
                 return coverage_span(coverage, now, foe_extent).is_some_and(|(near, far)| {
                     let gap = (now.0 * now.0 + now.1 * now.1).sqrt();
                     gap >= near && gap <= far
+                });
+            }
+            // A planted anti-air or grab needs overlap during a live window.
+            let frames = &attack.frames;
+            if (anti_air || frames.captures)
+                && frames.roots_steering
+                && !frames.has_timed_motion
+                && !frames.contact_regions.is_empty()
+            {
+                return frames.contact_regions.iter().any(|region| {
+                    forecast_crosses(
+                        |time| ae::Vec2::from(lead_for(frames, time)),
+                        contact_centers(&region.bounds, foe_extent),
+                        region.start_s,
+                        region.end_s,
+                    )
                 });
             }
             // Admitted when the led foe is inside the region at ANY time the
@@ -1754,6 +1751,60 @@ pub fn coverage_contacts(
     centers.min.cmplt(foe_local).all() && foe_local.cmplt(centers.max).all()
 }
 
+/// Travel on level ground during the first commitment. Use the same coast
+/// rate as live movement. Other moves keep their initial velocity.
+struct ActionTravel {
+    prior_velocity: ae::Vec2,
+    velocity: ae::Vec2,
+    coast_decel: f32,
+}
+
+impl ActionTravel {
+    fn starting(me: &crate::perception::SelfView, frames: &MoveFrameData) -> Self {
+        let basis = me.acceleration_frame();
+        let mut prior_velocity = basis.to_local(me.vel);
+        if me.facing < 0.0 {
+            prior_velocity.x = -prior_velocity.x;
+        }
+        let impulse = ae::Vec2::from(frames.start_impulse);
+        Self {
+            prior_velocity,
+            velocity: prior_velocity + impulse,
+            coast_decel: if frames.roots_steering && !frames.has_timed_motion && me.on_ground && impulse.y >= 0.0 {
+                me.ground_coast_decel
+            } else {
+                0.0
+            },
+        }
+    }
+
+    fn displacement(&self, time: f32) -> ae::Vec2 {
+        ae::Vec2::new(
+            ae::movement::coast_displacement(self.velocity.x, self.coast_decel, time),
+            self.velocity.y * time,
+        )
+    }
+}
+
+/// Intersect a short forecast with a contact region. Use two segments to
+/// account for acceleration within the interval.
+fn forecast_crosses(
+    position: impl Fn(f32) -> ae::Vec2,
+    bounds: ae::Aabb,
+    start: f32,
+    end: f32,
+) -> bool {
+    if start >= end {
+        return false;
+    }
+    let middle = 0.5 * (start + end);
+    let points = [position(start), position(middle), position(end)];
+    points.windows(2).any(|pair| {
+        ae::geometry::aabb_line_interval(pair[0], pair[1] - pair[0], bounds)
+            .is_some_and(|span| span.enter.max(0.0) < span.exit.min(1.0))
+    })
+}
+
 /// A running smash needs a target in reach before it can answer. Check if
 /// another opponent can reach the fighter during the move.
 fn running_smash_has_opening(
@@ -1775,16 +1826,17 @@ fn running_smash_has_opening(
         local(actor.pos + actor.vel * view.staleness_s() - me.pos)
     };
     let extent = foe_extent_in(foe, basis);
-    let offset = approach(foe);
-    let relative_velocity = |actor: &PerceivedActor| {
-        local(actor.vel - me.vel) - ae::Vec2::from(frames.start_impulse)
+    let motion = ActionTravel::starting(me, frames);
+    let crosses = |actor: &PerceivedActor, bounds, start: f32, end: f32| {
+        let offset = approach(actor);
+        let velocity = local(actor.vel);
+        forecast_crosses(|t| offset + velocity * t - motion.displacement(t), bounds, start, end)
     };
-    let velocity = relative_velocity(foe);
     let has_contact = frames.contact_regions.iter().any(|region| {
-        let centers = contact_centers(&region.bounds, extent);
-        ae::geometry::aabb_line_interval(offset, velocity, centers).is_some_and(|span| {
-            span.enter.max(region.start_s) < span.exit.min(region.end_s).min(commitment)
-        })
+        crosses(
+            foe, contact_centers(&region.bounds, extent), region.start_s,
+            region.end_s.min(commitment),
+        )
     });
     has_contact && !view.hostiles().any(|other| {
         if std::ptr::eq(foe, other) {
@@ -1793,11 +1845,7 @@ fn running_smash_has_opening(
         let free_at = foe_commitment(view, other);
         let reach = other.attack_reach.unwrap_or(0.0).max(other.threat_reach.unwrap_or(0.0));
         let half = me.half_extent + ae::Vec2::new(reach, foe_extent_in(other, basis).1);
-        ae::geometry::aabb_line_interval(
-            approach(other),
-            relative_velocity(other),
-            ae::Aabb { min: -half, max: half },
-        ).is_some_and(|span| span.enter.max(free_at) < span.exit.min(frames.total_s))
+        crosses(other, ae::Aabb { min: -half, max: half }, free_at, frames.total_s)
     })
 }
 
@@ -2401,10 +2449,8 @@ fn movement_options(
                 push(MovementVerb::Approach, 0.5);
                 push(MovementVerb::Retreat, 0.4);
             }
-            if at_reach && me.on_ground && foe_standing {
-                // Inside the mix margin of the top ground option: now and then
-                // the neutral is entered from the air — against a body on the
-                // ground, where the aerial lands on something.
+            if at_reach && me.on_ground && foe_standing && !can_swing {
+                // Look for an aerial opening when no ground attack can reach.
                 push(MovementVerb::ShortHop, 0.45);
             }
             if can_jump {

@@ -918,6 +918,14 @@ impl AxisLocomotion {
         self.run_accel + self.ground_friction
     }
 
+    /// Ground braking rate with no steering input.
+    pub fn ground_coast_deceleration(&self) -> f32 {
+        match self.horizontal_law {
+            AxisHorizontalLaw::Responsive => self.responsive_ground_brake(),
+            AxisHorizontalLaw::Momentum(law) => law.ground_coast_decel,
+        }
+    }
+
     /// The top horizontal speed this body may reach in the AIR.
     ///
     /// The one reader of [`Self::max_air_speed`]. Every airborne speed target

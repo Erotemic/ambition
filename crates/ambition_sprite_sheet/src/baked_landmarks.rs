@@ -174,6 +174,7 @@ pub fn landmark_table(baked: BakedLandmarks, loops: impl Fn(&str) -> bool) -> Bo
                     LandmarkClip {
                         looping,
                         frame_duration_s: clip.frame_duration_s,
+                        gait_cycle_px: clip.gait_cycle_px,
                         frames,
                     },
                 )
@@ -398,6 +399,7 @@ mod tests {
                     "pet".to_string(),
                     BakedLandmarkClip {
                         frame_duration_s: 0.125,
+                        gait_cycle_px: None,
                         looping: None,
                         frames: vec![frame],
                     },

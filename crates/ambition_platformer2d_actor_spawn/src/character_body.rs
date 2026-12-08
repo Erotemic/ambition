@@ -87,12 +87,6 @@ pub struct DisplacedGeometry {
     pub sprite_offset: Option<ambition_platformer2d_core::Vec2>,
 }
 
-/// The body has a reader of [`ambition_combat::hurtbox_resolution::BodyPoseClock`]:
-/// a semantic rig or authored hurtbox pose profiles.
-fn reads_the_pose_clock(prepared: &ambition_characters::prepared::PreparedCharacterDefinition) -> bool {
-    prepared.body_rig.is_some() || prepared.hurtboxes.as_ref().is_some_and(|doc| !doc.poses.is_empty())
-}
-
 impl GrantedBodyFacts {
     /// What projecting `prepared` onto a body WILL grant.
     ///
@@ -104,12 +98,13 @@ impl GrantedBodyFacts {
     fn of(sprite_content: &ambition_sprite_sheet::SpriteContent,
         prepared: &ambition_characters::prepared::PreparedCharacterDefinition,
         movement_tuning: Option<ambition_platformer2d_core::MovementTuning>,
+        pose_clock: bool,
     ) -> Self {
         Self {
             techniques: !prepared.techniques.is_empty(),
             hurtboxes: prepared.hurtboxes.is_some(),
             body_rig: prepared.body_rig.is_some(),
-            pose_clock: reads_the_pose_clock(prepared),
+            pose_clock,
             reaction_clock: prepared.sheet.is_some(),
             movement_tuning: movement_tuning.is_some(),
             body_contact: prepared.locomotion.and_then(|motion| motion.body_contact).map(|_| None),
@@ -461,10 +456,16 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
                     death_traits_applied: prepared.death_traits.is_some(),
                 });
         }
+        use ambition_combat::hurtbox_resolution::{BodyPoseClock, GaitCycles};
+        let gait_cycles = prepared.sheet.as_deref()
+            .and_then(|sheet| ambition_sprite_sheet::baked_landmarks::body_landmarks(sprite_content, sheet))
+            .map_or_else(GaitCycles::default, |table| GaitCycles::from_landmarks(&table));
+        let pose_clock = gait_cycles.has_travel() || prepared.body_rig.is_some()
+            || prepared.hurtboxes.as_ref().is_some_and(|doc| !doc.poses.is_empty());
         scope.insert(ProjectedCharacterKit {
             id: prepared.id.as_str().to_string(),
             generation,
-            granted: GrantedBodyFacts::of(&sprite_content, prepared, movement_tuning),
+            granted: GrantedBodyFacts::of(&sprite_content, prepared, movement_tuning, pose_clock),
         });
         // CONSTRUCTION writes the kit; `apply_worn_character_gameplay` writes it
         // again only on a real transition (a re-wear, a stale cast). Both ask
@@ -561,15 +562,13 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
                 ambition_combat::body_rig::BodyRigPose::default(),
             ));
         }
-        // THE POSE AND GAIT CLOCK, for each body that reads it: the rig solve
-        // (without the clock a rig is solved as standing idle on every tick)
-        // and the authored hurtbox pose profiles (without it a `hitstun`
-        // profile is never selected).
-        // ⛔ Until 2026-09-30 the clock came only with a rig, so the shipped
-        // versus duelists, which author a bigger `hitstun` box and have no
-        // admitted rig, were hit through their standing box in hitstun too.
-        if reads_the_pose_clock(prepared) {
-            scope.queue_component_upsert(ambition_combat::hurtbox_resolution::BodyPoseClock::default, |_| {});
+        if pose_clock {
+            scope.queue_component_upsert(BodyPoseClock::default, move |clock| {
+                if clock.gait_cycles != gait_cycles {
+                    clock.gait_elapsed_s = 0.0;
+                }
+                clock.gait_cycles = gait_cycles;
+            });
         }
         if prepared.sheet.is_some() {
             scope.queue_component_upsert(ambition_combat::hurtbox_resolution::BodyReactionClock::default, |_| {});

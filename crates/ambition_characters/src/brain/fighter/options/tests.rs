@@ -43,6 +43,7 @@ pub(crate) fn frames(startup_s: f32, reach: f32, recovery_s: f32) -> MoveFrameDa
         launch: ambition_entity_catalog::LaunchEnvelope::default(),
         start_impulse: (0.0, 0.0),
         roots_steering: false,
+        has_timed_motion: false,
         // No self-motion at all. `lifting_candidate` below is what opts a
         // fixture INTO carrying a route, so the ordinary move stays a move.
         lift_speed: 0.0,
@@ -147,18 +148,18 @@ fn a_running_smash_punishes_a_whiff_if_the_other_foe_cannot_intervene() {
         end_s: 0.30,
         bounds: smash.frames.coverage.unwrap(),
     }].into();
-    let offered = |view: &WorldView| {
+    let offered = |view: &WorldView, smash: &AttackCandidate| {
         generate_options(
             Perceived::cheating(view),
             Situation::Advantage,
-            std::slice::from_ref(&smash),
+            std::slice::from_ref(smash),
             &UtilityWeights::default(),
         ).attacks.iter().any(|attack| attack.binding.verb == AttackVerb::Smash)
     };
-    assert!(!offered(&view));
+    assert!(!offered(&view, &smash));
     view.actors[0].phase = BodyPhase::AttackRecovery;
     view.actors[0].phase_remaining = 0.32;
-    assert!(offered(&view));
+    assert!(offered(&view, &smash));
 
     let mut bystander = view.actors[0].clone();
     bystander.id = "second foe".into();
@@ -167,9 +168,47 @@ fn a_running_smash_punishes_a_whiff_if_the_other_foe_cannot_intervene() {
     bystander.phase = BodyPhase::Neutral;
     bystander.threat_reach = Some(40.0);
     view.actors.push(bystander);
-    assert!(!offered(&view));
+    assert!(!offered(&view, &smash));
     view.actors[1].vel.x = 140.0;
-    assert!(offered(&view));
+    assert!(offered(&view, &smash));
+
+    view.actors.pop();
+    smash.frames.roots_steering = true;
+    view.self_view.ground_coast_decel = 1500.0;
+    assert!(!offered(&view, &smash), "the grounded windup stops short");
+    view.actors[0].pos.x = 364.0;
+    assert!(offered(&view, &smash), "a closer target is within reach after braking");
+}
+
+#[test]
+fn a_planted_anti_air_uses_each_regions_own_contact_window() {
+    use ambition_entity_catalog::MoveContactRegion;
+    let mut view = view_with(300.0, 340.0);
+    view.self_view.facing = 1.0;
+    view.actors[0].on_ground = false;
+    view.actors[0].pos.y = 220.0;
+    view.actors[0].vel.y = 450.0;
+    let mut strike = candidate("planted_strike", 0.0, 70.0);
+    strike.frames.roots_steering = true;
+    strike.frames.active_spans = vec![(0.0, 0.05), (0.16, 0.21)];
+    let low = MoveCoverage { min: (10.0, -10.0), max: (70.0, 10.0) };
+    let high = MoveCoverage { min: (10.0, -92.0), max: (70.0, -56.0) };
+    strike.frames.coverage = Some(MoveCoverage { min: high.min, max: low.max });
+    let mut early = MoveContactRegion { start_s: 0.0, end_s: 0.05, bounds: low };
+    let mut late = MoveContactRegion { start_s: 0.16, end_s: 0.21, bounds: high };
+    let offered = |strike: &AttackCandidate| {
+        !generate_options(
+            Perceived::cheating(&view),
+            Situation::Neutral,
+            std::slice::from_ref(strike),
+            &UtilityWeights::default(),
+        ).attacks.is_empty()
+    };
+    strike.frames.contact_regions = [early.clone(), late.clone()].into();
+    assert!(!offered(&strike));
+    std::mem::swap(&mut early.bounds, &mut late.bounds);
+    strike.frames.contact_regions = [early, late].into();
+    assert!(offered(&strike));
 }
 
 // ── the features ─────────────────────────────────────────────────────────
@@ -1684,11 +1723,11 @@ fn a_move_that_roots_the_body_is_costed_for_the_slide_it_brings() {
     let free = candidate("free", 0.1, 100.0);
     let kit = [planted, free];
     let weights = UtilityWeights::v1();
-    let scores = |vel_x: f32, coast_distance: f32| {
+    let scores = |vel_x: f32, coast_decel: f32| {
         let mut view = view_with(630.0, 690.0);
         view.self_view.facing = 1.0;
         view.self_view.vel.x = vel_x;
-        view.self_view.coast_distance = coast_distance;
+        view.self_view.ground_coast_decel = coast_decel;
         let options = generate_options(Perceived::cheating(&view), Situation::Neutral, &kit, &weights);
         let score = |id: &str| options.attacks.iter().find(|a| a.move_id == id).map(|a| a.score).unwrap_or(f32::NAN);
         (score("planted"), score("free"))
@@ -1696,10 +1735,10 @@ fn a_move_that_roots_the_body_is_costed_for_the_slide_it_brings() {
     let (planted_at_rest, free_at_rest) = scores(0.0, 0.0);
     assert!(planted_at_rest.is_finite(), "the control: the fixture offers the rooted move");
     assert_eq!(planted_at_rest, free_at_rest, "at rest the root changed the move's score");
-    let (planted_away, free_away) = scores(-530.0, 351.0);
+    let (planted_away, free_away) = scores(-530.0, 400.0);
     assert!(planted_away.is_finite(), "the control: the fixture offers the rooted move running away");
     assert_eq!(planted_away, free_away, "running away from the near line, the root changed the move's score");
-    let (planted_toward, free_toward) = scores(530.0, 351.0);
+    let (planted_toward, free_toward) = scores(530.0, 400.0);
     assert!(free_toward.is_finite(), "the fixture offers the free move running toward the foe");
     assert!(
         planted_toward < free_toward,
@@ -3827,6 +3866,12 @@ fn a_lift_with_the_foe_in_reach_is_not_a_route() {
 fn a_capture_needs_both_bodies_on_the_ground() {
     let mut collar = candidate("collar", 0.1, 60.0);
     collar.frames.captures = true;
+    collar.frames.roots_steering = true;
+    collar.frames.contact_regions = [ambition_entity_catalog::MoveContactRegion {
+        start_s: 0.1,
+        end_s: 0.2,
+        bounds: collar.frames.coverage.unwrap(),
+    }].into();
     let kit = [collar];
     let admitted = |view: &WorldView| {
         generate_options(Perceived::cheating(view), Situation::Neutral, &kit, &UtilityWeights::default())
@@ -3843,6 +3888,25 @@ fn a_capture_needs_both_bodies_on_the_ground() {
     let mut me_up = standing.clone();
     me_up.self_view.on_ground = false;
     assert!(!admitted(&me_up), "a body in the air cannot hold");
+    let mut closing = view_with(300.0, 370.0);
+    assert!(!admitted(&closing), "the grab box cannot reach a stationary foe outside it");
+    closing.actors[0].vel.x = -100.0;
+    assert!(admitted(&closing), "the foe enters the grab box while it is live");
+}
+
+#[test]
+fn a_neutral_hop_opens_an_approach_when_no_ground_strike_can_reach() {
+    let view = view_with(300.0, 330.0);
+    let poke = candidate("poke", 0.1, 60.0);
+    let mut high_poke = poke.clone();
+    high_poke.frames.coverage.as_mut().unwrap().min.1 = -48.0;
+    high_poke.frames.coverage.as_mut().unwrap().max.1 = -24.0;
+    let offers_hop = |candidate: &AttackCandidate| {
+        generate_options(Perceived::cheating(&view), Situation::Neutral, std::slice::from_ref(candidate), &UtilityWeights::default())
+            .movement.iter().any(|option| option.verb == MovementVerb::ShortHop)
+    };
+    assert!(offers_hop(&high_poke));
+    assert!(!offers_hop(&poke));
 }
 
 /// A LUNGE IS LED FROM WHERE IT CARRIES THE BODY: a foe standing past the

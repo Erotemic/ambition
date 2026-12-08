@@ -4,6 +4,24 @@ use super::*;
 use ambition_entity_catalog::{HurtboxKeyframe, HurtboxTimeline, VolumeShape};
 use std::collections::BTreeMap;
 
+#[test]
+fn the_gait_clock_advances_with_travel_and_carries_phase_between_rows() {
+    let mut clock = BodyPoseClock {
+        gait_cycles: GaitCycles {
+            walk: Some(GaitCycle { distance_px: 40.0, duration_s: 0.5 }),
+            run: Some(GaitCycle { distance_px: 80.0, duration_s: 0.25 }),
+            frame_height: 64.0,
+        },
+        ..BodyPoseClock::default()
+    };
+    clock.advance_gait(Gait::Walking, 5.0, Some(0.5), 0.01);
+    assert_eq!(clock.distance_gait(), Some(("walk", 0.125)));
+    clock.advance_gait(Gait::Running, 0.0, Some(0.5), 0.8);
+    assert_eq!(clock.distance_gait(), Some(("run", 0.0625)));
+    clock.advance_gait(Gait::Running, -10.0, Some(0.5), 0.01);
+    assert_eq!(clock.distance_gait(), Some(("run", 0.0)));
+}
+
 fn boxes(half_w: f32, half_h: f32) -> Vec<HurtboxVolume> {
     vec![HurtboxVolume {
         shape: VolumeShape::Rect {

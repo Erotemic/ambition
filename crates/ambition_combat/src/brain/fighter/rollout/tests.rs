@@ -48,6 +48,7 @@ fn frames(startup_s: f32, reach: f32, max_damage: i32, max_knockback: f32) -> Mo
             .with_volume(max_knockback, Some(1.0), Default::default()),
         start_impulse: (0.0, 0.0),
         roots_steering: false,
+        has_timed_motion: false,
         lift_speed: 0.0,
         lift_at_s: 0.0,
         lift_side: 0.0,
@@ -337,19 +338,18 @@ fn a_lunge_reaches_past_its_static_reach_because_the_body_travels() {
         "the lunge travels ~{}px over the move and connects: {events:?}",
         600.0 * swing.total_s
     );
-    // And the impulse dies with the move — but at a RATE, not instantly.
-    run(&mut s, 5, &ShadowIntent::Hold, &tuning);
-    let after_five_steps = s.me.vel.x;
-    assert!(
-        after_five_steps > 100.0 && after_five_steps < 300.0,
-        "five 60Hz steps of 7600 px/s² friction should leave this lunge around \
-         220 px/s; it left {after_five_steps}. ⚠ the BAND is the assertion — an \
-         exact number here would pin whatever the model does rather than the \
-         fact that it coasts"
-    );
-    // and it DOES stop — the rate is a rate, not a leak.
-    run(&mut s, 5, &ShadowIntent::Hold, &tuning);
-    assert_eq!(s.me.vel.x, 0.0, "ground friction ends the lunge");
+    let speed_at_end = s.me.vel.x;
+    let expected = tuning.ground_locomotion.ground_coast_velocity(speed_at_end, DT);
+    assert!(expected > 0.0 && expected < speed_at_end);
+    for _ in 0..5 {
+        run(&mut s, 1, &ShadowIntent::Hold, &tuning);
+        if matches!(s.me.phase, ShadowPhase::Idle) {
+            break;
+        }
+    }
+    assert_eq!(s.me.vel.x, expected);
+    run(&mut s, 10, &ShadowIntent::Hold, &tuning);
+    assert_eq!(s.me.vel.x, 0.0, "ground braking ends the lunge");
 }
 
 #[test]
@@ -829,7 +829,7 @@ fn the_default_shadow_is_the_engines_own_movement_law() {
     assert_eq!(shadow.jump_speed, engine.jump_speed);
     assert_eq!(shadow.dash_speed, engine.dash_speed);
     assert_eq!(shadow.dash_time, engine.dash_time);
-    assert_eq!(shadow.ground_coast_decel, engine.ground_friction);
+    assert_eq!(shadow.ground_locomotion, engine.axis_swept_params().locomotion);
     assert_eq!(shadow.air_coast_decel, engine.air_friction);
     assert_eq!(shadow.slash_recoil, engine.slash_recoil);
 }

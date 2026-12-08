@@ -3189,19 +3189,6 @@ pub fn body_is_helpless(
     jump.post_recovery_helpless && !grounded && !still_recovering
 }
 
-fn movement_events_this_tick(
-    step: Option<&ae::BodyFrameOutput>,
-    tick: Option<u64>,
-) -> Option<&ae::movement::FrameEvents> {
-    let step = step?;
-    if let (Some(stamp), Some(tick)) = (step.stamp, tick) {
-        if stamp.tick != tick {
-            return None;
-        }
-    }
-    Some(&step.events)
-}
-
 /// Whether this tick's movement step spent the locomotion verb a cancel class
 /// names: `"jump"` a jump of any kind (or the jump squat a grounded press
 /// begins, which is where a jump cancel lands in a game with one), `"dash"`
@@ -3214,7 +3201,7 @@ pub(crate) fn locomotion_escape_spent(
     facts: Option<&ae::BodyMotionFacts>,
 ) -> bool {
     use ae::MovementOp as Op;
-    let Some(events) = movement_events_this_tick(step, tick) else {
+    let Some(events) = step.and_then(|step| step.events_at(tick)) else {
         return false;
     };
     let ops = &events.operations;
@@ -4031,7 +4018,7 @@ pub fn trigger_moveset_moves(
             );
             // Slash recoil can stop a run before the move starts.
             let attack_from_run = frame.melee_pressed
-                && movement_events_this_tick(steps.get(entity).ok(), step_tick.as_deref().map(|tick| tick.0))
+                && steps.get(entity).ok().and_then(|step| step.events_at(step_tick.as_deref().map(|tick| tick.0)))
                     .is_some_and(|events| events.attack_from_run);
             // A held weapon answers with its own swing (no smash or running
             // variant: those are the wearer's); an item with no melee answers

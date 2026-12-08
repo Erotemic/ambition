@@ -186,6 +186,8 @@ pub struct FrameEvents {
     /// Presentation and gameplay reactions consume this rather than deriving
     /// edges from default-initialized booleans.
     pub ground_contact: GroundContactTransition,
+    /// Signed travel along ground from body movement. Support carry is separate.
+    pub ground_travel: f32,
     pub contacts: StepContacts,
     /// Axes on which the solids claiming the body admitted NO position this
     /// step — the body is over-constrained (crushed) between two surfaces. At
@@ -237,6 +239,7 @@ impl FrameEvents {
         if other.ground_contact != GroundContactTransition::Unchanged {
             self.ground_contact = other.ground_contact;
         }
+        self.ground_travel += other.ground_travel;
         self.contacts.append(other.contacts);
         self.constraint_conflicts.extend(other.constraint_conflicts);
         self.chart_changes.extend(other.chart_changes);
@@ -250,6 +253,16 @@ pub struct BodyFrameOutput {
     pub reset: Option<BodyReset>,
     /// The simulation context that published this output.
     pub stamp: Option<BodyStepStamp>,
+}
+
+impl BodyFrameOutput {
+    /// Return the events for this tick when the caller has a simulation clock.
+    pub fn events_at(&self, tick: Option<u64>) -> Option<&FrameEvents> {
+        match (self.stamp, tick) {
+            (Some(stamp), Some(tick)) if stamp.tick != tick => None,
+            _ => Some(&self.events),
+        }
+    }
 }
 
 /// A movement reset cause and the body position before reset policy runs.

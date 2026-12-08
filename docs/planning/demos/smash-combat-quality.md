@@ -82,6 +82,55 @@ timing on physical devices.
 
 See the [input and encounter measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-charge-and-duel-2026-12-08.md).
 
+### Ground control and contact prediction
+
+- Live steering and the rollout use the same ground brake. Responsive
+  bodies brake with run acceleration plus friction. Momentum bodies
+  keep their own coast rate. A raised guard uses its own brake and
+  preserves launch speed. Small resolved stick inputs now approach a
+  nonzero walk speed. At 0.08, Alice and Mary-O now move at 20.8 px/s.
+  Device noise still belongs to input mapping.
+  The rollout uses full stick for its own approach and retreat. Keep
+  crouch, initial dash and surge as separate states in live movement.
+- An ordinary rooted move brakes during its commitment. The running
+  smash query uses the resulting travel during each contact window and
+  checks other opponents before it admits the move. The rollout applies
+  the same ground brake each step. Moves with timed impulses or velocity
+  holds keep their prior forecast. Check their paths separately.
+  In the live drill, Mary-O chose Shell Kick from a run and Scout
+  interrupted her windup. The CPU charge now reserves time until the
+  strike opens. This change does not alter player charge timing.
+- Dennis dealt four damage in the workshop replay, one short of the
+  existing test. He chose a short hop on the same decision as his
+  Quick Strike. The optional neutral hop now applies when no ground
+  attack can reach. The hosted raider test passed after this change.
+- The renderer publishes cycle travel from the planted foot segments
+  of each authored walk and run. The gait clock uses travel from the
+  movement sweep before platform carry. The pose reader and the sheet
+  sample this clock. The run and walk share phase across the gait change.
+  A portal crossing does not add its change of position to the gait.
+  The stop uses the presentation pose blend. Share the stop phase with
+  landmarks when it affects contact. Check both foot contacts at game
+  scale, especially on the first step, at turns, and during braking.
+- The full GNU-ton replay can aim for a rising portal with movement
+  and jump inputs. The near entrance reduced the Phase 2 approach to
+  about 95 px. Scout's held jump then peaked 5 px below the opening.
+  Lowering it let him reach the upper portal. The open pair returned
+  him to the floor about 0.28 s later. The portal now closes after use.
+  In the full repeat Scout landed on the raised ground twice, dealt
+  14 damage in Phase 2, and reached Enrage. GNU-ton attempted two jabs
+  in Phase 2. Move more ordinary fighting decisions to the shared brain
+  and check how giant actions interrupt the exchange.
+- The Fia–Alice sample fell to 24 contacts and 41 misses for Fia.
+  The repeat with timed contact regions for planted grabs gave 25 and
+  40. One grab still began 213 px away with Alice 149 px above Fia.
+  Check the age of the target observation, the aerial overlaps, and
+  moves with a lunge. The repeat after the neutral hop change gave Fia
+  29 contacts and 49 misses. She completed an up throw after one grab.
+  The three bouts still give mixed results for sustained fighting.
+
+See the [ground motion, gait and encounter measurements](../../../dev/ambition_dev_measurements/summaries/smash-ground-motion-and-shoulder-access-2026-12-08.md).
+
 ### Earlier playtest work
 
 Work in this order. Restore smash inputs. Tune ground control on Alice
@@ -119,10 +168,9 @@ rest of the roster after the reference fighters are good to control.
   sequence for touchdown, load, push-off, and flight. Keep her pole carry.
   Use the shared flat step for the walk. Start the stop pose at stick
   release while the body brakes. On the same stage and inputs, the pose
-  started nine ticks earlier in the medium-quality capture. The loop
-  still has a fixed duration. To support different speeds with one clip,
-  investigate driving the gait phase from distance along the ground.
-  The climb pose already uses distance along a surface. Check the stop
+  started nine ticks earlier in the medium-quality capture. The later
+  gait change makes the loop follow travel along the ground. The climb
+  pose already uses distance along a surface. Check the stop
   and turn transitions at gameplay scale and over a range of speeds.
 - Keep a contact region for each strike and its active interval. Use the
   joined bounds for broad scoring and use the active regions in the

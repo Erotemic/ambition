@@ -99,6 +99,7 @@ fn armed_snapshot() -> BrainSnapshot {
                     .with_volume(40.0, Some(1.0), Default::default()),
                 start_impulse: (0.0, 0.0),
                 roots_steering: false,
+                has_timed_motion: false,
                 lift_speed: 0.0,
                 lift_at_s: 0.0,
                 lift_side: 0.0,

@@ -125,7 +125,9 @@ See the [input and encounter measurements](../../../dev/ambition_dev_measurement
   The repeat with timed contact regions for planted grabs gave 25 and
   40. One grab still began 213 px away with Alice 149 px above Fia.
   Check the age of the target observation, the aerial overlaps, and
-  moves with a lunge.
+  moves with a lunge. The repeat after the neutral hop change gave Fia
+  29 contacts and 49 misses. She completed an up throw after one grab.
+  The three bouts still give mixed results for sustained fighting.
 
 See the [ground motion, gait and encounter measurements](../../../dev/ambition_dev_measurements/summaries/smash-ground-motion-and-shoulder-access-2026-12-08.md).
 

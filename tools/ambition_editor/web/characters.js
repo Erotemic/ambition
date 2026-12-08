@@ -198,8 +198,8 @@
       The command line gives the same answer: <code>python3 scripts/asset_inspector.py characters list --where unconnected</code>.</p>
       <p><a href="#characters" id="back-to-roster">← Characters</a></p>
       ${groups.map(([bucket, label, rows]) => `<section class="box"><h2>${esc(bucket)} (${rows.length})</h2><p class="sub">${esc(label)}</p>
-        ${rows.length ? table(['Design', 'Intent', 'Published', 'Evidence', 'Next'], rows.map(d => [`<code>${esc(d.target)}</code>${d.source ? `<br><span class="sub">${esc(d.source)}</span>` : ''}`,
-          esc(d.intent), d.published ? 'yes' : 'no', evidence(d), (d.next || []).map(step => `<code>${esc(step)}</code>`).join('<br>')])) : '<p class="empty">None.</p>'}</section>`).join('')}
+        ${rows.length ? table(['Design', 'Intent', 'Publication', 'Evidence', 'Next'], rows.map(d => [`<code>${esc(d.target)}</code>${d.source ? `<br><span class="sub">${esc(d.source)}</span>` : ''}`,
+          esc(d.intent), d.published === null ? 'unknown' : d.published ? 'selected' : 'not selected', evidence(d), (d.next || []).map(step => `<code>${esc(step)}</code>`).join('<br>')])) : '<p class="empty">None.</p>'}</section>`).join('')}
       ${found.drafts.length ? `<section class="box"><h2>Unmerged drafts (${found.drafts.length})</h2>${table(['Draft', 'Id', 'Its art is selected by'], found.drafts.map(d => [esc(d.source), esc(d.id), esc((d.manifest_selected_by || []).join(', ') || 'nobody')]))}</section>` : ''}`;
   }
 

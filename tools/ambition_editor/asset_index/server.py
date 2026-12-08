@@ -383,7 +383,7 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
             return None
 
     def content_stamps():
-        return {path: sources._stamp(path) for path in content_inputs | {binary or sources.default_binary(repo)}}
+        return {path: sources._stamp(path) for path in content_inputs | {sources.pack_binary(repo, sources.pack_dir(repo, profile), binary)}}
 
     def concept_stamps():
         return ({file: (real, st.st_size, st.st_mtime_ns, st.st_ctime_ns)

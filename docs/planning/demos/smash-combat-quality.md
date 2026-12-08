@@ -351,9 +351,11 @@ scholar used two jabs in the first phase. The run recorded no damage from
 his fighter moves.
 
 The center-to-edge spacing fix (`03939452ca`) made the CPU approach in the
-controlled range test. In three 18 s Scout versus Goblin runs at rung 5, the
-median attack whiffs per live minute increased from 50.2 to 69.0. Repeat the
-match with the shared coverage query and trace which attacks still miss.
+controlled range test. The [FQ1 measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq1-contact-2026-12-08.md)
+show an increase in attack whiffs after that fix and a decrease after the
+contact region score. The new median is still above the first. Rung 5 has
+the rollout disabled. The rollout has a separate test for the projected
+anti-air contact and the gap before a thrust.
 
 **Acceptance for this slice:** show a before/after case where a normal
 attack that ought to connect now does, including a near-range or vertical

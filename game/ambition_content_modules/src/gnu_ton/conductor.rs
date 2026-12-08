@@ -116,12 +116,13 @@ pub struct DuelOptions {
     pub air: u32,
     pub incoming: bool,
     pub protected: bool,
+    pub committed: bool,
 }
 
 pub struct DuelChoicePort;
 
 impl Port for DuelChoicePort {
-    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.duel_choice", 3);
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.duel_choice", 4);
     const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
     type Value = DuelOptions;
 
@@ -131,6 +132,7 @@ impl Port for DuelChoicePort {
         put_u32(out, value.air);
         put_bool(out, value.incoming);
         put_bool(out, value.protected);
+        put_bool(out, value.committed);
     }
 
     fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<Self::Value, ambition_extension_sdk::wire::WireError> {
@@ -139,6 +141,7 @@ impl Port for DuelChoicePort {
             air: reader.u32()?,
             incoming: reader.bool()?,
             protected: reader.bool()?,
+            committed: reader.bool()?,
         })
     }
 }
@@ -1438,8 +1441,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let options = duel_options(inv)?;
     // ── The duel: with the player on the back, he fights ──
     let was_dueling = c.dueling;
-    c.dueling = foe_over_back && c.clamp.is_none() && !scholar.between_phases && arriving.is_none()
+    let can_duel = c.clamp.is_none() && !scholar.between_phases && arriving.is_none()
         && c.part().is_none_or(|part| part.mv != Move::Eureka);
+    // Let the body finish its attack if the target leaves the shoulder.
+    let finishing = can_duel && was_dueling && options.committed && !escape && c.reflex.is_none()
+        && (on_his_feet || matches!(c.footing(), Footing::Hop | Footing::Land));
+    c.dueling = can_duel && (foe_over_back || finishing);
     // He reads a blow that comes: with no move of his own, his book goes up
     // and stays up until the blow is over.
     let reads = c.dueling
@@ -1449,7 +1456,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && c.duel_move == 0
         && options.incoming
         && foe_swing.is_some_and(|s| s.since >= ch::arms::REACT);
-    if c.dueling && c.footing() == Footing::Hop && c.reflex.is_none() && !escape {
+    if finishing && c.footing() == Footing::Land {
+        c.duel_wait -= dt;
+    } else if c.dueling && c.footing() == Footing::Hop && c.reflex.is_none() && !escape {
         if c.duel_move == 0 && c.footing_t >= 0.10 && options.air != 0 {
             c.duel_move = options.air;
             c.duel_turn = c.duel_turn.wrapping_add(1);
@@ -1487,7 +1496,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // if his own move and the time to punish it are over.
         let closed = playing.and_then(|i| ch::arms::DUEL_MOVES.get(i)).is_none_or(|(_, _, open)| since >= *open);
         let missed = foe_swing.is_some_and(|s| !s.live && s.hurts_in <= 0.0 && s.ends_in >= ch::arms::PUNISH_LEAST);
-        if closed && missed && foe_near {
+        if !options.committed && closed && missed && foe_near {
             c.duel_wait = 0.0;
         }
         // The dash attack: he slides on, the way he ran.
@@ -1495,7 +1504,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let u = ch::ease(since / ch::arms::DASH_SLIDE);
             c.off = Some([c.path_from[0] + (c.path_to[0] - c.path_from[0]) * u, c.path_from[1]]);
         }
-        if c.duel_wait <= 0.0 {
+        if !options.committed && c.duel_wait <= 0.0 {
             let here = c.off.map_or(Vec2::ZERO, v);
             let turn = c.duel_turn;
             match to_player {
@@ -1596,6 +1605,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         || reads
         || (c.dueling
             && on_his_feet
+            && !options.committed
             && c.reflex.is_none()
             && !escape
             && (c.duel_move as usize).checked_sub(1).and_then(|i| ch::arms::DUEL_MOVES.get(i)).is_some_and(|(_, gap, open)| gap - c.duel_wait >= *open));

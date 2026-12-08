@@ -32,6 +32,25 @@
                             gates: (grounded: Some(true)),
                         ),
                         (
+                            id: "npc_fia_smash_forward",
+                            display_name: Some("Press Brake"),
+                            clip: (clip: "smash_forward"),
+                            duration_s: 0.50,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2333, tag: Startup, motion_scale: 1.0),
+                                (start_s: 0.2333, end_s: 0.3167, tag: Active, motion_scale: 1.0, volumes: [(
+                                    shape: Rect(offset: (28.0, -8.0), half_extents: (26.0, 18.0)),
+                                    damage: 16, knockback: 162.0, knockback_growth: Some(3.25),
+                                    launch_dir: Some((1.0, -0.31)),
+                                    vfx: Some("slash_arc"),
+                                )]),
+                                (start_s: 0.3167, end_s: 0.50, tag: Recovery, motion_scale: 1.0),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                            charge_mult: 1.75,
+                            move_charge: Some((hold_at_s: 0.1667, max_hold_s: 1.0)),
+                        ),
+                        (
                             id: "npc_fia_air_forward",
                             display_name: Some("Press Fit"),
                             clip: (clip: "air_forward"),

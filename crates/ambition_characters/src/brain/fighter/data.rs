@@ -345,6 +345,8 @@ pub struct ShadowTuning {
     pub gravity: f32,
     /// Grounded locomotion speed a driving fighter holds, units/s.
     pub ground_speed: f32,
+    /// Ground steering parameters for a body with the responsive law.
+    pub responsive_ground: Option<ae::AxisLocomotion>,
     /// Dash speed, which is not a faster walk. The engine's dash SETS
     /// velocity outright (`abilities.rs`: `kinematics.vel = aim * dash_speed`)
     /// and does it airborne as readily as grounded.
@@ -455,6 +457,8 @@ impl ShadowTuning {
             },
             gravity: movement.gravity,
             ground_speed: movement.max_run_speed,
+            responsive_ground: matches!(movement.horizontal_law, ae::AxisHorizontalLaw::Responsive)
+                .then(|| movement.axis_swept_params().locomotion),
             dash_speed: movement.dash_speed,
             dash_time: movement.dash_time,
             jump_speed: movement.jump_speed,

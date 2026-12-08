@@ -3496,9 +3496,10 @@ fn pad_axis(app: &mut App, pad: Entity, axis: GamepadAxis, value: f32) {
     ));
 }
 
-fn forward_smash_strike(
+fn smash_strike(
     app: &mut App,
     body: Entity,
+    verb: &str,
     hold: bool,
     mut set_attack: impl FnMut(&mut App, bool),
 ) -> (i32, f32, f32) {
@@ -3518,7 +3519,7 @@ fn forward_smash_strike(
     }
 
     let wanted = app.world().get::<ActorMoveset>(body).unwrap().0
-        .move_for_verb("smash_forward").unwrap().id.clone();
+        .move_for_verb(verb).unwrap().id.clone();
     set_attack(app, true);
     let mut started = None;
     assert!(hold_until(app, |app| {
@@ -3653,19 +3654,45 @@ fn smash_inputs_survive_running_and_buffering_on_the_host() {
     assert!(hold_until(&mut app, |app| {
         app.world().get::<MovePlayback>(alice).is_some_and(|p| p.spec.duration_s - p.t < 0.11)
     }).is_some());
-    left_stick(&mut app, 0.0, 1.0);
-    pad_hold(&mut app, pad, GamepadButton::RightThumb, 1.0);
-    app.update();
-    assert_eq!(app.world().get::<MovePlayback>(alice).unwrap().spec.id, expected(&app, alice, "attack_forward"));
-    left_stick(&mut app, 0.0, 0.0);
-    pad_hold(&mut app, pad, GamepadButton::RightThumb, 0.0);
-    expect_move(&mut app, alice, "smash_up");
+    let up_press = |app: &mut App, held| {
+        if held {
+            left_stick(app, 0.0, 1.0);
+        }
+        pad_hold(app, pad, GamepadButton::RightThumb, if held { 1.0 } else { 0.0 });
+        if held {
+            app.update();
+            left_stick(app, 0.0, 0.0);
+        }
+    };
+    let up_charged = smash_strike(&mut app, alice, "smash_up", true, |app, held| {
+        up_press(app, held);
+        if held {
+            assert_eq!(
+                app.world().get::<MovePlayback>(alice).unwrap().spec.id,
+                expected(app, alice, "attack_forward"),
+                "the press must enter the buffer during the tilt"
+            );
+        }
+    });
+    reset(&mut app);
+    let up_tap = smash_strike(&mut app, alice, "smash_up", false, up_press);
+    assert!(up_charged.0 > up_tap.0 && up_charged.1 > up_tap.1);
+    eprintln!("Alice buffered up smash: tap {up_tap:?}, charged {up_charged:?}");
 
-    Buttonlike::press(&KeyCode::ArrowDown, app.world_mut());
-    Buttonlike::press(&KeyCode::KeyB, app.world_mut());
-    expect_move(&mut app, scout, "smash_down");
-    Buttonlike::release(&KeyCode::KeyB, app.world_mut());
-    Buttonlike::release(&KeyCode::ArrowDown, app.world_mut());
+    let keyboard_down = |app: &mut App, held| {
+        for key in [KeyCode::ArrowDown, KeyCode::KeyB] {
+            if held {
+                Buttonlike::press(&key, app.world_mut());
+            } else {
+                Buttonlike::release(&key, app.world_mut());
+            }
+        }
+    };
+    let down_tap = smash_strike(&mut app, scout, "smash_down", false, keyboard_down);
+    assert!(hold_until(&mut app, |app| app.world().get::<MovePlayback>(scout).is_none()).is_some());
+    let down_charged = smash_strike(&mut app, scout, "smash_down", true, keyboard_down);
+    assert!(down_charged.0 > down_tap.0 && down_charged.1 > down_tap.1);
+    eprintln!("Scout keyboard down smash: tap {down_tap:?}, charged {down_charged:?}");
 
     app.world_mut().resource_mut::<UserSettings>().controls.right_stick_mode = RightStickMode::SmashAttack;
     for button in [Some(GamepadButton::South), Some(GamepadButton::RightThumb), None] {
@@ -3685,15 +3712,50 @@ fn smash_inputs_survive_running_and_buffering_on_the_host() {
             }
         };
         reset(&mut app);
-        let tap = forward_smash_strike(&mut app, alice, false, set_attack);
+        let tap = smash_strike(&mut app, alice, "smash_forward", false, set_attack);
         reset(&mut app);
-        let charged = forward_smash_strike(&mut app, alice, true, set_attack);
+        let charged = smash_strike(&mut app, alice, "smash_forward", true, set_attack);
         assert!(charged.0 > tap.0 && charged.1 > tap.1, "{button:?} charged {charged:?}, tap {tap:?}");
         if button.is_none() {
             assert!(tap.2 > 0.0 && charged.2 > 0.0, "the C-stick aims right while Alice faces left");
         }
         eprintln!("Alice in Smash, {button:?}: tap {tap:?}, charged {charged:?}");
     }
+}
+
+#[test]
+fn mary_o_charges_a_down_smash_from_a_run() {
+    use ambition_platformer2d::{
+        actor::{BodyGroundState, BodyKinematics, BodyMotionFacts},
+        combat::moveset::MovePlayback,
+        persistence::settings::{RightStickMode, UserSettings},
+    };
+    let (mut app, pad, mary) = a_pad_player_fighting_as("mary_o_tall");
+    app.world_mut().resource_mut::<UserSettings>().controls.right_stick_mode = RightStickMode::SmashAttack;
+    let ready = |app: &App| {
+        app.world().get::<BodyGroundState>(mary).is_some_and(|ground| ground.on_ground)
+            && app.world().get::<MovePlayback>(mary).is_none()
+    };
+    assert!(hold_until(&mut app, ready).is_some());
+    let side = app.world().get::<BodyKinematics>(mary).unwrap().facing;
+    let down = |app: &mut App, held| {
+        pad_axis(app, pad, GamepadAxis::RightStickY, if held { -1.0 } else { 0.0 });
+    };
+    let tap = smash_strike(&mut app, mary, "smash_down", false, down);
+    assert!(hold_until(&mut app, ready).is_some());
+    pad_axis(&mut app, pad, GamepadAxis::LeftStickX, side);
+    assert!(hold_until(&mut app, |app| {
+        app.world().get::<BodyMotionFacts>(mary).is_some_and(|motion| motion.running)
+    }).is_some(), "Mary-O did not run before the smash");
+    let charged = smash_strike(&mut app, mary, "smash_down", true, |app, held| {
+        down(app, held);
+        if held {
+            app.update();
+            pad_axis(app, pad, GamepadAxis::LeftStickX, 0.0);
+        }
+    });
+    assert!(charged.0 > tap.0 && charged.1 > tap.1);
+    eprintln!("Mary-O right stick down smash: tap {tap:?}, charged from run {charged:?}");
 }
 
 #[test]
@@ -3724,10 +3786,10 @@ fn alice_charges_the_same_controller_gesture_in_ambition() {
     let stick = |app: &mut App, held| pad_axis(app, pad, GamepadAxis::RightStickX, if held { 1.0 } else { 0.0 });
     assert!(hold_until(&mut app, can_attack).is_some());
     app.world_mut().get_mut::<BodyKinematics>(alice).unwrap().facing = -1.0;
-    let tap = forward_smash_strike(&mut app, alice, false, stick);
+    let tap = smash_strike(&mut app, alice, "smash_forward", false, stick);
     assert!(hold_until(&mut app, can_attack).is_some());
     app.world_mut().get_mut::<BodyKinematics>(alice).unwrap().facing = -1.0;
-    let charged = forward_smash_strike(&mut app, alice, true, stick);
+    let charged = smash_strike(&mut app, alice, "smash_forward", true, stick);
     assert!(charged.0 > tap.0 && charged.1 > tap.1, "Ambition charged {charged:?}, tap {tap:?}");
     assert!(tap.2 > 0.0 && charged.2 > 0.0, "the C-stick aims right while Alice faces left");
     eprintln!("Alice in Ambition, right stick: tap {tap:?}, charged {charged:?}");

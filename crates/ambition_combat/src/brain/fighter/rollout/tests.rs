@@ -834,6 +834,24 @@ fn the_default_shadow_is_the_engines_own_movement_law() {
     assert_eq!(shadow.slash_recoil, engine.slash_recoil);
 }
 
+#[test]
+fn grounded_drive_stops_before_it_reverses() {
+    let view = view_on_platform(400.0, 400.0);
+    let mut s = ShadowState::from_perceived(Perceived::cheating(&view)).unwrap();
+    let movement = ae::MovementTuning {
+        run_accel: 400.0,
+        ground_friction: 700.0,
+        ..Default::default()
+    };
+    let tuning = ShadowTuning::for_body(&movement);
+    let reverse = ShadowIntent::Drive { lateral: -1.0 };
+    s.me.vel.x = 200.0;
+    run(&mut s, 1, &reverse, &tuning);
+    assert!(s.me.vel.x > 0.0 && s.me.vel.x < 200.0);
+    run(&mut s, 15, &reverse, &tuning);
+    assert!(s.me.on_ground && s.me.vel.x < 0.0);
+}
+
 /// A body that authors its own movement is PREDICTED as that body.
 ///
 /// The reason a copied table would still have been wrong even if every number

@@ -149,11 +149,15 @@ pub(in crate::bosses) fn observe_duel_choices(
         &ActorTarget,
         &ActorMoveset,
         Option<&ResolvedMotionFrame>,
+        Option<&MovePlayback>,
         &mut DuelChoices,
     )>,
     bodies: Query<(&BodyKinematics, Option<&ResolvedMotionFrame>, Option<&MovePlayback>, Option<&BodyCombat>)>,
 ) {
-    for (scholar, me, target, moves, frame, mut choices) in &mut scholars {
+    for (scholar, me, target, moves, frame, playback, mut choices) in &mut scholars {
+        let committed = playback.is_some_and(|playing| {
+            playing.spec.id.starts_with(PREFIX) && !playing.finished()
+        });
         let score_choices = || {
             let foe_entity = target.entity?;
             let (foe, foe_frame, foe_move, foe_combat) = bodies.get(foe_entity).ok()?;
@@ -201,9 +205,12 @@ pub(in crate::bosses) fn observe_duel_choices(
                 air: best(arms::DASH_ATTACK + 1..arms::DUEL_MOVES.len(), relative_vel),
                 incoming,
                 protected: protected_for > 0.0,
+                ..Default::default()
             })
         };
-        choices.set_if_neq(DuelChoices(score_choices().unwrap_or_default()));
+        let mut options = score_choices().unwrap_or_default();
+        options.committed = committed;
+        choices.set_if_neq(DuelChoices(options));
     }
 }
 

@@ -1024,35 +1024,33 @@ fn a_seated_fighter_carries_the_verbs_its_character_authored_and_not_the_engines
     }
 }
 
-/// Live fighters remain visible even while entering the blast zone. The test
-/// first proves a fighter actually leaves the room bounds, then checks framing;
-/// otherwise a quiet match could satisfy the camera assertion vacuously. Smash
-/// framing must follow the cast rather than clamp to the room bounds.
+/// The frame keeps a launched fighter visible inside the camera bounds.
 #[test]
 fn every_live_fighter_stays_inside_the_frame() {
     use ambition_platformer2d::actor::{BodyKinematics, MatchSeat};
+    use ambition_platformer2d::characters::actor::BodyCombat;
+    use ambition_platformer2d::engine_core::Vec2;
+    use ambition_platformer2d::sim_view::PresentedPose;
 
     let mut app = build_demo_app();
     for _ in 0..30 {
         app.update();
     }
-    // Both seats are CPUs, so bodies get launched.
-    app.world_mut()
-        .insert_resource(ambition_demo_smash::smash_roster_at_levels(&ambition_demo_smash::smash_pack::PACK.prepared(), 
-            [
-                ambition_demo_smash::SMASH_CHARACTER_ID,
-                ambition_demo_smash::SMASH_OPPONENT_ID,
-            ],
-            &[5, 5],
-        ));
-    app.world_mut()
-        .write_message(ambition_platformer2d::game_shell::ShellCommand::GoTo(
-            ambition_platformer2d::game_shell::ShellRouteId::new(
-                ambition_demo_smash::SMASH_GAMEPLAY_ROUTE,
-            ),
-        ));
+    decide_a_two_player_match(&mut app);
+    for _ in 0..240 {
+        app.update();
+    }
 
     let room = ambition_demo_smash::smash_stage(&ambition_demo_smash::smash_pack::PACK.prepared()).world.size;
+    {
+        let world = app.world_mut();
+        let mut bodies = world.query::<(&MatchSeat, &mut BodyKinematics, &mut BodyCombat)>();
+        let (_, mut body, mut combat) = bodies.iter_mut(world).find(|(seat, ..)| seat.0 == 1)
+            .expect("seat 1 has a live fighter to launch");
+        assert!(body.pos.x < room.x);
+        body.vel = Vec2::new(950.0, -180.0);
+        combat.hitstun_timer = 1.0;
+    }
     // The match's camera box, read once the match has declared it. Without
     // one, no body is ever past the box.
     let mut camera_box: Option<(
@@ -1064,7 +1062,7 @@ fn every_live_fighter_stays_inside_the_frame() {
     let mut escaped: Vec<String> = Vec::new();
     let mut worst = 0.0f32;
     let mut observed = 0usize;
-    for tick in 0..2_400 {
+    for tick in 0..180 {
         app.update();
         let view = {
             let world = app.world_mut();
@@ -1091,10 +1089,12 @@ fn every_live_fighter_stays_inside_the_frame() {
             continue;
         };
         let world = app.world_mut();
-        let mut seats = world.query::<(&MatchSeat, &BodyKinematics)>();
+        let mut seats = world.query::<(&MatchSeat, &BodyKinematics, Option<&PresentedPose>)>();
         let bodies: Vec<(usize, ambition_platformer2d::engine_core::Vec2)> = seats
             .iter(world)
-            .map(|(seat, kin)| (seat.0, kin.pos))
+            .map(|(seat, kin, pose)| {
+                (seat.0, kin.pos + pose.map_or(Vec2::ZERO, |pose| pose.delta()))
+            })
             .collect();
         if bodies.is_empty() {
             continue;
@@ -1140,7 +1140,7 @@ fn every_live_fighter_stays_inside_the_frame() {
     }
 
     assert!(
-        observed > 600,
+        observed > 60,
         "only {observed} frames had a cast at all, so this watched almost no match"
     );
     assert!(

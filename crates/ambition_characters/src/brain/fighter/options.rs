@@ -864,6 +864,12 @@ pub fn generate_options(
         // would be answering a different question than the one that drops the
         // press.
         .filter(|c| c.legality == ActionLegality::Now)
+        .filter(|c| {
+            !me.on_ground
+                || !me.running
+                || c.binding.verb != crate::brain::attack_kit::AttackVerb::Smash
+                || running_smash_has_opening(&view, foe, &c.frames, their_commitment)
+        })
         .map(|c| {
             use crate::brain::attack_kit::AttackVerb;
             // A pure counter is ready when its stance opens, and its
@@ -1746,6 +1752,53 @@ pub fn coverage_contacts(
 ) -> bool {
     let centers = contact_centers(coverage, foe_extent.into());
     centers.min.cmplt(foe_local).all() && foe_local.cmplt(centers.max).all()
+}
+
+/// A running smash needs a target in reach before it can answer. Check if
+/// another opponent can reach the fighter during the move.
+fn running_smash_has_opening(
+    view: &Perceived<'_>,
+    foe: &PerceivedActor,
+    frames: &MoveFrameData,
+    commitment: f32,
+) -> bool {
+    if foe.invulnerable || !foe.on_ground || commitment <= frames.startup_s {
+        return false;
+    }
+    let me = &view.self_view;
+    let basis = me.acceleration_frame();
+    let local = |world: ae::Vec2| {
+        let v = basis.to_local(world);
+        ae::Vec2::new(v.x * if me.facing < 0.0 { -1.0 } else { 1.0 }, v.y)
+    };
+    let approach = |actor: &PerceivedActor| {
+        local(actor.pos + actor.vel * view.staleness_s() - me.pos)
+    };
+    let extent = foe_extent_in(foe, basis);
+    let offset = approach(foe);
+    let relative_velocity = |actor: &PerceivedActor| {
+        local(actor.vel - me.vel) - ae::Vec2::from(frames.start_impulse)
+    };
+    let velocity = relative_velocity(foe);
+    let has_contact = frames.contact_regions.iter().any(|region| {
+        let centers = contact_centers(&region.bounds, extent);
+        ae::geometry::aabb_line_interval(offset, velocity, centers).is_some_and(|span| {
+            span.enter.max(region.start_s) < span.exit.min(region.end_s).min(commitment)
+        })
+    });
+    has_contact && !view.hostiles().any(|other| {
+        if std::ptr::eq(foe, other) {
+            return false;
+        }
+        let free_at = foe_commitment(view, other);
+        let reach = other.attack_reach.unwrap_or(0.0).max(other.threat_reach.unwrap_or(0.0));
+        let half = me.half_extent + ae::Vec2::new(reach, foe_extent_in(other, basis).1);
+        ae::geometry::aabb_line_interval(
+            approach(other),
+            relative_velocity(other),
+            ae::Aabb { min: -half, max: half },
+        ).is_some_and(|span| span.enter.max(free_at) < span.exit.min(frames.total_s))
+    })
 }
 
 /// Score contact from the current offset. Inside the contact region, each

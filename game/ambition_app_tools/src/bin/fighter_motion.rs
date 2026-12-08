@@ -113,6 +113,7 @@ const METRICS: &[Metric] = &[
     Metric { key: "run", label: "run speed", unit: Unit::Speed, column: Some("run_speed") },
     Metric { key: "run_90", label: "time to 90% of run", unit: Unit::Time, column: None },
     Metric { key: "walk", label: "half-stick speed", unit: Unit::Speed, column: Some("walk_speed") },
+    Metric { key: "creep", label: "small-stick speed (0.08)", unit: Unit::Speed, column: None },
     Metric { key: "stop_decel", label: "stop deceleration", unit: Unit::Accel, column: Some("traction") },
     Metric { key: "stop_dist", label: "stop slide", unit: Unit::Distance, column: None },
     Metric { key: "brake_time", label: "run release to rest", unit: Unit::Time, column: None },
@@ -481,13 +482,14 @@ fn ground(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
         }
     }
 
-    // Half stick.
-    rig.reset_at(start);
-    let mut half = Vec::new();
-    for _ in 0..60 {
-        half.push(rig.step(hold(0.5, 0.0)).vel.x);
+    for (key, stick) in [("walk", 0.5), ("creep", 0.08)] {
+        rig.reset_at(start);
+        let mut samples = Vec::new();
+        for _ in 0..60 {
+            samples.push(rig.step(hold(stick, 0.0)).vel.x);
+        }
+        out.insert(key, tail_mean(&samples, 8));
     }
-    out.insert("walk", tail_mean(&half, 8));
 }
 
 /// The move the fighter plays now, if any.

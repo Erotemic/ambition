@@ -140,6 +140,7 @@ fn body(pos: ae::Vec2, faction: ActorFaction) -> PerceptionBody {
         faction,
         gravity_down: ae::Vec2::new(0.0, 1.0),
         on_ground: true,
+        running: false,
         stop_distance: 0.0,
         coast_distance: 0.0,
         alive: true,

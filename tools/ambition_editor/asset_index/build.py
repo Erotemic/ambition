@@ -450,7 +450,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.json:
                 print(json.dumps(result, indent=2, sort_keys=True))
             else:
-                print(f"Pack {context.pack} uses library {context.manifest}.")
+                used = result.get("context") or context.describe()
+                print(f"Pack {used['pack']} uses library {used['manifest']}." + (
+                    " (The pack that declares the requested characters.)" if used["pack"] != str(context.pack) else ""))
                 for repair in result.get("repairs", []):
                     for uid, row in (repair["receipt"] or {}).get("units", {}).items():
                         selected = row.get("selected_after")

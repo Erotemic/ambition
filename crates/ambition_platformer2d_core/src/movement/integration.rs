@@ -12,6 +12,49 @@ fn approach(value: f32, target: f32, delta: f32) -> f32 {
     }
 }
 
+impl super::tuning::AxisLocomotion {
+    /// Update speed along the surface with the responsive ground law.
+    /// Use the current analog input and gait. The caller supplies dash impulses.
+    pub fn responsive_ground_velocity(
+        &self,
+        speed: f32,
+        stick: f32,
+        stance: f32,
+        running: bool,
+        keeps_momentum: bool,
+        dt: f32,
+    ) -> f32 {
+        let brake = self.responsive_ground_brake();
+        if stick == 0.0 {
+            return approach(speed, 0.0, brake * dt);
+        }
+        let threshold = self.dash_deflection.max(STEER_DEADZONE);
+        let target = if self.walk_speed > 0.0 && !running && stick.abs() < threshold {
+            stick.signum() * (stick.abs() / threshold).min(1.0) * self.walk_speed * stance
+        } else {
+            stick * stance * self.max_run_speed
+        };
+        let carrying = keeps_momentum
+            && stick.abs() > 0.1
+            && speed.signum() == stick.signum()
+            && speed.abs() > target.abs();
+        let next = if speed * target < 0.0 {
+            let at_rest = speed.abs() / brake;
+            let braked = approach(speed, 0.0, brake * dt);
+            approach(braked, target, self.run_accel * (dt - at_rest).max(0.0))
+        } else {
+            let rate = if carrying { super::abilities::SURGE_CARRY_DECEL } else { self.run_accel };
+            approach(speed, target, rate * dt)
+        };
+        // Small inputs move the body against friction.
+        if stick.abs() <= 0.1 {
+            approach(next, 0.0, self.ground_friction * dt)
+        } else {
+            next
+        }
+    }
+}
+
 /// Clamp the velocity component ALONG `gravity_dir` (the fall direction) to
 /// `cap`, leaving the perpendicular (movement) component untouched. The
 /// gravity-direction-relative form of `vel.y = vel.y.min(cap)`.
@@ -1228,9 +1271,7 @@ pub fn integrate_normal_spine(
 
         let new_along = match tuning.locomotion.horizontal_law {
             AxisHorizontalLaw::Responsive => {
-                let accel = if ctx.on_ground {
-                    tuning.locomotion.run_accel
-                } else if *gliding {
+                let air_accel = if *gliding {
                     tuning.locomotion.glide_air_accel
                 } else {
                     tuning.locomotion.air_accel
@@ -1284,43 +1325,10 @@ pub fn integrate_normal_spine(
                         } else {
                             want
                         }
-                    } else if run == 0.0 {
-                        approach(along, 0.0, tuning.locomotion.responsive_ground_brake() * dt)
                     } else {
-                        // THE WALK: a stick under the dash threshold on a body
-                        // that authors a walk speed walks, ramping across the
-                        // walk band to that speed; a committed run keeps the run.
-                        let walk_speed = tuning.locomotion.walk_speed;
-                        let threshold = tuning.locomotion.dash_deflection.max(STEER_DEADZONE);
-                        let target = if walk_speed > 0.0 && !ctx.running && run.abs() < threshold {
-                            run.signum() * (run.abs() / threshold).min(1.0) * walk_speed * stance
-                        } else {
-                            run * stance * tuning.locomotion.max_run_speed
-                        };
-                        // A surging body's speed past its run, held the way it
-                        // is going, bleeds off rather than snapping to the run.
-                        let carrying = ctx.keeps_momentum
-                            && run.abs() > 0.1
-                            && along.signum() == run.signum()
-                            && along.abs() > target.abs();
-                        let v = if along * target < 0.0 {
-                            let brake = tuning.locomotion.responsive_ground_brake();
-                            let at_rest = along.abs() / brake;
-                            let speed = approach(along, 0.0, brake * dt);
-                            // Accelerate in the new direction after the old motion stops.
-                            approach(speed, target, accel * (dt - at_rest).max(0.0))
-                        } else {
-                            let rate = if carrying { super::abilities::SURGE_CARRY_DECEL } else { accel };
-                            approach(along, target, rate * dt)
-                        };
-                        // A small stick still creeps toward its target, against
-                        // friction: a brain's last steps to a point are paced
-                        // this slowly, and braking them to rest stalls it short.
-                        if run.abs() <= 0.1 {
-                            approach(v, 0.0, tuning.locomotion.ground_friction * dt)
-                        } else {
-                            v
-                        }
+                        tuning.locomotion.responsive_ground_velocity(
+                            along, run, stance, ctx.running, ctx.keeps_momentum, dt,
+                        )
                     }
                 } else if run > 0.1 {
                     // the AIR cap, which is the ground cap unless the body
@@ -1330,13 +1338,13 @@ pub fn integrate_normal_spine(
                     approach(
                         along,
                         (run * tuning.locomotion.air_speed_cap()).max(along),
-                        accel * dt,
+                        air_accel * dt,
                     )
                 } else if run < -0.1 {
                     approach(
                         along,
                         (run * tuning.locomotion.air_speed_cap()).min(along),
-                        accel * dt,
+                        air_accel * dt,
                     )
                 } else {
                     approach(along, *carried_run, tuning.locomotion.air_stop_assist * dt)

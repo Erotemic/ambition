@@ -7428,7 +7428,7 @@
         ),
         "npc_frog_fred": (
             display_name: "Fredrick Frog",
-            manifest: "sprites/full/frog_spritesheet.ron",
+            manifest: "sprites/full/civilian_frog_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(40.0),
@@ -7442,7 +7442,7 @@
         ),
         "npc_toad_theo": (
             display_name: "Theodore Toad",
-            manifest: "sprites/full/toad_spritesheet.ron",
+            manifest: "sprites/full/civilian_toad_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(37.0),
@@ -19380,6 +19380,19 @@
                 hall: ["An amendment needs a second signature.", "If you have a receipt, keep it."],
             ),
             hall_dialogue_id: Some("hall_npc_authority_registrar"),
+        ),
+        "npc_authority_diplomatic_commissioner": (
+            display_name: "Commissioner for Interdimensional Affairs",
+            cast: (importance: Primary),
+            manifest: "sprites/full/authority_diplomatic_commissioner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 171 cm.
+            standing_height: Some(66.3),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "bare_hands",
+            tags: ["authority", "faction_leader", "ga_duty_diplomacy"],
         ),
         "npc_authority_inspector_general": (
             display_name: "Inspector General",

@@ -9,8 +9,8 @@
 //! values; ladder evaluation owns tuning.
 
 use crate::brain::attack_kit::{ActionLegality, AttackBinding, AttackCandidate};
-use ambition_entity_catalog::MoveFrameData;
-use ambition_platformer2d_core as ae;
+use ambition_entity_catalog::{MoveCoverage, MoveFrameData};
+use ambition_platformer2d_core::{self as ae, AabbExt};
 
 use super::situation::Situation;
 use crate::perception::{BodyPhase, Perceived, PerceivedActor};
@@ -117,12 +117,37 @@ fn seen_commitment(view: &Perceived<'_>, foe: &PerceivedActor) -> f32 {
 /// The side-axis gap between the two bodies' boxes, `INFINITY` with nobody to
 /// measure to. Never negative: overlapping boxes are a gap of zero.
 pub fn side_gap(view: &Perceived<'_>) -> f32 {
-    let me = &view.self_view;
     let Some(foe) = view.nearest_hostile() else {
         return f32::INFINITY;
     };
-    let side = me.acceleration_frame().side;
-    ((foe.pos - me.pos).dot(side).abs() - me.half_extent.x - foe.half_extent.x).max(0.0)
+    (foe_near_edge(view, foe) - view.self_view.half_extent.x).max(0.0)
+}
+
+/// Side distance from this body's center to the foe's near edge.
+pub(super) fn foe_near_edge(view: &Perceived<'_>, foe: &PerceivedActor) -> f32 {
+    let me = &view.self_view;
+    let frame = me.acceleration_frame();
+    let center = (foe.pos - me.pos).dot(frame.side);
+    near_edge(center, foe_extent_in(foe, frame).0)
+}
+
+/// Side distance from the foe's center to this body's near edge.
+pub(super) fn own_near_edge(view: &Perceived<'_>, foe: &PerceivedActor) -> f32 {
+    let (center, half_width) = own_side_in_foe_frame(view, foe);
+    near_edge(center, half_width)
+}
+
+fn near_edge(center: f32, half_width: f32) -> f32 {
+    (center.abs() - half_width).max(0.0)
+}
+
+fn own_side_in_foe_frame(view: &Perceived<'_>, foe: &PerceivedActor) -> (f32, f32) {
+    let me = &view.self_view;
+    let ours = me.acceleration_frame();
+    let theirs = foe.gravity_down.map_or(ours, ae::AccelerationFrame::new);
+    let center = (me.pos - foe.pos).dot(theirs.side);
+    let half_width = ours.half_extent_along(me.half_extent, theirs.side);
+    (center, half_width)
 }
 
 /// IS A SWING COMING THAT REACHES ME — the foe is in a swing's startup or active
@@ -131,7 +156,6 @@ pub fn side_gap(view: &Perceived<'_>) -> f32 {
 /// genre's "shield when the attack comes in range" and behind the spot dodge
 /// that is its mix-up; a swing that cannot reach is nothing to answer.
 pub fn incoming_attack(view: &Perceived<'_>) -> bool {
-    let me = &view.self_view;
     let Some(foe) = view.nearest_hostile() else {
         return false;
     };
@@ -141,9 +165,8 @@ pub fn incoming_attack(view: &Perceived<'_>) -> bool {
     let Some(reach) = foe.attack_reach else {
         return false;
     };
-    let side = me.acceleration_frame().side;
-    let foe_faces_me = (me.pos - foe.pos).dot(side) * foe.facing >= 0.0;
-    foe_faces_me && side_gap(view) <= reach + INCOMING_SLACK_PX
+    let (center, half_width) = own_side_in_foe_frame(view, foe);
+    center * foe.facing >= 0.0 && near_edge(center, half_width) <= reach + INCOMING_SLACK_PX
 }
 
 /// A scored movement option.
@@ -490,41 +513,11 @@ impl OptionSet {
 /// cannot.
 pub const MOTION_WORTH_PRESSING: f32 = 0.5;
 
-/// How far past the point where a move's own region touches the opponent it is
-/// still ADMITTED, in world pixels.
-///
-/// ⛔⛤ **ADMISSION USED TO BE `reach_fit > 0.0`, WHICH IS A TOLERANCE
-/// MEASURED IN UNITS OF THE MOVE'S OWN REACH — SO THE LONGEST MOVES GOT THE
-/// MOST SLACK.** [`REACH_TOLERANCE`] is `2.0`, so the score stays positive
-/// while `|gap - reach| < 2 · reach`, i.e. out to THREE TIMES reach: a 40px
-/// jab was on the menu at 119px and a 200px sword at 600px. A move that cannot
-/// touch them is not more nearly an option because it is a big move.
-///
-/// ⭐ **AN ABSOLUTE SLACK INSTEAD, THE SAME FOR EVERY MOVE.** `reach` here is
-/// already `extent_toward` inflated by the foe's hurtbox, so `gap <= reach` is
-/// exactly *"this move's region touches them"*. The slack covers the one thing
-/// a static comparison cannot: both bodies are still moving for the interval
-/// until the next decision.
-///
-/// ⚠ **A CONSTANT AND NOT THE FOE'S HALF-WIDTH, though that was the first
-/// version and it reads better.** A perceived body's `half_extent` defaults to
-/// ZERO, which no real body has and every hand-built fixture does — so a rule
-/// scaled by it is razor-tight in exactly the tests that would catch it being
-/// wrong. The same trap as `SelfView::facing` defaulting to `0.0`. 24px is
-/// about a body half-width on this roster and about a decision interval of
-/// walking.
-///
-/// ⚠ **SCORING IS UNCHANGED.** `reach_fit` keeps its falloff — a poke thrown
-/// from too far still scores badly, and a long move at point-blank still scores
-/// badly — because that shape is a judgement about VALUE. This constant is a
-/// judgement about what belongs on the menu at all, and the two were one number
-/// only because one number was cheaper to write.
+/// Extra distance in pixels for a predicted contact across a decision interval.
 const ADMISSION_SLACK_PX: f32 = 24.0;
 
-/// How far past its own reach an attack is still worth considering. Beyond this
-/// the fit is zero rather than negative — an attack that misses by a mile and one
-/// that misses by two are equally useless, and letting the feature go negative
-/// would let a big negative reach_fit be bought back by kill potential.
+/// Outside the contact region, the score falls to zero at this fraction of
+/// the move's reach along the ray.
 const REACH_TOLERANCE: f32 = 2.0;
 
 /// Every move in this kit that OFFERS A WAY HOME, in a deterministic order.
@@ -628,7 +621,7 @@ pub fn generate_options(
                 c.frames
                     .coverage
                     .as_ref()
-                    .and_then(|coverage| coverage.span_toward(local, extent))
+                    .and_then(|coverage| coverage_span(coverage, local, extent))
                     .is_some_and(|(_, far)| {
                         (local.0 * local.0 + local.1 * local.1).sqrt() <= far + ADMISSION_SLACK_PX
                     })
@@ -1209,7 +1202,7 @@ pub fn generate_options(
         let mut spanned = false;
         for t in meeting_times(&attack.frames) {
             let aim = lead_for(&attack.frames, t);
-            let Some((near, far)) = coverage.span_toward(aim, foe_extent) else {
+            let Some((near, far)) = coverage_span(coverage, aim, foe_extent) else {
                 continue;
             };
             spanned = true;
@@ -1277,7 +1270,7 @@ pub fn generate_options(
             // 187 px away when the move began.
             if attack.frames.recovery_route.offers_a_way_home() {
                 let now = lead_of(0.0);
-                return coverage.span_toward(now, foe_extent).is_some_and(|(near, far)| {
+                return coverage_span(coverage, now, foe_extent).is_some_and(|(near, far)| {
                     let gap = (now.0 * now.0 + now.1 * now.1).sqrt();
                     gap >= near && gap <= far
                 });
@@ -1287,7 +1280,7 @@ pub fn generate_options(
             // window (the arc meeting the anti-air).
             let fits_when_live = meeting_times(&attack.frames).into_iter().any(|t| {
                 let aim = lead_for(&attack.frames, t);
-                let Some((near, far)) = coverage.span_toward(aim, foe_extent) else {
+                let Some((near, far)) = coverage_span(coverage, aim, foe_extent) else {
                     return false;
                 };
                 let gap = (aim.0 * aim.0 + aim.1 * aim.1).sqrt();
@@ -1323,7 +1316,7 @@ pub fn generate_options(
             let short_at_active = !active_samples.is_empty()
                 && active_samples.iter().all(|t| {
                     let aim = lead_for(&attack.frames, *t);
-                    coverage.span_toward(aim, foe_extent).is_none_or(|(near, _)| {
+                    coverage_span(coverage, aim, foe_extent).is_none_or(|(near, _)| {
                         (aim.0 * aim.0 + aim.1 * aim.1).sqrt() < near
                     })
                 });
@@ -1777,14 +1770,6 @@ pub fn led_foe(view: &Perceived<'_>, foe: &PerceivedActor, after_s: f32) -> (f32
     (along, across)
 }
 
-fn half_extent_on_axis(
-    half: ae::Vec2,
-    source: ae::AccelerationFrame,
-    axis: ae::Vec2,
-) -> f32 {
-    half.x * source.side.dot(axis).abs() + half.y * source.down.dot(axis).abs()
-}
-
 /// Project the observed box onto the attacker's axes. With no observed frame,
 /// use the given extents in the attacker's frame.
 fn foe_extent_in(foe: &PerceivedActor, frame: ae::AccelerationFrame) -> (f32, f32) {
@@ -1793,10 +1778,7 @@ fn foe_extent_in(foe: &PerceivedActor, frame: ae::AccelerationFrame) -> (f32, f3
         return (half.x, half.y);
     };
     let source = ae::AccelerationFrame::new(down);
-    (
-        half_extent_on_axis(half, source, frame.side),
-        half_extent_on_axis(half, source, frame.down),
-    )
+    source.project_half_extents(half, frame).into()
 }
 
 /// Whether a strike that opens `strikes_in_s` from now meets the nearest foe:
@@ -1815,44 +1797,67 @@ pub fn strike_meets_foe(
     let coverage = frames.coverage.as_ref()?;
     let aim = led_foe(view, foe, strikes_in_s);
     let extent = foe_extent_in(foe, view.self_view.acceleration_frame());
-    Some(coverage.span_toward(aim, extent).is_some_and(|(near, far)| {
+    Some(coverage_span(coverage, aim, extent).is_some_and(|(near, far)| {
         let gap = (aim.0 * aim.0 + aim.1 * aim.1).sqrt();
         gap >= near - ADMISSION_SLACK_PX && gap <= far + ADMISSION_SLACK_PX
     }))
 }
 
-/// Score how well a move's authored hittable region covers the opponent.
-///
-/// `foe_local` and `foe_extent` are evaluated in the body's facing-relative 2-D
-/// frame, so vertical, rearward, and forward coverage are distinguished. Moves
-/// with no hittable volume return zero and rely on their other option features.
+fn contact_centers(coverage: &MoveCoverage, foe_extent: (f32, f32)) -> ae::Aabb {
+    let strike = ae::Aabb {
+        min: ae::Vec2::from(coverage.min),
+        max: ae::Vec2::from(coverage.max),
+    };
+    strike.contact_centers(ae::Vec2::from(foe_extent))
+}
+
+fn reach_interval(centers: ae::Aabb, toward: ae::Vec2) -> Option<(f32, f32)> {
+    let direction = toward.try_normalize()?;
+    let interval = ae::geometry::aabb_line_interval(ae::Vec2::ZERO, direction, centers)?;
+    (interval.exit > 0.0).then_some((interval.enter.max(0.0), interval.exit))
+}
+
+/// Near and far distances on a ray from the attacker toward the target.
+pub fn coverage_span(
+    coverage: &MoveCoverage,
+    toward: (f32, f32),
+    foe_extent: (f32, f32),
+) -> Option<(f32, f32)> {
+    reach_interval(contact_centers(coverage, foe_extent), ae::Vec2::from(toward))
+}
+
+/// Test contact against the resolved coverage bounds in the attacker's frame.
+pub fn coverage_contacts(
+    coverage: &MoveCoverage,
+    foe_local: ae::Vec2,
+    foe_extent: ae::Vec2,
+) -> bool {
+    let centers = contact_centers(coverage, foe_extent.into());
+    centers.min.cmplt(foe_local).all() && foe_local.cmplt(centers.max).all()
+}
+
+/// Score contact from the current offset. Inside the contact region, each
+/// position has the same score. Outside the region, score the error along the
+/// ray to the target if that ray crosses the region.
 pub fn coverage_fit(
-    coverage: Option<&ambition_entity_catalog::MoveCoverage>,
+    coverage: Option<&MoveCoverage>,
     foe_local: (f32, f32),
     foe_extent: (f32, f32),
 ) -> f32 {
     let Some(coverage) = coverage else {
         return 0.0;
     };
-    // How far the move reaches THAT WAY, against how far away they are.
-    let reach = coverage.extent_toward(foe_local, foe_extent);
-    let gap = (foe_local.0 * foe_local.0 + foe_local.1 * foe_local.1).sqrt();
-    reach_fit(reach, gap)
-}
-
-/// `1` when the attack's reach exactly spans the gap, falling to `0` as the miss
-/// grows past [`REACH_TOLERANCE`] × reach. A move that reaches nowhere in the
-/// asked direction (a buff, a summon, an up-tilt against a foe on the floor
-/// beside you) has no fit and must be priced by its other features alone.
-///
-/// 1-D on purpose — it is the shape of the judgement, and
-/// [`coverage_fit`] owns which direction it is applied along.
-pub fn reach_fit(reach: f32, gap: f32) -> f32 {
-    if reach <= 0.0 {
-        return 0.0;
+    let target = ae::Vec2::from(foe_local);
+    let centers = contact_centers(coverage, foe_extent);
+    if centers.min.cmple(target).all() && target.cmple(centers.max).all() {
+        return 1.0;
     }
-    let miss = (gap - reach).abs();
-    (1.0 - miss / (reach * REACH_TOLERANCE)).clamp(0.0, 1.0)
+    let Some((near, far)) = reach_interval(centers, target) else {
+        return 0.0;
+    };
+    let gap = target.length();
+    let miss = (near - gap).max(gap - far);
+    (1.0 - miss / (far * REACH_TOLERANCE)).clamp(0.0, 1.0)
 }
 
 /// What SHOVING `foe` is worth right now, normalized to `[0, 1]`.
@@ -2077,7 +2082,7 @@ pub fn counter_value(
     };
     let theirs = ae::AccelerationFrame::new(foe_down);
     let mine = me.acceleration_frame();
-    let my_half_on = |axis| half_extent_on_axis(me.half_extent, mine, axis);
+    let my_half_on = |axis| mine.half_extent_along(me.half_extent, axis);
     let to_me = me.pos - foe.pos;
     let side = to_me.dot(theirs.side);
     let faces_me = side * foe.facing > 0.0;
@@ -2192,10 +2197,9 @@ fn movement_options(
     // close; at it, the dash-dance — away when moving in and in when moving
     // away, which is the genre's neutral at a stand-off and comes out of the
     // body's own velocity rather than a stored phase.
-    let gap = side_gap(view);
-    let spacing_band = my_reach > 0.0 && target.is_some();
-    let beyond_reach = spacing_band && gap > my_reach * 1.15;
-    let at_reach = spacing_band && !beyond_reach;
+    let spacing = target.filter(|_| my_reach > 0.0).map(|foe| foe_near_edge(view, foe));
+    let beyond_reach = spacing.is_some_and(|edge| edge > my_reach * 1.15);
+    let at_reach = spacing.is_some() && !beyond_reach;
     let side = me.acceleration_frame().side;
     let moving_in = toward_foe != 0.0 && me.vel.dot(side) * toward_foe > 0.0;
     // A STAND-OFF is two bodies on the ground with nothing committed; that is

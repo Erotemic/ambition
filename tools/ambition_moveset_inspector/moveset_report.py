@@ -732,6 +732,7 @@ def report(
             # reached is a MEASUREMENT and belongs with the others, or a rig that
             # settled a pixel differently would declare every pair incomparable.
             "requested_spacing": take.get("requested_spacing"),
+            "requested_target_offset": take.get("requested_target_offset"),
             # A chained A→B take and a single-move take of A are not the same
             # scenario even when every other field matches.
             "chain": take.get("chain"),
@@ -990,7 +991,7 @@ def compare_text(diff: dict) -> str:
     return head + "\n".join(lines) + "\n"
 
 
-def _load(path: Path, character: str | None, verb: str | None) -> tuple[dict, float, dict]:
+def _load_matches(path: Path, character: str | None, verb: str | None) -> tuple[list, float, dict]:
     doc = json.loads(path.read_text(encoding="utf8"))
     takes = doc.get("takes", doc) if isinstance(doc, dict) else doc
     sim_hz = doc.get("sim_hz", DEFAULT_SIM_HZ) if isinstance(doc, dict) else DEFAULT_SIM_HZ
@@ -1005,7 +1006,82 @@ def _load(path: Path, character: str | None, verb: str | None) -> tuple[dict, fl
             f"no take in {path} matches character={character!r} verb={verb!r}; "
             f"it holds {sorted({t.get('character') for t in takes})}"
         )
-    return matches[0], sim_hz, doc if isinstance(doc, dict) else {}
+    return matches, sim_hz, doc if isinstance(doc, dict) else {}
+
+
+def _load(path: Path, character: str | None, verb: str | None) -> tuple[dict, float, dict]:
+    matches, sim_hz, doc = _load_matches(path, character, verb)
+    return matches[0], sim_hz, doc
+
+
+def coverage_atlas(takes: list, sim_hz: float) -> tuple[list, str]:
+    """Map initial target positions to the observed results of one move."""
+    scenarios = {
+        (take["character"], take["target"], take["verb"], take["target_behavior"])
+        for take in takes
+    }
+    if len(scenarios) != 1 or any(take.get("chain") for take in takes):
+        raise ValueError("select one subject, target, behavior, and unchained move")
+
+    cells = []
+    for take in takes:
+        offset = take.get("requested_target_offset")
+        if offset is None:
+            raise ValueError("record target positions with moveset_takes --target-offsets")
+        metrics = measure(take, sim_hz)
+        receptions = [
+            {"tick": tick, **hit}
+            for tick, frame in enumerate(take["frames"])
+            for hit in frame.get("target_receptions", [])
+        ]
+        if take.get("target_placement") != "placed":
+            result = "Invalid placement"
+        elif not take.get("reached_intended_move"):
+            result = "Move unavailable" if take.get("outcome") == "unbound" else "Press failed"
+        elif receptions:
+            result = ", ".join(dict.fromkeys(hit["decision"] for hit in receptions))
+        elif take.get("intended_authors_offense") is False:
+            result = "No attack authored"
+        elif take.get("reach", {}).get("contacted_target"):
+            result = "Contact"
+        elif metrics["target_overlap_ticks"]:
+            result = "Overlap only"
+        else:
+            result = "Miss"
+        cells.append({
+            "requested_offset": offset,
+            "offset_at_press": take.get("target_offset_at_press"),
+            "placement": take.get("target_placement"),
+            "result": result,
+            "moves": take.get("moves_seen"),
+            "active_windows": metrics["live_volume_windows"],
+            "closest_bounds_gap_px": take.get("reach", {}).get("closest_bounds_gap_px"),
+            "receptions": receptions,
+            "consequences": [
+                contact for contact in metrics["consequence_chain"]
+                if contact["victim_role"] == "target"
+            ],
+        })
+
+    grid: dict = {}
+    for cell in cells:
+        at = tuple(cell["requested_offset"])
+        grid.setdefault(at, set()).add(cell["result"])
+    forward = sorted({x for x, _ in grid})
+    down = sorted({y for _, y in grid})
+    subject, target, verb, behavior = scenarios.pop()
+    rows = [
+        f"# {subject} {verb} against {target} ({behavior})",
+        "",
+        "Offsets are in pixels. Columns run forward from the attacker. Rows run down.",
+        "",
+        "| Down / forward | " + " | ".join(f"{x:g}" for x in forward) + " |",
+        "| --- |" + " --- |" * len(forward),
+    ]
+    for y in down:
+        results = [" / ".join(sorted(grid.get((x, y), ()))) for x in forward]
+        rows.append(f"| {y:g} | " + " | ".join(results) + " |")
+    return cells, "\n".join(rows) + "\n"
 
 
 def main() -> int:
@@ -1014,10 +1090,32 @@ def main() -> int:
     parser.add_argument("--character", help="subject catalog id")
     parser.add_argument("--verb", help="repertoire verb")
     parser.add_argument("--out", type=Path, help="directory for report.json + summary.md")
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
         "--against", type=Path, help="a second takes.json to compare this one against"
     )
+    modes.add_argument("--coverage", action="store_true", help="map the results of target offsets")
     args = parser.parse_args()
+
+    if args.coverage:
+        matches, sim_hz, bundle = _load_matches(args.takes, args.character, args.verb)
+        try:
+            cells, text = coverage_atlas(matches, sim_hz)
+        except ValueError as error:
+            parser.error(str(error))
+        if args.out:
+            args.out.mkdir(parents=True, exist_ok=True)
+            atlas = {
+                "provenance": provenance(matches[0], args.takes, bundle),
+                "sim_hz": sim_hz,
+                "target": matches[0]["target"],
+                "target_behavior": matches[0]["target_behavior"],
+                "cells": cells,
+            }
+            (args.out / "coverage.json").write_text(json.dumps(atlas, indent=2), encoding="utf8")
+            (args.out / "coverage.md").write_text(text, encoding="utf8")
+        print(text)
+        return 0
 
     take, sim_hz, bundle = _load(args.takes, args.character, args.verb)
     doc = report(take, sim_hz, args.takes, bundle)

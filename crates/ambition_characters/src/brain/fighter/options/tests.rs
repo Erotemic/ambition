@@ -171,16 +171,20 @@ fn coverage_fit_peaks_where_the_move_can_actually_hit() {
     // Whiffing by a mile and by two miles are equally useless.
     assert_eq!(coverage_fit(Some(&poke), (400.0, 0.0), point), 0.0);
     assert_eq!(coverage_fit(Some(&poke), (900.0, 0.0), point), 0.0);
-    // A move that is TOO LONG for the gap is also a bad fit — you get hit out
-    // of a lunge you started from touching distance.
+    // Reach alone does not give the move an ideal distance.
     let long = MoveCoverage {
         min: (0.0, -12.0),
         max: (200.0, 12.0),
     };
-    assert!(
-        coverage_fit(Some(&long), (20.0, 0.0), point)
-            < coverage_fit(Some(&long), (190.0, 0.0), point)
+    assert_eq!(
+        coverage_fit(Some(&long), (20.0, 0.0), point),
+        coverage_fit(Some(&long), (190.0, 0.0), point)
     );
+    let thrust = MoveCoverage { min: (60.0, -12.0), ..long };
+    let half = ae::Vec2::splat(10.0);
+    assert!(!coverage_contacts(&thrust, ae::Vec2::new(49.0, 0.0), half));
+    assert!(!coverage_contacts(&thrust, ae::Vec2::new(50.0, 0.0), half));
+    assert!(coverage_contacts(&thrust, ae::Vec2::new(51.0, 0.0), half));
     // A move that lands no volume (a buff, a summon) has no fit anywhere.
     assert_eq!(coverage_fit(None, (50.0, 0.0), point), 0.0);
 
@@ -3385,6 +3389,25 @@ fn a_swing_that_reaches_is_shielded_and_one_that_cannot_is_not() {
     );
 }
 
+#[test]
+fn incoming_reach_uses_the_attackers_side_axis_and_the_receivers_width_on_that_axis() {
+    let mut view = view_with(300.0, 300.0);
+    view.self_view.half_extent = ae::Vec2::new(8.0, 20.0);
+    let foe = &mut view.actors[0];
+    foe.gravity_down = Some(ae::Vec2::X);
+    foe.pos.y += 65.0;
+    foe.facing = 1.0;
+    foe.half_extent = ae::Vec2::new(30.0, 30.0);
+    foe.phase = BodyPhase::AttackStartup;
+    foe.attack_reach = Some(20.0);
+
+    assert!(!incoming_attack(&Perceived::cheating(&view)));
+    view.actors[0].pos.y -= 2.0;
+    assert!(incoming_attack(&Perceived::cheating(&view)));
+    view.actors[0].facing = -1.0;
+    assert!(!incoming_attack(&Perceived::cheating(&view)));
+}
+
 /// Beyond its own reach the body closes; at its reach and still moving in it
 /// backs off, and at its reach moving out it closes again — the dash-dance,
 /// read off the body's own velocity.
@@ -3429,6 +3452,21 @@ fn neutral_spaces_to_the_kits_reach_and_dances_at_it() {
         top_movement(&closing, Situation::Neutral, &[]),
         MovementVerb::Approach
     );
+}
+
+#[test]
+fn neutral_keeps_closing_when_the_targets_near_edge_is_beyond_the_spacing_band() {
+    let kit = [candidate("jab", 0.05, 60.0)];
+    let mut view = view_with(300.0, 390.0);
+    view.self_view.half_extent = ae::Vec2::new(25.0, 25.0);
+    view.self_view.vel = ae::Vec2::new(120.0, 0.0);
+    view.actors[0].half_extent = ae::Vec2::new(10.0, 15.0);
+    view.actors[0].pos.y -= 70.0;
+
+    assert_eq!(top_movement(&view, Situation::Neutral, &kit), MovementVerb::Approach);
+
+    view.actors[0].pos.x = 375.0;
+    assert_eq!(top_movement(&view, Situation::Neutral, &kit), MovementVerb::Retreat);
 }
 
 /// The kill term is a THRESHOLD, not a line from zero: nothing below the ready

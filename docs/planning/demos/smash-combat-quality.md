@@ -255,6 +255,23 @@ results):**
 | Renderer `authoring/swing_effects.py` describes the hitbox as the trail. `game/ambition_demo_smash/assets/data/room_rules.ron` sets `art_hit_area_min: Some(0.5)` and `authored_coverage.rs::strike_region` joins art-derived volumes back to the root. | The minimum-size and root-join policies already compensate for stingy art. Measure their actual effect and what dead zones remain. Neither guarantees useful directional coverage; compare home rules, which need not have the same floor. |
 | `crates/ambition_combat/src/moveset/strike_volume.rs::MoveStrikeBody::hitbox` samples sprite geometry at `clip_phase_at(window.start_s)`; `authored_coverage_of` shares the window-entry convention. | An animated swing can move away from its fixed local active shape. Check the live sweep, not just animation frames. Segmented active windows and explicit native volumes already exist. Distinguish motion of a whole body from motion of a limb within its attack. |
 
+At the start of FQ1, the fighter kit used resolved coverage and the rollout
+used forward reach and body heights. The rollout now uses the kit's bounds
+(`7f76d01049`). GNU-ton's `duel_choices` used coverage from the fallback
+shapes in `MoveSpec::frame_data`. Compare that decision with the live
+exchange. Score commitment, spacing, and other tactical effects after the
+geometry query. An attacker can have good contact in more than one part of a
+strike region.
+
+For aligned boxes, the set of target centers that can make contact is the
+strike box expanded by the target half-extents. The geometry crate already
+uses this construction for box sweeps. Use the same region for a point test
+and a line query. Evaluate separate regions when a gap between strikes matters.
+This can also give movement a set of useful positions. Intersect that set
+with stage support before using it to choose an approach. For a convex strike,
+use the atlas to find where the box approximation gives a wrong answer before
+adding a more exact region.
+
 **First playable implementation slice:**
 
 1. Record a small baseline in the actual Smash composition: short jab/poke,
@@ -311,6 +328,42 @@ selected cells with timing variation, approach, retreat, jump/fall and
 posture to identify robust versus timing-sensitive opportunities. Use
 coarse-to-fine probes around meaningful boundaries, not exhaustive per-move
 or startup validation. Render representative misses and hits at game scale.
+
+Use the same placement and input schedule for a take and its render. Add new
+scenario inputs to `ambition_sim_harness` when a real exchange needs them.
+For example, use a target's guard press to measure block and recovery from
+the same initial offset as a passive-target take.
+
+The first atlas used Alice and Pointed Polygon with regenerated art. Alice's
+jab hit at forward offsets of 12, 32, and 54 px with the target 4 or 16 px
+above her center. Her forward aerial hit at 54 px when the target started
+16 px above her center. It missed from 12 and 32 px at that height. In the
+32 px case, the bounds overlapped and the strike hull missed. The lower cut
+in renderer revision `73f63a38` hits once for 8 damage from the same start.
+The hit at 54 px and the miss at 12 px remain. Use the original 32 px case
+to check a convex forecast. A query can cache the hull's separating axes
+and apply the target's extent during the query.
+
+The shoulder-platform baseline used `fight_discovery` in
+`gnu_ton_shoulders`. In a 28 s aggressor run, the scholar used two jabs in
+the first phase. With the shared strike resolver he used two down tilts
+instead, on the same map and seed. Neither run recorded damage from his
+fighter moves. Scout dealt 17 damage and took four hits in each run.
+
+The center-to-edge spacing fix (`03939452ca`) made the CPU approach in the
+controlled range test. The [FQ1 measurements](../../../dev/ambition_dev_measurements/summaries/smash-fq1-contact-2026-12-08.md)
+show an increase in attack whiffs after that fix and a decrease after the
+contact region score. The new median is still above the first. Rung 5 has
+the rollout disabled. The rollout has a separate test for the projected
+anti-air contact and the gap before a thrust.
+
+The ground transition take started Scout's forward tilt and dash attack
+from the same 64 px forward, 4 px up target offset. They hit Goblin once
+for 6 and 8 damage, respectively. The earlier dash take lost its run
+gesture when the recorder reduced stick deflection on the press tick.
+The recorder now keeps full deflection. In the aerial transition take,
+Scout landed on action tick 13 and buffered jab on tick 24. The jab
+started on tick 27, at the end of the 14-tick landing lag.
 
 **Acceptance for this slice:** show a before/after case where a normal
 attack that ought to connect now does, including a near-range or vertical
@@ -407,6 +460,9 @@ Fia is already in the character catalog as `npc_fia` with a chargen sheet;
 she is not in the reviewed Smash roster. Use her existing character row and
 art ownership. Give her a real repertoire, seat terms and roster entry;
 verify the prepared body has the intended moves, not a generic fallback.
+The shipped take recorder can seat her for a test today. The first take
+played the generic `attack` and fell back to `attack_air` on a forward
+aerial press. Up special had no binding. Use these cases to check the new kit.
 Use her established character identity and abilities to design a distinct
 kit (the exact moves are open). Do not change her ordinary NPC disposition
 just to make her playable in Smash. Reuse a selected Alice motion
@@ -418,13 +474,13 @@ Do not introduce a framework solely to count code or require zero unique art.
 ### 6.2. GNU-ton is the real combat customer
 
 See [GNU-ton as a fighter](../game/gnu-ton-fighter.md) and the existing boss
-fight plan. The reviewed boss duel lowers a selected subset of fighter moves
-through `game/ambition_content/src/bosses/gnu_ton/duel.rs` and the conductor
-chooses actions. Its `duel_choices` already calls the fighter brain's
-`coverage_fit`; build on this seam. Sharing a `MoveSpec` or a coverage
-score does not by itself prove shared combat decisions. Review the current source and find what still
-prevents an engaging fighter duel. Do not equate the giant's pattern attacks
-with the scholar's fighter actions.
+fight plan. The boss duel lowers a subset of fighter moves through
+`game/ambition_content/src/bosses/gnu_ton/duel.rs`. The conductor reads
+ground and air choices from the fighter brain's `coverage_fit`, using
+the same clip samples, art floor, and body-relative bounds as his live
+strikes. The conductor still selects when to move, guard, roll, or attack.
+Review those decisions in exchanges on the shoulders. Count the giant's
+pattern attacks and the scholar's fighter actions separately.
 
 Use the existing fighter brain and ordinary body action path as the target
 for the scholar's reusable combat decisions. Let the encounter conductor

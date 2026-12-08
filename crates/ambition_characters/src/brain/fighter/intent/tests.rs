@@ -20,9 +20,9 @@ fn movement(verbs: &[MovementVerb]) -> Vec<MoveOption> {
     verbs.iter().map(|&verb| MoveOption { verb, score: 1.0 }).collect()
 }
 
-/// The foe 70 px of gap away (bodies 24 px wide), threatening 40 px.
+/// Two bodies with the same width and a specified center-to-edge distance.
 fn spaced(gap: f32) -> WorldView {
-    let mut view = view_with(300.0, 300.0 + gap + 24.0);
+    let mut view = view_with(300.0, 300.0 + gap + 12.0);
     view.self_view.half_extent = ae::Vec2::new(12.0, 24.0);
     view.actors[0].half_extent = ae::Vec2::new(12.0, 24.0);
     view.actors[0].threat_reach = Some(40.0);

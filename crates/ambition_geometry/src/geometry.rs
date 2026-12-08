@@ -214,6 +214,9 @@ pub trait AabbExt {
     fn left(self) -> f32;
     fn right(self) -> f32;
     fn translated(self, delta: Vec2) -> Self;
+    /// The centers where a box with these half-extents can contact this box.
+    /// Strict overlap requires a center inside the open bounds.
+    fn contact_centers(self, moving_half: Vec2) -> Self;
     fn strict_intersects(self, rhs: Self) -> bool;
     fn sweep_hit(self, delta: Vec2, rhs: Self) -> Option<AabbSweepHit>;
 
@@ -314,6 +317,13 @@ impl AabbExt for Aabb {
         Self {
             min: self.min + delta,
             max: self.max + delta,
+        }
+    }
+
+    fn contact_centers(self, moving_half: Vec2) -> Self {
+        Self {
+            min: self.min - moving_half,
+            max: self.max + moving_half,
         }
     }
 
@@ -535,11 +545,7 @@ mod bounds_tests {
 /// Expand `rhs` by the half-extents of `lhs` and sweep its center through
 /// that box. [`starts_overlapping`] identifies a penetrating start.
 fn slab_sweep(lhs: Aabb, delta: Vec2, rhs: Aabb) -> Option<AabbSweepHit> {
-    let half = lhs.half_size();
-    let expanded = Aabb {
-        min: rhs.min - half,
-        max: rhs.max + half,
-    };
+    let expanded = rhs.contact_centers(lhs.half_size());
     let sweep_component = |value: f32| if value.abs() <= 1.0e-8 { 0.0 } else { value };
     let motion = Vec2::new(sweep_component(delta.x), sweep_component(delta.y));
     let AabbLineInterval {

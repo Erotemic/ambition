@@ -87,6 +87,23 @@ fn state(me_x: f32, foe_x: f32) -> ShadowState {
     ShadowState::from_perceived(Perceived::cheating(&view)).expect("a hostile is in view")
 }
 
+#[test]
+fn rollout_honors_the_near_edge_and_height_of_an_anti_air() {
+    let mut shadow = state(300.0, 300.0);
+    let mut attack = frames(0.05, 46.0, 4, 70.0);
+    attack.coverage = Some(ambition_entity_catalog::MoveCoverage {
+        min: (18.0, -70.0),
+        max: (46.0, -22.0),
+    });
+    shadow.me.phase = ShadowPhase::Move { frames: attack, t: 0.06, landed: false };
+
+    shadow.foe.pos = shadow.me.pos + ae::Vec2::new(0.0, -22.0);
+    assert_eq!(my_move_lands(&shadow.me, &shadow.foe, ae::Vec2::X, ae::Vec2::Y), None);
+
+    shadow.foe.pos = shadow.me.pos + ae::Vec2::new(24.0, -54.0);
+    assert_eq!(my_move_lands(&shadow.me, &shadow.foe, ae::Vec2::X, ae::Vec2::Y), Some(4));
+}
+
 fn profile(rollout_k: u32, rollout_depth: u32) -> FighterBrainProfile {
     FighterBrainProfile {
         level: 9,

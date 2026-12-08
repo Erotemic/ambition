@@ -2201,6 +2201,8 @@ fn hold_punch_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault>
 const STOMP_ROUTE_S: f32 = 2.05;
 /// Floor travel from the stomp target to the new entrance.
 const STOMP_ROUTE_APPROACH: f32 = 96.0;
+/// Height of the opening above the hall floor.
+const STOMP_ROUTE_HEIGHT: f32 = 84.0;
 
 fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
     let Some(left) = c.stomp_route else { return Ok(()) };
@@ -2212,7 +2214,7 @@ fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
         slot: 5,
         ends: [
             PortalEnd { at: c.stomp_upper, normal: [0.0, -1.0], half_length: half, half_thickness: None },
-            PortalEnd { at: [c.stomp_x, c.hall_floor - 112.0], normal: [0.0, 1.0], half_length: half, half_thickness: None },
+            PortalEnd { at: [c.stomp_x, c.hall_floor - STOMP_ROUTE_HEIGHT], normal: [0.0, 1.0], half_length: half, half_thickness: None },
         ],
         looks: [24, 25],
         closes_on_use: false,

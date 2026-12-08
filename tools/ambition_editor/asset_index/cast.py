@@ -135,6 +135,37 @@ class Roster:
         return [self.characters[key] for cid, keys in self.by_id.items() if cid.lower() == wanted for key in keys]
 
 
+class SourceCache:
+    """Projections of source files, reused while a file's size and mtime hold.
+    A disposable cache: deleting it costs one cold read."""
+
+    def __init__(self, path: Path | None):
+        self.path = path
+        self.saved: dict = {}
+        self.used: dict = {}
+        if path is not None:
+            try:
+                self.saved = json.loads(path.read_text())
+            except (OSError, ValueError):
+                self.saved = {}
+
+    def get(self, kind: str, source: Path, compute):
+        key = f"{kind}:{source}"
+        stamp = _stamp(source)
+        entry = self.saved.get(key)
+        if not entry or entry["stamp"] != stamp:
+            entry = {"stamp": stamp, "value": compute(source)}
+        self.used[key] = entry
+        return entry["value"]
+
+    def save(self) -> None:
+        if self.path is None or all(self.saved.get(key) == entry for key, entry in self.used.items()):
+            return
+        self.saved = dict(self.saved, **self.used)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(self.saved))
+
+
 def _rel(repo: Path, path: Path) -> str:
     try:
         return path.resolve().relative_to(repo.resolve()).as_posix()
@@ -216,7 +247,7 @@ def catalog_rows(path: Path) -> list[tuple[str, int, dict]]:
 
 
 def roster(repo: Path, scope: str = "hosted", games: Iterable[str] | None = None,
-           pack: str | Path | None = None) -> Roster:
+           pack: str | Path | None = None, cache: SourceCache | None = None) -> Roster:
     """Every declared character row in the scope. An unreadable pack or catalog
     is reported on its pack and leaves the other packs' rows."""
     packs, installed, excluded = select_packs(repo, scope, games, pack)
@@ -227,7 +258,7 @@ def roster(repo: Path, scope: str = "hosted", games: Iterable[str] | None = None
             continue
         for path in item.sources_of("character_catalog"):
             try:
-                rows = catalog_rows(path)
+                rows = cache.get("catalog", path, catalog_rows) if cache else catalog_rows(path)
             except (OSError, ValueError, KeyError) as error:
                 item.state, item.error = "partial", f"{_rel(repo, path)}: {error}"
                 continue
@@ -238,6 +269,8 @@ def roster(repo: Path, scope: str = "hosted", games: Iterable[str] | None = None
                     continue
                 characters[character.key] = character
                 by_id[cid].append(character.key)
+    if cache:
+        cache.save()
     return Roster(scope, installed, packs, excluded, characters, dict(by_id))
 
 
@@ -297,18 +330,11 @@ def _world_uses(path: Path) -> list[dict]:
     return uses
 
 
-def known_uses(repo: Path, packs: list[Pack], cache: Path | None = None) -> tuple[dict[str, list[dict]], list[dict]]:
+def known_uses(repo: Path, packs: list[Pack], cache: SourceCache | None = None) -> tuple[dict[str, list[dict]], list[dict]]:
     """Character id -> known references, and the sources read (with state).
 
-    Reads world placements and the typed references in `TYPED_REFERENCES`.
-    A world's projection is cached by its file stamp."""
-    saved = {}
-    if cache is not None:
-        try:
-            saved = json.loads(cache.read_text())
-        except (OSError, ValueError):
-            saved = {}
-    fresh = {}
+    Reads world placements and the typed references in `TYPED_REFERENCES`."""
+    cache = cache or SourceCache(None)
     uses: dict[str, list[dict]] = defaultdict(list)
     read: list[dict] = []
     for item in packs:
@@ -316,18 +342,13 @@ def known_uses(repo: Path, packs: list[Pack], cache: Path | None = None) -> tupl
             continue
         worlds = world_files(item)
         for path in worlds:
-            stamp = _stamp(path)
-            key = str(path)
-            entry = saved.get(key)
             try:
-                if not entry or entry["stamp"] != stamp:
-                    entry = {"stamp": stamp, "uses": _world_uses(path)}
-                fresh[key] = entry
-                read.append({"source": _rel(repo, path), "kind": "world", "pack": item.id, "state": "read"})
+                found = cache.get("world", path, _world_uses)
             except (OSError, ValueError) as error:
                 read.append({"source": _rel(repo, path), "kind": "world", "pack": item.id, "state": "unavailable", "error": str(error)})
                 continue
-            for use in entry["uses"]:
+            read.append({"source": _rel(repo, path), "kind": "world", "pack": item.id, "state": "read"})
+            for use in found:
                 uses[use["id"]].append(dict(use, pack=item.id, source=_rel(repo, path)))
         if not worlds:
             read.append({"source": item.id, "kind": "programmatic rooms", "pack": item.id, "state": "not read",
@@ -335,16 +356,14 @@ def known_uses(repo: Path, packs: list[Pack], cache: Path | None = None) -> tupl
         for schema, keys in TYPED_REFERENCES.items():
             for path in item.sources_of(schema):
                 try:
-                    data = Document(path.read_text()).document_value()
+                    found = cache.get("refs:" + schema, path, lambda p, keys=keys: [list(ref) for ref in _walk(Document(p.read_text()).document_value(), keys)])
                 except (OSError, ValueError) as error:
                     read.append({"source": _rel(repo, path), "kind": schema, "pack": item.id, "state": "unavailable", "error": str(error)})
                     continue
                 read.append({"source": _rel(repo, path), "kind": schema, "pack": item.id, "state": "read"})
-                for kind, cid in _walk(data, keys):
+                for kind, cid in found:
                     uses[cid].append({"id": cid, "kind": kind, "pack": item.id, "source": _rel(repo, path)})
-    if cache is not None and fresh != saved:
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(fresh))
+    cache.save()
     return dict(uses), read
 
 
@@ -466,7 +485,7 @@ def hall_wing_sources(cast: Roster, chargen_root: Path, boss_profiles: Path, bos
     targets = {path.name.removesuffix(".chargen.yaml") for path in recipes}
     chargen = set()
     for path in recipes:
-        cid = ((yaml.safe_load(path.read_text()) or {}).get("game") or {}).get("character_id")
+        cid = ((yaml.load(path.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}).get("game") or {}).get("character_id")
         if cid:
             chargen.add(cid)
     bosses = {cid for _kind, cid in _walk(Document(boss_profiles.read_text()).document_value(), {"character": "boss"})}

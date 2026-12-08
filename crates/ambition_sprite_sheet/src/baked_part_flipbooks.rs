@@ -135,18 +135,27 @@ impl PartTables {
         let mut parsed = std::collections::HashMap::new();
         let mut failed = Vec::new();
         let mut all_kept = true;
-        for (key, table, file) in &tables.rows {
+        // Each table decodes on its own (2026-12-08: 17.2% of a launch's main
+        // thread), so the decodes run in parallel and merge in key order.
+        let outcomes = crate::parallel_map(&tables.rows, |(key, table, _)| {
             let seen = modified(table);
             let same_source = previous.rows.binary_search_by_key(key, |row| row.0).ok()
                 .is_some_and(|index| previous.rows[index].1 == *table);
             let stamp_available = !matches!(table, BakedPartFlipbook::File(_)) || seen.is_some();
             match old.get(*key) {
-                Some((asset, was)) if stamp_available && *was == seen && same_source => {
+                Some((asset, was)) if stamp_available && *was == seen && same_source => (seen, None),
+                _ => (seen, Some(table.decode())),
+            }
+        });
+        for ((key, _, file), (seen, outcome)) in tables.rows.iter().zip(outcomes) {
+            match outcome {
+                None => {
+                    let (asset, _) = &old[*key];
                     parsed.insert((*key).to_owned(), (asset.clone(), seen));
                 }
-                _ => {
+                Some(decoded) => {
                     if crate::quality_variant_marker(key).is_none() { all_kept = false; }
-                    match table.decode() {
+                    match decoded {
                         Ok(asset) => {
                             parsed.insert((*key).to_owned(), (asset, seen));
                         }

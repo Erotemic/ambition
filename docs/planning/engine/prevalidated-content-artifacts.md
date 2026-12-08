@@ -112,6 +112,46 @@ length. Their gain is that a test no longer races asynchronous loading. P2:
 two Core FX sheets nothing names (`automaton_explosions`,
 `math_sign_wave_vfx`) decode on demand.
 
+**P3 and P6 (2026-12-08).** The older binaries cannot be compared with
+today's: they refuse some of today's content (a moveset names a window tag
+they do not know) and skip its preparation, so they "launch faster". Every
+comparison below alternates two builds of today's tree, three runs each,
+medians, release `--headless` on the agent VM.
+
+A DWARF profile of the launch at `c75aa906c` (app construction 14 s of 15 s
+to first frame) attributes the main thread: the sprite sheet table 37% (the
+RON parse of every sheet record 17.6%, the decode of every part flipbook
+17.2%), Yarn compilation 15.7%, the content pack 10.5%, the library snapshot
+import 8.4%. Both halves of the sheet table are independent per file and ran
+one file at a time; they now run on every core and merge in table order.
+
+| Comparison (each alternated in one session) | Before | After |
+| --- | --- | --- |
+| Parallel sheet preparation: launch to first frame | 15.3 s | 12.4 s |
+| Parallel sheet preparation: launch through 2000 launcher ticks | 19.4 s | 16.4 s |
+| Yarn precompile: launch to first frame | 11.1 s | 11.3 s (no change) |
+| Yarn precompile: launch through 2000 launcher ticks | 15.2 s | 14.9 s |
+| Yarn precompile: direct entry to the hub, 600 ticks | 15.6 s | 14.7 s |
+| Yarn precompile: direct entry's first long frames | 358 ms, 187 ms | 319 ms, 194 ms |
+
+The same binary measured 12.4 s and 11.1 s to first frame in two sessions, so
+only a pair from one session is a delta.
+
+The first-play hitch (822 ms in the December 6 desktop trace) is about 360 ms
+here. Sampled around it, the main thread runs, in order: the Yarn project's
+compile (bevy_yarnspinner compiles its project on the first frames), the
+route's world preparation (LDtk parse, merge and conversion, which P4 placed
+at route selection, about 75 ms of samples), the world fingerprint and the
+prepared character registry's mechanics digest (a canonical encode of every
+definition), then the hub's navigation graph. The Yarn compile was the largest
+part; the game now starts it on its own thread while it launches
+(`bevy_yarnspinner::precompile`, our patch), and the project's first frames
+find it done. Loading the secondary LDtk worlds in parallel was tried and
+reverted: the largest world bounds it and the first frame did not shrink.
+The remaining long frames are the world preparation and the two digests,
+behind the load cover; they are the next candidates if the hitch matters on
+the desktop.
+
 ## Starting point
 
 - `ambition_content_pack::compile` is the common parse, check, resolve, canonicalize, and lower path. Capability owners register schema handlers. It produces `PreparedContentPack`.

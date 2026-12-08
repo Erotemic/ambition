@@ -934,30 +934,53 @@ pub(crate) fn parse_sheet_files(
     table: &[(&str, &str)],
     previous: Option<(&[(&'static str, std::sync::Arc<str>)], &HashMap<String, Vec<SheetRecord>>)>,
 ) -> (HashMap<String, Vec<SheetRecord>>, Vec<(String, String)>, usize) {
-    let mut parsed = HashMap::new();
-    let mut failed = Vec::new();
-    let mut parsed_now = 0;
-    for (file_root, text) in table {
+    // Each file parses on its own, and the parse of every sheet record was
+    // the largest single cost of a launch (2026-12-08: 17.6% of the main
+    // thread), so the files parse in parallel and merge in table order.
+    let outcomes = parallel_map(table, |(file_root, text)| {
         let kept = previous.and_then(|(rons, files)| {
             let at = rons.binary_search_by(|(root, _)| (*root).cmp(file_root)).ok()?;
             (rons[at].1.as_ref() == *text).then(|| files.get(*file_root)).flatten()
         });
         match kept {
-            Some(records) => {
-                parsed.insert((*file_root).to_owned(), records.clone());
+            Some(records) => (false, Ok(records.clone())),
+            None => (true, ron::from_str::<Vec<SheetRecord>>(text).map_err(|err| err.to_string())),
+        }
+    });
+    let mut parsed = HashMap::new();
+    let mut failed = Vec::new();
+    let mut parsed_now = 0;
+    for ((file_root, _), (fresh, outcome)) in table.iter().zip(outcomes) {
+        parsed_now += usize::from(fresh);
+        match outcome {
+            Ok(records) => {
+                parsed.insert((*file_root).to_owned(), records);
             }
-            None => match {
-                parsed_now += 1;
-                ron::from_str::<Vec<SheetRecord>>(text)
-            } {
-                Ok(records) => {
-                    parsed.insert((*file_root).to_owned(), records);
-                }
-                Err(err) => failed.push(((*file_root).to_owned(), err.to_string())),
-            },
+            Err(err) => failed.push(((*file_root).to_owned(), err)),
         }
     }
     (parsed, failed, parsed_now)
+}
+
+/// `f` of each item, in the items' order, computed on up to one thread per
+/// available core. For independent per-file work at launch: the result is
+/// the sequential map's.
+pub(crate) fn parallel_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let workers = std::thread::available_parallelism().map_or(1, usize::from).min(items.len());
+    if workers <= 1 {
+        return items.iter().map(&f).collect();
+    }
+    let chunk = items.len().div_ceil(workers);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = items
+            .chunks(chunk)
+            .map(|part| scope.spawn(|| part.iter().map(&f).collect::<Vec<R>>()))
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+            .collect()
+    })
 }
 
 /// The index of the parsed files of `table`, in the table's order: a later

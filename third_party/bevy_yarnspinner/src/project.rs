@@ -2,6 +2,7 @@ use crate::fmt_utils::SkipDebug;
 use crate::prelude::*;
 use bevy::platform::collections::{HashMap, HashSet};
 use bevy::prelude::*;
+pub use compilation::precompile;
 pub(crate) use compilation::{
     RecompileLoadedYarnFilesEvent, YarnFilesBeingLoaded, YarnProjectConfigToLoad,
 };

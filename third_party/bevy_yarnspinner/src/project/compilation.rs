@@ -314,23 +314,63 @@ fn compiled(files: Vec<YarnSource>) -> Result<Compilation> {
     /// process that mixes fixtures with the shipped dialogue.
     static RECENT: std::sync::Mutex<Vec<(Vec<YarnSource>, Compilation)>> =
         std::sync::Mutex::new(Vec::new());
+    /// The source sets being compiled now. A second ask for one of them waits
+    /// for that compilation instead of compiling the same files again.
+    static IN_FLIGHT: (std::sync::Mutex<Vec<Vec<YarnSource>>>, std::sync::Condvar) =
+        (std::sync::Mutex::new(Vec::new()), std::sync::Condvar::new());
     const KEPT: usize = 4;
-    let lock = || RECENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let recent = || RECENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     {
-        let mut recent = lock();
-        if let Some(index) = recent.iter().position(|(sources, _)| *sources == files) {
-            let entry = recent.remove(index);
-            let compilation = entry.1.clone();
-            recent.push(entry);
-            return Ok(compilation);
+        let mut flight = IN_FLIGHT.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        loop {
+            {
+                let mut recent = recent();
+                if let Some(index) = recent.iter().position(|(sources, _)| *sources == files) {
+                    let entry = recent.remove(index);
+                    let compilation = entry.1.clone();
+                    recent.push(entry);
+                    return Ok(compilation);
+                }
+            }
+            if !flight.contains(&files) {
+                flight.push(files.clone());
+                break;
+            }
+            flight = IN_FLIGHT.1.wait(flight).unwrap_or_else(std::sync::PoisonError::into_inner);
         }
     }
-    // Compile outside the lock: another App's thread may compile other files.
-    let compilation = YarnCompiler::new().add_files(files.iter().cloned()).compile()?;
-    let mut recent = lock();
-    if recent.len() == KEPT {
-        recent.remove(0);
+    /// Ends the in-flight entry however the compile ends, a panic included,
+    /// so a waiter is never left waiting for a compile that stopped.
+    struct Landed<'a>(&'a [YarnSource]);
+    impl Drop for Landed<'_> {
+        fn drop(&mut self) {
+            let mut flight = IN_FLIGHT.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            flight.retain(|sources| sources.as_slice() != self.0);
+            IN_FLIGHT.1.notify_all();
+        }
     }
-    recent.push((files, compilation.clone()));
+    let landed = Landed(&files);
+    // Compile outside the locks: another App's thread may compile other files.
+    let compilation = YarnCompiler::new().add_files(files.iter().cloned()).compile()?;
+    {
+        let mut recent = recent();
+        if recent.len() == KEPT {
+            recent.remove(0);
+        }
+        recent.push((files.clone(), compilation.clone()));
+    }
+    drop(landed);
     Ok(compilation)
+}
+
+/// Compile `files` now, so that a project of the same sources finds the
+/// compilation done (or waits for it) instead of compiling on its first
+/// frames.
+///
+/// AMBITION PATCH (see PATCHES.md): a game calls this from a thread of its
+/// own while it starts, so the compile overlaps the rest of its launch.
+pub fn precompile(files: &[YarnFile]) -> Result<()> {
+    let mut sources: Vec<_> = files.iter().map(|file| file.file.clone()).collect();
+    sources.sort_by(|a, b| (&a.file_name, &a.source).cmp(&(&b.file_name, &b.source)));
+    compiled(sources).map(|_| ())
 }

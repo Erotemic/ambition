@@ -108,6 +108,8 @@ mod project;
 mod utils;
 mod yarn_file_asset;
 pub use anyhow::{Error, Result};
+/// AMBITION PATCH (see PATCHES.md).
+pub use project::precompile;
 
 pub mod default_impl {
     //! Default implementations for Yarn Spinner traits.

@@ -73,7 +73,21 @@ pub fn yarn_files() -> &'static [ambition_content_schemas::yarn_dialogue::YarnFi
 pub fn yarn_spinner_plugin() -> bevy_yarnspinner::prelude::YarnSpinnerPlugin {
     use bevy_yarnspinner::prelude::{YarnFile, YarnFileSource, YarnSpinnerPlugin};
     static FILES: std::sync::OnceLock<Vec<YarnFile>> = std::sync::OnceLock::new();
-    let files = FILES.get_or_init(|| yarn_sources().iter().map(|(name, text)| YarnFile::new(*name, *text)).collect());
+    let files = FILES.get_or_init(|| {
+        let files: Vec<YarnFile> = yarn_sources().iter().map(|(name, text)| YarnFile::new(*name, *text)).collect();
+        // The project compiles these files on its first frames, which was most
+        // of the first long frame of play (2026-12-08). Compiled now, beside the
+        // rest of the launch, those frames find it done. A target without
+        // threads compiles it on those frames, as before.
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let precompiled = files.clone();
+            let _ = std::thread::Builder::new()
+                .name("yarn-precompile".into())
+                .spawn(move || bevy_yarnspinner::precompile(&precompiled));
+        }
+        files
+    });
     YarnSpinnerPlugin::with_yarn_sources(files.iter().cloned().map(YarnFileSource::InMemory))
 }
 

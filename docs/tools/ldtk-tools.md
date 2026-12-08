@@ -21,21 +21,9 @@ Area/entity specs live under `tools/ambition_ldtk_tools/specs/`.
 
 ## Common commands
 
-```bash
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools validate \
-  game/ambition_content/assets/worlds/sandbox.ldtk
-
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools roundtrip \
-  game/ambition_content/assets/worlds/sandbox.ldtk
-
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools area create \
-  tools/ambition_ldtk_tools/specs/examples/crawl_lab.yaml \
-  --dry-run
-
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools entity add \
-  tools/ambition_ldtk_tools/specs/examples/companion_dog_central_hub_basement.yaml \
-  --in-place
-```
+The routine workflows (find, probe, edit, regenerate, describe a look) are in
+[the LDtk authoring recipe](../recipes/ldtk-authoring.md#canonical-workflows).
+Batch specs still work: `entity add|move|set-field|delete SPEC.yaml`.
 
 ### Linking one entity to another (`EntityRef` fields)
 
@@ -288,23 +276,7 @@ only explicit rules.
 
 ## Agent toolbox workflow
 
-For reviewable generated LDtk edits, prefer this loop:
-
-```bash
-# 1. Inspect current room state.
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools room describe --level symmetry_room
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools room render --level symmetry_room --out /tmp/symmetry_room.svg
-
-# 2. Apply generated edits through intent-level tools, not raw JSON.
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools room compile-spec specs/patch.json --ldtk sandbox.ldtk --dry-run
-
-# 3. Check policy and camera coverage.
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools policy check sandbox.ldtk
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools camera audit sandbox.ldtk --level symmetry_room
-
-# 4. Review semantic changes instead of noisy JSON (each side: a file or REV:PATH).
-PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools diff semantic before.ldtk after.ldtk
-```
+See [the canonical workflows](../recipes/ldtk-authoring.md#canonical-workflows).
 
 `diff semantic`, `diff range` and `diff normalize` are described in
 [the tool README](../../tools/ambition_ldtk_tools/README.md#semantic-diff).

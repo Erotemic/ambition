@@ -211,6 +211,8 @@ def cmd_asset(args, rest):
         "preview-manifest",
     }:
         return _delegate("ambition_ldtk_tools.edit.assets", [args.asset_action, *rest])
+    if args.asset_action == "describe":
+        return _delegate("ambition_ldtk_tools.edit.look", rest)
     if args.asset_action == "editor-art":
         return _delegate(
             "ambition_ldtk_tools.edit.editor_art", [args.asset_action, *rest]
@@ -557,6 +559,11 @@ def build_parser() -> argparse.ArgumentParser:
     # asset helpers
     sp_asset = sub.add_parser("asset", help="Asset/tileset/entity-sprite helpers")
     asset_sub = sp_asset.add_subparsers(dest="asset_action", required=True)
+    asset_sub.add_parser(
+        "describe",
+        help="What a look is, for placing it: registered?, published?, frame, body box, rows, anchors, "
+        "placements. Usage: asset describe LOOK | --find TEXT",
+    )
     asset_sub.add_parser("catalog", help="List registered tilesets, editor sprites, and PNG assets")
     asset_sub.add_parser("link-entity-tile", help="Point an entity def at a registered tileset tileRect")
     asset_sub.add_parser("generate-editor-icons", help="Create placeholder editor icon PNGs")

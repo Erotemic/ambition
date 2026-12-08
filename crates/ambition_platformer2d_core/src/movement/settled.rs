@@ -259,6 +259,7 @@ fn can_retain_result(result: &MotionStepResult, body: &BodyClustersMut<'_>) -> b
         blinks,
         reset,
         ground_contact,
+        ground_travel,
         contacts: _,
         constraint_conflicts,
         chart_changes,
@@ -269,6 +270,7 @@ fn can_retain_result(result: &MotionStepResult, body: &BodyClustersMut<'_>) -> b
         && blinks.is_empty()
         && reset.is_none()
         && *ground_contact == GroundContactTransition::Unchanged
+        && *ground_travel == 0.0
         && constraint_conflicts.is_empty()
         && chart_changes.is_empty()
         && *body.env_contact == Default::default()

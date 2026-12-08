@@ -13,6 +13,21 @@ fn approach(value: f32, target: f32, delta: f32) -> f32 {
 }
 
 impl super::tuning::AxisLocomotion {
+    /// Update surface speed with no steering input.
+    pub fn ground_coast_velocity(&self, speed: f32, dt: f32) -> f32 {
+        approach(speed, 0.0, self.ground_coast_deceleration() * dt)
+    }
+
+    /// Brake when a grounded guard prevents steering. Preserve launch speed.
+    pub fn ground_guard_velocity(&self, speed: f32, dt: f32) -> f32 {
+        let owned = self.max_run_speed.max(self.initial_dash_speed);
+        if speed.abs() <= owned {
+            approach(speed, 0.0, self.ground_friction * dt)
+        } else {
+            speed
+        }
+    }
+
     /// Update speed along the surface with the responsive ground law.
     /// Use the current analog input and gait. The caller supplies dash impulses.
     pub fn responsive_ground_velocity(
@@ -26,7 +41,7 @@ impl super::tuning::AxisLocomotion {
     ) -> f32 {
         let brake = self.responsive_ground_brake();
         if stick == 0.0 {
-            return approach(speed, 0.0, brake * dt);
+            return self.ground_coast_velocity(speed, dt);
         }
         let threshold = self.dash_deflection.max(STEER_DEADZONE);
         let target = if self.walk_speed > 0.0 && !running && stick.abs() < threshold {
@@ -38,19 +53,19 @@ impl super::tuning::AxisLocomotion {
             && stick.abs() > 0.1
             && speed.signum() == stick.signum()
             && speed.abs() > target.abs();
-        let next = if speed * target < 0.0 {
+        if speed * target < 0.0 {
             let at_rest = speed.abs() / brake;
             let braked = approach(speed, 0.0, brake * dt);
             approach(braked, target, self.run_accel * (dt - at_rest).max(0.0))
         } else {
-            let rate = if carrying { super::abilities::SURGE_CARRY_DECEL } else { self.run_accel };
+            let rate = if carrying {
+                super::abilities::SURGE_CARRY_DECEL
+            } else if speed.abs() > target.abs() {
+                brake
+            } else {
+                self.run_accel
+            };
             approach(speed, target, rate * dt)
-        };
-        // Small inputs move the body against friction.
-        if stick.abs() <= 0.1 {
-            approach(next, 0.0, self.ground_friction * dt)
-        } else {
-            next
         }
     }
 }
@@ -447,6 +462,7 @@ pub(super) fn integrate_velocity_clusters(
         };
 
     let mut advance = None;
+    let before_body_travel = clusters.kinematics.pos;
     sweep(
         clusters,
         side_axis,
@@ -457,6 +473,7 @@ pub(super) fn integrate_velocity_clusters(
     // How the body went across the floor: what a slope may rise or fall under
     // it this step (`walkable_lines::walk_allowance`).
     let moved_across = clusters.kinematics.pos - pos_before_side;
+    let ground_travel = (clusters.kinematics.pos - before_body_travel).dot(frame.side());
     apply_wall_abilities_clusters(
         clusters.kinematics,
         clusters.ground,
@@ -690,6 +707,10 @@ pub(super) fn integrate_velocity_clusters(
                 ));
             }
         }
+    }
+
+    if was_grounded && clusters.ground.on_ground {
+        events.ground_travel += ground_travel;
     }
 
     // Landing ends an air dodge, its window and its endlag, and charges the
@@ -1361,12 +1382,11 @@ pub fn integrate_normal_spine(
                     // ordinary locomotion, so this is identity for a body that
                     // was never flung. Mary-O coasts at 0 in air, which makes it
                     // identity for her either way.
-                    let (decel, floor) = if ctx.on_ground {
-                        (params.ground_coast_decel, 0.0)
+                    if ctx.on_ground {
+                        tuning.locomotion.ground_coast_velocity(along, dt)
                     } else {
-                        (params.air_coast_decel, *carried_run)
-                    };
-                    approach(along, floor, decel * dt)
+                        approach(along, *carried_run, params.air_coast_decel * dt)
+                    }
                 } else {
                     // Same rule on the momentum law: whichever cap this body is
                     // under right now, read through the one accessor.
@@ -1460,9 +1480,8 @@ pub fn integrate_normal_spine(
         // read a shield raised mid-dash as a launch: measured, the guard went
         // up and the body slid at 345 px/s off the stage (`fighter_motion`'s
         // dash shield row, 2026-11-19).
-        let owned = tuning.locomotion.max_run_speed.max(tuning.locomotion.initial_dash_speed);
-        if along.abs() <= owned {
-            let braked = approach(along, 0.0, tuning.locomotion.ground_friction * dt);
+        let braked = tuning.locomotion.ground_guard_velocity(along, dt);
+        if braked != along {
             *kin_vel += (braked - along) * m;
             *carried_run = carried_run.clamp(braked.min(0.0), braked.max(0.0));
         }

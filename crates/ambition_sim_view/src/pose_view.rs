@@ -123,7 +123,9 @@ impl StopClock {
     pub fn clip(self, anim: CharacterAnim, free: bool) -> Option<crate::ClipRequest> {
         (free && (anim == CharacterAnim::Idle || strides(anim)) && self.secs < STOP_SECS).then(|| {
             let chain: &'static [&'static str] = if self.from_run { &[RUN_STOP_CLIP, STOP_CLIP] } else { &[STOP_CLIP] };
-            crate::ClipRequest::from_chain(chain).expect("a stop row").timed(crate::ClipTime::Phase(self.secs / STOP_SECS))
+            crate::ClipRequest::from_chain(chain).expect("a stop row")
+                .timed(crate::ClipTime::Phase(self.secs / STOP_SECS))
+                .with_beat(CharacterAnim::Walk)
         })
     }
 }
@@ -1017,7 +1019,10 @@ type BodyPoseSources = (
         bevy::prelude::Has<TakenByDeathLook>,
         Option<&'static ambition_characters::control::ActorControl>,
         Option<&'static ambition_sprite_sheet::character::PinnedRow>,
-        Option<&'static ambition_combat::hurtbox_resolution::BodyReactionClock>,
+        (
+            Option<&'static ambition_combat::hurtbox_resolution::BodyReactionClock>,
+            Option<&'static ambition_combat::hurtbox_resolution::BodyPoseClock>,
+        ),
         &'static BodyPoseHistory,
         Option<&'static mut BodyPoseView>,
     ),
@@ -1069,7 +1074,7 @@ pub(crate) fn rebuild_body_pose_views(
             taken_by_death_look,
             control,
             pinned,
-            reaction_clock,
+            (reaction_clock, pose_clock),
             history,
             pose,
         ),
@@ -1220,6 +1225,7 @@ pub(crate) fn rebuild_body_pose_views(
                 // Below every body state: a body knocked down, held or
                 // recoiling on landing draws that, not its landing.
                 .or_else(|| crate::ClipRequest::landing(anim_facts, anim, free, ground.is_some_and(|g| g.on_ground)))
+                .or_else(|| crate::ClipRequest::distance_gait(pose_clock, anim, free))
                 // A HELD CHARGE outranks the move's own row, and only while it
                 // is held: the whole point of the beat is that a fighter
                 // winding up looks different from one swinging. It goes AHEAD

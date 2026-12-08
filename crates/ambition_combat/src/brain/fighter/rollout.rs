@@ -505,25 +505,21 @@ fn apply_intent(
     if f.koed || !matches!(f.phase, ShadowPhase::Idle) {
         return;
     }
+    f.shield_raised = f.on_ground && matches!(intent, ShadowIntent::Shield);
     match intent {
-        // A grounded body that is not driving STOPS — platformer ground
-        // friction is strong, and this is also what ends a lunge: the move's
-        // start impulse carries exactly for the move's duration (intents are
-        // ignored while committed), then the first idle Hold eats it. An
-        // airborne body is ballistic and keeps everything.
         ShadowIntent::Hold => {
-            let decel = if f.on_ground {
-                tuning.ground_coast_decel
-            } else {
-                tuning.air_coast_decel
-            };
             let along = f.vel.dot(side);
-            let shed = (decel * dt).min(along.abs());
-            f.vel -= side * shed * along.signum();
+            let speed = if f.on_ground {
+                tuning.ground_locomotion.ground_coast_velocity(along, dt)
+            } else {
+                (along.abs() - tuning.air_coast_decel * dt).max(0.0) * along.signum()
+            };
+            f.vel += side * (speed - along);
         }
         ShadowIntent::Drive { lateral } => {
             let lateral = lateral.clamp(-1.0, 1.0);
-            let speed = if let Some(ground) = tuning.responsive_ground.as_ref().filter(|_| f.on_ground) {
+            let ground = &tuning.ground_locomotion;
+            let speed = if f.on_ground && matches!(ground.horizontal_law, ae::AxisHorizontalLaw::Responsive) {
                 ground.responsive_ground_velocity(f.vel.dot(side), lateral, 1.0, false, false, dt)
             } else {
                 lateral * tuning.ground_speed
@@ -589,7 +585,6 @@ fn apply_intent(
             f.facing = toward_opponent.signum_or(f.facing);
             // A predicted attack: its move is not known.
             f.attack_reach = None;
-            f.shield_raised = false;
             f.phase = ShadowPhase::Committed {
                 phase: BodyPhase::AttackStartup,
                 remaining: tuning.assumed_foe_startup_s,
@@ -598,15 +593,14 @@ fn apply_intent(
         }
         ShadowIntent::Shield => {
             if f.on_ground {
-                f.shield_raised = true;
-                f.vel = ae::Vec2::ZERO;
+                let along = f.vel.dot(side);
+                f.vel += side * (tuning.ground_locomotion.ground_guard_velocity(along, dt) - along);
             }
         }
         ShadowIntent::StartMove { frames } => {
             // With no side to the opponent, the body keeps its facing.
             f.facing = toward_opponent.signum_or(f.facing);
             f.attack_reach = Some(frames.reach);
-            f.shield_raised = false;
             // The move's authored self-motion, applied EXACTLY as the real
             // trigger seam does (`trigger_moveset_moves`): body-local,
             // x mirrored by facing, rotated through the gravity frame, ADDED
@@ -643,6 +637,10 @@ fn integrate(f: &mut ShadowFighter, dt: f32, down: ae::Vec2, tuning: &ShadowTuni
     f.dash_remaining = (f.dash_remaining - dt).max(0.0);
     if !f.on_ground {
         f.vel += down * (tuning.gravity * dt);
+    } else if matches!(&f.phase, ShadowPhase::Move { frames, .. } if frames.roots_steering && !frames.has_timed_motion) {
+        let side = ae::AccelerationFrame::new(down).side;
+        let along = f.vel.dot(side);
+        f.vel += side * (tuning.ground_locomotion.ground_coast_velocity(along, dt) - along);
     }
     f.pos += f.vel * dt;
     // v1's whole terrain model: a body that was STANDING re-lands at the
@@ -862,6 +860,9 @@ pub fn predicted_foe_intent(
                 Choice::Wait => ShadowIntent::Hold,
             };
         }
+    }
+    if state.foe.shield_raised {
+        return ShadowIntent::Shield;
     }
     // Inertia: a grounded mover keeps its lateral drive; an airborne body is
     // ballistic and Hold already models that.
@@ -1270,7 +1271,7 @@ pub const AIR_DRIFT_FRACTION: f32 = 0.6;
 
 /// The sustained shadow intent a movement verb means.
 ///
-/// `None` for verbs the shadow model does not simulate (blink, shield-as-motion)
+/// `None` for verbs the shadow model does not simulate (blink and dodge)
 /// — an unmodelled verb is not judged, because a rollout that reported every
 /// unknown as safe or as fatal would be lying in one direction or the other.
 fn movement_intent(
@@ -1300,21 +1301,7 @@ fn movement_intent(
                 - start.me.pos.dot(frame.side))
             .signum_or(0.0),
         },
-        // ⭐⭐ SHIELD IS MODELLED, AND IT IS A MODEL RATHER THAN A GUESS. A body
-        // that raises its guard SETTLES: the real sim brakes it, and its own
-        // comment says *"planting yourself is what makes a raised guard a
-        // decision rather than a free slide"*. `Hold` coasts to a stop at
-        // `ground_coast_decel`, which is that. So the shadow can answer "does
-        // guarding here kill me" honestly instead of declining to answer.
-        //
-        // ⛔ WHY THIS MATTERS MORE THAN ONE VERB. Measured 2026-09-04: with
-        // rollout on, `Shield` was selected **0 times in 662 decisions** at the
-        // rung where both fighters search, against 13.9% with rollout off.
-        // `pick_movement`'s third tier — the unjudged — is entered only when
-        // nothing judged survives, and the rollout always judges Approach,
-        // Retreat and Jump, so an unmodelled verb is not demoted, it is
-        // UNREACHABLE. Declining to model a verb deletes it.
-        MovementVerb::Shield => ShadowIntent::Hold,
+        MovementVerb::Shield => ShadowIntent::Shield,
         // ⚠ DODGE AND BLINK STAY UNMODELLED, deliberately, and `Hold` would be
         // the wrong answer for both: an air dodge SETS a velocity and a blink
         // teleports, so coasting to a stop is not what either does. Modelling

@@ -114,6 +114,11 @@ const METRICS: &[Metric] = &[
     Metric { key: "run_90", label: "time to 90% of run", unit: Unit::Time, column: None },
     Metric { key: "walk", label: "half-stick speed", unit: Unit::Speed, column: Some("walk_speed") },
     Metric { key: "creep", label: "small-stick speed (0.08)", unit: Unit::Speed, column: None },
+    Metric { key: "steer_04", label: "small-stick speed (0.04)", unit: Unit::Speed, column: None },
+    Metric { key: "steer_10", label: "small-stick speed (0.10)", unit: Unit::Speed, column: None },
+    Metric { key: "steer_12", label: "small-stick speed (0.12)", unit: Unit::Speed, column: None },
+    Metric { key: "steer_25", label: "quarter-stick speed", unit: Unit::Speed, column: None },
+    Metric { key: "steer_75", label: "three-quarter-stick speed", unit: Unit::Speed, column: None },
     Metric { key: "stop_decel", label: "stop deceleration", unit: Unit::Accel, column: Some("traction") },
     Metric { key: "stop_dist", label: "stop slide", unit: Unit::Distance, column: None },
     Metric { key: "brake_time", label: "run release to rest", unit: Unit::Time, column: None },
@@ -127,6 +132,8 @@ const METRICS: &[Metric] = &[
     Metric { key: "atk_fwd_frames", label: "attack, run held: length", unit: Unit::Time, column: None },
     Metric { key: "atk_fwd_move", label: "  travel during the move", unit: Unit::Distance, column: None },
     Metric { key: "atk_fwd_end", label: "  speed at its end, stick on", unit: Unit::Speed, column: None },
+    Metric { key: "smash_start_live", label: "running smash travel to first active tick", unit: Unit::Distance, column: None },
+    Metric { key: "smash_start_pred", label: "predicted running smash travel", unit: Unit::Distance, column: None },
     Metric { key: "dash_jump_speed", label: "dash jump: speed 5 ticks up", unit: Unit::Speed, column: None },
     Metric { key: "dash_shield_slide", label: "dash shield: slide to rest", unit: Unit::Distance, column: None },
     Metric { key: "squat", label: "press to takeoff", unit: Unit::Time, column: None },
@@ -402,14 +409,38 @@ fn measure(id: &str, demo_host: bool, stage_left: f32, stage_right: f32, stage_t
     let _ = stage_top;
 
     let mut out = BTreeMap::new();
+    if std::env::var_os("AMBITION_FIGHTER_TRACE_GAIT").is_some() {
+        trace_gait(&mut rig, id);
+    }
     ground(&mut rig, &mut out);
     run_attacks(&mut rig, &mut out);
+    run_smash(&mut rig, &mut out);
     dash_cancels(&mut rig, &mut out);
     ledge_attacks(&mut rig);
     jumps(&mut rig, &mut out);
     falls(&mut rig, &mut out);
     evades(&mut rig, &mut out);
     out
+}
+
+fn trace_gait(rig: &mut Rig, id: &str) {
+    use ambition_platformer2d::{
+        combat::hurtbox_resolution::BodyPoseClock, engine_core::BodyFrameOutput,
+        sim_view::BodyPoseView,
+    };
+    rig.reset_at(rig.stage_left + 60.0);
+    let stages = [("walk", 0.5, 20), ("run", 1.0, 30), ("brake", 0.0, 22), ("reverse", -1.0, 18)];
+    for (stage, stick, ticks) in stages {
+        for tick in 0..ticks {
+            let sample = rig.step(hold(stick, 0.0));
+            let world = rig.app.world();
+            let gait = world.get::<BodyPoseClock>(rig.body).and_then(BodyPoseClock::distance_gait);
+            let travel = world.get::<BodyFrameOutput>(rig.body).map(|out| out.events.ground_travel);
+            let art = world.get::<BodyPoseView>(rig.body).and_then(|pose| pose.clip.as_ref());
+            eprintln!("gait {id} {stage} {tick:02} x={:.2} speed={:.2} travel={travel:?} clock={gait:?} art={:?}",
+                sample.pos.x, sample.vel.x, art.map(|clip| (clip.head().rows().next(), clip.head().time)));
+        }
+    }
 }
 
 fn ground(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
@@ -482,7 +513,10 @@ fn ground(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
         }
     }
 
-    for (key, stick) in [("walk", 0.5), ("creep", 0.08)] {
+    for (key, stick) in [
+        ("steer_04", 0.04), ("creep", 0.08), ("steer_10", 0.10), ("steer_12", 0.12),
+        ("steer_25", 0.25), ("walk", 0.50), ("steer_75", 0.75),
+    ] {
         rig.reset_at(start);
         let mut samples = Vec::new();
         for _ in 0..60 {
@@ -549,6 +583,45 @@ fn run_attacks(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
             from.vel.x,
             name.as_deref().unwrap_or("none")
         );
+    }
+}
+
+/// Measure a rooted move from a run with steering held through startup.
+fn run_smash(rig: &mut Rig, out: &mut BTreeMap<&'static str, f32>) {
+    use ambition_platformer2d::{combat::moveset::MovePlayback, engine_core as ae, entity_catalog::WindowTag};
+    rig.reset_at(rig.stage_left + 60.0);
+    for _ in 0..50 {
+        rig.step(hold(1.0, 0.0));
+    }
+    let from = rig.sample();
+    let coast = rig.app.world().get::<ae::MotionModel>(rig.body)
+        .map_or(0.0, ae::MotionModel::ground_coast_deceleration);
+    let mut sample = rig.step(ControlFrame {
+        attack_pressed: true,
+        attack_strength_hint: ae::AttackStrengthHint::Smash,
+        ..hold(1.0, 0.0)
+    });
+    let Some(first) = rig.app.world().get::<MovePlayback>(rig.body) else { return; };
+    if !first.spec.gates.roots_steering {
+        eprintln!("  running smash: {:?} permits steering", first.spec.id);
+        return;
+    }
+    let impulse = first.spec.start_impulse.unwrap_or_default().0 * first.facing;
+    let Some(live) = first.spec.windows.iter().filter(|w| w.tag == WindowTag::Active)
+        .map(|w| w.start_s).min_by(f32::total_cmp) else { return; };
+    for ticks in 1..=60 {
+        let Some(playback) = rig.app.world().get::<MovePlayback>(rig.body) else { return; };
+        if playback.t >= live {
+            let duration = ticks as f32 * DT;
+            let predicted = ae::movement::coast_displacement(from.vel.x + impulse, coast, duration);
+            let actual = sample.pos.x - from.pos.x;
+            out.insert("smash_start_live", actual);
+            out.insert("smash_start_pred", predicted);
+            eprintln!("  running smash: {:?}, {:.0} px/s before press, {ticks} ticks, {actual:.2} px live, {predicted:.2} px predicted",
+                playback.spec.id, from.vel.x);
+            return;
+        }
+        sample = rig.step(hold(1.0, 0.0));
     }
 }
 

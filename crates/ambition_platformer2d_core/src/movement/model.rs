@@ -722,6 +722,18 @@ fn distance_to_stop(speed: f32, decel: f32) -> f32 {
     speed * speed / (2.0 * decel)
 }
 
+/// Signed travel at constant deceleration. Travel stops when speed reaches zero.
+pub fn coast_displacement(speed: f32, decel: f32, duration: f32) -> f32 {
+    if decel <= 0.0 {
+        return speed * duration;
+    }
+    if decel == f32::INFINITY {
+        return 0.0;
+    }
+    let moving_time = duration.min(speed.abs() / decel);
+    moving_time * (speed - 0.5 * (decel * moving_time) * speed.signum())
+}
+
 impl MotionModel {
     /// Convert facing between body material and the policy's control axes.
     pub fn project_facing(&self, material: crate::frame::BodyMaterial, facing: f32, reference_side: Vec2) -> f32 {
@@ -776,18 +788,16 @@ impl MotionModel {
     /// [`Self::ground_stop_distance`] here: Sanic coasts at `friction` 400
     /// px/s², not at `brake` 1800.
     pub fn ground_coast_distance(&self, speed: f32) -> f32 {
-        let decel = match self {
-            Self::AxisSwept(axis) => {
-                let locomotion = &axis.params.locomotion;
-                match locomotion.horizontal_law {
-                    AxisHorizontalLaw::Responsive => locomotion.responsive_ground_brake(),
-                    AxisHorizontalLaw::Momentum(law) => law.ground_coast_decel,
-                }
-            }
+        distance_to_stop(speed, self.ground_coast_deceleration())
+    }
+
+    /// Ground braking rate with no steering input. A crawler stops immediately.
+    pub fn ground_coast_deceleration(&self) -> f32 {
+        match self {
+            Self::AxisSwept(axis) => axis.params.locomotion.ground_coast_deceleration(),
             Self::SurfaceMomentum(motion) => motion.params.friction,
-            Self::AdhesiveCrawler(_) => return 0.0,
-        };
-        distance_to_stop(speed, decel)
+            Self::AdhesiveCrawler(_) => f32::INFINITY,
+        }
     }
 
     /// Seconds left in a committed jump-squat, or `0.0` for a policy that has

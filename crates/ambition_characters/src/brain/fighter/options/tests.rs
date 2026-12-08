@@ -43,6 +43,7 @@ pub(crate) fn frames(startup_s: f32, reach: f32, recovery_s: f32) -> MoveFrameDa
         launch: ambition_entity_catalog::LaunchEnvelope::default(),
         start_impulse: (0.0, 0.0),
         roots_steering: false,
+        has_timed_motion: false,
         // No self-motion at all. `lifting_candidate` below is what opts a
         // fixture INTO carrying a route, so the ordinary move stays a move.
         lift_speed: 0.0,
@@ -147,18 +148,18 @@ fn a_running_smash_punishes_a_whiff_if_the_other_foe_cannot_intervene() {
         end_s: 0.30,
         bounds: smash.frames.coverage.unwrap(),
     }].into();
-    let offered = |view: &WorldView| {
+    let offered = |view: &WorldView, smash: &AttackCandidate| {
         generate_options(
             Perceived::cheating(view),
             Situation::Advantage,
-            std::slice::from_ref(&smash),
+            std::slice::from_ref(smash),
             &UtilityWeights::default(),
         ).attacks.iter().any(|attack| attack.binding.verb == AttackVerb::Smash)
     };
-    assert!(!offered(&view));
+    assert!(!offered(&view, &smash));
     view.actors[0].phase = BodyPhase::AttackRecovery;
     view.actors[0].phase_remaining = 0.32;
-    assert!(offered(&view));
+    assert!(offered(&view, &smash));
 
     let mut bystander = view.actors[0].clone();
     bystander.id = "second foe".into();
@@ -167,9 +168,16 @@ fn a_running_smash_punishes_a_whiff_if_the_other_foe_cannot_intervene() {
     bystander.phase = BodyPhase::Neutral;
     bystander.threat_reach = Some(40.0);
     view.actors.push(bystander);
-    assert!(!offered(&view));
+    assert!(!offered(&view, &smash));
     view.actors[1].vel.x = 140.0;
-    assert!(offered(&view));
+    assert!(offered(&view, &smash));
+
+    view.actors.pop();
+    smash.frames.roots_steering = true;
+    view.self_view.ground_coast_decel = 1500.0;
+    assert!(!offered(&view, &smash), "the grounded windup stops short");
+    view.actors[0].pos.x = 364.0;
+    assert!(offered(&view, &smash), "a closer target is within reach after braking");
 }
 
 // ── the features ─────────────────────────────────────────────────────────
@@ -1684,11 +1692,11 @@ fn a_move_that_roots_the_body_is_costed_for_the_slide_it_brings() {
     let free = candidate("free", 0.1, 100.0);
     let kit = [planted, free];
     let weights = UtilityWeights::v1();
-    let scores = |vel_x: f32, coast_distance: f32| {
+    let scores = |vel_x: f32, coast_decel: f32| {
         let mut view = view_with(630.0, 690.0);
         view.self_view.facing = 1.0;
         view.self_view.vel.x = vel_x;
-        view.self_view.coast_distance = coast_distance;
+        view.self_view.ground_coast_decel = coast_decel;
         let options = generate_options(Perceived::cheating(&view), Situation::Neutral, &kit, &weights);
         let score = |id: &str| options.attacks.iter().find(|a| a.move_id == id).map(|a| a.score).unwrap_or(f32::NAN);
         (score("planted"), score("free"))
@@ -1696,10 +1704,10 @@ fn a_move_that_roots_the_body_is_costed_for_the_slide_it_brings() {
     let (planted_at_rest, free_at_rest) = scores(0.0, 0.0);
     assert!(planted_at_rest.is_finite(), "the control: the fixture offers the rooted move");
     assert_eq!(planted_at_rest, free_at_rest, "at rest the root changed the move's score");
-    let (planted_away, free_away) = scores(-530.0, 351.0);
+    let (planted_away, free_away) = scores(-530.0, 400.0);
     assert!(planted_away.is_finite(), "the control: the fixture offers the rooted move running away");
     assert_eq!(planted_away, free_away, "running away from the near line, the root changed the move's score");
-    let (planted_toward, free_toward) = scores(530.0, 351.0);
+    let (planted_toward, free_toward) = scores(530.0, 400.0);
     assert!(free_toward.is_finite(), "the fixture offers the free move running toward the foe");
     assert!(
         planted_toward < free_toward,

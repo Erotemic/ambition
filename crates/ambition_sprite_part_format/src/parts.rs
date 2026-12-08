@@ -67,6 +67,9 @@ pub struct Published {
     /// feet. These points do not depend on the texture quality.
     #[serde(default)]
     pub landmarks: BTreeMap<String, Vec<BTreeMap<String, (f32, f32)>>>,
+    /// Ground travel per loop in full-resolution sheet pixels.
+    #[serde(default)]
+    pub gait_cycle_px: BTreeMap<String, f32>,
     /// Per clip, the tracks whose place or bounds the publisher's visual
     /// optimization changed (a rigid merge renames `head` to `head+hair`; a
     /// symmetric split stores half a `shield`): each frame's place (its

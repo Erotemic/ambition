@@ -345,8 +345,8 @@ pub struct ShadowTuning {
     pub gravity: f32,
     /// Grounded locomotion speed a driving fighter holds, units/s.
     pub ground_speed: f32,
-    /// Ground steering parameters for a body with the responsive law.
-    pub responsive_ground: Option<ae::AxisLocomotion>,
+    /// Ground steering and braking parameters for the viewing body.
+    pub ground_locomotion: ae::AxisLocomotion,
     /// Dash speed, which is not a faster walk. The engine's dash SETS
     /// velocity outright (`abilities.rs`: `kinematics.vel = aim * dash_speed`)
     /// and does it airborne as readily as grounded.
@@ -357,12 +357,6 @@ pub struct ShadowTuning {
     pub dash_time: f32,
     /// Instant rise speed a predicted jump imparts, units/s.
     pub jump_speed: f32,
-    /// How fast a GROUNDED body that stopped driving loses its speed, px/s².
-    ///
-    /// `ae::GROUND_FRICTION`, restated here for the same reason `dash_speed` is:
-    /// the constant lives above this crate and is public knowledge rather than
-    /// hidden state.
-    pub ground_coast_decel: f32,
     /// Airborne lateral deceleration, matching `ae::AIR_FRICTION`.
     pub air_coast_decel: f32,
     /// Backward velocity applied by a melee swing (`ae::SLASH_RECOIL`); rollouts must
@@ -457,12 +451,10 @@ impl ShadowTuning {
             },
             gravity: movement.gravity,
             ground_speed: movement.max_run_speed,
-            responsive_ground: matches!(movement.horizontal_law, ae::AxisHorizontalLaw::Responsive)
-                .then(|| movement.axis_swept_params().locomotion),
+            ground_locomotion: movement.axis_swept_params().locomotion,
             dash_speed: movement.dash_speed,
             dash_time: movement.dash_time,
             jump_speed: movement.jump_speed,
-            ground_coast_decel: movement.ground_friction,
             air_coast_decel: movement.air_friction,
             // Every melee press shoves the attacker along `-facing` by this
             // much, and the brain presses an attack on most decisions, so the

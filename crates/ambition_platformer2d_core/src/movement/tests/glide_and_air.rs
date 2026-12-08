@@ -759,13 +759,14 @@ fn the_player_rides_a_horizontally_moving_platform() {
             "precondition: the player is resting on the platform (scale {scale})"
         );
         let x_before = scratch.kinematics.pos.x;
-        update_player_with_tuning_scratch(
+        let events = update_player_with_tuning_scratch(
             &world,
             &mut scratch,
             InputState::default(),
             1.0 / 60.0,
             tuning,
         );
+        assert_eq!(events.ground_travel, 0.0);
         assert!(
             (scratch.kinematics.pos.x - (x_before + 3.0)).abs() < 0.05,
             "the player should ride +3px right with the platform at scale {scale}, got dx={}",

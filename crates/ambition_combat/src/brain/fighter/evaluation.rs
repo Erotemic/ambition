@@ -96,6 +96,7 @@ fn rig_kit() -> Vec<AttackCandidate> {
         launch: ambition_entity_catalog::LaunchEnvelope::default(),
         start_impulse: (0.0, 0.0),
         roots_steering: false,
+        has_timed_motion: false,
         // The rig's moves displace nobody: it measures the DECIDING, and a
         // candidate that carried a way home would put a recovery route into
         // every scenario that has nothing to do with one.

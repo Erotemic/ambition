@@ -89,7 +89,10 @@ pub(crate) struct ActorClipData {
     body: Entity,
     kin: &'static BodyKinematics,
     combat: &'static ambition_characters::actor::BodyCombat,
-    reaction_clock: Option<&'static BodyReactionClock>,
+    clocks: (
+        Option<&'static BodyReactionClock>,
+        Option<&'static ambition_combat::hurtbox_resolution::BodyPoseClock>,
+    ),
     motion_facts: &'static ae::BodyMotionFacts,
     frame: Option<&'static ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
     ground: &'static ae::BodyGroundState,
@@ -277,6 +280,19 @@ pub enum ClipTime {
 }
 
 impl ClipRequest {
+    pub(crate) fn distance_gait(
+        clock: Option<&ambition_combat::hurtbox_resolution::BodyPoseClock>,
+        anim: CharacterAnim,
+        free: bool,
+    ) -> Option<Self> {
+        if !free || !matches!(anim, CharacterAnim::Idle | CharacterAnim::Walk | CharacterAnim::Run | CharacterAnim::Sprint) {
+            return None;
+        }
+        let (row, elapsed) = clock?.distance_gait()?;
+        let beat = if row == "run" { CharacterAnim::Run } else { CharacterAnim::Walk };
+        Some(Self::only(row).timed(ClipTime::Seconds { elapsed, looping: true }).with_beat(beat))
+    }
+
     /// Put a content pin ahead of the body's request, on the pin's clock.
     ///
     /// A `crouched` body is drawn crouched: each pinned row gives way to its
@@ -356,6 +372,11 @@ impl ClipRequest {
     /// The same request with its first candidate on `time`.
     pub fn timed(mut self, time: ClipTime) -> Self {
         self.head_mut().time = Some(time);
+        self
+    }
+
+    pub(super) fn with_beat(mut self, beat: CharacterAnim) -> Self {
+        self.head_mut().beat = Some(beat);
         self
     }
 
@@ -846,13 +867,14 @@ pub(crate) fn rebuild_actor_anim_index(
                     .with_gestures(a.anim),
                     Some(a.shield),
                     a.combat.struck_occurrence,
-                    a.reaction_clock,
+                    a.clocks.0,
                 )
             })
             // Below every body state: a body knocked down, held or recoiling
             // on landing draws that, not its landing.
             .or_else(|| ClipRequest::landing(a.anim, anim, free, a.ground.on_ground))
             .or_else(|| engaged_clip(anim, free, a.kin.pos, a.target))
+            .or_else(|| ClipRequest::distance_gait(a.clocks.1, anim, free))
             .map(|chain| match charge {
                 Some(_) => chain.ahead_of(SMASH_CHARGE_CLIP),
                 None => chain,

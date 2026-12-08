@@ -1284,7 +1284,7 @@ pub fn integrate_normal_spine(
                         } else {
                             want
                         }
-                    } else if run.abs() <= 0.1 {
+                    } else if run == 0.0 {
                         approach(along, 0.0, tuning.locomotion.responsive_ground_brake() * dt)
                     } else {
                         // THE WALK: a stick under the dash threshold on a body
@@ -1303,7 +1303,7 @@ pub fn integrate_normal_spine(
                             && run.abs() > 0.1
                             && along.signum() == run.signum()
                             && along.abs() > target.abs();
-                        if along * target < 0.0 {
+                        let v = if along * target < 0.0 {
                             let brake = tuning.locomotion.responsive_ground_brake();
                             let at_rest = along.abs() / brake;
                             let speed = approach(along, 0.0, brake * dt);
@@ -1312,6 +1312,14 @@ pub fn integrate_normal_spine(
                         } else {
                             let rate = if carrying { super::abilities::SURGE_CARRY_DECEL } else { accel };
                             approach(along, target, rate * dt)
+                        };
+                        // A small stick still creeps toward its target, against
+                        // friction: a brain's last steps to a point are paced
+                        // this slowly, and braking them to rest stalls it short.
+                        if run.abs() <= 0.1 {
+                            approach(v, 0.0, tuning.locomotion.ground_friction * dt)
+                        } else {
+                            v
                         }
                     }
                 } else if run > 0.1 {

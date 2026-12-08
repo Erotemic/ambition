@@ -207,6 +207,29 @@ def _content(repo: Path, profile: str, out: Path, binary: Path | None = None) ->
 BUILD_BINARY = "cargo build --release -p ambition_content_check --bin ambition_content_check"
 
 
+def check_binary(repo: Path, pack: Path) -> tuple[Path, str] | None:
+    """A pack's own content check binary and its build command, found in the
+    source tree: a `src/bin/*content_check.rs` of the pack's crate, or a
+    `<crate>_check` crate beside it. None when the pack has neither."""
+    import re
+    crate = pack.resolve().parent
+    package = lambda root: (re.search(r'^name\s*=\s*"([^"]+)"', (root / "Cargo.toml").read_text(), re.M) or [None, None])[1]
+    found = None
+    bins = sorted(crate.glob("src/bin/*content_check.rs"))
+    if bins and (crate / "Cargo.toml").is_file():
+        found = (bins[0].stem, package(crate))
+    elif (crate.with_name(crate.name + "_check") / "src/main.rs").is_file():
+        sibling = crate.with_name(crate.name + "_check")
+        found = (package(sibling), package(sibling))
+    if not found or not all(found):
+        return None
+    name, owner = found
+    builds = [repo / "target" / profile / name for profile in ("release", "debug")]
+    present = [path for path in builds if path.is_file()]
+    binary = max(present, key=lambda path: path.stat().st_mtime) if present else builds[0]
+    return binary, f"cargo build --release -p {owner} --bin {name}"
+
+
 def _stale_binary(repo: Path, binary: Path) -> list[str]:
     """Name a content check binary older than an engine Rust source, and the rebuild."""
     newer = newer_source(repo, binary)

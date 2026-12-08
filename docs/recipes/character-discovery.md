@@ -24,8 +24,11 @@ python3 scripts/asset_inspector.py characters list --where missing-hall  # no Ha
 ```
 
 Every command is read-only and ends with the evidence it read: the scope,
-packs that did not read, and sources it could not read. Add `--json` for a
-script, `--all` or `--offset N` past the first 40 rows. The browser shows the
+packs that did not read, sources it could not read, whether the selected
+publication index was read, and renderer discovery failures. Add `--json` for
+a script, `--all` or `--offset N` past the first 40 rows, `--refresh` after
+repairing the renderer environment (cached discovery is otherwise reused).
+`list --where drafts` lists unmerged drafts. The browser shows the
 same facts: `python3 scripts/asset_inspector.py` → **Characters** (pack filter;
 **Show → Designs no character selects**).
 
@@ -56,10 +59,10 @@ selects has no Hall line at all, because the Hall seats catalog rows.
 | character id | A row of a pack's `character_catalog` `characters` map. Unique across the hub's packs. |
 | namespace / provider | The pack's `pack.ron` namespace (`mary_o_demo`) and its hub game (`mary_o`). The inspector key is `namespace:id`. |
 | selected manifest | The row's `manifest`. Art links to a character only through this exact path. |
-| published | The selected publication (`published.json`) holds the sheet; "file absent" means the record exists but its file does not. |
+| published | The selected publication (`published.json`) holds the sheet; "file absent" means the record exists but its file does not. Without the index, publication is **unknown**: nothing is called unpublished and named designs go to the `unknown` bucket. |
 | known use | An LDtk `NpcSpawn`/`EnemySpawn` outside the Hall, an encounter wave, a boss profile or parts, a Smash fighter or roster entry, a versus seat. Rooms built in code are listed as not read. |
 | Hall | The policy's decision (exhibit, form or part shown on its parent, stand-in sharing art) and the actual seat in `hall_of_characters.ldtk`. |
-| construction | What the owners say about building the body. Never a spawn guarantee: run the printed `preflight` command to check art. |
+| construction | Per context (room, Hall, fighter, form/part): what the owners say, with a same-pack example of a route the character lacks. Never a spawn guarantee: run the printed `preflight` command to check art. |
 
 Design buckets come from declared evidence only, strongest first: a selecting
 row; a source naming the sheet; a design lineage (`design_history/lineages.yaml`);
@@ -72,6 +75,9 @@ an actor hint naming nobody (named design); otherwise unclassified.
 If a character you can see in the game is reported missing, question the
 scope and the sources read before inventing an explanation. A negative from a
 partial scan reads "no reference found in the sources read", not "absent".
+An `INCOMPLETE` renderer plan or an absent publication index means some
+designs or publication facts are unknown: do not register or publish anything
+on that evidence; repair it and ask again (`--refresh`).
 
 ## Acting on a finding
 
@@ -86,9 +92,13 @@ The output names the source to edit and the next command:
 - **Alternative art**: it shows the character's current art and the candidate.
   Switching is a design decision; nothing applies it.
 - **Selected, not seated**: run the Hall generator it prints.
+- **Unclassified or unknown designs**: no row or seat is suggested. Read the
+  source, or repair the missing evidence, before deciding what it is.
 - **Missing published art**: the target's `./scripts/regen/sprites.sh --target`
-  command, or `asset_inspector.py preflight --character <id>` (with `--profile
-  <pack dir>` outside Ambition).
+  command, or `asset_inspector.py preflight --character <id>`. Preflight runs in
+  the pack that declares the character (its own check binary; the error names
+  the build command when it is absent); preflight one pack's characters at a
+  time. The browser's preflight does the same.
 
 Costs: about 0.6 s warm. Cold, the authored sources take a second or two and
 the renderer's product plan several seconds. Caches live in

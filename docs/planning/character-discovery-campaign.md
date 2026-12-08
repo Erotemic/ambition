@@ -59,6 +59,43 @@ command); `d56b377428` (D4 editor and edit routing, D5 draft); this commit
   steps, draft paths in the summary, each use's source file, explained
   renderer notes, and a guide note that the two lists are independent.
 
+### Closure corrections (review of `a80eb36ba8a3`)
+
+- **Unknown publication stays unknown.** A design's publication is read from
+  the selected index itself (`published.json`), not the renderer's empty
+  selection; with no index it is `None`. `unpublished-art` lists only
+  characters the index lacks or whose file is absent (none when the index is
+  absent, with a note), and a named design of unknown publication goes to the
+  `unknown` bucket with no generate step.
+- **Next actions follow intent.** Only a named design is offered a catalog
+  row, a draft and a Hall seat; unclassified designs are told to read their
+  source; unknown ones to repair the evidence first.
+- **Owner-routed preflight.** `preflight.owner_context` resolves the requested
+  characters' declaring pack when the operation runs (CLI and browser share
+  `prepare_scope`) and uses that pack's own check binary, found in the source
+  tree (`src/bin/*content_check.rs` or a `<crate>_check` crate). Characters of
+  two packs are refused, never prepared eagerly; versus has no check binary
+  and says so. Inspection prints the preflight command.
+- **Construction per context** (room, Hall, fighter, form/part) from the
+  owners' rules, with a same-pack example for a route a character lacks
+  (e.g. a row that states `locomotion_preset`). No mechanical validation.
+- **Query paths.** `list --where drafts` works; `--game`/`--pack`/`--published`
+  with the wrong scope or list exit 2 with the reason; a hint or lineage naming
+  a character in another pack is alternative art in a narrowed scope, not a
+  new design; a no-match search names similar characters outside the scope.
+- **Renderer evidence.** Both product reports carry `failures` (renderer
+  `f8c8b35d`); the CLI prints failures and warnings as such. An incomplete
+  plan is cached with the interpreter's environment stamp, so a repaired
+  environment rediscovers once and is then cached; `--refresh` discards
+  caches.
+- **One product discovery per build.** The build hands its inventory report
+  (which already carries each target's actor metadata) to discovery; a traced
+  build made one renderer product call, and the page's designs read "from the
+  build's product report" with the CLI's buckets.
+- **Measured after.** Warm inspect 0.63 s, summary 0.72 s, roster list 0.47 s.
+  Real preflight of Mary-O characters awaits `cargo build --release -p
+  ambition_demo_mary_o --bin mary_o_content_check` (not built here).
+
 ## Goal and success condition
 
 Make it easy for a human or a small coding model to answer these questions

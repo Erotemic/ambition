@@ -331,7 +331,9 @@ def collect(repo: Path, out: Path, *, profile="ambition", python=None, binary=No
         product_report = sources.products(repo, python, deep=deep)
     if prepared is None:
         prepared = sources.content(repo, profile, out, binary)
-    found = characters.Discovery(repo, out, python=python, **browse_scope(profile)) if discovery else None
+    # The build's product report already names every target and its actor
+    # metadata: discovery reads it rather than discovering the renderer again.
+    found = characters.Discovery(repo, out, python=python, product_report=product_report, **browse_scope(profile)) if discovery else None
     if found is not None:
         prepared = with_authored_rows(prepared, found.roster, repo)
     prepared["previews"] = sources.previews(prepared, out)

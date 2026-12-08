@@ -147,7 +147,7 @@ def test_a_draft_is_shown_as_a_draft_beside_the_owner_of_its_art(tmp_path):
 def test_the_command_reports_partial_coverage_without_failing(tmp_path, capsys):
     repo = _repo(tmp_path)
     args = SimpleNamespace(action="list", name=None, where="unpublished", published=None, scope="hosted", game=None,
-                           pack=None, limit=40, offset=0, all=False, json=True, renderer_python=None)
+                           pack=None, limit=40, offset=0, all=False, json=True, renderer_python=None, refresh=False)
     d = _discovery(repo)
     original = characters.Discovery
     characters.Discovery = lambda *a, **k: d
@@ -182,3 +182,87 @@ def test_a_cast_edit_is_routed_to_the_pack_that_declares_the_character(tmp_path)
     assert "importance: Secondary" in sanic_catalog.read_text()
     assert (ambition / "data/character_catalog.ron").read_text() == before
     assert cast.roster(repo).resolve("sanic_demo:snake")[0].get("cast")["importance"] == "Secondary"
+
+
+def test_an_absent_publication_index_is_unknown_never_unpublished(tmp_path):
+    repo = _repo(tmp_path)
+    (repo / "game/ambition_content_library/generated/art_publication/published.json").unlink()
+    d = _discovery(repo)
+    assert characters.select(d, "unpublished-art") == []
+    ghost = d.designs()["target:ghost"]
+    assert ghost["published"] is None and characters.bucket_of(ghost) == "unknown"
+    assert not any(step.startswith("generate:") for step in characters.next_steps(d, ghost))
+    assert characters.inspect(d, "hero")["matches"][0]["art"]["state"] == "unknown"
+
+
+def test_only_a_named_design_is_offered_a_row_and_a_seat(tmp_path):
+    d = _discovery(_repo(tmp_path))
+    d._products["units"]["target:mystery"] = {"target": "mystery", "sheets": ["sprites/full/mystery_spritesheet.ron"],
+                                              "hint": None, "source": "targets/mystery.py", "command": "regen mystery",
+                                              "source_state": "available"}
+    d._designs = None
+    mystery = characters.next_steps(d, d.designs()["target:mystery"])
+    assert not any("catalog row" in step or "seat it" in step for step in mystery)
+    assert any("no declared intent" in step for step in mystery)
+    assert any("seat it" in step for step in characters.next_steps(d, d.designs()["target:ghost"]))
+
+
+def test_list_drafts_and_conflicting_flags(tmp_path, capsys):
+    repo = _repo(tmp_path)
+    d = _discovery(repo)
+    original = characters.Discovery
+    characters.Discovery = lambda *a, **k: d
+    base = dict(action="list", name=None, published=None, scope="hosted", game=None, pack=None, limit=40, offset=0,
+                all=False, json=False, renderer_python=None, refresh=False)
+    try:
+        assert characters.cli(repo, repo / ".agent", SimpleNamespace(**base, where="drafts")) == 0
+        assert "npc_ghost" in capsys.readouterr().out
+        assert characters.cli(repo, repo / ".agent", SimpleNamespace(**dict(base, published=True), where="unplaced")) == 2
+        assert characters.cli(repo, repo / ".agent", SimpleNamespace(**dict(base, pack="sanic"), where="unplaced")) == 2
+    finally:
+        characters.Discovery = original
+
+
+def test_the_builds_inventory_report_supplies_the_design_facts(tmp_path):
+    report = {"complete": False, "failures": ["characters/broken: ImportError: no module resvg_py"],
+              "warnings": ["characters/broken: ImportError: no module resvg_py", "characters/helper: no render()"],
+              "units": {"target:medic": {"kind": "actor", "root": "sprites/full", "required": ["medic_spritesheet.ron"],
+                                         "generator": {"source": "renderer/configs/review/medic.yaml"},
+                                         "metadata": {"actor": {"character_id": "npc_medic"}}, "source_state": "available"}}}
+    compact = characters.compact_products(report)
+    assert compact["units"]["target:medic"]["hint"] == {"character_id": "npc_medic", "review": True}
+    assert compact["failures"] == report["failures"] and not compact["complete"]
+
+
+def test_an_incomplete_plan_is_rediscovered_once_the_environment_changes(tmp_path, monkeypatch):
+    from asset_index import sources
+    repo = tmp_path
+    calls, environment = [], ["broken"]
+    complete = {"units": {"target:a": {"kind": "characters", "root": "sprites/full", "required": ["a_spritesheet.ron"]}},
+                "complete": True, "warnings": [], "failures": []}
+    monkeypatch.setattr(sources, "products", lambda *a, **k: calls.append(1) or dict(complete, complete=environment[0] == "fixed"))
+    monkeypatch.setattr(characters, "_environment_stamp", lambda *a: environment[0])
+    out = tmp_path / ".agent"
+    assert not characters.product_catalog(repo, out)["complete"]
+    assert not characters.product_catalog(repo, out)["complete"] and len(calls) == 1
+    environment[0] = "fixed"
+    assert characters.product_catalog(repo, out)["complete"] and len(calls) == 2
+    assert characters.product_catalog(repo, out)["cache"] == "matching-inputs" and len(calls) == 2
+
+
+def test_preflight_runs_in_the_pack_that_declares_the_character(tmp_path):
+    import pytest
+    from asset_index import preflight
+    repo = _repo(tmp_path)
+    context = preflight.Context(repo, repo / "game/ambition_content/assets", repo / "lib.json", repo / "bin", "python3")
+    assert preflight.owner_context(context, ["hero"])[0] is context
+    with pytest.raises(ValueError, match="ambition_demo_sanic/assets declares snake but has no content check binary"):
+        preflight.owner_context(context, ["snake"])
+    crate = repo / "game/ambition_demo_sanic"
+    (crate / "src/bin").mkdir(parents=True)
+    (crate / "src/bin/sanic_content_check.rs").write_text("fn main() {}")
+    (crate / "Cargo.toml").write_text('[package]\nname = "ambition_demo_sanic"\n')
+    routed, ids = preflight.owner_context(context, ["sanic_demo:snake"])
+    assert routed.pack == (crate / "assets").resolve() and routed.binary.name == "sanic_content_check" and ids == ["snake"]
+    with pytest.raises(ValueError, match="different packs"):
+        preflight.owner_context(context, ["hero", "snake"])

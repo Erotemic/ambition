@@ -51,10 +51,51 @@ class Context:
         return dict(os.environ, AMBITION_CONTENT_LIBRARY=str(self.manifest), AMBITION_SPRITE_PYTHON=self.python)
 
 
+def owner_context(context: Context, characters) -> tuple[Context, list[str]]:
+    """The context of the pack that declares the requested characters, and their
+    ids. Resolved when the operation runs, for these characters only: another
+    pack's catalog, binary and content are read only if one of them needs it.
+    Characters of two packs are refused (preflight one pack at a time)."""
+    import dataclasses
+    from .cast import roster
+
+    if not characters:
+        return context, []
+    declared = roster(context.repo, "repository")
+    owners: dict[Path, list[str]] = {}
+    for name in characters:
+        found = declared.resolve(name)
+        hosted = [c for c in found if c.pack.hosted]
+        found = hosted or found
+        if len(found) > 1:
+            raise ValueError(f"{name} is declared by several packs ({', '.join(c.key for c in found)}); name one as namespace:id")
+        if not found:
+            # Not declared anywhere: the selected pack's preflight reports it.
+            owners.setdefault(context.pack.resolve(), []).append(name)
+            continue
+        owners.setdefault(found[0].pack.root.resolve(), []).append(found[0].id)
+    if len(owners) > 1:
+        raise ValueError("These characters belong to different packs; preflight one pack at a time: "
+                         + "; ".join(f"{_rel_pack(context.repo, pack)}: {', '.join(ids)}" for pack, ids in owners.items()))
+    pack, ids = next(iter(owners.items()))
+    if pack == context.pack.resolve():
+        return context, ids
+    located = sources.check_binary(context.repo, pack)
+    if located is None:
+        raise ValueError(f"{_rel_pack(context.repo, pack)} declares {', '.join(ids)} but has no content check binary in the source tree")
+    return dataclasses.replace(context, pack=pack, binary=located[0].absolute()), ids
+
+
+def _rel_pack(repo: Path, pack: Path) -> str:
+    return str(pack.relative_to(repo)) if pack.is_relative_to(repo) else str(pack)
+
+
 def content(context: Context) -> dict:
     binary = context.binary
     if not binary.is_file():
-        raise ValueError(f"Content tool not found: {binary}. Build it once: {sources.BUILD_BINARY}")
+        located = sources.check_binary(context.repo, context.pack)
+        command = located[1] if located else sources.BUILD_BINARY
+        raise ValueError(f"Content tool not found: {binary}. Build it once: {command}")
     done = subprocess.run([str(binary), str(context.pack), "--inspect-art", "--no-asset-check"],
                           cwd=context.repo, capture_output=True, text=True, env=context.environment())
     if done.returncode:
@@ -325,6 +366,12 @@ def generate_missing(context: Context, report: dict) -> list[dict]:
 
 
 def prepare_scope(context: Context, *, repair=False, **selection) -> dict:
+    """Prepare in the pack that declares the requested characters (`owner_context`)."""
+    if selection.get("characters"):
+        routed, ids = owner_context(context, selection["characters"])
+        if routed != context and (selection.get("worlds") or selection.get("rooms")):
+            raise ValueError(f"The characters belong to {_rel_pack(context.repo, routed.pack)}; preflight its worlds and rooms separately")
+        context, selection = routed, dict(selection, characters=ids)
     report = collect(context, **selection)
     if not repair:
         return report

@@ -38,12 +38,12 @@ BUCKETS = {
     "alternatives": "replacement or earlier art for a character that selects other art",
     "support": "review studies, art the runtime collection excludes (with its reason), and art other sources name",
     "unclassified": "character art with no declared intent (no actor hint)",
-    "unknown": "designs whose source or plan is unavailable",
+    "unknown": "designs whose source, plan or publication evidence is unavailable",
 }
 LISTS = {
     "unplaced": "characters with no known non-Hall use in the sources read",
     "missing-hall": "characters with no seat in the generated Hall, with the Hall's decision",
-    "unpublished-art": "characters whose selected art is not (fully) in the selected publication",
+    "unpublished-art": "characters whose selected art the selected publication lacks (unknown when its index is absent)",
     "drafts": "unmerged character drafts (not admitted by any pack)",
 }
 HALL_COMMAND = "(cd tools/ambition_ldtk_tools && python3 -m ambition_ldtk_tools.generate_hall_of_characters)"
@@ -56,15 +56,20 @@ def _rel(repo: Path, path: Path | str) -> str:
 class Discovery:
     """The facts for one scope, each read once and only when asked for."""
 
-    def __init__(self, repo: Path, out: Path, *, scope="hosted", games=None, pack=None, python=None):
-        self.repo, self.out, self.python = repo, out, python
-        self.cache = cast.SourceCache(out / "character-sources.json")
+    def __init__(self, repo: Path, out: Path, *, scope="hosted", games=None, pack=None, python=None,
+                 refresh=False, product_report=None):
+        """`product_report`: a renderer product report the caller already has
+        (a full build's inventory), used instead of a second discovery."""
+        self.repo, self.out, self.python, self.refresh = repo, out, python, refresh
+        self.cache = cast.SourceCache(None if refresh else out / "character-sources.json")
+        if refresh:
+            self.cache.path = out / "character-sources.json"
         self.roster = cast.roster(repo, scope, games, pack, self.cache)
         self.hosted = self.roster if scope == "hosted" and games is None else cast.roster(repo, "hosted", cache=self.cache)
         self._repository = None
         self._uses = None
         self._plan = None
-        self._products = None
+        self._products = dict(compact_products(product_report), cache="from the build's product report") if product_report else None
         self._publication = None
         self._designs = None
         self._sheet_refs = None
@@ -106,7 +111,7 @@ class Discovery:
 
     def products(self) -> dict:
         if self._products is None:
-            self._products = product_catalog(self.repo, self.out, self.python)
+            self._products = product_catalog(self.repo, self.out, self.python, refresh=self.refresh)
         return self._products
 
     def sheet_references(self) -> dict[str, list[str]]:
@@ -128,6 +133,13 @@ class Discovery:
 
     # --- facts about one character ---
 
+    def published(self, sheets: list[str]) -> bool | None:
+        """Whether the selected publication holds any of `sheets`; None when its index is absent."""
+        publication = self.publication()
+        if publication is None:
+            return None
+        return any(sheet in publication["files"] for sheet in sheets)
+
     def art(self, manifest: str | None) -> dict:
         if not manifest:
             return {"manifest": None, "state": "none declared"}
@@ -141,28 +153,55 @@ class Discovery:
         return {"manifest": manifest, "state": "selected" if present else "selected, file absent",
                 "producer": entry.get("unit")}
 
+    def example(self, c: cast.Character, wanted) -> str | None:
+        """A row of the same pack that already has `wanted`, as `id (source:line)`."""
+        for other in self.roster.characters.values():
+            if other.pack is c.pack and other is not c and not other.parent and wanted(other):
+                return f"{other.id} ({_rel(self.repo, other.source)}:{other.line})"
+        return None
+
     def construction(self, c: cast.Character, uses: list[dict]) -> dict:
-        """What the owners say about building this character, and what is unknown."""
-        facts = []
-        if c.pack.provider == "ambition":
-            if c.get("locomotion") is not None or c.get("locomotion_preset") is not None:
-                facts.append("Ambition registers a character definition from this row (it states locomotion).")
-            else:
-                facts.append("No registered definition: the row states no locomotion, so a room placement "
-                             "builds its body through the placement's archetype path.")
-        elif c.pack.provider:
-            facts.append(f"The {c.pack.provider} provider builds its cast from every row of its catalog.")
-        else:
-            facts.append(f"{c.pack.id} is not installed by the hub; its own app builds it.")
+        """What the owners say about building this character in each context,
+        with a same-pack example for a route it does not take. Facts, not a
+        check: a prepared body and a successful spawn are never claimed."""
+        facts, routes = [], {}
+        moves = c.get("locomotion") is not None or c.get("locomotion_preset") is not None
+        placed = sorted({u["entity"] for u in uses if u.get("entity") and u["kind"] == "placement"})
         if c.parent:
-            facts.append(f"It is a {c.parent[0].replace('_of', '')} of {c.parent[1]}: that is its route.")
-        fighter = sorted({u["kind"] for u in uses if u["kind"] in ("smash-fighter", "smash-roster", "versus-fighter")})
-        if fighter:
-            facts.append("Fighter evidence: " + ", ".join(fighter) + ".")
-        preflight = "python3 scripts/asset_inspector.py preflight --character " + c.id
-        if c.pack.provider != "ambition":
-            preflight += " --profile " + _rel(self.repo, c.pack.root)
-        return {"facts": facts, "unknown": "a prepared body and a successful spawn were not checked", "check": preflight}
+            routes["form/part"] = f"a {c.parent[0].replace('_of', '')} of {c.parent[1]}: it is built through its parent's route"
+        if c.pack.provider == "ambition":
+            if moves and c.get("manifest"):
+                routes["room"] = ("Ambition registers a definition from this row: it states "
+                                  + ("locomotion" if c.get("locomotion") is not None else f"locomotion_preset {c.get('locomotion_preset')!r}")
+                                  + " and a manifest")
+            elif moves:
+                routes["room"] = "the row states locomotion but no manifest, so Ambition registers no definition (nothing to wear)"
+            else:
+                example = self.example(c, lambda o: o.get("locomotion_preset") is not None and o.get("manifest"))
+                routes["room"] = ("no registered definition (the row states no locomotion): a room placement builds the body "
+                                  "from its own archetype" + (f"; to register one, state locomotion_preset as {example} does" if example else ""))
+        elif c.pack.provider:
+            routes["room"] = f"the {c.pack.provider} provider builds a definition from every row of its catalog"
+        else:
+            routes["room"] = f"{c.pack.id} is not installed by the hub; its own app builds it"
+        if placed:
+            routes["room"] += f"; placed as {', '.join(placed)}"
+        hall = self.hall()
+        decision = (hall.decisions.get(c.key) or {}).get("decision") if hall else None
+        routes["hall"] = {"exhibit": "the Hall policy exhibits it", None: "unknown (not in the hub composition or the policy did not read)"}.get(
+            decision, f"the Hall shows it another way ({decision})")
+        fighters = sorted({u["source"] for u in uses if u["kind"] == "smash-fighter"})
+        roster = any(u["kind"] in ("smash-roster", "versus-fighter") for u in uses)
+        if fighters:
+            routes["fighter"] = f"a fighter source names it ({', '.join(fighters)})" + ("; on a roster" if roster else "")
+        elif roster:
+            routes["fighter"] = "on a roster, with no fighter source of its own (composition supplies the rest)"
+        else:
+            example = next((f"{u['id']} ({u['source']})" for cid, rows in self.uses()[0].items() for u in rows if u["kind"] == "smash-fighter"), None)
+            routes["fighter"] = "no fighter source or roster entry names it" + (f"; an example fighter source: {example}" if example else "")
+        facts = [f"{context}: {text}." for context, text in routes.items()]
+        return {"facts": facts, "routes": routes, "unknown": "a prepared body and a successful spawn were not checked",
+                "check": "python3 scripts/asset_inspector.py preflight --character " + c.id}
 
     def hall_status(self, c: cast.Character, seats: list[dict]) -> dict:
         plan = self.hall()
@@ -224,8 +263,49 @@ class Discovery:
         return found
 
 
-def product_catalog(repo: Path, out: Path, python: str | None = None) -> dict:
-    """The renderer's character product plans, compacted and cached by source stamps."""
+def compact_products(report: dict) -> dict:
+    """The character products of a renderer product report: `products
+    --catalog` (`actor_hint`) or the full inventory a build already has (the
+    target's actor metadata). Both name the same targets and sheets."""
+    units = {}
+    for uid, unit in report.get("units", {}).items():
+        if not uid.startswith("target:") or unit.get("kind") not in ("characters", "actor"):
+            continue
+        sheets = [unit["root"] + "/" + rel for rel in unit.get("required", []) if rel.endswith("_spritesheet.ron")]
+        if not sheets:
+            continue
+        generator = unit.get("generator") or {}
+        hint = unit.get("actor_hint")
+        if hint is None and "metadata" in unit:
+            actor = (unit.get("metadata") or {}).get("actor") or {}
+            hint = {key: actor[key] for key in ("character_id", "display_name") if actor.get(key)}
+            # The renderer's own rule for a review sheet: a config under `configs/review/`.
+            parts = Path(generator.get("source") or "").parts
+            if "configs" in parts and "review" in parts:
+                hint["review"] = True
+            hint = hint or None
+        units[uid] = {"target": unit.get("target") or uid.removeprefix("target:"), "sheets": sheets, "hint": hint,
+                      "source": generator.get("source"), "command": unit.get("repair"),
+                      "source_state": unit.get("source_state")}
+    return {"schema": PRODUCTS_SCHEMA, "complete": bool(report.get("complete")), "units": units,
+            "warnings": list(report.get("warnings", [])), "failures": list(report.get("failures", [])),
+            "available": bool(report.get("units"))}
+
+
+def _environment_stamp(repo: Path, python: str | None) -> str:
+    """The renderer interpreter and its installed packages, by stamp: a repaired
+    environment changes it, so an incomplete discovery is not reused after."""
+    from . import sources
+    import shutil
+    exe = Path(shutil.which(sources.renderer_python(repo, python)) or sources.renderer_python(repo, python))
+    roots = [exe, *exe.parent.parent.glob("lib/python*/site-packages"), *Path.home().glob(".local/lib/python*/site-packages")]
+    return cast.fingerprint(roots)
+
+
+def product_catalog(repo: Path, out: Path, python: str | None = None, *, refresh: bool = False) -> dict:
+    """The renderer's character product plans, cached by the stamps of the
+    renderer's sources. An incomplete discovery is reused only while the
+    interpreter's environment is unchanged; `refresh` discards the cache."""
     from . import sources
 
     renderer = repo / "tools/ambition_sprite2d_renderer"
@@ -233,30 +313,19 @@ def product_catalog(repo: Path, out: Path, python: str | None = None) -> dict:
               for path in (renderer / top).rglob("*")
               if path.is_file() and path.suffix != ".pyc" and not any(part in ("__pycache__", ".cache", ".venv", "build", ".profiles") for part in path.parts)]
     library = repo / "game/ambition_content_library"
-    inputs += [library / "library.json", library / "authored/sprites.yaml",
-               library / "generated/art_publication/published.json"]
+    inputs += [library / "library.json", library / "authored/sprites.yaml"]
     stamp = cast.fingerprint(inputs)
     cache = out / "character-products.json"
     try:
-        saved = json.loads(cache.read_text())
-        if saved.get("schema") == PRODUCTS_SCHEMA and saved.get("stamp") == stamp:
+        saved = {} if refresh else json.loads(cache.read_text())
+        if saved.get("schema") == PRODUCTS_SCHEMA and saved.get("stamp") == stamp and (
+                saved.get("complete") or saved.get("environment") == _environment_stamp(repo, python)):
             return dict(saved, cache="matching-inputs")
     except (OSError, ValueError):
         pass
-    report = sources.products(repo, python, catalog=True)
-    units = {}
-    for uid, unit in report.get("units", {}).items():
-        sheets = [unit["root"] + "/" + rel for rel in unit.get("required", []) if rel.endswith("_spritesheet.ron")]
-        if unit.get("kind") != "characters" or not sheets:
-            continue
-        generator = unit.get("generator") or {}
-        units[uid] = {"target": unit.get("target"), "sheets": sheets, "hint": unit.get("actor_hint"),
-                      "source": generator.get("source"), "command": unit.get("repair"),
-                      "source_state": unit.get("source_state"),
-                      "selected": (unit.get("status") or {}).get("state") == "not-checked"}
-    result = {"schema": PRODUCTS_SCHEMA, "stamp": stamp, "complete": bool(report.get("complete")),
-              "warnings": report.get("warnings", []), "units": units,
-              "available": bool(report.get("units")), "cache": "refreshed"}
+    result = dict(compact_products(sources.products(repo, python, catalog=True)), stamp=stamp, cache="refreshed")
+    if not result["complete"]:
+        result["environment"] = _environment_stamp(repo, python)
     if result["available"]:
         out.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(result))
@@ -325,14 +394,16 @@ def relate_designs(d: Discovery) -> dict[str, dict]:
         outside = sorted({key for sheet in unit["sheets"] for key in elsewhere.get(sheet, [])})
         if intent is None and outside:
             intent = "outside-scope"
+        # A lineage's or hint's character may live in a pack outside a narrowed
+        # scope: it is still that character's art, never a new design.
         if intent is None and lineage and lineage.get("character_id"):
-            owners = d.roster.resolve(lineage["character_id"])
+            owners = d.roster.resolve(lineage["character_id"]) or d.repository.resolve(lineage["character_id"])
             if owners:
                 intent = "alternate-design"
                 evidence.append({"kind": "design lineage", "lineage": lineage["lineage"], "character": owners[0].key,
                                  "selected": owners[0].get("manifest")})
         if intent is None and hint.get("character_id"):
-            owners = d.roster.resolve(hint["character_id"])
+            owners = d.roster.resolve(hint["character_id"]) or d.repository.resolve(hint["character_id"])
             if owners:
                 intent = "alternative-art"
                 evidence.append({"kind": "actor hint", "character": owners[0].key, "selected": owners[0].get("manifest")})
@@ -354,7 +425,7 @@ def relate_designs(d: Discovery) -> dict[str, dict]:
             evidence.append({"kind": "selected outside this scope", "by": outside})
         draft = next((drafts[s] for s in unit["sheets"] if s in drafts), None)
         designs[uid] = {"id": uid, "target": unit["target"], "intent": intent, "evidence": evidence,
-                        "sheets": unit["sheets"], "published": unit["selected"], "hint": hint or None,
+                        "sheets": unit["sheets"], "published": d.published(unit["sheets"]), "hint": hint or None,
                         "source": unit.get("source"), "generate": unit.get("command"), "draft": draft}
     return designs
 
@@ -364,6 +435,8 @@ def bucket_of(design: dict) -> str | None:
     if intent in ("character", "form", "part", "outside-scope"):
         return None
     if intent == "named-design":
+        if design["published"] is None:
+            return "unknown"
         return "unconnected" if design["published"] else "unpublished"
     if intent in ("alternate-design", "alternative-art"):
         return "alternatives"
@@ -379,11 +452,13 @@ def evidence_note(d: Discovery, designs: bool = False) -> dict:
     uses, read = d.uses()
     note = {"roster": d.roster.coverage(d.repo),
             "uses_read": [r for r in read if r["state"] != "read"] + [{"read": sum(r["state"] == "read" for r in read)}]}
+    note["publication"] = "selected index read" if d.publication() else "absent: publication facts are unknown, not negative"
     if designs:
         products = d.products()
+        failures = products.get("failures", [])
         note["products"] = {"available": products.get("available"), "complete": products.get("complete"),
-                            "cache": products.get("cache"), "warnings": products.get("warnings", [])}
-        note["publication"] = "selected index read" if d.publication() else "absent: publication facts are unknown"
+                            "cache": products.get("cache"), "failures": failures,
+                            "warnings": [w for w in products.get("warnings", []) if w not in failures]}
     return note
 
 
@@ -442,32 +517,48 @@ def inspect(d: Discovery, name: str) -> dict:
             if wanted in (draft.get("id") or "").lower():
                 matches.append({"type": "draft", "key": draft["id"], "pack": draft["pack"]})
         for c in d.repository.characters.values():
-            if c.key not in d.roster.characters and (c.id.lower() == wanted):
-                matches.append({"type": "character outside this scope", "key": c.key, "pack": c.pack.id})
+            if c.key not in d.roster.characters and (wanted in c.id.lower() or wanted in c.display.lower()):
+                matches.append({"type": "character outside this scope (--scope repository)", "key": c.key, "pack": c.pack.id})
     exact = [m for m in matches if "source" in m or "evidence" in m]
-    if len(matches) == 1 and not exact:
+    if len(matches) == 1 and not exact and matches[0]["type"] in ("character", "design", "draft"):
         # One search hit: answer it in full rather than ask again.
         return inspect(d, matches[0].get("key") or matches[0].get("target"))
     return {"query": name, "matches": matches, "evidence": evidence_note(d, designs=bool(designs))}
 
 
 def next_steps(d: Discovery, design: dict) -> list[str]:
+    """What an author can do next, by declared intent. Only a named design is
+    offered a catalog row and a Hall seat; nothing is applied."""
+    intent, published = design["intent"], design["published"]
     steps = [f"characters inspect {key}" for item in design["evidence"] if item["kind"] == "selected manifest" for key in item["by"]]
-    if design["intent"] in ("named-design", "unclassified", "unknown"):
+    if intent == "named-design":
         if design["source"]:
             steps.append(f"source: {design['source']}")
-        if not design["published"] and design["generate"]:
+        if published is False and design["generate"]:
             steps.append(f"generate: {design['generate']}")
+        elif published is None:
+            steps.append("publication unknown (the selected publication index is absent); check before relying on its art")
         steps.append(f"no catalog row selects it, so the Hall has nothing to seat; a row would select manifest {design['sheets'][0]}")
         if design.get("draft"):
             steps.append(f"an unmerged draft exists: {design['draft']['source']}")
-        elif design["intent"] == "named-design":
+        else:
             steps.append("draft a row (prints, writes nothing): PYTHONPATH=tools/ambition_ldtk_tools:tools/ambition_sprite2d_renderer "
                          f"python3 -m ambition_ldtk_tools.character_notes --target {design['target']} --display-name \"...\"")
         steps.append(f"after adding the row to the owning pack's catalog, seat it: {HALL_COMMAND}")
+    elif intent == "unclassified":
+        if design["source"]:
+            steps.append(f"source: {design['source']}")
+        steps.append("no declared intent (no actor hint, lineage, review config or exclusion): read the source to decide "
+                     "whether it is a character, a part or a study before connecting it")
+    elif intent == "unknown":
+        reasons = [f"{item['kind']} {item.get('state')}" for item in design["evidence"] if item["kind"] == "source"]
+        steps.append("evidence unavailable (" + (", ".join(reasons) or "publication index absent")
+                     + "); repair it and ask again before deciding anything")
     for item in design["evidence"]:
         if item["kind"] in ("actor hint", "design lineage") and item.get("character"):
             steps.append(f"{item['character']} currently selects {item.get('selected')}; switching art is a design decision")
+        if item["kind"] == "collection exclusion":
+            steps.append(f"the runtime collection leaves it out: {item['reason']}")
     return steps
 
 
@@ -479,14 +570,16 @@ def select(d: Discovery, where: str, published: bool | None = None) -> list[dict
         return [{"type": "design", "target": x["target"], "intent": x["intent"], "published": x["published"],
                  "hint": (x["hint"] or {}).get("character_id"), "evidence": x["evidence"]} for x in rows]
     if where == "drafts":
-        return d.drafts()
+        return [dict(row, type="draft") for row in d.drafts()]
     chars = [d.character(c) for c in d.roster.characters.values()]
     if where == "unplaced":
         return [_brief(c) for c in chars if not c["uses"]]
     if where == "missing-hall":
         return [_brief(c) | {"hall": c["hall"]} for c in chars if not c["hall"]["seats"]]
     if where == "unpublished-art":
-        return [_brief(c) | {"art": c["art"]} for c in chars if c["art"]["state"] not in ("selected",)]
+        # Unknown is not unpublished: with no publication index nothing is listed.
+        return [_brief(c) | {"art": c["art"]} for c in chars
+                if c["art"]["state"] in ("not in the selected publication", "selected, file absent")]
     raise ValueError(f"unknown --where {where!r}; choose {WHERE}")
 
 
@@ -516,11 +609,19 @@ def _print_character(c: dict) -> None:
     where = f", {', '.join(hall['seats'])}" if hall.get("seats") else ""
     reason = f" ({hall['reason']})" if hall.get("reason") else ""
     print(f"  Hall: {hall['state']}{reason}{where}" + (f"; next: {hall['next']}" if hall.get("next") else ""))
-    print("  Construction: " + " ".join(c["construction"]["facts"]) + f" Unknown: {c['construction']['unknown']}.")
+    print("  Construction:")
+    for context, text in c["construction"]["routes"].items():
+        print(f"    {context}: {text}")
+    print(f"    unknown: {c['construction']['unknown']}")
+    print(f"  Check its art: {c['construction']['check']} (runs in the pack that declares it)")
+
+
+def _publication_label(published: bool | None) -> str:
+    return {True: "published", False: "not in the selected publication", None: "publication unknown"}[published]
 
 
 def _print_design(x: dict) -> None:
-    print(f"{x['target']} (renderer design; intent {x['intent']}; {'published' if x['published'] else 'not in the selected publication'})")
+    print(f"{x['target']} (renderer design; intent {x['intent']}; {_publication_label(x['published'])})")
     if x.get("source"):
         print(f"  Source: {x['source']}")
     print(f"  Sheets: {', '.join(x['sheets'][:3])}" + (" ..." if len(x["sheets"]) > 3 else ""))
@@ -545,17 +646,30 @@ def _print_evidence(note: dict) -> None:
             print(f"  usage sources read: {item['read']}")
         else:
             print(f"  usage source {item['state']}: {item['source']}" + (f" ({item.get('note') or item.get('error')})"))
+    print(f"  publication: {note['publication']}")
     if "products" in note:
         p = note["products"]
         print(f"  designs: renderer plan {'available' if p['available'] else 'UNAVAILABLE'}"
-              f"{'' if p['complete'] else ', incomplete discovery'} ({p['cache']}); publication: {note['publication']}")
+              f"{'' if p['complete'] else ' but INCOMPLETE: designs it did not discover are missing, not absent'} ({p['cache']})")
+        for failure in p["failures"][:3]:
+            print(f"  renderer discovery failure: {failure[:200]}")
+        if len(p["failures"]) > 3:
+            print(f"  ... {len(p['failures']) - 3} more failures (--json lists them; repair, then --refresh)")
         if p["warnings"]:
-            print(f"  renderer discovery notes: {len(p['warnings'])} (helper modules it does not register as targets; --json lists them)")
+            print(f"  renderer discovery warnings: {len(p['warnings'])} (--json lists them), e.g. {p['warnings'][0][:120]}")
 
 
 def cli(repo: Path, out: Path, args) -> int:
+    problem = (args.game and args.scope != "hosted" and "--game selects hub games: it needs --scope hosted") or (
+        args.pack and args.scope != "pack" and "--pack needs --scope pack") or (
+        args.action == "list" and args.published is not None and args.where not in BUCKETS
+        and f"--published/--unpublished filter designs; --where {args.where} lists characters (use --where unpublished-art)")
+    if problem:
+        print(f"characters: {problem}")
+        return 2
     try:
-        d = Discovery(repo, out, scope=args.scope, games=args.game or None, pack=args.pack, python=args.renderer_python)
+        d = Discovery(repo, out, scope=args.scope, games=args.game or None, pack=args.pack, python=args.renderer_python,
+                      refresh=args.refresh)
     except ValueError as error:
         print(f"characters: {error}")
         return 2
@@ -614,9 +728,11 @@ def cli(repo: Path, out: Path, args) -> int:
         return 0
     label = BUCKETS.get(args.where) or LISTS.get(args.where, args.where)
     print(f"{total} {label}" + ("" if args.all or total <= len(shown) else f"; showing {args.offset + 1}-{args.offset + len(shown)} (--offset, --all)"))
+    if args.where == "unpublished-art" and d.publication() is None:
+        print("  (the selected publication index is absent: every character's publication is unknown, none is reported as unpublished)")
     for row in shown:
         if row["type"] == "design":
-            print(f"  {row['target']}: {row['intent']}{'' if row['published'] else ', unpublished'}"
+            print(f"  {row['target']}: {row['intent']}{'' if row['published'] else ', ' + _publication_label(row['published'])}"
                   + (f", hint {row['hint']}" if row.get("hint") else ""))
         elif "key" in row:
             extra = row.get("hall", {}).get("reason") if isinstance(row.get("hall"), dict) else None
@@ -624,8 +740,10 @@ def cli(repo: Path, out: Path, args) -> int:
                   + (f" — {row['hall']['state'] if isinstance(row.get('hall'), dict) else row['hall']}" if row.get("hall") else "")
                   + (f": {extra}" if extra else "")
                   + (f" — art {row['art']['state']}" if row.get("art") else ""))
-        else:
-            print(f"  {row.get('source')}: id {row.get('id')}, declared by {row.get('declared_elsewhere') or 'nobody'}")
+        elif row["type"] == "draft":
+            print(f"  {row.get('source')}: id {row.get('id')}, not admitted"
+                  + (f"; its art is selected by {', '.join(row['manifest_selected_by'])}" if row.get("manifest_selected_by") else "")
+                  + (f"; id declared by {', '.join(row['declared_elsewhere'])}" if row.get("declared_elsewhere") else ""))
     _print_evidence(evidence_note(d, designs=args.where in BUCKETS))
     return 0
 
@@ -646,3 +764,4 @@ def add_parser(sub) -> None:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--renderer-python")
     parser.add_argument("--out", type=Path, default=None, help="cache directory (default: <repo>/.agent/asset_inspector)")
+    parser.add_argument("--refresh", action="store_true", help="discard the cached sources and renderer plan, then read them again")

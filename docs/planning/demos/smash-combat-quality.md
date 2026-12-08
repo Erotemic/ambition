@@ -99,6 +99,10 @@ See the [input and encounter measurements](../../../dev/ambition_dev_measurement
   In the live drill, Mary-O chose Shell Kick from a run and Scout
   interrupted her windup. The CPU charge now reserves time until the
   strike opens. This change does not alter player charge timing.
+- Dennis dealt four damage in the workshop replay, one short of the
+  existing test. He chose a short hop on the same decision as his
+  Quick Strike. The optional neutral hop now applies when no ground
+  attack can reach. The hosted raider test passed after this change.
 - The renderer publishes cycle travel from the planted foot segments
   of each authored walk and run. The gait clock uses travel from the
   movement sweep before platform carry. The pose reader and the sheet

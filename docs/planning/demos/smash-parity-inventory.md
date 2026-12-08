@@ -566,6 +566,12 @@ playable cast to improve the shared combat loop. It does not promote all of
 D72 above the flagship. Other Smash feature breadth and shell polish remain
 later work. Shared fixes stay in their engine/presentation lanes.
 
+**Priority update 2026-12-08:** restore smash input and tune Alice and
+Mary-O's ground control first. Check foot contact and animation timing
+before expanding the cast. Then use the reference bouts and GNU-ton's
+full encounter to assess combat. See the
+[playtest follow-up](smash-combat-quality.md#playtest-follow-up).
+
 The `S0.*` gate closed on 2026-11-20. Preserve those receipts. The
 post-gate hit-grab/recoil and training/rule-selector slices also shipped;
 do not repeat them to satisfy an old priority paragraph.

@@ -48,6 +48,8 @@ mechanics. Verify the effective behavior in the current build.
 | --- | --- | --- |
 | `ftmotionstates.c`, entries `ftCo_MS_Dash`, `ftCo_MS_KneeBend`, `ftCo_MS_AttackAirN` | The common motion states have separate animation, input interruption (IASA), physics and collision callbacks. | Can action permission, execution time, motion, collision and pose each use their correct owner? Does the pose end control too early or too late? Use ACT1/ACT2 and CLIP1–CLIP3. Do not copy the motion-state architecture. |
 | `C/ftCo_Dash.c`, `ftCo_Dash_CheckInput`, `ftCo_Dash_Enter`, `ftCo_Dash_IASA` | Dash admission uses stick direction and timing; entry accounts for ground velocity; permitted actions depend on the dash phase. | Are starts, reversals and attacks out of movement responsive without losing the intended momentum and commitment? Compare actual trajectories and the next accepted action. |
+| `C/ftCo_Dash.c`, `C/ftCo_Run.c`, `C/ftCo_AttackS4.c`, `C/ftCo_AttackHi4.c`, `C/ftCo_AttackLw4.c` | A dash attack has its own input and transition tests. The three smashes check stick direction and age or the C-stick. | Support the running attack on an ordinary press. Keep a dedicated smash press and keep the direction and strength through the buffer. |
+| `C/ftCo_RunBrake.c`, `ftCo_RunBrake_Phys`; `C/ftCo_TurnRun.c`, `ftCo_TurnRun_Phys` | Letting go enters a brake. A run reversal has its own physics and drive out of the turn. | Measure release and reversal separately. In Ambition both can use ground traction to stop the previous movement, then use the run acceleration for the new direction. |
 | `C/ftCo_KneeBend.c`, `ftCo_KneeBend_Anim`, `ftCo_KneeBend_Check_ShortHop`, `ftCo_KneeBend_IASA` | Jump startup, detection of a released jump input and actions permitted during startup are distinct. | Can the player select a short or full jump and the desired aerial without accidental input loss? Test the modern control scheme rather than copy the input conditions. |
 | `C/ftCo_AttackAir.c`, `ftCo_AttackAir_EnterFromMsid`, `ftCo_AttackAir_Anim`, `DO_IASA`, `ftCo_AttackAir_Coll`; `C/ftCo_LandingAir.c`, `ftCo_LandingAir_EnterWithLag` | Aerial entry clears the interruption flag. The input callback checks permission separately from animation completion. Floor contact selects ordinary landing or an attack-specific landing interval from command state and fighter attributes. | Is a landing an intended commitment or an accidental extra lock? Does the same aerial have useful early and late landing cases? Test the first accepted follow-up on hit, shield and miss. Do not require the older game's manual lag reduction. |
 | `C/ftCo_Damage.c`, `ftCo_Damage_CalcAngle`, `ftCo_Damage_CalcKnockback`, `ftCo_Damage_OnEveryHitlag`, `ftCo_8008E5A4`, `ftCo_Damage_OnExitHitlag` | Ground and air affect launch angle; posture, charge, scale and armor can affect knockback. Input during hitlag can move the victim; the exit callback adjusts position and launch direction. | Can attackers plan follow-ups while defenders have useful influence? Check the order of accepted reception, hitlag, launch, stun, floor contact and return of control. Test in local gravity, not global up/down. |
@@ -75,9 +77,9 @@ compare how the chosen action's contact region is represented, moves,
 changes over time and interacts with the target. In Ambition, inspect both
 `MoveStrikeBody::hitbox` and `authored_coverage_of`: sprite samples are
 resolved at active-window entry, with authorable segmented windows and
-explicit native shapes. The brain uses resolved coverage but its movement
-band may compare incompatible distance conventions. Do not confuse a
-forecast error with a strike-geometry defect. Improve the shared owners
+explicit native shapes. The rollout uses the bounds active at its sample
+time. Evaluate how a rotating limb moves during one active window.
+Improve the shared owners
 with real contact probes and retain useful counterplay. A convincing
 Melee-inspired attack need not copy its radius, bone layout, frame counts,
 art or underlying implementation.

@@ -163,6 +163,7 @@ barrow_ceramic_lamp
 barrow_washing_machine
 barrow_refrigerator
 barrow_microwave
+barrow_crt_tv
 barrow_wight
 barrow_shambler
 barrow_crawler
@@ -224,6 +225,28 @@ npc_authority_information
 npc_authority_baggage
 npc_authority_gatekeeper
 npc_authority_registrar
+npc_authority_first_commissioner
+npc_authority_chief_gatewright
+npc_authority_high_registrar
+npc_authority_diplomatic_commissioner
+npc_authority_inspector_general
+npc_authority_elephant_leader
+npc_authority_cephalopod_leader
+npc_authority_tortoise_leader
+npc_authority_captain
+npc_authority_officer
+npc_authority_lieutenant
+npc_authority_gate_lieutenant
+npc_authority_sergeant
+npc_authority_suppression_sergeant
+npc_authority_senior_trooper
+npc_authority_diagnostic_operator
+npc_authority_gate_specialist
+npc_authority_soldier
+npc_authority_soldier_female
+npc_authority_heavy_trooper
+npc_authority_patrol
+npc_authority_cadet
 
 [The Unfinished dimension, which the Boss's agents are still building]
 npc_unfinished_subclause_surveyor
@@ -537,6 +560,22 @@ officer
 medic
 performer
 
+[Aliens]
+little_green_man
+green_alien_mechanic
+green_alien_raygunner
+grey_alien
+grey_alien_researcher
+grey_alien_psychic
+brain_alien
+brain_alien_psychic
+amoeboid
+amoeboid_sentinel
+npc_lacuna_alien
+npc_riffle_alien
+npc_shiverstack
+npc_triped_walker
+
 [Goblins]
 goblin
 npc_goblin_brute
@@ -763,6 +802,7 @@ son_of_noodle
 ghost_noodle
 zeus_noodle
 noodly_walking_egg
+noodly_brown_egg
 npc_smart_house
 npc_mockingbird_boss
 npc_smirking_behemoth_boss

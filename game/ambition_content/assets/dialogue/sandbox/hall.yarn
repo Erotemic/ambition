@@ -5593,6 +5593,116 @@ Registrar: Take a number.
 -> Can I see the original too?
     Registrar: No. The number for that request is in a drawer I am not permitted to open.
 ===
+title: hall_npc_authority_first_commissioner
+---
+First Commissioner: The Authority keeps the gates open and the peace closed. Some days I am not sure which is harder.
+===
+
+title: hall_npc_authority_chief_gatewright
+---
+Chief Gatewright: Every gate in the network passed through my hands at least once. Several of them bit.
+===
+
+title: hall_npc_authority_high_registrar
+---
+High Registrar: If you travelled, it is written down. If it is not written down, you did not travel.
+===
+
+title: hall_npc_authority_diplomatic_commissioner
+---
+Commissioner: Each dimension sends an envoy, and each envoy brings a gift. I am running out of shelves.
+===
+
+title: hall_npc_authority_inspector_general
+---
+Inspector General: I inspect the inspectors. Nobody inspects me, so I do it twice.
+===
+
+title: hall_npc_authority_elephant_leader
+---
+Chancellor: I remember every crossing ever made. That is not a boast. It is a burden.
+===
+
+title: hall_npc_authority_cephalopod_leader
+---
+Councillor: Eight arms, and every one of them is signing something.
+===
+
+title: hall_npc_authority_tortoise_leader
+---
+Elder: I have outlived three Authorities. This one is my favourite so far. Do not tell it.
+===
+
+title: hall_npc_authority_captain
+---
+Captain: Captain. I command the company and answer for its paperwork.
+===
+
+title: hall_npc_authority_officer
+---
+Field Commander: Field Commander. The field is mostly a corridor.
+===
+
+title: hall_npc_authority_lieutenant
+---
+Lieutenant: Lieutenant. Halfway up, and the view is mostly forms.
+===
+
+title: hall_npc_authority_gate_lieutenant
+---
+Gate Lieutenant: Gate Operations Lieutenant. The specialists calibrate; I sign that they did.
+===
+
+title: hall_npc_authority_sergeant
+---
+Sergeant: Sergeant. Officers decide. I make it happen by lunch.
+===
+
+title: hall_npc_authority_suppression_sergeant
+---
+Suppression Sergeant: Suppression Sergeant. I lead the heavies, from slightly behind.
+===
+
+title: hall_npc_authority_senior_trooper
+---
+Senior Trooper: Senior Trooper. Senior means I remember the last armistice.
+===
+
+title: hall_npc_authority_diagnostic_operator
+---
+Diagnostic Operator: Diagnostic Operator. I ask the gates how they feel.
+===
+
+title: hall_npc_authority_gate_specialist
+---
+Gate Specialist: Gate Operations. I keep the doorway a doorway.
+===
+
+title: hall_npc_authority_soldier
+---
+Trooper A: Enforcement, Trooper Class A. The A is alphabetical, not a grade.
+===
+
+title: hall_npc_authority_soldier_female
+---
+Trooper B: Trooper Class B. Same drills, later on the roster.
+===
+
+title: hall_npc_authority_heavy_trooper
+---
+Heavy Trooper: Heavy Suppression. Light conversation.
+===
+
+title: hall_npc_authority_patrol
+---
+Patrol Officer: Patrol Officer. I walk so the map stays true.
+===
+
+title: hall_npc_authority_cadet
+---
+Cadet: Cadet. The lowest rank, and the most punctual.
+===
+
 title: hall_npc_unfinished_subclause_surveyor
 ---
 Subclause: Per the spec.
@@ -5806,6 +5916,14 @@ title: hall_barrow_microwave
 Haunted Microwave: *The display flickers.*
 -> What are you heating?
     Haunted Microwave: *It beeps three times.*
+-> Goodbye.
+===
+
+title: hall_barrow_crt_tv
+---
+Haunted Television: *The screen hisses with snow.*
+-> What's on?
+    Haunted Television: *It changes the channel. You are on it.*
 -> Goodbye.
 ===
 
@@ -6578,6 +6696,56 @@ title: hall_grey_alien_psychic
 Grey Psychic: Thoughts do not travel at the same speed as words.
 ===
 
+title: hall_amoeboid
+---
+Amoeboid: I am mostly water. So are you. We should get along.
+===
+
+title: hall_amoeboid_sentinel
+---
+Amoeboid Sentinel: I am on watch. All of me, even the parts thinking about lunch.
+===
+
+title: hall_brain_alien
+---
+Brain Alien: The collar is load-bearing. Please do not ask me to nod.
+===
+
+title: hall_brain_alien_psychic
+---
+Brain Alien Psychic: You were about to say hello. You are welcome.
+===
+
+title: hall_npc_lacuna_alien
+---
+Lacuna: The space inside me is not empty. It is reserved.
+===
+
+title: hall_npc_riffle_alien
+---
+Riffle: I see you from three sides. Your best side is facing away.
+===
+
+title: hall_npc_shiverstack
+---
+Shiverstack: We are many shells and one opinion. The opinion is still being voted on.
+===
+
+title: hall_npc_triped_walker
+---
+Triped: Two legs is a balancing act. Four is a table. Three is correct.
+===
+
+title: hall_squelch
+---
+Squelch: *he blinks, and his ears flop down*
+===
+
+title: hall_chupacabra
+---
+Chupacabra: *it stares with red eyes*
+===
+
 title: hall_dwarf_guard
 ---
 Dwarf Guard: I check the hinges at dawn. A gate is only as sound as its hinge pins.
@@ -6831,6 +6999,11 @@ Quetzalcoatlus: *folds its wings and stalks forward on its knuckles*
 title: hall_noodly_walking_egg
 ---
 Walking Egg: *wobbles, and something inside it hums*
+===
+
+title: hall_noodly_brown_egg
+---
+Brown Walking Egg: *rocks on its heels, and something inside it clucks*
 ===
 
 title: hall_son_of_noodle

@@ -478,11 +478,22 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
             break;
         }
         let world = sim.world_mut();
+        if trace_portals && route.is_some() {
+            if let Some(refusal) = world.get::<ae::BodyFrameOutput>(player)
+                .and_then(|output| output.events.motion_refusal.as_ref())
+            {
+                eprintln!("portal approach t={:.2} refused={refusal:?}", frame as f32 * DT);
+            }
+        }
         let mut tick = observe(world, boss, player, &obs, frame as f32 * DT, options.aim_at_boss);
         tick.route = route;
         tick.transfer = world.get_resource::<bevy::prelude::Messages<PortalBodyTransited>>()
             .and_then(|messages| portal_messages.read(messages).filter(|event| event.body == player).last())
             .map(|event| event.transfer);
+        if let Some(transfer) = tick.transfer.filter(|_| trace_portals) {
+            eprintln!("portal transfer t={:.2} {} {:?} to {:?}, velocity {:?}",
+                tick.t, tick.phase, transfer.entry_pos, transfer.exit_pos, transfer.exit_vel);
+        }
         aim = tick.aim;
         let (boss_down, player_down) = (!tick.boss_alive, tick.player_resets > first.resets || tick.player_hp <= 0);
         ticks.push(tick);

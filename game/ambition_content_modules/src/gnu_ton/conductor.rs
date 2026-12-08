@@ -2217,7 +2217,7 @@ fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
             PortalEnd { at: [c.stomp_x, c.hall_floor - STOMP_ROUTE_HEIGHT], normal: [0.0, 1.0], half_length: half, half_thickness: None },
         ],
         looks: [24, 25],
-        closes_on_use: false,
+        closes_on_use: true,
     })
 }
 

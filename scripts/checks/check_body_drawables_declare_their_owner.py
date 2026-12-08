@@ -46,9 +46,18 @@ CENSUS = {
     ),
     "RankedBody": "NOT a component: a per-frame scratch row of the card backend's depth sort",
     "SeatedFragment": "NOT a component: a per-frame scratch row of the card backend's depth sort",
+    "PortalExitOrder": "NOT a component: a per-frame paint-order key of the portal exit sort",
+    "RidesBody": (
+        "a move's effect that follows the body that threw it: it draws the "
+        "effect, never the body, and keeps only an offset from where the body is drawn"
+    ),
+    "CutSourceDraw": (
+        "a severed room feature's picture (a cut sign), drawn as a `RoomVisual` "
+        "in the feature's room in place of its whole sprite: `source` is a "
+        "feature, not a body"
+    ),
     "WornGearVisual": "draws gear on its body; has PresentationOf",
     "BodyAttachedVisual": "the shared attachment constructor sets PresentationOf",
-    "HitFlashOverlay": "the body's own silhouette, a sibling mesh — has the seam",
     "SlashVisual": "the swing's art, placed in the owner's frame — has the seam",
     "BodyClockVisual": "the body's fuse/clock telegraph bar — has the seam",
     "LimbTrailWisp": "a free limb's trail back to its host body (GNU-ton's fists) — has the seam",

@@ -35,6 +35,13 @@ SET_DEF = re.compile(
 # entry is a DECISION that the empty case is correct behaviour; deleting one is
 # how you say "actually every composition should get this ordering".
 WAIVERS: dict[str, str] = {
+    "ActorOverlaySet": (
+        "an EXTENSION POINT: `ambition_render` names no enemy, so a game's "
+        "per-character overlays (Ambition's shock tint and deep-dream shader, "
+        "Mary-O's cosmic barrier) join this set, and ignition draws after them. A composition "
+        "with no game overlay has nothing to draw over, which is the correct "
+        "empty case."
+    ),
     "ContentRoomResetSet": (
         "an EXTENSION POINT by construction — the engine defines it so a content "
         "layer can join, and the name says so. A composition with no content has "

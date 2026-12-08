@@ -53,8 +53,11 @@ UNIDENTIFIED_BUNDLE_CEILING = 0
 
 # ⭐ THE FLOOR ON THE WHOLE POPULATION, not on the offenders. If this scan stops
 # matching damageable bundles at all it reports zero offenders, which reads
-# identically to success.
-DAMAGEABLE_BUNDLE_FLOOR = 4
+# identically to success. 3 since 2026-12-07 (`80106308d`): the last
+# programmatic spawn roads now commit through the construction executor, which
+# stamps identity, so one assembly site left the population; the scan still
+# matches the three that remain.
+DAMAGEABLE_BUNDLE_FLOOR = 3
 
 
 def _module():

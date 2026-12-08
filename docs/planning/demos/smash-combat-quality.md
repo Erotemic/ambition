@@ -9,6 +9,7 @@ pass, not all of D72. The flagship remains the primary game.
 
 The initial evidence came from Ambition source `fca2d7174774` and selected
 Melee source paths at `cf1955f4cc84`. The sections below record later match
+<!-- cite-ok: `cf1955f4cc84` is a commit of the supplied Melee source archive, not of this repository -->
 traces and renders. Human play review remains open. Reproduce each defect
 before editing it.
 
@@ -88,7 +89,7 @@ and Mary-O. Measure and correct the foot motion. Then use sustained
 matches and GNU-ton's encounter to test attack selection. Extend the
 rest of the roster after the reference fighters are good to control.
 
-- The change in `aa8ecd0fa7` gave the running attack priority over a
+- An earlier change gave the running attack priority over a
   smash press. The dedicated strong input also supplied a strength hint
   without an attack edge. Keep ordinary, explicit tilt, and smash intent
   through the action buffer. For a smash with the normal attack button,

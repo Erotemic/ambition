@@ -60,7 +60,7 @@ the completed geometry, skin or possession separation.
 ### Admit before publishing the new form
 
 The narrative `WearRequested` path in
-[`body/wear.rs`](../../../crates/ambition_platformer2d_actor/src/body/wear.rs)
+[`ambition_combat/src/wear.rs`](../../../crates/ambition_combat/src/wear.rs)
 checks the App's `CharacterCatalog`, writes `CharacterForm`, and queues
 a potentially invulnerable transformation beat from current sprite data.
 The gameplay applier in
@@ -72,7 +72,7 @@ That refusal is too late to prove that the body did not change.
 runs before the Persona phase. A target absent from the session cast
 becomes `incoming == None`, which retracts the old grant and removes the
 projection record. The queued
-[transform beat](../../../crates/ambition_platformer2d_actor/src/body/transform_beat.rs)
+[transform beat](../../../crates/ambition_combat/src/transform_beat.rs)
 can still grant transforming invulnerability after the ID is restored.
 See the [input phase order](../../../crates/ambition_platformer2d_runtime/src/schedule.rs)
 and [narrative request registration](../../../crates/ambition_platformer2d_runtime/src/world_schedule.rs).

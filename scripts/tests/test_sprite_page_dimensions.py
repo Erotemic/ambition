@@ -88,7 +88,14 @@ RATCHET = {
     # 2026-11-28: worst side 14969 -> 15038, the GNU-ton sheets (all five of
     # its pages share the width), still under the desktop 16384. The other
     # counts fell: over 2048 181 -> 168, over 4096 8 -> 6, over 8192 7 -> 5.
-    "sprites/full": (15038, 168, 6, 5),
+    # 2026-12-08: over 8192 5 -> 2 and worst side 15038 -> 14762. The roller
+    # hazards (2026-12-06) laid each turn out as one grid row, pages up to
+    # 11812 px; they pack now (`trim=True`), and the GNU-ton pair are the two
+    # left. Over 4096 6 -> 38 and over 2048 168 -> 263, recalibrated: content
+    # published since 11-28, every page under 8192: the liquid pools (21 pages
+    # 4196 px wide, 100 px over), the circular saws and the ravioli saw (6244),
+    # the exotic void and sine FX strips, the rotelle mechanics, Kagero's seal.
+    "sprites/full": (14762, 263, 38, 2),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).
     # 2026-10-13: 25 -> 28: the half tier of the same sheet is three pages
@@ -96,11 +103,13 @@ RATCHET = {
     # 2026-10-17: 28 -> 29: the same sheet's half tier (3071 x 2455).
     # 2026-11-28: worst side 7484 -> 7519, the half tier of the GNU-ton width
     # above; over 2048 37 -> 15 and over 4096 4 -> 3.
-    "sprites/half": (7519, 15, 3, 0),
+    # 2026-12-08: worst side 7519 -> 4096, over 2048 15 -> 12, over 4096 3 -> 0.
+    "sprites/half": (4096, 12, 0, 0),
     # 2026-10-13: 9 -> 10: its quarter tier is one page of 3648 x 2816.
     # 2026-11-28: worst side 3776 -> 3840, the quarter tier of the same
     # sheets; over 2048 12 -> 5.
-    "sprites/quarter": (3840, 5, 0, 0),
+    # 2026-12-08: worst side 3840 -> 3776, over 2048 5 -> 2.
+    "sprites/quarter": (3776, 2, 0, 0),
     # 2026-10-13: worst side 1015 -> 1024: the potato page of the same sheet.
     "sprites/potato": (1024, 0, 0, 0),
     "sprite_packs": (2048, 0, 0, 0),

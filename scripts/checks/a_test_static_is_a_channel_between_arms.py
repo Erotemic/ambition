@@ -116,6 +116,12 @@ ADJUDICATED: dict[tuple[str, str], str] = {
     ): "an immutable shared-library fixture; each caller gets a cloned handle, "
     "and publishing a generation replaces that caller's handle",
     (
+        "tests/ambition_workspace_policy/src/workspace.rs",
+        "WALKS",
+    ): "a memo of a read-only walk of the checkout: every arm that asks for "
+    "one directory gets the same file list, and no arm writes the tree it "
+    "lists, so what one arm stores cannot change what another observes",
+    (
         "crates/ambition_platformer2d_core/tests/partition_allocations.rs",
         "ALLOCATIONS",
     ): "the counter of a `#[global_allocator]`, which must be a static; the "

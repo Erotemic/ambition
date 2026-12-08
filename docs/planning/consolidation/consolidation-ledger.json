@@ -725,7 +725,7 @@
       "complexity": "ESSENTIAL_COMPLEXITY",
       "current_truth": "AuthoredOccurrences and its occurrence/custody/minted baselines carry durable world facts across rebuilds. Source explicitly treats them as one live-session world state and resets/adopts them at lifecycle edges.",
       "source_paths": [
-        "crates/ambition_platformer2d_session/src/teardown.rs",
+        "crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs",
         "docs/planning/engine/construction-and-reconstitution.md"
       ],
       "evidence": [
@@ -733,7 +733,7 @@
           "status": "SOURCE_CONFIRMED",
           "claim": "AuthoredOccurrences and its occurrence/custody/minted baselines carry durable world facts across rebuilds. Source explicitly treats them as one live-session world state and resets/adopts them at lifecycle edges.",
           "sources": [
-            "crates/ambition_platformer2d_session/src/teardown.rs",
+            "crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs",
             "docs/planning/engine/construction-and-reconstitution.md"
           ]
         }
@@ -1116,7 +1116,7 @@
       "current_truth": "PendingLifecycleCommit is the earliest-sticky admitted lifecycle intent slot. The session reset aggregate treats it as session-owned and rollback state.",
       "source_paths": [
         "crates/ambition_platformer2d_session/src/lifecycle_commit.rs",
-        "crates/ambition_platformer2d_session/src/teardown.rs"
+        "crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs"
       ],
       "evidence": [
         {
@@ -1124,7 +1124,7 @@
           "claim": "PendingLifecycleCommit is the earliest-sticky admitted lifecycle intent slot. The session reset aggregate treats it as session-owned and rollback state.",
           "sources": [
             "crates/ambition_platformer2d_session/src/lifecycle_commit.rs",
-            "crates/ambition_platformer2d_session/src/teardown.rs"
+            "crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs"
           ]
         }
       ],
@@ -1597,25 +1597,25 @@
     {
       "id": "LIFE-SESSION-RESOURCE-AGGREGATE",
       "category": "lifecycle",
-      "name": "SessionScopedResources process-storage aggregate",
-      "owner": "ambition_platformer2d_session::teardown",
+      "name": "Session-lived App resources, each declared by its domain",
+      "owner": "ambition_platformer2d_shared_tangle::lifecycle::session_mirror",
       "status": "SOURCE_CONFIRMED",
       "complexity": "TRANSITIONAL_COMPLEXITY",
-      "current_truth": "SessionScopedResources names 31 App resources that source states belong to one gameplay session (re-derived 2026-10-15, when the time of day joined: DayClock; 28 from 2026-10-08, when the four checkpoint baselines left for the session root: 32 from earlier that day, when the encounter view left: 33 from earlier still, when the switch queue left: 34 from earlier still, when the door countdown left: 35 from earlier still, when the session clock and its return schedule left: 37 from 2026-10-07, when the checkpoint coordinator and the two room memories left for the session root: 39 from 2026-10-04, when WorldTime, GatePortalPhases and OwnedItemsBaseline joined after a two-host census at tick 0; 34 from earlier that day, when the clock pace joined: RequestedClockScale and ClockState; 32 from 2026-10-03, when the census began to count the optional members and Q128 added the sim tick and the impact freeze; 27 from 2026-09-30, when the encounter registry was deleted; 28 from 2026-09-29, when the moving platforms left for the live room's own root; 29 from 2026-09-28, when the cutscene advance request left for the seat control frame; this read 25 until the bundle was counted field by field, then 30). Activation resets them for correctness and retirement resets them for hygiene.",
+      "current_truth": "Session-lived App resources are each declared by their domain. The central bundle that once named them was dissolved on 2026-12-07; since 2026-12-08 a domain's DomainDeclaration::session states its session-lived resources beside its rollback rows, and each plugin that installs its state declares it, so the reset is registered once per type. Activation resets them for correctness and retirement for hygiene, and a composition without the domain has neither.",
       "source_paths": [
-        "crates/ambition_platformer2d_session/src/teardown.rs"
+        "crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs"
       ],
       "evidence": [
         {
           "status": "SOURCE_CONFIRMED",
-          "claim": "SessionScopedResources names 31 App resources that source states belong to one gameplay session (re-derived 2026-10-15, when the time of day joined: DayClock; 28 from 2026-10-08, when the four checkpoint baselines left for the session root: 32 from earlier that day, when the encounter view left: 33 from earlier still, when the switch queue left: 34 from earlier still, when the door countdown left: 35 from earlier still, when the session clock and its return schedule left: 37 from 2026-10-07, when the checkpoint coordinator and the two room memories left for the session root: 39 from 2026-10-04, when WorldTime, GatePortalPhases and OwnedItemsBaseline joined after a two-host census at tick 0; 34 from earlier that day, when the clock pace joined: RequestedClockScale and ClockState; 32 from 2026-10-03, when the census began to count the optional members and Q128 added the sim tick and the impact freeze; 27 from 2026-09-30, when the encounter registry was deleted; 28 from 2026-09-29, when the moving platforms left for the live room's own root; 29 from 2026-09-28, when the cutscene advance request left for the seat control frame; this read 25 until the bundle was counted field by field, then 30). Activation resets them for correctness and retirement resets them for hygiene.",
+          "claim": "Session-lived App resources are each declared by their domain. The central bundle that once named them was dissolved on 2026-12-07; since 2026-12-08 a domain's DomainDeclaration::session states its session-lived resources beside its rollback rows, and each plugin that installs its state declares it, so the reset is registered once per type. Activation resets them for correctness and retirement for hygiene, and a composition without the domain has neither.",
           "sources": [
-            "crates/ambition_platformer2d_session/src/teardown.rs"
+            "crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs"
           ]
         }
       ],
       "semantic_lifetime": "gameplay session",
-      "representation": "29 process/App Resources accessed through one SystemParam",
+      "representation": "process/App Resources, each named by its domain declaration",
       "classification": "actual storage owner is broader than semantic owner",
       "consolidation_hypothesis": "Move coherent state groups to the session root or a session-owned component/resource container when that reduces reset and stale-owner logic without making access worse.",
       "depends_on": [
@@ -1661,7 +1661,7 @@
       "current_truth": "SessionMechanics is an App Resource whose semantic owner is the activated generation. Retirement removes it; activation overwrites it.",
       "source_paths": [
         "crates/ambition_platformer2d_construction/src/mechanics.rs",
-        "crates/ambition_platformer2d_session/src/teardown.rs"
+        "crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs"
       ],
       "evidence": [
         {
@@ -1669,7 +1669,7 @@
           "claim": "SessionMechanics is an App Resource whose semantic owner is the activated generation. Retirement removes it; activation overwrites it.",
           "sources": [
             "crates/ambition_platformer2d_construction/src/mechanics.rs",
-            "crates/ambition_platformer2d_session/src/teardown.rs"
+            "crates/ambition_platformer2d_shared_tangle/src/lifecycle/session_mirror.rs"
           ]
         }
       ],

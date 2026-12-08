@@ -2,7 +2,7 @@
 //! Tactical queries can use its bounds.
 
 use ambition_characters::actor::character_catalog::CharacterCatalog;
-use ambition_entity_catalog::{ClipPhase, HitVolume, MoveCoverage, MoveFrameData, MoveSpec, MoveWindow, VolumeGeometry, VolumeReaction, VolumeShape, WindowTag};
+use ambition_entity_catalog::{ClipPhase, HitVolume, MoveContactRegion, MoveCoverage, MoveFrameData, MoveSpec, MoveWindow, VolumeGeometry, VolumeShape, WindowTag};
 use ambition_platformer2d_core as ae;
 use ae::AabbExt;
 
@@ -62,7 +62,13 @@ impl<'a> BodyStrikeGeometry<'a> {
     }
 
     pub fn apply_coverage(&self, frames: &mut MoveFrameData, spec: &MoveSpec) {
-        apply_authored_coverage(frames, spec, &|clip, phase| self.sample(clip, phase));
+        let uses_sprite = spec.windows.iter().any(|window| {
+            window.tag == WindowTag::Active && window.volumes.iter()
+                .any(|volume| volume.geometry_source() == VolumeGeometry::Sprite)
+        });
+        if uses_sprite {
+            apply_authored_coverage(frames, spec, &|clip, phase| self.sample(clip, phase));
+        }
     }
 
     /// Find the first possible contact as a target moves through the active windows.
@@ -72,33 +78,29 @@ impl<'a> BodyStrikeGeometry<'a> {
         &self,
         spec: &MoveSpec,
         elapsed_s: f32,
-        horizon_s: f32,
+        search_s: std::ops::RangeInclusive<f32>,
         target_center: ae::Vec2,
         target_velocity: ae::Vec2,
         target_half_extent: ae::Vec2,
     ) -> Option<f32> {
-        let resolve = |clip: &str, phase| self.sample(clip, phase);
+        let resolve = |window: &MoveWindow, volume: &HitVolume| {
+            strike_bounds(spec, window, volume, &|clip, phase| self.sample(clip, phase))
+        };
         spec.windows
             .iter()
-            .filter(|window| window.tag == WindowTag::Active)
-            .filter_map(|window| {
-                let begin = (window.start_s - elapsed_s).max(0.0);
-                let end = window.end_s - elapsed_s;
-                if begin > horizon_s || begin >= end {
-                    return None;
+            .filter(|window| window.start_s - elapsed_s <= *search_s.end()
+                && window.end_s - elapsed_s > *search_s.start())
+            .flat_map(|window| window.contact_regions(&resolve))
+            .filter_map(|region| {
+                let centers = ae::Aabb {
+                    min: region.bounds.min.into(),
+                    max: region.bounds.max.into(),
                 }
-                window_coverage(spec, window, &resolve)
-                    .filter_map(|coverage| {
-                        let centers = ae::Aabb {
-                            min: ae::Vec2::from(coverage.min),
-                            max: ae::Vec2::from(coverage.max),
-                        }
-                        .contact_centers(target_half_extent);
-                        let contact = ae::geometry::aabb_line_interval(target_center, target_velocity, centers)?;
-                        let time = begin.max(contact.enter);
-                        (time <= horizon_s && time < end && time <= contact.exit).then_some(time)
-                    })
-                    .min_by(f32::total_cmp)
+                .contact_centers(target_half_extent);
+                let contact = ae::geometry::aabb_line_interval(target_center, target_velocity, centers)?;
+                let time = search_s.start().max(region.start_s - elapsed_s).max(contact.enter);
+                (time <= *search_s.end() && time < region.end_s - elapsed_s && time <= contact.exit)
+                    .then_some(time)
             })
             .min_by(f32::total_cmp)
     }
@@ -147,40 +149,30 @@ pub fn authored_coverage_over(
     resolve: &dyn Fn(&str, ambition_entity_catalog::ClipPhase) -> ae::SampledVolume,
     keep: impl Fn(usize) -> bool,
 ) -> Option<MoveCoverage> {
+    let bounds = |window: &MoveWindow, volume: &HitVolume| strike_bounds(spec, window, volume, resolve);
     spec.windows
         .iter()
         .enumerate()
         .filter(|(index, w)| matches!(w.tag, WindowTag::Active) && keep(*index))
-        .flat_map(|(_, window)| window_coverage(spec, window, resolve))
-        .reduce(|a, b| MoveCoverage {
-            min: (a.min.0.min(b.min.0), a.min.1.min(b.min.1)),
-            max: (a.max.0.max(b.max.0), a.max.1.max(b.max.1)),
-        })
+        .flat_map(|(_, window)| window.contact_regions(&bounds))
+        .map(|region| region.bounds)
+        .reduce(MoveCoverage::union)
 }
 
-fn window_coverage<'a>(
-    spec: &'a MoveSpec,
-    window: &'a MoveWindow,
-    resolve: &'a dyn Fn(&str, ClipPhase) -> ae::SampledVolume,
-) -> impl Iterator<Item = MoveCoverage> + 'a {
-    let strikes = window.volumes.iter()
-        .filter(|volume| !matches!(volume.reaction, Some(VolumeReaction::Windbox(_))))
-        .filter_map(move |volume| match sprite_strike(spec, window, volume, resolve) {
-            ae::SampledVolume::Shape(volume) => {
-                let bounds = volume.bounds();
-                Some(MoveCoverage { min: bounds.min.into(), max: bounds.max.into() })
-            }
-            ae::SampledVolume::Empty => None,
-            ae::SampledVolume::Unauthored => Some(volume.shape.coverage_box()),
-        });
-    let captures = window.sustain_effect.iter()
-        .filter(|effect| effect.key == ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT)
-        .filter_map(|effect| effect.params.hydrate::<ambition_entity_catalog::smash_capture::CaptureAttemptParams>().ok())
-        .map(|params| {
-            let (min, max) = params.coverage();
-            MoveCoverage { min, max }
-        });
-    strikes.chain(captures)
+fn strike_bounds(
+    spec: &MoveSpec,
+    window: &MoveWindow,
+    volume: &HitVolume,
+    resolve: &dyn Fn(&str, ClipPhase) -> ae::SampledVolume,
+) -> Option<MoveCoverage> {
+    match sprite_strike(spec, window, volume, resolve) {
+        ae::SampledVolume::Shape(volume) => {
+            let bounds = volume.bounds();
+            Some(MoveCoverage { min: bounds.min.into(), max: bounds.max.into() })
+        }
+        ae::SampledVolume::Empty => None,
+        ae::SampledVolume::Unauthored => Some(volume.shape.coverage_box()),
+    }
 }
 
 /// Rewrite a kit candidate's region and reach from [`authored_coverage_of`].
@@ -189,14 +181,18 @@ fn window_coverage<'a>(
 /// exactly as far. A move whose every hittable sample is authored empty and
 /// which captures nothing is left no region and no reach: it hits nothing on
 /// this body.
-pub fn apply_authored_coverage(
+fn apply_authored_coverage(
     frames: &mut ambition_entity_catalog::MoveFrameData,
     spec: &MoveSpec,
     resolve: &dyn Fn(&str, ambition_entity_catalog::ClipPhase) -> ae::SampledVolume,
 ) {
-    let coverage = authored_coverage_of(spec, resolve);
+    let bounds = |window: &MoveWindow, volume: &HitVolume| strike_bounds(spec, window, volume, resolve);
+    let regions: std::sync::Arc<[MoveContactRegion]> = spec.windows.iter()
+        .flat_map(|window| window.contact_regions(&bounds)).collect();
+    let coverage = regions.iter().map(|region| region.bounds).reduce(MoveCoverage::union);
     frames.reach = coverage.map_or(0.0, |coverage| coverage.max.0.max(0.0));
     frames.coverage = coverage;
+    frames.contact_regions = regions;
 }
 
 #[cfg(test)]

@@ -81,6 +81,11 @@ fn rig_kit() -> Vec<AttackCandidate> {
         // SPLIT states its own time.
         threat_live_at_s: None,
         coverage,
+        contact_regions: coverage.into_iter().map(|bounds| ambition_entity_catalog::MoveContactRegion {
+            start_s: startup_s,
+            end_s: startup_s + 0.1,
+            bounds,
+        }).collect(),
         // This fixture authors no windbox.
         push_coverage: None,
         push_dir: None,

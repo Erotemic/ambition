@@ -84,6 +84,11 @@ fn armed_snapshot() -> BrainSnapshot {
                     min: (0.0, -12.0),
                     max: (60.0, 12.0),
                 }),
+                contact_regions: [ambition_entity_catalog::MoveContactRegion {
+                    start_s: 0.05,
+                    end_s: 0.15,
+                    bounds: ambition_entity_catalog::MoveCoverage { min: (0.0, -12.0), max: (60.0, 12.0) },
+                }].into(),
                 // This fixture authors no windbox.
                 push_coverage: None,
                 push_dir: None,
@@ -1154,7 +1159,7 @@ fn the_aimed_stick_round_trips_through_the_bodys_own_resolver() {
                  half the time",
                 out.direction
             );
-            // and the STRENGTH, in the same breath: a Basic binding is a tilt.
+            // A basic binding keeps ordinary attack strength.
             assert_eq!(
                 out.strength,
                 AttackStrength::Normal,

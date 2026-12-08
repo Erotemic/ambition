@@ -97,6 +97,19 @@ when the corresponding fighter or scenario needs it.
 | Mary-O: close Mario reference | `kinds/ftMario/` and the common fighter states; compare Mario's modern control and movement too. Study action purpose and motion without copying art or source. |
 | CPU actions | `ftcpuattack.c`; keep the Ambition brain and native input road as the implementation owners |
 
+### Mario's fireball and cape
+
+In the local Melee checkout, `kinds/ftMario/ftmariospecialn.c` releases a
+separate fireball when the animation script sets its release flag. The
+thrower's action continues after release. The ground and air transitions
+carry the animation time. Mary-O now uses a timed release and a bouncing
+spark in her fighter kit.
+
+`kinds/ftMario/ftmariospecials.c` uses a separate animation flag to open and
+close a cape reflection volume. Its air action limits how often the cape
+can change the vertical motion. Use that distinction when reviewing Mary-O's
+side special. The current cape rush uses a large forward impulse.
+
 ## How to compare with a modern target
 
 Use Melee as evidence of a successful mechanical design, not as an exact

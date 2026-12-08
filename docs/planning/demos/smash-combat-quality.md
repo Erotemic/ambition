@@ -524,6 +524,16 @@ explain intentional differences in health, movement, available actions and
 AI constraints. Fix common failures at the common owner. A stronger bot
 that simply ignores commitments or reads hidden inputs is not a better fight.
 
+### 6.3. Mary-O's fireball
+
+Mary-O's neutral special now releases a spark on action tick 8 and keeps
+the throw's recovery. It uses the shared weapon and projectile path.
+At starting offsets of 80, 136, and 190 px forward and 4 px up, the
+spark dealt 5 damage to Goblin. It bounced before the two farther hits.
+A Medium capture at 136 px shows the release beside the throwing hand.
+See the [Mario reference](../../related-work/smash-melee-combat-reference.md#marios-fireball-and-cape).
+The cape still needs a forward reflection window and a motion review.
+
 ## 7. Acceptance and transfer
 
 A reference fighter is ready for expansion when a reviewer can do the

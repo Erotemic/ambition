@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from . import SCHEMA, assets as assets_mod, breakable_sounds, catalog_page, categories, character_sounds, diagnostics, generators, kinds, lineage, published_art, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
+from . import SCHEMA, assets as assets_mod, breakable_sounds, catalog_page, characters, categories, character_sounds, diagnostics, generators, kinds, lineage, published_art, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
 from .paths import forget_roots, library_path, relative_url, replace_generated_file, repo_root, roots
 from .scan import HashCache, scan
 from .page import copy as copy_page
@@ -396,6 +396,7 @@ def main(argv: list[str] | None = None) -> int:
         page.add_argument("--authorship", action="store_true", help="read Git authorship and history previews")
         page.add_argument("--open", action="store_true", help="open the page in a browser when built")
         page.add_argument("--no-cargo", action="store_true", help="do not rebuild a content check binary older than the engine's Rust sources")
+    characters.add_parser(sub)
     n = sub.add_parser("reviews", help="read asset reviews and the work they ask for, or save a review")
     n.add_argument("action", choices=("backlog", "list", "add"),
                    help="backlog: reviews below the polish threshold; list: every review; add: rate the current version")
@@ -487,9 +488,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("serve --out must be inside the repository")
     if args.command == "reviews":
         return reviews.cli(repo, out, args)
+    if args.command == "characters":
+        return characters.cli(repo, out, args)
     if args.command not in ("build", "serve"):
         report = inventory.collect(repo, out, profile=args.profile, python=args.renderer_python, binary=args.content_binary,
-                                   deep=args.deep, runtime_path=args.runtime_snapshot)
+                                   deep=args.deep, runtime_path=args.runtime_snapshot, discovery=False)
         rows = inventory.select(report, query=args.query, kind=args.kind, needs=args.needs_generation,
                                 game_only=args.current_game, lineage=args.lineage, missing=args.missing, strict=args.strict)
         selected = {cid: report["identities"][cid] for unit in rows for cid in unit["identities"]}

@@ -301,12 +301,39 @@ def role_tags(pack: Path) -> dict[str, set[str]]:
     return tags
 
 
+def browse_scope(profile: str) -> dict:
+    """The characters a profile browses: the whole hub for `ambition` (the
+    default), else the one pack it names."""
+    return {"scope": "hosted"} if profile == "ambition" else {"scope": "pack", "pack": str(sources.pack_dir(Path("."), profile))}
+
+
+def with_authored_rows(prepared: dict, roster, repo: Path) -> dict:
+    """Add the scope's authored catalog rows that the prepared export lacks
+    (another provider's, or every row when the export is unavailable). They are
+    labeled `authored`: declared in a catalog, not a prepared definition."""
+    have = {f"{row['provider']}:{row['id']}" for row in prepared.get("characters", [])}
+    added = [{"id": c.id, "provider": c.pack.namespace, "catalog": dict(c.row), "required_actions": [], "moves": [],
+              "sheet_target": Path(c.get("manifest") or "").name.removesuffix("_spritesheet.ron") or None,
+              "capabilities_complete": False, "evidence": "authored"}
+             for c in roster.characters.values() if c.key not in have]
+    return dict(prepared, characters=[*prepared.get("characters", []), *added],
+                authored_catalogs=[str(path) for pack in roster.packs for path in pack.sources_of("character_catalog")],
+                discovery_scope=roster.coverage(repo))
+
+
 def collect(repo: Path, out: Path, *, profile="ambition", python=None, binary=None, deep=False, runtime_path=None,
-            product_report=None, prepared=None, dates=False) -> dict:
+            product_report=None, prepared=None, dates=False, discovery=True) -> dict:
+    """With `discovery`, the browse scope's characters from every pack join the
+    prepared ones, each with its owner, uses and Hall facts (`characters.py`)."""
+    from . import characters
+
     if product_report is None:
         product_report = sources.products(repo, python, deep=deep)
     if prepared is None:
         prepared = sources.content(repo, profile, out, binary)
+    found = characters.Discovery(repo, out, python=python, **browse_scope(profile)) if discovery else None
+    if found is not None:
+        prepared = with_authored_rows(prepared, found.roster, repo)
     prepared["previews"] = sources.previews(prepared, out)
     files = [p for root in roots(repo) if root.tier == "full" for p in root.path.rglob("*") if p.is_file()]
     runtime = json.loads(runtime_path.read_text()) if runtime_path else None
@@ -314,12 +341,24 @@ def collect(repo: Path, out: Path, *, profile="ambition", python=None, binary=No
     if dates and prepared.get("state") == "available":
         from .chronology import attach
         attach(report, prepared, repo)
-    roles = role_tags(sources.pack_dir(repo, profile))
+    packs = found.roster.packs if found is not None else [None]
+    roles = {}
+    for pack in packs:
+        root = pack.root if pack is not None else sources.pack_dir(repo, profile)
+        namespace = pack.namespace if pack is not None else None
+        for cid, tags in role_tags(root).items():
+            roles[(namespace, cid)] = tags
     for identity in report["identities"].values():
-        extra = roles.get(identity.get("id"), set())
+        extra = roles.get((identity.get("provider"), identity.get("id")), roles.get((None, identity.get("id")), set()))
         if extra:
             catalog = identity["catalog"] = dict(identity["catalog"])
             catalog["tags"] = sorted(set(catalog.get("tags") or []) | extra)
+    if found is not None:
+        for key, identity in report["identities"].items():
+            character = found.roster.characters.get(key)
+            if character is not None:
+                identity["discovery"] = found.character(character)
+        report["discovery"] = characters.page_facts(found)
     import subprocess
     revisions = {}
     for name, path in (("game", repo), ("renderer", repo / "tools/ambition_sprite2d_renderer")):

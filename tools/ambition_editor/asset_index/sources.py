@@ -92,6 +92,15 @@ def content_watch(repo: Path, out: Path, profile: str) -> tuple[set[Path], int |
         inputs.update(pack / name for _, name, library in declared if library is None)
     except (OSError, KeyError, ValueError):
         pass
+    if profile == "ambition":
+        # The Characters tab browses every hub pack: a catalog, world or typed
+        # source edit in any of them refreshes it.
+        from .cast import TYPED_REFERENCES, select_packs, world_files as declared_worlds
+        for hosted in select_packs(repo, "hosted")[0]:
+            inputs.add(hosted.root / "pack.ron")
+            for schema in ("character_catalog", "world_manifest", *TYPED_REFERENCES):
+                inputs.update(hosted.sources_of(schema))
+            inputs.update(declared_worlds(hosted))
     return inputs | set(world_files(pack)), report.get("fingerprint")
 
 

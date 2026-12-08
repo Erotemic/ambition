@@ -54,13 +54,13 @@ SPRITES_DIR = default_sprite_assets_dir()
 # absent from Ambition's catalog by design and resolve against the assembled
 # runtime catalog. Share the generator's derivation so this diagnostic does not
 # report those intentional entries as LDtk drift.
-from .generate_hall_of_characters import CATALOG_PATH, PROVIDER_CATALOGS, provider_hall_entries
+from .generate_hall_of_characters import cast, hosted_roster
 
+_ROSTER = hosted_roster()
 PROVIDER_HALL_IDS = {
-    character_id
-    for character_id, _tier, _dialogue in provider_hall_entries(
-        CATALOG_PATH.read_text(), [path.read_text() for path in PROVIDER_CATALOGS]
-    )
+    _ROSTER.characters[key].id
+    for key, decision in cast.hall_plan(_ROSTER).decisions.items()
+    if decision["decision"] == "exhibit" and _ROSTER.characters[key].pack.provider != "ambition"
 }
 
 # Mirror of the Rust `CharacterAnim::from_name` Idle-equivalent

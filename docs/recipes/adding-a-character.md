@@ -15,7 +15,11 @@ create a player/enemy-specific body-construction branch for a new character.
 
 ## 1. Find the provider's character sources
 
+Check whether the design already has a character, and which pack would own it
+([character discovery](character-discovery.md)):
+
 ```bash
+python3 scripts/asset_inspector.py characters inspect <target-or-id>
 python scripts/agent_query.py "CharacterDefinition character catalog prepared character"
 python scripts/agent_query.py tests "try_register_character PreparedCharacterDefinition"
 ```

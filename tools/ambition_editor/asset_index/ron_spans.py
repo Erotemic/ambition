@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import json
 import re
 
@@ -12,6 +13,7 @@ _TOKEN = re.compile(
 )
 _COMMENT = re.compile(r"/\*|\*/")
 _CLOSE = {"(": ")", "{": "}", "[": "]"}
+_QUOTE_ESCAPE = re.compile(r"(?<!\\)((?:\\\\)*)\\'")
 
 
 class Document:
@@ -88,5 +90,62 @@ class Document:
         if hashes is not None:
             return match[0][len(hashes) + 2:-(len(hashes) + 1)]
         if match[0].startswith('"'):
-            return json.loads(match[0])
+            # RON also escapes a single quote, which JSON does not.
+            return json.loads(_QUOTE_ESCAPE.sub(r"\1'", match[0]))
         raise ValueError("Expected a RON string.")
+
+    def line(self, at):
+        """The 1-based source line of token `at`."""
+        if not hasattr(self, "_newlines"):
+            self._newlines = [match.start() for match in re.finditer("\n", self.text)]
+        return bisect.bisect_left(self._newlines, self.tokens[at].start()) + 1
+
+    def document_value(self):
+        """The value of the whole document, whatever its root."""
+        if not self.tokens:
+            raise ValueError("The RON document is empty.")
+        return self.value(0)
+
+    def value(self, start):
+        """The plain value of the RON value starting at token `start`. Records and maps become dicts, lists and
+        tuples lists, `Some(x)` its `x`, a unit variant its name, and a variant
+        with data `{name: data}`. It reads; it does not check a schema."""
+        token = self[start]
+        if token in _CLOSE:
+            close = self.ends[start]
+            groups, current = [], []
+            for at in self.children(start + 1, close):
+                if self[at] == ",":
+                    groups.append(current)
+                    current = []
+                else:
+                    current.append(at)
+            groups = [group for group in [*groups, current] if group]
+            if token == "{" or (token == "(" and groups and len(groups[0]) > 1 and self[groups[0][1]] == ":"):
+                return {name: self.value(span[0]) for name, span in self.entries(start).items()}
+            return [self.value(group[0]) for group in groups]
+        if token[0] == '"' or (token[0] == "r" and token[1:2] in ('"', "#")):
+            return self.string(start)
+        if token[0].isdigit() or token in ("-", "+"):
+            number = self.text[self.tokens[start].start():self.tokens[self._number_end(start)].end()]
+            if number.lower().startswith(("0x", "-0x", "0b", "0o")):
+                return int(number, 0)
+            return float(number) if any(c in number for c in ".eE") else int(number)
+        if token[0].isalpha() or token[0] == "_":
+            follows = start + 1 < len(self.tokens) and self[start + 1] == "("
+            if token in ("true", "false"):
+                return token == "true"
+            if token == "None":
+                return None
+            if token == "Some" and follows:
+                return self.value(start + 2)
+            if follows:
+                return {token: self.value(start + 1)}
+            return token
+        raise ValueError(f"Unexpected RON token {token!r}.")
+
+    def _number_end(self, start):
+        at = start
+        while at + 1 < len(self.tokens) and self[at + 1] not in (",", ")", "]", "}", ":") and self.tokens[at + 1].start() == self.tokens[at].end():
+            at += 1
+        return at

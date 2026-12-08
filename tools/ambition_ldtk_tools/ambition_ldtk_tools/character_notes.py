@@ -65,9 +65,10 @@ from typing import Any, Iterable, Mapping, Sequence
 DEFAULT_CATALOG = "game/ambition_content/assets/data/character_catalog.ron"
 # An existing, stable id keeps the insert deterministic without needing to parse RON.
 SPLICE_ANCHOR = '        "npc_carl_stargan": ('
-# The safest posture for a character that has art but no authored kit yet.
+# The safest posture for a character that has art but no authored kit yet:
+# a draft infers no combat (choose a kit with --action-set when there is one).
 DEFAULT_BRAIN = "patrol_peaceful"
-DEFAULT_ACTION_SET = "striker_swipe"
+DEFAULT_ACTION_SET = "peaceful"
 
 # Dict keys that carry a single prose sentence, in the order they should read
 # once flattened. Anything not listed is appended after these, alphabetically,
@@ -273,9 +274,10 @@ def render_catalog_row(
     """A COMPLETE catalog row for one character, notes included.
 
     The brain/action-set defaults are a starting posture, not a claim about the
-    character: a peaceful patroller with the generic swipe kit is the safest
-    thing to put on a Hall pedestal, and retuning one row afterwards is a
-    one-line edit. Getting the character INTO the game is the hard part.
+    character: a peaceful patroller that does not fight is the safest thing to
+    put on a Hall pedestal, and choosing its kit afterwards is a one-line edit.
+    The manifest is the target's full-tier sheet, the path the publication
+    selects (`sprites/full/<target>_spritesheet.ron`).
     """
     if not display_name.strip():
         raise ValueError("a new catalog row requires a display name")
@@ -283,7 +285,7 @@ def render_catalog_row(
     row = [
         f'        "{notes.character_id}": (',
         f"            display_name: {_ron_string(display_name.strip())},",
-        f'            manifest: "sprites/{target}_spritesheet.ron",',
+        f'            manifest: "sprites/full/{target}_spritesheet.ron",',
         "            tier: MainHall,",
         "            body_kind: Standard,",
         "            composition: None,",

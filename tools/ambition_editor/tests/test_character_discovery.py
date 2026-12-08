@@ -1,0 +1,184 @@
+"""Character discovery reads each fact from its owner, in an explicit scope.
+
+One synthetic repository: two hosted packs, a standalone pack, a hosted pack
+that does not read, a form, a stand-in that shares art, a character whose id
+differs from the product that draws it, and a draft outside every manifest.
+No renderer, game build or generated art is involved."""
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from asset_index import cast, characters  # noqa: E402
+
+
+def _pack(repo, root, namespace, catalog, extra_sources=()):
+    root = repo / root
+    (root / "data").mkdir(parents=True)
+    sources = [("data/character_catalog.ron", "character_catalog"), *extra_sources]
+    listed = ", ".join(f'(path: "{p}", schema: "{s}", version: 1)' for p, s in sources)
+    (root / "pack.ron").write_text(f'(id: "{namespace}_pack", namespace: "{namespace}", sources: [{listed}])')
+    rows = "".join(f'        "{cid}": ({body}),\n' for cid, body in catalog.items())
+    (root / "data/character_catalog.ron").write_text(
+        "(\n    action_set_presets: {\n        \"hero_pulse\": (move_style: Walk),\n    },\n"
+        "    characters: {\n" + rows + "    },\n)\n")
+    return root
+
+
+def _entity(kind, cid):
+    return {"__identifier": kind, "iid": cid + "-iid",
+            "fieldInstances": [{"__identifier": "character_id", "__value": cid}]}
+
+
+def _repo(tmp_path):
+    ambition = _pack(tmp_path, "game/ambition_content/assets", "ambition", {
+        "hero": 'display_name: "Hero", manifest: "sprites/full/hero_spritesheet.ron", tier: MainHall, locomotion_preset: Some("walk")',
+        "hero_buff": 'manifest: "sprites/full/hero_buff_spritesheet.ron", form_of: Some("hero")',
+        "knight": 'manifest: "sprites/full/knight_spritesheet.ron", tier: Basement',
+    }, [("data/worlds.ron", "world_manifest"), ("data/encounters.ron", "encounter_waves")])
+    (ambition / "data/worlds.ron").write_text('(worlds: [(id: "w", file: "main.ldtk")])')
+    (ambition / "data/encounters.ron").write_text('{"arena": [(mobs: [(character: "knight")])]}')
+    (ambition / "worlds").mkdir()
+    level = lambda name, gallery, cid: {"identifier": name, "fieldInstances": [{"__identifier": "gallery", "__value": gallery}],
+                                        "layerInstances": [{"entityInstances": [_entity("NpcSpawn", cid)]}]}
+    (ambition / "worlds/main.ldtk").write_text(json.dumps({"levels": [level("town", False, "hero"), level("hall_of_characters", True, "hero")]}))
+    (ambition / "data/character_drafts").mkdir()
+    (ambition / "data/character_drafts/npc_ghost.ron").write_text('(id: "npc_ghost", manifest: "sprites/full/ghost_spritesheet.ron")')
+    _pack(tmp_path, "game/ambition_demo_sanic/assets", "sanic_demo", {
+        "rival": 'manifest: "sprites/full/knight_spritesheet.ron"',
+        "snake": 'manifest: "sprites/full/snake_spritesheet.ron"',
+    })
+    _pack(tmp_path, "game/ambition_demo_pocket/assets", "pocket_demo", {
+        "pocket_hero": 'manifest: "sprites/full/pocket_spritesheet.ron"',
+    })
+    publication = tmp_path / "game/ambition_content_library/generated/art_publication"
+    publication.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for name in ("hero", "knight", "snake", "pocket"):
+        path = f"bundles/b/{name}_spritesheet.ron"
+        (publication / path).parent.mkdir(parents=True, exist_ok=True)
+        (publication / path).write_text("()")
+        files[f"sprites/full/{name}_spritesheet.ron"] = {"path": path, "unit": f"target:{name}"}
+    (publication / "published.json").write_text(json.dumps({"files": files}))
+    return tmp_path
+
+
+def _products(*units):
+    return {"available": True, "complete": True, "warnings": [], "cache": "fixture",
+            "units": {f"target:{t}": {"target": t, "sheets": [f"sprites/full/{s}_spritesheet.ron"], "hint": hint,
+                                      "source": f"targets/{t}.py", "command": f"regen {t}", "source_state": "available",
+                                      "selected": published} for t, s, hint, published in units}}
+
+
+def _discovery(repo, **scope):
+    d = characters.Discovery(repo, repo / ".agent", **scope)
+    d._products = _products(
+        ("hero", "hero", None, True),
+        ("solid_serpent", "snake", {"character_id": "npc_solid_serpent"}, True),
+        ("ghost", "ghost", {"character_id": "npc_ghost", "display_name": "Ghost"}, False),
+        ("hero_redesign", "hero_redesign", {"character_id": "hero"}, True),
+        ("pocket", "pocket", {"character_id": "pocket_hero"}, True),
+    )
+    return d
+
+
+def test_the_hosted_scope_keeps_available_packs_and_names_the_unread_ones(tmp_path):
+    repo = _repo(tmp_path)
+    roster = cast.roster(repo)
+    assert {"ambition:hero", "sanic_demo:snake"} <= set(roster.characters)
+    assert "pocket_demo:pocket_hero" not in roster.characters
+    states = {p.provider: p.state for p in roster.packs}
+    assert states["mary_o"] == "unavailable" and states["ambition"] == "available"
+    assert not roster.complete
+    # Only the `characters` map: a preset is not a character.
+    assert not roster.resolve("hero_pulse")
+    # The host's rule: versus needs Mary-O and Sanic.
+    installed, excluded = cast.hub_selection(["ambition", "sanic", "versus"])
+    assert installed == ["ambition", "sanic"] and "needs mary_o" in excluded[-1]["reason"]
+
+
+def test_a_character_is_found_by_its_owner_and_its_art_by_the_manifest(tmp_path):
+    d = _discovery(_repo(tmp_path))
+    snake = characters.inspect(d, "snake")["matches"]
+    assert [m["key"] for m in snake if m["type"] == "character"] == ["sanic_demo:snake"]
+    assert snake[0]["source"].endswith("ambition_demo_sanic/assets/data/character_catalog.ron:7")
+    serpent = characters.inspect(d, "solid_serpent")["matches"][0]
+    assert serpent["intent"] == "character"
+    assert serpent["evidence"][0]["by"] == ["sanic_demo:snake"]
+    hero = characters.inspect(d, "hero")["matches"][0]
+    assert hero["art"]["state"] == "selected" and hero["art"]["producer"] == "target:hero"
+    assert [u["room"] for u in hero["uses"]] == ["town"]
+    assert hero["hall"] == {"state": "seated", "tier": "MainHall", "seats": ["hall_of_characters"]}
+    assert "states locomotion" in hero["construction"]["facts"][0]
+
+
+def test_the_hall_reports_forms_stand_ins_and_missing_seats_separately(tmp_path):
+    d = _discovery(_repo(tmp_path))
+    by_key = {c.key: d.character(c) for c in d.roster.characters.values()}
+    assert by_key["ambition:hero_buff"]["hall"]["state"] == "represented-by-parent"
+    assert by_key["sanic_demo:rival"]["hall"]["state"] == "stand-in"
+    assert "ambition:knight" in by_key["sanic_demo:rival"]["hall"]["reason"]
+    assert by_key["ambition:knight"]["hall"]["state"] == "selected, not seated"
+    assert by_key["ambition:knight"]["uses"][0]["kind"] == "encounter-wave"
+
+
+def test_designs_are_bucketed_by_declared_evidence_only(tmp_path):
+    d = _discovery(_repo(tmp_path))
+    designs = d.designs()
+    assert designs["target:ghost"]["intent"] == "named-design"
+    assert characters.bucket_of(designs["target:ghost"]) == "unpublished"
+    assert designs["target:ghost"]["draft"]["id"] == "npc_ghost"
+    assert designs["target:hero_redesign"]["intent"] == "alternative-art"
+    # Selected only by a standalone pack: not "unconnected" from the hosted view.
+    assert designs["target:pocket"]["intent"] == "outside-scope"
+    assert characters.bucket_of(designs["target:pocket"]) is None
+    repository = _discovery(d.repo, scope="repository")
+    assert repository.designs()["target:pocket"]["intent"] == "character"
+    assert repository.character(repository.roster.characters["pocket_demo:pocket_hero"])["hall"]["state"] == "not in the hub composition"
+
+
+def test_a_draft_is_shown_as_a_draft_beside_the_owner_of_its_art(tmp_path):
+    d = _discovery(_repo(tmp_path))
+    draft = next(m for m in characters.inspect(d, "npc_ghost")["matches"] if m["type"] == "draft")
+    assert draft["admitted"] is False and draft["manifest_selected_by"] == []
+
+
+def test_the_command_reports_partial_coverage_without_failing(tmp_path, capsys):
+    repo = _repo(tmp_path)
+    args = SimpleNamespace(action="list", name=None, where="unpublished", published=None, scope="hosted", game=None,
+                           pack=None, limit=40, offset=0, all=False, json=True, renderer_python=None)
+    d = _discovery(repo)
+    original = characters.Discovery
+    characters.Discovery = lambda *a, **k: d
+    try:
+        assert characters.cli(repo, repo / ".agent", args) == 0
+    finally:
+        characters.Discovery = original
+    result = json.loads(capsys.readouterr().out)
+    assert [row["target"] for row in result["rows"]] == ["ghost"]
+    assert result["evidence"]["roster"]["complete"] is False
+
+
+def test_a_source_edit_is_seen_on_the_next_query(tmp_path):
+    repo = _repo(tmp_path)
+    assert not cast.roster(repo, cache=cast.SourceCache(repo / ".agent/c.json")).resolve("newcomer")
+    catalog = repo / "game/ambition_demo_sanic/assets/data/character_catalog.ron"
+    catalog.write_text(catalog.read_text().replace('        "snake"', '        "newcomer": (manifest: "sprites/full/new_spritesheet.ron"),\n        "snake"'))
+    assert cast.roster(repo, cache=cast.SourceCache(repo / ".agent/c.json")).resolve("newcomer")[0].key == "sanic_demo:newcomer"
+
+
+def test_a_cast_edit_is_routed_to_the_pack_that_declares_the_character(tmp_path):
+    from asset_index import edit_content
+
+    repo = _repo(tmp_path)
+    ambition = repo / "game/ambition_content/assets"
+    sanic_catalog = repo / "game/ambition_demo_sanic/assets/data/character_catalog.ron"
+    before = (ambition / "data/character_catalog.ron").read_text()
+    current = edit_content.character_cast(repo, ambition, {"id": "sanic_demo:snake"})
+    saved = edit_content.character_cast(repo, ambition, {"id": "sanic_demo:snake", "revision": current["revision"],
+                                                        "cast": {"importance": "Secondary", "roles": {}}}, save=True)
+    assert saved["cast"]["importance"] == "Secondary"
+    assert "importance: Secondary" in sanic_catalog.read_text()
+    assert (ambition / "data/character_catalog.ron").read_text() == before
+    assert cast.roster(repo).resolve("sanic_demo:snake")[0].get("cast")["importance"] == "Secondary"

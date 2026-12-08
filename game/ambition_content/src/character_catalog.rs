@@ -4,8 +4,8 @@
 //! The catalog schema, parser, and App-local fragment registry live in
 //! `ambition_characters::actor::character_catalog`. Runtime systems consume
 //! the assembled `CharacterCatalog` resource. The RON stays a loose file here
-//! so the Python tools (`ambition_ldtk_tools.codegen_character_catalog`, the
-//! hall generator) can read it from disk.
+//! so the Python tools (`scripts/asset_inspector.py characters`, the hall
+//! generator) can read it from disk.
 
 /// The authored roster RON, a pack source: read off disk in desktop
 /// development, embedded under `static_content` (see

@@ -243,6 +243,14 @@ the three jobs in sequence, build included:
 | 2026-12-08, demo apps under libtest, slow unit tests tiered (d1ae558e3) | 955 s (822 s build; 203 tests in 130 s) | 383 s | 247 s demo apps + 584 s (532 tests) | 2169 s |
 | 2026-12-08, tier refreshed from that run, plus the domain declaration (d1ae558e3 + step 6) | 829 s (678 s build; 203 tests in 149 s) | 367 s | 184 s demo apps + 475 s (477 tests) | 1857 s |
 
+A routine change, measured the same way: a change to one `ambition_combat`
+file (`23772e1e6`, the file touched), which selects four jobs and 149 `app_it`
+modules. Every job passed.
+
+| Run | Integration (nextest) | Unit (libtest) | Demo apps | `app_it` | Total |
+|---|---|---|---|---|---|
+| 2026-12-08, combat change (23772e1e6) | 264 s (150 s build; 146 tests in 111 s) | 287 s (125 crates) | 157 s | 283 s | 991 s |
+
 The integration job was the dominant cost: 320 of its 452 tests were six
 app binaries, and under libtest those binaries spent 1050 s, 67% of their
 test-seconds in tests of 10 s or more. The tier now takes those tests

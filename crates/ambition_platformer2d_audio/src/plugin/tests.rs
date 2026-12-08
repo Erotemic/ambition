@@ -77,13 +77,17 @@ fn frames(app: &mut App, count: usize) {
     }
 }
 fn ready(app: &mut App) {
-    for _ in 0..100 {
+    // Held here, not looked up each frame: the library retires a source the
+    // director did not request in its last update, so a decode slower than one
+    // frame (a loaded machine) found no entry on the second.
+    let handle = app
+        .world()
+        .resource::<AudioLibrary>()
+        .resolved_track_handle("title")
+        .expect("the fixture resolves the title track");
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while std::time::Instant::now() < deadline {
         frames(app, 1);
-        let handle = app
-            .world()
-            .resource::<AudioLibrary>()
-            .resolved_track_handle("title")
-            .unwrap();
         if app
             .world()
             .resource::<Assets<ambition_audio::library::KiraAudioSource>>()
@@ -92,7 +96,7 @@ fn ready(app: &mut App) {
             return;
         }
     }
-    panic!("the WAV did not decode");
+    panic!("the WAV did not decode within 30 s");
 }
 
 #[test]

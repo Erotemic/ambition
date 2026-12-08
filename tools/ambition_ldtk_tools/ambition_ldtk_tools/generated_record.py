@@ -162,17 +162,19 @@ def generator_for(ldtk: Path, level_id: str) -> str | None:
         return recorded
     from ambition_ldtk_tools.ldtk.paths import _repo_root
 
+    import re
+
     root = _repo_root()
-    needle = f'"{level_id}"'
+    # A generator names each room it makes once, as a constant
+    # (`MINE = "math_mobius_mine"`) or as the district-prefixed id it spells.
+    named = re.compile(rf'^\s*[A-Za-z_]\w*\s*=\s*"{re.escape(level_id)}"', re.M)
     dirs = {
         path.parent
         for path in (root / GENERATORS_DIR).glob("*/*.py")
-        if needle in path.read_text(errors="replace")
+        if named.search(path.read_text(errors="replace"))
     }
     scripts = [d / "make_specs.py" for d in dirs if (d / "make_specs.py").exists()]
     if len(scripts) != 1:
-        # A generator that spells its ids (`f"castle_godwin_{name}"`) is the
-        # district its levels are prefixed with.
         prefixed = [d / "make_specs.py" for d in (root / GENERATORS_DIR).iterdir()
                     if level_id.startswith(d.name + "_") and (d / "make_specs.py").exists()]
         scripts = scripts if len(prefixed) != 1 else prefixed

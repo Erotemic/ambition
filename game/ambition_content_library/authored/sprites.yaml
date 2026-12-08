@@ -18,6 +18,7 @@ collections:
       robot_medic: "Review sheet (configs/review): every action drawn for the art review; the game draws this body from its runtime target."
       robot_miner: "Review sheet (configs/review): every action drawn for the art review; the game draws this body from its runtime target."
       marshal_gallus_v1: "Lineage keepsake (lineage_variants.yaml): Marshal Gallus's first draft, rendered for review; it ships only if chosen as a skin."
+      absurd_general: "Lineage keepsake (lineage_variants.yaml): the box-coat General of an earlier era; npc_general now draws from the Gate Authority uniform target, and this sheet stays for lineage review."
       mechanical_bull_transform: "Transformation study. The playable bull and minotaur sheets supply the change clips."
       train_robber_transform: "Transformation study. The playable locomotive and robot sheets supply the change clips."
       robot_heavy: "A multi-variant rig (bastion, arsenal, ...); the bare name is not a character. Its variants ship as catalog entries once the publisher installs them (see `npc_robot_heavy` in character_catalog.ron)."

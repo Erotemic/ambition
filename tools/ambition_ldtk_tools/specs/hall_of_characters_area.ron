@@ -8498,7 +8498,7 @@
                 fields: (
                     character_id: "npc_coal_bear",
                     prompt: "Inspect",
-                    dialogue_id: "",
+                    dialogue_id: "hall_npc_coal_bear",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),

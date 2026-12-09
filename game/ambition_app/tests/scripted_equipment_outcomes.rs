@@ -105,14 +105,14 @@ fn equips_and_stows_answer_with_the_hand_and_worn_set_through_replay() {
         .map(|(_, id)| id.as_str().to_owned())
         .expect("the Creator is in the wake room");
     let catalog = world.resource::<ItemCatalog>().clone();
-    let id = |item| catalog.dialog_id(item).unwrap().to_owned();
+    let id = |item| catalog.id(item).unwrap().to_owned();
     let source = SOURCE
         .replace("PLAYER", &player_id)
         .replace("TEACHER", &teacher_id)
-        .replace("\"HELD\"", &format!("{:?}", id(Item::GunSword)))
-        .replace("\"UNOWNED\"", &format!("{:?}", id(Item::PortalGun)))
-        .replace("\"WORN\"", &format!("{:?}", id(Item::Dash)))
-        .replace("\"PLAIN\"", &format!("{:?}", id(Item::HealthCell)));
+        .replace("\"HELD\"", &format!("{:?}", id(ambition_platformer2d::items::test_item("gunsword"))))
+        .replace("\"UNOWNED\"", &format!("{:?}", id(ambition_platformer2d::items::test_item("portalgun"))))
+        .replace("\"WORN\"", &format!("{:?}", id(ambition_platformer2d::items::test_item("dash"))))
+        .replace("\"PLAIN\"", &format!("{:?}", id(ambition_platformer2d::items::test_item("healthcell"))));
     drop(sim);
     let dir = std::env::temp_dir().join(format!("ambition_equipment_outcomes_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -123,7 +123,7 @@ fn equips_and_stows_answer_with_the_hand_and_worn_set_through_replay() {
     sim.step_n(AgentAction::default(), 4);
     let world = sim.world_mut();
     let mut bag = OwnedItems::default();
-    for item in [Item::GunSword, Item::Dash, Item::HealthCell] {
+    for item in [ambition_platformer2d::items::test_item("gunsword"), ambition_platformer2d::items::test_item("dash"), ambition_platformer2d::items::test_item("healthcell")] {
         bag.grant(&catalog, item, 1);
     }
     world.insert_resource(bag);

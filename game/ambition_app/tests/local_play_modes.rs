@@ -1084,12 +1084,12 @@ fn item_requests_restore_and_equip_the_joined_participant() {
             mana.drain(mana.current);
         }
         let catalog = ambition_platformer2d::items::item_catalog(app.world()).clone();
-        for item in [Item::HealthCell, Item::ManaCell, Item::EyeLaser] {
+        for item in [ambition_platformer2d::items::test_item("healthcell"), ambition_platformer2d::items::test_item("manacell"), ambition_platformer2d::items::test_item("eyelaser")] {
             app.world_mut().resource_mut::<OwnedItems>().grant(&catalog, item, 1);
         }
-        write_host_intent(app.world_mut(), ItemUseRequested { participant: slot, item: Item::HealthCell });
-        write_host_intent(app.world_mut(), ItemUseRequested { participant: slot, item: Item::ManaCell });
-        write_host_intent(app.world_mut(), ItemEquipRequested { participant: slot, item: Item::EyeLaser });
+        write_host_intent(app.world_mut(), ItemUseRequested { participant: slot, item: ambition_platformer2d::items::test_item("healthcell") });
+        write_host_intent(app.world_mut(), ItemUseRequested { participant: slot, item: ambition_platformer2d::items::test_item("manacell") });
+        write_host_intent(app.world_mut(), ItemEquipRequested { participant: slot, item: ambition_platformer2d::items::test_item("eyelaser") });
         for _ in 0..6 { app.update(); }
         for (seat, body) in bodies.into_iter().enumerate() {
             let requested = seat == slot.0 as usize;

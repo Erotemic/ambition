@@ -154,11 +154,6 @@ pub fn apply_shop_transactions(
     }
 }
 
-/// How much one Health Cell heals.
-pub const HEALTH_CELL_HEAL: i32 = 4;
-/// How much Mana one Mana Cell restores.
-pub const MANA_CELL_RESTORE: f32 = 40.0;
-
 /// What a merchant's deal took from the shared bag, with the room and the
 /// tick (ISL-2d): a rewind of that room puts it back, since the deal's other
 /// side is in the room's snapshot, and its replay deals again. And what a
@@ -266,13 +261,12 @@ pub fn apply_item_uses(
     world: &mut World,
     requests: &mut bevy::ecs::system::SystemState<ReplayMessageReader<ambition_items::ItemUseRequested>>,
 ) {
-    use ambition_items::Item;
     let Ok(mut reader) = requests.get_mut(world) else { return; };
     let requests: Vec<ambition_items::ItemUseRequested> = reader.read().copied().collect();
     for request in requests {
         let Some(body) = driven_body_in(world, request.participant) else { continue; };
         let item = request.item;
-        if !matches!(item, Item::HealthCell | Item::ManaCell) {
+        if ambition_items::item_catalog(world).use_effect(item).is_none() {
             warn!(target: "crate::narrative", "a use of {item:?} was asked for, and it is not a consumable");
             continue;
         }
@@ -498,12 +492,12 @@ mod tests {
 
         app.world_mut().write_message(ItemGrantRequested {
             participant: None,
-            item: Item::HealthCell,
+            item: ambition_items::test_item("healthcell"),
             count: 2,
         });
         app.update();
         assert_eq!(
-            app.world().resource::<OwnedItems>().count(Item::HealthCell),
+            app.world().resource::<OwnedItems>().count(ambition_items::test_item("healthcell")),
             2
         );
     }
@@ -525,13 +519,13 @@ mod tests {
 
         app.world_mut().write_message(ShopTransactionRequested {
             participant: None,
-            item: Item::HealthCell,
+            item: ambition_items::test_item("healthcell"),
             price: 10,
             side: ShopSide::Buy,
         });
         app.update();
         assert_eq!(
-            app.world().resource::<OwnedItems>().count(Item::HealthCell),
+            app.world().resource::<OwnedItems>().count(ambition_items::test_item("healthcell")),
             1
         );
         let balance = app
@@ -545,13 +539,13 @@ mod tests {
         // the poison: a price the player cannot meet must move neither.
         app.world_mut().write_message(ShopTransactionRequested {
             participant: None,
-            item: Item::HealthCell,
+            item: ambition_items::test_item("healthcell"),
             price: 5_000,
             side: ShopSide::Buy,
         });
         app.update();
         assert_eq!(
-            app.world().resource::<OwnedItems>().count(Item::HealthCell),
+            app.world().resource::<OwnedItems>().count(ambition_items::test_item("healthcell")),
             1,
             "an unaffordable purchase handed over the goods anyway"
         );
@@ -569,7 +563,7 @@ mod tests {
         app.insert_resource(ambition_items::test_item_catalog().clone());
         app.insert_resource(ambition_time::SimTick(7));
         let mut owned = OwnedItems::default();
-        owned.grant(ambition_items::test_item_catalog(), Item::ManaCell, 1);
+        owned.grant(ambition_items::test_item_catalog(), ambition_items::test_item("manacell"), 1);
         app.insert_resource(owned);
         app.init_resource::<BagUsesInRooms>();
         app.add_message::<ShopTransactionRequested>();
@@ -588,7 +582,7 @@ mod tests {
             .spawn((BodyWallet { balance: 30 }, DrivingParticipant(PlayerSlot(1)), InRoomInstance(bobs)))
             .id();
         // Two prices, so the two sides cannot cancel on the wrong wallet.
-        for (item, price, side) in [(Item::HealthCell, 10, ShopSide::Buy), (Item::ManaCell, 4, ShopSide::Sell)] {
+        for (item, price, side) in [(ambition_items::test_item("healthcell"), 10, ShopSide::Buy), (ambition_items::test_item("manacell"), 4, ShopSide::Sell)] {
             app.world_mut().write_message(ShopTransactionRequested {
                 participant: Some(PlayerSlot(1)),
                 item,
@@ -602,7 +596,7 @@ mod tests {
         assert_eq!(balance(&app, bob), Some(24), "Bob's wallet did not pay 10 and take 4");
         let bag = |app: &App| {
             let owned = app.world().resource::<OwnedItems>();
-            (owned.count(Item::HealthCell), owned.count(Item::ManaCell))
+            (owned.count(ambition_items::test_item("healthcell")), owned.count(ambition_items::test_item("manacell")))
         };
         assert_eq!(bag(&app), (1, 0), "premise: the purchase and the sale moved the bag");
 
@@ -611,16 +605,16 @@ mod tests {
         // whoever asks; Bob's 24 coins meet a 24-coin price and not 25.
         use ambition_items::transaction::ExchangeRefusal;
         let world = app.world();
-        assert_eq!(shop_offer(world, bob, ShopSide::Sell, Item::ManaCell, 4), Err(ExchangeRefusal::InsufficientItems(Item::ManaCell)));
-        assert_eq!(shop_offer(world, bob, ShopSide::Buy, Item::HealthCell, 24), Ok(()));
-        assert_eq!(shop_offer(world, bob, ShopSide::Buy, Item::HealthCell, 25), Err(ExchangeRefusal::InsufficientFunds));
-        assert_eq!(shop_offer(world, alice, ShopSide::Buy, Item::HealthCell, 25), Ok(()), "Alice's own purse answers her offer");
+        assert_eq!(shop_offer(world, bob, ShopSide::Sell, ambition_items::test_item("manacell"), 4), Err(ExchangeRefusal::InsufficientItems(ambition_items::test_item("manacell"))));
+        assert_eq!(shop_offer(world, bob, ShopSide::Buy, ambition_items::test_item("healthcell"), 24), Ok(()));
+        assert_eq!(shop_offer(world, bob, ShopSide::Buy, ambition_items::test_item("healthcell"), 25), Err(ExchangeRefusal::InsufficientFunds));
+        assert_eq!(shop_offer(world, alice, ShopSide::Buy, ambition_items::test_item("healthcell"), 25), Ok(()), "Alice's own purse answers her offer");
         assert_eq!(app.world().get::<BodyWallet>(bob).map(|wallet| wallet.balance), Some(24), "an offer changed the purse");
 
         let mut log = app.world_mut().resource_mut::<BagUsesInRooms>();
         assert!(log.retract_room_spends(alices, 6).is_empty() && log.retract_room_gains(alices, 6).is_empty(), "Alice's room took Bob's deal back");
-        assert_eq!(log.retract_room_spends(bobs, 6), [(Item::ManaCell, 1)], "Bob's room did not put back the item he sold");
-        assert_eq!(log.retract_room_gains(bobs, 6), [(Item::HealthCell, 1)], "Bob's room did not take back what he bought");
+        assert_eq!(log.retract_room_spends(bobs, 6), [(ambition_items::test_item("manacell"), 1)], "Bob's room did not put back the item he sold");
+        assert_eq!(log.retract_room_gains(bobs, 6), [(ambition_items::test_item("healthcell"), 1)], "Bob's room did not take back what he bought");
     }
 
     #[test]
@@ -631,8 +625,8 @@ mod tests {
             let mut app = App::new();
             app.insert_resource(catalog.clone());
             let mut owned = OwnedItems::default();
-            owned.grant(catalog, Item::EyeLaser, 1);
-            owned.grant(catalog, Item::Fireball, 1);
+            owned.grant(catalog, ambition_items::test_item("eyelaser"), 1);
+            owned.grant(catalog, ambition_items::test_item("fireball"), 1);
             app.insert_resource(owned);
             app.add_message::<ambition_items::ItemEquipRequested>();
             app.add_systems(Update, apply_item_equips);
@@ -642,13 +636,13 @@ mod tests {
                 app.world().get::<WornEquipment>(entity)
                     .map(|worn| worn.rows.iter().map(|row| row.id.clone()).collect::<Vec<_>>())
             };
-            for item in [Item::EyeLaser, Item::Fireball] {
+            for item in [ambition_items::test_item("eyelaser"), ambition_items::test_item("fireball")] {
                 app.world_mut().write_message(ambition_items::ItemEquipRequested { participant, item });
             }
             app.update();
             assert_eq!(worn_ids(&app, body), Some(vec!["fireball".into()]), "same-tick requests must retain their order");
             assert_eq!(worn_ids(&app, other), None);
-            app.world_mut().write_message(ambition_items::ItemEquipRequested { participant, item: Item::SwordStance });
+            app.world_mut().write_message(ambition_items::ItemEquipRequested { participant, item: ambition_items::test_item("swordstance") });
             app.update();
             assert_eq!(worn_ids(&app, body), Some(vec!["fireball".into()]), "an unowned variant must be refused");
         }
@@ -667,7 +661,7 @@ mod tests {
             .into_iter()
             .map(|item| {
                 let mut meta = shipped.meta(item).cloned().expect("the test catalog names every slot");
-                if item == Item::PrecisionBlink {
+                if item == ambition_items::test_item("precisionblink") {
                     let row = |id: &str| EquipmentRow {
                         exclusive_slot: Some("blink".into()),
                         id: id.into(),
@@ -689,7 +683,7 @@ mod tests {
         let mut app = App::new();
         app.insert_resource(catalog.clone());
         let mut owned = OwnedItems::default();
-        owned.grant(&catalog, Item::PrecisionBlink, 1);
+        owned.grant(&catalog, ambition_items::test_item("precisionblink"), 1);
         app.insert_resource(owned);
         app.add_message::<ambition_items::ItemEquipRequested>();
         app.add_systems(Update, (apply_item_equips, level_worn_abilities).chain());
@@ -699,15 +693,15 @@ mod tests {
             app.world().get::<WornEquipment>(entity).map(|worn| worn.rows.iter().map(|row| row.id.clone()).collect::<Vec<_>>())
         };
 
-        app.world_mut().write_message(ambition_items::ItemEquipRequested { participant: PlayerSlot(0), item: Item::PrecisionBlink });
+        app.world_mut().write_message(ambition_items::ItemEquipRequested { participant: PlayerSlot(0), item: ambition_items::test_item("precisionblink") });
         app.update();
         assert_eq!(worn(&app, body), Some(vec!["blink_1".into()]), "one in the bag is level 1");
 
-        app.world_mut().resource_mut::<OwnedItems>().grant(&catalog, Item::PrecisionBlink, 1);
+        app.world_mut().resource_mut::<OwnedItems>().grant(&catalog, ambition_items::test_item("precisionblink"), 1);
         app.update();
         assert_eq!(worn(&app, body), Some(vec!["blink_2".into()]), "a second pickup raised the worn level");
 
-        app.world_mut().resource_mut::<OwnedItems>().take(Item::PrecisionBlink, 1);
+        app.world_mut().resource_mut::<OwnedItems>().take(ambition_items::test_item("precisionblink"), 1);
         app.update();
         assert_eq!(worn(&app, body), Some(vec!["blink_1".into()]), "a count restored to one lowered it");
         assert_eq!(worn(&app, bystander), Some(Vec::new()), "a body that wears no level is not touched");
@@ -722,8 +716,8 @@ mod tests {
             let catalog = ambition_items::test_item_catalog();
             let mut app = App::new();
             let mut owned = OwnedItems::default();
-            owned.grant(catalog, Item::HealthCell, 2);
-            owned.grant(catalog, Item::ManaCell, 2);
+            owned.grant(catalog, ambition_items::test_item("healthcell"), 2);
+            owned.grant(catalog, ambition_items::test_item("manacell"), 2);
             app.insert_resource(owned);
             app.add_message::<ambition_items::ItemUseRequested>();
             app.add_message::<ambition_damage::healing::BodyHealRequested>();
@@ -735,7 +729,7 @@ mod tests {
                 bodies.push(app.world_mut().spawn((DrivingParticipant(PlayerSlot(slot)),
                     BodyHealth::new(Health { current: 1, max: 10, invulnerable: Default::default() }), mana)).id());
             }
-            for item in [Item::HealthCell, Item::ManaCell] {
+            for item in [ambition_items::test_item("healthcell"), ambition_items::test_item("manacell")] {
                 app.world_mut().write_message(ambition_items::ItemUseRequested { participant, item });
             }
             app.update();
@@ -745,15 +739,15 @@ mod tests {
                 assert_eq!(app.world().get::<ActorResources>(body).unwrap().level_of(&MANA).unwrap().current,
                     if requested { 60.0 } else { 20.0 });
             }
-            assert_eq!(app.world().resource::<OwnedItems>().count(Item::HealthCell), 1);
-            assert_eq!(app.world().resource::<OwnedItems>().count(Item::ManaCell), 1);
+            assert_eq!(app.world().resource::<OwnedItems>().count(ambition_items::test_item("healthcell")), 1);
+            assert_eq!(app.world().resource::<OwnedItems>().count(ambition_items::test_item("manacell")), 1);
             app.world_mut().entity_mut(bodies[participant.0 as usize]).remove::<DrivingParticipant>();
-            for item in [Item::HealthCell, Item::ManaCell] {
+            for item in [ambition_items::test_item("healthcell"), ambition_items::test_item("manacell")] {
                 app.world_mut().write_message(ambition_items::ItemUseRequested { participant, item });
             }
             app.update();
-            assert_eq!(app.world().resource::<OwnedItems>().count(Item::HealthCell), 1, "an absent body must not spend inventory");
-            assert_eq!(app.world().resource::<OwnedItems>().count(Item::ManaCell), 1);
+            assert_eq!(app.world().resource::<OwnedItems>().count(ambition_items::test_item("healthcell")), 1, "an absent body must not spend inventory");
+            assert_eq!(app.world().resource::<OwnedItems>().count(ambition_items::test_item("manacell")), 1);
         }
     }
 }

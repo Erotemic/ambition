@@ -232,33 +232,34 @@ fn hold(world: &mut World, room: LiveRoomInstance, operation: BagOperation) -> B
     BagAdmission::Held
 }
 
-/// Whether one `item` does anything for `body`: a Health Cell for a body with
-/// health, a Mana Cell for a body that holds Mana.
+/// Whether one `item` does anything for `body`, by its catalog use: a heal
+/// for a body with health, Mana for a body that holds Mana. An item with no
+/// use does nothing.
 pub fn cell_takes_effect(world: &World, body: Entity, item: Item) -> bool {
-    match item {
-        Item::HealthCell => world.get::<ambition_characters::actor::BodyHealth>(body).is_some(),
-        Item::ManaCell => world
+    match ambition_items::item_catalog(world).use_effect(item) {
+        Some(ambition_items::ItemUse::RestoreHealth(_)) => world.get::<ambition_characters::actor::BodyHealth>(body).is_some(),
+        Some(ambition_items::ItemUse::RestoreMana(_)) => world
             .get::<ambition_platformer2d_core::resources::ActorResources>(body)
             .is_some_and(|bank| bank.level_of(&ambition_abilities::mana::MANA).is_some()),
-        _ => false,
+        None => false,
     }
 }
 
-/// Apply one `item`'s effect to `body`: the heal is a request the heal
+/// Apply one `item`'s use to `body`: the heal is a request the heal
 /// applier reads later this tick; the Mana is refilled now.
 pub fn apply_cell_effect(world: &mut World, body: Entity, item: Item) {
-    match item {
-        Item::HealthCell => {
-            world.write_message(ambition_damage::healing::BodyHealRequested::new(crate::narrative::HEALTH_CELL_HEAL, body));
+    match ambition_items::item_catalog(world).use_effect(item) {
+        Some(ambition_items::ItemUse::RestoreHealth(amount)) => {
+            world.write_message(ambition_damage::healing::BodyHealRequested::new(amount, body));
         }
-        Item::ManaCell => {
+        Some(ambition_items::ItemUse::RestoreMana(amount)) => {
             if let Some(mut bank) = world.get_mut::<ambition_platformer2d_core::resources::ActorResources>(body) {
                 if let Some(mana) = bank.level_of_mut(&ambition_abilities::mana::MANA) {
-                    mana.refill(crate::narrative::MANA_CELL_RESTORE);
+                    mana.refill(amount);
                 }
             }
         }
-        _ => {}
+        None => {}
     }
 }
 
@@ -444,7 +445,7 @@ mod retirement_tests {
         world.insert_resource(ambition_time::SimTick(10));
         world.insert_resource(ConfirmedFrameBoundary { current: 10, confirmed: 9, session: 0 });
         world.init_resource::<OwnedItems>();
-        world.resource_mut::<OwnedItems>().put_back(Item::HealthCell, 1);
+        world.resource_mut::<OwnedItems>().put_back(ambition_items::test_item("healthcell"), 1);
         world.init_resource::<HeldBagOperations>();
         world.init_resource::<bevy::ecs::message::Messages<ambition_damage::healing::BodyHealRequested>>();
         world
@@ -495,13 +496,13 @@ mod retirement_tests {
     fn a_recipient_whose_room_retires_before_the_cut_gets_nothing_and_the_cell_returns_once() {
         let mut stays = world();
         let bob = body(&mut stays, "bob", LAB);
-        assert_eq!(admit_use(&mut stays, bob, Item::HealthCell), BagAdmission::Held);
+        assert_eq!(admit_use(&mut stays, bob, ambition_items::test_item("healthcell")), BagAdmission::Held);
         confirm(&mut stays, 12);
         assert_eq!((outcomes(&stays), heals(&stays)), (vec!["allocated", "consumed"], 1), "control: a recipient in its room is healed");
 
         let mut leaves = world();
         let bob = body(&mut leaves, "bob", LAB);
-        assert_eq!(admit_use(&mut leaves, bob, Item::HealthCell), BagAdmission::Held);
+        assert_eq!(admit_use(&mut leaves, bob, ambition_items::test_item("healthcell")), BagAdmission::Held);
         // The lab retires: Bob is in the hub, and a new lab holds a body of
         // the same placement.
         leaves.entity_mut(bob).insert(InRoomInstance(HUB));
@@ -509,16 +510,16 @@ mod retirement_tests {
         confirm(&mut leaves, 12);
         assert_eq!(outcomes(&leaves), vec!["allocated", "returned"]);
         assert_eq!(heals(&leaves), 0, "the cell reached a body at another address");
-        assert_eq!(leaves.resource::<OwnedItems>().count(Item::HealthCell), 1, "the cell did not come back");
+        assert_eq!(leaves.resource::<OwnedItems>().count(ambition_items::test_item("healthcell")), 1, "the cell did not come back");
         confirm(&mut leaves, 13);
-        assert_eq!(leaves.resource::<OwnedItems>().count(Item::HealthCell), 1, "the cell came back twice");
+        assert_eq!(leaves.resource::<OwnedItems>().count(ambition_items::test_item("healthcell")), 1, "the cell came back twice");
         assert_eq!(leaves.resource::<HeldBagOperations>().open_allocations(), 0);
 
         // Bob dies before the cut and his placement is built again in the
         // same room: the same SimId and room, another occurrence.
         let mut rebuilt = world();
         let bob = body(&mut rebuilt, "bob", LAB);
-        assert_eq!(admit_use(&mut rebuilt, bob, Item::HealthCell), BagAdmission::Held);
+        assert_eq!(admit_use(&mut rebuilt, bob, ambition_items::test_item("healthcell")), BagAdmission::Held);
         rebuilt.despawn(bob);
         body(&mut rebuilt, "bob", LAB);
         confirm(&mut rebuilt, 12);
@@ -534,7 +535,7 @@ mod retirement_tests {
     fn a_retired_decision_changes_no_credit_a_replay_can_meet() {
         let mut world = world();
         let alice = body(&mut world, "alice", HUB);
-        assert_eq!(admit_grant(&mut world, Some(alice), Item::HealthCell, 1), BagAdmission::Held);
+        assert_eq!(admit_grant(&mut world, Some(alice), ambition_items::test_item("healthcell"), 1), BagAdmission::Held);
         confirm(&mut world, 12);
         let full = PROPOSAL_CREDITS_PER_ROOM;
         let credits = |world: &World, tick| world.resource::<HeldBagOperations>().credits(HUB, tick);
@@ -559,7 +560,7 @@ mod retirement_tests {
     fn a_proposal_whose_source_room_retires_is_decided_at_its_cut() {
         let mut world = world();
         let alice = body(&mut world, "alice", HUB);
-        assert_eq!(admit_grant(&mut world, Some(alice), Item::HealthCell, 1), BagAdmission::Held);
+        assert_eq!(admit_grant(&mut world, Some(alice), ambition_items::test_item("healthcell"), 1), BagAdmission::Held);
         world.despawn(alice);
         settle_bag_operations(&mut world);
         assert!(outcomes(&world).is_empty(), "a proposal was decided before its tick was confirmed");

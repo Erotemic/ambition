@@ -163,7 +163,7 @@ fn sim_mutated_state_that_changes_survives_rewind_identically() {
             .expect("the sandbox session has a controlled subject");
         world
             .entity_mut(subject)
-            .insert(ambition_platformer2d::combat::held_items::HeldItem::new(
+            .insert(ambition_platformer2d::combat::held_items::HeldItem::own(
             ambition_platformer2d::characters::brain::HeldItemSpec {
                 id: "desync_canary_bolt_thrower".to_string(),
                 melee: None,

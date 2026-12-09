@@ -13,6 +13,7 @@ pub mod cell_fields;
 pub mod flag_chains;
 pub mod gate_directory;
 pub mod gate_network;
+pub mod inventory_grid;
 pub mod npc_lives;
 pub mod rules;
 pub mod text;
@@ -35,6 +36,7 @@ pub fn ambition_schemas() -> Vec<SchemaRegistration> {
         flag_chains::flag_chains_schema(),
         gate_directory::gate_directory_schema(),
         gate_network::gate_network_schema(),
+        inventory_grid::inventory_grid_schema(),
         npc_lives::npc_lives_schema(),
         vanity_gifts::vanity_gifts_schema(),
         yarn_dialogue::yarn_dialogue_schema(),

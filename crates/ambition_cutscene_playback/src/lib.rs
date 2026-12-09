@@ -130,14 +130,10 @@ pub fn drain_cutscene_triggers(
     save: Res<ambition_persistence::save::AmbitionGameSave>,
     replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_cutscene::CutsceneSettings>,
-    (rooms, bodies): (
+    (rooms, bodies, objects): (
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-        Query<(
-            Entity,
-            &ambition_characters::actor::CharacterForm,
-            &ambition_platformer2d_shared_tangle::sim_id::SimId,
-            Option<&ambition_characters::actor::BodyHealth>,
-        )>,
+        Query<CastBody>,
+        Query<CastObject>,
     ),
 ) {
     // One trigger starts per room; the rest wait their turn. Two rooms entered
@@ -172,55 +168,132 @@ pub fn drain_cutscene_triggers(
             Some(room) => settings.in_live_room(Some(LiveRoomInstance::from_ordinal(room))),
             None => settings.of_subject(None),
         }.copied().unwrap_or_default();
-        let roles = bind_roles(script, trigger.room, &rooms, &bodies);
+        let roles = bind_roles(script, trigger.room, &rooms, &bodies, &objects);
         active.start(PlayingCutscene::new(runtime, trigger.room).with_roles(roles));
     }
     queue.0.extend(pending);
 }
 
-/// Bind each of `script`'s roles to one live body as it starts (SS7): the
-/// one body of a character in the scene's room (in the world, for a scene of
-/// the whole world), or the body of a placement. A role with no such body,
-/// or with more than one, stays unbound: each call naming it is refused,
-/// never given another body of the character.
+/// Bind each of `script`'s roles as it starts (SS7): the one live body of a
+/// character in the scene's room (in the world, for a scene of the whole
+/// world), the body of a placement, or, for a late cast, what the scene can
+/// already find. A role with no such body, or with more than one, stays
+/// unbound: each call naming it is refused, never given another body. A late
+/// cast is tried again each tick until it binds ([`bind_late_roles`]).
 fn bind_roles(
     script: &ambition_cutscene::CutsceneScript,
     room: Option<u32>,
     rooms: &ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    bodies: &Query<(
-        Entity,
-        &ambition_characters::actor::CharacterForm,
-        &ambition_platformer2d_shared_tangle::sim_id::SimId,
-        Option<&ambition_characters::actor::BodyHealth>,
-    )>,
+    bodies: &Query<CastBody>,
+    objects: &Query<CastObject>,
 ) -> Vec<(String, String)> {
-    use ambition_cutscene::RoleCast;
-    let mut bound = Vec::new();
+    let mut bound: Vec<(String, String)> = Vec::new();
     for (role, cast) in &script.roles {
-        let here = |body: Entity| room.is_none() || rooms.of(body).map(|at| at.ordinal()) == room;
-        let live = |health: Option<&ambition_characters::actor::BodyHealth>| health.is_none_or(|health| health.health.current > 0);
-        let found: Vec<&ambition_platformer2d_shared_tangle::sim_id::SimId> = bodies
-            .iter()
-            .filter(|(body, worn, id, health)| {
-                here(*body)
-                    && live(*health)
-                    && match cast {
-                        RoleCast::Character(character) => worn.0.as_str() == character,
-                        RoleCast::Placement(placement) => **id == ambition_platformer2d_shared_tangle::sim_id::SimId::placement(placement),
-                    }
-            })
-            .map(|(_, _, id, _)| id)
-            .collect();
-        match found.as_slice() {
-            [one] => bound.push((role.clone(), one.as_str().to_owned())),
-            none_or_many => warn!(
-                "cutscene `{}`: role `@{role}` ({cast:?}) found {} live bodies, so it is not bound",
+        match find_cast(cast, room, &bound, rooms, bodies, objects) {
+            Ok(id) => bound.push((role.clone(), id)),
+            Err(found) if !cast.binds_late() => warn!(
+                "cutscene `{}`: role `@{role}` ({cast:?}) found {found} live bodies, so it is not bound",
                 script.id,
-                none_or_many.len()
             ),
+            Err(_) => {}
         }
     }
     bound
+}
+
+/// A body a role can be cast as.
+type CastBody = (
+    Entity,
+    &'static ambition_characters::actor::CharacterForm,
+    &'static ambition_platformer2d_shared_tangle::sim_id::SimId,
+    Option<&'static ambition_characters::actor::BodyHealth>,
+);
+
+/// A physical object a role can be cast as: its identity, its held form and
+/// who holds it.
+type CastObject = (
+    &'static ambition_platformer2d_shared_tangle::sim_id::SimId,
+    &'static ambition_held_items::GroundItem,
+    &'static ambition_held_items::ItemCustody,
+);
+
+/// The one identity `cast` names now, or how many candidates it found.
+fn find_cast(
+    cast: &ambition_cutscene::RoleCast,
+    room: Option<u32>,
+    bound: &[(String, String)],
+    rooms: &ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    bodies: &Query<CastBody>,
+    objects: &Query<CastObject>,
+) -> Result<String, usize> {
+    use ambition_cutscene::RoleCast;
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
+    let here = |body: Entity| room.is_none() || rooms.of(body).map(|at| at.ordinal()) == room;
+    let live = |health: Option<&ambition_characters::actor::BodyHealth>| health.is_none_or(|health| health.health.current > 0);
+    let mut found: Vec<&SimId> = match cast {
+        RoleCast::Character(character) | RoleCast::FirstOf(character) => bodies
+            .iter()
+            .filter(|(body, worn, _, health)| here(*body) && live(*health) && worn.0.as_str() == character)
+            .map(|(_, _, id, _)| id)
+            .collect(),
+        RoleCast::Placement(placement) => bodies
+            .iter()
+            .filter(|(body, _, id, health)| here(*body) && live(*health) && **id == SimId::placement(placement))
+            .map(|(_, _, id, _)| id)
+            .collect(),
+        RoleCast::HeldBy { role, item } => {
+            let Some(holder) = bound.iter().find(|(name, _)| name == role).map(|(_, id)| id.as_str()) else {
+                return Err(0);
+            };
+            objects
+                .iter()
+                .filter(|(_, ground, custody)| {
+                    ground.spec.id == *item
+                        && matches!(**custody, ambition_held_items::ItemCustody::Held { holder: body }
+                            if bodies.get(body).is_ok_and(|(_, _, id, _)| id.as_str() == holder))
+                })
+                .map(|(id, _, _)| id)
+                .collect()
+        }
+    };
+    if matches!(cast, RoleCast::FirstOf(_)) {
+        found.sort();
+        found.truncate(1);
+    }
+    match found.as_slice() {
+        [one] => Ok(one.as_str().to_owned()),
+        none_or_many => Err(none_or_many.len()),
+    }
+}
+
+/// Bind each late role ([`RoleCast::binds_late`]) of each playing cutscene
+/// that is not bound yet and can be found now. A bound role is never bound
+/// again. (sim, before the cutscene's beats are read)
+pub fn bind_late_roles(
+    mut active: ResMut<ActiveCutscene>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    bodies: Query<CastBody>,
+    objects: Query<CastObject>,
+) {
+    for cutscene in active.iter_mut() {
+        let script = cutscene.runtime.script.clone();
+        for (role, cast) in script.roles.iter().filter(|(_, cast)| cast.binds_late()) {
+            if cutscene.role(role).is_some() {
+                continue;
+            }
+            if let Ok(id) = find_cast(cast, cutscene.room, &cutscene.roles, &rooms, &bodies, &objects) {
+                cutscene.roles.push((role.clone(), id));
+            }
+        }
+    }
+}
+
+/// Run condition of [`bind_late_roles`]: a playing cutscene has a late role
+/// not bound yet.
+pub fn a_late_role_is_unbound(active: Res<ActiveCutscene>) -> bool {
+    active.iter().any(|cutscene| {
+        cutscene.runtime.script.roles.iter().any(|(role, cast)| cast.binds_late() && cutscene.role(role).is_none())
+    })
 }
 
 /// A playing cutscene's bound roles, as the authored-call boundary takes them.
@@ -1027,6 +1100,9 @@ impl Plugin for CutsceneSchedulePlugin {
                 drain_cutscene_triggers.run_if(
                     |queue: bevy::prelude::Res<ambition_cutscene::CutsceneTriggerQueue>| !queue.0.is_empty(),
                 ),
+                // A role cast late (`FirstOf`, `HeldBy`) is bound once found,
+                // before the beats that name it are read.
+                bind_late_roles.run_if(a_cutscene_plays).run_if(a_late_role_is_unbound),
                 answer_cutscene_wait.run_if(a_cutscene_plays),
                 tick_active_cutscene.run_if(a_cutscene_plays),
                 // After the tick, so the tick a cutscene ends releases its room.

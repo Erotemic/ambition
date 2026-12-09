@@ -60,7 +60,7 @@ fn shield_attack_puts_the_portal_gun_down_like_any_item() {
             ambition_characters::brain::action_set::IdentityKit::default(),
             ambition_combat::moveset::ActorMoveset::default(),
             control,
-            HeldItem::new(gun),
+            HeldItem::own(gun),
             PortalGenerator::default(),
         ))
         .id();

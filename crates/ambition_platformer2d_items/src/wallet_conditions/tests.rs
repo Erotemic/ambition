@@ -159,7 +159,7 @@ fn the_question_and_the_transaction_agree_on_every_authored_price() {
         let mut owned = OwnedItems::default();
         let outcome = ShopTransactionRequested {
             participant: None,
-            item: Item::HealthCell,
+            item: ambition_items::test_item("healthcell"),
             price: coins,
             side: ShopSide::Buy,
         }

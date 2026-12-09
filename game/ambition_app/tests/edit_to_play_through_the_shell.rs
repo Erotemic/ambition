@@ -212,7 +212,7 @@ fn content_files_saved_while_the_game_runs_are_played() {
             .and_then(|damage| damage.get("jab").cloned())
     };
     let gun_sword = |sim: &Sim| {
-        item_catalog(sim.world()).display_name(Item::GunSword).expect("the pack names the gun-sword").to_string()
+        item_catalog(sim.world()).display_name(ambition_platformer2d::items::test_item("gunsword")).expect("the pack names the gun-sword").to_string()
     };
     let has_new_script = |sim: &Sim| {
         sim.world()

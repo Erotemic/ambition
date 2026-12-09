@@ -35,7 +35,7 @@ fn a_fresh_run_begins_empty_handed_with_nothing_lying_loose() {
             ambition_characters::brain::ActionSet::default(),
             ambition_characters::brain::action_set::IdentityKit::default(),
             ambition_combat::moveset::ActorMoveset::default(),
-            ambition_combat::held_items::HeldItem::new(ambition_held_items::axe_spec()),
+            ambition_combat::held_items::HeldItem::occurrence(ambition_held_items::axe_spec()),
         ))
         .id();
 

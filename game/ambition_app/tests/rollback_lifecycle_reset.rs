@@ -463,7 +463,7 @@ fn a_cross_room_checkpoint_resume_stays_checksum_clean() {
 fn a_confirmed_death_restores_the_entitlement_bag_the_checkpoint_banked() {
     use ambition_platformer2d::item::{Item, OwnedItems};
 
-    const STACKABLE: Item = Item::HealthCell;
+    const STACKABLE: Item = ambition_platformer2d::items::test_item("healthcell");
 
     let mut sim = repro_sim();
     stage_on_floor(&mut sim, 3);

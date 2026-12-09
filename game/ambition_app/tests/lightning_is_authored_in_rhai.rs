@@ -35,7 +35,7 @@ fn sandbox(files: Vec<std::path::PathBuf>, rollback: bool) -> Platformer2dSimHar
     if rollback { options = options.with_sync_test_rollback_settings(4, 12); }
     let mut sim = Platformer2dSimHarness::new_with_options(options).unwrap();
     sim.step_n(AgentAction::default(), 30);
-    equip(&mut sim, Item::Lightning);
+    equip(&mut sim, ambition_platformer2d::items::test_item("lightning"));
     sim
 }
 
@@ -89,7 +89,7 @@ fn the_menu_equips_a_cone_that_crackles_while_held_and_returns_the_slot() {
     for _ in 0..10 { sim.step(AgentAction { projectile_released: true, ..AgentAction::default() }); }
     assert!(arcs(&mut sim, body).is_empty(), "letting go stops it");
     assert!(!crackling(&sim, body));
-    equip(&mut sim, Item::Fireball);
+    equip(&mut sim, ambition_platformer2d::items::test_item("fireball"));
     sim.step(held(true));
     sim.step(AgentAction { projectile_released: true, ..AgentAction::default() });
     assert_eq!(shots(&sim, body).len(), 1, "the body fires its fireball again");
@@ -101,7 +101,7 @@ fn damage_trace(rollback: bool) -> Vec<i32> {
     if rollback { options = options.with_sync_test_rollback_settings(4, 12); }
     let mut sim = Platformer2dSimHarness::new_with_options(options).unwrap();
     sim.step_n(AgentAction::default(), 120);
-    equip(&mut sim, Item::Lightning);
+    equip(&mut sim, ambition_platformer2d::items::test_item("lightning"));
     let (bag, at) = {
         let world = sim.world_mut();
         world.query::<(Entity, &CharacterForm, &BodyKinematics)>().iter(world)
@@ -179,7 +179,7 @@ fn lightning_can_jump_to_one_enemy_outside_the_cone() {
                 (14.0, 23.0), CharacterBrain::Passive, "npc_command_uplink");
         }
         sim.step_n(AgentAction::default(), 30);
-        equip(&mut sim, Item::Lightning);
+        equip(&mut sim, ambition_platformer2d::items::test_item("lightning"));
         let bodies = {
             let world = sim.world_mut();
             let mut query = world.query::<(Entity, &FeatureId)>();

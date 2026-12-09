@@ -2936,7 +2936,7 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
     }
 
     fn bombs_in_the_bag(app: &App) -> u32 {
-        app.world().resource::<OwnedItems>().count(Item::Bomb)
+        app.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("bomb"))
     }
 
     /// The count of all the items that the live save lists.
@@ -2972,7 +2972,7 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
         let saved_before = items_in_the_save(&veteran);
         veteran.world_mut().write_message(ItemGrantRequested {
             participant: None,
-            item: Item::Bomb,
+            item: ambition_platformer2d::items::test_item("bomb"),
             count: BOMBS,
         });
         for _ in 0..30 {

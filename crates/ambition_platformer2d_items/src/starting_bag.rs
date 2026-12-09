@@ -93,7 +93,9 @@ impl PreparedStartingBag {
         let mut unknown = Vec::new();
         for (id, count) in &self.0 {
             match catalog.item_by_dialog_id(id) {
-                Some(item) => bag.grant(catalog, item, *count),
+                Some(item) => {
+                    bag.grant(catalog, item, *count);
+                }
                 None => unknown.push(id.as_str()),
             }
         }
@@ -227,12 +229,12 @@ mod tests {
     use ambition_items::Item;
 
     fn bombs(world: &World) -> u32 {
-        world.resource::<OwnedItems>().count(Item::Bomb)
+        world.resource::<OwnedItems>().count(ambition_items::test_item("bomb"))
     }
 
     fn a_bomb(catalog: &ItemCatalog) -> OwnedItems {
         let mut bag = OwnedItems::default();
-        bag.grant(catalog, Item::Bomb, 1);
+        bag.grant(catalog, ambition_items::test_item("bomb"), 1);
         bag
     }
 
@@ -296,11 +298,11 @@ mod tests {
 
         app.world_mut()
             .resource_mut::<OwnedItems>()
-            .grant(catalog, Item::Bomb, 1);
+            .grant(catalog, ambition_items::test_item("bomb"), 1);
         app.update();
         assert_eq!(
             bombs(app.world()),
-            starter.count(Item::Bomb) + 1,
+            starter.count(ambition_items::test_item("bomb")) + 1,
             "control: the grant did not reach the bag"
         );
         assert_eq!(

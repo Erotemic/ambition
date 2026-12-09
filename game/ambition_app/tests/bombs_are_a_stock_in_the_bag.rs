@@ -26,15 +26,15 @@ fn primary(sim: &mut Platformer2dSimHarness) -> Entity {
 }
 
 fn bag(sim: &Platformer2dSimHarness) -> u32 {
-    sim.world().resource::<OwnedItems>().count(Item::Bomb)
+    sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("bomb"))
 }
 
 /// Make the bag hold exactly `n` bombs.
 fn stock(sim: &mut Platformer2dSimHarness, n: u32) {
     let catalog = ambition_platformer2d::items::item_catalog(sim.world()).clone();
     let mut owned = sim.world_mut().resource_mut::<OwnedItems>();
-    owned.take(Item::Bomb, u32::MAX);
-    owned.grant(&catalog, Item::Bomb, n);
+    owned.take(ambition_platformer2d::items::test_item("bomb"), u32::MAX);
+    owned.grant(&catalog, ambition_platformer2d::items::test_item("bomb"), n);
 }
 
 /// What the menu does to equip a held item from the bag.
@@ -48,10 +48,10 @@ fn equip_a_bomb_from_the_bag(sim: &mut Platformer2dSimHarness) {
                 ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
             >| {
                 let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), Item::Bomb)
+                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ambition_platformer2d::items::test_item("bomb"))
                     .expect("the bomb is a held item");
                 ambition_platformer2d::held_items::empty_hand(&mut commands, player, &mut repertoire);
-                ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, spec);
+                ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
             },
         )
         .expect("the equip verb runs");
@@ -237,7 +237,7 @@ fn a_carried_floor_bomb_is_pocketed_by_a_stow() {
     sim.step_n(base(), 120);
     let body = primary(&mut sim);
     let catalog = ambition_platformer2d::items::item_catalog(sim.world()).clone();
-    let full = catalog.stack(Item::Bomb).expect("the bomb is a catalog item");
+    let full = catalog.stack(ambition_platformer2d::items::test_item("bomb")).expect("the bomb is a catalog item");
 
     // Control: no room in the bag.
     stock(&mut sim, full);

@@ -619,7 +619,7 @@ type Item = ambition_platformer2d::item::Item;
 /// throw is Shield+Attack ([`throw_what_the_hand_holds`]); a plain Attack
 /// swings it. (The Javelin, thrown by a plain Attack, was removed from the
 /// game on 2026-11-10.)
-const MINTED_ITEM: Item = Item::GunSword;
+const MINTED_ITEM: Item = ambition_platformer2d::items::test_item("gunsword");
 
 /// Shield+Attack: the throw that throws anything a hand holds.
 /// `AgentAction` hardcodes `shield_held: false`, so this goes through the
@@ -756,7 +756,7 @@ fn equip_the_minted_item(
         &mut commands,
         player,
         &mut repertoire,
-        spec,
+        ambition_platformer2d::combat::held_items::HeldItem::stored(spec),
     );
 }
 
@@ -1280,11 +1280,11 @@ fn a_death_undoes_a_purchase_since_the_checkpoint_whole() {
         sim.world().get::<BodyWallet>(entity).map_or(0, |wallet| wallet.balance)
     };
     let bombs =
-        |sim: &mut Platformer2dSimHarness| sim.world().resource::<OwnedItems>().count(Item::Bomb);
+        |sim: &mut Platformer2dSimHarness| sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("bomb"));
     let buy_a_bomb = |sim: &mut Platformer2dSimHarness| {
         sim.world_mut().write_message(ShopTransactionRequested {
             participant: None,
-            item: Item::Bomb,
+            item: ambition_platformer2d::items::test_item("bomb"),
             price: 6,
             side: ShopSide::Buy,
         });
@@ -1507,7 +1507,7 @@ fn a_refused_reset_changes_no_domain_state_and_is_not_lost() {
     // bag identical to the banked one and the measurement below would be a
     // no-op wearing a restore's clothes.
     const STACKABLE: ambition_platformer2d::item::Item =
-        ambition_platformer2d::item::Item::HealthCell;
+        ambition_platformer2d::items::test_item("healthcell");
     commit_a_hub_checkpoint(&mut sim);
     let banked = sim.world().resource::<OwnedItems>().count(STACKABLE);
 
@@ -1861,7 +1861,7 @@ fn throw_after_a_checkpoint(item: Item, into: &str, carried_back: bool) -> (Plat
                 let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
                 let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), item)
                     .expect("the item is a wired weapon with a held spec");
-                ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, spec);
+                ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
             },
         )
         .expect("the equip verb runs");
@@ -2072,7 +2072,7 @@ fn a_new_game_gives_the_bag_the_composition_began_with() {
 #[test]
 fn a_death_does_not_put_back_in_the_bag_a_bomb_that_exploded_in_another_players_room() {
     let thrown = |into, deaths| Thrown {
-        item: Item::Bomb,
+        item: ambition_platformer2d::items::test_item("bomb"),
         into,
         carried_back: false,
         bob_leaves: false,
@@ -2101,7 +2101,7 @@ fn an_object_that_ended_is_not_built_again_when_its_room_is_live_again() {
     let gone = Quantity { bag: 0, live: 0, dormant: 0 };
     assert_eq!(
         quantities_across_deaths(Thrown {
-            item: Item::Bomb,
+            item: ambition_platformer2d::items::test_item("bomb"),
             into: "switch_lab",
             carried_back: false,
             bob_leaves: true,

@@ -151,9 +151,9 @@ mod tests {
     fn buying_an_affordable_item_debits_and_grants() {
         let mut wallet = BodyWallet { balance: 30 };
         let mut owned = OwnedItems::default();
-        assert!(deal(ShopSide::Buy, Item::GunSword, 25).apply(&mut wallet, &mut owned, shipped()).is_ok());
+        assert!(deal(ShopSide::Buy, crate::test_item("gunsword"), 25).apply(&mut wallet, &mut owned, shipped()).is_ok());
         assert_eq!(wallet.balance, 5);
-        assert!(owned.has(Item::GunSword));
+        assert!(owned.has(crate::test_item("gunsword")));
     }
 
     #[test]
@@ -161,21 +161,21 @@ mod tests {
         let mut wallet = BodyWallet { balance: 10 };
         let mut owned = OwnedItems::default();
         assert_eq!(
-            deal(ShopSide::Buy, Item::GunSword, 25).apply(&mut wallet, &mut owned, shipped()),
+            deal(ShopSide::Buy, crate::test_item("gunsword"), 25).apply(&mut wallet, &mut owned, shipped()),
             Err(ExchangeRefusal::InsufficientFunds)
         );
         assert_eq!(wallet.balance, 10, "wallet untouched on a failed buy");
-        assert!(!owned.has(Item::GunSword), "no item granted on a failed buy");
+        assert!(!owned.has(crate::test_item("gunsword")), "no item granted on a failed buy");
     }
 
     #[test]
     fn consumables_stack_when_bought_repeatedly() {
         let mut wallet = BodyWallet { balance: 100 };
         let mut owned = OwnedItems::default();
-        let buy = deal(ShopSide::Buy, Item::HealthCell, 8);
+        let buy = deal(ShopSide::Buy, crate::test_item("healthcell"), 8);
         assert!(buy.apply(&mut wallet, &mut owned, shipped()).is_ok());
         assert!(buy.apply(&mut wallet, &mut owned, shipped()).is_ok());
-        assert_eq!(owned.count(Item::HealthCell), 2);
+        assert_eq!(owned.count(crate::test_item("healthcell")), 2);
         assert_eq!(wallet.balance, 84);
     }
 
@@ -183,10 +183,10 @@ mod tests {
     fn selling_an_owned_item_credits_and_removes() {
         let mut wallet = BodyWallet { balance: 0 };
         let mut owned = OwnedItems::default();
-        owned.grant(shipped(), Item::HealthCell, 2);
-        assert!(deal(ShopSide::Sell, Item::HealthCell, 4).apply(&mut wallet, &mut owned, shipped()).is_ok());
+        owned.grant(shipped(), crate::test_item("healthcell"), 2);
+        assert!(deal(ShopSide::Sell, crate::test_item("healthcell"), 4).apply(&mut wallet, &mut owned, shipped()).is_ok());
         assert_eq!(wallet.balance, 4);
-        assert_eq!(owned.count(Item::HealthCell), 1);
+        assert_eq!(owned.count(crate::test_item("healthcell")), 1);
     }
 
     #[test]
@@ -194,8 +194,8 @@ mod tests {
         let mut wallet = BodyWallet { balance: 7 };
         let mut owned = OwnedItems::default();
         assert_eq!(
-            deal(ShopSide::Sell, Item::GunSword, 12).apply(&mut wallet, &mut owned, shipped()),
-            Err(ExchangeRefusal::InsufficientItems(Item::GunSword))
+            deal(ShopSide::Sell, crate::test_item("gunsword"), 12).apply(&mut wallet, &mut owned, shipped()),
+            Err(ExchangeRefusal::InsufficientItems(crate::test_item("gunsword")))
         );
         assert_eq!(wallet.balance, 7, "wallet untouched on a failed sell");
     }
@@ -204,25 +204,25 @@ mod tests {
     fn buy_then_sell_round_trips_ownership() {
         let mut wallet = BodyWallet { balance: 25 };
         let mut owned = OwnedItems::default();
-        assert!(deal(ShopSide::Buy, Item::GunSword, 25).apply(&mut wallet, &mut owned, shipped()).is_ok());
+        assert!(deal(ShopSide::Buy, crate::test_item("gunsword"), 25).apply(&mut wallet, &mut owned, shipped()).is_ok());
         assert_eq!(wallet.balance, 0);
-        assert!(deal(ShopSide::Sell, Item::GunSword, 12).apply(&mut wallet, &mut owned, shipped()).is_ok());
+        assert!(deal(ShopSide::Sell, crate::test_item("gunsword"), 12).apply(&mut wallet, &mut owned, shipped()).is_ok());
         assert_eq!(wallet.balance, 12);
-        assert!(!owned.has(Item::GunSword));
+        assert!(!owned.has(crate::test_item("gunsword")));
     }
 
     #[test]
     fn re_buying_an_owned_unique_is_refused_without_spending() {
         let mut wallet = BodyWallet { balance: 100 };
         let mut owned = OwnedItems::default();
-        owned.grant(shipped(), Item::Grapple, 1); // a held gauntlet — unique
+        owned.grant(shipped(), crate::test_item("grapple"), 1); // a held gauntlet — unique
         assert_eq!(
-            deal(ShopSide::Buy, Item::Grapple, 45).apply(&mut wallet, &mut owned, shipped()),
-            Err(ExchangeRefusal::StackFull(Item::Grapple)),
+            deal(ShopSide::Buy, crate::test_item("grapple"), 45).apply(&mut wallet, &mut owned, shipped()),
+            Err(ExchangeRefusal::StackFull(crate::test_item("grapple"))),
             "can't re-buy a unique you own"
         );
         assert_eq!(wallet.balance, 100, "wallet untouched");
-        assert_eq!(owned.count(Item::Grapple), 1, "still just one");
+        assert_eq!(owned.count(crate::test_item("grapple")), 1, "still just one");
     }
 
     /// ⭐ A7: the offer's question is the deal's own calculation. A full
@@ -234,26 +234,26 @@ mod tests {
     fn the_offer_and_the_deal_are_one_exchange() {
         let catalog = shipped();
         let mut owned = OwnedItems::default();
-        let stack = catalog.stack(Item::HealthCell).expect("a cell stacks to a limit");
-        owned.grant(catalog, Item::HealthCell, stack);
+        let stack = catalog.stack(crate::test_item("healthcell")).expect("a cell stacks to a limit");
+        owned.grant(catalog, crate::test_item("healthcell"), stack);
         let mut wallet = BodyWallet { balance: 100 };
-        let buy = deal(ShopSide::Buy, Item::HealthCell, 8);
-        assert_eq!(buy.check(&wallet, &owned, catalog), Err(ExchangeRefusal::StackFull(Item::HealthCell)));
-        assert_eq!(buy.apply(&mut wallet, &mut owned, catalog), Err(ExchangeRefusal::StackFull(Item::HealthCell)));
-        assert_eq!((wallet.balance, owned.count(Item::HealthCell)), (100, stack));
+        let buy = deal(ShopSide::Buy, crate::test_item("healthcell"), 8);
+        assert_eq!(buy.check(&wallet, &owned, catalog), Err(ExchangeRefusal::StackFull(crate::test_item("healthcell"))));
+        assert_eq!(buy.apply(&mut wallet, &mut owned, catalog), Err(ExchangeRefusal::StackFull(crate::test_item("healthcell"))));
+        assert_eq!((wallet.balance, owned.count(crate::test_item("healthcell"))), (100, stack));
 
         let mut rich = BodyWallet { balance: i32::MAX - 2 };
-        let sell = deal(ShopSide::Sell, Item::HealthCell, 4);
+        let sell = deal(ShopSide::Sell, crate::test_item("healthcell"), 4);
         assert_eq!(sell.apply(&mut rich, &mut owned, catalog), Err(ExchangeRefusal::WalletOverflow));
-        assert_eq!((rich.balance, owned.count(Item::HealthCell)), (i32::MAX - 2, stack));
+        assert_eq!((rich.balance, owned.count(crate::test_item("healthcell"))), (i32::MAX - 2, stack));
 
-        assert_eq!(deal(ShopSide::Sell, Item::HealthCell, -1).check(&wallet, &owned, catalog), Err(ExchangeRefusal::InvalidQuantity));
+        assert_eq!(deal(ShopSide::Sell, crate::test_item("healthcell"), -1).check(&wallet, &owned, catalog), Err(ExchangeRefusal::InvalidQuantity));
 
         // The preview reserves nothing: a cell sold between the offer and the
         // purchase makes room, and the purchase meets that state.
         assert!(sell.apply(&mut wallet, &mut owned, catalog).is_ok());
         assert!(buy.check(&wallet, &owned, catalog).is_ok());
         assert!(buy.apply(&mut wallet, &mut owned, catalog).is_ok());
-        assert_eq!((wallet.balance, owned.count(Item::HealthCell)), (96, stack));
+        assert_eq!((wallet.balance, owned.count(crate::test_item("healthcell"))), (96, stack));
     }
 }

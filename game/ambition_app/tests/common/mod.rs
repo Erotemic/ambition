@@ -173,7 +173,7 @@ pub fn begin_without(sim: &mut Platformer2dSimHarness, items: &[ambition_platfor
         .expect("the live session root carries the bag's checkpoint")
         .adopt(live);
     let catalog = ambition_platformer2d::items::test_item_catalog();
-    let gone: Vec<&str> = items.iter().map(|item| catalog.dialog_id(*item).expect("a named item")).collect();
+    let gone: Vec<&str> = items.iter().map(|item| catalog.id(*item).expect("a named item")).collect();
     let mut save = world.resource_mut::<AmbitionGameSave>();
     if save.data().inventory_saved() {
         let wallet = save.data().wallet();

@@ -548,7 +548,7 @@ fn the_inventory_domain_answers_about_the_live_bag() {
     // nothing refreshed and no snapshot in between.
     sim.world_mut()
         .resource_mut::<ambition_platformer2d::items::OwnedItems>()
-        .take(ambition_platformer2d::items::Item::HealthCell, u32::MAX);
+        .take(ambition_platformer2d::items::test_item("healthcell"), u32::MAX);
     assert!(matches!(
         carried(&sim, "healthcell"),
         ConditionOutcome::NotSatisfied(_)

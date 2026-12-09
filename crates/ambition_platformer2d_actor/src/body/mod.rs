@@ -346,6 +346,16 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .after(ambition_platformer2d_shared_tangle::schedule::ItemPickupSet::CoreHeldItems)
                 .after(ambition_platformer2d_shared_tangle::lifecycle::BodyCustodySettled),
         );
+        // A scene's draw or throw reaches its beat: the hand changes on the
+        // gesture's clock, before the held item is used this tick.
+        app.add_systems(
+            sim,
+            crate::body::direction::advance_item_gestures
+                .run_if(any_with_component::<crate::body::direction::ItemGesture>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Pickup)
+                .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
+        );
         // A body knocked out by a scene flies, then leaves the world.
         app.add_systems(
             sim,

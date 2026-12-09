@@ -1,0 +1,24 @@
+// The pause menu's equipment page (schema `inventory_grid`): a presentation
+// of the item catalog (`items.ron`), not part of it.
+//
+// `columns` cells make one row; `cells` are listed row by row. A cell names an
+// item id, or is `None`: an empty place the cursor can still pass. A key item
+// is not equipment, so its place is empty here and the QUEST page lists it.
+// An item this grid does not list is still an item.
+(
+    columns: 6,
+    cells: [
+        // Combat abilities: the projectile, then the stance.
+        Some("fireball"), Some("eyelaser"), Some("lightning"),
+        Some("swordstance"), Some("lungestance"), Some("crescentstance"),
+        // Movement abilities, then a movement gauntlet.
+        Some("precisionblink"), Some("contextualblink"), Some("dash"),
+        Some("dashtwo"), Some("dashthree"), Some("markrecall"),
+        // Held weapons and tools.
+        Some("portalgun"), Some("grapple"), Some("gunsword"),
+        Some("puppysluggun"), Some("bomb"), None,
+        // Consumables and the lantern.
+        Some("healthcell"), Some("manacell"), None,
+        Some("lantern"), None, None,
+    ],
+)

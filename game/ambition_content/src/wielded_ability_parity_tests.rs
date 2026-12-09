@@ -155,7 +155,7 @@ fn world(road: Road, ability: &Ability) -> (App, Vec<Entity>) {
                 facing: if i % 2 == 0 { 1.0 } else { -1.0 },
             },
             ActorControl::default(),
-            HeldItem::new(held),
+            HeldItem::own(held),
             frame,
             ambition_characters::actor::ActorFaction::Player,
             SimId::placement(&format!("wielder_{i}")),
@@ -461,7 +461,7 @@ mod transits {
                     facing: if i % 2 == 0 { 1.0 } else { -1.0 },
                 },
                 ActorControl::default(),
-                HeldItem::new(held.clone()),
+                HeldItem::own(held.clone()),
                 model,
                 ambition_platformer2d_shared_tangle::body::AncillaryMovementBundle::from_scratch(
                     ae::BodyClusterScratch::new_with_abilities(pos, ae::AbilitySet::default()),

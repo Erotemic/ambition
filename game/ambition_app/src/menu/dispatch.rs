@@ -333,7 +333,7 @@ pub(crate) fn menu_action_activated(
                 }
                 let body = body_source.read(menu_owner.owner);
                 let aspect = super::map_page::frame_aspect(system.backend(), regions.get(menu_entity).ok());
-                let close = match map_page.apply(&mut browser, body.map(|body| body.entity), action, aspect) {
+                let close = match map_page.apply(&mut browser, body.as_ref().map(|body| body.entity), action, aspect) {
                     MapOutcome::Stay => false,
                     MapOutcome::Close => {
                         play_ui(&mut sfx, ambition_platformer2d::sfx::ids::UI_MENU_CLOSE);

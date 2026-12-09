@@ -157,7 +157,7 @@ fn a_replay_takes_back_a_defeat_since_the_checkpoint_and_everything_it_minted() 
             .balance = 7;
     }
     sim.rebase_rollback_history().expect("the rollback history rebases over the wallet");
-    let cells = |sim: &mut Platformer2dSimHarness| i64::from(owns(sim.world_mut(), Item::HealthCell));
+    let cells = |sim: &mut Platformer2dSimHarness| i64::from(owns(sim.world_mut(), ambition_platformer2d::items::test_item("healthcell")));
     let cells_before = cells(&mut sim);
     assert_eq!(quest(sim.world_mut(), "pirate_treasure"), started_at_boot(), "precondition: the quest waits on the mockingbird");
 
@@ -274,7 +274,7 @@ fn a_defeat_before_the_checkpoint_survives_a_replay_with_its_quest_and_payout() 
     use ambition_platformer2d::items::Item;
     const BOSS: &str = "banked";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
-    let cells_before = owns(sim.world_mut(), Item::HealthCell);
+    let cells_before = owns(sim.world_mut(), ambition_platformer2d::items::test_item("healthcell"));
     spawn_mockingbird(&mut sim, BOSS);
     for _ in 0..15 {
         sim.step(AgentAction::default());
@@ -287,7 +287,7 @@ fn a_defeat_before_the_checkpoint_survives_a_replay_with_its_quest_and_payout() 
             boss_cleared(sim, BOSS),
             boss_alive(sim.world_mut(), BOSS),
             quest(sim.world_mut(), "pirate_treasure"),
-            owns(sim.world_mut(), Item::HealthCell) - cells_before,
+            owns(sim.world_mut(), ambition_platformer2d::items::test_item("healthcell")) - cells_before,
             treasure_paid(sim),
         )
     };
@@ -366,7 +366,7 @@ fn a_replay_takes_back_the_ability_the_retracted_defeat_granted() {
     use ambition_platformer2d::items::Item;
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     sim.step_n(AgentAction::default(), 2);
-    crate::common::begin_without(&mut sim, &[Item::MarkRecall]);
+    crate::common::begin_without(&mut sim, &[ambition_platformer2d::items::test_item("markrecall")]);
     let (px, py) = {
         let world = sim.world_mut();
         let kin = world
@@ -384,7 +384,7 @@ fn a_replay_takes_back_the_ability_the_retracted_defeat_granted() {
             script_id: "clockwork_warden".to_string(),
         },
     );
-    let before = (owns(sim.world_mut(), Item::MarkRecall), owns(sim.world_mut(), Item::EyeLaser),
+    let before = (owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall")), owns(sim.world_mut(), ambition_platformer2d::items::test_item("eyelaser")),
     );
     kill_boss_with_a_real_hit(&mut sim, "ability_giver", 600);
     until_cleared(&mut sim, "ability_giver");
@@ -402,14 +402,14 @@ fn a_replay_takes_back_the_ability_the_retracted_defeat_granted() {
             sim.teleport_player((at.x, at.y));
         }
         sim.step(AgentAction::default());
-        granted = owns(sim.world_mut(), Item::MarkRecall);
+        granted = owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall"));
         if granted > 0 {
             break;
         }
     }
     replay(&mut sim);
     assert_eq!(
-        (before, granted, (owns(sim.world_mut(), Item::MarkRecall), owns(sim.world_mut(), Item::EyeLaser))),
+        (before, granted, (owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall")), owns(sim.world_mut(), ambition_platformer2d::items::test_item("eyelaser")))),
         ((0, 1), 1, (0, 1)),
         "((markrecall, eye laser) before, markrecall picked up, (markrecall, eye laser) after the replay)"
     );
@@ -561,7 +561,7 @@ fn defeat_a_warden_and_take_its_ability(sim: &mut Platformer2dSimHarness, placem
             sim.teleport_player((at.x, at.y));
         }
         sim.step(AgentAction::default());
-        if owns(sim.world_mut(), Item::MarkRecall) > 0 {
+        if owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall")) > 0 {
             return;
         }
     }
@@ -580,7 +580,7 @@ fn a_warden_defeat_across_a_death_in_another_room(banked: bool) -> (bool, u32, (
     };
     let mut sim = crate::common::fixed_60hz_room_sim(ROOM);
     sim.step_n(AgentAction::default(), 2);
-    crate::common::begin_without(&mut sim, &[ambition_platformer2d::items::Item::MarkRecall]);
+    crate::common::begin_without(&mut sim, &[ambition_platformer2d::items::test_item("markrecall")]);
     let before = balance(sim.world_mut());
     if !banked {
         commit_a_hub_checkpoint(&mut sim);
@@ -594,7 +594,7 @@ fn a_warden_defeat_across_a_death_in_another_room(banked: bool) -> (bool, u32, (
     die(&mut sim);
     (
         boss_cleared(&sim, "warden"),
-        owns(sim.world_mut(), ambition_platformer2d::items::Item::MarkRecall,
+        owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall"),
         ),
         quest(sim.world_mut(), "intro_first_system_boss").0,
         balance(sim.world_mut()) - before,
@@ -637,7 +637,7 @@ fn a_banked_wardens_ability_taken_after_the_checkpoint() -> (u32, u32, usize) {
     use ambition_platformer2d::items::Item;
     let mut sim = crate::common::fixed_60hz_room_sim(ROOM);
     sim.step_n(AgentAction::default(), 2);
-    crate::common::begin_without(&mut sim, &[Item::MarkRecall]);
+    crate::common::begin_without(&mut sim, &[ambition_platformer2d::items::test_item("markrecall")]);
     let home = {
         let world = sim.world_mut();
         world
@@ -678,7 +678,7 @@ fn a_banked_wardens_ability_taken_after_the_checkpoint() -> (u32, u32, usize) {
         sim.step(AgentAction::default());
     }
     assert_eq!(
-        (owns(sim.world_mut(), Item::MarkRecall), markrecalls(&mut sim).len()),
+        (owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall")), markrecalls(&mut sim).len()),
         (0, 1),
         "precondition: markrecall lies where it dropped, not taken"
     );
@@ -690,7 +690,7 @@ fn a_banked_wardens_ability_taken_after_the_checkpoint() -> (u32, u32, usize) {
         sim.teleport_player((at.x, at.y));
         sim.step(AgentAction::default());
     }
-    let held = owns(sim.world_mut(), Item::MarkRecall);
+    let held = owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall"));
     sim.teleport_player((home.x, home.y));
     die(&mut sim);
     let outcome = format!(
@@ -701,7 +701,7 @@ fn a_banked_wardens_ability_taken_after_the_checkpoint() -> (u32, u32, usize) {
             .latest()
     );
     assert!(outcome.starts_with("Some(Committed"), "precondition: the death's restore committed: {outcome}");
-    (held, owns(sim.world_mut(), Item::MarkRecall), markrecalls(&mut sim).len(),
+    (held, owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall")), markrecalls(&mut sim).len(),
     )
 }
 
@@ -1116,7 +1116,7 @@ fn alice_loots_bobs_chest_of_then_dies(
     };
     let opened = seen(&mut sim);
     let markrecall = |sim: &mut Platformer2dSimHarness| {
-        owns(sim.world_mut(), ambition_platformer2d::items::Item::MarkRecall,
+        owns(sim.world_mut(), ambition_platformer2d::items::test_item("markrecall"),
         )
     };
     let held = markrecall(&mut sim);

@@ -1306,6 +1306,11 @@ pub struct PreparedCharacterDefinition {
     pub starting_wallet: Option<i32>,
     /// See [`CharacterDefinition::held_item`].
     pub held_item: Option<String>,
+    /// The goods each body carries for itself (the catalog row's `goods`):
+    /// item ids and counts. The item domain resolves them against the App's
+    /// item catalog when a body is built ([`crate::actor::CarriedGoods`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub goods: Vec<(String, u32)>,
     /// Deep-dream visual jitter seed. See
     /// [`CharacterDefinition::dream_seed`] — presentation, true of every
     /// instance, and until now reachable only through an archetype row.
@@ -2135,6 +2140,7 @@ fn finalize_character(
     let hands = hands.or_else(|| catalog_row?.hands.clone());
     let dream_seed = dream_seed.or_else(|| catalog_row?.dream_seed);
     let held_item = held_item.or_else(|| catalog_row?.held_item.clone());
+    let goods = catalog_row.map(|row| row.goods.clone()).unwrap_or_default();
     let ranged_vfx = ranged_vfx.or_else(|| catalog_row?.ranged_vfx.clone());
     let hurtboxes = hurtboxes.or_else(|| catalog_row?.hurtboxes.clone());
     let sheet = sheet.or_else(|| catalog_row?.manifest_target().map(str::to_string));
@@ -2259,6 +2265,7 @@ fn finalize_character(
         wallet_shield,
         starting_wallet,
         held_item,
+        goods,
         dream_seed,
         preserves_mirror_symmetry,
         mount,

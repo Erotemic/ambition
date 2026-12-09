@@ -588,7 +588,7 @@ fn a_throw_made_only_before_the_rewind(retract: bool) -> [BagReading; 3] {
     use crate::pickup_regrowth_across_rooms::{HUB, ROOM as THROW_ROOM};
     use ambition_platformer2d::item::{Item, OwnedItems};
     use bevy::ecs::system::RunSystemOnce;
-    const ITEM: Item = Item::GunSword;
+    const ITEM: Item = ambition_platformer2d::items::test_item("gunsword");
     let (mut sim, _) = crate::two_players_two_live_rooms::alice_leaves_bob_in(
         HUB,
         THROW_ROOM,
@@ -612,7 +612,7 @@ fn a_throw_made_only_before_the_rewind(retract: bool) -> [BagReading; 3] {
                 let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
                 let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ITEM)
                     .expect("the item is a wired weapon with a held spec");
-                ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, spec);
+                ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
             },
         )
         .expect("the equip verb runs");
@@ -999,7 +999,7 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     let (alice, bob) = (body(&mut host, 0), body(&mut host, 1));
     let hp = |host: &Platformer2dSimHarness, body: Entity| host.world().get::<BodyHealth>(body).map(|health| health.health.current);
     let hurt = |host: &mut Platformer2dSimHarness, body: Entity| host.world_mut().get_mut::<BodyHealth>(body).unwrap().health.current = 1;
-    let cells = |host: &Platformer2dSimHarness| host.world().resource::<OwnedItems>().count(Item::HealthCell);
+    let cells = |host: &Platformer2dSimHarness| host.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("healthcell"));
     let held = |host: &Platformer2dSimHarness| host.world().resource::<HeldBagOperations>().len();
     let outcomes = |host: &Platformer2dSimHarness| -> Vec<&'static str> {
         host.world().resource::<HeldBagOperations>().decisions().iter().map(|row| row.outcome).collect()
@@ -1008,13 +1008,13 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     let grant_from = |host: &mut Platformer2dSimHarness, seat: u8, item: Item| {
         host.world_mut().write_message(ItemGrantRequested { item, count: 1, participant: Some(PlayerSlot(seat)) });
     };
-    let grant = |host: &mut Platformer2dSimHarness| grant_from(host, 0, Item::HealthCell);
+    let grant = |host: &mut Platformer2dSimHarness| grant_from(host, 0, ambition_platformer2d::items::test_item("healthcell"));
     let use_cell = |host: &mut Platformer2dSimHarness, seat: u8| {
-        host.world_mut().write_message(ItemUseRequested { participant: PlayerSlot(seat), item: Item::HealthCell });
+        host.world_mut().write_message(ItemUseRequested { participant: PlayerSlot(seat), item: ambition_platformer2d::items::test_item("healthcell") });
     };
 
     let all = cells(&host);
-    host.world_mut().resource_mut::<OwnedItems>().take(Item::HealthCell, all);
+    host.world_mut().resource_mut::<OwnedItems>().take(ambition_platformer2d::items::test_item("healthcell"), all);
     hurt(&mut host, alice);
     hurt(&mut host, bob);
     both(&mut host, 5);
@@ -1152,7 +1152,7 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     let bobs_gap = next(&host);
     only(&mut host, 0, 1);
     for _ in 0..PROPOSAL_CREDITS_PER_ROOM {
-        grant_from(&mut host, 1, Item::HealthCell);
+        grant_from(&mut host, 1, ambition_platformer2d::items::test_item("healthcell"));
     }
     only(&mut host, 0, 1);
     assert_eq!(credits(&host, bob_room, tick_now(&host)), 0, "Bob's room spent its credits");
@@ -1167,15 +1167,15 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
 
     // 7. A Mana Cell allocated to Bob, who holds no Mana, stays out of the
     //    bag until its cut is confirmed, then returns once.
-    assert!(!cell_takes_effect(host.world(), bob, Item::ManaCell), "the premise: a Mana Cell does nothing for Bob");
-    grant_from(&mut host, 0, Item::ManaCell);
+    assert!(!cell_takes_effect(host.world(), bob, ambition_platformer2d::items::test_item("manacell")), "the premise: a Mana Cell does nothing for Bob");
+    grant_from(&mut host, 0, ambition_platformer2d::items::test_item("manacell"));
     both(&mut host, 3);
-    let manas = |host: &Platformer2dSimHarness| host.world().resource::<OwnedItems>().count(Item::ManaCell);
+    let manas = |host: &Platformer2dSimHarness| host.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("manacell"));
     let committed = manas(&host);
     assert!(committed >= 1, "the premise: a committed Mana Cell");
     let decided = outcomes(&host).len();
     let alices_gap = next(&host);
-    host.world_mut().write_message(ItemUseRequested { participant: PlayerSlot(1), item: Item::ManaCell });
+    host.world_mut().write_message(ItemUseRequested { participant: PlayerSlot(1), item: ambition_platformer2d::items::test_item("manacell") });
     only(&mut host, 1, 2);
     let bobs_gap = next(&host);
     for _ in 0..4 {
@@ -1188,7 +1188,7 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     host.app_mut().update();
     assert_eq!(&outcomes(&host)[decided..], ["allocated"], "the use is decided while Bob's room is predicted");
     for _ in 0..PROPOSAL_CREDITS_PER_ROOM {
-        grant_from(&mut host, 1, Item::HealthCell);
+        grant_from(&mut host, 1, ambition_platformer2d::items::test_item("healthcell"));
     }
     host.app_mut().update();
     assert_eq!(credits(&host, bob_room, tick_now(&host)), 0, "the premise: Bob's credits are spent");
@@ -1213,7 +1213,7 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     only(&mut host, 0, 1);
     ambition_platformer2d::platformer::host_intents::write_host_intent(
         host.world_mut(),
-        ItemUseRequested { participant: PlayerSlot(1), item: Item::HealthCell },
+        ItemUseRequested { participant: PlayerSlot(1), item: ambition_platformer2d::items::test_item("healthcell") },
     );
     only(&mut host, 0, 1);
     assert_eq!(held(&host), 1, "the premise: the stamped use is held");

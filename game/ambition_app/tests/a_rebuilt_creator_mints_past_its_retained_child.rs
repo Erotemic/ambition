@@ -25,8 +25,8 @@ use bevy::prelude::Entity;
 
 const HOME: &str = "central_hub_complex";
 const DOG: &str = "npc_companion_dog";
-const FIRST: Item = Item::GunSword;
-const SECOND: Item = Item::PortalGun;
+const FIRST: Item = ambition_platformer2d::items::test_item("gunsword");
+const SECOND: Item = ambition_platformer2d::items::test_item("portalgun");
 
 fn the_dog(sim: &mut Platformer2dSimHarness) -> Vec<(Entity, SimId)> {
     let world = sim.world_mut();

@@ -35,6 +35,7 @@ mod vortex_parity_tests;
 /// The character catalog data and curated playable cast, contributed as an
 /// immutable provider fragment to the App-local catalog assembly.
 pub mod character_catalog;
+pub mod inventory_layout;
 /// The authored encounter wave timelines, embedded once and read through the
 /// PACK — not `ron::from_str(include_str!(..))` at plugin-build time.
 ///

@@ -398,6 +398,24 @@ pub enum RoleCast {
     Character(String),
     /// The body of this placement.
     Placement(String),
+    /// The live body of this character in the scene's room with the lowest
+    /// stable identity: one of a group (the first raider of three). It is
+    /// bound when the scene first finds such a body, so the group can arrive
+    /// after the scene starts, and it is never bound to another body after.
+    FirstOf(String),
+    /// The physical object the body of `role` holds, when it holds one of
+    /// `item` (an item id: `bomb`). Bound when the scene first finds it in
+    /// that hand, and never bound again: the role keeps naming that object
+    /// after the hand throws it, until it ends. A scene names a drawn bomb
+    /// this way, so the story asks about that bomb and no other.
+    HeldBy { role: String, item: String },
+}
+
+impl RoleCast {
+    /// The cast binds after the scene starts, when it is first found.
+    pub fn binds_late(&self) -> bool {
+        matches!(self, Self::FirstOf(_) | Self::HeldBy { .. })
+    }
 }
 
 /// A complete cutscene: ordered beats + an id + an optional "seen"
@@ -775,9 +793,10 @@ pub struct PlayingCutscene {
     /// for a cutscene of the whole world. A room's cutscene holds the players
     /// in that room and not the others (ISL-1b).
     pub room: Option<u32>,
-    /// Its roles, each bound when it started to one body's identity (the
-    /// `SimId` text the runtime minted). Rollback state: a rewind keeps the
-    /// bodies the scene began with.
+    /// Its roles, each bound to one identity (the `SimId` text the runtime
+    /// minted): when it started, or, for a late cast ([`RoleCast::binds_late`]),
+    /// when the scene first found it. Rollback state: a rewind keeps the
+    /// bodies and objects the scene bound.
     pub roles: Vec<(String, String)>,
     /// How long the answering seat has held cancel over this cutscene, in
     /// SIMULATION seconds. The skip fires when it reaches
@@ -798,6 +817,11 @@ impl PlayingCutscene {
     }
 
     /// This cutscene with its roles bound.
+    /// The identity `role` is bound to, if it is bound.
+    pub fn role(&self, role: &str) -> Option<&str> {
+        self.roles.iter().find(|(name, _)| name == role).map(|(_, id)| id.as_str())
+    }
+
     pub fn with_roles(mut self, roles: Vec<(String, String)>) -> Self {
         self.roles = roles;
         self
@@ -1725,6 +1749,15 @@ mod snapshot {
                         put_u32(out, 1);
                         put_str(out, placement);
                     }
+                    RoleCast::FirstOf(character) => {
+                        put_u32(out, 2);
+                        put_str(out, character);
+                    }
+                    RoleCast::HeldBy { role, item } => {
+                        put_u32(out, 3);
+                        put_str(out, role);
+                        put_str(out, item);
+                    }
                 }
             }
         }
@@ -1749,6 +1782,8 @@ mod snapshot {
                 let cast = match reader.u32()? {
                     0 => RoleCast::Character(reader.str()?.to_owned()),
                     1 => RoleCast::Placement(reader.str()?.to_owned()),
+                    2 => RoleCast::FirstOf(reader.str()?.to_owned()),
+                    3 => RoleCast::HeldBy { role: reader.str()?.to_owned(), item: reader.str()?.to_owned() },
                     _ => return None,
                 };
                 roles.push((role, cast));

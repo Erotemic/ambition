@@ -265,7 +265,7 @@ fn check_actions(sim: &Platformer2dSimHarness, bodies: [Entity; 2]) -> Vec<u32> 
         );
     }
     assert_eq!(
-        sim.world().resource::<OwnedItems>().count(Item::ManaCell),
+        sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("manacell")),
         granted
     );
     assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0);

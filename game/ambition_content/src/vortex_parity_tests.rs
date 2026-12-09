@@ -147,7 +147,7 @@ fn world(road: Road) -> (App, Vec<Entity>) {
                 facing: 1.0,
             },
             control,
-            HeldItem::new(held),
+            HeldItem::own(held),
             frame,
             c.side,
             bank,

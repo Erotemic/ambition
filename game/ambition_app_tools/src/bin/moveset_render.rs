@@ -962,7 +962,7 @@ fn render_pair(
         let spec = ambition_platformer2d::characters::brain::held_item_by_id(item)
             .ok_or_else(|| format!("'{item}' is not a held item (`--hold`)"))?;
         app.world_mut().entity_mut(subject_entity)
-            .insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+            .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     }
     if req.face_left {
         let world = app.world_mut();

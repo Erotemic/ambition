@@ -1,6 +1,6 @@
 //! Atomic exchanges over stored item quantities and one body's wallet.
 
-use crate::{ITEM_COUNT, Item, ItemCatalog, OwnedItems};
+use crate::{Item, ItemCatalog, OwnedItems};
 use ambition_characters::actor::BodyWallet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,8 +56,8 @@ pub struct ExchangeApplied {
 fn totals(
     catalog: &ItemCatalog,
     lines: &[ItemAmount],
-) -> Result<[u32; ITEM_COUNT], ExchangeRefusal> {
-    let mut counts = [0u32; ITEM_COUNT];
+) -> Result<Vec<u32>, ExchangeRefusal> {
+    let mut counts = vec![0u32; catalog.index_len()];
     for line in lines {
         if !catalog.is_real(line.item) {
             return Err(ExchangeRefusal::UnknownItem(line.item));
@@ -133,14 +133,14 @@ impl InventoryExchange {
             items: Vec::new(),
             coins: receive - pay,
         };
-        for item in Item::ALL {
+        for item in catalog.items() {
             let cost = costs[item.index()];
             if next.count(item) < cost {
                 return Err(ExchangeRefusal::InsufficientItems(item));
             }
             next.take(item, cost);
         }
-        for item in Item::ALL {
+        for item in catalog.items() {
             let (removed, added) = (costs[item.index()], grants[item.index()]);
             if added > 0 {
                 let before = next.count(item);
@@ -170,17 +170,17 @@ mod tests {
     #[test]
     fn exchange_checks_all_costs_and_capacity_before_changing_either_owner() {
         let mut bag = OwnedItems::default();
-        bag.grant(catalog(), Item::HealthCell, 3);
-        bag.grant(catalog(), Item::PortalGun, 1);
+        bag.grant(catalog(), crate::test_item("healthcell"), 3);
+        bag.grant(catalog(), crate::test_item("portalgun"), 1);
         let mut wallet = BodyWallet { balance: 9 };
         for refusal in [
-            ExchangeRefusal::StackFull(Item::PortalGun),
-            ExchangeRefusal::InsufficientItems(Item::HealthCell),
+            ExchangeRefusal::StackFull(crate::test_item("portalgun")),
+            ExchangeRefusal::InsufficientItems(crate::test_item("healthcell")),
         ] {
             let before = bag.clone();
             let request = InventoryExchange {
                 costs: vec![ItemAmount {
-                    item: Item::HealthCell,
+                    item: crate::test_item("healthcell"),
                     count: if matches!(refusal, ExchangeRefusal::InsufficientItems(_)) {
                         4
                     } else {
@@ -188,7 +188,7 @@ mod tests {
                     },
                 }],
                 grants: vec![ItemAmount {
-                    item: Item::PortalGun,
+                    item: crate::test_item("portalgun"),
                     count: 1,
                 }],
                 pay_coins: 5,
@@ -205,10 +205,10 @@ mod tests {
     #[test]
     fn duplicate_costs_are_checked_together_and_grants_do_not_fund_costs() {
         let mut bag = OwnedItems::default();
-        bag.grant(catalog(), Item::HealthCell, 3);
+        bag.grant(catalog(), crate::test_item("healthcell"), 3);
         let before = bag.clone();
         let line = ItemAmount {
-            item: Item::HealthCell,
+            item: crate::test_item("healthcell"),
             count: 2,
         };
         let request = InventoryExchange {
@@ -218,22 +218,22 @@ mod tests {
         };
         assert_eq!(
             request.apply(catalog(), &mut bag, None),
-            Err(ExchangeRefusal::InsufficientItems(Item::HealthCell))
+            Err(ExchangeRefusal::InsufficientItems(crate::test_item("healthcell")))
         );
         assert_eq!(bag, before);
     }
     #[test]
     fn exchange_returns_actual_changes_and_commits_both_owners() {
         let mut bag = OwnedItems::default();
-        bag.grant(catalog(), Item::HealthCell, 3);
+        bag.grant(catalog(), crate::test_item("healthcell"), 3);
         let mut wallet = BodyWallet { balance: 10 };
         let result = InventoryExchange {
             costs: vec![ItemAmount {
-                item: Item::HealthCell,
+                item: crate::test_item("healthcell"),
                 count: 2,
             }],
             grants: vec![ItemAmount {
-                item: Item::ManaCell,
+                item: crate::test_item("manacell"),
                 count: 1,
             }],
             pay_coins: 4,
@@ -241,8 +241,8 @@ mod tests {
         }
         .apply(catalog(), &mut bag, Some(&mut wallet))
         .unwrap();
-        assert_eq!(bag.count(Item::HealthCell), 1);
-        assert_eq!(bag.count(Item::ManaCell), 1);
+        assert_eq!(bag.count(crate::test_item("healthcell")), 1);
+        assert_eq!(bag.count(crate::test_item("manacell")), 1);
         assert_eq!(wallet.balance, 7);
         assert_eq!(result.coins, -3);
         assert_eq!(result.items.len(), 2);
@@ -250,11 +250,11 @@ mod tests {
     #[test]
     fn overflow_and_missing_wallet_refuse_before_item_costs() {
         let mut bag = OwnedItems::default();
-        bag.grant(catalog(), Item::HealthCell, 2);
+        bag.grant(catalog(), crate::test_item("healthcell"), 2);
         let before = bag.clone();
         let request = InventoryExchange {
             costs: vec![ItemAmount {
-                item: Item::HealthCell,
+                item: crate::test_item("healthcell"),
                 count: 1,
             }],
             receive_coins: 1,
@@ -279,15 +279,15 @@ mod authoring_tests {
     use super::*;
     #[test]
     fn authored_id_round_trips_through_the_catalog_and_save_without_dialogue_normalization() {
-        let mut rows = crate::test_item_catalog().rows().to_vec();
-        rows[Item::FieldSurvey.index()].dialog_id = "a_game.reactor_key".into();
+        let mut rows: Vec<crate::ItemMeta> = crate::test_item_catalog().rows().map(|(_, meta)| meta.clone()).collect();
+        rows[crate::test_item("fieldsurvey").index()].id = "a_game.reactor_key".into();
         let catalog = ItemCatalog::from_rows(rows);
         assert_eq!(
             catalog.item_by_id("a_game.reactor_key"),
-            Some(Item::FieldSurvey)
+            Some(crate::test_item("fieldsurvey"))
         );
         let mut bag = OwnedItems::default();
-        bag.grant(&catalog, Item::FieldSurvey, 1);
+        bag.grant(&catalog, crate::test_item("fieldsurvey"), 1);
         let saved = bag.to_persisted(&catalog);
         let mut restored = OwnedItems::default();
         restored.apply_persisted(&catalog, &saved);

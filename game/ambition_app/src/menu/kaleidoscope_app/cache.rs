@@ -37,10 +37,11 @@ pub(crate) fn republish_kaleidoscope_pages(
     {
         let MenuPublication { was_open, last } = &mut *publication;
         let body = body_source.read(menu_owner.owner);
-        let inventory = ambition_platformer2d::items::Inventory::new(
-            &owned,
-            body.and_then(|body| body.in_hand),
-        );
+        let inventory = match body.as_ref() {
+            Some(body) => body.inventory(&owned),
+            None => ambition_platformer2d::items::Inventory::new(&owned, None),
+        };
+        let cells = body_source.cells();
         let open = ui_state.visible;
         let just_opened = open && !*was_open;
         *was_open = open;
@@ -51,7 +52,7 @@ pub(crate) fn republish_kaleidoscope_pages(
         // the hovered control and Bevy dropped the `Pointer<Click>`. Only a focus change that
         // SHIFTS the System scroll window changes the rendered rows, so only that needs a rebuild;
         // the drill-down state is also keyed so drilling in/out republishes the new rows.
-        let layout = crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok());
+        let layout = crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok()).for_cells(&cells);
         let window_start = if pages.active == Some(MenuPage::System) {
             // The EFFECTIVE window start: an explicit drag/wheel override wins (Features
             // C/D), otherwise it follows the cursor. Keying the rebuild off this means a
@@ -71,15 +72,15 @@ pub(crate) fn republish_kaleidoscope_pages(
             window_start,
             active: pages.active,
             open_entry: system_nav.open_entry,
-            owned_counts: Item::ALL.map(|item| inventory.count(item)),
-            equipped: body.map(|body| body.equipped).unwrap_or_default(),
+            owned_counts: body_source.items().items().map(|item| (item, inventory.count(item))).collect(),
+            equipped: body.as_ref().map(|body| body.equipped.clone()).unwrap_or_default(),
             settings: settings.clone(),
             radio: cache.radio.clone(),
             dev: cache.dev.clone(),
             quality: cache.quality,
             // Only while the menu is open: the map is not built behind gameplay.
             map: if open && pages.active == Some(MenuPage::Map) {
-                map_page.view(body.map(|body| body.entity), map_browsers.get(menu_entity).ok(), crate::menu::map_page::MAP_FRAME_ASPECT)
+                map_page.view(body.as_ref().map(|body| body.entity), map_browsers.get(menu_entity).ok(), crate::menu::map_page::MAP_FRAME_ASPECT)
             } else {
                 None
             },
@@ -131,7 +132,8 @@ pub(crate) fn republish_kaleidoscope_pages(
         let built = build_inventory_pages_with_quality_prompt(
             &inventory,
             body_source.items(),
-            key.equipped,
+            &cells,
+            &key.equipped,
             cursor.focus,
             model,
             &key.radio,
@@ -158,9 +160,9 @@ pub(crate) struct RebuildKey {
     window_start: usize,
     active: Option<MenuPage>,
     open_entry: Option<SystemMenuEntryId>,
-    /// Complete inventory value snapshot. `OwnedItems` intentionally does not expose
-    /// its storage, so derive the stable catalog-order counts through its public API.
-    owned_counts: [u32; ambition_platformer2d::items::ITEM_COUNT],
+    /// Complete inventory value snapshot: each catalog item's count, in
+    /// catalog order, through the bag's public API.
+    owned_counts: Vec<(ambition_platformer2d::items::Item, u32)>,
     equipped: ambition_platformer2d::items::EquippedItems,
     /// Complete persisted settings value.
     settings: UserSettings,

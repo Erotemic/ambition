@@ -243,7 +243,7 @@ fn the_players_held_gun_sword_fires_from_the_hand_its_art_draws() {
         let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
         let spec = ambition_platformer2d::held_items::held_spec_by_id("gun_sword")
             .expect("gun_sword is a registered held item");
-        ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, spec);
+        ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
     }
 
     let mut sim = fixed_60hz_room_sim("mockingbird_arena");

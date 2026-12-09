@@ -512,7 +512,7 @@ fn arm_the_player(sim: &mut Platformer2dSimHarness, item: &str) -> Entity {
     let spec = ambition_platformer2d::characters::brain::held_item_by_id(item).expect("a known held item");
     world
         .entity_mut(player)
-        .insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+        .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     player
 }
 

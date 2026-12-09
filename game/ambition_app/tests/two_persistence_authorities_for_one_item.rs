@@ -23,7 +23,7 @@ const ROOM: &str = "central_hub_complex";
 /// The authored object used by the second fixture — a held weapon with a catalog
 /// slot, so picking it up crosses BOTH authorities in one press.
 const AUTHORED_REWARD: &str = "ground_gun_sword";
-const AUTHORED_REWARD_ITEM: Item = Item::GunSword;
+const AUTHORED_REWARD_ITEM: Item = ambition_platformer2d::items::test_item("gunsword");
 
 /// The item the first fixture saves a COUNT of and then turns into an INSTANCE.
 /// A held gauntlet equipped out of the bag's count table, so there is no
@@ -31,7 +31,7 @@ const AUTHORED_REWARD_ITEM: Item = Item::GunSword;
 /// the authored reward above, and the two must be different items. Its throw
 /// is Shield+Attack ([`throw_what_the_hand_holds`]). (The Javelin, thrown by a
 /// plain Attack, was removed from the game on 2026-11-10.)
-const COUNTED_ITEM: Item = Item::Grapple;
+const COUNTED_ITEM: Item = ambition_platformer2d::items::test_item("grapple");
 
 /// Shield+Attack: the throw that throws anything a hand holds.
 /// `AgentAction` hardcodes `shield_held: false`, so this goes through the
@@ -134,7 +134,7 @@ fn saved_count(sim: &Platformer2dSimHarness, item: Item) -> u32 {
         .data()
         .items()
         .iter()
-        .find(|persisted| persisted.id == ambition_platformer2d::items::test_item_catalog().dialog_id(item).unwrap())
+        .find(|persisted| persisted.id == ambition_platformer2d::items::test_item_catalog().id(item).unwrap())
         .map(|persisted| persisted.count)
         .unwrap_or(0)
 }
@@ -231,7 +231,7 @@ fn equip_the_counted_item(
         &mut commands,
         player,
         &mut repertoire,
-        spec,
+        ambition_platformer2d::combat::held_items::HeldItem::stored(spec),
     );
 }
 
@@ -433,7 +433,7 @@ fn a_death_that_returns_the_object_leaves_nothing_in_the_catalog_claiming_it() {
         catalog_count(&mut sim, AUTHORED_REWARD_ITEM),
         0,
         "the catalog must start without a `{}`",
-        ambition_platformer2d::items::test_item_catalog().dialog_id(AUTHORED_REWARD_ITEM).unwrap()
+        ambition_platformer2d::items::test_item_catalog().id(AUTHORED_REWARD_ITEM).unwrap()
     );
 
     // ── the checkpoint FIRST, with empty hands ───────────────────────────────
@@ -493,7 +493,7 @@ fn a_death_that_returns_the_object_leaves_nothing_in_the_catalog_claiming_it() {
         "⛔ the object is back on its pedestal, so nothing may still claim it. A \
          `{}` that survives here is a phantom the menu will equip and mint a \
          second real one from",
-        ambition_platformer2d::items::test_item_catalog().dialog_id(AUTHORED_REWARD_ITEM).unwrap()
+        ambition_platformer2d::items::test_item_catalog().id(AUTHORED_REWARD_ITEM).unwrap()
     );
     assert_eq!(
         still_saved, 0,

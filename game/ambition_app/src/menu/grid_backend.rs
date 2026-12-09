@@ -138,7 +138,7 @@ impl Default for GridMenuTabState {
 /// Keyed off the active tab, the drill state, the focus cursor (so the highlight
 /// follows), and the shared pages `version` (so a model rebuild — inventory/settings
 /// change — re-renders). Mirrors the cube's `last` republish key, flat.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 struct ViewKey {
     map_aspect_bits: u32,
     layout: crate::menu::model::InventoryLayout,
@@ -434,7 +434,9 @@ pub(crate) fn grid_menu_nav(
         }
 
         // Fix 4: UP from the TOP body row moves focus onto the tab bar.
-        if dy < 0 && cursor_on_top_row(active_page, cursor.focus(), system_nav.open_entry, crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok()).cols) {
+        let cells = fx.body_source.cells();
+        let grid_layout = crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok()).for_cells(&cells);
+        if dy < 0 && cursor_on_top_row(active_page, cursor.focus(), system_nav.open_entry, grid_layout.cols) {
             tab_state.focus_zone = GridFocusZone::Tabs;
             play_ui(&mut fx.sfx, grid_sfx::TAB_CHANGE);
             continue;
@@ -443,7 +445,7 @@ pub(crate) fn grid_menu_nav(
         match active_page {
             MenuPage::Items => {
                 if dx != 0 || dy != 0 {
-                    let next = move_items_cursor(cursor.focus(), dx, dy, crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok()));
+                    let next = move_items_cursor(cursor.focus(), dx, dy, grid_layout);
                     cursor.mark_keyboard(next);
                 }
                 if menu.back {
@@ -457,15 +459,14 @@ pub(crate) fn grid_menu_nav(
                     // an empty cell has no action to publish, and the consumer
                     // could not tell "nothing there" from "nobody pressed".
                     let idx = cursor.focus().item_index();
+                    let body = fx.body_source.read(menu_owner.owner);
                     match owned_item_action(
-                        &ambition_platformer2d::items::Inventory::new(
-                            &fx.owned,
-                            fx.body_source
-                                .read(menu_owner.owner)
-                                .and_then(|body| body.in_hand),
-                        ),
+                        &match body.as_ref() {
+                            Some(body) => body.inventory(&fx.owned),
+                            None => ambition_platformer2d::items::Inventory::new(&fx.owned, None),
+                        },
                         fx.body_source.items(),
-                        idx,
+                        cells.item(idx),
                     ) {
                         Some(action) => {
                             activated.write(MenuActionActivated {
@@ -635,10 +636,11 @@ pub(crate) fn grid_menu_republish_view(
         }
         tab_state.was_open = true;
         let body = body_source.read(menu_owner.owner);
-        let inventory = ambition_platformer2d::items::Inventory::new(
-            &owned,
-            body.and_then(|body| body.in_hand),
-        );
+        let inventory = match body.as_ref() {
+            Some(body) => body.inventory(&owned),
+            None => ambition_platformer2d::items::Inventory::new(&owned, None),
+        };
+        let cells = body_source.cells();
 
         // The selected tab uses the same System model as navigation and the Cube.
         let active_page = active_page(&pages);
@@ -649,7 +651,7 @@ pub(crate) fn grid_menu_republish_view(
         // (Features C/D), otherwise it follows the cursor — exactly the cube's rule via
         // the shared `system_effective_window_start`. Hovering moves the cursor but, with
         // an override set, does NOT shift the window, so hovering no longer scrolls.
-        let layout = crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok());
+        let layout = crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok()).for_cells(&cells);
         let window_start = if active_page == MenuPage::System {
             crate::menu::model::system_effective_window_start(
                 &cache.rows,
@@ -675,11 +677,11 @@ pub(crate) fn grid_menu_republish_view(
             window_start,
             pending_quality: quality_confirm.pending(),
             room: if active_page == MenuPage::Map {
-                map_page.room(body.map(|body| body.entity))
+                map_page.room(body.as_ref().map(|body| body.entity))
             } else {
                 None
             },
-            equipped: body.map(|body| body.equipped).unwrap_or_default(),
+            equipped: body.as_ref().map(|body| body.equipped.clone()).unwrap_or_default(),
         };
         // The dispatch paths ALSO clear `last_key` directly (the belt-and-braces force-republish),
         // so even a state change this key can't see (e.g. a dev snapshot) still re-renders.
@@ -689,18 +691,19 @@ pub(crate) fn grid_menu_republish_view(
             || body_source.items_changed()
             || active_page == MenuPage::Map && (map_page.changed()
                 || map_browsers.get(menu_entity).is_ok_and(|browser| browser.is_changed()));
-        if tab_state.last_key == Some(key) && has_root && !state_changed {
+        if tab_state.last_key.as_ref() == Some(&key) && has_root && !state_changed {
             continue;
         }
         let retain_map_body = active_page == MenuPage::Map
             && tab_state.rendered_font.as_ref() == font
-            && tab_state.last_key.is_some_and(|last| last.tab == key.tab && last.zone == key.zone);
-        tab_state.last_key = Some(key);
+            && tab_state.last_key.as_ref().is_some_and(|last| last.tab == key.tab && last.zone == key.zone);
+        tab_state.last_key = Some(key.clone());
         tab_state.rendered_font = font.cloned();
         let built = build_inventory_pages_with_quality_prompt(
             &inventory,
             body_source.items(),
-            key.equipped,
+            &cells,
+            &key.equipped,
             cursor.focus(),
             &model,
             &cache.radio,
@@ -708,7 +711,7 @@ pub(crate) fn grid_menu_republish_view(
             system_nav.open_entry,
             quality_confirm.pending(),
             map_page.page(map_aspect.and_then(|aspect| {
-                map_page.view(body.map(|body| body.entity), map_browsers.get(menu_entity).ok().as_deref(), aspect)
+                map_page.view(body.as_ref().map(|body| body.entity), map_browsers.get(menu_entity).ok().as_deref(), aspect)
             }).as_ref()),
             key.layout,
         );

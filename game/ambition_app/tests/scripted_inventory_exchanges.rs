@@ -86,8 +86,8 @@ fn either_controller_trades_once_with_actual_refusals_observations_and_replay() 
         .0;
     let catalog = world.resource::<ItemCatalog>();
     let mut bag = OwnedItems::default();
-    bag.grant(catalog, Item::HealthCell, 4);
-    bag.grant(catalog, Item::PortalGun, 1);
+    bag.grant(catalog, ambition_platformer2d::items::test_item("healthcell"), 4);
+    bag.grant(catalog, ambition_platformer2d::items::test_item("portalgun"), 1);
     world.insert_resource(bag);
     for body in [player, teacher] {
         world.entity_mut(body).insert((
@@ -100,9 +100,9 @@ fn either_controller_trades_once_with_actual_refusals_observations_and_replay() 
     sim.rollback_health().unwrap();
     assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0);
     let bag = sim.world().resource::<OwnedItems>();
-    assert_eq!(bag.count(Item::HealthCell), 2);
-    assert_eq!(bag.count(Item::ManaCell), 2);
-    assert_eq!(bag.count(Item::PortalGun), 1);
+    assert_eq!(bag.count(ambition_platformer2d::items::test_item("healthcell")), 2);
+    assert_eq!(bag.count(ambition_platformer2d::items::test_item("manacell")), 2);
+    assert_eq!(bag.count(ambition_platformer2d::items::test_item("portalgun")), 1);
     for body in [player, teacher] {
         assert_eq!(sim.world().get::<BodyWallet>(body).unwrap().balance, 95);
         let record = sim
@@ -128,8 +128,8 @@ fn either_controller_trades_once_with_actual_refusals_observations_and_replay() 
     .unwrap();
     restored.step_n(AgentAction::default(), 4);
     let bag = restored.world().resource::<OwnedItems>();
-    assert_eq!(bag.count(Item::HealthCell), 2);
-    assert_eq!(bag.count(Item::ManaCell), 2);
+    assert_eq!(bag.count(ambition_platformer2d::items::test_item("healthcell")), 2);
+    assert_eq!(bag.count(ambition_platformer2d::items::test_item("manacell")), 2);
     let world = restored.world_mut();
     let wallet = world
         .query_filtered::<&BodyWallet, PrimaryPlayerOnly>()
@@ -157,7 +157,7 @@ fn an_exchange_is_retracted_with_its_source_room_by_a_real_checkpoint_restore() 
         .unwrap();
     let catalog = world.resource::<ItemCatalog>();
     let mut bag = OwnedItems::default();
-    bag.grant(catalog, Item::HealthCell, 4);
+    bag.grant(catalog, ambition_platformer2d::items::test_item("healthcell"), 4);
     world.insert_resource(bag);
     world.entity_mut(player).insert(BodyWallet { balance: 100 });
     crate::death_restores_the_checkpoint::waive_the_death_fee(&mut sim);
@@ -172,11 +172,11 @@ fn an_exchange_is_retracted_with_its_source_room_by_a_real_checkpoint_restore() 
         player,
         &InventoryExchange {
             costs: vec![ItemAmount {
-                item: Item::HealthCell,
+                item: ambition_platformer2d::items::test_item("healthcell"),
                 count: 1,
             }],
             grants: vec![ItemAmount {
-                item: Item::ManaCell,
+                item: ambition_platformer2d::items::test_item("manacell"),
                 count: 1,
             }],
             pay_coins: 5,
@@ -188,11 +188,11 @@ fn an_exchange_is_retracted_with_its_source_room_by_a_real_checkpoint_restore() 
     sim.rebase_rollback_history().unwrap();
     sim.step_n(AgentAction::default(), 8);
     assert_eq!(
-        sim.world().resource::<OwnedItems>().count(Item::HealthCell),
+        sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("healthcell")),
         3
     );
     assert_eq!(
-        sim.world().resource::<OwnedItems>().count(Item::ManaCell),
+        sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("manacell")),
         1
     );
     let (x, floor) = {
@@ -240,8 +240,8 @@ fn an_exchange_is_retracted_with_its_source_room_by_a_real_checkpoint_restore() 
     sim.step_n(AgentAction::default(), 8);
     sim.rollback_health().unwrap();
     let bag = sim.world().resource::<OwnedItems>();
-    assert_eq!(bag.count(Item::HealthCell), 4);
-    assert_eq!(bag.count(Item::ManaCell), 0);
+    assert_eq!(bag.count(ambition_platformer2d::items::test_item("healthcell")), 4);
+    assert_eq!(bag.count(ambition_platformer2d::items::test_item("manacell")), 0);
     let world = sim.world_mut();
     assert_eq!(
         world

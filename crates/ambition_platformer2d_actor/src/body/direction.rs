@@ -28,10 +28,6 @@
 //!   named row of its sheet from now on, looping it or holding its last frame
 //!   ([`Posed`], pinned by [`pin_poses`]), until `actor.release`. A sheet
 //!   without the row draws the body as if nothing were pinned.
-//! - `actor.hold <character> <held item>`: the body's empty hand takes a held
-//!   item of the registry (the raid's last raider and the Creator's case). It
-//!   is the body's own, not a world object: it goes where the body goes, and
-//!   out of the world with it. A hand that holds something else is refused.
 //! - `actor.shove <character> <radius>`: each body of the character throws
 //!   back every other body within `radius` pixels of it in its room, away from
 //!   it and off its feet (a launch, as a blow's is; it deals no damage).
@@ -42,10 +38,12 @@
 //!   foe, as a provocation does (hostile, a grudge, its character's provoked
 //!   mind), without a provocation's record: it is the scene's, not the
 //!   player's. A body whose character states no provoked mind stays as it is.
-//! - `actor.throw <character> <other character>`: each body of the character
-//!   throws what its hand holds at the nearest live body of the other
-//!   character in its room: the hand empties and the item flies, thrown, on
-//!   an arc that lands at that body (a bomb arms and goes off where it lands).
+//! - The item operations (`actor.give`, `actor.draw`, `actor.stow`,
+//!   `actor.hand_over`, `actor.throw`, `actor.throw_at`) and their questions
+//!   (`actor.holds`, `actor.holds_item`, `actor.carries`) are in [`items`].
+//! - `actor.fetch <character> <item placement> <brain>`: the body walks to a
+//!   physical item lying in its room and takes it into its hand (an existing
+//!   object, not a new one).
 //!
 //! And the questions a sequence waits on:
 //!
@@ -91,6 +89,9 @@ use bevy::ecs::system::SystemState;
 use bevy::prelude::{App, Commands, Component, Entity, Query, World};
 
 use super::brain_command::BrainCommand;
+
+pub mod items;
+pub use items::{advance_item_gestures, pin_item_gestures, ItemGesture};
 use super::errand::Errand;
 use super::visit::{Visit, VisitOutcome, VisitOwner};
 
@@ -282,11 +283,6 @@ const ROW: ParamSpec = ParamSpec {
     kind: ParamKind::Name,
     summary: "a named row of the body's sheet",
 };
-const HELD_ITEM: ParamSpec = ParamSpec {
-    name: "held_item",
-    kind: ParamKind::Name,
-    summary: "a held item id of the registry (`creator_case`, `coconut`, ...)",
-};
 const RADIUS: ParamSpec = ParamSpec {
     name: "radius",
     kind: ParamKind::Number,
@@ -327,6 +323,7 @@ impl Posed {
 
 /// Publish the `actor` commands and conditions.
 pub(crate) fn publish_actor_vocabulary(app: &mut App) {
+    items::publish(app);
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("actor", "form_up"),
@@ -377,14 +374,6 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_command(
         CommandDescriptor {
-            id: CommandId::new("actor", "hold"),
-            summary: "put a held item in the empty hand of each body of a character in the asking room",
-            params: &[CHARACTER, HELD_ITEM],
-        },
-        hold,
-    );
-    app.publish_command(
-        CommandDescriptor {
             id: CommandId::new("actor", "shove"),
             summary: "throw back every other body near each body of a character in the asking room",
             params: &[CHARACTER, RADIUS],
@@ -406,22 +395,6 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, TARGET],
         },
         fight,
-    );
-    app.publish_command(
-        CommandDescriptor {
-            id: CommandId::new("actor", "throw"),
-            summary: "throw what each body of a character holds at the nearest body of another character",
-            params: &[CHARACTER, TARGET],
-        },
-        throw,
-    );
-    app.publish_command(
-        CommandDescriptor {
-            id: CommandId::new("actor", "throw_at"),
-            summary: "throw the carried object at a mark in the room",
-            params: &[CHARACTER, PLACE],
-        },
-        throw_at,
     );
     app.publish_command(
         CommandDescriptor {
@@ -462,14 +435,6 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, ITEM_PLACEMENT, BRAIN],
         },
         fetch,
-    );
-    app.publish_condition(
-        ConditionDescriptor {
-            id: ConditionId::new("actor", "holds_item"),
-            summary: "the named body has custody of the item",
-            params: &[CHARACTER, ITEM_PLACEMENT],
-        },
-        holds_item,
     );
     app.publish_condition(
         ConditionDescriptor {
@@ -849,24 +814,6 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
     CommandOutcome::Done
 }
 
-fn holds_item(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
-    use ambition_held_items::ItemCustody;
-    let (Some(who), Some(item)) = (Who::of(&args[0]), args[1].as_name()) else {
-        return ConditionOutcome::unanswerable("actor.holds_item needs a body and an item placement");
-    };
-    let item_id = SimId::placement(item);
-    let held = world.try_query::<(&SimId, &ItemCustody)>().is_some_and(|mut items| {
-        items.iter(world).any(|(id, custody)| {
-            if *id != item_id { return false; }
-            let ItemCustody::Held { holder } = *custody else { return false };
-            match who {
-                Who::Body(id, room) => bound_body(world, id, room) == Ok((holder, true)),
-                Who::Character(character) => world.get::<CharacterForm>(holder).is_some_and(|form| form.id() == character),
-            }
-        })
-    });
-    ConditionOutcome::from_bool(held, || WhyNot::new("actor.holds_item", item, "the body does not hold the item"))
-}
 
 fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
@@ -1120,34 +1067,6 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
     CommandOutcome::Done
 }
 
-fn hold(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
-    let room = context.room;
-    use ambition_combat::held_items::HeldItem;
-    let (Some(character), Some(item)) = (Who::of(&args[0]), args[1].as_name()) else {
-        return CommandOutcome::refused("`actor.hold` takes a character and a held item");
-    };
-    let Some(spec) = ambition_characters::brain::held_item_by_id(item) else {
-        return CommandOutcome::refused(format!("`{item}` is not a held item of the registry"));
-    };
-    let cast = match cast_of(world, character, room) {
-        Ok(cast) => cast,
-        Err(why) => return CommandOutcome::refused(why),
-    };
-    if let Some(busy) = cast
-        .iter()
-        .filter_map(|(body, ..)| world.get::<HeldItem>(*body))
-        .find(|held| held.id() != item)
-    {
-        return CommandOutcome::refused(format!("a body of {character} already holds `{}`", busy.id()));
-    }
-    for (body, _, _) in cast {
-        let held = HeldItem::new(spec.clone());
-        // The hand changes the body's repertoire: fold it for the new hand.
-        ambition_combat::hand::refold_in_world_with_held(world, body, Some(&held));
-        world.entity_mut(body).insert(held);
-    }
-    CommandOutcome::Done
-}
 
 fn push(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let (Some(character), Some(vx), Some(vy)) = (Who::of(&args[0]), args[1].as_number(), args[2].as_number()) else {
@@ -1316,95 +1235,9 @@ fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     CommandOutcome::Done
 }
 
-/// How long a scene's throw is in the air, at most and at least.
-const THROW_FLIGHT_S: (f32, f32) = (0.45, 0.85);
-/// How far a scene's throw travels in each second of its flight, before the
-/// clamp above.
-const THROW_PACE: f32 = 380.0;
 
-fn throw(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
-    let room = context.room;
-    let (Some(character), Some(target)) = (Who::of(&args[0]), Who::of(&args[1])) else {
-        return CommandOutcome::refused("`actor.throw` takes a character and a target character");
-    };
-    let cast = match cast_of(world, character, room) {
-        Ok(cast) => cast,
-        Err(why) => return CommandOutcome::refused(why),
-    };
-    let targets: Vec<(Option<LiveRoomInstance>, ae::Vec2)> = match cast_of(world, target, room) {
-        Ok(targets) => targets,
-        Err(why) => return CommandOutcome::refused(why),
-    }
-    .iter()
-        .filter_map(|(body, _, at)| world.get::<ae::BodyKinematics>(*body).map(|k| (*at, k.pos)))
-        .collect();
-    throw_towards(world, cast, |_, at, here| {
-        targets.iter().filter(|(room, _)| *room == at).map(|(_, pos)| *pos)
-            .min_by(|a, b| (*a - here).length().total_cmp(&(*b - here).length()))
-    })
-}
 
-fn throw_at(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
-    let (Some(who), Some(mark)) = (Who::of(&args[0]), args[1].as_name()) else {
-        return CommandOutcome::refused("actor.throw_at needs a body and a mark");
-    };
-    let cast = match cast_of(world, who, context.room) {
-        Ok(cast) => cast,
-        Err(why) => return CommandOutcome::refused(why),
-    };
-    let aims: Vec<_> = cast.iter().filter_map(|(body, ..)| place_of(world, *body, mark, false).map(|pos| (*body, pos))).collect();
-    throw_towards(world, cast, |body, _, _| {
-        aims.iter().find_map(|(thrower, pos)| (*thrower == body).then_some(*pos))
-    })
-}
 
-fn throw_towards(
-    world: &mut World,
-    cast: Vec<(Entity, SimId, Option<LiveRoomInstance>)>,
-    aim_of: impl Fn(Entity, Option<LiveRoomInstance>, ae::Vec2) -> Option<ae::Vec2>,
-) -> CommandOutcome {
-    use ambition_combat::hand::RepertoireQuery;
-    use ambition_held_items::{GroundItem, ItemBody, ItemCustody, Release};
-    use ambition_held_items::{HeldMaterialBasis, ItemReleaseWorld, release_carried_item};
-
-    let mut state: SystemState<(
-        Commands,
-        ItemReleaseWorld,
-        Query<(&mut ae::BodyKinematics, RepertoireQuery), bevy::prelude::Without<GroundItem>>,
-        Query<(Entity, &GroundItem, &ae::BodyKinematics, &mut ItemCustody, &HeldMaterialBasis)>,
-        Query<&ItemBody>,
-    )> = SystemState::new(world);
-    let Ok((mut commands, release_world, mut bodies, mut items, item_physics)) = state.get_mut(world) else {
-        return CommandOutcome::refused("the item release system is absent");
-    };
-    let mut thrown = 0;
-    for (body, _, room) in cast {
-        let Ok((mut kin, mut repertoire)) = bodies.get_mut(body) else { continue };
-        let Some(aim) = aim_of(body, room, kin.pos) else { continue };
-        let Some((item, _, stored, _, basis)) = items.iter_mut().find(|(_, _, _, custody, _)| custody.held_by(body)) else {
-            continue;
-        };
-        let Ok(material) = basis.present(stored.material, kin.material) else { continue };
-        let side = if aim.x >= kin.pos.x { 1.0 } else { -1.0 };
-        let size = kin.size();
-        let item_size = stored.canonical_size * material.scale();
-        let from = kin.pos + ae::Vec2::new(side * ((size.x + item_size.x) * 0.5 + 6.0), -size.y * 0.3);
-        let gap = aim - from;
-        let flight = (gap.x.abs() / THROW_PACE).clamp(THROW_FLIGHT_S.0, THROW_FLIGHT_S.1);
-        let scale = item_physics.get(item).map_or(1.0, |physics| physics.gravity_scale);
-        let gravity = ambition_held_items::GROUND_ITEM_GRAVITY * scale;
-        let vel = ae::Vec2::new(gap.x / flight, (gap.y - 0.5 * gravity * flight * flight) / flight);
-        if matches!(release_carried_item(&mut commands, body, &mut repertoire, &mut items, &kin, &release_world, from, vel, Release::Throw), Ok(true)) {
-            kin.facing = side;
-            thrown += 1;
-        }
-    }
-    state.apply(world);
-    if thrown == 0 {
-        return CommandOutcome::refused("no body could release a physical item at the target");
-    }
-    CommandOutcome::Done
-}
 
 fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let character = match Who::of(&args[0]) {

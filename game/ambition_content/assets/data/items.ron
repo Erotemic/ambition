@@ -1,9 +1,11 @@
-// Item CATALOG: the 6 x 4 inventory grid (schema `item_catalog`).
+// Item CATALOG (schema `item_catalog`): every item the game knows.
 //
-// Top-level shape: `[ItemMeta]` in grid order (row-major, slot index =
-// row*6 + col). The index is the binding to the `Item` variant, so a row is a
-// SLOT: to empty one, keep the row. `dialog_id` is the stable lowercase id
-// that saves and scripts use (`inventory_has("portalgun")`).
+// Top-level shape: `[ItemMeta]`. Each row is one item, named by its `id`: the
+// stable lowercase identity saves, scripts and presentations use
+// (`inventory_has("portalgun")`). Rows have no position: the order here is
+// only the catalog's listing order, and an item a menu does not show is still
+// an item (a body can carry it, a script can give it). How the pause menu lays
+// items out is `inventory_grid.ron`, a presentation fact.
 //
 // A body equips an item in one of two ways:
 //
@@ -12,32 +14,33 @@
 //   `exclusive_slot` are mutually exclusive: to equip one replaces the
 //   other. A row that changes nothing (no grant, no modifier) is the body's
 //   OWN action on that slot: it is in effect while no other row holds the
-//   slot. An ability with no `wears` row is a placeholder. Nothing equips
-//   it, and the demo does not unlock it.
+//   slot. An ability with no `wears` row is a placeholder.
 //
-// `stack` is the most of an item that the bag holds. A row with no `stack`
-// is unique (1). A stack above 1 shows its count in the menu.
-//
-// The demo unlocks every ability that has a row, and gives a few consumables
-// and a stock of bombs (`OwnedItems::starter`).
+// `stack` is the most of an item one store (the bag, or a body's own goods)
+// holds. A row with no `stack` is unique (1).
+// `use_effect` is what using one consumable does.
+// `starting` is how many the development starting bag gives
+// (`OwnedItems::starter`): the demo unlocks every real ability and held item,
+// and gives a few cells and a stock of bombs. A key item starts at none.
 [
-    // ---- Row 1: combat abilities. Projectile, then stance. ----
+    // ---- Combat abilities. Projectile, then stance. ----
     (
+        id: "fireball",
         display_name: "Fireball",
         description: "Hold to charge a bolt of fire, release to throw it.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "fireball",
         // The robot's own projectile.
         wears: Some((id: "fireball", exclusive_slot: Some("projectile"))),
         icon: Some("sprites/full/props/ability_fireball.png"),
+        starting: 1,
     ),
     (
+        id: "eyelaser",
         display_name: "Eye Laser",
         description: "Hold to fire a wide laser from your whole visor. Spends mana while it burns.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "eyelaser",
         wears: Some((
             id: "eye_laser",
             exclusive_slot: Some("projectile"),
@@ -51,13 +54,14 @@
             ],
         )),
         icon: Some("sprites/full/props/ability_eye_laser.png"),
+        starting: 1,
     ),
     (
+        id: "lightning",
         display_name: "Lightning",
         description: "Hold out your hand and lightning crackles from it in a short cone. Hold to keep it crackling; it spends mana while it does.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "lightning",
         wears: Some((
             id: "lightning",
             exclusive_slot: Some("projectile"),
@@ -67,6 +71,7 @@
             ))],
         )),
         icon: Some("sprites/full/props/ability_lightning.png"),
+        starting: 1,
     ),
     // The three combat stances share the slot `stance`: wearing one takes it
     // from the others. Each rebinds the whole home hit kit (attacks, air
@@ -74,21 +79,22 @@
     // (`data/movesets/player_robot.ron`); specials, grabs and the taunt stay.
     // Every stance has a pogo on its down-air. docs/planning/game/combat-stances.md
     (
+        id: "swordstance",
         display_name: "Stance I",
         description: "Edge: the knight's 1-2. Short, safe swings that root no one, and a straight pogo.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "swordstance",
         // The robot's own attack.
         wears: Some((id: "sword_stance", exclusive_slot: Some("stance"))),
         icon: Some("sprites/full/props/inventory_stance_edge.png"),
+        starting: 1,
     ),
     (
+        id: "lungestance",
         display_name: "Stance II",
         description: "Lunge: thrusts that carry you in and drills that hold what they strike. Land the thrust, then keep pressing.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "lungestance",
         wears: Some((
             id: "lunge_stance",
             exclusive_slot: Some("stance"),
@@ -108,13 +114,14 @@
             },
         )),
         icon: Some("sprites/full/props/inventory_stance_lunge.png"),
+        starting: 1,
     ),
     (
+        id: "crescentstance",
         display_name: "Stance III",
         description: "Crescent: wide arcs that hit hardest at the tip, and a string that turns up or down with the stick.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "crescentstance",
         wears: Some((
             id: "crescent_stance",
             exclusive_slot: Some("stance"),
@@ -134,14 +141,15 @@
             },
         )),
         icon: Some("sprites/full/props/inventory_stance_crescent.png"),
+        starting: 1,
     ),
-    // ---- Row 2: movement abilities (blink, then the three dashes), then a movement gauntlet. ----
+    // ---- Movement abilities (blink, then the three dashes), then a movement gauntlet. ----
     (
+        id: "precisionblink",
         display_name: "Precision Blink",
         description: "Teleport a short distance in the direction you aim.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "precisionblink",
         // Level 1: the quick directional blink, without the aimed one.
         // Level 2: the aimed blink, at full speed (no time slow).
         // Level 3: the robot's whole blink (aimed, under the aim's time slow).
@@ -152,13 +160,14 @@
         ],
         stack: 3,
         icon: Some("sprites/full/props/inventory_precision_blink.png"),
+        starting: 3,
     ),
     (
+        id: "contextualblink",
         display_name: "Contextual Blink",
         description: "Blink behind the nearest enemy, facing it. With no enemy near, a short blink the way you aim.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "contextualblink",
         // The Blink slot is the `contextual_blink` module's technique.
         // Level 1: an enemy that is near. Level 2: one further away.
         // Level 3: a double tap slows the world while held; aim picks the enemy.
@@ -190,149 +199,163 @@
         ],
         stack: 3,
         icon: Some("sprites/full/props/inventory_contextual_blink.png"),
+        starting: 3,
     ),
     (
+        id: "dash",
         display_name: "Dash",
         description: "A quick burst along the ground or through the air.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "dash",
         // The robot's own dash.
         wears: Some((id: "dash", exclusive_slot: Some("burst"))),
         icon: Some("sprites/full/props/inventory_dash.png"),
+        starting: 1,
     ),
     (
+        id: "dashtwo",
         display_name: "Dash II",
         description: "A surge: it starts faster and keeps its speed. Jump out of it to carry the speed into the air. The burst dashes on the ground too.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "dashtwo",
         // The surge style of the robot's dash. A body with a dash style
         // answers the burst with its dash on the ground too, not the dodge.
         wears: Some((id: "dash_2", exclusive_slot: Some("burst"), lends: ["surge_dash"])),
         icon: Some("sprites/full/props/inventory_dash_2.png"),
+        starting: 1,
     ),
     (
+        id: "dashthree",
         display_name: "Dash III",
         description: "A phase: a short, very fast dash that nothing can hit, stopping at a run. The burst dashes on the ground too.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "dashthree",
         // The phase style of the robot's dash (see Dash II).
         wears: Some((id: "dash_3", exclusive_slot: Some("burst"), lends: ["phase_dash"])),
         icon: Some("sprites/full/props/inventory_dash_3.png"),
+        starting: 1,
     ),
     (
+        id: "markrecall",
         display_name: "Mark / Recall",
         description: "Drop marks and recall to them — travel and combat tool. (planned)",
         category: Held,
         held_item_id: Some("mark_recall"),
-        dialog_id: "markrecall",
         icon: Some("sprites/full/props/gauntlet_mark_recall.png"),
+        starting: 1,
     ),
-    // ---- Row 3: held weapons and tools. ----
+    // ---- Held weapons and tools. ----
     (
+        id: "portalgun",
         display_name: "Portal Gun",
         description: "Fire a linked blue/orange portal pair. Carries momentum.",
         category: Held,
         held_item_id: Some("portal_gun"),
-        dialog_id: "portalgun",
         icon: Some("sprites/full/props/inventory_portal_gun.png"),
+        starting: 1,
     ),
     // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
     // the hook moved here from the movement row on 2026-11-26 for Dash III.)
     (
+        id: "grapple",
         display_name: "Grapple Hook",
         description: "Pull yourself toward anchor points. (planned)",
         category: Held,
         held_item_id: Some("grapple"),
-        dialog_id: "grapple",
         icon: Some("sprites/full/props/grapple_icon.png"),
+        starting: 1,
     ),
     (
+        id: "gunsword",
         display_name: "Gun-Sword",
         description: "A laser sword with a gun on it that shoots swords. Fires aimed bolts.",
         category: Held,
         held_item_id: Some("gun_sword"),
-        dialog_id: "gunsword",
         icon: Some("sprites/full/props/inventory_gun_sword.png"),
+        starting: 1,
     ),
     (
+        id: "puppysluggun",
         display_name: "Puppy-Slug Gun",
         description: "Fires friendly puppy slugs that harry your enemies. (planned)",
         category: Held,
         held_item_id: Some("puppy_slug_gun"),
-        dialog_id: "puppysluggun",
         icon: Some("sprites/full/props/inventory_puppy_slug_gun.png"),
+        starting: 1,
     ),
     (
+        id: "bomb",
         display_name: "Bomb",
         description: "A thrown explosive. A hard throw sets it off where it strikes; a soft one bounces and goes off on its fuse.",
         category: Held,
         held_item_id: Some("bomb"),
-        dialog_id: "bomb",
         icon: Some("sprites/full/props/gauntlet_bomb.png"),
         // Each throw of an equipped bomb takes one from the bag, and the hand
         // takes the next one until the bag has none.
         stack: 9,
+        starting: 5,
     ),
     (
+        id: "barrowwardkey",
         display_name: "Bronze Ward Key",
         description: "From the offerings in the Votive Mound. It opens the bronze seal in the Tally Vault.",
         category: KeyItem,
         held_item_id: None,
-        dialog_id: "barrowwardkey",
     ),
-    // ---- Row 4: consumables, then key items. A key item is not equipment:
-    // the grid draws its cell blank, and the QUEST page lists it. ----
+    // ---- Consumables, then key items. A key item is not equipment: the
+    // QUEST page lists it. ----
     (
+        id: "healthcell",
         display_name: "Health Cell",
         description: "Restores health.",
         category: Consumable,
         held_item_id: None,
-        dialog_id: "healthcell",
         stack: 99,
         icon: Some("sprites/full/props/inventory_health_cell.png"),
+        use_effect: Some(RestoreHealth(4)),
+        starting: 3,
     ),
     (
+        id: "manacell",
         display_name: "Mana Cell",
         description: "Restores mana.",
         category: Consumable,
         held_item_id: None,
-        dialog_id: "manacell",
         stack: 99,
         icon: Some("sprites/full/props/inventory_mana_cell.png"),
+        use_effect: Some(RestoreMana(40.0)),
+        starting: 2,
     ),
     (
+        id: "sparebattery",
         display_name: "Spare Battery",
         description: "A spare battery. It does nothing yet.",
         // A key item: it does nothing when used, so it is not equipment.
-        // The QUEST page shows it, not the equipment grid.
+        // The QUEST page shows it.
         category: KeyItem,
         held_item_id: None,
-        dialog_id: "sparebattery",
         stack: 99,
     ),
     (
+        id: "lantern",
         display_name: "Lantern",
         description: "A smuggler's lantern from the salt run. Turn it on to see farther in dark rooms.",
         category: PresentationToggle,
         held_item_id: None,
-        dialog_id: "lantern",
         icon: Some("sprites/full/props/inventory_lantern.png"),
     ),
     (
+        id: "fieldsurvey",
         display_name: "Field Survey",
         description: "Bob\'s survey sheet of Hobford woods, in pencil. It marks the paths people walk, not the ones on the official map.",
         category: KeyItem,
         held_item_id: None,
-        dialog_id: "fieldsurvey",
     ),
     (
+        id: "barrowcrownkey",
         display_name: "Crown Key",
         description: "The old guard kept it in the Reliquary. Its three teeth match the seal on the royal tomb.",
         category: KeyItem,
         held_item_id: None,
-        dialog_id: "barrowcrownkey",
     ),
 ]

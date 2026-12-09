@@ -51,6 +51,8 @@ pub use limb::{
 };
 pub mod intrinsics;
 pub use intrinsics::{CharacterHands, CharacterLimb, CharacterLocomotion, CharacterMount, ContactDamage, ContactVictims, MountBack};
+pub mod goods;
+pub use goods::CarriedGoods;
 pub mod worn;
 pub use worn::{RecharacterizeBody, StrikesAs, CharacterForm, WornSkin};
 

@@ -224,7 +224,7 @@ fn system_tab_left_right_never_turns_the_page() {
 fn selecting_an_item_dispatches_equip() {
     let mut app = grid_app();
     // Own an equippable item (the Axe has a held_item_id).
-    let gun_sword = Item::GunSword;
+    let gun_sword = ambition_platformer2d::items::test_item("gunsword");
     assert!(
         ambition_platformer2d::items::test_item_catalog()
             .held_item_id(gun_sword)
@@ -240,7 +240,7 @@ fn selecting_an_item_dispatches_equip() {
     app.update();
     assert_eq!(active_tab(&app), MenuPage::Items);
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(Item::GunSword.index()));
+        .mark_keyboard(MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()));
     set_frame(&mut app, |f| f.select = true);
     app.update();
     assert_eq!(
@@ -260,7 +260,7 @@ fn a_keyboard_select_publishes_the_same_activation_a_tap_does() {
     use ambition_platformer2d::menu::MenuActionActivated;
 
     let mut app = grid_app();
-    let gun_sword = Item::GunSword;
+    let gun_sword = ambition_platformer2d::items::test_item("gunsword");
     app.world_mut().resource_mut::<OwnedItems>().grant(
         ambition_platformer2d::items::test_item_catalog(),
         gun_sword,
@@ -269,7 +269,7 @@ fn a_keyboard_select_publishes_the_same_activation_a_tap_does() {
     set_frame(&mut app, |f| f.inventory = true);
     app.update();
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(Item::GunSword.index()));
+        .mark_keyboard(MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()));
     set_frame(&mut app, |f| f.select = true);
     app.update();
 
@@ -429,14 +429,14 @@ fn back_closes_and_preserves_an_existing_pause() {
 #[test]
 fn cursor_focus_key_matches_a_rendered_control() {
     let mut owned = OwnedItems::default();
-    let gun_sword = Item::GunSword;
+    let gun_sword = ambition_platformer2d::items::test_item("gunsword");
     owned.grant(ambition_platformer2d::items::test_item_catalog(), gun_sword, 1);
     let settings = UserSettings::default();
     let pages = build_inventory_pages(
         &ambition_platformer2d::items::Inventory::new(&owned, None),
         ambition_platformer2d::items::test_item_catalog(),
         ambition_platformer2d::items::EquippedItems::default(),
-        MenuFocus::Item(Item::GunSword.index()),
+        MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()),
         &settings,
         &Default::default(),
         &Default::default(),
@@ -448,7 +448,7 @@ fn cursor_focus_key_matches_a_rendered_control() {
     let key = cursor_focus_key(
         items,
         MenuPage::Items,
-        MenuFocus::Item(Item::GunSword.index()),
+        MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()),
         &model,
         None,
         None,
@@ -459,7 +459,7 @@ fn cursor_focus_key_matches_a_rendered_control() {
     let rows = system_rows_with_quality_prompt(&model, None, None);
     let matching = items.nodes.iter().any(|n| {
         matches!(n, MenuNode::Control { rect, action: Some(a), .. }
-            if focus_for_action(*a, MenuPage::Items, &rows) == MenuFocus::Item(Item::GunSword.index())
+            if focus_for_action(*a, MenuPage::Items, &rows) == MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index())
                 && focus_key_for(*rect) == key)
     });
     assert!(
@@ -690,7 +690,7 @@ fn switch_to_tab(app: &mut App, page: MenuPage) {
 #[test]
 fn select_forces_republish_so_view_refreshes_immediately() {
     let mut app = render_app();
-    let gun_sword = Item::GunSword;
+    let gun_sword = ambition_platformer2d::items::test_item("gunsword");
     app.world_mut().resource_mut::<OwnedItems>().grant(
         ambition_platformer2d::items::test_item_catalog(),
         gun_sword,
@@ -712,7 +712,7 @@ fn select_forces_republish_so_view_refreshes_immediately() {
     // system clears `last_key` so the republish is forced even though the cursor
     // did not move.
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(Item::GunSword.index()));
+        .mark_keyboard(MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()));
     set_frame(&mut app, |f| f.select = true);
     app.update();
     assert_eq!(
@@ -740,7 +740,7 @@ fn select_forces_republish_so_view_refreshes_immediately() {
 fn switching_tab_renders_that_pages_model() {
     let mut app = render_app();
     // Own an item so Items has an Equip action to distinguish from System.
-    let gun_sword = Item::GunSword;
+    let gun_sword = ambition_platformer2d::items::test_item("gunsword");
     app.world_mut().resource_mut::<OwnedItems>().grant(ambition_platformer2d::items::test_item_catalog(), gun_sword, 1);
     set_frame(&mut app, |f| f.inventory = true);
     app.update();
@@ -802,7 +802,7 @@ fn flat_renderer_skips_page_turn_edge_controls() {
 #[test]
 fn interaction_press_switches_tab_and_dispatches_item() {
     let mut app = render_app();
-    let gun_sword = Item::GunSword;
+    let gun_sword = ambition_platformer2d::items::test_item("gunsword");
     app.world_mut().resource_mut::<OwnedItems>().grant(ambition_platformer2d::items::test_item_catalog(), gun_sword, 1);
     set_frame(&mut app, |f| f.inventory = true);
     app.update();
@@ -922,7 +922,7 @@ fn a_hover_over_a_grid_row_leaves_the_cursor_and_a_press_still_activates_it() {
     use ambition_platformer2d::input::{ActiveDevice, SeatActiveDevices};
 
     let mut app = render_app();
-    let gun_sword = Item::GunSword;
+    let gun_sword = ambition_platformer2d::items::test_item("gunsword");
     app.world_mut().resource_mut::<OwnedItems>().grant(
         ambition_platformer2d::items::test_item_catalog(),
         gun_sword,

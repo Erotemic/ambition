@@ -953,6 +953,12 @@ pub struct CharacterCatalogEntry {
     /// own.
     #[serde(default)]
     pub held_item: Option<String>,
+    /// The goods each body of this character carries for itself: item ids
+    /// of the game's item catalog, with counts (`[("bomb", 1)]`). Empty (the
+    /// default): none. They are the body's own, not a participant's: a scene
+    /// draws from them (`actor.draw`), and possession does not move them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub goods: Vec<(String, u32)>,
     /// The name of the policy in the catalog's `autonomous_profiles` that this
     /// creature adopts when provoked. `None` (the default): its provider's
     /// declared default. Folded at preparation under a registered definition's

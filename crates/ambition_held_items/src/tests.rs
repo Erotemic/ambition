@@ -485,7 +485,7 @@ fn fireball_shot_is_authored_to_burst_unlike_a_plain_bolt() {
     let spec = ambition_characters::brain::held_item_by_id(FIREBALL_ID).unwrap();
     app.world_mut()
         .entity_mut(player)
-        .insert(HeldItem::new(spec));
+        .insert(HeldItem::stored(spec));
     set_control(&mut app, player, true, false);
     app.update();
     let fires = ranged_fires(&mut app);
@@ -536,7 +536,7 @@ fn a_plain_ranged_bolt_does_not_burst() {
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     app.world_mut()
         .entity_mut(player)
-        .insert(HeldItem::new(gunsword_spec()));
+        .insert(HeldItem::stored(gunsword_spec()));
     set_control(&mut app, player, true, false);
     app.update();
     let fires = ranged_fires(&mut app);
@@ -560,7 +560,7 @@ fn a_hand_fired_held_shot_carries_the_weapons_recoil() {
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     app.world_mut()
         .entity_mut(player)
-        .insert(HeldItem::new(gunsword_spec()));
+        .insert(HeldItem::stored(gunsword_spec()));
     set_control(&mut app, player, true, false);
     app.update();
     let fires = ranged_fires(&mut app);
@@ -836,7 +836,7 @@ fn throwing_a_menu_equipped_item_mints_an_identity_under_the_thrower() {
     // Equipped with no `GroundItem` anywhere — the menu's shape.
     app.world_mut()
         .entity_mut(player)
-        .insert((HeldItem::new(axe_spec()), SimId::player_slot(0)));
+        .insert((HeldItem::stored(axe_spec()), SimId::player_slot(0)));
 
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
     use ae::frame::{thread::PieceBudget};
@@ -1485,7 +1485,7 @@ fn a_brandished_move_weapon_does_not_orphan_the_item_in_custody() {
 
     let body = app
         .world_mut()
-        .spawn((BodyKinematics::default(), HeldItem::new(axe_spec())))
+        .spawn((BodyKinematics::default(), HeldItem::stored(axe_spec())))
         .id();
     let item = app
         .world_mut()
@@ -1512,7 +1512,7 @@ fn a_brandished_move_weapon_does_not_orphan_the_item_in_custody() {
         ..axe_spec()
     };
     app.world_mut().entity_mut(body).insert((
-        HeldItem::new(drawn),
+        HeldItem::stored(drawn),
         ambition_combat::held_items::MoveBrandishedItem {
             move_id: "admiral_side_special".to_string(),
             previous: Some(axe_spec()),
@@ -1805,10 +1805,10 @@ mod multi_seat {
         let second = seated(&mut app, 1, "seat_b", Vec2::new(300.0, 100.0));
         app.world_mut()
             .entity_mut(first)
-            .insert(HeldItem::new(axe_spec()));
+            .insert(HeldItem::stored(axe_spec()));
         app.world_mut()
             .entity_mut(second)
-            .insert(HeldItem::new(gunsword_spec()));
+            .insert(HeldItem::stored(gunsword_spec()));
         set_control(&mut app, first, true, false);
         set_control(&mut app, second, true, false);
 
@@ -1843,10 +1843,10 @@ mod multi_seat {
         let second = seated(&mut app, 1, "seat_b", Vec2::new(300.0, 100.0));
         app.world_mut()
             .entity_mut(first)
-            .insert(HeldItem::new(axe_spec()));
+            .insert(HeldItem::stored(axe_spec()));
         app.world_mut()
             .entity_mut(second)
-            .insert(HeldItem::new(axe_spec()));
+            .insert(HeldItem::stored(axe_spec()));
         // Seat a presses nothing. Seat b asks for a Z-drop.
         app.world_mut()
             .get_mut::<ambition_characters::control::ActorControl>(second)

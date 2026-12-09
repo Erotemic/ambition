@@ -872,8 +872,13 @@ pub fn initialize_prepared_character_with(sprite_content: &ambition_sprite_sheet
                 definition.id.as_str()
             );
         }
-        spec.map(HeldItem::new)
+        spec.map(HeldItem::own)
     });
+    // The body's own goods, resolved against the item catalog by the item
+    // domain (`ambition_platformer2d_items::goods::stock_built_bodies`).
+    if !definition.goods.is_empty() {
+        scope.insert(ambition_characters::actor::CarriedGoods(definition.goods.clone()));
+    }
     crate::character_body::grant_prepared_character_body(&sprite_content,
                 ambition_body_seed::BaselineBoundary::Construction,
         &mut scope.entity_scope(),

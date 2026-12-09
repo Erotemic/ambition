@@ -258,7 +258,7 @@ fn scripted_strikes_use_body_contacts_for_either_participant() {
         sim.drive_seat(1, ae::ControlFrame::default());
         let spec = ambition_platformer2d::characters::brain::held_item_by_id("blink").unwrap();
         for body in [driven(&mut sim, 0), driven(&mut sim, 1)] {
-            sim.world_mut().entity_mut(body).insert(combat::held_items::HeldItem::new(spec.clone()));
+            sim.world_mut().entity_mut(body).insert(combat::held_items::HeldItem::own(spec.clone()));
         }
         // Each participant blinks into the other in one room; with friendly
         // fire on, Bob then blinks again with Alice in another room.

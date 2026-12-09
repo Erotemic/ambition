@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use ambition_items::{Item, ItemCatalogRead, OwnedItems};
+use ambition_items::{ItemCatalogRead, OwnedItems};
 use ambition_platformer2d::persistence::settings::UserSettings;
 use ambition_platformer2d::presentation::PlayerLight;
 
@@ -15,6 +15,9 @@ pub(super) fn install(app: &mut App) {
     app.add_systems(Update, carry_the_lantern);
 }
 
+/// The lantern's catalog id.
+const LANTERN: &str = "lantern";
+
 fn carry_the_lantern(
     owned: Option<Res<OwnedItems>>,
     items: ItemCatalogRead,
@@ -22,10 +25,10 @@ fn carry_the_lantern(
     light: Option<Res<PlayerLight>>,
     mut commands: Commands,
 ) {
-    let enabled = owned.is_some_and(|owned| owned.has(Item::Lantern))
-        && items.get().dialog_id(Item::Lantern).is_some_and(|id| {
-            settings.as_deref().is_none_or(|settings| settings.presentation_item_enabled(id))
-        });
+    // The catalog's lantern, by its id: a catalog without one has no lantern.
+    let lantern = items.get().item(LANTERN);
+    let enabled = lantern.is_some_and(|lantern| owned.is_some_and(|owned| owned.has(lantern)))
+        && settings.as_deref().is_none_or(|settings| settings.presentation_item_enabled(LANTERN));
     let wanted = enabled.then_some(PlayerLight { radius: LANTERN_RADIUS, color: Some(LANTERN_COLOR) });
     if light.as_deref().copied() != wanted {
         if let Some(wanted) = wanted {
@@ -49,7 +52,7 @@ mod tests {
         install(&mut app);
         app.update();
         assert!(!app.world().contains_resource::<PlayerLight>());
-        app.world_mut().resource_mut::<OwnedItems>().grant(ambition_items::test_item_catalog(), Item::Lantern, 1);
+        app.world_mut().resource_mut::<OwnedItems>().grant(ambition_items::test_item_catalog(), ambition_platformer2d::items::test_item("lantern"), 1);
         app.update();
         let light = *app.world().resource::<PlayerLight>();
         assert_eq!(light.radius, LANTERN_RADIUS);
@@ -57,7 +60,7 @@ mod tests {
         app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern");
         app.update();
         assert!(!app.world().contains_resource::<PlayerLight>());
-        assert!(app.world().resource::<OwnedItems>().has(Item::Lantern));
+        assert!(app.world().resource::<OwnedItems>().has(ambition_platformer2d::items::test_item("lantern")));
         app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern");
         app.update();
         assert_eq!(app.world().resource::<PlayerLight>().radius, LANTERN_RADIUS);

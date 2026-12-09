@@ -30,6 +30,12 @@ Scout at plausible distances and heights, and miss when Scout evades?
 Use the same resolved geometry and range convention for his playable and
 boss kit where applicable; keep phase-specific tuning explicit.
 
+The shoulder handoff trial stopped the pattern that sends the giant's
+orders. Scout boarded twice, but the second stop left 32 s without a
+recorded beat. The trial was reverted. Keep that order clock active when
+the fighter brain owns the scholar's inputs.
+[Arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-follow-through-2026-12-09.md)
+
 ## One man, three sheets, one table
 
 - **The drawing.** One SVG rig (the renderer's `gnu_ton_scholar_villain`:

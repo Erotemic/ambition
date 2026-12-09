@@ -239,11 +239,13 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
 
 - Scout's neutral aerial samples the blade as it passes the front, top,
   back and underside. Forward, backward and upward cuts sample two parts
-  of their swing. Contact still occurs once per target across the samples.
+  of their swing. These regions follow the keyed poses. The sheet's one
+  sweep shape per clip does not describe these separate parts.
+  Contact still occurs once per target across the samples.
   Check the four cuts in ordinary jumps and at game scale.
-- The neutral aerial contacted Goblin once in each of three takes. The
-  target started ahead, behind, or above Scout. The directional aerials
-  still need broader exchange evidence.
+- The neutral aerial contacted Goblin once in each of five takes. The
+  target at the more distant rear offset took its hit during the third
+  region. The directional aerials still need broader exchange evidence.
 - Fia's Press Fit threatens the space from her shoulder through the thrust
   and stays active as the arm extends. Three hosted takes hit Alice. A
   fourth missed below the thrust by 3 px. It made contact in six of nine

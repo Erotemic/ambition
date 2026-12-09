@@ -270,6 +270,32 @@ Every job passed. The build of a deep change scales with how much source
 changed, not only with how many crates it reaches: the same 99 crates took
 678 s after step 6's edits to some forty crates, and 188 s after one line.
 
+Re-measured 2026-12-08 on a one-line edit of an `ambition_combat` file
+(`crates/ambition_combat/src/damage_types.rs`, 52 crates and 149 `app_it`
+modules selected), build included, after a warm build. The repo tooling job
+runs whenever a crate is selected; the 991 s row above did not count it.
+
+| Run | Repo tooling | Integration (nextest) | Unit (libtest) | Demo apps | `app_it` | Total |
+|---|---|---|---|---|---|---|
+| 2026-12-08, `4f488c4f9` (warm) | 266 s | 682 s (576 s build) | 310 s | 166 s | 274 s | 1727 s |
+| 2026-12-08, `c06992546`: the rollback adapter at opt-level 0, `--changed` incremental | 261 s | 232 s | 307 s | 163 s | 293 s | 1277 s |
+| 2026-12-08, `3358732e0`: the repo tooling tier deselected | 174 s | 234 s | 301 s | 163 s | 283 s | 1175 s |
+
+Every job passed in the last two. What moved it:
+
+- `ambition_platformer2d_rollback_ggrs` built at opt-level 3 (`70e897f8d`,
+  for 15 s on four sync tests) and sits under most of the workspace: the
+  edit rebuilt it for 427 s as a library and 469 s as its test target, the
+  critical path of an 812 s build. At opt-level 0 the same build is 133 s.
+- The runner set `CARGO_INCREMENTAL=0` for every job. `--changed` is the
+  edit-rebuild loop, so it now builds incrementally (354 s -> 133 s for the
+  test build); the full run keeps it off.
+- The repo tooling job deselects its 33 tests of 10 s or more
+  (`scripts/baselines/routine_skip_python.txt`, `slow_tier.py --python`).
+- A dirty submodule checkout is no longer a change: every run appends its
+  costs to `dev/ambition_dev_measurements`, which selected the tooling job on
+  the next run even with no crate edited.
+
 The integration job was the dominant cost: 320 of its 452 tests were six
 app binaries, and under libtest those binaries spent 1050 s, 67% of their
 test-seconds in tests of 10 s or more. The tier now takes those tests

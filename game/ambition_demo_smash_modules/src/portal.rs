@@ -153,14 +153,14 @@ fn status(held: bool) -> HoldStatus {
     HoldStatus { kind: OPEN.into(), held }
 }
 
-/// Select a place above a support for a neutral cast. Aimed casts keep the
-/// requested exit when there is space for the body below it.
-fn plan_exit(pair: &Pair, aim: f32, space: &RecoverySpace) -> Option<[f32; 2]> {
+/// Select a clear landing column. Use the stage spawn column if the local
+/// support search has no space for the aperture and the emerging body.
+fn plan_exit(pair: &Pair, aim: f32, space: &RecoverySpace) -> [f32; 2] {
     let [x, y] = pair.entrance;
     let [half_x, half_y] = space.half;
     let [width, height] = space.size;
+    let half_span = half_x.max(pair.half_length);
     let clear = |[px, py]: [f32; 2]| {
-        let half_span = half_x.max(pair.half_length);
         px >= half_span && px <= width - half_span && py >= 8.0 && py + 2.0 * half_y <= height
             && space.solids.iter().all(|&[left, top, right, bottom]| {
                 px + half_span <= left || px - half_span >= right
@@ -183,9 +183,13 @@ fn plan_exit(pair: &Pair, aim: f32, space: &RecoverySpace) -> Option<[f32; 2]> {
         })
     }).min_by(|(a, cost_a), (b, cost_b)| {
         cost_a.total_cmp(cost_b).then(a[0].total_cmp(&b[0])).then(a[1].total_cmp(&b[1]))
-    }).map(|(point, _)| point).or_else(|| {
-        let fallback = [pair.exit[0], pair.exit[1].max(8.0)];
-        clear(fallback).then_some(fallback)
+    }).map(|(point, _)| point).unwrap_or_else(|| {
+        let px = space.spawn[0];
+        let roof = space.solids.iter()
+            .filter(|block| px + half_span > block[0] && px - half_span < block[2])
+            .map(|block| block[1])
+            .fold(space.spawn[1] + half_y, f32::min);
+        [px, roof - 2.0 * half_y - 12.0]
     })
 }
 
@@ -231,9 +235,7 @@ fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if let Ok(space) = inv.observe::<RecoverySpacePort>() {
             pair.match_cast = space.match_cast;
             if pair.match_cast {
-                if let Some(exit) = plan_exit(&pair, aim_x, space) {
-                    pair.exit = exit;
-                }
+                pair.exit = plan_exit(&pair, aim_x, space);
             }
             let (entrance_y, velocity_y) = entry_arc(&pair, space, inv.dt());
             pair.entrance[1] = entrance_y;
@@ -269,6 +271,24 @@ fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_narrow_support_uses_the_spawn_column() {
+        let pair = Pair {
+            entrance: [1000.0, 690.0],
+            exit: [1210.0, 620.0],
+            half_length: 40.0,
+            ..Pair::default()
+        };
+        let space = RecoverySpace {
+            half: [18.0, 32.0], size: [640.0, 480.0], spawn: [320.0, 204.0],
+            fall_limit: 720.0, gravity: 1100.0, terminal_speed: 320.0, match_cast: true,
+            solids: vec![[303.0, 300.0, 337.0, 332.0], [302.0, 112.0, 338.0, 128.0]],
+        };
+        let [x, y] = plan_exit(&pair, 1.0, &space);
+        assert_eq!(x, space.spawn[0]);
+        assert!(y + 2.0 * space.half[1] < 112.0, "the body emerges above the overhead platform");
+    }
     use ambition_combat_port::SpecialParam;
 
     fn special(close_on_transit: bool) -> FighterSpecial {

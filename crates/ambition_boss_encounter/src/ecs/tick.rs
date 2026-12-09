@@ -11,6 +11,7 @@ use ambition_characters::brain::{BossAttackIntent, BossAttackState, Brain, State
 use ambition_platformer2d_core::AabbExt;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use bevy::prelude::{Commands, Entity, Has};
+use crate::clusters::ConductedSequence;
 
 /// Start the moveset entry named by the boss's current attack intent.
 ///
@@ -49,6 +50,7 @@ pub fn trigger_boss_attack_moves(
         (
             With<FeatureSimEntity>,
             bevy::prelude::Without<ambition_characters::control::DrivingParticipant>,
+            bevy::prelude::Without<ConductedSequence>,
         ),
     >,
 ) {
@@ -138,9 +140,9 @@ pub fn trigger_boss_attack_moves(
 
 /// Project [`BossAttackState`] from the live boss [`MovePlayback`].
 /// `BossAttackState` is the boss telegraph/strike read-model
-/// (`telegraph_profile` / `active_profile` and their remaining/elapsed), and
-/// this projection's rule (`project_boss_attack_state`) is its only writer;
-/// [`interrupt_boss_windups_on_phase_change`] applies the same rule again after
+/// (`telegraph_profile` / `active_profile` and their remaining/elapsed).
+/// A conducted sequence publishes this state from its cursor.
+/// [`interrupt_boss_windups_on_phase_change`] applies the projection again after
 /// a phase change. While a boss move plays, the
 /// read-model is derived from the move (the shared move runtime is the
 /// authority); with no move playing, it is cleared. The boss brain publishes
@@ -160,7 +162,7 @@ pub fn project_boss_attack_state_from_move(
             Option<&ambition_combat::moveset::MovePlayback>,
             &mut BossAttackState,
         ),
-        With<FeatureSimEntity>,
+        (With<FeatureSimEntity>, bevy::prelude::Without<ConductedSequence>),
     >,
 ) {
     for (playback, mut attack_state) in &mut bosses {
@@ -186,7 +188,7 @@ pub fn interrupt_boss_windups_on_phase_change(
             &mut ambition_combat::moveset::MovePlayback,
             &mut BossAttackState,
         ),
-        With<FeatureSimEntity>,
+        (With<FeatureSimEntity>, bevy::prelude::Without<ConductedSequence>),
     >,
 ) {
     for change in changes.read() {
@@ -324,6 +326,7 @@ pub fn drive_boss_animators(
 ///
 /// [`PatternSituation`]: ambition_characters::brain::boss_pattern::PatternSituation
 pub fn state_boss_pattern_situations(
+    time: Res<WorldTime>,
     // The composed collision read-API: a boss's walls are its live room's.
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     mut bosses: Query<
@@ -335,9 +338,10 @@ pub fn state_boss_pattern_situations(
             // The projected live-move read-model (last frame's; the projection
             // runs after the brain). The pattern observes its own playing move
             // through it.
-            Option<&BossAttackState>,
+            Option<&mut BossAttackState>,
             Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
             &mut ambition_characters::brain::boss_pattern::PatternSituation,
+            Option<&mut ConductedSequence>,
         ),
         With<FeatureSimEntity>,
     >,
@@ -345,10 +349,12 @@ pub fn state_boss_pattern_situations(
     // `CenteredAabb`: a contact chase asks whether two bodies touch.
     target_bodies: Query<&ambition_platformer2d_core::BodyKinematics>,
 ) {
-    for (feature, health, brain, target, attack_state, room, mut situation) in &mut bosses {
+    for (feature, health, brain, target, mut attack_state, room, mut situation, sequence) in &mut bosses {
         let boss = feature.as_boss_ref();
-        let Brain::StateMachine(StateMachineCfg::BossPattern { cfg, .. }) = brain else {
-            continue;
+        let cfg = match (&sequence, brain) {
+            (Some(sequence), _) => &sequence.cfg,
+            (None, Brain::StateMachine(StateMachineCfg::BossPattern { cfg, .. })) => cfg,
+            _ => continue,
         };
         let feature_world = collision.room(room).and_then(|room| room.solids());
         let next = ambition_characters::brain::boss_pattern::PatternSituation {
@@ -365,7 +371,7 @@ pub fn state_boss_pattern_situations(
             hp_max: health.max(),
             // Telegraphing is `striking: false`, striking is `striking: true`,
             // no move is `None`.
-            live_attack: attack_state.and_then(|s| {
+            live_attack: attack_state.as_deref().and_then(|s| {
                 if let Some(profile) = &s.active_profile {
                     Some(ambition_characters::brain::LiveBossAttack { profile: profile.clone(), striking: true })
                 } else {
@@ -376,6 +382,24 @@ pub fn state_boss_pattern_situations(
                 }
             }),
         };
+        if let (Some(mut sequence), Some(observed)) = (sequence, attack_state.as_deref_mut()) {
+            let sequence = &mut *sequence;
+            let ctx = ambition_characters::brain::boss_pattern::BossPatternContext {
+                encounter_phase: next.encounter_phase,
+                actor_pos: boss.kin.pos,
+                actor_facing: boss.kin.facing,
+                actor_half_width: boss.kin.half_extent().x,
+                target_pos: target.pos,
+                target_body_size: next.target_body_size,
+                world_size: next.world_size,
+                front_wall_clearance: next.front_wall_clearance,
+                dt: time.sim_dt(),
+                hp_current: next.hp_current,
+                hp_max: next.hp_max,
+                ..Default::default()
+            };
+            crate::pattern::advance_conducted_sequence(&sequence.cfg, &mut sequence.cursor, &ctx, observed);
+        }
         if *situation != next {
             *situation = next;
         }

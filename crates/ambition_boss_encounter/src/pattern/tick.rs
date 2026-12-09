@@ -41,29 +41,7 @@ pub fn tick_boss_pattern(
     state.movement_timer += ctx.dt;
     state.pattern_timer += ctx.dt;
 
-    // Phase change: reset the scripted cursor to step 0 of the new phase.
-    let phase_entered = if state.last_phase != Some(ctx.encounter_phase) {
-        state.step_index = 0;
-        state.step_elapsed = 0.0;
-        state.cycle_rest_remaining = 0.0;
-        state.last_phase = Some(ctx.encounter_phase);
-        // Reset to Engage so the macro timer does not carry a stale duration
-        // across the music change.
-        state.macro_state = BossMacroState::Engage;
-        state.engage_timer = 0.0;
-        // A new phase is a new script. Drop the resolved timeline, leave any
-        // stance of the old phase, and re-resolve this tick. Interrupt
-        // cooldowns reset too, so a rule can fire on the phase-2 beat it was
-        // authored for.
-        state.timeline.clear();
-        state.stance_stack.clear();
-        state.stance = None;
-        state.interrupt_cooldowns.clear();
-        state.interrupt_timers.clear();
-        Some(ctx.encounter_phase)
-    } else {
-        None
-    };
+    let phase_entered = enter_phase(state, ctx.encounter_phase);
 
     // Advance the chase/engage/retreat macro state before emitting
     // `desired_vel`, so the movement override (Approach chases, Retreat pulls
@@ -119,6 +97,59 @@ pub fn tick_boss_pattern(
     }
 
     emit_desired_vel(cfg, state, ctx, out);
+}
+
+fn enter_phase(state: &mut BossPatternState, phase: BossEncounterPhase) -> Option<BossEncounterPhase> {
+    if state.last_phase != Some(phase) {
+        state.step_index = 0;
+        state.step_elapsed = 0.0;
+        state.cycle_rest_remaining = 0.0;
+        state.last_phase = Some(phase);
+        // Reset to Engage so the macro timer does not carry a stale duration
+        // across the music change.
+        state.macro_state = BossMacroState::Engage;
+        state.engage_timer = 0.0;
+        // A new phase is a new script. Drop the resolved timeline, leave any
+        // stance of the old phase, and re-resolve this tick. Interrupt
+        // cooldowns reset too, so a rule can fire on the phase-2 beat it was
+        // authored for.
+        state.timeline.clear();
+        state.stance_stack.clear();
+        state.stance = None;
+        state.interrupt_cooldowns.clear();
+        state.interrupt_timers.clear();
+        Some(phase)
+    } else {
+        None
+    }
+}
+
+/// Advance the authored orders for a conductor whose actor has its own controls.
+pub(crate) fn advance_conducted_sequence(
+    cfg: &BossPatternCfg,
+    state: &mut BossPatternState,
+    ctx: &BossPatternContext,
+    observed: &mut BossAttackState,
+) {
+    if ctx.dt <= 0.0 {
+        return;
+    }
+    let phase_entered = enter_phase(state, ctx.encounter_phase);
+    let mut intent = BossAttackIntent::default();
+    if ctx.encounter_phase.is_attacking() && cfg.aggressiveness > 0.0 {
+        advance_scripted(cfg, state, ctx, &mut intent, phase_entered);
+    }
+    observed.clear();
+    let elapsed = state.step_elapsed;
+    if let Some(profile) = intent.telegraph_profile {
+        observed.telegraph_profile = Some(profile);
+        observed.telegraph_elapsed = elapsed;
+        observed.telegraph_remaining = (intent.telegraph_s - elapsed).max(0.0);
+    } else if let Some(profile) = intent.active_profile {
+        observed.active_profile = Some(profile);
+        observed.active_elapsed = intent.telegraph_s + elapsed;
+        observed.active_remaining = (intent.strike_s - elapsed).max(0.0);
+    }
 }
 
 /// The boss's one deterministic random stream (ADR 0023: no ambient RNG). A

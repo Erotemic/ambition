@@ -78,6 +78,7 @@ fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port
         };
         Some(ambition_portal_port::RecoverySpace {
             half: kin.half_extent().into(), size: geometry.size.into(),
+            spawn: geometry.spawn.into(),
             fall_limit: geometry.size.y + geometry.edges.fall, gravity, terminal_speed, match_cast, solids,
         })
     }).flatten()

@@ -52,6 +52,9 @@ pub(crate) fn emit_body_movement_feedback(
                 events, kin.pos, kin.facing, kin.size(), source.map(BodyPresentationSource::id));
         }
         if let Some(mut anim) = anim {
+            if !events.blinks.is_empty() {
+                anim.blink_arrival_left = ambition_characters::actor::body::BLINK_ARRIVAL_POSE_SECS;
+            }
             if changed_ground {
                 arm_ground_contact_anim_overlay(&mut anim, transition);
             }

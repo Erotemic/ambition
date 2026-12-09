@@ -483,7 +483,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // count (the catalog is content-defined; it has no 24 slots), and a cutscene
 // role encodes the late casts `FirstOf` and `HeldBy`.
 // 581 -> 582: A buffered special press also stores its analog aim.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 582;
+// 582 -> 583: GNU-ton stores the body bindings across a controller handoff.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 583;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

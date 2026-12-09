@@ -1,29 +1,15 @@
-//! The duel on the giant's back: the scholar fights with the moves of the
-//! fighter `npc_gnu_ton`.
+//! Apply the scholar's fighter moves and control during the encounter.
 //!
-//! His conductor (the module) says in its record that he fights, and which
-//! move of the table he chose. This plays that move ON HIS BODY: the same
-//! `MoveSpec` the Smash roster's GNU-ton plays (`assets/data/movesets/
-//! gnu_ton.ron`), so a move is tuned in one place and is felt in both games.
-//!
-//! How: a boss body plays a move when its `BossAttackIntent` names one of its
-//! `ActorMoveset` (`trigger_boss_attack_moves`). The pattern's brain writes
-//! that intent each tick; while he fights, this writes it after the brain.
-//! The pattern's own move (the giant's punch) is not played then: the giant
-//! stands, and he is the fight.
-//!
-//! A move of the table is made for the main game here: the table's damage and
-//! launch are those of a platform fighter (percent, and a launch that grows
-//! with it), and a boss's strike is a few hearts and a fixed launch.
-//!
-//! A module has no port that starts a move; this is the same road as
-//! `portals.rs`. The debt is in `docs/planning/game/gnu-ton-fight-debts.md`.
+//! During a free shoulder duel, the fighter brain controls the scholar.
+//! The encounter sequence continues to give orders to the giant.
+//! During scripted sections the conductor controls the scholar again.
+//! Both paths use the same moves adapted to the encounter's damage and launch.
 
 use bevy::prelude::*;
 
-use ambition_boss_encounter::BossConfig;
+use ambition_boss_encounter::{BossConfig, ConductedSequence};
 use ambition_characters::actor::{BodyCombat, BodyHealth};
-use ambition_characters::brain::{BossAttackIntent, BossAttackProfile};
+use ambition_characters::brain::{BossAttackIntent, BossAttackProfile, Brain, StateMachineCfg};
 use ambition_combat::components::ActorTarget;
 use ambition_combat::moveset::{
     cancel_move_playback, ActorMoveset, MoveEnd, MovePlayback, MoveStrikeResolver,
@@ -41,9 +27,10 @@ pub const FIGHTER: &str = "npc_gnu_ton";
 /// A duel move's id on his body: the table's id with this before it, so that
 /// it is none of the pattern's moves.
 const PREFIX: &str = "gnu_duel_";
+const SHOULDER_FIGHT: &str = "gnu_ton.shoulder_fight";
 
 /// Records which move choice the boss has started.
-#[derive(Component, Clone, Debug, Default, PartialEq)]
+#[derive(Component, Clone, Debug, Default)]
 #[require(DuelChoices)]
 pub struct GnuTonDuel {
     /// The count of the choice that was last started.
@@ -55,11 +42,20 @@ pub struct GnuTonDuel {
     /// The duel is over, and the pattern's move that was cut is still asked
     /// for: it is not played from its middle.
     cooling: bool,
+    fighter_control: Option<ScriptedBodyControl>,
+}
+
+#[derive(Clone, Debug)]
+struct ScriptedBodyControl {
+    verbs: std::collections::BTreeMap<String, String>,
+    fly_enabled: bool,
+    gravity_scale: f32,
+    movement: Option<ambition_platformer2d_core::AuthoredMovementTuning>,
 }
 
 impl ambition_platformer2d_core::snapshot::SnapshotCursor for GnuTonDuel {
     fn encode_cursor(&self, out: &mut Vec<u8>) {
-        use ambition_platformer2d_core::snapshot::{put_bool, put_str, put_u32};
+        use ambition_platformer2d_core::snapshot::{put_bool, put_f32, put_str, put_u32};
 
         put_u32(out, self.turn);
         put_bool(out, self.playing.is_some());
@@ -68,6 +64,17 @@ impl ambition_platformer2d_core::snapshot::SnapshotCursor for GnuTonDuel {
         }
         put_bool(out, self.started);
         put_bool(out, self.cooling);
+        put_bool(out, self.fighter_control.is_some());
+        if let Some(pattern) = &self.fighter_control {
+            put_u32(out, pattern.verbs.len() as u32);
+            for (verb, move_id) in &pattern.verbs {
+                put_str(out, verb);
+                put_str(out, move_id);
+            }
+            put_bool(out, pattern.fly_enabled);
+            put_f32(out, pattern.gravity_scale);
+            put_bool(out, pattern.movement.is_some());
+        }
     }
 }
 
@@ -124,13 +131,19 @@ fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
 
 /// The duel moves, made from the fighter's table in the pack this App plays.
 fn duel_specs(pack: &crate::pack::SelectedContentPack, tuning: &GnuTonDuelRules) -> Vec<MoveSpec> {
-    let table = ambition_characters::moveset_content_schema::lowered_movesets(pack.get())
-        .and_then(|tables| tables.get(FIGHTER))
-        .unwrap_or_else(|| panic!("the pack has no move table for `{FIGHTER}`"));
+    let table = fighter_kit(pack);
     arms::DUEL_MOVES
         .iter()
-        .map(|(id, ..)| duel_spec(table.move_by_id(id).unwrap_or_else(|| panic!("the table of `{FIGHTER}` has no `{id}`")), tuning))
+        .map(|(id, ..)| *id)
+        .chain(["air_up", "air_back"])
+        .map(|id| duel_spec(table.move_by_id(id).unwrap_or_else(|| panic!("the table of `{FIGHTER}` has no `{id}`")), tuning))
         .collect()
+}
+
+fn fighter_kit(pack: &crate::pack::SelectedContentPack) -> &ambition_entity_catalog::MovesetContract {
+    ambition_characters::moveset_content_schema::lowered_movesets(pack.get())
+        .and_then(|tables| tables.get(FIGHTER))
+        .unwrap_or_else(|| panic!("the pack has no move table for `{FIGHTER}`"))
 }
 
 #[derive(Component, Default, PartialEq)]
@@ -150,14 +163,19 @@ pub(in crate::bosses) fn observe_duel_choices(
         &ActorMoveset,
         Option<&ResolvedMotionFrame>,
         Option<&MovePlayback>,
+        Has<ConductedSequence>,
         &mut DuelChoices,
     )>,
     bodies: Query<(&BodyKinematics, Option<&ResolvedMotionFrame>, Option<&MovePlayback>, Option<&BodyCombat>)>,
 ) {
-    for (scholar, me, target, moves, frame, playback, mut choices) in &mut scholars {
+    for (scholar, me, target, moves, frame, playback, fighter_control, mut choices) in &mut scholars {
         let committed = playback.is_some_and(|playing| {
             playing.spec.id.starts_with(PREFIX) && !playing.finished()
         });
+        if fighter_control {
+            choices.set_if_neq(DuelChoices(DuelOptions { committed, ..Default::default() }));
+            continue;
+        }
         let score_choices = || {
             let foe_entity = target.entity?;
             let (foe, foe_frame, foe_move, foe_combat) = bodies.get(foe_entity).ok()?;
@@ -214,13 +232,16 @@ pub(in crate::bosses) fn observe_duel_choices(
     }
 }
 
-/// While the scholar fights on the giant's back, play the move he chose on
-/// his body, and draw it.
+/// Put the scholar under fighter control during a free shoulder duel.
 #[allow(clippy::type_complexity)]
 pub fn duel_gnu_ton(
     mut commands: Commands,
     pack: Res<crate::pack::SelectedContentPack>,
     tuning: Res<crate::tuning::AmbitionTuning>,
+    characters: Res<ambition_characters::prepared::PreparedCharacterRegistry>,
+    ladders: ambition_platformer2d_world::governing_rules::RulesOf<
+        ambition_characters::brain::fighter::FighterBrainLadder,
+    >,
     mut scholars: Query<(
         Entity,
         &BossConfig,
@@ -231,9 +252,26 @@ pub fn duel_gnu_ton(
         Option<&mut MovePlayback>,
         Option<&mut GnuTonDuel>,
         Option<&mut PinnedRow>,
+        (
+            &mut Brain,
+            &mut ambition_platformer2d_core::BodyFlightState,
+            &mut ambition_platformer2d_core::AbilityContributions,
+            &mut ambition_platformer2d_core::ActorSurfaceState,
+            Option<&ambition_platformer2d_core::AuthoredMovementTuning>,
+            Option<&ConductedSequence>,
+            Has<ambition_mount::Mounted>,
+            Has<ambition_characters::control::CommandedVelocity>,
+        ),
     )>,
 ) {
-    for (entity, config, health, records, mut moveset, mut intent, mut playback, duel, row) in &mut scholars {
+    use ambition_platformer2d_core as ae;
+    use ae::{claim_pose_hold, release_pose_hold, AbilityContribution, AbilitySet, PoseHold};
+    use ambition_combat::components::PressesEnterAtStrike;
+    use ambition_characters::brain::fighter::{profile_for_level, FighterCfg, FighterState};
+
+    for (entity, config, health, records, mut moveset, mut intent, mut playback, duel, row,
+        (mut brain, mut flight, mut verbs, mut surface, movement, sequence, mounted, driven)) in &mut scholars
+    {
         if config.behavior.id != GNU_TON_ID {
             continue;
         }
@@ -249,6 +287,84 @@ pub fn duel_gnu_ton(
             moveset.0.moves.extend(duel_specs(&pack, &tuning.0.gnu_ton_duel));
         }
         let conductor = records.get(&Conductor::KEY).and_then(|record| Conductor::from_record(record).ok()).filter(|_| health.alive());
+        if conductor.as_ref().is_some_and(Conductor::fighter_duel) {
+            if sequence.is_none() {
+                if let Some(pb) = playback.as_mut() {
+                    cancel_move_playback(&mut commands, entity, pb, MoveEnd::Interrupted);
+                }
+                let cfg = FighterCfg::new(profile_for_level(5, ladders.of(entity)));
+                let mut state = FighterState::new(&cfg, 1);
+                // The scripted approach gives the scholar time for one press.
+                if cfg.profile.apm_cap > 0.0 {
+                    state.apm.elapsed_ticks = (60.0 * cfg.tick_hz / cfg.profile.apm_cap).ceil() as u32;
+                }
+                // Let the first ordinary movement step sample the support.
+                state.ticks_until_decision = 2;
+                let fighter = Brain::StateMachine(StateMachineCfg::Fighter {
+                    cfg: Box::new(cfg), state: Box::new(state),
+                });
+                let bindings = fighter_kit(&pack).verbs.iter().filter_map(|(verb, id)| {
+                    let converted = format!("{PREFIX}{id}");
+                    moveset.0.move_by_id(&converted).is_some().then(|| (verb.clone(), converted))
+                }).collect();
+                let previous = std::mem::replace(&mut *brain, fighter);
+                let Brain::StateMachine(StateMachineCfg::BossPattern { cfg, state }) = previous else {
+                    *brain = previous;
+                    continue;
+                };
+                let fighter_movement = ae::MovementTuning::default();
+                let fighter_movement = characters.get(FIGHTER)
+                    .and_then(|character| character.fighter_body)
+                    .map_or(fighter_movement, |body| body.over(fighter_movement));
+                commands.entity(entity)
+                    .insert((ConductedSequence { cfg, cursor: state }, ae::AuthoredMovementTuning(fighter_movement)))
+                    .remove::<PressesEnterAtStrike>();
+                duel.fighter_control = Some(ScriptedBodyControl {
+                    verbs: std::mem::replace(&mut moveset.0.verbs, bindings),
+                    fly_enabled: flight.fly_enabled,
+                    gravity_scale: surface.gravity_scale,
+                    movement: movement.copied(),
+                });
+                flight.fly_enabled = false;
+                surface.gravity_scale = 1.0;
+                release_pose_hold(&mut commands, entity, PoseHold::Ride);
+                duel.playing = None;
+                duel.started = false;
+            }
+            verbs.set_terms(SHOULDER_FIGHT, &[
+                AbilityContribution::Lend(AbilitySet {
+                    move_horizontal: true, jump: true, variable_jump: true, double_jump: true,
+                    fast_fall: true, dodge: true, shield: true, ..AbilitySet::NONE
+                }),
+                AbilityContribution::Ceiling(AbilitySet { fly: false, ..AbilitySet::ALL }),
+            ]);
+            intent.clear();
+            continue;
+        }
+        verbs.set_terms(SHOULDER_FIGHT, &[]);
+        if let (Some(sequence), Some(pattern)) = (sequence, duel.fighter_control.take()) {
+            *brain = Brain::StateMachine(StateMachineCfg::BossPattern {
+                cfg: sequence.cfg.clone(),
+                state: sequence.cursor.clone(),
+            });
+            let mut scholar = commands.entity(entity);
+            scholar.remove::<ConductedSequence>().insert(PressesEnterAtStrike);
+            if let Some(tuning) = pattern.movement {
+                scholar.insert(tuning);
+            } else {
+                scholar.remove::<ae::AuthoredMovementTuning>();
+            }
+            moveset.0.verbs = pattern.verbs;
+            flight.fly_enabled = pattern.fly_enabled;
+            surface.gravity_scale = pattern.gravity_scale;
+            if mounted && !driven {
+                claim_pose_hold(&mut commands, entity, PoseHold::Ride);
+            }
+            if let Some(pb) = playback.as_mut() {
+                cancel_move_playback(&mut commands, entity, pb, MoveEnd::Interrupted);
+                playback = None;
+            }
+        }
         let (fights, chosen) = conductor.as_ref().map_or((false, None), Conductor::duel);
         // A blow launched him: his move is stopped, whatever part of it plays.
         if conductor.as_ref().is_some_and(Conductor::reels) {

@@ -35,10 +35,11 @@ use ambition_app::rl_sim::{
     AgentAction, AgentObservation, AmbitionSim, Platformer2dSimHarness,
     Platformer2dSimHarnessOptions, TimestepMode,
 };
-use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
+use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, ConductedSequence};
 use ambition_platformer2d::characters::actor::{BodyHealth, LimbRig};
 use ambition_platformer2d::mount::RidingOn;
 use ambition_platformer2d::characters::brain::{BossAttackProfile, BossAttackState};
+use ambition_platformer2d::combat::events::{HitEvent, HitTarget};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited, PortalRooms, PortalTransfer};
@@ -447,6 +448,7 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let player = find_player(world).expect("the arena seats a player");
     let mut portal_query = SystemState::<(PortalRooms, bevy::prelude::Query<(Entity, &PlacedPortal)>)>::new(world);
     let mut portal_messages = MessageCursor::<PortalBodyTransited>::default();
+    let mut hit_messages = MessageCursor::<HitEvent>::default();
     let first = sim.observation();
     let arena_area = first.world_size.0 * first.world_size.1;
     let mut driver = Driver::new(policy, seed);
@@ -455,6 +457,8 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let mut outcome = "timeout";
     let frames = (options.seconds / DT) as usize;
     let trace_portals = std::env::var_os("AMBITION_TRACE_RISING_PORTAL").is_some();
+    let mut previous_body_move = None;
+    let mut fighter_control = false;
     for frame in 0..frames {
         let previous = sim.observation();
         let route = aim.filter(|_| options.use_rising_portals && matches!(policy, Policy::Aggressor))
@@ -486,6 +490,36 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
             }
         }
         let mut tick = observe(world, boss, player, &obs, frame as f32 * DT, options.aim_at_boss);
+        let independent = world.get::<ConductedSequence>(boss).is_some();
+        if fighter_control != independent {
+            let body = world.get::<ae::BodyKinematics>(boss).map(|body| body.pos);
+            eprintln!("t={:.2} {} fighter control={independent} body={body:?} player={:?}",
+                tick.t, tick.phase, tick.player_pos);
+            fighter_control = independent;
+            previous_body_move = None;
+        }
+        if independent {
+            if let Some(control) = world.get::<ambition_platformer2d::characters::control::ActorControl>(boss) {
+                let frame = &control.0;
+                if frame.melee_pressed || frame.special_pressed || frame.grab_pressed {
+                    eprintln!("t={:.2} {} body attack press", tick.t, tick.phase);
+                }
+            }
+            if let Some(playback) = world.get::<ambition_platformer2d::actor::MovePlayback>(boss) {
+                if previous_body_move != Some(playback.instance) {
+                    eprintln!("t={:.2} {} body move {}", tick.t, tick.phase, playback.spec.id);
+                    previous_body_move = Some(playback.instance);
+                }
+            }
+        }
+        if let Some(messages) = world.get_resource::<bevy::prelude::Messages<HitEvent>>() {
+            let contacts = hit_messages.read(messages).filter(|hit| independent
+                && hit.attacker == Some(boss) && hit.target == HitTarget::Body(player)
+                && hit.attacker_move_instance.is_some() && hit.attacker_move_instance == previous_body_move).count();
+            if contacts > 0 {
+                eprintln!("t={:.2} {} body strike contacts={contacts}", tick.t, tick.phase);
+            }
+        }
         tick.route = route;
         tick.transfer = world.get_resource::<bevy::prelude::Messages<PortalBodyTransited>>()
             .and_then(|messages| portal_messages.read(messages).filter(|event| event.body == player).last())

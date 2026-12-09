@@ -171,8 +171,10 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
 - Neutral horizontal aim selects an available stage support. Directional aim
   can shift the exit along it. A buffered special keeps the aim of the press.
   The moves have no nominal recovery range in Smash. The CPU can plan a
-  return from outside the old 235 px range.
-  Check aimed exits and CPU choices at the blast boundaries in live matches.
+  return from outside the old 235 px range. If the support search finds no
+  clear aperture, use the stage spawn column above its highest surface.
+  The CPU approximates this route as a return to support. Check its choices
+  at the blast boundaries in live matches.
 - The two mouths and the space below them enter the desired cast frame.
   Only the fighters require immediate containment. Aimed teleports such
   as Scout's Phase Shift use the same destination query for arrival and
@@ -181,16 +183,18 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
 - A recovery pair in a match can guide a fitting body inward at a rim
   contact. The tangent move must be clear of solid geometry. Other
   held pairs keep solid rims unless they select the same response.
-- At the far left and lower right of the stage, both fighters returned
-  through physical portals after ordinary up-special inputs. Check the
-  casting pose, sound, interruption timing and framing at the blast
-  boundaries in human matches.
+- Alice landed on Narrow after a far-left recovery. GNU-ton landed on
+  Platforms after a low, aimed recovery with rim contact. The hosted
+  tests use ordinary gamepad up-special inputs and check that the fighters
+  keep their stocks. Check casting, sound and interruption in human matches.
 
 ### Scout's blink
 
 - Phase Shift uses the native digital departure and arrival, body warp,
   sounds and poses. Its Smash move still sets range, timing, ledge
-  assistance and recovery commitment.
+  assistance and recovery commitment. Move playback sets the arrival
+  pose from the transit event. The camera can finish its easing after the
+  move ends. Native movement blink sets its arrival pose on the body.
 - The quick-blink preview remains during the preparation after button
   release. The home camera starts tracking the resolved destination during
   preparation. Both Precision Blink and Contextual Blink remain available.
@@ -205,6 +209,18 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   fourth missed below the thrust by 3 px. It made contact in six of nine
   attempts in the repeat bouts. Overall damage fell to 260 from 284.
   Check rising and falling exchanges before widening the attack again.
+- Fia's ground and air rising palms share a motion recipe. The first
+  active region covers the forward scoop and the second covers the
+  extension above her. The low sweep, rear heel and downward stamp use
+  successive regions for the same reason. Each move can hit its target
+  once across those regions.
+- In a controlled exchange the low sweep beat Alice's tilt input and
+  Set Pin hit her during the resulting hitstun. Fia's grab caught Scout
+  during shield once the setup put his feet on the stage. In one CPU bout,
+  Fia's rear heel made contact twice in three uses. Check whether CPUs can
+  find the sweep and grab openings in a live bout.
+
+See the [shoulder combat and normal attack measurements](../../../dev/ambition_dev_measurements/summaries/smash-shoulder-combat-and-normals-2026-12-09.md).
 
 See the [recovery, blink and aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-follow-through-2026-12-09.md).
 

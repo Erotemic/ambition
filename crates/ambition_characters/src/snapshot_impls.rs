@@ -466,6 +466,50 @@ fn an_unreached_boss_selection_survives_the_snapshot() {
     assert_eq!(decode_state::<BossPatternStep>(&encode_state(&step)), Some(step));
 }
 
+impl SnapshotCursor for crate::brain::boss_pattern::BossPatternState {
+    fn encode_cursor(&self, out: &mut Vec<u8>) {
+        match &self.last_phase {
+            None => put_bool(out, false),
+            Some(phase) => {
+                put_bool(out, true);
+                phase.encode(out);
+            }
+        }
+        put_u32(out, self.step_index as u32);
+        put_f32(out, self.step_elapsed);
+        put_f32(out, self.movement_timer);
+        put_f32(out, self.pattern_timer);
+        put_f32(out, self.cycle_rest_remaining);
+        self.macro_state.encode(out);
+        put_f32(out, self.engage_timer);
+        put_u64(out, self.rng_seed);
+        put_timeline(out, &self.timeline);
+        put_opt_str(out, self.stance.as_deref());
+        put_u32(out, self.stance_stack.len() as u32);
+        for ret in &self.stance_stack {
+            put_timeline(out, &ret.timeline);
+            put_opt_str(out, ret.stance.as_deref());
+            put_u32(out, ret.step_index as u32);
+            put_f32(out, ret.step_elapsed);
+        }
+        put_u32(out, self.interrupt_cooldowns.len() as u32);
+        for value in &self.interrupt_cooldowns {
+            put_f32(out, *value);
+        }
+        put_u32(out, self.interrupt_timers.len() as u32);
+        for value in &self.interrupt_timers {
+            put_f32(out, *value);
+        }
+        match self.last_hp {
+            None => put_bool(out, false),
+            Some(hp) => {
+                put_bool(out, true);
+                put_i32(out, hp);
+            }
+        }
+    }
+}
+
 /// Rewind the mutable cursor of state-machine brains while leaving authored tuning in place.
 /// Boss-pattern and Smash brains both carry replay-significant internal clocks/history.
 impl SnapshotCursor for crate::brain::Brain {
@@ -474,45 +518,7 @@ impl SnapshotCursor for crate::brain::Brain {
         match self {
             Brain::StateMachine(StateMachineCfg::BossPattern { state, .. }) => {
                 put_u8(out, 1);
-                match &state.last_phase {
-                    None => put_bool(out, false),
-                    Some(phase) => {
-                        put_bool(out, true);
-                        phase.encode(out);
-                    }
-                }
-                put_u32(out, state.step_index as u32);
-                put_f32(out, state.step_elapsed);
-                put_f32(out, state.movement_timer);
-                put_f32(out, state.pattern_timer);
-                put_f32(out, state.cycle_rest_remaining);
-                state.macro_state.encode(out);
-                put_f32(out, state.engage_timer);
-                put_u64(out, state.rng_seed);
-                put_timeline(out, &state.timeline);
-                put_opt_str(out, state.stance.as_deref());
-                put_u32(out, state.stance_stack.len() as u32);
-                for ret in &state.stance_stack {
-                    put_timeline(out, &ret.timeline);
-                    put_opt_str(out, ret.stance.as_deref());
-                    put_u32(out, ret.step_index as u32);
-                    put_f32(out, ret.step_elapsed);
-                }
-                put_u32(out, state.interrupt_cooldowns.len() as u32);
-                for value in &state.interrupt_cooldowns {
-                    put_f32(out, *value);
-                }
-                put_u32(out, state.interrupt_timers.len() as u32);
-                for value in &state.interrupt_timers {
-                    put_f32(out, *value);
-                }
-                match state.last_hp {
-                    None => put_bool(out, false),
-                    Some(hp) => {
-                        put_bool(out, true);
-                        put_i32(out, hp);
-                    }
-                }
+                state.encode_cursor(out);
             }
             Brain::StateMachine(StateMachineCfg::Smash { state, .. }) => {
                 put_u8(out, 2);

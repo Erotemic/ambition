@@ -23,6 +23,7 @@ pub mod tick;
 pub mod validator;
 
 pub use tick::{tick_boss_pattern, tick_boss_pattern_via_state_machine};
+pub(crate) use tick::advance_conducted_sequence;
 
 // Every submodule's tests need a `mod` line in its parent. A file that nothing
 // declares is not a build error; its tests simply never run.

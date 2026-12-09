@@ -484,7 +484,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // role encodes the late casts `FirstOf` and `HeldBy`.
 // 581 -> 582: A buffered special press also stores its analog aim.
 // 582 -> 583: GNU-ton stores the body bindings across a controller handoff.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 583;
+// 583 -> 584: GNU-ton's shoulder duel stores the fighter brain it rests.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 584;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

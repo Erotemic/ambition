@@ -30,7 +30,7 @@ The trigger gives settled body and combat-box positions, facing, projectile offs
 
 Both contracts already have native and portable Rust consumers. The
 [native boss techniques](../../game/ambition_content_modules/src/bossofthegame.rs)
-use the boss trigger; the [blink module](../../game/ambition_content_modules/src/blink.rs)
+use the boss trigger; the [mark/recall module](../../game/ambition_content_modules/src/mark_recall.rs)
 uses the effect request for travel feedback. Rhai uses the same port keys
 and value codecs. The new aliases add descriptions, not separate domain
 authority. The [generated reference](../sdk/script-ports.md) lists their fields.

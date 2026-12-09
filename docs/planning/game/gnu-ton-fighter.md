@@ -54,11 +54,15 @@ in the arena and whether he can follow the scholar's recovery.
 Action at a Distance can select a landing column in the arena from
 the current supports. On the Smash stage it also offers repositioning
 when the caster is already above safe ground.
-In the repeated arena take, GNU-ton resumed at 29.62 s after the giant's
-interruption. The fighter brain started 13 moves and made four hits in
-7.01 s of Phase 2 control. It used six portal casts. Improve the choice
-to land and engage after the first recovery. The encounter still needs
-longer exchanges and less time between threats.
+The first Phase 2 stomp now gives Scout a boarding route before the
+detached fists attack. The scripted buck that follows damage belongs to
+the mounted opening. After a scripted interruption, the scholar keeps his
+opponent habits and input budget and starts a new perception history.
+Portal placement and fighter perception both read the giant's carried
+supports. The fighter can also see a landing surface directly below a
+long fall, beyond its local view. Check how these changes affect pursuit
+between the shoulders and the room floor.
+[Arena and strike-track measurements](../../../dev/ambition_dev_measurements/summaries/smash-sustained-duel-and-strike-tracks-2026-12-09.md)
 [Persistent portal and arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md)
 
 ## One man, three sheets, one table

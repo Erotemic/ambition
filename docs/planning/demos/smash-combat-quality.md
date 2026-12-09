@@ -242,11 +242,11 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
 ### Aerial coverage
 
 - Scout's neutral aerial samples the blade as it passes the front, top,
-  back and underside. Forward, backward and upward cuts sample two parts
-  of their swing. These regions follow the keyed poses. The sheet's one
-  sweep shape per clip does not describe these separate parts.
-  Contact still occurs once per target across the samples.
-  Check the four cuts in ordinary jumps and at game scale.
+  back and underside. The forward and backward cuts read local strike
+  shapes from the articulated sword as each window opens. The sheet also
+  has a combined shape for queries that need the full sweep. The forward
+  and backward clips use 14 poses. The neutral and upward cuts still use
+  regions from the moveset. A continuous strike can hit each target once.
 - The neutral aerial contacted Goblin once in each of five takes. The
   target at the more distant rear offset took its hit during the third
   region. The directional aerials still need broader exchange evidence.
@@ -265,10 +265,16 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   during shield once the setup put his feet on the stage. In one CPU bout,
   Fia's rear heel made contact twice in three uses. Check whether CPUs can
   find the sweep and grab openings in a live bout.
+- The brain now checks a segmented swing against the region that is active
+  when the opponent can reach it. In one 40 s Alice–Fia bout, both of Fia's
+  jabs landed in one string. Alice converted a grab into a pummel, up-throw,
+  and Nonce Flick. Check this result across opponents and human play.
 
 See the [shoulder combat and normal attack measurements](../../../dev/ambition_dev_measurements/summaries/smash-shoulder-combat-and-normals-2026-12-09.md).
 
 See the [persistent portal and Scout aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md).
+
+See the [sustained duel and strike-track measurements](../../../dev/ambition_dev_measurements/summaries/smash-sustained-duel-and-strike-tracks-2026-12-09.md).
 
 See the [recovery, blink and aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-follow-through-2026-12-09.md).
 

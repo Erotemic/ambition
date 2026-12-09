@@ -293,11 +293,11 @@ fn scripted_strikes_use_body_contacts_for_either_participant() {
                 .filter(|event| event.attacker == Some(source)).cloned().collect();
             assert_eq!(strikes.iter().any(|event| event.target == combat::events::HitTarget::Body(victim)), lands,
                 "{case}: {strikes:?}");
-            for _ in 0..3 { sim.step(base()); }
+            for _ in 0..14 { sim.step(base()); }
             let after = damage_taken(&sim, victim);
             assert_eq!(after > before, lands, "{case}: {before} -> {after}");
             assert!(!sim.world_mut().query::<&combat::strike::Hitbox>().iter(sim.world())
-                .any(|hitbox| hitbox.owner == source), "{case}: a one-tick strike remained live");
+                .any(|hitbox| hitbox.owner == source), "{case}: the shockwave outlived its duration");
         }
     }
 }

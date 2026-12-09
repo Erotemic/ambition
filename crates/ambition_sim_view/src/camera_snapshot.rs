@@ -1960,9 +1960,23 @@ pub fn resolve_camera_observation(
                     // THE VIEW follows the target: the centre at the pan
                     // rate, the size at the zoom-out or zoom-in rate. The
                     // first frame of a cast ADOPTS: a match opens framed.
-                    let eased = match *live_cast {
+                    let previous = live_cast.map(CastFrame::of).map(|mut frame| {
+                        if cast.teleported {
+                            // Start from the view that contained the bodies before transit.
+                            // Its center can differ from the cast's eased target.
+                            let shown = views.iter().find_map(|(_, _, _, _, _, subject, seat, body, _, resolved, _)| {
+                                if subject.0.is_some() || seat.is_some() || body.is_some() {
+                                    return None;
+                                }
+                                resolved.0.as_ref().map(|view| view.snapshot.center_world)
+                            });
+                            frame.centre = shown.unwrap_or(frame.centre);
+                        }
+                        frame
+                    });
+                    let eased = match previous {
                         Some(previous) => ease_cast_frame(
-                            CastFrame::of(previous),
+                            previous,
                             target,
                             CastEase {
                                 pan: rate(cast_framing_tuning.pan_hz),
@@ -2185,6 +2199,7 @@ pub fn resolve_camera_observation(
             *resolved = ResolvedCameraSnapshot(None);
             camera_state.target_initialized = false;
             camera_state.live_observer_roll = None;
+            camera_state.blink_start = None;
             *policy_state = Default::default();
             last_subject_placement.retain(|(seen, ..)| *seen != view);
             continue;
@@ -2346,7 +2361,7 @@ pub fn resolve_camera_observation(
         let reset_policy = room_changed
             || subject_changed
             || (blink_snap && !policy_state.was_snapping)
-            || (subject_placed && !portal_presents_this_translation);
+            || (subject_placed && !smooths_relocation);
         policy_state.was_snapping = blink_snap;
         if reset_policy || policy_state.program != program {
             camera_state.previous_goal_world = None;
@@ -2367,7 +2382,7 @@ pub fn resolve_camera_observation(
             CameraContinuity::SubjectChanged
         } else if portal_presents_this_translation {
             CameraContinuity::ChartTransit
-        } else if subject_placed {
+        } else if subject_placed && !smooths_relocation {
             CameraContinuity::Placed
         } else {
             CameraContinuity::Continuous

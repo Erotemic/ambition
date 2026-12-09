@@ -46,7 +46,9 @@
     (
         id: "intro_brute_takes_the_case",
         roles: [("brute", Character("npc_raid_brute")), ("dennis", Character("npc_creator")),
-                ("scout", Character("player_robot_v3"))],
+                ("scout", Character("player_robot_v3")),
+                // The bomb he draws: the story asks about this one only.
+                ("brute_bomb", HeldBy(role: "brute", item: "bomb"))],
         beats: [
             CameraTrack(roles: ["brute", "scout"], seconds: 0.3),
             Command(line: "actor.pose @brute smash_down hold"),
@@ -56,23 +58,28 @@
             Wait(seconds: 0.45),
             BeforeFact(flag: "intro_dennis_wounded", beats: [
                 CameraTrack(roles: ["brute", "dennis"], seconds: 0.45),
-                Command(line: "actor.fetch @brute intro_brute_bomb runs_where_sent"),
                 Command(line: "actor.walk_to @dennis intro_dennis_impact runs_where_sent"),
-                WaitUntil(condition: "actor.holds_item @brute intro_brute_bomb"),
-                WaitUntil(condition: "actor.arrived @dennis"),
                 Command(line: "actor.walk_to @brute intro_brute_throw runs_where_sent"),
+                WaitUntil(condition: "actor.arrived @dennis"),
                 WaitUntil(condition: "actor.arrived @brute"),
                 Command(line: "actor.face @brute @dennis"),
                 Command(line: "actor.face @dennis @brute"),
+                // He reaches into his pouch and brings out a charge. A draw
+                // that cannot happen (no charge, a full hand) leaves the
+                // scene to go on without the throw.
+                Command(line: "actor.draw @brute bomb"),
+                WaitFor(condition: "actor.holds @brute bomb", seconds_at_most: 1.0),
                 Dialogue(speaker_character_id: "npc_creator",
                     text: "Scout, down! He's got another one."),
-                Command(line: "actor.fight @dennis @brute"),
-                Command(line: "actor.pose @brute throw_forward hold"),
-                Wait(seconds: 0.18),
-                AllowDamage(role: "dennis", minimum_health: Some(1)),
-                Command(line: "actor.throw @brute @dennis"),
-                WaitUntil(condition: "world.flag_set intro_dennis_wounded"),
-                Wait(seconds: 0.3),
+                Branch(condition: "actor.holds @brute bomb", then: [
+                    Command(line: "actor.fight @dennis @brute"),
+                    AllowDamage(role: "dennis", minimum_health: Some(1)),
+                    // The throw lets go at its release beat; the bomb is armed
+                    // by the throw and goes off where it lands.
+                    Command(line: "actor.throw @brute @dennis"),
+                    WaitFor(condition: "world.flag_set intro_dennis_wounded", seconds_at_most: 6.0),
+                    Wait(seconds: 0.3),
+                ], otherwise: []),
             ]),
             Command(line: "actor.fetch @brute intro_bench_case runs_where_sent"),
             WaitUntil(condition: "actor.holds_item @brute intro_bench_case"),
@@ -90,7 +97,12 @@
     ),
     (
         id: "intro_raid_at_the_door",
-        roles: [("dennis", Character("npc_creator")), ("scout", Character("player_robot_v3"))],
+        roles: [("dennis", Character("npc_creator")), ("scout", Character("player_robot_v3")),
+                // The raiders come in after the scene starts: the first one
+                // found is the one who breaks the door, and the charge it
+                // draws is the one the scene follows.
+                ("breacher", FirstOf("npc_lab_raider")),
+                ("breach_bomb", HeldBy(role: "breacher", item: "bomb"))],
         beats: [
             SetFlag(id: "intro_training_active", on: false),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.35),
@@ -101,10 +113,17 @@
             SetFlag(id: "intro_raiders_coming", on: true),
             WaitUntil(condition: "actor.group_count npc_lab_raider 3 @dennis"),
             BeforeFact(flag: "intro_barn_door_broken", beats: [
-                Command(line: "actor.fetch npc_lab_raider intro_breach_bomb runs_where_sent"),
-                WaitUntil(condition: "actor.holds_item npc_lab_raider intro_breach_bomb"),
-                Command(line: "actor.throw_at npc_lab_raider intro_barn_door_aim"),
-                WaitUntil(condition: "world.flag_set intro_barn_door_broken"),
+                // One raider steps up to the door, draws the breach charge
+                // from its pouch and throws it.
+                Command(line: "actor.walk_to @breacher intro_breach_throw runs_where_sent"),
+                WaitFor(condition: "actor.arrived @breacher", seconds_at_most: 4.0),
+                Command(line: "actor.face @breacher left"),
+                Command(line: "actor.draw @breacher bomb"),
+                WaitFor(condition: "actor.holds @breacher bomb", seconds_at_most: 1.0),
+                Branch(condition: "actor.holds @breacher bomb", then: [
+                    Command(line: "actor.throw_at @breacher intro_barn_door_aim"),
+                    WaitFor(condition: "world.flag_set intro_barn_door_broken", seconds_at_most: 6.0),
+                ], otherwise: []),
             ]),
             Command(line: "actor.form_up npc_lab_raider intro_raider_station -48 runs_where_sent"),
             // Where they stand when they speak is staging, not a result the

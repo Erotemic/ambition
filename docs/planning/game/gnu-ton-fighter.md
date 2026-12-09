@@ -60,8 +60,12 @@ the mounted opening. After a scripted interruption, the scholar keeps his
 opponent habits and input budget and starts a new perception history.
 Portal placement and fighter perception both read the giant's carried
 supports. The fighter can also see a landing surface directly below a
-long fall, beyond its local view. Check how these changes affect pursuit
-between the shoulders and the room floor.
+long fall, beyond its local view. In the 65 s arena replay, Scout boarded
+at 16.05 s and the scholar used one portal cast during fighter control.
+He landed two forward aerials and a low tilt before the phase changed.
+The formation-gated Enrage trial gave no shared fighter time in that
+phase. Check the escort's formation and the scholar's scripted recovery
+before changing the handoff again.
 [Arena and strike-track measurements](../../../dev/ambition_dev_measurements/summaries/smash-sustained-duel-and-strike-tracks-2026-12-09.md)
 [Persistent portal and arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md)
 

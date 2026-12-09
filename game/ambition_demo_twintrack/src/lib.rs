@@ -470,15 +470,7 @@ impl Plugin for TwinTrackExperiencePlugin {
         install_twintrack_content(app);
         if !app.is_plugin_added::<Relativity2dPlugin>() {
             app.add_plugins(Relativity2dPlugin);
-        }
-        if app
-            .world()
-            .get_resource::<ambition_platformer2d::runtime::SimulationHost>()
-            .copied()
-            .is_some_and(|host| host.is_rollback())
-        {
-            let mut registrar = ambition_platformer2d::rollback::GgrsRollbackRegistrar::new(app);
-            ambition_platformer2d::relativity2d::register_rollback_state(&mut registrar);
+            ambition_platformer2d::engine::declare_domain_rows::<Relativity2dPlugin>(app);
         }
         app.rollback_component_canonical::<TwinTrackExperiment>(
             "ambition_demo_twintrack",

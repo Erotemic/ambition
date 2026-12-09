@@ -205,13 +205,3 @@ fn ambition_owns_the_sandbox_save_file() {
 // engine crates; this provider contributes only its authored fragments. The
 // character entries live in `assets/data/character_catalog.ron`.
 
-/// Declare every rollback row owned by Ambition-specific content.
-///
-/// Content plugins record the same declarations into host-independent schema
-/// metadata. Ambition's provider calls this with the backend's registrar after
-/// the host has selected that backend.
-pub fn register_rollback_state(
-    registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar,
-) {
-    bosses::register_rollback_state(registrar);
-}

@@ -198,7 +198,13 @@ pub fn register(app: &mut App) {
 /// registry resource, and installs the cut-rope Yarn vocabulary + mirror feed.
 pub struct AmbitionBossContentPlugin;
 
-pub fn register_rollback_state(
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for AmbitionBossContentPlugin {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}
+
+fn register_rollback_state(
     registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar,
 ) {
     registrar
@@ -335,14 +341,10 @@ impl Plugin for AmbitionBossContentPlugin {
         app.add_plugins(ambition_conversation::NarrativeInputPlugin::<
             ambition_combat::SetFlagsRequested,
         >::default());
-        // The cycle/replay state is content-owned rollback state. Record its
-        // host-independent schema here; the selected rollback host installs the
-        // same declarations later from the application composition layer.
-        {
-            let mut registrar =
-                ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app);
-            register_rollback_state(&mut registrar);
-        }
+        // The duel, cycle and replay state is content-owned rollback state,
+        // declared with the schema recorder and, under a rollback host, its
+        // backend.
+        ambition_platformer2d::engine::declare_domain_rows::<AmbitionBossContentPlugin>(app);
 
         // The named per-boss special-attack Techniques (state attachment +
         // schedule into the engine's `CombatSet::ContentSpecials` slot) are

@@ -644,25 +644,29 @@ fn every_component_on_a_body_warped_through_a_portal_is_registered_derived_or_wa
 
 /// A movement ability arms a cooldown on the body the first time it fires
 /// (`try_use_ability` inserts `AbilityCooldown`), so the cooldown exists only
-/// after a blink or a grapple and no sweep of a room at rest sees it.
-/// `blink_run` authors the blink on its start floor; this grabs it, blinks
-/// once, and sweeps while the cooldown runs. It asserts that the cooldown was
-/// seen.
+/// after a grapple or a recall and no sweep of a room at rest sees it. This
+/// arms the grapple, fires it at the basement's left wall (152 px away, the
+/// hit that arms the cooldown), and sweeps while the cooldown runs. It asserts
+/// that the cooldown was seen.
 #[test]
-fn every_component_on_a_body_that_blinked_is_registered_derived_or_waived() {
-    use crate::common::{base, fixed_60hz_room_sim};
+fn every_component_on_a_body_whose_movement_ability_cooled_is_registered_derived_or_waived() {
+    use crate::common::{base, fixed_60hz_room_sim, SANDBOX_HUB};
+    use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 
-    let mut sim = fixed_60hz_room_sim("blink_run");
-    for _ in 0..60 {
-        let at = sim.step(AgentAction { move_x: 1.0, ..base() }).player_pos.0;
-        if at >= 115.0 {
-            break;
-        }
+    let mut sim = fixed_60hz_room_sim(SANDBOX_HUB);
+    {
+        let world = sim.world_mut();
+        let player = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).expect("primary player exists");
+        let spec = ambition_platformer2d::characters::brain::held_item_by_id("grapple").expect("a known held item");
+        let mut body = world.entity_mut(player);
+        body.insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
+        body.get_mut::<ambition_platformer2d::engine_core::BodyKinematics>().expect("a body").pos =
+            ambition_platformer2d::engine_core::Vec2::new(200.0, 1920.0);
     }
-    // Attack while on the pickup grabs it; Attack with aim blinks.
-    sim.step(AgentAction { attack: true, ..base() });
-    sim.step(base());
-    sim.step(AgentAction { attack: true, aim_x: 1.0, ..base() });
+    for _ in 0..30 {
+        sim.step(base());
+    }
+    sim.step(AgentAction { attack: true, move_x: -1.0, ..base() });
     sim.step(base());
 
     let cooling = {
@@ -672,10 +676,10 @@ fn every_component_on_a_body_that_blinked_is_registered_derived_or_waived() {
     };
     assert!(
         cooling > 0,
-        "no body carries a movement-ability cooldown after grabbing and firing \
-         the blink, so this sweep inspected nothing it is named for"
+        "no body carries a movement-ability cooldown after firing the grapple \
+         at a wall, so this sweep inspected nothing it is named for"
     );
-    assert_components_accounted(&mut sim, "blink_run (after one blink)");
+    assert_components_accounted(&mut sim, "central_hub_complex (after one grapple)");
 }
 
 /// A defeated boss leaves a celebrant behind: `spawn_cut_rope_victory_npc`
@@ -1644,6 +1648,9 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     // session seating, which a change rebuilds the local session from.
     ("ambition_content::provider::AmbitionSeatingRoute", "host-side seating configuration"),
     ("ambition_boss_encounter::catalog::", "authored boss catalog"),
+    // The pause menu's equipment page order, published from the pack by the
+    // content reload; only the menu reads it.
+    ("ambition_content::inventory_layout::InventoryGridLayout", "authored menu layout"),
     //  `CharacterRoster` and `CharacterRosterRegistry` WERE WAIVED HERE and
     // the types are DELETED (AC6.1). A waiver answers a checker's question
     // about something that exists; two entries naming nothing answered nothing,

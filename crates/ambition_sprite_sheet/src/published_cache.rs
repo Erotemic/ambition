@@ -84,6 +84,105 @@ pub(crate) fn derived_in<T>(
     decode(&bytes)
 }
 
+/// The prefix of a pack of published texts.
+const TEXTS: &str = "published-texts";
+/// The packs of published texts that stay: the newest, by when they were written.
+const TEXT_PACKS: usize = 4;
+const TEXTS_MAGIC: &[u8; 8] = b"AMBTXT1\0";
+
+fn texts_file(dir: &Path, digests: &[&str]) -> PathBuf {
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    fold(&mut hash, TEXTS.as_bytes());
+    fold(&mut hash, &FORMAT.to_le_bytes());
+    for digest in digests {
+        fold(&mut hash, digest.as_bytes());
+    }
+    dir.join(format!("{TEXTS}-{hash:016x}.bin"))
+}
+
+fn decode_texts(bytes: &[u8]) -> Option<Vec<(&str, &str)>> {
+    fn take<'a>(bytes: &mut &'a [u8], len: usize) -> Option<&'a [u8]> {
+        let (head, rest) = (bytes.len() >= len).then(|| bytes.split_at(len))?;
+        *bytes = rest;
+        Some(head)
+    }
+    fn length(bytes: &mut &[u8]) -> Option<usize> {
+        usize::try_from(u64::from_le_bytes(take(bytes, 8)?.try_into().ok()?)).ok()
+    }
+    let mut bytes = bytes.strip_prefix(TEXTS_MAGIC.as_slice())?;
+    let count = length(&mut bytes)?;
+    let mut entries = Vec::with_capacity(count.min(1 << 20));
+    for _ in 0..count {
+        let digest = length(&mut bytes).and_then(|len| take(&mut bytes, len))?;
+        let text = length(&mut bytes).and_then(|len| take(&mut bytes, len))?;
+        entries.push((std::str::from_utf8(digest).ok()?, std::str::from_utf8(text).ok()?));
+    }
+    bytes.is_empty().then_some(entries)
+}
+
+/// The texts that a pack holds for `digests` (sorted, without repeats), and
+/// whether that pack was this set's own.
+///
+/// A published file's text is identified by the sha256 its publication
+/// records, so a text read by an earlier process is the text of that digest.
+/// One pack is one read on the temporary directory's disk, where the files
+/// themselves are thousands of opens on the checkout's file system, which can
+/// be virtual (about 9 s for the shipped sheets on a virtiofs checkout). A set
+/// without its own pack takes what the newest pack holds: a republish changes
+/// a few files, and only those are read again.
+pub(crate) fn packed_texts(dir: &Path, digests: &[&str]) -> (std::collections::HashMap<String, std::sync::Arc<str>>, bool) {
+    let read = |path: &Path| -> Option<std::collections::HashMap<String, std::sync::Arc<str>>> {
+        let bytes = std::fs::read(path).ok()?;
+        Some(decode_texts(&bytes)?.into_iter()
+            .filter(|(digest, _)| digests.binary_search(digest).is_ok())
+            .map(|(digest, text)| (digest.to_owned(), std::sync::Arc::from(text)))
+            .collect())
+    };
+    let own = texts_file(dir, digests);
+    if let Some(found) = read(&own).filter(|found| found.len() == digests.len()) {
+        return (found, true);
+    }
+    let newest = text_packs(dir).into_iter().map(|(_, path)| path).find(|path| *path != own);
+    (newest.and_then(|path| read(&path)).unwrap_or_default(), false)
+}
+
+/// The packs of published texts in `dir`, newest first.
+fn text_packs(dir: &Path) -> Vec<(std::time::SystemTime, PathBuf)> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let mut packs: Vec<_> = entries.filter_map(Result::ok)
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(TEXTS)
+            && entry.path().extension().is_some_and(|extension| extension == "bin"))
+        .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path())))
+        .collect();
+    packs.sort_by(|a, b| b.0.cmp(&a.0));
+    packs
+}
+
+/// Keep `texts` (sorted by digest, without repeats) as their set's pack, and
+/// remove all but the newest [`TEXT_PACKS`] packs.
+pub(crate) fn keep_texts(dir: &Path, texts: &[(&str, &str)]) {
+    let digests: Vec<&str> = texts.iter().map(|(digest, _)| *digest).collect();
+    let file = texts_file(dir, &digests);
+    let mut bytes = Vec::with_capacity(16 + texts.iter().map(|(digest, text)| 16 + digest.len() + text.len()).sum::<usize>());
+    bytes.extend_from_slice(TEXTS_MAGIC);
+    bytes.extend_from_slice(&(texts.len() as u64).to_le_bytes());
+    for (digest, text) in texts {
+        for part in [digest.as_bytes(), text.as_bytes()] {
+            bytes.extend_from_slice(&(part.len() as u64).to_le_bytes());
+            bytes.extend_from_slice(part);
+        }
+    }
+    // Written beside the pack and renamed: a process that starts now reads a whole pack or none.
+    let partial = dir.join(format!("{TEXTS}-{}.partial", std::process::id()));
+    if std::fs::create_dir_all(dir).is_err() || std::fs::write(&partial, &bytes).is_err() || std::fs::rename(&partial, &file).is_err() {
+        let _ = std::fs::remove_file(&partial);
+        return;
+    }
+    for (_, path) in text_packs(dir).into_iter().skip(TEXT_PACKS) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
 /// Read or derive metadata in the temporary cache.
 pub(crate) fn derived<T>(
     kind: &str,
@@ -131,6 +230,29 @@ mod tests {
         std::fs::write(&source, "three").expect("the source");
         assert_eq!(read().as_deref(), Some(&b"three"[..]));
         assert_eq!(derivations.get(), 2, "a changed file was read from the cache of the old one");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_set_reads_its_own_pack_and_takes_what_the_newest_pack_holds_otherwise() {
+        let dir = scratch("texts");
+        keep_texts(&dir, &[("a1", "first"), ("b2", "second")]);
+        let (found, whole) = packed_texts(&dir, &["a1", "b2"]);
+        assert!(whole, "the set's own pack was not read");
+        assert_eq!(found.get("b2").map(|text| &**text), Some("second"));
+
+        // A republish changed one file: the rest comes from the newest pack.
+        let (found, whole) = packed_texts(&dir, &["a1", "c3"]);
+        assert!(!whole);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found.get("a1").map(|text| &**text), Some("first"));
+
+        // A pack cut short is refused, not half read.
+        let own = texts_file(&dir, &["a1", "b2"]);
+        let bytes = std::fs::read(&own).expect("the pack");
+        std::fs::write(&own, &bytes[..bytes.len() - 1]).expect("cut the pack");
+        let (found, whole) = packed_texts(&dir, &["a1", "b2"]);
+        assert!(!whole && found.is_empty(), "a cut pack gave {found:?}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -160,6 +160,11 @@ const READERS: usize = 6;
 /// moment, and without [`READING`] each would miss the empty cache and read the
 /// whole published tree itself, every one of them waiting on the same file
 /// system. The first reads; the rest wait for it and find their texts cached.
+///
+/// Across processes, the first app of a process reads the published texts from
+/// one pack that an earlier process kept on the temporary disk
+/// ([`crate::published_cache::packed_texts`]), and opens only the files whose
+/// digests no pack holds.
 fn read_texts(pending: &[Pending]) -> Result<Vec<std::sync::Arc<str>>, String> {
     use std::sync::{Arc, Mutex, PoisonError};
     /// Held while published files are read into [`PUBLISHED`].
@@ -196,6 +201,16 @@ fn read_texts(pending: &[Pending]) -> Result<Vec<std::sync::Arc<str>>, String> {
         let _reading = READING.lock().unwrap_or_else(PoisonError::into_inner);
         // What another app read while this one waited.
         take_cached(&mut texts, &mut published);
+        // What an earlier process read: one pack on the temporary disk.
+        let mut digests: Vec<&str> = published.iter().map(|&index| digest_of(index).expect("published").as_str()).collect();
+        digests.sort_unstable();
+        digests.dedup();
+        let dir = crate::published_cache::dir();
+        let (packed, whole) = crate::published_cache::packed_texts(&dir, &digests);
+        let mut cache = PUBLISHED.lock().unwrap_or_else(PoisonError::into_inner);
+        cache.extend(packed);
+        drop(cache);
+        take_cached(&mut texts, &mut published);
         let read = read_files(pending, &published);
         let mut cache = PUBLISHED.lock().unwrap_or_else(PoisonError::into_inner);
         for (index, result) in read {
@@ -203,6 +218,14 @@ fn read_texts(pending: &[Pending]) -> Result<Vec<std::sync::Arc<str>>, String> {
                 cache.insert(digest_of(index).expect("published").clone(), text.clone());
             }
             texts[index] = Some(result);
+        }
+        if !whole {
+            let kept: Option<Vec<(&str, &str)>> = digests.iter()
+                .map(|&digest| cache.get(digest).map(|text| (digest, &**text)))
+                .collect();
+            if let Some(kept) = kept {
+                crate::published_cache::keep_texts(&dir, &kept);
+            }
         }
     }
     texts.into_iter().map(|text| text.expect("each pending file has a text")).collect()

@@ -5,6 +5,108 @@ all independently runnable and take `--help`. The asset umbrella prepares
 current runtime products. Lineage previews are a separate, explicit operation
 and use maintained current sources.
 
+## Synchronize accepted generated content between development machines
+
+Install `scripts/sync_assets.sh` (and the renderer submodule that supplies
+`publication_store.py`) in both checkouts through the normal Git workflow.
+Both hosts need Python 3.11+, SSH and rsync with `--secluded-args` support.
+No renderer environment or game build is needed for transfer.
+
+```bash
+./scripts/sync_assets.sh --from namek                      # pull, including a fresh assetless checkout
+./scripts/sync_assets.sh --to toothbrush                   # push
+./scripts/sync_assets.sh --from namek --dry-run             # no destination writes
+./scripts/sync_assets.sh --from namek --only sprites        # sprites, VFX, atlases, gameplay metadata
+./scripts/sync_assets.sh --to toothbrush --only audio       # music and SFX
+./scripts/sync_assets.sh --from namek --only backgrounds    # backgrounds and quality variants
+./scripts/sync_assets.sh --from namek --remote-root /home/joncrall/code/ambition
+./scripts/sync_assets.sh --from namek --objects-only         # import bundles without changing selection
+```
+
+The local root comes from the script location, not the working directory. The
+remote root defaults to `$HOME/code/ambition` on the SSH host. Use your normal
+SSH host aliases, users, ports and identity settings. `--only` is repeatable;
+`fonts`, `music`, `sfx`, `sprites`, `backgrounds` and `variants` are supported.
+`audio` means music and SFX; backgrounds and variants always travel together.
+
+**Selection is deliberate.** Without `--only`, the command replaces the active
+selection with the source's captured selection. With `--only`, it replaces the
+requested families and includes selected dependencies; other destination
+families remain selected unless an incoming dependency replaces a unit. Units
+absent from a requested source family can be deselected. The plan prints both
+selection generations and counts of added, replaced and removed units; use
+`--dry-run` before replacing independent work. `--objects-only` imports complete
+bundles, leaving the active selection unchanged. Nothing deletes historical
+bundles or objects. There is no automatic merge of independently authored
+selections.
+
+All six current producer families publish through the same store. The command
+captures the selected bundle closure and transfers only missing immutable
+manifests and payloads. Runtime PNGs share `objects/<sha256>.png`, so a shared
+object travels once even if many bundles reference it. Old inline PNGs still
+work. Complete bundles include all their runtime tiers, review products,
+provenance, recipes and private atlas packing state. They can be reused for
+subsequent incremental generation. The command does not copy Git or authored
+sources, build outputs, producer caches, staging directories, historical
+unselected bundles, legacy loose runtime files or standalone review exports.
+The latter are not part of an accepted publication; publish them through their
+owner first if they are needed. Custom environment-selected stores are outside
+this command: it operates on the shared library declared in each checkout.
+Use an independent destination checkout, not a worktree with a mirrored
+publication selection or bundle manifests.
+
+Rsync writes to `.sync-incoming/` inside the destination store. It uses normal
+incremental transfer and retains partial files, without transport compression
+or `--delete`. Newly received payloads are checked against recorded digests
+before installation; already accepted files are reused by identity and size
+rather than rehashed. Use the existing deep publication audit if there is a
+reason to suspect corruption of same-size accepted files. New bundle directories
+are installed atomically; missing members of an existing bundle can be repaired
+with atomic file replacements. The existing `Store.publish()` lock and atomic
+selection replacement install the selection last. If another publisher moved
+the destination selection during transfer, the selection cut refuses rather
+than overwriting that work. The received bundles remain available: rerun the
+same command to reuse them. Ordinary generation is not locked for the duration
+of the transfer. A separate sync-session lock serializes use of the destination's
+resumable staging area.
+
+There is no online garbage collector or reader-lease protocol in the current
+store. Source bundles remain available when ordinary generation advances the
+selection. Do not manually prune either store during synchronization, and do
+not delete its staging area while rsync is active. As with regeneration, do not
+change the active selection during a static-content build. Sync is not a
+transaction over arbitrary generated directories or the already-running game.
+
+When sync replaces a previous selection, it retains that selection under
+`.sync-selections/<generation>.json` and prints the generation to restore. On
+the destination, run:
+
+```bash
+./scripts/sync_assets.sh --restore <previous-generation>
+```
+
+Restoration uses the same publication owner and requires retained dependencies;
+it does not resurrect manually deleted bundles or bypass publication dependency
+checks. The saved selections are rollback roots for future GC work.
+
+Different Git revisions are allowed. Transfer does not make stale generated
+assets current and does not run Git updates or regeneration. Schema, immutable
+identity, authored path collisions and publication dependency checks can refuse
+the selection while retaining the old one. In particular a stale derived
+variant that the source kept selected may be refused as a newly selected unit
+by the existing publisher. Regenerate that variant at the source or import
+with `--objects-only`. A successful publication cut is not a proof that every
+runtime metadata format is supported by a different engine revision.
+
+The command reports the destination's existing quick content status after a
+successful cut (before transfer for dry-run). For an exact producer plan, run on
+the destination:
+
+```bash
+python3 scripts/content_status.py
+./scripts/regen/assets.sh --plan
+```
+
 ## Rollback schema baselines
 
 `python3 scripts/regen/rollback_schema.py` records the rollback schema after a

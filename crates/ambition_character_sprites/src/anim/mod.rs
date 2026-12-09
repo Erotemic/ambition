@@ -7,7 +7,6 @@
 use ambition_sprite_sheet::character::{non_looping, CharacterAnim};
 
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState;
 
 /// Below this speed in canonical body units per second along its run axis,
 /// a player's sprite shows its Idle row.
@@ -69,7 +68,6 @@ use ambition_combat::components::MeleeSwing;
 ///
 /// `anim` is the authoritative ECS component for presentation timers.
 /// `combat` provides `hitstun_timer` (now on `BodyCombat`).
-/// `blink_cam` provides `blink_in_timer` (now on `PlayerBlinkCameraState`).
 /// `attack` is the active swing from `player::BodyMelee`; `None` when idle.
 ///
 /// Phase 2 migration: the remaining player state (velocity, ground,
@@ -846,7 +844,6 @@ pub fn body_view_from_body(
 pub fn pick_player_anim(
     anim: &BodyAnimFacts,
     combat: &ambition_characters::actor::BodyCombat,
-    blink_cam: &PlayerBlinkCameraState,
     attack: Option<&MeleeSwing>,
     kinematics: &ae::BodyKinematics,
     ground: &ae::BodyGroundState,
@@ -880,7 +877,6 @@ pub fn pick_player_anim(
     // The beat that owns the death arms this timer; see `death_anim_timer`.
     v.dead = anim.death_anim_timer > 0.0;
     v.hit = combat.hitstun_timer > 0.05;
-    v.blink_in = blink_cam.blink_in_timer > 0.0;
     v.shooting = anim.shoot_anim_timer > 0.0;
     // Gate the attack row on the live swing's PHASE (startup/active), the same
     // read `pick_actor_anim` uses — NOT `slash_anim_timer`. Every body melees
@@ -895,6 +891,7 @@ pub fn pick_player_anim(
             )
         })
         .map(|s| directional_attack_anim(Some(s)));
+    v.blink_in = anim.blink_arrival_left > 0.0 && v.melee_attack.is_none() && !v.shooting;
     v.aiming = anim.aim_anim_active;
     v.wall_jump = anim.wall_jump_anim_timer > 0.0;
     v.interacting = anim.interact_anim_timer > 0.0;

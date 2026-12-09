@@ -747,10 +747,14 @@ pub const WALL_JUMP_ANIM_HOLD_SECS: f32 = 0.3;
 /// itself at its authored end, and this only bounds the window.
 pub const LAND_PICTURE_SECS: f32 = 1.0;
 
+pub const BLINK_ARRIVAL_POSE_SECS: f32 = 0.34;
+
 /// Authoritative body-generic animation facts.
 /// These fields are presentation-only and independent of gameplay reaction timers.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 pub struct BodyAnimFacts {
+    /// Time remaining for the arrival pose of a movement blink.
+    pub blink_arrival_left: f32,
     /// Time remaining for the slash animation row.
     pub slash_anim_timer: f32,
     /// Time remaining for the post-touchdown landing pose.
@@ -832,6 +836,7 @@ pub fn advance_body_anim_overlays(dashing: bool, anim: &mut BodyAnimFacts, frame
 
     // Op-armed poses just decay here (armed by attack / projectile / movement ops).
     anim.slash_anim_timer = (anim.slash_anim_timer - frame_dt).max(0.0);
+    anim.blink_arrival_left = (anim.blink_arrival_left - frame_dt).max(0.0);
     anim.shoot_anim_timer = (anim.shoot_anim_timer - frame_dt).max(0.0);
     anim.wall_jump_anim_timer = (anim.wall_jump_anim_timer - frame_dt).max(0.0);
     anim.interact_anim_timer = (anim.interact_anim_timer - frame_dt).max(0.0);

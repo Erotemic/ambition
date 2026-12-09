@@ -3443,6 +3443,10 @@ fn pad_click(
 ///
 /// Slot 1 is the pad because the pad explicitly presses that card's role control.
 fn a_pad_player_fighting_as(fighter: &str) -> (App, Entity, Entity) {
+    a_pad_player_fighting_on_stage(fighter, 0)
+}
+
+fn a_pad_player_fighting_on_stage(fighter: &str, stage_steps: usize) -> (App, Entity, Entity) {
     use ambition_platformer2d::versus_match::MatchSeat;
 
     let mut app = shell_host_app();
@@ -3467,6 +3471,10 @@ fn a_pad_player_fighting_as(fighter: &str) -> (App, Entity, Entity) {
     );
     pick_fighter(&mut app, 0, PREPARED_FIGHTER);
     pick_fighter(&mut app, 1, fighter);
+    for _ in 0..stage_steps {
+        let stages = screen(&app).stage_button();
+        click(&mut app, stages);
+    }
     assert_eq!(
         start_and_report(&mut app),
         MatchStart::Activated { seats: 2 },
@@ -3501,12 +3509,13 @@ fn pad_axis(app: &mut App, pad: Entity, axis: GamepadAxis, value: f32) {
 fn portal_recoveries_wait_before_transit_on_the_host() {
     use ambition_platformer2d::{actor, combat::moveset::MovePlayback, engine_core as ae, portal::PlacedPortal};
 
-    for (character, move_id, side, aim) in [
-        ("npc_alice", "elliptic_curve", -1.0, 0.0),
-        ("npc_gnu_ton", "action_at_a_distance", 1.0, -0.6),
+    for (character, move_id, side, aim, stage_steps) in [
+        ("npc_alice", "elliptic_curve", -1.0, 0.0, 2),
+        ("npc_gnu_ton", "action_at_a_distance", 1.0, -0.6, 1),
     ] {
-        let (mut app, pad, owner) = a_pad_player_fighting_as(character);
+        let (mut app, pad, owner) = a_pad_player_fighting_on_stage(character, stage_steps);
         let world = app.world_mut();
+        let stocks = world.get::<actor::FighterStocks>(owner).unwrap().remaining;
         let mut rooms = world.query::<&ae::RoomGeometry>();
         let stage = rooms.iter(world).next().unwrap();
         let deck = stage.0.blocks.iter().max_by(|a, b| {
@@ -3570,6 +3579,10 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
         }
         assert!(opening_ticks >= 18, "{character} showed the opening for {opening_ticks} ticks");
         assert!(traversed, "{character} did not use its open pair");
+        assert!(hold_until(&mut app, |app| {
+            app.world().get::<ae::BodyGroundState>(owner).is_some_and(|ground| ground.on_ground)
+        }).is_some(), "{character} did not land after emergence");
+        assert_eq!(app.world().get::<actor::FighterStocks>(owner).unwrap().remaining, stocks);
     }
 }
 

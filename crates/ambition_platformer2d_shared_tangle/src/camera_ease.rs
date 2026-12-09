@@ -189,8 +189,7 @@ pub fn hit_shake_amplitude(hitstop_seconds: f32, reference_hitlag_seconds: f32) 
 /// ABOVE the actor crate and only ever needed the numbers.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct PlayerBlinkCameraState {
-    /// Counts down from `blink_in_duration` to 0 after a blink; the camera
-    /// and animator use this to play the arrival ease-in.
+    /// Time remaining for the camera to ease toward the arrival point.
     pub blink_in_timer: f32,
     pub blink_in_duration: f32,
     /// World-space camera position at the moment the blink fired; the camera

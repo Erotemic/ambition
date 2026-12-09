@@ -735,7 +735,7 @@ type BodyPoseInputs = (
 
 type BodyPoseAnimationSources = (
     BodyPoseInputs,
-    bevy::prelude::Has<ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
+    bevy::prelude::Has<ambition_platformer2d_shared_tangle::markers::PrimaryPlayer>,
     Option<&'static ambition_platformer2d_core::BodyWallState>,
     Option<&'static ambition_sprite_sheet::character::ActorAnimOverride>,
     Option<&'static ambition_combat::moveset::MovePlayback>,
@@ -749,7 +749,6 @@ pub(crate) fn advance_body_pose_history(
     time: Option<Res<bevy::prelude::Time>>,
     mut bodies: Query<(BodyPoseAnimationSources, Option<&mut BodyPoseHistory>), PosedBodies>,
     animation_inputs: Query<(
-        &ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState,
         &ambition_platformer2d_core::BodyFlightState,
         &ambition_platformer2d_core::BodyEnvironmentContact,
         &ambition_platformer2d_core::BodyAbilities,
@@ -769,7 +768,7 @@ pub(crate) fn advance_body_pose_history(
     let advance = |(
         (
             (entity, kinematics, ground, motion_facts, combat, anim_facts, body_frame, body_mode, shield),
-            has_blink_cam,
+            home,
             wall,
             anim_override,
             playback,
@@ -781,9 +780,8 @@ pub(crate) fn advance_body_pose_history(
     ): QueryItem<(BodyPoseAnimationSources, Option<&mut BodyPoseHistory>)>| {
         let previous = history.as_deref();
         // A partial body uses the idle row and still publishes its transform.
-        // Read the extra animation inputs only for a body with a blink state.
-        let inputs = if has_blink_cam { animation_inputs.get(entity).ok() } else { None };
-        let swing = inputs.and_then(|(_, _, _, _, _, moveset)| {
+        let inputs = home.then(|| animation_inputs.get(entity).ok()).flatten();
+        let swing = inputs.and_then(|(_, _, _, _, moveset)| {
             ambition_combat::moveset::melee_swing_of(playback, moveset)
         });
         let pick = |swing| match (
@@ -794,11 +792,10 @@ pub(crate) fn advance_body_pose_history(
             (
                 (Some(ground), Some(motion_facts), Some(combat)),
                 (Some(anim_facts), Some(body_mode), Some(shield)),
-                Some((blink_cam, flight, env_contact, abilities, model, _)),
+                Some((flight, env_contact, abilities, model, _)),
             ) => ambition_character_sprites::pick_player_anim(
                 anim_facts,
                 combat,
-                blink_cam,
                 swing,
                 kinematics,
                 ground,
@@ -1034,7 +1031,6 @@ type BodyPoseSources = (
         (
             Option<&'static ambition_combat::hurtbox_resolution::BodyReactionClock>,
             Option<&'static ambition_combat::hurtbox_resolution::BodyPoseClock>,
-            Option<&'static ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
         ),
         &'static BodyPoseHistory,
         Option<&'static mut BodyPoseView>,
@@ -1087,7 +1083,7 @@ pub(crate) fn rebuild_body_pose_views(
             taken_by_death_look,
             control,
             pinned,
-            (reaction_clock, pose_clock, blink_camera),
+            (reaction_clock, pose_clock),
             history,
             pose,
         ),
@@ -1172,9 +1168,9 @@ pub(crate) fn rebuild_body_pose_views(
             anim,
             //  a MOVE names its row; failing that, a fighter STATE does — the
             // same two-step the actor road takes, so the two never disagree.
-            clip: crate::ClipRequest::with_pin(crate::ClipRequest::blink_arrival(blink_camera)
-                .or_else(|| playback.filter(|playback| !playback.settled())
-                    .map(|playback| crate::ClipRequest::for_move(playback).over_legs(legs)))
+            clip: crate::ClipRequest::with_pin(playback.filter(|playback| !playback.settled())
+                .map(|playback| crate::ClipRequest::for_move(playback).over_legs(legs))
+                .or_else(|| crate::ClipRequest::movement_blink(anim, anim_facts))
                 .or_else(|| {
                     // A row slaved to a fraction of the body's own: the turn,
                     // the crawl, the crouch, the stop, the look up, the climb. A sheet with none of these rows

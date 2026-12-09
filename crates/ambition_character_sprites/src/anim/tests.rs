@@ -6,7 +6,6 @@
 
 use super::*;
 use ambition_characters::actor::BodyCombat;
-use ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState;
 
 /// Build a player + the three default state inputs that
 /// `pick_player_anim` consumes. Tests then mutate just the
@@ -53,13 +52,11 @@ impl PickClusters {
 fn pick_inputs() -> (
     BodyAnimFacts,
     BodyCombat,
-    PlayerBlinkCameraState,
     PickClusters,
 ) {
     (
         BodyAnimFacts::default(),
         BodyCombat::default(),
-        PlayerBlinkCameraState::default(),
         PickClusters::defaults(),
     )
 }
@@ -67,14 +64,12 @@ fn pick_inputs() -> (
 fn pick(
     anim: &BodyAnimFacts,
     combat: &BodyCombat,
-    blink_cam: &PlayerBlinkCameraState,
     attack: Option<&MeleeSwing>,
     c: &PickClusters,
 ) -> CharacterAnim {
     pick_player_anim(
         anim,
         combat,
-        blink_cam,
         attack,
         &c.kinematics,
         &c.ground,
@@ -107,10 +102,10 @@ fn hang_returns_ledge_grab_regardless_of_getup_kind() {
         ae::LedgeGetupKind::Roll,
         ae::LedgeGetupKind::Attack,
     ] {
-        let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+        let (anim, combat, mut clusters) = pick_inputs();
         clusters.facts.ledge = Some(hang_state(kind, false));
         assert_eq!(
-            pick(&anim, &combat, &blink_cam, None, &clusters),
+            pick(&anim, &combat, None, &clusters),
             CharacterAnim::LedgeGrab,
             "hang with kind {:?} must read as LedgeGrab",
             kind,
@@ -122,10 +117,10 @@ fn hang_returns_ledge_grab_regardless_of_getup_kind() {
 /// `LedgeGetup` row (the existing mantle pop-up animation).
 #[test]
 fn climbing_with_climb_kind_returns_ledge_getup() {
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.facts.ledge = Some(hang_state(ae::LedgeGetupKind::Climb, true));
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::LedgeGetup,
     );
 }
@@ -133,10 +128,10 @@ fn climbing_with_climb_kind_returns_ledge_getup() {
 /// Roll getup picks the new `LedgeRoll` row.
 #[test]
 fn climbing_with_roll_kind_returns_ledge_roll() {
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.facts.ledge = Some(hang_state(ae::LedgeGetupKind::Roll, true));
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::LedgeRoll,
     );
 }
@@ -147,10 +142,10 @@ fn climbing_with_roll_kind_returns_ledge_roll() {
 /// the next test pins that ordering.
 #[test]
 fn climbing_with_attack_kind_returns_ledge_getup_attack() {
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.facts.ledge = Some(hang_state(ae::LedgeGetupKind::Attack, true));
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::LedgeGetupAttack,
     );
 }
@@ -185,11 +180,11 @@ fn from_name_resolves_new_ledge_rows() {
 /// `active` flag is unreachable from input.
 #[test]
 fn shield_active_with_ability_returns_block() {
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.abilities.abilities.shield = true;
     clusters.shield.active = true;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Block,
     );
 }
@@ -201,19 +196,19 @@ fn shield_active_with_ability_returns_block() {
 #[test]
 fn dodge_roll_grounded_vs_ledge_getup() {
     // Grounded: no ledge state, just the dodge-roll fact.
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.facts.dodge_rolling = true;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::DodgeRoll,
     );
     // Ledge roll: same fact set, plus a ledge climbing roll.
     // The ledge-state branch must win.
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.facts.dodge_rolling = true;
     clusters.facts.ledge = Some(hang_state(ae::LedgeGetupKind::Roll, true));
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::LedgeRoll,
     );
 }
@@ -232,19 +227,19 @@ fn water_contact_with_swim_ability_returns_swim() {
         submersion: 1.0,
         spec: ae::WaterVolumeSpec::default(),
     };
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.abilities.abilities.swim = true;
     clusters.env_contact.water = Some(water);
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Swim,
     );
     // Same water contact but no swim ability — picker should NOT
     // return Swim.
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.env_contact.water = Some(water);
     assert_ne!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Swim,
     );
 }
@@ -254,10 +249,10 @@ fn water_contact_with_swim_ability_returns_swim() {
 #[test]
 fn climbing_body_mode_returns_ladder_climb() {
     use ambition_platformer2d_core::player_state::BodyMode;
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.body_mode.body_mode = BodyMode::Climbing;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::LadderClimb,
     );
 }
@@ -268,12 +263,12 @@ fn climbing_body_mode_returns_ladder_climb() {
 #[test]
 fn crouching_body_mode_returns_crouch() {
     use ambition_platformer2d_core::player_state::BodyMode;
-    let (mut anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (mut anim, combat, mut clusters) = pick_inputs();
     clusters.body_mode.body_mode = BodyMode::Crouching;
     clusters.ground.on_ground = true;
     let _ = &mut anim;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Crouch,
     );
 }
@@ -283,11 +278,11 @@ fn crouching_body_mode_returns_crouch() {
 /// the muzzle-flash pose.
 #[test]
 fn shoot_anim_timer_returns_shoot() {
-    let (mut anim, combat, blink_cam, clusters) = pick_inputs();
+    let (mut anim, combat, clusters) = pick_inputs();
     anim.shoot_anim_timer = 0.10;
     anim.slash_anim_timer = 0.10;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Shoot,
     );
 }
@@ -297,11 +292,11 @@ fn shoot_anim_timer_returns_shoot() {
 /// pose: a body that moves while it charges draws its locomotion row.
 #[test]
 fn aim_anim_active_returns_aim() {
-    let (mut anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (mut anim, combat, mut clusters) = pick_inputs();
     clusters.ground.on_ground = true;
     anim.aim_anim_active = true;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Aim,
     );
 }
@@ -311,12 +306,12 @@ fn aim_anim_active_returns_aim() {
 /// the default fall-through so a missed return trips this.
 #[test]
 fn wall_jump_anim_timer_returns_wall_jump_when_airborne() {
-    let (mut anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (mut anim, combat, mut clusters) = pick_inputs();
     anim.wall_jump_anim_timer = 0.15;
     clusters.ground.on_ground = false;
     clusters.kinematics.vel.y = -200.0;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::WallJump,
     );
 }
@@ -327,42 +322,42 @@ fn wall_jump_anim_timer_returns_wall_jump_when_airborne() {
 #[test]
 fn rolling_fact_returns_the_looping_ball_over_air_and_dash_reads() {
     // Grounded roll.
-    let (mut anim, combat, blink_cam, clusters) = pick_inputs();
+    let (mut anim, combat, clusters) = pick_inputs();
     anim.rolling = true;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Roll,
     );
     // A ball flying off a ramp is still a ball: rolling outranks the airborne
     // Jump/Fall gate.
-    let (mut anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (mut anim, combat, mut clusters) = pick_inputs();
     anim.rolling = true;
     clusters.ground.on_ground = false;
     clusters.kinematics.vel.y = 300.0;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Roll,
     );
     // ...and outranks a still-draining dash-startup pre-roll (the launch tick
     // can leave both facts set; the persistent curl wins).
-    let (mut anim, combat, blink_cam, clusters) = pick_inputs();
+    let (mut anim, combat, clusters) = pick_inputs();
     anim.rolling = true;
     anim.dash_startup_timer = 0.05;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Roll,
     );
 }
 
 #[test]
 fn skidding_fact_returns_skid_over_the_locomotion_tail() {
-    let (anim, combat, blink_cam, mut clusters) = pick_inputs();
+    let (anim, combat, mut clusters) = pick_inputs();
     clusters.ground.on_ground = true;
     clusters.facts.skidding = true;
     // Fast enough that the tail would otherwise read Run.
     clusters.kinematics.vel.x = 400.0;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Skid,
     );
 }
@@ -390,10 +385,10 @@ fn the_ball_loops_and_falls_back_through_the_dodge_tumble() {
 
 #[test]
 fn interact_anim_timer_returns_interact() {
-    let (mut anim, combat, blink_cam, clusters) = pick_inputs();
+    let (mut anim, combat, clusters) = pick_inputs();
     anim.interact_anim_timer = 0.20;
     assert_eq!(
-        pick(&anim, &combat, &blink_cam, None, &clusters),
+        pick(&anim, &combat, None, &clusters),
         CharacterAnim::Interact,
     );
 }
@@ -847,7 +842,7 @@ fn walking_in_gravity(down: ae::Vec2, speed: f32) -> ae::BodyKinematics {
 
 #[test]
 fn a_grounded_body_walks_in_every_gravity_not_just_the_vertical_ones() {
-    let (anim, combat, blink_cam, mut c) = pick_inputs();
+    let (anim, combat, mut c) = pick_inputs();
     c.ground.on_ground = true;
 
     for down in [
@@ -859,7 +854,7 @@ fn a_grounded_body_walks_in_every_gravity_not_just_the_vertical_ones() {
         c.kinematics = walking_in_gravity(down, 120.0);
         c.frame = ae::AccelerationFrame::new(down);
         assert_eq!(
-            pick(&anim, &combat, &blink_cam, None, &c),
+            pick(&anim, &combat, None, &c),
             CharacterAnim::Walk,
             "a body running along its own floor under gravity {down:?} played \
              the idle row: the locomotion metric is measuring a WORLD axis \
@@ -872,7 +867,7 @@ fn a_grounded_body_walks_in_every_gravity_not_just_the_vertical_ones() {
 /// grounded", which would pass the test above and make standing still animate.
 #[test]
 fn a_grounded_body_standing_still_is_idle_in_every_gravity() {
-    let (anim, combat, blink_cam, mut c) = pick_inputs();
+    let (anim, combat, mut c) = pick_inputs();
     c.ground.on_ground = true;
 
     for down in [
@@ -884,7 +879,7 @@ fn a_grounded_body_standing_still_is_idle_in_every_gravity() {
         c.kinematics = walking_in_gravity(down, 0.0);
         c.frame = ae::AccelerationFrame::new(down);
         assert_eq!(
-            pick(&anim, &combat, &blink_cam, None, &c),
+            pick(&anim, &combat, None, &c),
             CharacterAnim::Idle,
             "a motionless body under gravity {down:?} animated as walking"
         );
@@ -894,7 +889,7 @@ fn a_grounded_body_standing_still_is_idle_in_every_gravity() {
 /// Only motion along `side` counts.
 #[test]
 fn motion_along_the_fall_axis_is_not_walking() {
-    let (anim, combat, blink_cam, mut c) = pick_inputs();
+    let (anim, combat, mut c) = pick_inputs();
     c.ground.on_ground = true;
 
     for down in [ae::Vec2::new(0.0, 1.0), ae::Vec2::new(1.0, 0.0)] {
@@ -905,7 +900,7 @@ fn motion_along_the_fall_axis_is_not_walking() {
         };
         c.frame = ae::AccelerationFrame::new(down);
         assert_eq!(
-            pick(&anim, &combat, &blink_cam, None, &c),
+            pick(&anim, &combat, None, &c),
             CharacterAnim::Idle,
             "motion straight along the fall axis under gravity {down:?} read as \
              walking: the metric is total speed, not the run component"
@@ -982,11 +977,11 @@ fn a_shattered_guard_outranks_the_guard_it_no_longer_has() {
 fn a_run_near_the_bodys_own_top_speed_is_a_sprint() {
     let down = ae::Vec2::new(0.0, 1.0);
     for top_speed in [300.0, 1200.0] {
-        let (anim, combat, blink_cam, mut c) = pick_inputs();
+        let (anim, combat, mut c) = pick_inputs();
         c.ground.on_ground = true;
         c.facts.running = true;
         c.motion.top_speed = top_speed;
-        let both = |c: &PickClusters| (pick(&anim, &combat, &blink_cam, None, c), pick_actor(c, None, actor_state()));
+        let both = |c: &PickClusters| (pick(&anim, &combat, None, c), pick_actor(c, None, actor_state()));
 
         c.kinematics = walking_in_gravity(down, top_speed);
         assert_eq!(both(&c), (CharacterAnim::Sprint, CharacterAnim::Sprint), "top speed {top_speed}");
@@ -1010,14 +1005,14 @@ fn a_run_near_the_bodys_own_top_speed_is_a_sprint() {
 #[test]
 fn a_sprint_starts_at_the_top_speed_not_below_it() {
     let down = ae::Vec2::new(0.0, 1.0);
-    let (anim, combat, blink_cam, mut c) = pick_inputs();
+    let (anim, combat, mut c) = pick_inputs();
     c.ground.on_ground = true;
     c.facts.running = true;
     c.motion.top_speed = 1200.0;
     c.kinematics = walking_in_gravity(down, 1200.0 * 0.9);
-    assert_eq!(pick(&anim, &combat, &blink_cam, None, &c), CharacterAnim::Run);
+    assert_eq!(pick(&anim, &combat, None, &c), CharacterAnim::Run);
     c.kinematics = walking_in_gravity(down, 1200.0);
-    assert_eq!(pick(&anim, &combat, &blink_cam, None, &c), CharacterAnim::Sprint);
+    assert_eq!(pick(&anim, &combat, None, &c), CharacterAnim::Sprint);
 }
 
 /// The same canonical motion selects the same rows at every body scale.
@@ -1026,8 +1021,8 @@ fn locomotion_rows_are_invariant_under_body_scaling() {
     use ambition_platformer2d_core::player_state::BodyMode;
     use CharacterAnim::*;
 
-    let (anim, combat, blink_cam, _) = pick_inputs();
-    let both = |c: &PickClusters| (pick(&anim, &combat, &blink_cam, None, c), pick_actor(c, None, actor_state()));
+    let (anim, combat, _) = pick_inputs();
+    let both = |c: &PickClusters| (pick(&anim, &combat, None, c), pick_actor(c, None, actor_state()));
     for scale in [1.0, 1.0 / 4096.0, 8.0] {
         for down in [ae::Vec2::Y, ae::Vec2::X] {
             let mut c = PickClusters::defaults();
@@ -1089,17 +1084,17 @@ fn locomotion_rows_are_invariant_under_body_scaling() {
 /// read as Idle.
 #[test]
 fn a_run_up_the_wall_of_a_loop_is_still_a_run() {
-    let (anim, combat, blink_cam, mut c) = pick_inputs();
+    let (anim, combat, mut c) = pick_inputs();
     c.ground.on_ground = true;
     c.facts.running = true;
     c.motion.top_speed = 1200.0;
     c.kinematics.vel = ae::Vec2::new(0.0, -1200.0);
     c.motion.ground_speed = Some(1200.0);
-    assert_eq!(pick(&anim, &combat, &blink_cam, None, &c), CharacterAnim::Sprint);
+    assert_eq!(pick(&anim, &combat, None, &c), CharacterAnim::Sprint);
     assert_eq!(pick_actor(&c, None, actor_state()), CharacterAnim::Sprint);
     c.kinematics.vel = ae::Vec2::new(0.0, -700.0);
     c.motion.ground_speed = Some(700.0);
-    assert_eq!(pick(&anim, &combat, &blink_cam, None, &c), CharacterAnim::Run);
+    assert_eq!(pick(&anim, &combat, None, &c), CharacterAnim::Run);
 }
 
 /// A body that would stand still on the brink of a ledge teeters; one that

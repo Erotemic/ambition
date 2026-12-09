@@ -20,6 +20,7 @@ const DT: f32 = 1.0 / 60.0;
 fn params(lifetime_s: f32) -> PortalPairParams {
     PortalPairParams {
         rise: 320.0,
+        opening_s: 0.0,
         half_extent: (26.0, 6.0),
         lifetime_s,
         close_on_transit: false,

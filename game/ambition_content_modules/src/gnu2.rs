@@ -297,6 +297,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 ],
                 looks: [24, 25],
                 closes_on_use: false,
+                opening_s: 0.0, frame_cast: false, guide_rims: false,
             })?;
         }
         // East into the cell's wall, and on east out of the hall's: the pair
@@ -442,6 +443,7 @@ fn perform_punch(inv: &mut Invocation<'_>, c: &mut Conductor, b: &BossConduct, r
         inv.submit::<HeldPortalPairPort>(HeldPortalPair { slot: PUNCH_PAIR_SLOT,
             ends: [end(near.to_array(), normal.to_array()), end(c.punch_outlet, c.punch_way)],
             looks: [24, 25], closes_on_use: false,
+            opening_s: 0.0, frame_cast: false, guide_rims: false,
         })?;
     }
     if let Some(body) = rig.limbs.iter().find(|body| body.slot == limb.slot) {

@@ -2195,6 +2195,7 @@ fn hold_punch_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault>
         ends: [end(near, c.near_normal), end(far, c.far_normal)],
         looks: [24, 25],
         closes_on_use: false,
+        opening_s: 0.0, frame_cast: false, guide_rims: false,
     })
 }
 
@@ -2218,6 +2219,7 @@ fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
         ],
         looks: [24, 25],
         closes_on_use: true,
+        opening_s: 0.0, frame_cast: false, guide_rims: false,
     })
 }
 
@@ -2244,6 +2246,7 @@ fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
         ],
         looks: [24, 25],
         closes_on_use: false,
+        opening_s: 0.0, frame_cast: false, guide_rims: false,
     })
 }
 
@@ -2488,6 +2491,7 @@ fn hold_apple_pairs(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
             ends: [end([x, y], [0.0, -1.0]), end([outlet, c.rain_outlet_y], [0.0, 1.0])],
             looks: [24, 25],
             closes_on_use: false,
+            opening_s: 0.0, frame_cast: false, guide_rims: false,
         })?;
     }
     Ok(())

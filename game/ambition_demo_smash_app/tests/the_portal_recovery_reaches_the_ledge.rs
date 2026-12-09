@@ -69,6 +69,7 @@ fn recovers_from(depth: f32) -> bool {
     app.update();
     let params = PortalPairParams {
         rise: 190.0,
+        opening_s: 0.0,
         half_extent: (26.0, 6.0),
         lifetime_s: 2.5,
         close_on_transit: false,

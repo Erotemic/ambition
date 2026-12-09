@@ -105,6 +105,7 @@ fn the_blink_ring_is_drawn_in_its_body_s_own_live_room() {
     spawn_live_room(app.world_mut(), second, room(SMALL));
     let fact = |room| ambition_sim_view::BlinkPreviewFact {
         reticles: vec![ambition_sim_view::BlinkReticle {
+            owner: Entity::PLACEHOLDER,
             target: AT,
             precision: false,
             body_min_extent: 0.0,
@@ -150,6 +151,7 @@ fn each_blinking_body_gets_its_own_ring() {
     let second = LiveRoomInstance::ACTIVATION.next();
     spawn_live_room(app.world_mut(), second, room(SMALL));
     let reticle = |room| ambition_sim_view::BlinkReticle {
+        owner: Entity::PLACEHOLDER,
         target: AT,
         precision: false,
         body_min_extent: 0.0,

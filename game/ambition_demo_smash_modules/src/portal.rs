@@ -1,36 +1,18 @@
-//! The portal recovery: a linked pair of portals, one at the fighter and one
-//! above, held open for a while.
-//!
-//! When a move authors `smash.portal_pair`, its fighter opens a pair
-//! (`ambition.portal.held_pair`): the entrance where she is, its opening
-//! facing up, and the exit `rise` along the shaft, facing down, so she falls
-//! into the low one and comes out of the high one. Normals that faced the
-//! same way would work in one direction only.
-//!
-//! The shaft leans; the mouths do not. `tilt` is the base angle, `lean`
-//! leans toward the way she faces, and `aim_tilt` is the range the move's
-//! aimed stick swings it through (`ambition.fighter.aimed_stick`; only the
-//! horizontal part counts, and holding right puts the exit to the right, on
-//! the screen). Both mouths stay level, so she comes out falling straight
-//! down above where the shaft points and falls past the entrance: one rise
-//! up and over, toward the stage. Mouths tilted with the shaft sent her out
-//! along the tilted exit normal, back the way she came, and level mouths
-//! straight above each other caught her in a fall loop under the ledge
-//! until the pair closed.
-//!
-//! The pair stays open while a status on the fighter ([`OPEN`]) asks for it,
-//! for the move's `lifetime_s`, and closes after its first use when the move
-//! says so. One pair per fighter: a second opening takes the first's place
-//! (roster decision #17, which Jon may overrule).
+//! Open a portal recovery pair at the places selected on the casting beat.
+//! The body waits for the pair to join, then falls through the entrance.
 
 use ambition_combat_port::{
-    AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, StatusTickPort,
+    AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
 };
 use ambition_extension_sdk::{
     phases::TECHNIQUE_EXECUTION, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation,
     Limits, ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
 };
-use ambition_portal_port::{HeldPortalPair, HeldPortalPairPort, PortalEnd};
+use ambition_combat_port::special::PlayingMovePort;
+use ambition_portal_port::{
+    HeldPairOutcome, HeldPortalPair, HeldPortalPairPort, HeldPortalPairsPort, PortalEnd,
+    RecoverySpace, RecoverySpacePort,
+};
 
 /// The effect key a move authors for a portal pair. The Smash crate installs
 /// this module for its catalog's key (`install_module_technique`).
@@ -54,9 +36,7 @@ record! {
     3 opened_tick: u64,
     /// World seconds before it closes.
     4 remaining_s: f32,
-    /// The entrance's centre, and the way the shaft runs from it to the exit.
     5 entrance: [f32; 2],
-    6 up: [f32; 2],
     /// How far above the entrance the exit is.
     7 rise: f32,
     8 half_length: f32,
@@ -64,6 +44,11 @@ record! {
     /// The entrance's colour; the exit's is its partner.
     10 look: u32,
     11 closes_on_use: bool,
+    12 opening_s: f32,
+    13 cast: Option<u32>,
+    14 exit: [f32; 2],
+    15 match_cast: bool,
+    16 released: bool,
 }
 
 pub fn module() -> ModuleDescriptor {
@@ -76,9 +61,9 @@ pub fn module() -> ModuleDescriptor {
         trigger: TriggerBinding { port: trigger, selector: selector.into() },
         reads,
         writes: vec![Pair::KEY],
-        requests: vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY],
+        requests: vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY, SetVelocityPort::KEY],
         after,
-        limits: Limits { max_requests: 2 },
+        limits: Limits { max_requests: 3 },
         on_idle: IdlePolicy::Invoke,
         run: EntryCode::Native(run),
     };
@@ -92,10 +77,10 @@ pub fn module() -> ModuleDescriptor {
         },
         schemas: vec![Pair::schema()],
         entries: vec![
-            entry(PORTAL_PAIR, FighterSpecialPort::KEY, PORTAL_PAIR, vec![AimedStickPort::KEY], Vec::new(), open),
+            entry(PORTAL_PAIR, FighterSpecialPort::KEY, PORTAL_PAIR, vec![AimedStickPort::KEY, RecoverySpacePort::KEY], Vec::new(), open),
             // After an opening of the same tick, so a fighter who opens a
             // second pair holds the new one and lets the old one go.
-            entry(HOLD, StatusTickPort::KEY, OPEN, Vec::new(), vec![open_path.into()], hold),
+            entry(HOLD, StatusTickPort::KEY, OPEN, vec![PlayingMovePort::KEY, HeldPortalPairsPort::KEY], vec![open_path.into()], hold),
         ],
     }
 }
@@ -113,38 +98,41 @@ pub fn pair_of(special: &FighterSpecial, aim_x: f32, previous: &Pair, tick: u64)
     let facing = if special.facing < 0.0 { -1.0 } else { 1.0 };
     let tilt = (angle("tilt_degrees") + facing * angle("lean_degrees")
         + aim_x.clamp(-1.0, 1.0) * angle("aim_tilt_degrees")).to_radians();
+    let rise = number("rise")?;
+    let [x, y] = special.position;
     Ok(Pair {
         open: true,
         slot: previous.slot.wrapping_add(1),
         opened_tick: tick,
         remaining_s: number("lifetime_s")?,
         entrance: special.position,
-        up: [tilt.sin(), -tilt.cos()],
-        rise: number("rise")?,
+        rise,
         half_length: number("half_extent[0]")?,
         half_thickness: number("half_extent[1]")?,
         look: number("channel_index")? as u32,
         closes_on_use: special.flag("close_on_transit").ok_or(Fault::Module("close_on_transit".into()))?,
+        opening_s: angle("opening_s"),
+        exit: [x + tilt.sin() * rise, y - tilt.cos() * rise],
+        ..Pair::default()
     })
 }
 
 /// The held pair `pair` asks for: the entrance facing up, the exit up the
 /// shaft facing down, both level.
 pub fn held(pair: &Pair) -> HeldPortalPair {
-    let [ux, uy] = pair.up;
     let end = |at: [f32; 2], normal: [f32; 2]| PortalEnd {
         at,
         normal,
         half_length: pair.half_length,
         half_thickness: Some(pair.half_thickness),
     };
-    let exit = [pair.entrance[0] + ux * pair.rise, pair.entrance[1] + uy * pair.rise];
     let look = pair.look as u8;
     HeldPortalPair {
         slot: pair.slot,
-        ends: [end(pair.entrance, [0.0, -1.0]), end(exit, [0.0, 1.0])],
+        ends: [end(pair.entrance, [0.0, -1.0]), end(pair.exit, [0.0, 1.0])],
         looks: [look, look ^ 1],
         closes_on_use: pair.closes_on_use,
+        opening_s: pair.opening_s, frame_cast: pair.match_cast, guide_rims: pair.match_cast,
     }
 }
 
@@ -162,28 +150,98 @@ fn status(held: bool) -> HoldStatus {
     HoldStatus { kind: OPEN.into(), held }
 }
 
-/// Open a pair, in place of any she has.
+/// Select a place above a support for a neutral cast. Aimed casts keep the
+/// requested exit when there is space for the body below it.
+fn plan_exit(pair: &Pair, aim: f32, space: &RecoverySpace) -> Option<[f32; 2]> {
+    let [x, y] = pair.entrance;
+    let [half_x, half_y] = space.half;
+    let [width, height] = space.size;
+    let reachable = |[px, py]: [f32; 2]| (px - x).hypot(py - y) <= pair.rise + 0.01;
+    let clear = |[px, py]: [f32; 2]| {
+        let half_span = half_x.max(pair.half_length);
+        px >= half_span && px <= width - half_span && py >= 8.0 && py + 2.0 * half_y <= height
+            && space.solids.iter().all(|&[left, top, right, bottom]| {
+                px + half_span <= left || px - half_span >= right
+                    || py + 2.0 * half_y + 8.0 <= top || py - 8.0 >= bottom
+            })
+    };
+    if aim.abs() > 0.18 && clear(pair.exit) {
+        return Some(pair.exit);
+    }
+    let desired_x = if aim.abs() > 0.18 { pair.exit[0] } else { x };
+    let inset = half_x + 8.0;
+    space.solids.iter().filter_map(|&[left, top, right, _]| {
+        let lo = (left + inset).max(pair.half_length);
+        let hi = (right - inset).min(width - pair.half_length);
+        if lo > hi { return None; }
+        let px = desired_x.clamp(lo, hi);
+        let dx = px - x;
+        let rise = (pair.rise * pair.rise - dx * dx).max(0.0).sqrt();
+        let py = (y - rise).max(8.0);
+        let point = [px, py];
+        (py + 2.0 * half_y + 12.0 <= top && reachable(point) && clear(point))
+            .then_some((point, dx.abs() + (top - py) * 0.2))
+    }).min_by(|(a, cost_a), (b, cost_b)| {
+        cost_a.total_cmp(cost_b).then(a[0].total_cmp(&b[0])).then(a[1].total_cmp(&b[1]))
+    }).map(|(point, _)| point).or_else(|| {
+        let fallback = [pair.exit[0], pair.exit[1].max(8.0)];
+        (reachable(fallback) && clear(fallback)).then_some(fallback)
+    })
+}
+
+fn suspend(inv: &mut Invocation<'_>) -> Result<(), Fault> {
+    inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, -12.0] })
+}
+
 fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let special = inv.trigger::<FighterSpecialPort>()?.clone();
     let aim_x = inv.observe::<AimedStickPort>()?.stick.map_or(0.0, |[x, _]| x);
-    let pair = pair_of(&special, aim_x, &Pair::load(inv)?, inv.tick().expect("a simulation entry"))?;
+    let mut pair = pair_of(&special, aim_x, &Pair::load(inv)?, inv.tick().expect("a simulation entry"))?;
+    if pair.opening_s > 0.0 {
+        pair.cast = inv.occurrence();
+        let space = inv.observe::<RecoverySpacePort>().ok();
+        let half_height = space.map_or(30.0, |space| space.half[1]);
+        if let Some(space) = space {
+            pair.match_cast = space.match_cast;
+            if pair.match_cast {
+                let Some(exit) = plan_exit(&pair, aim_x, space) else { return Ok(()) };
+                pair.exit = exit;
+            }
+        }
+        pair.entrance[1] += 0.65 * half_height + 14.0;
+        suspend(inv)?;
+    }
     pair.store(inv)?;
     inv.submit::<HoldStatusPort>(status(true))?;
     inv.submit::<HeldPortalPairPort>(held(&pair))
 }
 
-/// Keep her pair open for another tick, or let it close.
 fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let pair = Pair::load(inv)?;
-    match age(&pair, inv.tick().expect("a simulation entry"), inv.dt()) {
-        Some(left) => {
-            left.store(inv)?;
-            inv.submit::<HeldPortalPairPort>(held(&left))
+    let replaced = pair.cast.is_some() && *inv.observe::<PlayingMovePort>()? != pair.cast;
+    let opened_now = inv.tick() == Some(pair.opened_tick);
+    let outcome = if pair.opening_s > 0.0 && !opened_now {
+        inv.observe::<HeldPortalPairsPort>()?.pairs.iter().find(|record| record.slot == pair.slot
+            && record.module == "smash::portal").map(|record| record.outcome)
+    } else {
+        None
+    };
+    let abandoned = replaced || matches!(outcome, Some(HeldPairOutcome::ClosedOnUse | HeldPairOutcome::Fizzled
+        | HeldPairOutcome::RefusedInvalid | HeldPairOutcome::RefusedNoRoom));
+    if let Some(mut left) = age(&pair, inv.tick().expect("a simulation entry"), inv.dt()).filter(|_| !abandoned) {
+        if left.opening_s > 0.0 && !left.released && !opened_now {
+            if outcome == Some(HeldPairOutcome::Open) {
+                left.released = true;
+                inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, 325.0] })?;
+            } else {
+                suspend(inv)?;
+            }
         }
-        None => {
-            Pair { open: false, ..pair }.store(inv)?;
-            inv.submit::<HoldStatusPort>(status(false))
-        }
+        left.store(inv)?;
+        inv.submit::<HeldPortalPairPort>(held(&left))
+    } else {
+        Pair { open: false, ..pair }.store(inv)?;
+        inv.submit::<HoldStatusPort>(status(false))
     }
 }
 

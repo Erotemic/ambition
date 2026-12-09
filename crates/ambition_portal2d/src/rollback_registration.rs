@@ -61,6 +61,9 @@ where
         look_probe(back.channel)
     });
     registrar.rollback_component_clone::<crate::PlacedPortal>(OWNER, "portal.placed");
+    use ambition_platformer2d_shared_tangle::markers::CastFramingInterest;
+    registrar.rollback_component_clone_entity_ref::<CastFramingInterest>(OWNER, "portal.framing_interest", |region| region.owner);
+    registrar.rollback_map_entities::<CastFramingInterest>(OWNER, "map.portal.framing_interest");
     // A portal's link and its look are part of the portal: a rewind across a
     // pair's close re-creates its ends, and an end with no link pairs with
     // nothing.

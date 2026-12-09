@@ -3496,6 +3496,77 @@ fn pad_axis(app: &mut App, pad: Entity, axis: GamepadAxis, value: f32) {
     ));
 }
 
+/// The two authored portal recoveries show both mouths before they take the owner.
+#[test]
+fn portal_recoveries_wait_before_transit_on_the_host() {
+    use ambition_platformer2d::{actor, combat::moveset::MovePlayback, engine_core as ae, portal::PlacedPortal};
+
+    for (character, move_id, side, aim) in [
+        ("npc_alice", "elliptic_curve", -1.0, 0.0),
+        ("npc_gnu_ton", "action_at_a_distance", 1.0, -0.6),
+    ] {
+        let (mut app, pad, owner) = a_pad_player_fighting_as(character);
+        let world = app.world_mut();
+        let mut rooms = world.query::<&ae::RoomGeometry>();
+        let stage = rooms.iter(world).next().unwrap();
+        let deck = stage.0.blocks.iter().max_by(|a, b| {
+            (a.aabb.max.x - a.aabb.min.x).total_cmp(&(b.aabb.max.x - b.aabb.min.x))
+        }).unwrap().aabb;
+        let edge = if side < 0.0 { deck.min.x } else { deck.max.x };
+        let start = ae::Vec2::new(edge + side * 74.0, deck.min.y + 102.0);
+        {
+            let mut bodies = world.query::<(&mut actor::MotionModel, actor::BodyClusterQueryData)>();
+            let (mut motion, mut body) = bodies.get_mut(world, owner).unwrap();
+            let mut clusters = body.as_clusters_mut();
+            actor::transit_body(&mut motion, &mut clusters, start, actor::TransitVelocity::Zero);
+            clusters.kinematics.vel = ae::Vec2::new(side * 175.0, 280.0);
+        }
+        pad_axis(&mut app, pad, GamepadAxis::LeftStickX, aim);
+        pad_axis(&mut app, pad, GamepadAxis::LeftStickY, 1.0);
+        pad_hold(&mut app, pad, GamepadButton::West, 1.0);
+        for _ in 0..3 {
+            app.update();
+        }
+        pad_axis(&mut app, pad, GamepadAxis::LeftStickX, 0.0);
+        pad_axis(&mut app, pad, GamepadAxis::LeftStickY, 0.0);
+        pad_hold(&mut app, pad, GamepadButton::West, 0.0);
+        assert!(app.world().get::<MovePlayback>(owner).is_some_and(|playback| playback.spec.id == move_id),
+            "{character}: the up-special input did not select {move_id}");
+
+        let mut opening_ticks = 0;
+        let mut ready = false;
+        let mut traversed = false;
+        let mut previous_y = app.world().get::<ae::BodyKinematics>(owner).unwrap().pos.y;
+        for _ in 0..100 {
+            app.update();
+            let world = app.world_mut();
+            let mut portals = world.query::<&PlacedPortal>();
+            let (visible, linked) = portals.iter(world).filter(|portal| portal.opening.is_some())
+                .fold((0, 0), |(visible, linked), portal| (visible + 1, linked + usize::from(portal.is_open())));
+            assert!(linked == 0 || linked == 2, "{character}: the mouths opened at different times");
+            opening_ticks += usize::from(visible == 2 && linked == 0);
+            if side > 0.0 && visible == 2 && linked == 0 && opening_ticks == 24 {
+                let entrance = portals.iter(world)
+                    .find(|portal| portal.normal == -ae::Vec2::Y && portal.opening.is_some()).unwrap();
+                let (x, half) = (entrance.pos.x, entrance.opening_half_length());
+                let mut body = world.get_mut::<ae::BodyKinematics>(owner).unwrap();
+                // Enter just outside the fit interval and contact the inner rim.
+                body.pos.x = x - (half - body.size().x * 0.5 + 3.0);
+            }
+            ready |= linked == 2;
+            let y = world.get::<ae::BodyKinematics>(owner).unwrap().pos.y;
+            if previous_y - y > 110.0 {
+                assert!(ready, "{character} crossed a pair before it opened");
+                traversed = true;
+                break;
+            }
+            previous_y = y;
+        }
+        assert!(opening_ticks >= 30, "{character} showed the opening for {opening_ticks} ticks");
+        assert!(traversed, "{character} did not use its open pair");
+    }
+}
+
 fn smash_strike(
     app: &mut App,
     body: Entity,

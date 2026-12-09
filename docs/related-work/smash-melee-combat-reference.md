@@ -1,5 +1,20 @@
 # Smash combat mechanics: Melee and modern fighter references
 
+## Teleport and the shared view
+
+In local Melee revision `cf1955f4c`, Mewtwo's Special Hi has separate
+startup, travel, and return states. Startup reduces velocity. The lost
+state hides the fighter, advances his position, and counts down its travel
+frames. The return restores visibility and stops movement before the exit
+pose. `ftCamera_UpdateCameraBox` keeps the subject at the fighter's
+position. `Camera_80029AAC` eases toward the subject's center, and
+`Camera_80029C88` eases the camera position. Zelda and Sheik also have
+separate departure and return actions.
+
+Smash opens the two visible apertures before the body can cross. Both
+apertures affect the target of the shared camera during this time. Scout
+uses the destination that his existing blink preview gives the camera.
+
 **Question:** Which mechanical relationships make a platform fighter's
 movement, attack, defense and recovery work together? How can Ambition
 use them without reproducing the older game's limitations?

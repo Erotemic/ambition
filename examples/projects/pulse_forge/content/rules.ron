@@ -15,6 +15,7 @@
         overhead_rise: 1.6,
         overhead_grow: 1.5,
         book: (offset: (42.0, -4.0), half_extents: (30.0, 24.0)),
+        fighter_level: 7,
     ),
     thrown_impacts: {
         "coconut": (min_speed: 240.0, damage: 2, rebound: 0.3, rebound_cap: 0.8),

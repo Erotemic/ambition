@@ -327,6 +327,14 @@ fn over_floor(kin: &ae::BodyKinematics, floor: f32) -> bool {
     (0.0..=3.0).contains(&(floor - (kin.pos.y + kin.size().y * 0.5)))
 }
 
+/// Phase 2 opens with a stomp whose wave and route move the player. Step past
+/// it, to the demonstration's telegraph.
+fn past_the_opening_stomp(sim: &mut Platformer2dSimHarness) {
+    step_until(sim, 900, "the demonstration after the opening stomp", |sim| {
+        scene(sim).performing == Some(("demonstrate", false))
+    });
+}
+
 /// Step until `until` holds, or panic naming what it was waiting for.
 fn step_until(
     sim: &mut Platformer2dSimHarness,
@@ -576,6 +584,7 @@ fn scholar_health_to(sim: &mut Platformer2dSimHarness, fraction: f32) {
 #[test]
 fn a_slam_lands_where_you_stood_and_a_struck_fist_spares_the_rider() {
     let mut sim = arena_with_free_fists();
+    past_the_opening_stomp(&mut sim);
     place_player(&mut sim, ae::Vec2::new(400.0, 1200.0));
     let (_, hp_before) = player(&mut sim);
     step_until(&mut sim, 900, "a fist stuck in the floor after a demonstration", |sim| {
@@ -1644,8 +1653,9 @@ fn apple_rain_and_return_path(room: &str) {
 
     let mut sim = arena_in(room);
     untouchable_player(&mut sim);
-    place_player(&mut sim, ae::Vec2::new(300.0, 1200.0));
     scholar_health_to(&mut sim, 0.5);
+    past_the_opening_stomp(&mut sim);
+    place_player(&mut sim, ae::Vec2::new(300.0, 1200.0));
     let mut previous = apples(&mut sim);
     let mut transfer = None;
     let mut transfers = MessageCursor::<PortalBodyTransited>::default();

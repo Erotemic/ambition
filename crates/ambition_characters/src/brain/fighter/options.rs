@@ -1281,7 +1281,9 @@ pub fn generate_options(
                     })
                 })
             {
-                let extent = (foe_extent.0 + 6.0, foe_extent.1);
+                // A quick strike can use a less certain opening.
+                let slack = 6.0 + 12.0 * (1.0 - frames.startup_s / 0.24).clamp(0.0, 1.0);
+                let extent = (foe_extent.0 + slack, foe_extent.1 + slack * 0.5);
                 let motion = ActionTravel::starting(me, frames);
                 return contact_opportunity(frames, extent, 0.0, f32::INFINITY,
                     |t| motion.relative_to(&view, foe, t));

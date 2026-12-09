@@ -143,13 +143,18 @@ impl Policy {
     }
 }
 
-/// A portal above the player with an exit that brings them closer to the target.
+/// A portal the player can enter, with an exit higher up that brings them
+/// closer to the target.
 #[derive(Clone, Copy, Debug)]
 struct PortalGoal {
     pos: ae::Vec2,
     half_length: f32,
+    normal: ae::Vec2,
 }
 
+/// A mouth whose front faces the player, at most a jump above them, whose
+/// partner is higher and nearer the target. Any orientation: a punch pair's
+/// mouth at the giant's shoulder faces sideways and still leads to its back.
 fn rising_portal(
     obs: &AgentObservation,
     target: ae::Vec2,
@@ -160,16 +165,17 @@ fn rising_portal(
         return None;
     }
     portals.iter().copied().filter(|entry| {
-        entry.normal.y > 0.9 && entry.pos.y < player.y && entry.pos.y > player.y - 180.0
-            && entry.half_length > 0.5 * obs.player_size.0
+        (player - entry.pos).dot(entry.normal) > 0.0
+            && entry.pos.y < player.y + 40.0 && entry.pos.y > player.y - 180.0
+            && entry.half_length > 0.5 * obs.player_size.0.min(obs.player_size.1)
             && portals.iter().any(|exit| {
-                exit.channel == entry.channel.partner() && exit.normal.y < -0.9
+                exit.channel == entry.channel.partner() && exit.normal.y < 0.5
                     && exit.pos.y < entry.pos.y - 70.0
                     && exit.pos.distance_squared(target) < player.distance_squared(target)
             })
     }).min_by(|a, b| {
         a.pos.distance_squared(player).total_cmp(&b.pos.distance_squared(player))
-    }).map(|portal| PortalGoal { pos: portal.pos, half_length: portal.half_length })
+    }).map(|portal| PortalGoal { pos: portal.pos, half_length: portal.half_length, normal: portal.normal })
 }
 
 struct Driver {
@@ -221,7 +227,8 @@ impl Driver {
                 if let Some(side) = leaving {
                     steer(&mut action, side);
                     action.dash = obs.dash_charges > 0 && obs.player_vel.0 * side < 90.0 && self.tick % 8 == 1;
-                } else if let Some(entry) = route {
+                } else if let Some(entry) = route.filter(|entry| entry.normal.y > 0.9) {
+                    // A mouth overhead: stand under it and jump up into it.
                     let dx = entry.pos.x - player.x;
                     let vx = obs.player_vel.0;
                     let lateral = ((dx - 0.12 * vx) / 40.0).clamp(-1.0, 1.0);
@@ -229,6 +236,15 @@ impl Driver {
                     let span = (entry.half_length - obs.player_size.0 * 0.5).min(20.0);
                     if obs.on_ground && self.jump_hold == 0 && dx.abs() < span && vx.abs() < 110.0 {
                         self.jump_hold = 30;
+                        action.jump = true;
+                    }
+                } else if let Some(entry) = route {
+                    // A mouth that faces sideways: run into it, and jump when
+                    // it hangs above the player's head.
+                    steer(&mut action, -entry.normal.x.signum());
+                    let above = player.y - entry.pos.y > obs.player_size.1 * 0.5;
+                    if above && obs.on_ground && self.jump_hold == 0 && (entry.pos.x - player.x).abs() < 120.0 {
+                        self.jump_hold = 22;
                         action.jump = true;
                     }
                 } else if let Some(aim) = aim {

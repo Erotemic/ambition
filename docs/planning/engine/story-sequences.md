@@ -174,12 +174,12 @@ own binding/admission point (SS7). None needs a new scripting language.
   row). In content, the Creator turns to the escaping raider and points
   (`gesture`), and the scene lets him go at its end; the raid witness
   checks the pose while he runs and its end. The turn itself is not
-  witnessed: his facing was not shown to change. `actor.hold <character>
-  <held item>` (2026-11-17) puts a held item of the registry in each body's
-  empty hand (a hand that holds something else is refused). It is the
-  body's own, not a world object: it goes where the body goes and out of the
-  world with it. The raid's brute takes the Creator's case
-  (`creator_case`) that way before he runs, and is drawn carrying it.
+  witnessed: his facing was not shown to change. `actor.hold` (2026-11-17)
+  was removed on 2026-12-08: it made a hand with no stated source. Items in
+  scenes now go through the item operations (`actor.give`, `actor.draw`,
+  `actor.stow`, `actor.hand_over`, `actor.throw`; see
+  [item operations](../../sdk/item-operations.md)), and the brute takes the
+  Creator's physical case with `actor.fetch`.
   2026-11-17 also: `actor.shove <character> <radius>` throws every other
   body in the room within the radius away from the character's;
   `actor.fight <character> <target>` sets each body on the nearest body of

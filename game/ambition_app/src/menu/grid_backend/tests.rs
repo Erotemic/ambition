@@ -2,7 +2,8 @@ use crate::menu::dispatch::menu_action_activated;
 use super::*;
 use crate::menu::model::{build_inventory_pages, system_rows, SystemRow, SYSTEM_VISIBLE_ROWS};
 use ambition_platformer2d::characters::brain::ActionSet;
-use ambition_platformer2d::items::{Item, ITEM_GRID_COLS};
+use ambition_platformer2d::items::Item;
+use crate::menu::model::DEFAULT_COLUMNS;
 use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
 use ambition_platformer2d::platformer::schedule::GameMode;
 use ambition_platformer2d::settings_menu::settings::SettingsOptionId;
@@ -281,7 +282,7 @@ fn a_keyboard_select_publishes_the_same_activation_a_tap_does() {
         .collect();
     assert_eq!(
         published,
-        vec![MenuPageAction::Equip(gun_sword)],
+        vec![MenuPageAction::Equip(gun_sword.index(), gun_sword)],
         "the keyboard route announced the choice instead of acting on it privately"
     );
 }
@@ -434,15 +435,15 @@ fn cursor_focus_key_matches_a_rendered_control() {
     let settings = UserSettings::default();
     let pages = build_inventory_pages(
         &ambition_platformer2d::items::Inventory::new(&owned, None),
-        ambition_platformer2d::items::test_item_catalog(),
-        ambition_platformer2d::items::EquippedItems::default(),
+        ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(),
+        &ambition_platformer2d::items::EquippedItems::default(),
         MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()),
         &settings,
         &Default::default(),
         &Default::default(),
         0,
         None,
-     crate::menu::model::InventoryLayout::default());
+     crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
     let items = pages.iter().find(|p| p.id == MenuPage::Items).unwrap();
     let model = SystemMenuModel::build(&settings, &Default::default(), &Default::default());
     let key = cursor_focus_key(
@@ -605,7 +606,7 @@ fn up_from_non_top_row_stays_in_body() {
     app.update();
     // Park the cursor on the second row.
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
-        .mark_keyboard(MenuFocus::Item(ITEM_GRID_COLS));
+        .mark_keyboard(MenuFocus::Item(DEFAULT_COLUMNS));
     set_frame(&mut app, |f| f.up = true);
     app.update();
     assert_eq!(
@@ -751,7 +752,7 @@ fn switching_tab_renders_that_pages_model() {
     assert!(
         items_actions
             .iter()
-            .any(|a| matches!(a, MenuPageAction::Equip(_))),
+            .any(|a| matches!(a, MenuPageAction::Equip(..))),
         "Items tab renders an Equip control"
     );
 
@@ -772,7 +773,7 @@ fn switching_tab_renders_that_pages_model() {
     assert!(
         !system_actions
             .iter()
-            .any(|a| matches!(a, MenuPageAction::Equip(_) | MenuPageAction::Use(_))),
+            .any(|a| matches!(a, MenuPageAction::Equip(..) | MenuPageAction::Use(..))),
         "System tab body is NOT the Items page"
     );
 }
@@ -833,7 +834,7 @@ fn interaction_press_switches_tab_and_dispatches_item() {
             .world_mut()
             .query::<(Entity, &AmbitionMenuControl<MenuPageAction>)>();
         q.iter(app.world())
-            .find(|(_, c)| matches!(c.action, Some(MenuPageAction::Equip(i)) if i == gun_sword))
+            .find(|(_, c)| matches!(c.action, Some(MenuPageAction::Equip(_, i)) if i == gun_sword))
             .map(|(e, _)| e)
             .expect("Axe equip control spawned")
     };
@@ -933,7 +934,7 @@ fn a_hover_over_a_grid_row_leaves_the_cursor_and_a_press_still_activates_it() {
     set_frame(&mut app, |_| {});
     app.update();
     app.update();
-    let parked = MenuFocus::Item(Item::ALL[0].index());
+    let parked = MenuFocus::Item(0);
     crate::menu::test_support::menu_component_mut::<KaleidoscopeCursor>(app.world_mut())
         .mark_keyboard(parked);
     app.world_mut()
@@ -944,7 +945,7 @@ fn a_hover_over_a_grid_row_leaves_the_cursor_and_a_press_still_activates_it() {
             .world_mut()
             .query::<(Entity, &AmbitionMenuControl<MenuPageAction>)>();
         q.iter(app.world())
-            .find(|(_, c)| matches!(c.action, Some(MenuPageAction::Equip(i)) if i == gun_sword))
+            .find(|(_, c)| matches!(c.action, Some(MenuPageAction::Equip(_, i)) if i == gun_sword))
             .map(|(e, _)| e)
             .expect("Axe equip control spawned")
     };
@@ -1449,9 +1450,9 @@ fn portrait_navigation_follows_the_published_columns_after_resize() {
     let catalog = ambition_platformer2d::items::test_item_catalog();
     let page = crate::menu::model::build_items_page(
         &ambition_platformer2d::items::Inventory::new(&owned, None), catalog,
-        Default::default(), layout);
+        &crate::menu::model::shipped_cells(), &Default::default(), layout.for_cells(&crate::menu::model::shipped_cells()));
     let cell = |index| page.nodes.iter().find_map(|node| match node {
-        MenuNode::Control { rect, action: Some(MenuPageAction::Use(item)), .. }
+        MenuNode::Control { rect, action: Some(MenuPageAction::Use(_, item)), .. }
             if item.index() == index => Some(*rect),
         _ => None,
     }).unwrap();
@@ -1466,5 +1467,5 @@ fn portrait_navigation_follows_the_published_columns_after_resize() {
     set_frame(&mut app, |frame| frame.down = true);
     app.update();
     assert_eq!(crate::menu::test_support::menu_component::<KaleidoscopeCursor>(app.world()).focus(),
-        MenuFocus::Item(index + ITEM_GRID_COLS));
+        MenuFocus::Item(index + DEFAULT_COLUMNS));
 }

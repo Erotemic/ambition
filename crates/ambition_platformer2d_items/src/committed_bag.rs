@@ -445,6 +445,8 @@ mod retirement_tests {
         world.insert_resource(ambition_time::SimTick(10));
         world.insert_resource(ConfirmedFrameBoundary { current: 10, confirmed: 9, session: 0 });
         world.init_resource::<OwnedItems>();
+        // A cell's use is its catalog row's (`use_effect`).
+        world.insert_resource(ambition_items::test_item_catalog().clone());
         world.resource_mut::<OwnedItems>().put_back(ambition_items::test_item("healthcell"), 1);
         world.init_resource::<HeldBagOperations>();
         world.init_resource::<bevy::ecs::message::Messages<ambition_damage::healing::BodyHealRequested>>();

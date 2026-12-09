@@ -588,7 +588,7 @@ fn a_throw_made_only_before_the_rewind(retract: bool) -> [BagReading; 3] {
     use crate::pickup_regrowth_across_rooms::{HUB, ROOM as THROW_ROOM};
     use ambition_platformer2d::item::{Item, OwnedItems};
     use bevy::ecs::system::RunSystemOnce;
-    const ITEM: Item = ambition_platformer2d::items::test_item("gunsword");
+    fn item() -> Item { ambition_platformer2d::items::test_item("gunsword") }
     let (mut sim, _) = crate::two_players_two_live_rooms::alice_leaves_bob_in(
         HUB,
         THROW_ROOM,
@@ -610,7 +610,7 @@ fn a_throw_made_only_before_the_rewind(retract: bool) -> [BagReading; 3] {
                 ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
             >| {
                 let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), ITEM)
+                let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), item())
                     .expect("the item is a wired weapon with a held spec");
                 ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
             },
@@ -622,7 +622,7 @@ fn a_throw_made_only_before_the_rewind(retract: bool) -> [BagReading; 3] {
     let read = |sim: &Platformer2dSimHarness| -> BagReading {
         let world = sim.world();
         (
-            world.resource::<OwnedItems>().count(ITEM),
+            world.resource::<OwnedItems>().count(item()),
             world.resource::<ambition_platformer2d::held_items::BagSpendsSinceCheckpoint>().spends().len(),
             world
                 .resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>()

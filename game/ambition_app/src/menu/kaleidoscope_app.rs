@@ -1157,7 +1157,8 @@ fn kaleidoscope_focus_nav(
                         None => ambition_platformer2d::items::Inventory::new(&owned, None),
                     },
                     body_source.items(),
-                    body_source.cells().item(idx),
+                    &body_source.cells(),
+                    idx,
                 ),
                 // System focus is handled by the System branch above; never reached here.
                 MenuFocus::System(_) => None,
@@ -1505,16 +1506,17 @@ fn move_spatial(focus: MenuFocus, dx: i32, dy: i32, layout: crate::menu::model::
 pub(crate) fn owned_item_action(
     owned: &ambition_platformer2d::items::Inventory<'_>,
     items: &ambition_platformer2d::items::ItemCatalog,
-    item: Option<Item>,
+    cells: &crate::menu::model::ItemCells,
+    cell: usize,
 ) -> Option<MenuPageAction> {
-    let item = item?;
+    let item = cells.item(cell)?;
     if !owned.has(item) {
         return None;
     }
     Some(if items.equips(item) {
-        MenuPageAction::Equip(item)
+        MenuPageAction::Equip(cell, item)
     } else {
-        MenuPageAction::Use(item)
+        MenuPageAction::Use(cell, item)
     })
 }
 
@@ -1541,16 +1543,16 @@ pub(crate) fn menu_confirm_label(
     let MenuFocus::Item(idx) = focus else {
         return None;
     };
-    match owned_item_action(owned, items, cells.item(idx))? {
-        MenuPageAction::Equip(_) => Some(
+    match owned_item_action(owned, items, cells, idx)? {
+        MenuPageAction::Equip(..) => Some(
             crate::app::host_pack::host_text()
                 .line("menu.items.equip")
                 .to_owned(),
         ),
-        MenuPageAction::Use(item) if items.category(item) == Some(ambition_platformer2d::items::ItemCategory::PresentationToggle) => {
+        MenuPageAction::Use(_, item) if items.category(item) == Some(ambition_platformer2d::items::ItemCategory::PresentationToggle) => {
             Some(crate::menu::model::line("menu.items.toggle"))
         }
-        MenuPageAction::Use(_) => Some(
+        MenuPageAction::Use(..) => Some(
             crate::app::host_pack::host_text()
                 .line("menu.items.use")
                 .to_owned(),
@@ -1747,8 +1749,8 @@ pub(crate) fn focus_without_system_model(
     active_page: MenuPage,
 ) -> Option<MenuFocus> {
     match action {
-        MenuPageAction::Equip(item) | MenuPageAction::Use(item) => {
-            Some(MenuFocus::Item(item.index()))
+        MenuPageAction::Equip(cell, _) | MenuPageAction::Use(cell, _) | MenuPageAction::Cell(cell) => {
+            Some(MenuFocus::Item(cell))
         }
         MenuPageAction::ChangePage(target) => Some(if target == active_page.on_viewer_left() {
             MenuFocus::EdgeLeft
@@ -1807,7 +1809,7 @@ pub(crate) fn focus_for_action(
         // These three returned above. Repeating their mapping here would make a
         // second authority on the same question; the exhaustive match in
         // `focus_without_system_model` is the one that decides.
-        MenuPageAction::Equip(_) | MenuPageAction::Use(_) | MenuPageAction::ChangePage(_) => {
+        MenuPageAction::Equip(..) | MenuPageAction::Use(..) | MenuPageAction::Cell(_) | MenuPageAction::ChangePage(_) => {
             unreachable!("focus_without_system_model already answered for {action:?}")
         }
         MenuPageAction::System(option) => system_row(SystemRow::Setting(option)),

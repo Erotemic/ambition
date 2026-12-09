@@ -161,10 +161,23 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     sim.rebase_rollback_history().unwrap();
     let mut saw_raider = false;
     let mut charge_released = false;
+    // No charge lies on the workshop floor: the raiders carry theirs.
+    {
+        let world = sim.world_mut();
+        let floor_bombs = world.query::<&ambition_platformer2d::held_items::GroundItem>()
+            .iter(world).filter(|item| item.spec.id == "bomb").count();
+        assert_eq!(floor_bombs, 0, "no bomb lies on the workshop floor before the raid");
+    }
     for tick in 0..1500 {
         let world = sim.world_mut();
+        // The charge the raid scene bound (`breach_bomb`, drawn from the
+        // breaching raider's pouch) is released: thrown.
+        let bound: Vec<SimId> = world.resource::<ActiveCutscene>().iter()
+            .filter_map(|scene| scene.role("breach_bomb"))
+            .map(|id| SimId::from_snapshot(id.to_owned()))
+            .collect();
         charge_released |= world.query::<(&SimId, &ambition_platformer2d::held_items::ReleasedAs)>()
-            .iter(world).any(|(id, _)| *id == SimId::placement("intro_breach_bomb"));
+            .iter(world).any(|(id, _)| bound.contains(id));
         let active = sim.world().resource::<ActiveCutscene>();
         let raider_speaks = active.iter().any(|playing| playing.presentation.speaker_character_id == "npc_lab_raider");
         if raider_speaks {

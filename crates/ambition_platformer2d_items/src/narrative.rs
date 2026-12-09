@@ -657,8 +657,8 @@ mod tests {
     fn the_bags_count_of_an_ability_is_the_level_its_body_wears() {
         use ambition_characters::equipment::{EquipmentRow, WornEquipment};
         let shipped = ambition_items::test_item_catalog();
-        let rows: Vec<_> = Item::ALL
-            .into_iter()
+        let rows: Vec<_> = shipped
+            .items()
             .map(|item| {
                 let mut meta = shipped.meta(item).cloned().expect("the test catalog names every slot");
                 if item == ambition_items::test_item("precisionblink") {
@@ -719,6 +719,8 @@ mod tests {
             owned.grant(catalog, ambition_items::test_item("healthcell"), 2);
             owned.grant(catalog, ambition_items::test_item("manacell"), 2);
             app.insert_resource(owned);
+            // A cell's use is its catalog row's (`use_effect`).
+            app.insert_resource(catalog.clone());
             app.add_message::<ambition_items::ItemUseRequested>();
             app.add_message::<ambition_damage::healing::BodyHealRequested>();
             app.add_systems(Update, (apply_item_uses, ambition_damage::healing::apply_body_heal_requests).chain());

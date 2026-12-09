@@ -25,8 +25,8 @@ use bevy::prelude::Entity;
 
 const HOME: &str = "central_hub_complex";
 const DOG: &str = "npc_companion_dog";
-const FIRST: Item = ambition_platformer2d::items::test_item("gunsword");
-const SECOND: Item = ambition_platformer2d::items::test_item("portalgun");
+fn first() -> Item { ambition_platformer2d::items::test_item("gunsword") }
+fn second() -> Item { ambition_platformer2d::items::test_item("portalgun") }
 
 fn the_dog(sim: &mut Platformer2dSimHarness) -> Vec<(Entity, SimId)> {
     let world = sim.world_mut();
@@ -167,7 +167,7 @@ fn a_rebuilt_creator_mints_past_the_child_its_room_kept() {
     sim.step_n(base(), 10);
     let dog = possess_the_dog(&mut sim);
     let dog_id = the_dog(&mut sim)[0].1.clone();
-    throw_a_new(&mut sim, dog, FIRST);
+    throw_a_new(&mut sim, dog, first());
     let first = dogs_children(&mut sim, &dog_id);
     let [(ref first_id, first_entity, ref first_kind, _)] = first[..] else {
         panic!("setup: the throw minted one child of the dog: {first:?}");
@@ -190,7 +190,7 @@ fn a_rebuilt_creator_mints_past_the_child_its_room_kept() {
     let dog = possess_the_dog(&mut sim);
     let clear = kept[0].3 + Vec2::new(-160.0, -8.0);
     place(&mut sim, dog, clear);
-    throw_a_new(&mut sim, dog, SECOND);
+    throw_a_new(&mut sim, dog, second());
     let children = dogs_children(&mut sim, &dog_id);
     let recipes = retained(&sim, &dog_id);
     println!("[A7 crossed road] first {first_id:?} ({first_kind}); children now {children:?}; retained {recipes:?}");

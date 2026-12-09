@@ -3266,12 +3266,12 @@ fn each_experience_begins_with_its_own_bag() {
     fn starter(app: &App) -> u32 {
         let catalog = app.world().resource::<ambition_platformer2d::items::ItemCatalog>();
         let owned = OwnedItems::starter(catalog);
-        (0..).map_while(Item::from_index).map(|item| owned.count(item)).sum()
+        owned.held().map(|(_, count)| count).sum()
     }
 
     fn items_in_the_bag(app: &App) -> u32 {
         let owned = app.world().resource::<OwnedItems>();
-        (0..).map_while(Item::from_index).map(|item| owned.count(item)).sum()
+        owned.held().map(|(_, count)| count).sum()
     }
     fn items_in_the_save(app: &App) -> u32 {
         app.world()

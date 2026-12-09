@@ -155,6 +155,16 @@ impl Default for InventoryLayout {
     }
 }
 
+/// The shipped game's equipment cells (`inventory_grid.ron` over the shipped
+/// catalog), for tests.
+#[cfg(test)]
+pub(crate) fn shipped_cells() -> ItemCells {
+    let grid: ambition_content::inventory_layout::InventoryGrid =
+        ron::from_str(include_str!("../../../ambition_content/assets/data/inventory_grid.ron"))
+            .expect("the shipped grid parses");
+    ItemCells::of(ambition_platformer2d::items::test_item_catalog(), Some(&grid))
+}
+
 /// Columns of a landscape equipment page whose game states no grid.
 pub(crate) const DEFAULT_COLUMNS: usize = 6;
 /// Columns of a portrait equipment page.
@@ -507,8 +517,12 @@ impl MenuFocus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuPageAction {
     Map(ambition_platformer2d::menu::map::browser::MapAction),
-    Equip(Item),
-    Use(Item),
+    /// Equip the item of an equipment cell: the cell, then its item.
+    Equip(usize, Item),
+    /// Use the item of an equipment cell: the cell, then its item.
+    Use(usize, Item),
+    /// An equipment cell with no item in it: only a place for the cursor.
+    Cell(usize),
     ChangePage(MenuPage),
     /// A settings toggle/cycle/slider on a drilled-in System SETTINGS screen. The
     /// host applies it by mutating `UserSettings` through the shared settings IR
@@ -604,7 +618,7 @@ pub fn items_spec(
             // (a key item, which the QUEST page shows), is a blank cell: not
             // an item to find, only a place the cursor can pass.
             let Some(item) = cell.filter(|item| is_equipment(items, *item)) else {
-                return InventoryItemNode::new(index, String::new());
+                return InventoryItemNode::new(index, String::new()).action(MenuPageAction::Cell(index));
             };
             let owns = owned.has(item);
             let name = items.display_name(item).unwrap_or(crate::menu::effects::UNNAMED_SLOT);
@@ -641,11 +655,11 @@ pub fn items_spec(
                 // Held items and abilities equip; everything else "uses". The
                 // verb is in the cell's hint, so the cell has no action label:
                 // the two said the same word ("equip | Equip").
-                let action = if items.equips(item) { MenuPageAction::Equip(item) } else { MenuPageAction::Use(item) };
+                let action = if items.equips(item) { MenuPageAction::Equip(index, item) } else { MenuPageAction::Use(index, item) };
                 node = node.action(action);
             } else {
                 // No verb: the cell only carries the cursor.
-                node = node.action(MenuPageAction::Use(item));
+                node = node.action(MenuPageAction::Use(index, item));
             }
             node
         })

@@ -58,7 +58,8 @@ use super::{cast_of, place_of, remember_autonomous_source, Who, CHARACTER};
 /// ⭐ ONE CLOCK. The row the body is drawn with plays from the gesture's start,
 /// and the custody change happens at the beat. The renderer's motion recipe
 /// for each row puts its grip and its release at the same fraction of the
-/// row (`chargen.motion.ITEM_DRAW_GRIP_AT`, `ITEM_THROW_RELEASE_AT`).
+/// row (the goblins' `_goblin_moves.ITEM_DRAW_GRIP_AT`, and the forward key of
+/// `item_throw`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ItemGestureTiming {
     /// How long the gesture holds the body's picture.
@@ -68,9 +69,11 @@ pub struct ItemGestureTiming {
 }
 
 /// A draw: the hand goes to the pouch, closes on the item, and brings it out.
+/// The goblins' `item_draw` row is 8 frames of 60 ms.
 pub const DRAW: ItemGestureTiming = ItemGestureTiming { seconds: 0.48, beat: 0.26 };
-/// A throw: the windup, the release, the follow-through.
-pub const THROW: ItemGestureTiming = ItemGestureTiming { seconds: 0.42, beat: 0.22 };
+/// A throw: the windup, the release, the follow-through. The goblins'
+/// `item_throw` row is 6 frames of 60 ms, and its arm is forward at half way.
+pub const THROW: ItemGestureTiming = ItemGestureTiming { seconds: 0.36, beat: 0.19 };
 
 /// The rows a draw is drawn with, first found first. A sheet with none draws
 /// the body as if nothing were pinned.
@@ -789,5 +792,98 @@ pub fn pin_item_gestures(
             (None, Some(mut pinned)) if pinned.written_by(ITEM_GESTURE_ROW_WRITER) => pinned.clear(),
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ambition_platformer2d_shared_tangle::authored_logic::CommandContext;
+
+    fn world_with_a_goblin() -> (World, Entity) {
+        let mut world = World::new();
+        let catalog = ambition_items::test_item_catalog().clone();
+        let mut party = ambition_items::OwnedItems::default();
+        party.grant(&catalog, ambition_items::test_item("bomb"), 3);
+        world.insert_resource(catalog);
+        world.insert_resource(party);
+        world.insert_resource(ambition_time::SimTick::default());
+        let goblin = world
+            .spawn((
+                ambition_characters::actor::CharacterForm::new("goblin"),
+                SimId::placement("goblin_1"),
+                ae::BodyKinematics { canonical_size: ae::Vec2::new(24.0, 40.0), ..Default::default() },
+            ))
+            .id();
+        (world, goblin)
+    }
+
+    fn line(args: &[&str]) -> Vec<AuthoredArg> {
+        args.iter()
+            .map(|arg| arg.parse::<f64>().map_or_else(|_| AuthoredArg::Name((*arg).to_owned()), AuthoredArg::Number))
+            .collect()
+    }
+
+    fn party_bombs(world: &World) -> u32 {
+        world.resource::<ambition_items::OwnedItems>().count(ambition_items::test_item("bomb"))
+    }
+
+    /// A GIVE IS THE BODY'S, AND A DRAW MAKES ONE OBJECT FROM IT. The goblin
+    /// receives two bombs into its own goods; the party's bag is not touched.
+    /// A draw spends one at once and makes the object in the hand at the grip
+    /// beat, in custody, under the goblin's identity.
+    #[test]
+    fn a_given_bomb_is_drawn_into_the_hand_as_one_object_and_the_party_pays_nothing() {
+        let (mut world, goblin) = world_with_a_goblin();
+        let context = CommandContext { room: None, reply: None };
+        assert_eq!(give(&mut world, &line(&["goblin", "bomb", "2"]), &context), CommandOutcome::Done);
+        let bomb = ambition_items::test_item("bomb");
+        assert_eq!(world.get::<BodyInventory>(goblin).map(|goods| goods.count(bomb)), Some(2));
+        assert_eq!(party_bombs(&world), 3, "the party's bag pays nothing for the goblin's goods");
+
+        assert_eq!(draw(&mut world, &line(&["goblin", "bomb"]), &context), CommandOutcome::Done);
+        assert_eq!(world.get::<BodyInventory>(goblin).map(|goods| goods.count(bomb)), Some(1), "the draw spends one at once");
+        assert!(world.get::<HeldItem>(goblin).is_none(), "the hand is empty until the grip");
+        assert!(matches!(draw(&mut world, &line(&["goblin", "bomb"]), &context), CommandOutcome::Refused(_)), "a body still drawing cannot draw again");
+
+        world.resource_mut::<ambition_time::SimTick>().0 = 60;
+        advance_item_gestures(&mut world);
+        let held = world.get::<HeldItem>(goblin).expect("the grip put the bomb in the hand");
+        assert_eq!(held.source, HeldSource::Occurrence);
+        let objects: Vec<(SimId, ItemCustody)> = world
+            .query::<(&SimId, &ItemCustody, &GroundItem)>()
+            .iter(&world)
+            .map(|(id, custody, _)| (id.clone(), *custody))
+            .collect();
+        assert_eq!(objects, vec![(SimId::spawned(&SimId::placement("goblin_1"), 0), ItemCustody::Held { holder: goblin })]);
+        assert!(world.get::<ItemGesture>(goblin).is_none(), "the gesture ended");
+        assert_eq!(party_bombs(&world), 3);
+    }
+
+    /// A body with none of an item cannot draw it, and the refusal changes
+    /// nothing.
+    #[test]
+    fn a_draw_from_empty_goods_is_refused_and_changes_nothing() {
+        let (mut world, goblin) = world_with_a_goblin();
+        let context = CommandContext { room: None, reply: None };
+        assert!(matches!(draw(&mut world, &line(&["goblin", "bomb"]), &context), CommandOutcome::Refused(_)));
+        assert!(world.get::<ItemGesture>(goblin).is_none());
+        assert_eq!(party_bombs(&world), 3, "a refused draw does not take the party's bomb either");
+    }
+
+    /// A stow puts the object back into the goods it came from.
+    #[test]
+    fn a_stowed_object_goes_back_into_the_goods() {
+        let (mut world, goblin) = world_with_a_goblin();
+        let context = CommandContext { room: None, reply: None };
+        give(&mut world, &line(&["goblin", "bomb", "1"]), &context);
+        draw(&mut world, &line(&["goblin", "bomb"]), &context);
+        world.resource_mut::<ambition_time::SimTick>().0 = 60;
+        advance_item_gestures(&mut world);
+        assert_eq!(stow(&mut world, &line(&["goblin"]), &context), CommandOutcome::Done);
+        let bomb = ambition_items::test_item("bomb");
+        assert_eq!(world.get::<BodyInventory>(goblin).map(|goods| goods.count(bomb)), Some(1));
+        assert!(world.get::<HeldItem>(goblin).is_none());
+        assert_eq!(world.query::<&GroundItem>().iter(&world).count(), 0, "the object ended");
     }
 }

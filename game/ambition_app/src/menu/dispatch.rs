@@ -49,7 +49,11 @@ pub(crate) fn dispatch_menu_action(
 ) {
     match action {
         MenuPageAction::Map(_) => unreachable!("the map handles its own actions"),
-        MenuPageAction::Equip(item) | MenuPageAction::Use(item) => {
+        // A cell with no item: nothing to do but say so.
+        MenuPageAction::Cell(_) => {
+            play_ui(sfx, ambition_platformer2d::sfx::ids::UI_MENU_ERROR);
+        }
+        MenuPageAction::Equip(_, item) | MenuPageAction::Use(_, item) => {
             let decided =
                 dispatch_item_confirm(owner, item, owned, body_source, settings, requests);
             // Pick the confirm sound from the RESOLVED action so equip/unequip/use

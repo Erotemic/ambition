@@ -292,26 +292,28 @@ fn held_item_id_round_trips_through_reverse_lookup() {
 /// the item of its slot, and a slot the rows do not reach is no item: nothing
 /// is granted there.
 #[test]
-fn a_catalog_is_its_rows_and_a_slot_it_does_not_name_is_no_item() {
+fn a_catalog_is_its_rows_and_an_index_it_does_not_name_is_no_item() {
     let ron = r#"[
         (
+            id: "warpcannon",
             display_name: "Warp Cannon",
             description: "A second game's item, authored purely as data.",
             category: Held,
             held_item_id: Some("warp_cannon"),
-            dialog_id: "warpcannon",
         ),
     ]"#;
     let catalog = ItemCatalog::from_ron(ron);
-    let row = catalog.meta(crate::test_item("fireball")).expect("the first slot is authored");
+    let cannon = catalog.item("warpcannon").expect("the one row is an item");
+    let row = catalog.meta(cannon).expect("the row is authored");
     assert_eq!(row.display_name, "Warp Cannon");
     assert_eq!(row.held_item_id.as_deref(), Some("warp_cannon"));
-    assert_eq!(catalog.meta(crate::test_item("gunsword")), None, "a slot the rows do not reach is no item");
+    let unnamed = Item::from_index(7);
+    assert_eq!(catalog.meta(unnamed), None, "an index the rows do not reach is no item");
     let mut owned = OwnedItems::default();
-    owned.grant(&catalog, crate::test_item("gunsword"), 1);
-    owned.grant(&catalog, crate::test_item("fireball"), 1);
-    assert!(!owned.has(crate::test_item("gunsword")), "an item the catalog does not name is not granted");
-    assert!(owned.has(crate::test_item("fireball")), "control: the authored item is granted");
+    owned.grant(&catalog, unnamed, 1);
+    owned.grant(&catalog, cannon, 1);
+    assert!(!owned.has(unnamed), "an item the catalog does not name is not granted");
+    assert!(owned.has(cannon), "control: the authored item is granted");
 }
 
 /// The variants of one exclusive slot are mutually exclusive, and the variant

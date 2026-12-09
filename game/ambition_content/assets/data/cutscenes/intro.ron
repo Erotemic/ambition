@@ -58,6 +58,8 @@
             Wait(seconds: 0.45),
             BeforeFact(flag: "intro_dennis_wounded", beats: [
                 CameraTrack(roles: ["brute", "dennis"], seconds: 0.45),
+                // Out of the smash pose, so he walks as himself.
+                Command(line: "actor.release @brute"),
                 Command(line: "actor.walk_to @dennis intro_dennis_impact runs_where_sent"),
                 Command(line: "actor.walk_to @brute intro_brute_throw runs_where_sent"),
                 WaitUntil(condition: "actor.arrived @dennis"),

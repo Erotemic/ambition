@@ -18,7 +18,7 @@ fn prompt_fixture() -> (App, Entity) {
     owned.grant(items, ambition_platformer2d::items::test_item("healthcell"), 1);
     app.insert_resource(owned);
     let mut cursor = KaleidoscopeCursor::default();
-    cursor.mark_keyboard(MenuFocus::Item(Item::ALL.iter().position(|&i| i == ambition_platformer2d::items::test_item("gunsword")).unwrap()));
+    cursor.mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cells().cell_of(ambition_platformer2d::items::test_item("gunsword")).unwrap()));
     let primary = app.world_mut().spawn((
         crate::menu::MenuInstance,
         InventoryMenu { owner: ParticipantId::PRIMARY },
@@ -26,7 +26,7 @@ fn prompt_fixture() -> (App, Entity) {
         cursor,
     )).id();
     let mut secondary_cursor = KaleidoscopeCursor::default();
-    secondary_cursor.mark_keyboard(MenuFocus::Item(Item::ALL.iter().position(|&i| i == ambition_platformer2d::items::test_item("healthcell")).unwrap()));
+    secondary_cursor.mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cells().cell_of(ambition_platformer2d::items::test_item("healthcell")).unwrap()));
     app.world_mut().spawn((
         crate::menu::MenuInstance,
         InventoryMenu { owner: ParticipantId::SECONDARY },
@@ -83,7 +83,7 @@ fn an_inventory_context_gets_its_verb_without_a_simulation_tick() {
     assert_eq!(app.world().resource::<ControlPrompt>().menu_confirm.as_deref(), Some("Equip"));
 
     app.world_mut().get_mut::<KaleidoscopeCursor>(primary).unwrap()
-        .mark_keyboard(MenuFocus::Item(Item::ALL.iter().position(|&i| i == ambition_platformer2d::items::test_item("healthcell")).unwrap()));
+        .mark_keyboard(MenuFocus::Item(crate::menu::model::shipped_cells().cell_of(ambition_platformer2d::items::test_item("healthcell")).unwrap()));
     app.update();
     assert_eq!(app.world().resource::<ControlPrompt>().menu_confirm.as_deref(), Some("Use"));
 }

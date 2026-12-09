@@ -2292,6 +2292,14 @@ starting-image reuse; measure a changed cost before claiming an improvement.
 
 **Owner:** [`engine/item-custody-and-accounting.md`](engine/item-custody-and-accounting.md).
 
+**2026-12-08:** the inventory leg is closed by a stated hand. `HeldItem`
+carries a `HeldSource` (object, bag quantity, own equipment, prop), and the
+thrown-item mint spends exactly one bag quantity or is refused
+(`HandMaterials`). The catalog is content-defined (no 24-slot enumeration),
+a body can carry its own goods (`BodyInventory`), and scenes draw, stow, hand
+over and throw through native operations. Receipt and limits:
+[inventory overhaul](engine/item-custody-and-accounting.md#inventory-overhaul-2026-12-08).
+
 **Current state:** `GroundItem` construction is sealed, but that seal does not own
 occurrence creation. Death drops, match spawns and other roads still mint
 identity/provenance/custody facts at their occurrence sites. Two mint sites

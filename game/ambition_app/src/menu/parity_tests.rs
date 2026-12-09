@@ -302,15 +302,15 @@ fn grid_and_cube_render_the_same_non_edge_controls_per_page() {
     owned.grant(ambition_platformer2d::items::test_item_catalog(), gun_sword, 1);
     let pages = build_inventory_pages(
         &ambition_platformer2d::items::Inventory::new(&owned, None),
-        ambition_platformer2d::items::test_item_catalog(),
-        ambition_platformer2d::items::EquippedItems::of(ambition_platformer2d::items::test_item_catalog(), Some(gun_sword), None),
+        ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(),
+        &ambition_platformer2d::items::EquippedItems::of(ambition_platformer2d::items::test_item_catalog(), Some(gun_sword), None),
         MenuFocus::Item(ambition_platformer2d::items::test_item("gunsword").index()),
         &UserSettings::default(),
         &RadioSnapshot::default(),
         &DevSnapshot::default(),
         0,
         None,
-     crate::menu::model::InventoryLayout::default());
+     crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
 
     // `MenuPageAction` is `Eq` but not `Hash`/`Ord`, so compare action SETS as a
     // sorted, deduped list of their debug strings (order-independent membership).
@@ -477,7 +477,7 @@ mod dispatch_parity {
         activate(
             &mut grid,
             InventoryUiBackend::Grid,
-            MenuPageAction::Equip(gun_sword),
+            MenuPageAction::Equip(gun_sword.index(), gun_sword),
         );
         let grid_equipped = crate::menu::effects::hand_of_primary_player(grid.world_mut());
 
@@ -486,7 +486,7 @@ mod dispatch_parity {
         activate(
             &mut cube,
             InventoryUiBackend::LunexKaleidoscope,
-            MenuPageAction::Equip(gun_sword),
+            MenuPageAction::Equip(gun_sword.index(), gun_sword),
         );
         let cube_equipped = crate::menu::effects::hand_of_primary_player(cube.world_mut());
 
@@ -500,7 +500,7 @@ mod dispatch_parity {
     #[test]
     fn lantern_toggles_on_both_backends_after_pickup() {
         let catalog = ambition_platformer2d::items::test_item_catalog();
-        let action = MenuPageAction::Use(ambition_platformer2d::items::test_item("lantern"));
+        let action = MenuPageAction::Use(ambition_platformer2d::items::test_item("lantern").index(), ambition_platformer2d::items::test_item("lantern"));
         for backend in [InventoryUiBackend::Grid, InventoryUiBackend::LunexKaleidoscope] {
             let mut app = menu_app(backend);
             let enabled = |app: &App| app.world().resource::<UserSettings>().presentation_item_enabled("lantern");
@@ -536,27 +536,27 @@ mod dispatch_parity {
             let first_body = spawn(&mut app);
             app.world_mut().entity_mut(first_body).insert(HeldItem::stored(sword.clone()));
             assert!(!app.world().resource::<OwnedItems>().has(ambition_platformer2d::items::test_item("gunsword")));
-            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword")));
+            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword")));
             assert!(app.world().get::<HeldItem>(first_body).is_none(), "the owner's held weapon is stowable without a stored copy: {backend:?}");
             assert!(app.world().get::<HeldItem>(primary).is_none());
 
             app.world_mut().resource_mut::<OwnedItems>().grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("gunsword"), 1);
-            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword")));
+            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword")));
             assert!(app.world().get::<HeldItem>(first_body).is_some());
             app.world_mut().entity_mut(first_body).remove::<DrivingParticipant>();
             let next_body = spawn(&mut app);
-            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword")));
+            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword")));
             assert!(app.world().get::<HeldItem>(next_body).is_some(), "the menu follows control transfer: {backend:?}");
             assert!(app.world().get::<HeldItem>(first_body).is_some(), "the released body keeps its own hand");
             assert!(app.world().get::<HeldItem>(primary).is_none());
 
             let duplicate = spawn(&mut app);
-            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword")));
+            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword")));
             assert!(app.world().get::<HeldItem>(next_body).is_some(), "an ambiguous owner cannot stow either body");
             assert!(app.world().get::<HeldItem>(duplicate).is_none());
             app.world_mut().entity_mut(next_body).remove::<DrivingParticipant>();
             app.world_mut().entity_mut(duplicate).remove::<DrivingParticipant>();
-            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword")));
+            activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword")));
             assert!(app.world().get::<HeldItem>(primary).is_none(), "a missing owner cannot fall back to the primary body");
         }
     }

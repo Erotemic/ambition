@@ -112,7 +112,7 @@ fn each_throw_of_an_equipped_bomb_takes_one_from_the_bag_until_the_hand_is_empty
     let body = primary(&mut sim);
     assert_eq!(
         bag(&sim),
-        ambition_platformer2d::items::STARTER_BOMBS,
+        5,
         "premise: the demo's bag starts with a stock of bombs"
     );
     stock(&mut sim, 2);

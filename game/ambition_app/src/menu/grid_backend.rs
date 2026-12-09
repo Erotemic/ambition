@@ -466,7 +466,8 @@ pub(crate) fn grid_menu_nav(
                             None => ambition_platformer2d::items::Inventory::new(&fx.owned, None),
                         },
                         fx.body_source.items(),
-                        cells.item(idx),
+                        &cells,
+                        idx,
                     ) {
                         Some(action) => {
                             activated.write(MenuActionActivated {

@@ -1340,6 +1340,9 @@ pub enum HandRefusal {
     NotOwned,
     /// What the hand carries could not be put down.
     NoRoomToRelease,
+    /// The hand holds the body's own equipment or a move's prop, which is
+    /// not the participant's to put away or replace.
+    NotTheParticipants,
 }
 
 impl HandRefusal {
@@ -1350,6 +1353,7 @@ impl HandRefusal {
             Self::NotHeld => "not_held_in_a_hand",
             Self::NotOwned => "not_owned",
             Self::NoRoomToRelease => "no_room_to_release",
+            Self::NotTheParticipants => "hand_holds_its_own",
         }
     }
 }
@@ -1391,6 +1395,11 @@ pub fn change_hand(
         }
     };
     let mut repertoire = hands.get_mut(body).map_err(|_| HandRefusal::NoHand)?;
+    // POSSESSION MOVES NO GOODS. A seat driving a pirate does not put the
+    // pirate's own gun-sword into the bag, nor swap it out of existence.
+    if repertoire.held.is_some_and(|held| matches!(held.source, HeldSource::Own | HeldSource::Prop)) {
+        return Err(HandRefusal::NotTheParticipants);
+    }
     let carrying = carried.iter().any(|(_, _, _, custody, _)| custody.held_by(body));
     let unchanged = match &spec {
         Some(spec) => repertoire.held.is_some_and(|held| held.id() == spec.id.as_str() && held.source.is_stored()),

@@ -56,7 +56,8 @@ read cut. Its quantities do not count held objects.
 
 Prices and quantities are script or content data. Stack capacities come from
 the authored item catalog. The native quantity core scans the request lines and catalog. The adapter
-resolves each ID against the current catalog. Its 24 slots bound the observation.
+resolves each ID against the current catalog. The catalog has no fixed size:
+the observation lists every real item it names.
 
 ## Rollback, checkpoints, and saving
 
@@ -96,9 +97,9 @@ This service does not change equipment or held-item custody. Their native
 owners remain responsible: a body's custody of an item goes through `take` and
 `release`, and equipping an owned item through `equip` and `stow`; each
 reports its own [results](action-results.md#installed-command-results).
-The current bag also retains its fixed 24-slot catalog. General catalog growth
-remains open in the
-[capability census](../planning/engine/script-first-capability-census.md).
+The catalog is content-defined: a game adds an item by adding a row, and a
+menu's layout is a separate presentation file. A body's own goods and the
+scene operations over them are in [item operations](item-operations.md).
 
 The loaded [exchange fixture](../../game/ambition_app/tests/scripted_inventory_exchanges.rs)
 uses a controlled actor and an NPC, checks actual application, retry identity,

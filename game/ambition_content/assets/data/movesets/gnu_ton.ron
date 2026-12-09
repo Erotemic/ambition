@@ -1529,10 +1529,10 @@
                                     params: ({
                                         "aim_tilt_degrees": 46.0,
                                         "channel_index": 10,
-                                        "close_on_transit": true,
+                                        "close_on_transit": false,
                                         "half_extent": [40.0, 6.0],
                                         "lean_degrees": 8.0,
-                                        "lifetime_s": 1.25,
+                                        "lifetime_s": 5.5,
                                         "opening_s": 0.42,
                                         "rise": 235.0,
                                         "tilt_degrees": 0.0,

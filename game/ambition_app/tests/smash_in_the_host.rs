@@ -3604,6 +3604,9 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
         }
         pad_axis(&mut app, pad, GamepadAxis::LeftStickX, aim);
         pad_axis(&mut app, pad, GamepadAxis::LeftStickY, 1.0);
+        if character == "npc_gnu_ton" {
+            pad_hold(&mut app, pad, GamepadButton::East, 1.0);
+        }
         pad_hold(&mut app, pad, GamepadButton::West, 1.0);
         for _ in 0..3 {
             app.update();
@@ -3611,6 +3614,7 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
         pad_axis(&mut app, pad, GamepadAxis::LeftStickX, 0.0);
         pad_axis(&mut app, pad, GamepadAxis::LeftStickY, 0.0);
         pad_hold(&mut app, pad, GamepadButton::West, 0.0);
+        pad_hold(&mut app, pad, GamepadButton::East, 0.0);
         assert!(app.world().get::<MovePlayback>(owner).is_some_and(|playback| playback.spec.id == move_id),
             "{character}: the up-special input did not select {move_id}");
 
@@ -3649,6 +3653,10 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
             app.world().get::<ae::BodyGroundState>(owner).is_some_and(|ground| ground.on_ground)
         }).is_some(), "{character} did not land after emergence");
         assert_eq!(app.world().get::<actor::FighterStocks>(owner).unwrap().remaining, stocks);
+        let world = app.world_mut();
+        assert_eq!(world.query::<&PlacedPortal>().iter(world).filter(|portal| {
+            portal.opening.is_some() && portal.is_open()
+        }).count(), 2, "the pair closed as soon as the fighter recovered");
     }
 }
 

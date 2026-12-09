@@ -42,6 +42,9 @@ pub struct FramedCast(pub Vec<Entity>);
 pub struct CastFramingInterest {
     pub owner: Entity,
     pub bounds: ambition_platformer2d_core::Aabb,
+    /// Any cast member in one of these regions activates the interest.
+    /// `None` activates the interest for the whole cast.
+    pub approach: Option<[ambition_platformer2d_core::Aabb; 2]>,
 }
 
 impl bevy::ecs::entity::MapEntities for CastFramingInterest {

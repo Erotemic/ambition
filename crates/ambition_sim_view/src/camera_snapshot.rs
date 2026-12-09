@@ -1950,7 +1950,10 @@ pub fn resolve_camera_observation(
                         .bodies
                         .iter()
                         .map(|(at, half)| clip(ae::Aabb::new(*at, *half + ae::Vec2::splat(margin))))
-                        .chain(interests.iter().filter(|region| framed.0.contains(&region.owner))
+                        .chain(interests.iter().filter(|region| framed.0.contains(&region.owner)
+                            && region.approach.is_none_or(|areas| cast.bodies.iter().any(|(at, _)| {
+                                areas.iter().any(|area| at.cmpge(area.min).all() && at.cmple(area.max).all())
+                            })))
                             .map(|region| clip(region.bounds)))
                         .chain(blinks.iter().flat_map(|preview| &preview.reticles).filter_map(|reticle| {
                             if !framed.0.contains(&reticle.owner) { return None; }

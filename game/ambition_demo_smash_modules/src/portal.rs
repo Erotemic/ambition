@@ -107,7 +107,7 @@ pub fn pair_of(special: &FighterSpecial, aim_x: f32, previous: &Pair, tick: u64)
         open: true,
         slot: previous.slot.wrapping_add(1),
         opened_tick: tick,
-        remaining_s: number("lifetime_s")?,
+        remaining_s: number("lifetime_s")? + angle("opening_s"),
         entrance: special.position,
         rise,
         half_length: number("half_extent[0]")?,
@@ -155,7 +155,7 @@ fn status(held: bool) -> HoldStatus {
 
 /// Select a clear landing column. Use the stage spawn column if the local
 /// support search has no space for the aperture and the emerging body.
-fn plan_exit(pair: &Pair, aim: f32, space: &RecoverySpace) -> [f32; 2] {
+fn plan_exit(pair: &Pair, aim: f32, facing: f32, space: &RecoverySpace) -> [f32; 2] {
     let [x, y] = pair.entrance;
     let [half_x, half_y] = space.half;
     let [width, height] = space.size;
@@ -169,6 +169,23 @@ fn plan_exit(pair: &Pair, aim: f32, space: &RecoverySpace) -> [f32; 2] {
     };
     let aim_x = if aim.abs() > 0.18 { pair.exit[0] - x } else { 0.0 };
     let inset = half_x + 8.0;
+    let over_support = space.solids.iter().any(|&[left, top, right, _]| {
+        (left + half_x..=right - half_x).contains(&x) && y + half_y <= top + 8.0
+    });
+    if over_support {
+        let toward = if aim_x != 0.0 { aim_x } else { 100.0 * facing.signum() };
+        let clear_landing = |[px, py]: [f32; 2]| {
+            clear([px, py]) && space.solids.iter().any(|&[left, top, right, _]| {
+                (left + inset..=right - inset).contains(&px) && top >= py + 2.0 * half_y + 8.0
+            })
+        };
+        for shift in [toward, toward * 0.5, -toward, 0.0] {
+            let point = [x + shift, (y - 138.0).max(8.0)];
+            if clear_landing(point) {
+                return point;
+            }
+        }
+    }
     space.solids.iter().flat_map(|&[left, top, right, _]| {
         let lo = (left + inset).max(pair.half_length);
         let hi = (right - inset).min(width - pair.half_length);
@@ -235,7 +252,7 @@ fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         if let Ok(space) = inv.observe::<RecoverySpacePort>() {
             pair.match_cast = space.match_cast;
             if pair.match_cast {
-                pair.exit = plan_exit(&pair, aim_x, space);
+                pair.exit = plan_exit(&pair, aim_x, special.facing, space);
             }
             let (entrance_y, velocity_y) = entry_arc(&pair, space, inv.dt());
             pair.entrance[1] = entrance_y;
@@ -248,8 +265,7 @@ fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 }
 
 fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    let pair = Pair::load(inv)?;
-    let replaced = pair.cast.is_some() && *inv.observe::<PlayingMovePort>()? != pair.cast;
+    let mut pair = Pair::load(inv)?;
     let opened_now = inv.tick() == Some(pair.opened_tick);
     let outcome = if pair.opening_s > 0.0 && !opened_now {
         inv.observe::<HeldPortalPairsPort>()?.pairs.iter().find(|record| record.slot == pair.slot
@@ -257,6 +273,10 @@ fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     } else {
         None
     };
+    if outcome == Some(HeldPairOutcome::Open) {
+        pair.cast = None;
+    }
+    let replaced = pair.cast.is_some() && *inv.observe::<PlayingMovePort>()? != pair.cast;
     let abandoned = replaced || matches!(outcome, Some(HeldPairOutcome::ClosedOnUse | HeldPairOutcome::Fizzled
         | HeldPairOutcome::RefusedInvalid | HeldPairOutcome::RefusedNoRoom));
     if let Some(left) = age(&pair, inv.tick().expect("a simulation entry"), inv.dt()).filter(|_| !abandoned) {
@@ -285,7 +305,7 @@ mod tests {
             fall_limit: 720.0, gravity: 1100.0, terminal_speed: 320.0, match_cast: true,
             solids: vec![[303.0, 300.0, 337.0, 332.0], [302.0, 112.0, 338.0, 128.0]],
         };
-        let [x, y] = plan_exit(&pair, 1.0, &space);
+        let [x, y] = plan_exit(&pair, 1.0, 1.0, &space);
         assert_eq!(x, space.spawn[0]);
         assert!(y + 2.0 * space.half[1] < 112.0, "the body emerges above the overhead platform");
     }

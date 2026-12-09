@@ -1533,7 +1533,7 @@ mod attack_gesture_wire_tests {
             buffered_special: Some(SpecialGestureIntent {
                 direction: AttackDir::Up,
                 posture: AttackPosture::Airborne,
-                aim: Some(ae::Vec2::new(-0.4, -0.8)),
+                aim: Some(ambition_platformer2d_core::Vec2::new(-0.4, -0.8)),
             }),
             // Mid-window and mid-flick: a restore that lost either would
             // classify the replayed B-reverse differently.

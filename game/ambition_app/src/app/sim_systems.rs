@@ -49,8 +49,12 @@ pub fn apply_player_reset_input_system(
     mut slots: ResMut<ambition_platformer2d::sim::SlotControls>,
     latches: Option<Res<ambition_platformer2d::sim::SlotControlLatches>>,
     rollback: Option<Res<ambition_platformer2d::platformer::schedule::SimulationReplayState>>,
+    active_match: Option<Res<ambition_platformer2d::versus_match::ActiveMatch>>,
     mut replay: MessageWriter<ambition_platformer2d::session::reset::RoomReplayRequested>,
 ) {
+    if active_match.is_some() {
+        return;
+    }
     let pressed = ambition_platformer2d::actors::control::seat_frame_this_tick(
         latches.as_deref(),
         rollback.as_deref(),

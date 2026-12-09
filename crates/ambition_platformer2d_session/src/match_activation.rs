@@ -347,6 +347,35 @@ pub fn prepare_the_match(sprite_content: Res<ambition_sprite_sheet::SpriteConten
     }
 }
 
+/// A reset retires the live cast. Activation uses the same prepared seats.
+pub(crate) fn restart_the_active_match(
+    mut commands: Commands,
+    slots: Option<Res<ambition_characters::control::SlotControls>>,
+    seats: Query<Entity, With<MatchSeat>>,
+    shots: Query<(Entity, &ambition_projectiles::ProjectileOwner), Without<ambition_match::MatchScoped>>,
+    hits: Query<(Entity, &ambition_combat::strike::Hitbox), Without<ambition_match::MatchScoped>>,
+) {
+    use ambition_characters::control::PlayerSlot;
+
+    if !slots.is_some_and(|slots| slots.get(PlayerSlot::PRIMARY).reset_pressed) {
+        return;
+    }
+    for entity in &seats {
+        commands.entity(entity).try_despawn();
+    }
+    for (entity, owner) in &shots {
+        if seats.contains(owner.0) {
+            commands.entity(entity).try_despawn();
+        }
+    }
+    for (entity, hit) in &hits {
+        if seats.contains(hit.owner) {
+            commands.entity(entity).try_despawn();
+        }
+    }
+    commands.remove_resource::<ActiveMatch>();
+}
+
 /// Build the whole cast, in one flush. Infallible.
 ///
 /// Every permanent question was answered by [`prepare_the_match`], so there is

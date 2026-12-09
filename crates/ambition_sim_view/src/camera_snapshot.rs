@@ -1891,6 +1891,13 @@ pub fn resolve_camera_observation(
                     subject,
                 ),
                 None => {
+                    if !cast_last_seen.is_empty()
+                        && !cast_last_seen.iter().any(|(entity, _)| framed.0.contains(entity))
+                    {
+                        *live_cast = None;
+                        *live_members = None;
+                        *settling = 0.0;
+                    }
                     let Some(cast) =
                         frame_the_cast(&framed.0, &body_kinematics, &presented, &mut cast_last_seen)
                     else {

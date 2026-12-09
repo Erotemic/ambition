@@ -60,6 +60,11 @@ fn shell_host_app_with(route: Option<&str>, configure: impl FnOnce(&mut App)) ->
     app.add_plugins(StatesPlugin);
     app.init_state::<ambition_platformer2d::platformer::schedule::GameMode>();
     app.insert_resource(shell_host::AmbitionShellHosted);
+    if let Some(path) = std::env::var_os("AMBITION_CONTENT_LIBRARY") {
+        ambition_platformer2d::content::libraries::install(
+            app.world_mut(), std::path::Path::new("."), &[path.into()], None,
+        ).expect("select the hosted test library");
+    }
     configure(&mut app);
     ambition_app::app::init_sandbox_resources(&mut app);
     ambition_app::app::add_simulation_plugins(&mut app);
@@ -3502,6 +3507,67 @@ fn pad_axis(app: &mut App, pad: Entity, axis: GamepadAxis, value: f32) {
     app.world_mut().write_message(RawGamepadEvent::Axis(
         RawGamepadAxisChangedEvent::new(pad, axis, value),
     ));
+}
+
+#[test]
+fn delete_restarts_the_selected_cast_on_the_host() {
+    use ambition_platformer2d::{
+        actor::FighterStocks,
+        characters::{actor::CharacterForm, control::DrivingParticipant},
+        versus_match::{ActiveMatch, MatchSeat},
+    };
+
+    let cast = |app: &mut App| {
+        let world = app.world_mut();
+        let mut query = world.query::<(Entity, &MatchSeat, &CharacterForm, Option<&DrivingParticipant>, &FighterStocks)>();
+        let mut seats: Vec<_> = query.iter(world).map(|(body, seat, form, driver, stocks)| {
+            (seat.0, form.0.clone(), driver.map(|driver| driver.0), stocks.remaining, body)
+        }).collect();
+        seats.sort_by_key(|seat| seat.0);
+        seats
+    };
+    for count in [2, 4] {
+        let mut app = shell_host_app();
+        let pad = app.world_mut().spawn(Gamepad::default()).id();
+        settle(&mut app);
+        launch_row(&mut app, "Smash Siblings");
+        cycle_role(&mut app, 0, 1);
+        let role = screen(&app).role_button(1);
+        pad_click(&mut app, pad, role);
+        for seat in 2..count {
+            cycle_role(&mut app, seat, 1);
+        }
+        for (seat, fighter) in ["player_robot_v3", "npc_gnu_ton", "npc_alice", "goblin"].into_iter().take(count).enumerate() {
+            pick_fighter(&mut app, seat, fighter);
+        }
+        assert_eq!(start_and_report(&mut app), MatchStart::Activated { seats: count });
+        wait_for_the_round_to_go_live(&mut app);
+        let old = app.world().resource::<ActiveMatch>().instance();
+        let before = cast(&mut app);
+        if count == 2 {
+            let scout = before[0].4;
+            use ambition_platformer2d::characters::action_scheme::DerivedActionScheme;
+            use ambition_platformer2d::entity_catalog::action_scheme::ControlSlot;
+            let scheme = app.world().get::<DerivedActionScheme>(scout).unwrap().scheme.as_ref().unwrap();
+            assert!(!scheme.has_slot(ControlSlot::Projectile));
+            tap(&mut app, KeyCode::KeyV);
+            let world = app.world_mut();
+            assert!(world.query::<&ambition_platformer2d::projectiles::ProjectileOwner>()
+                .iter(world).all(|owner| owner.0 != scout));
+        }
+        app.world_mut().get_mut::<FighterStocks>(before[0].4).unwrap().remaining = 1;
+
+        tap(&mut app, KeyCode::Delete);
+        assert!(hold_until(&mut app, |app| app.world().get_resource::<ActiveMatch>()
+            .is_some_and(|active| active.instance() != old)).is_some(), "Delete did not start a fresh match");
+        let after = cast(&mut app);
+        assert_eq!(before.len(), count);
+        assert_eq!(after.len(), count);
+        for (before, after) in before.into_iter().zip(after) {
+            assert_eq!((&before.0, &before.1, &before.2, &before.3), (&after.0, &after.1, &after.2, &after.3));
+            assert_ne!(before.4, after.4);
+        }
+    }
 }
 
 /// The two authored portal recoveries show both mouths before they take the owner.

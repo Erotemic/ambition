@@ -68,6 +68,10 @@ impl Plugin for MatchLifecyclePlugin {
                 // was decided outside the window and cannot have changed.
                 // Each only with its input: a plan to build, a match to release.
                 (
+                    crate::match_activation::restart_the_active_match
+                        .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                        .run_if(resource_exists::<ambition_match::PreparedMatch>)
+                        .run_if(resource_exists::<ambition_match::ActiveMatch>),
                     crate::match_activation::activate_the_prepared_match
                         .run_if(resource_exists::<ambition_match::PreparedMatch>),
                     // The ceremony's other end: the tick the hold comes off.

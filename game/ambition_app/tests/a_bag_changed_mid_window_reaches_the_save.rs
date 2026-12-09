@@ -19,7 +19,6 @@ use ambition_app::rl_sim::{
 type SaveRestored = ambition_platformer2d::platformer::lifecycle::SaveRestored;
 type AmbitionGameSave = ambition_platformer2d::persistence::save::AmbitionGameSave;
 type OwnedItems = ambition_platformer2d::item::OwnedItems;
-type Item = ambition_platformer2d::item::Item;
 
 /// The calibration lab, the room the other rollback arms use.
 const ROOM: &str = "combat_calibration_lab";

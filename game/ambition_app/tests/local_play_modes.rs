@@ -1066,7 +1066,7 @@ fn item_requests_restore_and_equip_the_joined_participant() {
     use ambition_platformer2d::abilities::mana::{MANA, ManaRegen};
     use ambition_platformer2d::characters::equipment::WornEquipment;
     use ambition_platformer2d::engine_core::resources::ActorResources;
-    use ambition_platformer2d::items::{Item, ItemEquipRequested, ItemUseRequested, OwnedItems};
+    use ambition_platformer2d::items::{ItemEquipRequested, ItemUseRequested, OwnedItems};
     use ambition_platformer2d::platformer::host_intents::write_host_intent;
 
     for slot in [PlayerSlot(0), PlayerSlot(1)] {

@@ -9,7 +9,7 @@ use ambition_platformer2d::{
     combat::{components::{CenteredAabb, FeatureId}, extension::status::BodyStatuses},
     engine_core::{self as ae, AabbExt},
     extension::{self, BodyRecords, ExtensionFaults, sdk::{FieldRef, SchemaKey, Value}},
-    items::{Item, OwnedItems},
+    items::OwnedItems,
     platformer::{lifecycle::InRoomInstance, markers::PrimaryPlayerOnly, sim_id::SimId},
     sim_view::FeatureViewIndex,
 };

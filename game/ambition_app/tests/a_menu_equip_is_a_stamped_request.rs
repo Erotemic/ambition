@@ -9,7 +9,7 @@ use crate::common::{base, fixed_60hz_options};
 use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::characters::control::PlayerSlot;
 use ambition_platformer2d::combat::held_items::HeldItem;
-use ambition_platformer2d::items::{Item, ItemEquipRequested, ItemStowRequested, OwnedItems};
+use ambition_platformer2d::items::{ItemEquipRequested, ItemStowRequested, OwnedItems};
 use ambition_platformer2d::platformer::host_intents::write_host_intent;
 
 /// The ids of every weapon held by a body the player's participant drives.

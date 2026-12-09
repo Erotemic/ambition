@@ -145,7 +145,6 @@ fn treasure_paid(sim: &Platformer2dSimHarness) -> bool {
 ///   and payout that could only follow it, in the registry and in the save.
 #[test]
 fn a_replay_takes_back_a_defeat_since_the_checkpoint_and_everything_it_minted() {
-    use ambition_platformer2d::items::Item;
     const BOSS: &str = "retracted";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     {
@@ -271,7 +270,6 @@ fn a_replay_takes_back_a_defeat_since_the_checkpoint_and_everything_it_minted() 
 /// it. The checkpoint promises it.
 #[test]
 fn a_defeat_before_the_checkpoint_survives_a_replay_with_its_quest_and_payout() {
-    use ambition_platformer2d::items::Item;
     const BOSS: &str = "banked";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     let cells_before = owns(sim.world_mut(), ambition_platformer2d::items::test_item("healthcell"));
@@ -363,7 +361,6 @@ fn owns(world: &mut World, item: ambition_platformer2d::items::Item) -> u32 {
 /// before the fight, stays.
 #[test]
 fn a_replay_takes_back_the_ability_the_retracted_defeat_granted() {
-    use ambition_platformer2d::items::Item;
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     sim.step_n(AgentAction::default(), 2);
     crate::common::begin_without(&mut sim, &[ambition_platformer2d::items::test_item("markrecall")]);
@@ -526,7 +523,6 @@ fn started_at_boot() -> ((String, u8), (String, u8)) {
 /// Spawn a clockwork warden at the player, defeat it, and pick up the
 /// `markrecall` it drops.
 fn defeat_a_warden_and_take_its_ability(sim: &mut Platformer2dSimHarness, placement: &str) {
-    use ambition_platformer2d::items::Item;
     let (px, py) = {
         let world = sim.world_mut();
         let kin = world
@@ -634,7 +630,6 @@ fn a_defeat_before_the_checkpoint_survives_a_death_in_another_room() {
 /// markrecall mints after it).
 fn a_banked_wardens_ability_taken_after_the_checkpoint() -> (u32, u32, usize) {
     use crate::death_restores_the_checkpoint::{ROOM, commit_a_checkpoint, die};
-    use ambition_platformer2d::items::Item;
     let mut sim = crate::common::fixed_60hz_room_sim(ROOM);
     sim.step_n(AgentAction::default(), 2);
     crate::common::begin_without(&mut sim, &[ambition_platformer2d::items::test_item("markrecall")]);

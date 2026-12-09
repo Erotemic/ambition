@@ -9,7 +9,7 @@ use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::equipment::WornEquipment;
 use ambition_platformer2d::extension::sdk::{FieldRef, SchemaKey, Value};
 use ambition_platformer2d::extension::{BodyRecords, ExtensionFaults};
-use ambition_platformer2d::items::{Item, ItemCatalog, OwnedItems};
+use ambition_platformer2d::items::{ItemCatalog, OwnedItems};
 use ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::platformer::sim_id::SimId;

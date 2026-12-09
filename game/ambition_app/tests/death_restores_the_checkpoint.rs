@@ -1273,7 +1273,7 @@ fn a_death_puts_back_the_entitlement_its_mint_spent() {
 fn a_death_undoes_a_purchase_since_the_checkpoint_whole() {
     use ambition_platformer2d::characters::actor::BodyWallet;
     use ambition_platformer2d::item::shop::{ShopSide, ShopTransactionRequested};
-    use ambition_platformer2d::item::{Item, OwnedItems};
+    use ambition_platformer2d::item::OwnedItems;
 
     let purse = |sim: &mut Platformer2dSimHarness| {
         let entity = body(sim);

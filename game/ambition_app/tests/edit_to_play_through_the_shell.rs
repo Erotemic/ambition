@@ -188,7 +188,7 @@ fn content_files_saved_while_the_game_runs_are_played() {
     use ambition_platformer2d::characters::smash_fighter::FIGHTER_DAMAGE;
     use ambition_platformer2d::cutscene::CutsceneLibrary;
     use ambition_platformer2d::engine_core::ActiveMovementTuning;
-    use ambition_platformer2d::items::{item_catalog, Item};
+    use ambition_platformer2d::items::item_catalog;
     use ambition_platformer2d::vfx::vfx::ImpactMaterial;
     type Sim = ambition_sim_harness::Platformer2dSimHarness;
     const EDITED_HP: i32 = 9;

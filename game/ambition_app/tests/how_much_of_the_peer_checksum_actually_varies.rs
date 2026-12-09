@@ -17,7 +17,6 @@ use ambition_app::rl_sim::{
 };
 
 type OwnedItems = ambition_platformer2d::item::OwnedItems;
-type Item = ambition_platformer2d::item::Item;
 
 const ROOM: &str = "combat_calibration_lab";
 

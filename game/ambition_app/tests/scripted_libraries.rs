@@ -10,7 +10,7 @@ use ambition_platformer2d::{
         self, BodyRecords, ExtensionFaults, ExtensionGeneration,
         sdk::{FieldRef, SchemaKey, Value},
     },
-    items::{Item, OwnedItems},
+    items::OwnedItems,
     platformer::markers::PrimaryPlayerOnly,
 };
 use bevy::prelude::*;

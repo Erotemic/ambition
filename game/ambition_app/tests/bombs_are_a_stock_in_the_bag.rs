@@ -15,7 +15,7 @@ use crate::common::{base, fixed_60hz_sim};
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::combat::held_items::HeldItem;
 use ambition_platformer2d::held_items::{GroundItem, ItemCustody};
-use ambition_platformer2d::items::{Item, OwnedItems};
+use ambition_platformer2d::items::OwnedItems;
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::{Entity, With};
 

@@ -375,7 +375,7 @@ fn a_module_a_script_declares_runs_with_its_own_record() {
 /// lists none and begins with the game's.
 #[test]
 fn a_projects_starting_bag_is_its_data() {
-    use ambition_platformer2d::item::{Item, OwnedItems};
+    use ambition_platformer2d::item::OwnedItems;
     let dir = root().join(format!("target/extension-modules/project_test_{}_bag", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();

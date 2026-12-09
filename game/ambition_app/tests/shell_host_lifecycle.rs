@@ -2910,7 +2910,6 @@ fn an_effect_that_a_session_asked_for_is_not_presented_by_the_next() {
 fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() {
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     type OwnedItems = ambition_platformer2d::item::OwnedItems;
-    type Item = ambition_platformer2d::item::Item;
     type ItemGrantRequested = ambition_platformer2d::item::ItemGrantRequested;
 
     /// One bomb more than the starter stock (bombs stack, to 9).
@@ -3256,7 +3255,6 @@ fn the_victory_npc_of_a_cleared_boss_ends_with_its_session() {
 fn each_experience_begins_with_its_own_bag() {
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     type OwnedItems = ambition_platformer2d::item::OwnedItems;
-    type Item = ambition_platformer2d::item::Item;
 
     /// The items of Ambition's starter set: every real unlock (Jon,
     /// 2026-10-30), as `OwnedItems::starter` reads them from the catalog

@@ -44,7 +44,7 @@ use crate::menu::model::{
 };
 use crate::menu::quality_confirm::VisualQualityConfirmState;
 use ambition_platformer2d::input::MenuControlFrame;
-use ambition_platformer2d::items::{Item, OwnedItems};
+use ambition_platformer2d::items::OwnedItems;
 // ⚠ NOT gated on `kaleidoscope_menu`. `SystemMenuBinding::model`,
 // `reset_all_settings`, `is_value_setting` and `apply_system_option_step` are
 // compiled without that feature and all name these types; the narrower gate

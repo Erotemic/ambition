@@ -268,6 +268,7 @@ pub fn tick_fighter_owned(
         None => {}
     }
 
+    let committed_steering = pressed_binding.map(|_| (frame.locomotion, frame.facing));
     if state.ticks_until_decision == 0 {
         state.ticks_until_decision = cfg.interval();
         // Each decision reacts in its own time (`REACTION_SPREAD`). The draw is
@@ -277,13 +278,17 @@ pub fn tick_fighter_owned(
             let sample = next_signed_unit(&mut state.noise);
             state.perception.react(sample);
         }
-        decide(cfg, state, snapshot, &mut frame);
+        decide(cfg, state, snapshot, pressed_binding.is_some(), &mut frame);
     }
 
     state.held = frame.clone();
 
     // The emitted gesture owns its aim even if this tick prepares another attack.
     if let Some(binding) = pressed_binding {
+        if let Some((locomotion, facing)) = committed_steering {
+            frame.locomotion = locomotion;
+            frame.facing = facing;
+        }
         aim_the_stick(binding, snapshot.actor_facing, &mut frame);
         press_the_chosen_attack(binding, &mut frame);
     }
@@ -484,6 +489,7 @@ fn decide(
     cfg: &FighterCfg,
     state: &mut FighterState,
     snapshot: &BrainSnapshot,
+    press_due: bool,
     frame: &mut ActorControlFrame,
 ) {
     let Some(view) = state.perception.perceive() else {
@@ -792,9 +798,13 @@ fn decide(
             .and_then(|refined| refined.least_bad_movement),
         mix,
         mix_margin,
-    );
+    ).filter(|&verb| !press_due || !reserves_attack_frame(verb));
     if let Some(verb) = chosen {
         apply_movement(verb, view, frame);
+    }
+    let movement_owns_press = chosen.is_some_and(reserves_attack_frame) || frame.shield_held;
+    if movement_owns_press {
+        state.pending_press = None;
     }
 
     // A chosen attack carries its exact move binding through execution noise.
@@ -878,6 +888,9 @@ fn decide(
         // press no recovery attack. Movement steering continues and the next
         // decision re-evaluates from the new state.
         Some(_) => None,
+        // A maneuver changes the stance used to build the attack kit.
+        // Choose the attack from the next stance, after the maneuver starts.
+        None if movement_owns_press => None,
         // An ordinary situation: no recovery search ran, and the ranking is
         // exactly right.
         // A binding that just whiffed is declined while its refusal runs; the
@@ -1084,6 +1097,7 @@ fn decide(
                         held_s + frames.threat_live_at_s.unwrap_or(frames.startup_s) - hold_at;
                     let meets = ambition_characters::brain::fighter::options::strike_meets_foe(
                         &view, frames, strikes_in,
+                        ambition_characters::brain::fighter::options::StrikeWindup::Pending,
                     );
                     if meets == Some(false) {
                         pending.hold_ticks = 0;
@@ -1126,6 +1140,11 @@ fn decide(
             proposed_routes: &route_moves,
         },
     );
+}
+
+fn reserves_attack_frame(verb: MovementVerb) -> bool {
+    matches!(verb, MovementVerb::Jump | MovementVerb::ShortHop | MovementVerb::Dash
+        | MovementVerb::Dodge | MovementVerb::Blink | MovementVerb::Shield)
 }
 
 /// Everything one decision produced, in the terms [`trace_decision`]
@@ -1483,9 +1502,10 @@ fn release_a_charge_the_foe_is_leaving(
     };
     let strikes_in = (frames.threat_live_at_s.unwrap_or(frames.startup_s) - hold_at).max(0.0);
     let next_decision = cfg.interval() as f32 / cfg.tick_hz.max(1.0);
-    use ambition_characters::brain::fighter::options::strike_meets_foe;
-    let meets_now = strike_meets_foe(&view, frames, strikes_in) == Some(true);
-    let meets_later = strike_meets_foe(&view, frames, strikes_in + next_decision) == Some(true);
+    use ambition_characters::brain::fighter::options::{strike_meets_foe, StrikeWindup};
+    let windup = if own.instance.is_some() { StrikeWindup::Committed } else { StrikeWindup::Pending };
+    let meets_now = strike_meets_foe(&view, frames, strikes_in, windup) == Some(true);
+    let meets_later = strike_meets_foe(&view, frames, strikes_in + next_decision, windup) == Some(true);
     if meets_now && !meets_later {
         state.charge_hold_ticks = 0;
     }

@@ -3733,7 +3733,7 @@ fn a_strike_reads_the_targets_box_in_the_attackers_frame() {
         )
         .best_attack()
         .is_some();
-        let release = strike_meets_foe(&perceived, &poke.frames, poke.frames.startup_s);
+        let release = strike_meets_foe(&perceived, &poke.frames, poke.frames.startup_s, StrikeWindup::Committed);
         (start, release)
     };
     let mut view = view_with(300.0, 397.0);

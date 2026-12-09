@@ -839,6 +839,7 @@ pub(crate) fn rebuild_actor_anim_index(
         }
         let anim = frame.anim;
         let free = free_pose(a.playback, a.anim_override);
+        let distance_gait = ClipRequest::distance_gait(a.clocks.1, anim, free);
 
         // A charge takes priority over the move and keeps its clip as a fallback.
         let clip = a
@@ -846,7 +847,7 @@ pub(crate) fn rebuild_actor_anim_index(
             .filter(|playback| !playback.settled())
             .map(ClipRequest::for_move)
             .or_else(|| frame.turn.clip(anim, free))
-            .or_else(|| frame.stop.clip(anim, free))
+            .or_else(|| frame.stop.clip(anim, free && distance_gait.is_none()))
             .or_else(|| {
                 // Hitstun can outlast the color flash.
                 let recoil = (a.combat.hitstun_timer > 0.05 || a.combat.hit_flash > 0.0).then(|| {
@@ -873,8 +874,8 @@ pub(crate) fn rebuild_actor_anim_index(
             // Below every body state: a body knocked down, held or recoiling
             // on landing draws that, not its landing.
             .or_else(|| ClipRequest::landing(a.anim, anim, free, a.ground.on_ground))
+            .or(distance_gait)
             .or_else(|| engaged_clip(anim, free, a.kin.pos, a.target))
-            .or_else(|| ClipRequest::distance_gait(a.clocks.1, anim, free))
             .map(|chain| match charge {
                 Some(_) => chain.ahead_of(SMASH_CHARGE_CLIP),
                 None => chain,

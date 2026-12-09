@@ -1071,6 +1071,34 @@ fn a_new_decision_does_not_reaim_a_pending_attack() {
     );
 }
 
+#[test]
+fn a_due_press_keeps_its_steering_and_the_new_hop_waits() {
+    let snapshot = armed_snapshot();
+    let mut view = scene(300.0, 340.0);
+    view.actors[0].on_ground = false;
+    view.actors[0].pos.y = view.self_view.pos.y - 100.0;
+    let (cfg, mut state) = rig(immediate_profile());
+    let mut out = ActorControlFrame::neutral();
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert!(out.jump_pressed);
+    assert!(state.pending_press.is_none());
+
+    let (_, mut state) = rig(immediate_profile());
+    let steer = ae::LocalAxes::new(0.5, 0.0);
+    state.held.locomotion = steer;
+    state.pending_press = Some(PendingAttack {
+        ticks: 0,
+        move_id: "up_tilt".into(),
+        binding: AttackBinding { verb: AttackVerb::Basic, direction: AttackDir::Up },
+        hold_ticks: 0,
+        move_ticks: 10,
+    });
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert!(out.melee_pressed);
+    assert!(!out.jump_pressed);
+    assert_eq!(out.locomotion, steer);
+}
+
 /// THE DIRECTION THE BRAIN CHOSE IS THE DIRECTION THE BODY RESOLVES — AT
 /// EITHER FACING, AND AT THE STRENGTH THAT WAS ASKED FOR.
 ///

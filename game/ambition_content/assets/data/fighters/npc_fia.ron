@@ -6,6 +6,6 @@
         initial_dash_speed: Some(328.0),
         run_accel: Some(480.0),
         max_air_speed: Some(166.0),
-        ground_friction: Some(740.0),
+        ground_friction: Some(1040.0),
     )),
 )

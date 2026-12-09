@@ -1146,6 +1146,7 @@ pub(crate) fn rebuild_body_pose_views(
         let invulnerable = health.map_or_else(ambition_characters::actor::Invulnerability::none, |h| h.health.invulnerable);
         let shield_state = shield.unwrap_or(&default_shield);
         let combat_state = combat.unwrap_or(&default_combat);
+        let distance_gait = crate::ClipRequest::distance_gait(pose_clock, anim, free);
         let next = BodyPoseView {
             pos: kinematics.pos,
             vel: kinematics.vel,
@@ -1192,7 +1193,7 @@ pub(crate) fn rebuild_body_pose_views(
                         && matches!(anim, CharacterAnim::Crouch | CharacterAnim::Idle)
                     {
                         Some(slaved(CROUCH_CLIP, crouch))
-                    } else if let Some(stop) = stop.clip(anim, free).filter(|_| look_up == 0.0) {
+                    } else if let Some(stop) = stop.clip(anim, free && distance_gait.is_none()).filter(|_| look_up == 0.0) {
                         Some(stop)
                     } else if look_up > 0.0 && anim == CharacterAnim::Idle {
                         Some(slaved(LOOK_UP_CLIP, look_up))
@@ -1237,7 +1238,7 @@ pub(crate) fn rebuild_body_pose_views(
                 // Below every body state: a body knocked down, held or
                 // recoiling on landing draws that, not its landing.
                 .or_else(|| crate::ClipRequest::landing(anim_facts, anim, free, ground.is_some_and(|g| g.on_ground)))
-                .or_else(|| crate::ClipRequest::distance_gait(pose_clock, anim, free))
+                .or(distance_gait)
                 // A HELD CHARGE outranks the move's own row, and only while it
                 // is held: the whole point of the beat is that a fighter
                 // winding up looks different from one swinging. It goes AHEAD

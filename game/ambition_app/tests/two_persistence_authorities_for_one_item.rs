@@ -111,8 +111,27 @@ fn resting_place(sim: &mut Platformer2dSimHarness, id: &SimId) -> (f32, f32) {
 /// through `Inventory` (I1) — the bag alone no longer counts a wielded weapon.
 fn catalog_count(sim: &mut Platformer2dSimHarness, item: Item) -> u32 {
     let in_hand = hand_item(sim);
-    ambition_platformer2d::item::Inventory::new(sim.world().resource::<OwnedItems>(), in_hand)
-        .count(item)
+    let stored_hand = hand_is_stored(sim);
+    let bag = sim.world().resource::<OwnedItems>();
+    // A hand that holds one of the bag's quantities is that quantity, not one
+    // more; a hand that holds an object is one more.
+    let inventory = if stored_hand {
+        ambition_platformer2d::item::Inventory::with_stored_hand(bag, in_hand)
+    } else {
+        ambition_platformer2d::item::Inventory::new(bag, in_hand)
+    };
+    inventory.count(item)
+}
+
+/// The primary body's hand holds one of the bag's quantities.
+fn hand_is_stored(sim: &mut Platformer2dSimHarness) -> bool {
+    let world = sim.world_mut();
+    world
+        .query_filtered::<Option<&Held>, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>()
+        .single(world)
+        .ok()
+        .flatten()
+        .is_some_and(|held| held.source.is_stored())
 }
 
 /// The catalog item in the primary body's hand.

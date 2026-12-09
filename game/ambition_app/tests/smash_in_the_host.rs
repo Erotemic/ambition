@@ -60,9 +60,9 @@ fn shell_host_app_with(route: Option<&str>, configure: impl FnOnce(&mut App)) ->
     app.add_plugins(StatesPlugin);
     app.init_state::<ambition_platformer2d::platformer::schedule::GameMode>();
     app.insert_resource(shell_host::AmbitionShellHosted);
-    if let Some(path) = std::env::var_os("AMBITION_CONTENT_LIBRARY") {
+    if let Ok(path) = std::env::var("AMBITION_CONTENT_LIBRARY") {
         ambition_platformer2d::content::libraries::install(
-            app.world_mut(), std::path::Path::new("."), &[path.into()], None,
+            app.world_mut(), std::path::Path::new("."), &[path], None,
         ).expect("select the hosted test library");
     }
     configure(&mut app);

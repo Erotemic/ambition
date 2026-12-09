@@ -60,7 +60,7 @@ struct Options {
     seconds: f32,
     seeds: u64,
     out: PathBuf,
-    library: Option<PathBuf>,
+    library: Option<String>,
 }
 
 fn parse_options() -> Options {
@@ -85,7 +85,7 @@ fn parse_options() -> Options {
             "--seconds" => seconds = value().parse().unwrap_or_else(|_| usage("--seconds is a number")),
             "--seeds" => seeds = value().parse().unwrap_or_else(|_| usage("--seeds is a count")),
             "--out" => out = Some(PathBuf::from(value())),
-            "--library" => library = Some(PathBuf::from(value())),
+            "--library" => library = Some(value()),
             "-h" | "--help" => usage(""),
             other => usage(&format!("unknown argument {other}")),
         }

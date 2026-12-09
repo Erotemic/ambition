@@ -187,6 +187,28 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   Platforms after a low, aimed recovery with rim contact. The hosted
   tests use ordinary gamepad up-special inputs and check that the fighters
   keep their stocks. Check casting, sound and interruption in human matches.
+- Alice's and GNU-ton's pairs stay open for 5.5 s after the opening. A hit
+  can still stop the opening. Once a connection opens, any eligible body
+  can use it. The camera frames both mouths during startup and includes
+  them again when a fighter comes near an opening from the front.
+- Onstage, the move first looks for a clear exit above a landing surface
+  in the aimed direction, or ahead on neutral input. Offstage recovery
+  retains the unlimited search and stage spawn fallback.
+- If a body spans a portal and a later cut exceeds its material budget,
+  the movement step keeps the admitted links. This lets the body withdraw
+  without closing either pair. A focused test covers withdrawal from two
+  nearby pairs. The reported jump and up-special trap may have a different
+  cause.
+
+### Match reset and Scout's inputs
+
+- Delete starts a new match from the prepared seats. It keeps the fighter
+  selections and the human and CPU assignments. The match clock, stocks,
+  fighters, and their owned combat objects start again. The cast camera
+  clears its old frame when all its subjects change.
+- V uses Scout's exploration projectile slot. Smash excludes that slot
+  through its rules. Authored move projectiles and Phase Shift use their
+  existing inputs.
 
 ### Scout's blink
 
@@ -204,6 +226,10 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
 
 ### Aerial coverage
 
+- Scout's neutral aerial samples the blade as it passes the front, top,
+  back and underside. Forward, backward and upward cuts sample two parts
+  of their swing. Contact still occurs once per target across the samples.
+  Check the four cuts in ordinary jumps and at game scale.
 - Fia's Press Fit threatens the space from her shoulder through the thrust
   and stays active as the arm extends. Three hosted takes hit Alice. A
   fourth missed below the thrust by 3 px. It made contact in six of nine

@@ -1135,8 +1135,8 @@ fn put_on_gear(
             eprintln!("capture_scene: --gear found no player on tick {on_tick}");
             continue;
         };
-        let row = catalog.rows().iter()
-            .flat_map(|item| item.wears.iter().chain(item.levels.iter()))
+        let row = catalog.rows()
+            .flat_map(|(_, item)| item.wears.iter().chain(item.levels.iter()))
             .find(|row| row.id == *id)
             .cloned()
             .unwrap_or_else(|| EquipmentRow { id: id.clone(), exclusive_slot: Some("head".into()), ..Default::default() });

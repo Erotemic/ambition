@@ -138,7 +138,7 @@ fn populate(sim: &mut Platformer2dSimHarness) {
         let world = sim.world_mut();
         world
             .entity_mut(subject)
-            .insert(ambition_platformer2d::combat::held_items::HeldItem::new(
+            .insert(ambition_platformer2d::combat::held_items::HeldItem::own(
             ambition_platformer2d::characters::brain::HeldItemSpec {
                 id: "populated_timeline_bolt_thrower".to_string(),
                 melee: None,

@@ -96,6 +96,10 @@ impl Plugin for AmbitionContentPlugin {
         // experience in this App does not begin with it.
         app.init_resource::<ambition_items::OwnedItems>();
         app.insert_resource(items);
+        // The pause menu's equipment page: a presentation of the catalog.
+        if let Some(grid) = ambition_content_schemas::inventory_grid::lowered_inventory_grid(&pack) {
+            app.insert_resource(crate::inventory_layout::InventoryGridLayout(grid.clone()));
+        }
 
         // Register Ambition's adaptive music catalog under its content provider.
         #[cfg(feature = "audio")]

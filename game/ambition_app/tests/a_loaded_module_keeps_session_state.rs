@@ -52,7 +52,7 @@ fn a_loaded_modules_session_record_counts_every_press_through_rollback() {
             let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").expect("a known item");
             world
                 .entity_mut(player)
-                .insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+                .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
             player
         };
         for _ in 0..5 {
@@ -115,7 +115,7 @@ fn a_loaded_graph_module_closes_a_loop_the_same_way_through_rollback() {
             let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").expect("a known item");
             world
                 .entity_mut(player)
-                .insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+                .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
             player
         };
         let loops = |sim: &Platformer2dSimHarness| -> u32 {
@@ -213,7 +213,7 @@ fn a_module_file_replaced_while_the_game_runs_takes_over() {
         let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").expect("a known item");
         world
             .entity_mut(player)
-            .insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+            .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     }
     for _ in 0..30 {
         sim.step(AgentAction::default());
@@ -421,7 +421,7 @@ fn holding_the_shockwave(sim: &mut Platformer2dSimHarness) {
     let spec = ambition_platformer2d::characters::brain::held_item_by_id("shockwave").expect("a known item");
     world
         .entity_mut(player)
-        .insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+        .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
 }
 
 fn press(sim: &mut Platformer2dSimHarness, presses: usize) {

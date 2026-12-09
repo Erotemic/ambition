@@ -479,7 +479,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // `HeldPortalPairs`' cursor encodes each record's crossings by its holder,
 // the end it last came out of, and other bodies' crossings.
 // 579 -> 580: An attack gesture can store ordinary attack intent on its own.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 580;
+// 580 -> 581: The bag's checksum hashes each held item's catalog index and
+// count (the catalog is content-defined; it has no 24 slots), and a cutscene
+// role encodes the late casts `FirstOf` and `HeldBy`.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 581;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

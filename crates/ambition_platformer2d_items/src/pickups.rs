@@ -568,7 +568,7 @@ pub fn record_ended_occurrences(
 }
 
 /// POCKET A STOCK (A7): each object a stow marked [`ambition_held_items::Pocketed`]
-/// ends, and the bag gains one of its item.
+/// ends. The bag already gained one of its item.
 ///
 /// It is the reverse of a throw's mint, and it is recorded the same way: a
 /// [`ambition_held_items::BagSpend`] of exchange `Pocketed`, keyed on the
@@ -584,9 +584,10 @@ pub fn record_ended_occurrences(
 /// once, so the custody producer, wherever it runs this tick, does not
 /// republish the row this ends.
 ///
-/// ⚠ Two seats pocketing into a bag one short of full on one tick: the
-/// grant stops at the stack, and the second quantity is lost. Each stow
-/// asks for room, but both ask before either is granted.
+/// The bag received each quantity in the stow that marked it
+/// (`ambition_held_items::change_hand`), so two stows into the last free
+/// place cannot both be granted: the second finds the bag full and puts its
+/// object down.
 #[allow(clippy::type_complexity)]
 pub fn pocket_objects(
     mut commands: Commands,
@@ -600,7 +601,6 @@ pub fn pocket_objects(
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     participants: Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
     items: ambition_items::ItemCatalogRead,
-    mut owned: Option<ResMut<ambition_items::OwnedItems>>,
     mut spends: Option<ResMut<ambition_held_items::BagSpendsSinceCheckpoint>>,
     mut occurrences: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
     mut since: Option<ResMut<ConsumedSinceCheckpoint>>,
@@ -613,9 +613,6 @@ pub fn pocket_objects(
         let Some(item) = catalog.item_by_held_item_id(ground.spec.id.as_str()) else {
             continue;
         };
-        if let Some(owned) = owned.as_deref_mut() {
-            owned.grant(catalog, item, 1);
-        }
         let room = rooms.as_ref().and_then(|rooms| rooms.live().of(pocket.by));
         let Some(sim_id) = sim_id else {
             continue;

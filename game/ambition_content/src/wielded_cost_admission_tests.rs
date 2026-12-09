@@ -73,7 +73,7 @@ fn world(modules: Vec<ModuleDescriptor>, item: &str, mana: f32) -> (App, Entity)
             ae::movement::MotionModel::default(),
             ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame::default(),
             ActorControl::default(),
-            HeldItem::new(held),
+            HeldItem::own(held),
             ambition_characters::actor::ActorFaction::Player,
             DrivingParticipant(PlayerSlot(0)),
             bank,

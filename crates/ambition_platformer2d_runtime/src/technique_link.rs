@@ -57,10 +57,10 @@ fn bindings_with(world: &World, characters: Option<&Characters>, items: Option<O
         }
     }
     if let Some(items) = items.unwrap_or_else(|| world.get_resource::<Items>()) {
-        for meta in items.rows() {
+        for (_, meta) in items.rows() {
             for row in meta.wears.iter().chain(&meta.levels) {
                 for spec in row.grants.iter().filter_map(ambition_characters::equipment::EquipmentGrant::technique) {
-                    push(format!("item {} (row {})", meta.dialog_id, row.id), spec);
+                    push(format!("item {} (row {})", meta.id, row.id), spec);
                 }
             }
         }

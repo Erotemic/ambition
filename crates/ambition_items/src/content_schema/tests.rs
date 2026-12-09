@@ -14,12 +14,15 @@ fn row(slot: usize) -> String {
             description: "The {slot}th thing.",
             category: Held,
             held_item_id: Some("held_{slot}"),
-            dialog_id: "item{slot}",
+            id: "item{slot}",
         )"#
     )
 }
 
-/// A full, valid grid — exactly [`ITEM_COUNT`] rows.
+/// The row count the probes use. The catalog has no fixed size.
+const ITEM_COUNT: usize = 24;
+
+/// A full, valid catalog.
 fn full_grid() -> String {
     let rows: Vec<String> = (0..ITEM_COUNT).map(row).collect();
     format!("[{}]", rows.join(","))
@@ -70,41 +73,27 @@ fn a_compiled_pack_carries_the_item_catalog_the_runtime_will_load() {
     )
     .expect("a full grid compiles");
     let catalog = lowered_item_catalog(&pack).expect("a Runtime schema lowers its artifact");
-    assert_eq!(catalog.rows().len(), ITEM_COUNT);
+    assert_eq!(catalog.items().count(), ITEM_COUNT);
     assert_eq!(
-        catalog.rows()[0].display_name,
+        catalog.meta(crate::Item::from_index(0)).unwrap().display_name,
         "Item 0",
         "the runtime value is the one the compiler validated, not a re-parse"
     );
 }
 
-/// The motivating case. `items.ron` is positional, so a deleted row does
-/// not remove one item — it shifts every later row up a slot and silently
-/// re-authors the wrong ones, with the tail falling back to built-in defaults so
-/// the grid still looks full. `ItemCatalog::from_ron` accepted this happily.
+/// The catalog has no fixed size: a short or a long catalog compiles, and
+/// each row is the item its id names.
 #[test]
-fn a_short_grid_is_refused_because_the_file_is_positional() {
-    let rows: Vec<String> = (0..ITEM_COUNT - 1).map(row).collect();
-    let failure = refuse("short_grid", &format!("[{}]", rows.join(",")));
-    assert!(
-        failure.has(DiagnosticCode::MalformedSource),
-        "a short grid must be refused, not silently shifted: {:?}",
-        failure.codes()
-    );
-}
-
-/// The same defect from the other side: a grid with one row too many binds a row
-/// to a slot the item enum does not have, so it is authored content that can
-/// never be reached.
-#[test]
-fn a_long_grid_is_refused_too() {
-    let rows: Vec<String> = (0..ITEM_COUNT + 1).map(row).collect();
-    let failure = refuse("long_grid", &format!("[{}]", rows.join(",")));
-    assert!(
-        failure.has(DiagnosticCode::MalformedSource),
-        "{:?}",
-        failure.codes()
-    );
+fn a_catalog_of_any_length_compiles() {
+    for count in [1, ITEM_COUNT - 1, ITEM_COUNT + 9] {
+        let rows: Vec<String> = (0..count).map(row).collect();
+        let pack = compile(&draft(&format!("length_{count}"), &format!("[{}]", rows.join(","))), &registry(), &AssetsUnchecked)
+            .expect("a catalog of any length compiles");
+        let catalog = lowered_item_catalog(&pack).expect("lowered");
+        assert_eq!(catalog.items().count(), count);
+        let last = catalog.item(&format!("item{}", count - 1)).expect("the last row is named by its id");
+        assert_eq!(catalog.display_name(last), Some(format!("Item {}", count - 1).as_str()));
+    }
 }
 
 /// This is what `deny_unknown_fields` on `ItemMeta` buys.
@@ -116,7 +105,7 @@ fn an_unknown_authored_field_is_an_error_and_not_a_shrug() {
         description: "Has a field nothing reads.",
         category: Held,
         held_item_id: None,
-        dialog_id: "typo",
+        id: "typo",
         stack_limit: 99,
     )"#
     .to_string();
@@ -151,7 +140,7 @@ fn a_half_wired_held_item_is_refused() {
         description: "Somebody started wiring this and stopped.",
         category: Held,
         held_item_id: Some(""),
-        dialog_id: "halfwired",
+        id: "halfwired",
     )"#
     .to_string();
     let failure = refuse("empty_held_item", &format!("[{}]", rows.join(",")));
@@ -174,7 +163,7 @@ fn a_stack_of_none_is_refused_and_a_stack_of_many_compiles() {
             description: "A stock of bombs.",
             category: Held,
             held_item_id: Some("bomb"),
-            dialog_id: "stacked",
+            id: "stacked",
             stack: {stack},
         )"#
         );
@@ -185,8 +174,8 @@ fn a_stack_of_none_is_refused_and_a_stack_of_many_compiles() {
     let pack = compile(&draft("nine_stack", &with_stack(9)), &registry(), &AssetsUnchecked)
         .expect("a stack of nine compiles");
     let catalog = lowered_item_catalog(&pack).expect("the catalog lowers");
-    assert_eq!(catalog.rows()[11].stack, 9);
-    assert_eq!(catalog.rows()[0].stack, 1, "a row with no stack is unique");
+    assert_eq!(catalog.meta(crate::Item::from_index(11)).unwrap().stack, 9);
+    assert_eq!(catalog.meta(crate::Item::from_index(0)).unwrap().stack, 1, "a row with no stack is unique");
 }
 
 /// A row nothing can name is unreachable content.
@@ -198,7 +187,7 @@ fn an_empty_dialog_id_is_refused() {
         description: "No script can ask for this.",
         category: Held,
         held_item_id: None,
-        dialog_id: "",
+        id: "",
     )"#
     .to_string();
     let failure = refuse("empty_dialog_id", &format!("[{}]", rows.join(",")));
@@ -213,13 +202,14 @@ fn an_empty_dialog_id_is_refused() {
 /// a half-valid catalog reaching the game is worse than no catalog.
 #[test]
 fn a_refused_pack_hands_out_no_runtime_value() {
-    let rows: Vec<String> = (0..ITEM_COUNT - 1).map(row).collect();
+    let mut rows: Vec<String> = (0..ITEM_COUNT).map(row).collect();
+    rows[1] = row(0);
     let failure = compile(
         &draft("no_value_on_refusal", &format!("[{}]", rows.join(","))),
         &registry(),
         &AssetsUnchecked,
     );
-    assert!(failure.is_err(), "a short grid is refused");
+    assert!(failure.is_err(), "two rows with one id are refused");
 }
 
 /// Swapping two rows changes which metadata belongs to which `Item`, so it
@@ -295,7 +285,7 @@ fn a_dialog_id_the_runtime_lookup_can_never_resolve_is_refused() {
                 description: "No script can ask for this.",
                 category: Held,
                 held_item_id: None,
-                dialog_id: "{spelling}",
+                id: "{spelling}",
             )"#
         );
         let failure = refuse("unreachable_id", &format!("[{}]", rows.join(",")));
@@ -317,7 +307,7 @@ fn an_already_normalized_dialog_id_is_accepted() {
         description: "Canonical id.",
         category: Held,
         held_item_id: None,
-        dialog_id: "portalgun2",
+        id: "portalgun2",
     )"#
     .to_string();
     compile(
@@ -336,7 +326,7 @@ fn ability(slot: usize, worn_id: &str) -> String {
             description: "A variant.",
             category: Ability,
             held_item_id: None,
-            dialog_id: "ability{slot}",
+            id: "ability{slot}",
             wears: Some((id: "{worn_id}", exclusive_slot: Some("projectile"))),
         )"#
     )
@@ -353,13 +343,13 @@ fn abilities_with_and_without_a_row_compile() {
         description: "Not yet found.",
         category: Ability,
         held_item_id: None,
-        dialog_id: "placeholder",
+        id: "placeholder",
     )"#
     .to_string();
     let pack = compile(&draft("abilities", &format!("[{}]", rows.join(","))), &registry(), &AssetsUnchecked)
         .expect("worn abilities and a placeholder compile");
     let catalog = lowered_item_catalog(&pack).expect("lowered");
-    assert_eq!(catalog.rows()[1].wears.as_ref().map(|row| row.id.as_str()), Some("second"));
+    assert_eq!(catalog.meta(crate::Item::from_index(1)).unwrap().wears.as_ref().map(|row| row.id.as_str()), Some("second"));
 }
 
 /// Only an ability is worn: a held item that names a row is refused.
@@ -371,7 +361,7 @@ fn a_held_item_that_wears_a_row_is_refused() {
         description: "Held and worn at once.",
         category: Held,
         held_item_id: Some("held_4"),
-        dialog_id: "confused",
+        id: "confused",
         wears: Some((id: "confused")),
     )"#
     .to_string();
@@ -388,7 +378,7 @@ fn an_ability_that_names_a_held_item_is_refused() {
         description: "Worn and held at once.",
         category: Ability,
         held_item_id: Some("held_4"),
-        dialog_id: "confused",
+        id: "confused",
         wears: Some((id: "confused")),
     )"#
     .to_string();
@@ -417,7 +407,7 @@ fn an_ability_with_levels_compiles_and_an_unreachable_level_is_refused() {
                 description: "Levels.",
                 category: Ability,
                 held_item_id: None,
-                dialog_id: "blink",
+                id: "blink",
                 wears: Some((id: "blink_1", exclusive_slot: Some("blink"))),
                 levels: [(id: "blink_2", exclusive_slot: Some("{slot}")), (id: "blink_3", exclusive_slot: Some("{slot}"))],
                 stack: {stack},
@@ -429,7 +419,7 @@ fn an_ability_with_levels_compiles_and_an_unreachable_level_is_refused() {
     let pack = compile(&draft("levels", &format!("[{}]", rows.join(","))), &registry(), &AssetsUnchecked)
         .expect("an ability with levels compiles");
     let catalog = lowered_item_catalog(&pack).expect("lowered");
-    let first = crate::Item::ALL[0];
+    let first = crate::Item::from_index(0);
     let at = |count| catalog.wears_at(first, count).map(|row| row.id.clone());
     assert_eq!((at(1), at(2), at(3), at(9)), (Some("blink_1".into()), Some("blink_2".into()), Some("blink_3".into()), Some("blink_3".into())));
 

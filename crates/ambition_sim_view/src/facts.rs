@@ -1802,7 +1802,7 @@ mod held_item_view_tests {
                 canonical_size: ae::Vec2::splat(32.0),
                 ..Default::default()
             },
-            ambition_combat::held_items::HeldItem::new(spec),
+            ambition_combat::held_items::HeldItem::own(spec),
             ActorControl::default(),
             SimId::placement(sim),
             DrivingParticipant(PlayerSlot(slot)),
@@ -1826,7 +1826,7 @@ mod held_item_view_tests {
                 canonical_size: ae::Vec2::splat(32.0),
                 ..Default::default()
             },
-            ambition_combat::held_items::HeldItem::new(spec),
+            ambition_combat::held_items::HeldItem::own(spec),
             ActorControl::default(),
             SimId::placement(sim),
         ));
@@ -2107,7 +2107,7 @@ mod wielded_aim_tests {
             },
             ActorDisposition::Hostile,
             BodyHealth::new(ambition_characters::actor::Health::new(10)),
-            ambition_combat::held_items::HeldItem::new(
+            ambition_combat::held_items::HeldItem::own(
                 ambition_characters::brain::held_item_by_id("gun_sword").expect("test gun"),
             ),
             ActorControl(control),

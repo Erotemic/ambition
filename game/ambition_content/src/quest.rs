@@ -228,7 +228,7 @@ mod tests {
         let reward = pirate_treasure_spec().reward.expect("the hoard pays out");
         assert_eq!(
             reward_items(&reward, catalog),
-            vec![(Item::HealthCell, 3), (Item::SpareBattery, 2), (Item::ManaCell, 1)],
+            vec![(ambition_platformer2d::items::test_item("healthcell"), 3), (ambition_platformer2d::items::test_item("sparebattery"), 2), (ambition_platformer2d::items::test_item("manacell"), 1)],
             "every row resolves against the item catalog"
         );
         assert_eq!(pirate_treasure_spec().reward_flag(), "pirate_treasure_reward_granted", "the save key of old saves");
@@ -246,7 +246,7 @@ mod tests {
         let edited = with(r#"(item: "manacell", count: 4),"#).expect("a changed count compiles");
         let book = lowered_quest_book(&edited).expect("the edited pack lowers a book");
         let paid = book.iter().find(|quest| quest.id == "pirate_treasure").and_then(|quest| quest.reward.as_ref());
-        assert_eq!(reward_items(paid.expect("the reward"), catalog).last(), Some(&(Item::ManaCell, 4)));
+        assert_eq!(reward_items(paid.expect("the reward"), catalog).last(), Some(&(ambition_platformer2d::items::test_item("manacell"), 4)));
 
         let refused = format!("{:?}", with(r#"(item: "manacel", count: 1),"#).expect_err("a misspelt item refuses the pack"));
         assert!(refused.contains("manacel"), "the refusal names the item: {refused}");

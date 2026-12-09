@@ -55,7 +55,7 @@ pub fn holds(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     ConditionOutcome::from_bool(player_hand_holds(world, item), || {
         ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
             "inventory.holds",
-            catalog.dialog_id(item).unwrap_or("an item the catalog does not name"),
+            catalog.id(item).unwrap_or("an item the catalog does not name"),
             "the bag stores none and no player or driven hand wields one",
         )
     })
@@ -112,7 +112,7 @@ mod tests {
         // The demo's starting bag holds every real item; this bag lacks the
         // gun-sword, so a kind the bag does not hold can be asked about.
         let mut bag = OwnedItems::starter(ambition_items::test_item_catalog());
-        bag.take(ambition_items::Item::GunSword, u32::MAX);
+        bag.take(ambition_items::test_item("gunsword"), u32::MAX);
         app.insert_resource(bag);
         let world = app.world();
 
@@ -137,7 +137,7 @@ mod tests {
         // Taking the last one flips the answer with nothing refreshed.
         app.world_mut()
             .resource_mut::<OwnedItems>()
-            .take(Item::HealthCell, u32::MAX);
+            .take(ambition_items::test_item("healthcell"), u32::MAX);
         assert!(matches!(
             ask(app.world(), "HealthPotion"),
             ConditionOutcome::NotSatisfied(_)
@@ -155,7 +155,7 @@ mod tests {
         let spec = ambition_characters::brain::held_item_by_id("gun_sword").unwrap();
         // An enemy wielding one: not the player's.
         app.world_mut()
-            .spawn(ambition_combat::held_items::HeldItem::new(spec.clone()));
+            .spawn(ambition_combat::held_items::HeldItem::own(spec.clone()));
         assert!(matches!(
             ask(app.world(), "gunsword"),
             ConditionOutcome::NotSatisfied(_)
@@ -164,7 +164,7 @@ mod tests {
         let player = app
             .world_mut()
             .spawn((
-                ambition_combat::held_items::HeldItem::new(spec),
+                ambition_combat::held_items::HeldItem::own(spec),
                 ambition_platformer2d_shared_tangle::markers::PlayerEntity,
             ))
             .id();

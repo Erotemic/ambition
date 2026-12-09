@@ -785,7 +785,7 @@ mod tests {
             item_grant(ambition_items::test_item_catalog(), "health_potion", 2.0),
             Some(ambition_items::ItemGrantRequested {
                 participant: None,
-                item: Item::HealthCell,
+                item: ambition_platformer2d::items::test_item("healthcell"),
                 count: 2
             })
         );
@@ -795,7 +795,7 @@ mod tests {
             item_grant(ambition_items::test_item_catalog(), "HealthPotion", 1.9),
             Some(ambition_items::ItemGrantRequested {
                 participant: None,
-                item: Item::HealthCell,
+                item: ambition_platformer2d::items::test_item("healthcell"),
                 count: 1
             })
         );

@@ -159,6 +159,13 @@ where
         "actor.posed",
         |posed| posed.probe(),
     );
+    // A scene's draw or throw: what it does at its beat, its clock, and
+    // whether the beat has happened.
+    registrar.rollback_component_clone_probed::<crate::body::direction::ItemGesture>(
+        OWNER,
+        "actor.item_gesture",
+        |gesture| gesture.probe(),
+    );
     // What a body is doing with its authored life: its facts, its plan and
     // how far it is. A replay plans from the restored facts.
     registrar.rollback_component_clone_probed::<crate::body::life::Life>(

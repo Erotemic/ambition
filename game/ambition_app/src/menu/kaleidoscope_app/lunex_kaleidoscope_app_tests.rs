@@ -1,6 +1,7 @@
 //! Behaviour tests for the cube's interaction seams, driven through the real
 //! systems/observers as the app wires them.
 use super::*;
+use ambition_platformer2d::items::Item;
 use crate::menu::dispatch::menu_action_activated;
 use crate::menu::model::{build_inventory_pages, system_rows, SYSTEM_VISIBLE_ROWS};
 use crate::menu::test_support::{
@@ -55,6 +56,8 @@ fn base_kaleidoscope_test_app() -> App {
     app.init_resource::<ambition_platformer2d::input::SeatActiveDevices>();
 
     app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
+
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
     app.init_resource::<OwnedItems>();
     app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
     app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();
@@ -958,6 +961,8 @@ fn real_input_cube_app(recipe: ambition_platformer2d::input::BindingRecipe) -> A
     app.init_resource::<ambition_platformer2d::input::SeatActiveDevices>();
 
     app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
+
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
     app.init_resource::<OwnedItems>();
     app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
     app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();
@@ -1479,7 +1484,7 @@ fn real_inventory_and_settings_value_changes_republish_cube_pages() {
 
     app.world_mut()
         .resource_mut::<OwnedItems>()
-        .grant(ambition_platformer2d::items::test_item_catalog(), Item::HealthCell, 1);
+        .grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("healthcell"), 1);
     app.update();
     assert_eq!(
         app.world().resource::<PageRepublishCount>().0,
@@ -1648,22 +1653,22 @@ fn bug2_item_equip_click_survives_a_hover_republish() {
     // distinct hover target exist as live controls.
     {
         let mut owned = app.world_mut().resource_mut::<OwnedItems>();
-        owned.grant(ambition_platformer2d::items::test_item_catalog(), Item::Grapple, 1);
-        owned.grant(ambition_platformer2d::items::test_item_catalog(), Item::GunSword, 1);
+        owned.grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("grapple"), 1);
+        owned.grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("gunsword"), 1);
     }
     app.update();
     assert!(
-        crate::menu::effects::hand_of_primary_player(app.world_mut()) != Some(Item::Grapple),
+        crate::menu::effects::hand_of_primary_player(app.world_mut()) != Some(ambition_platformer2d::items::test_item("grapple")),
         "precondition: Blink not equipped yet"
     );
     // Hover Axe (moves focus → old rebuild), then click Blink (was despawned).
     hover_then_click(
         &mut app,
-        MenuPageAction::Equip(Item::GunSword),
-        MenuPageAction::Equip(Item::Grapple),
+        MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword")),
+        MenuPageAction::Equip(ambition_platformer2d::items::test_item("grapple").index(), ambition_platformer2d::items::test_item("grapple")),
     );
     assert!(
-        crate::menu::effects::hand_of_primary_player(app.world_mut()) == Some(Item::Grapple),
+        crate::menu::effects::hand_of_primary_player(app.world_mut()) == Some(ambition_platformer2d::items::test_item("grapple")),
         "clicking an item after a hover-move must still equip it (Bug 2)"
     );
 }
@@ -2050,18 +2055,18 @@ fn release_dispatch_survives_a_control_rebuild_between_press_and_release() {
     let (mut app, _player) = click_app();
     {
         let mut owned = app.world_mut().resource_mut::<OwnedItems>();
-        owned.grant(ambition_platformer2d::items::test_item_catalog(), Item::Grapple, 1);
+        owned.grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("grapple"), 1);
     }
     crate::menu::test_support::active_pages_mut(app.world_mut())
         .active = Some(MenuPage::Items);
     app.update();
     assert!(
-        crate::menu::effects::hand_of_primary_player(app.world_mut()) != Some(Item::Grapple),
+        crate::menu::effects::hand_of_primary_player(app.world_mut()) != Some(ambition_platformer2d::items::test_item("grapple")),
         "precondition: Blink not equipped yet"
     );
 
     // 1. Arm a press on the Blink control.
-    let pressed = arm_press(&mut app, MenuPageAction::Equip(Item::Grapple));
+    let pressed = arm_press(&mut app, MenuPageAction::Equip(ambition_platformer2d::items::test_item("grapple").index(), ambition_platformer2d::items::test_item("grapple")));
 
     // 2. Simulate a face rebuild: despawn EVERY control (incl. the pressed one)
     //    and respawn a fresh one with a NEW entity id, exactly like the cube does
@@ -2078,7 +2083,7 @@ fn release_dispatch_survives_a_control_rebuild_between_press_and_release() {
         app.world_mut()
             .spawn(AmbitionMenuControl::<MenuPageAction> {
                 kind: ambition_platformer2d::menu::MenuControlKind::OptionToggle,
-                action: Some(MenuPageAction::Equip(Item::Grapple)),
+                action: Some(MenuPageAction::Equip(ambition_platformer2d::items::test_item("grapple").index(), ambition_platformer2d::items::test_item("grapple"))),
                 focus: ambition_platformer2d::menu::MenuFocusKey::default(),
             });
     }
@@ -2091,7 +2096,7 @@ fn release_dispatch_survives_a_control_rebuild_between_press_and_release() {
     //    stored at press time, not the release entity — so it still equips.
     fire_release(&mut app, pressed);
     assert!(
-        crate::menu::effects::hand_of_primary_player(app.world_mut()) == Some(Item::Grapple),
+        crate::menu::effects::hand_of_primary_player(app.world_mut()) == Some(ambition_platformer2d::items::test_item("grapple")),
         "release dispatches the action armed at press time even after the control \
          was despawned + respawned between press and release (the GUI mouse-click fix)"
     );
@@ -2103,15 +2108,15 @@ fn press_then_release_equips_an_item() {
     let (mut app, _player) = click_app();
     {
         let mut owned = app.world_mut().resource_mut::<OwnedItems>();
-        owned.grant(ambition_platformer2d::items::test_item_catalog(), Item::Grapple, 1);
+        owned.grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("grapple"), 1);
     }
     crate::menu::test_support::active_pages_mut(app.world_mut())
         .active = Some(MenuPage::Items);
     app.update();
-    let entity = arm_press(&mut app, MenuPageAction::Equip(Item::Grapple));
+    let entity = arm_press(&mut app, MenuPageAction::Equip(ambition_platformer2d::items::test_item("grapple").index(), ambition_platformer2d::items::test_item("grapple")));
     fire_release(&mut app, entity);
     assert!(
-        crate::menu::effects::hand_of_primary_player(app.world_mut()) == Some(Item::Grapple),
+        crate::menu::effects::hand_of_primary_player(app.world_mut()) == Some(ambition_platformer2d::items::test_item("grapple")),
         "a clean press→release on an item control equips it"
     );
 }
@@ -2154,6 +2159,9 @@ fn highlight_app_ordered(owned_item: Item, writer_first: bool) -> App {
         1,
     );
     app.insert_resource(owned);
+    // The catalog and the game's grid: a republish lays the cells out from them.
+    app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
     app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
     app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();
     app.init_resource::<ambition_platformer2d::dev_tools::WorldSourceHotReload>();
@@ -2236,15 +2244,15 @@ fn highlight_app_ordered(owned_item: Item, writer_first: bool) -> App {
             &app.world().resource::<OwnedItems>().clone(),
             None,
         ),
-        ambition_platformer2d::items::test_item_catalog(),
-        ambition_platformer2d::items::EquippedItems::default(),
+        ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells(),
+        &ambition_platformer2d::items::EquippedItems::default(),
         MenuFocus::Item(owned_item.index()),
         &app.world().resource::<UserSettings>().clone(),
         &RadioSnapshot::default(),
         &DevSnapshot::default(),
         0,
         None,
-     crate::menu::model::InventoryLayout::default());
+     crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells()));
     crate::menu::test_support::active_pages_mut(app.world_mut())
         .replace_pages(pages, MenuPage::Items);
     app.update();
@@ -2257,7 +2265,7 @@ fn highlight_app_ordered(owned_item: Item, writer_first: bool) -> App {
 /// — both pre-lit, and assert only the active-face one survives.
 #[test]
 fn highlight_resets_inactive_face_controls() {
-    let item = Item::PortalGun;
+    let item = ambition_platformer2d::items::test_item("portalgun");
     let mut app = base_kaleidoscope_test_app();
     app.add_systems(
         Update,
@@ -2276,7 +2284,7 @@ fn highlight_resets_inactive_face_controls() {
         (
             AmbitionMenuControl::<MenuPageAction> {
                 kind: ambition_platformer2d::menu::MenuControlKind::Action,
-                action: Some(MenuPageAction::Equip(item)),
+                action: Some(MenuPageAction::Equip(item.index(), item)),
                 focus: ambition_platformer2d::menu::MenuFocusKey::default(),
             },
             pre_lit(),
@@ -2326,7 +2334,7 @@ fn highlight_resets_inactive_face_controls() {
 /// children VISIBLE, and (c) leave a non-focused control's corners HIDDEN.
 #[test]
 fn cursor_focus_highlights_the_control_and_reveals_its_corners() {
-    let item = Item::PortalGun;
+    let item = ambition_platformer2d::items::test_item("portalgun");
     let mut app = highlight_app(item);
     set_focus_and_step(&mut app, item, 1);
     assert_highlight_visible(&mut app, item);
@@ -2339,7 +2347,7 @@ fn cursor_focus_highlights_the_control_and_reveals_its_corners() {
 /// the readers after the writer, so the highlight survives a same-frame republish.
 #[test]
 fn republish_during_focus_keeps_the_highlight_under_fixed_ordering() {
-    let item = Item::PortalGun;
+    let item = ambition_platformer2d::items::test_item("portalgun");
 
     // Fixed ordering: a republish on the focus frame must NOT drop the highlight.
     let mut fixed = highlight_app_ordered(item, /* writer_first */ true);
@@ -2549,44 +2557,41 @@ fn lunex_sleeps_while_the_cube_rests() {
 /// None (the prompt then uses its generic verb).
 #[test]
 fn menu_confirm_label_resolves_the_focused_item_verb() {
-    let gun_sword_idx = Item::ALL.iter().position(|&i| i == Item::GunSword).unwrap();
-    let cell_idx = Item::ALL
-        .iter()
-        .position(|&i| i == Item::HealthCell)
-        .unwrap();
+    let gun_sword_idx = crate::menu::model::shipped_cells().cell_of(ambition_platformer2d::items::test_item("gunsword")).unwrap();
+    let cell_idx = crate::menu::model::shipped_cells().cell_of(ambition_platformer2d::items::test_item("healthcell")).unwrap();
     assert!(
-        ambition_platformer2d::items::test_item_catalog().held_item_id(Item::GunSword).is_some(),
+        ambition_platformer2d::items::test_item_catalog().held_item_id(ambition_platformer2d::items::test_item("gunsword")).is_some(),
         "Axe is a held item -> Equip"
     );
     assert!(
-        ambition_platformer2d::items::test_item_catalog().held_item_id(Item::HealthCell).is_none(),
+        ambition_platformer2d::items::test_item_catalog().held_item_id(ambition_platformer2d::items::test_item("healthcell")).is_none(),
         "HealthCell is a consumable -> Use"
     );
 
     let mut owned = OwnedItems::default();
-    owned.grant(ambition_platformer2d::items::test_item_catalog(), Item::GunSword, 1);
-    owned.grant(ambition_platformer2d::items::test_item_catalog(), Item::HealthCell, 1);
+    owned.grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("gunsword"), 1);
+    owned.grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("healthcell"), 1);
 
     assert_eq!(
-        menu_confirm_label(true, MenuFocus::Item(gun_sword_idx), Some(&ambition_platformer2d::items::Inventory::new(&owned, None)), ambition_platformer2d::items::test_item_catalog()).as_deref(),
+        menu_confirm_label(true, MenuFocus::Item(gun_sword_idx), Some(&ambition_platformer2d::items::Inventory::new(&owned, None)), ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells()).as_deref(),
         Some("Equip")
     );
     assert_eq!(
-        menu_confirm_label(true, MenuFocus::Item(cell_idx), Some(&ambition_platformer2d::items::Inventory::new(&owned, None)), ambition_platformer2d::items::test_item_catalog()).as_deref(),
+        menu_confirm_label(true, MenuFocus::Item(cell_idx), Some(&ambition_platformer2d::items::Inventory::new(&owned, None)), ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells()).as_deref(),
         Some("Use")
     );
     // A page-turn focus carries no item verb (must NOT mislabel slot 0).
     assert_eq!(
-        menu_confirm_label(true, MenuFocus::EdgeLeft, Some(&ambition_platformer2d::items::Inventory::new(&owned, None)), ambition_platformer2d::items::test_item_catalog()),
+        menu_confirm_label(true, MenuFocus::EdgeLeft, Some(&ambition_platformer2d::items::Inventory::new(&owned, None)), ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells()),
         None
     );
     // Closed menu / absent roster / unowned slot -> None.
     assert_eq!(
-        menu_confirm_label(false, MenuFocus::Item(gun_sword_idx), Some(&ambition_platformer2d::items::Inventory::new(&owned, None)), ambition_platformer2d::items::test_item_catalog()),
+        menu_confirm_label(false, MenuFocus::Item(gun_sword_idx), Some(&ambition_platformer2d::items::Inventory::new(&owned, None)), ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells()),
         None
     );
     assert_eq!(
-        menu_confirm_label(true, MenuFocus::Item(gun_sword_idx), None, ambition_platformer2d::items::test_item_catalog()),
+        menu_confirm_label(true, MenuFocus::Item(gun_sword_idx), None, ambition_platformer2d::items::test_item_catalog(), &crate::menu::model::shipped_cells()),
         None
     );
     assert_eq!(
@@ -2595,7 +2600,7 @@ fn menu_confirm_label_resolves_the_focused_item_verb() {
             MenuFocus::Item(cell_idx),
             Some(&ambition_platformer2d::items::Inventory::new(&OwnedItems::default(), None)),
             ambition_platformer2d::items::test_item_catalog()
-        ),
+        , &crate::menu::model::shipped_cells()),
         None,
         "an unowned slot has no verb"
     );
@@ -3298,7 +3303,7 @@ fn two_seats_open_navigate_and_close_their_own_menus_with_one_pause() {
                 .get::<KaleidoscopeCursor>(second)
                 .unwrap()
                 .focus(),
-            MenuFocus::Item(ambition_platformer2d::items::ITEM_GRID_COLS)
+            MenuFocus::Item(crate::menu::model::DEFAULT_COLUMNS)
         );
         assert!(!app.world().resource::<SeatMenuFrames>().for_seat(0).right);
         assert!(!app.world().resource::<SeatMenuFrames>().for_seat(1).down);
@@ -3536,8 +3541,8 @@ fn each_menu_publishes_and_refreshes_its_owners_rebind_rows() {
 fn spatial_navigation_uses_the_current_inventory_layout() {
     let region = crate::menu::regions::MenuRegion(Some(Rect::from_corners(
         Vec2::ZERO, Vec2::new(400.0, 720.0))));
-    for layout in [crate::menu::model::InventoryLayout::for_region(Some(&region)),
-        crate::menu::model::InventoryLayout::default()] {
+    for layout in [crate::menu::model::InventoryLayout::for_region(Some(&region)).for_cells(&crate::menu::model::shipped_cells()),
+        crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells())] {
         let right = layout.cols - 1;
         assert!(matches!(move_spatial(MenuFocus::Item(right), 1, 0, layout),
             SpatialMove::Focus(MenuFocus::EdgeRight)));

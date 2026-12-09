@@ -485,7 +485,7 @@ fn fireball_shot_is_authored_to_burst_unlike_a_plain_bolt() {
     let spec = ambition_characters::brain::held_item_by_id(FIREBALL_ID).unwrap();
     app.world_mut()
         .entity_mut(player)
-        .insert(HeldItem::new(spec));
+        .insert(HeldItem::stored(spec));
     set_control(&mut app, player, true, false);
     app.update();
     let fires = ranged_fires(&mut app);
@@ -536,7 +536,7 @@ fn a_plain_ranged_bolt_does_not_burst() {
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     app.world_mut()
         .entity_mut(player)
-        .insert(HeldItem::new(gunsword_spec()));
+        .insert(HeldItem::stored(gunsword_spec()));
     set_control(&mut app, player, true, false);
     app.update();
     let fires = ranged_fires(&mut app);
@@ -560,7 +560,7 @@ fn a_hand_fired_held_shot_carries_the_weapons_recoil() {
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
     app.world_mut()
         .entity_mut(player)
-        .insert(HeldItem::new(gunsword_spec()));
+        .insert(HeldItem::stored(gunsword_spec()));
     set_control(&mut app, player, true, false);
     app.update();
     let fires = ranged_fires(&mut app);
@@ -826,17 +826,18 @@ fn a_grab_press_while_holding_drops_the_item_where_the_body_stands() {
 /// this pins the boundary of the unclosed inventory leg, not a feature: the
 /// mint exists because a quantity has no identity to hand back.
 #[test]
-fn throwing_a_menu_equipped_item_mints_an_identity_under_the_thrower() {
+fn throwing_the_bodys_own_equipment_mints_an_identity_under_the_thrower() {
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
     let mut app = App::new();
     app.insert_resource(ControlFrame::default());
     app.add_systems(Update, throw_held_item_system);
     let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
-    // Equipped with no `GroundItem` anywhere — the menu's shape.
+    // The body's own equipment, with no `GroundItem` anywhere: no store pays
+    // for the object it becomes.
     app.world_mut()
         .entity_mut(player)
-        .insert((HeldItem::new(axe_spec()), SimId::player_slot(0)));
+        .insert((HeldItem::own(axe_spec()), SimId::player_slot(0)));
 
     use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
     use ae::frame::{thread::PieceBudget};
@@ -859,6 +860,102 @@ fn throwing_a_menu_equipped_item_mints_an_identity_under_the_thrower() {
         vec![SimId::spawned(&SimId::player_slot(0), 0)],
         "a materialized instance is named under the body that materialized it",
     );
+}
+
+/// TWO HANDS ON THE LAST STORED BOMB MAKE ONE OBJECT. Both bodies equipped
+/// the bag's one bomb from the menu; both throw on one tick. The first throw
+/// spends the bomb and makes it; the second finds the bag empty, makes
+/// nothing, and its stale hand empties. Before the hand stated its source,
+/// the second throw minted a bomb with no spend.
+#[test]
+fn two_hands_on_the_last_stored_bomb_make_one_object() {
+    use ambition_characters::control::{DrivingParticipant, PlayerSlot};
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
+
+    let mut app = App::new();
+    app.insert_resource(ControlFrame::default());
+    let catalog = ambition_items::test_item_catalog().clone();
+    let bomb = ambition_items::test_item("bomb");
+    let mut owned = ambition_items::OwnedItems::default();
+    owned.grant(&catalog, bomb, 1);
+    app.insert_resource(catalog);
+    app.insert_resource(owned);
+    app.add_systems(Update, throw_held_item_system);
+    let spec = ambition_characters::brain::held_item_by_id("bomb").expect("a bomb has a held form");
+    let bodies = [0u8, 1].map(|slot| {
+        let body = spawn_player(&mut app, Vec2::new(100.0 + 200.0 * f32::from(slot), 100.0));
+        app.world_mut().entity_mut(body).remove::<(PlayerEntity, PrimaryPlayer)>();
+        app.world_mut()
+            .entity_mut(body)
+            .insert((HeldItem::stored(spec.clone()), SimId::player_slot(slot), DrivingParticipant(PlayerSlot(slot))));
+        set_control(&mut app, body, true, true);
+        body
+    });
+    app.update();
+    assert_eq!(app.world_mut().query::<&GroundItem>().iter(app.world()).count(), 1, "one bomb, one object");
+    assert_eq!(app.world().resource::<ambition_items::OwnedItems>().count(bomb), 0);
+    for body in bodies {
+        assert!(app.world().get::<HeldItem>(body).is_none(), "neither hand still claims the spent bomb");
+    }
+}
+
+/// A MOVE'S PROP IS NOBODY'S. A body brandishing a move's weapon cannot
+/// throw it: nothing is made, the hand keeps the prop, and the press stays
+/// the move's. Temporary equipment creates no ownership.
+#[test]
+fn a_moves_prop_is_not_thrown_and_makes_nothing() {
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
+    let mut app = App::new();
+    app.insert_resource(ControlFrame::default());
+    app.insert_resource(ambition_items::test_item_catalog().clone());
+    app.init_resource::<ambition_items::OwnedItems>();
+    app.add_systems(Update, throw_held_item_system);
+    let player = spawn_player(&mut app, Vec2::new(100.0, 100.0));
+    let spec = ambition_characters::brain::held_item_by_id("gun_sword").expect("a registered weapon");
+    app.world_mut().entity_mut(player).insert((HeldItem::prop(spec), SimId::player_slot(0)));
+    set_control(&mut app, player, true, true);
+    app.update();
+    assert_eq!(app.world_mut().query::<&GroundItem>().iter(app.world()).count(), 0, "a prop makes no object");
+    assert_eq!(app.world().get::<HeldItem>(player).map(|held| held.source), Some(HeldSource::Prop));
+    assert!(app.world().get::<ambition_characters::control::ActorControl>(player).unwrap().0.melee_pressed, "the press stays the move's");
+}
+
+/// A STOW POCKETS INTO THE ROOM IT COUNTED. Two bodies each hold a bomb picked
+/// up off the floor; the bag has room for one more. Both stow on one tick:
+/// the first pockets its bomb (the bag gains it in the same change), the
+/// second finds the bag full and puts its bomb down. No object ends without
+/// its quantity.
+#[test]
+fn two_stows_into_the_last_place_pocket_one_and_put_one_down() {
+    let mut app = App::new();
+    let catalog = ambition_items::test_item_catalog().clone();
+    let bomb = ambition_items::test_item("bomb");
+    let stack = catalog.stack(bomb).expect("a bomb stacks");
+    let mut owned = ambition_items::OwnedItems::default();
+    owned.grant(&catalog, bomb, stack - 1);
+    app.insert_resource(catalog);
+    app.insert_resource(owned);
+    let spec = ambition_characters::brain::held_item_by_id("bomb").expect("a bomb has a held form");
+    let bodies = [0.0f32, 200.0].map(|x| {
+        let body = spawn_player(&mut app, Vec2::new(100.0 + x, 100.0));
+        app.world_mut().entity_mut(body).insert(HeldItem::occurrence(spec.clone()));
+        let object = app.world_mut().spawn((
+            GroundItem::at_rest(spec.clone(), Vec2::new(100.0 + x, 100.0), MINTED_ITEM_HALF_EXTENT),
+            ItemCustody::Held { holder: body },
+            HeldMaterialBasis::default(),
+        )).id();
+        (body, object)
+    });
+    let mut changes = Vec::new();
+    for (body, _) in bodies {
+        changes.push(app.world_mut().run_system_cached_with(change_hand, (body, None)).expect("the hand's change runs"));
+    }
+    app.world_mut().flush();
+    assert_eq!(changes, [Ok(HandChange::Changed), Ok(HandChange::Changed)]);
+    assert_eq!(app.world().resource::<ambition_items::OwnedItems>().count(bomb), stack, "the bag received exactly one");
+    let pocketed = bodies.iter().filter(|(_, object)| app.world().get::<Pocketed>(*object).is_some()).count();
+    let put_down = bodies.iter().filter(|(_, object)| app.world().get::<ItemCustody>(*object) == Some(&ItemCustody::InWorld) && app.world().get::<Pocketed>(*object).is_none()).count();
+    assert_eq!((pocketed, put_down), (1, 1), "one bomb went into the bag; the other lies where it was let go");
 }
 
 // The production plugin's registration of `return_released_items` is pinned
@@ -1485,7 +1582,7 @@ fn a_brandished_move_weapon_does_not_orphan_the_item_in_custody() {
 
     let body = app
         .world_mut()
-        .spawn((BodyKinematics::default(), HeldItem::new(axe_spec())))
+        .spawn((BodyKinematics::default(), HeldItem::stored(axe_spec())))
         .id();
     let item = app
         .world_mut()
@@ -1512,10 +1609,10 @@ fn a_brandished_move_weapon_does_not_orphan_the_item_in_custody() {
         ..axe_spec()
     };
     app.world_mut().entity_mut(body).insert((
-        HeldItem::new(drawn),
+        HeldItem::prop(drawn),
         ambition_combat::held_items::MoveBrandishedItem {
             move_id: "admiral_side_special".to_string(),
-            previous: Some(axe_spec()),
+            previous: Some(HeldItem::occurrence(axe_spec())),
         },
     ));
     for _ in 0..3 {
@@ -1805,10 +1902,10 @@ mod multi_seat {
         let second = seated(&mut app, 1, "seat_b", Vec2::new(300.0, 100.0));
         app.world_mut()
             .entity_mut(first)
-            .insert(HeldItem::new(axe_spec()));
+            .insert(HeldItem::stored(axe_spec()));
         app.world_mut()
             .entity_mut(second)
-            .insert(HeldItem::new(gunsword_spec()));
+            .insert(HeldItem::stored(gunsword_spec()));
         set_control(&mut app, first, true, false);
         set_control(&mut app, second, true, false);
 
@@ -1843,10 +1940,10 @@ mod multi_seat {
         let second = seated(&mut app, 1, "seat_b", Vec2::new(300.0, 100.0));
         app.world_mut()
             .entity_mut(first)
-            .insert(HeldItem::new(axe_spec()));
+            .insert(HeldItem::stored(axe_spec()));
         app.world_mut()
             .entity_mut(second)
-            .insert(HeldItem::new(axe_spec()));
+            .insert(HeldItem::stored(axe_spec()));
         // Seat a presses nothing. Seat b asks for a Z-drop.
         app.world_mut()
             .get_mut::<ambition_characters::control::ActorControl>(second)
@@ -1884,8 +1981,8 @@ mod multi_seat {
 /// new catalog item with a held form and no row fails here by name.
 #[test]
 fn every_catalog_item_with_a_held_form_resolves_in_the_one_registry() {
-    let claimed: Vec<&'static str> = ambition_items::Item::ALL
-        .into_iter()
+    let claimed: Vec<&'static str> = ambition_items::test_item_catalog()
+        .items()
         .filter_map(|item| ambition_items::test_item_catalog().held_item_id(item))
         .collect();
     assert!(

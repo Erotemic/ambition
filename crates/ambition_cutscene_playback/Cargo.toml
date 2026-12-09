@@ -22,6 +22,8 @@ ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }
+# A role can be cast as a physical object a bound body holds (`RoleCast::HeldBy`).
+ambition_held_items = { path = "../ambition_held_items" }
 ambition_persistence = { path = "../ambition_persistence" }
 ambition_sfx = { path = "../ambition_sfx" }
 ambition_time = { path = "../ambition_time" }

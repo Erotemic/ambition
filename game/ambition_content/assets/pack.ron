@@ -40,6 +40,7 @@
         (path: "data/cutscene_settings.ron", schema: "cutscene_settings", version: 1),
         (path: "data/character_catalog.ron", schema: "character_catalog", version: 1),
         (path: "data/items.ron", schema: "item_catalog", version: 1),
+        (path: "data/inventory_grid.ron", schema: "inventory_grid", version: 1),
         (path: "data/quests.ron", schema: "quest_book", version: 1),
         // Several files, one library: the schema merges them in this order.
         (path: "data/cutscenes/sandbox.ron", schema: "cutscene_library", version: 1),

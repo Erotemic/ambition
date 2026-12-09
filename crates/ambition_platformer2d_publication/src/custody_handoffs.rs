@@ -213,7 +213,7 @@ mod custody_handoff_tests {
             .spawn((
                 SimId::placement(body),
                 ActionSet::default(),
-                HeldItem::new(HeldItemSpec {
+                HeldItem::occurrence(HeldItemSpec {
                     id: item.to_string(),
                     ..HeldItemSpec::default()
                 }),

@@ -23,7 +23,7 @@ const ROOM: &str = "central_hub_complex";
 /// The authored object used by the second fixture — a held weapon with a catalog
 /// slot, so picking it up crosses BOTH authorities in one press.
 const AUTHORED_REWARD: &str = "ground_gun_sword";
-const AUTHORED_REWARD_ITEM: Item = Item::GunSword;
+fn authored_reward_item() -> Item { ambition_platformer2d::items::test_item("gunsword") }
 
 /// The item the first fixture saves a COUNT of and then turns into an INSTANCE.
 /// A held gauntlet equipped out of the bag's count table, so there is no
@@ -31,7 +31,7 @@ const AUTHORED_REWARD_ITEM: Item = Item::GunSword;
 /// the authored reward above, and the two must be different items. Its throw
 /// is Shield+Attack ([`throw_what_the_hand_holds`]). (The Javelin, thrown by a
 /// plain Attack, was removed from the game on 2026-11-10.)
-const COUNTED_ITEM: Item = Item::Grapple;
+fn counted_item() -> Item { ambition_platformer2d::items::test_item("grapple") }
 
 /// Shield+Attack: the throw that throws anything a hand holds.
 /// `AgentAction` hardcodes `shield_held: false`, so this goes through the
@@ -111,8 +111,27 @@ fn resting_place(sim: &mut Platformer2dSimHarness, id: &SimId) -> (f32, f32) {
 /// through `Inventory` (I1) — the bag alone no longer counts a wielded weapon.
 fn catalog_count(sim: &mut Platformer2dSimHarness, item: Item) -> u32 {
     let in_hand = hand_item(sim);
-    ambition_platformer2d::item::Inventory::new(sim.world().resource::<OwnedItems>(), in_hand)
-        .count(item)
+    let stored_hand = hand_is_stored(sim);
+    let bag = sim.world().resource::<OwnedItems>();
+    // A hand that holds one of the bag's quantities is that quantity, not one
+    // more; a hand that holds an object is one more.
+    let inventory = if stored_hand {
+        ambition_platformer2d::item::Inventory::with_stored_hand(bag, in_hand)
+    } else {
+        ambition_platformer2d::item::Inventory::new(bag, in_hand)
+    };
+    inventory.count(item)
+}
+
+/// The primary body's hand holds one of the bag's quantities.
+fn hand_is_stored(sim: &mut Platformer2dSimHarness) -> bool {
+    let world = sim.world_mut();
+    world
+        .query_filtered::<Option<&Held>, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>()
+        .single(world)
+        .ok()
+        .flatten()
+        .is_some_and(|held| held.source.is_stored())
 }
 
 /// The catalog item in the primary body's hand.
@@ -134,7 +153,7 @@ fn saved_count(sim: &Platformer2dSimHarness, item: Item) -> u32 {
         .data()
         .items()
         .iter()
-        .find(|persisted| persisted.id == ambition_platformer2d::items::test_item_catalog().dialog_id(item).unwrap())
+        .find(|persisted| persisted.id == ambition_platformer2d::items::test_item_catalog().id(item).unwrap())
         .map(|persisted| persisted.count)
         .unwrap_or(0)
 }
@@ -198,7 +217,7 @@ fn save_the_inventory(sim: &mut Platformer2dSimHarness) {
 fn room_sim() -> Platformer2dSimHarness {
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(base(), 8);
-    crate::common::begin_without(&mut sim, &[AUTHORED_REWARD_ITEM, COUNTED_ITEM]);
+    crate::common::begin_without(&mut sim, &[authored_reward_item(), counted_item()]);
     sim
 }
 
@@ -225,13 +244,13 @@ fn equip_the_counted_item(
     >,
 ) {
     let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-    let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), COUNTED_ITEM)
+    let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), counted_item())
         .expect("the grapple is a wired weapon with a held spec");
     ambition_platformer2d::held_items::equip_held_spec(
         &mut commands,
         player,
         &mut repertoire,
-        spec,
+        ambition_platformer2d::combat::held_items::HeldItem::stored(spec),
     );
 }
 
@@ -264,18 +283,18 @@ fn a_saved_count_becomes_an_instance_and_the_two_authorities_are_compared() {
     // save by the shipped `persist_inventory_to_save`.
     sim.world_mut().write_message(ItemGrantRequested {
         participant: None,
-        item: COUNTED_ITEM,
+        item: counted_item(),
         count: 1,
     });
     sim.step_n(base(), 8);
     assert_eq!(
-        catalog_count(&mut sim, COUNTED_ITEM),
+        catalog_count(&mut sim, counted_item()),
         1,
         "the grant channel must put exactly one in the catalog"
     );
     save_the_inventory(&mut sim);
     assert_eq!(
-        saved_count(&sim, COUNTED_ITEM),
+        saved_count(&sim, counted_item()),
         1,
         "and the durable authority must have mirrored it — the whole fixture is \
          about what happens to THIS row"
@@ -283,7 +302,7 @@ fn a_saved_count_becomes_an_instance_and_the_two_authorities_are_compared() {
 
     // ── LOAD ─────────────────────────────────────────────────────────────────
     load_the_save(&mut sim);
-    let after_load = catalog_count(&mut sim, COUNTED_ITEM);
+    let after_load = catalog_count(&mut sim, counted_item());
     assert_eq!(
         after_load, 1,
         "the load restores the saved count, which is the quantity the menu then \
@@ -309,7 +328,7 @@ fn a_saved_count_becomes_an_instance_and_the_two_authorities_are_compared() {
         "equipping out of the catalog must not create a world instance — that is \
          the whole reason throwing one has to mint"
     );
-    let after_equip = catalog_count(&mut sim, COUNTED_ITEM);
+    let after_equip = catalog_count(&mut sim, counted_item());
 
     // ── THROW: the quantity becomes an instance ──────────────────────────────
     throw_what_the_hand_holds(&mut sim);
@@ -324,24 +343,24 @@ fn a_saved_count_becomes_an_instance_and_the_two_authorities_are_compared() {
         "throwing with no object behind the hand mints exactly one instance"
     );
     let minted = minted.into_iter().next().expect("one mint");
-    let after_throw = catalog_count(&mut sim, COUNTED_ITEM);
+    let after_throw = catalog_count(&mut sim, counted_item());
 
     // ── PICK IT UP ───────────────────────────────────────────────────────────
     let landed = resting_place(&mut sim, &minted);
     pick_up(&mut sim, landed, &minted);
-    let after_pickup = catalog_count(&mut sim, COUNTED_ITEM);
+    let after_pickup = catalog_count(&mut sim, counted_item());
 
     // ── BANK IT, then DIE ────────────────────────────────────────────────────
     crate::death_restores_the_checkpoint::commit_a_hub_checkpoint(&mut sim);
     die(&mut sim);
 
     let live = occurrences(&mut sim, &minted);
-    let after_death = catalog_count(&mut sim, COUNTED_ITEM);
+    let after_death = catalog_count(&mut sim, counted_item());
     // The second round-trip: mirror whatever the reset left behind, so the save
     // row below is what would actually land on disk.
     sim.step_n(base(), 8);
     save_the_inventory(&mut sim);
-    let saved_after_death = saved_count(&sim, COUNTED_ITEM);
+    let saved_after_death = saved_count(&sim, counted_item());
 
     eprintln!(
         "MEASURED  after_load={after_load} after_equip={after_equip} \
@@ -430,10 +449,10 @@ fn a_death_that_returns_the_object_leaves_nothing_in_the_catalog_claiming_it() {
     // NON-VACUITY: the starter roster must not already own this, or every
     // reading below is about the starter set rather than about this acquisition.
     assert_eq!(
-        catalog_count(&mut sim, AUTHORED_REWARD_ITEM),
+        catalog_count(&mut sim, authored_reward_item()),
         0,
         "the catalog must start without a `{}`",
-        ambition_platformer2d::items::test_item_catalog().dialog_id(AUTHORED_REWARD_ITEM).unwrap()
+        ambition_platformer2d::items::test_item_catalog().id(authored_reward_item()).unwrap()
     );
 
     // ── the checkpoint FIRST, with empty hands ───────────────────────────────
@@ -445,7 +464,7 @@ fn a_death_that_returns_the_object_leaves_nothing_in_the_catalog_claiming_it() {
 
     // ── CLAIM 1: held reads as owned, because the hand is projected ──────────
     assert_eq!(
-        catalog_count(&mut sim, AUTHORED_REWARD_ITEM),
+        catalog_count(&mut sim, authored_reward_item()),
         1,
         "⭐ the grid must still show the weapon you are carrying. Deleting the \
          grant without projecting the hand would leave a player holding an axe \
@@ -455,7 +474,7 @@ fn a_death_that_returns_the_object_leaves_nothing_in_the_catalog_claiming_it() {
     // ── CLAIM 2: and it is NOT a quantity, so the save does not write it ─────
     save_the_inventory(&mut sim);
     assert_eq!(
-        saved_count(&sim, AUTHORED_REWARD_ITEM),
+        saved_count(&sim, authored_reward_item()),
         0,
         "⛔ a HELD object must not reach the save as a count. It would come back \
          on the next load as a row while the room re-authors the object — one \
@@ -484,8 +503,8 @@ fn a_death_that_returns_the_object_leaves_nothing_in_the_catalog_claiming_it() {
     // ── CLAIM 3: the catalog went with it ────────────────────────────────────
     sim.step_n(base(), 8);
     save_the_inventory(&mut sim);
-    let still_owned = catalog_count(&mut sim, AUTHORED_REWARD_ITEM);
-    let still_saved = saved_count(&sim, AUTHORED_REWARD_ITEM);
+    let still_owned = catalog_count(&mut sim, authored_reward_item());
+    let still_saved = saved_count(&sim, authored_reward_item());
     eprintln!("MEASURED  still_owned={still_owned} still_saved={still_saved}");
     assert_eq!(
         still_owned,
@@ -493,7 +512,7 @@ fn a_death_that_returns_the_object_leaves_nothing_in_the_catalog_claiming_it() {
         "⛔ the object is back on its pedestal, so nothing may still claim it. A \
          `{}` that survives here is a phantom the menu will equip and mint a \
          second real one from",
-        ambition_platformer2d::items::test_item_catalog().dialog_id(AUTHORED_REWARD_ITEM).unwrap()
+        ambition_platformer2d::items::test_item_catalog().id(authored_reward_item()).unwrap()
     );
     assert_eq!(
         still_saved, 0,
@@ -523,13 +542,13 @@ fn a_granted_quantity_survives_the_death_that_retracts_the_instance_minted_from_
     // ── the entitlement, conferred with NO object behind it ──────────────────
     sim.world_mut().write_message(ItemGrantRequested {
         participant: None,
-        item: COUNTED_ITEM,
+        item: counted_item(),
         count: 1,
     });
     sim.step_n(base(), 8);
     save_the_inventory(&mut sim);
     assert_eq!(
-        saved_count(&sim, COUNTED_ITEM),
+        saved_count(&sim, counted_item()),
         1,
         "⭐⭐ NON-VACUITY: this really is a STORED quantity, not a projected hand \
          — the save writes it, which the held-object case above proves it would \
@@ -573,8 +592,8 @@ fn a_granted_quantity_survives_the_death_that_retracts_the_instance_minted_from_
 
     sim.step_n(base(), 8);
     save_the_inventory(&mut sim);
-    let granted = catalog_count(&mut sim, COUNTED_ITEM);
-    let granted_saved = saved_count(&sim, COUNTED_ITEM);
+    let granted = catalog_count(&mut sim, counted_item());
+    let granted_saved = saved_count(&sim, counted_item());
     eprintln!("MEASURED  granted={granted} granted_saved={granted_saved}");
     assert_eq!(
         granted, 1,
@@ -607,19 +626,19 @@ fn a_load_then_a_death_keeps_what_the_file_remembered() {
     sim.world_mut()
         .write_message(ambition_platformer2d::item::ItemGrantRequested {
             participant: None,
-            item: COUNTED_ITEM,
+            item: counted_item(),
             count: 1,
         });
     sim.step_n(base(), 4);
     save_the_inventory(&mut sim);
-    let before = catalog_count(&mut sim, COUNTED_ITEM);
+    let before = catalog_count(&mut sim, counted_item());
     assert_eq!(before, 1, "the grant must land, or this measures nothing");
 
     // Copy only the file into a second harness.
     let persisted = sim.world().resource::<AmbitionGameSave>().clone();
     let mut reloaded = room_sim();
     assert_eq!(
-        catalog_count(&mut reloaded, COUNTED_ITEM),
+        catalog_count(&mut reloaded, counted_item()),
         0,
         "the fresh-process poison requires pre-load live state to differ from disk",
     );
@@ -631,7 +650,7 @@ fn a_load_then_a_death_keeps_what_the_file_remembered() {
     reloaded.step_n(base(), 60);
 
     assert_eq!(
-        catalog_count(&mut reloaded, COUNTED_ITEM),
+        catalog_count(&mut reloaded, counted_item()),
         before,
         "the first death after a fresh-process load took back what the file remembered —          the entitlement baseline captured the pre-load bag instead of the restored one"
     );

@@ -17,8 +17,12 @@ use bevy::ecs::system::SystemState;
 use bevy::prelude::{App, Commands, Entity, IntoScheduleConfigs, MessageWriter, Query, Res, ResMut, World};
 
 const CASE: &str = "intro_bench_case";
-const BOMB: &str = "intro_brute_bomb";
-const BREACH_BOMB: &str = "intro_breach_bomb";
+/// The scene whose bomb wounds the Creator, and its role for that bomb.
+const BRUTE_SCENE: &str = "intro_brute_takes_the_case";
+const BRUTE_BOMB_ROLE: &str = "brute_bomb";
+/// The roles the workshop's scenes bind to the bombs they draw. A bound bomb
+/// in the workshop is the story's: a player cannot take it.
+const STORY_BOMB_ROLES: &[&str] = &[BRUTE_BOMB_ROLE, "breach_bomb"];
 const SIDING: &str = "intro_freight_yard";
 const RECOVERY_MARK: &str = "intro_case_recovery";
 const WORKSHOP: &str = "intro_wake_room";
@@ -87,15 +91,27 @@ fn observe_workshop(
             });
         }
     };
-    let bomb_id = SimId::placement(BOMB);
+    // THE BRUTE'S BOMB IS AN OCCURRENCE, NOT A KIND. The scene binds the
+    // bomb the brute draws to its `brute_bomb` role; only a hit by that exact
+    // object, in the room the scene plays in, wounds the Creator for the
+    // story. Another bomb is another object. The role outlives the object,
+    // so a blast is still that bomb's after the bomb has gone.
+    let brute_bomb = |room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance| {
+        active
+            .iter()
+            .find(|scene| scene.script_id() == BRUTE_SCENE && scene.room == Some(room.ordinal()))
+            .and_then(|scene| scene.role(BRUTE_BOMB_ROLE))
+            .map(|id| SimId::from_snapshot(id.to_owned()))
+    };
     for hit in hits.read() {
+        let Some(room) = hit.identity.room else { continue };
+        let Some(bomb_id) = brute_bomb(room) else { continue };
         if hit.attacker_identity.as_ref().and_then(|id| id.id.as_ref()) != Some(&bomb_id)
             || hit.resolution.damage_applied() <= 0
             || !cast.get(hit.body).is_ok_and(|form| form.id() == "npc_creator")
         {
             continue;
         }
-        let Some(room) = hit.identity.room else { continue };
         if name_of(room) == Some(WORKSHOP) {
             record("intro_dennis_wounded", room);
         }
@@ -109,9 +125,15 @@ fn observe_workshop(
         }
     }
     let case = SimId::placement(CASE);
-    let breach_bomb = SimId::placement(BREACH_BOMB);
+    // The bombs the workshop's scenes bound: a player cannot catch or take
+    // them while they are in the workshop, so the door and the wound happen.
+    let story_bombs: Vec<SimId> = active
+        .iter()
+        .flat_map(|scene| STORY_BOMB_ROLES.iter().filter_map(|role| scene.role(role)))
+        .map(|id| SimId::from_snapshot(id.to_owned()))
+        .collect();
     for (entity, id, custody, restriction) in &objects {
-        let story_item = [&case, &bomb_id, &breach_bomb].contains(&id);
+        let story_item = *id == case || story_bombs.contains(id);
         if !story_item && restriction.is_none() {
             continue;
         }

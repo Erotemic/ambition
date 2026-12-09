@@ -197,7 +197,7 @@ fn a_behavior_factory_builds_real_body_clusters_with_state_and_replays() {
     }).unwrap();
     let parents = setup(&mut sim);
     let bag_before = sim.world().resource::<ambition_platformer2d::items::OwnedItems>()
-        .count(ambition_platformer2d::items::Item::ManaCell);
+        .count(ambition_platformer2d::items::test_item("manacell"));
     let before: Vec<_> = parents.iter().map(|body| sim.world().get::<SimIdCounter>(*body).unwrap().0).collect();
     sim.step_n(AgentAction::default(), 24);
     let mut roots = Vec::new();
@@ -239,7 +239,7 @@ fn a_behavior_factory_builds_real_body_clusters_with_state_and_replays() {
     }
     assert_eq!(roots.len(), 4);
     assert_eq!(sim.world().resource::<ambition_platformer2d::items::OwnedItems>()
-        .count(ambition_platformer2d::items::Item::ManaCell), bag_before + 4);
+        .count(ambition_platformer2d::items::test_item("manacell")), bag_before + 4);
     for pair in roots.chunks_exact(2) {
         let aggression = sim.world().get::<ambition_platformer2d::combat::components::ActorAggression>(pair[0]).unwrap();
         assert_eq!(aggression.grudge.and_then(|grudge| grudge.body()), Some(pair[1]),

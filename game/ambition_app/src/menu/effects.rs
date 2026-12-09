@@ -35,7 +35,7 @@ pub enum MenuAction {
 
 /// Decide the action for confirming `item`, against the bag and what the
 /// body has equipped in its hand and worn abilities.
-pub fn decide(items: &ItemCatalog, item: Item, owned: &Inventory<'_>, equipped: EquippedItems) -> MenuAction {
+pub fn decide(items: &ItemCatalog, item: Item, owned: &Inventory<'_>, equipped: &EquippedItems) -> MenuAction {
     if !owned.has(item) {
         return MenuAction::NotOwned(item);
     }
@@ -50,13 +50,11 @@ pub fn decide(items: &ItemCatalog, item: Item, owned: &Inventory<'_>, equipped: 
         // body's, so to change it is to equip another one.
         ItemCategory::Ability if items.equips(item) && !equipped.contains(item) => MenuAction::Equip(item),
         ItemCategory::Ability => MenuAction::Inspect(item),
-        ItemCategory::Consumable => match item {
-            Item::HealthCell | Item::ManaCell => MenuAction::UseConsumable(item),
-            // The battery has no in-menu use yet.
-            _ => MenuAction::Inspect(item),
-        },
+        // A consumable with a use is used; one with none is only read.
+        ItemCategory::Consumable if items.use_effect(item).is_some() => MenuAction::UseConsumable(item),
+        ItemCategory::Consumable => MenuAction::Inspect(item),
         ItemCategory::PresentationToggle => MenuAction::TogglePresentation(item),
-        ItemCategory::KeyItem | ItemCategory::Reserved => MenuAction::Inspect(item),
+        ItemCategory::KeyItem => MenuAction::Inspect(item),
     }
 }
 
@@ -80,6 +78,8 @@ pub fn status_for(items: &ItemCatalog, action: MenuAction) -> String {
 #[derive(bevy::ecs::system::SystemParam)]
 pub(crate) struct MenuBodySource<'w, 's> {
     items: ambition_platformer2d::items::ItemCatalogRead<'w>,
+    /// The game's equipment grid, a presentation of the catalog.
+    grid: Option<Res<'w, ambition_content::inventory_layout::InventoryGridLayout>>,
     drivers: Query<'w, 's, (Entity, &'static DrivingParticipant)>,
     held: Query<'w, 's, Option<&'static HeldItem>>,
     worn: Query<'w, 's, Option<&'static ambition_platformer2d::characters::equipment::WornEquipment>>,
@@ -92,12 +92,23 @@ fn body_for_slot(drivers: &Query<(Entity, &DrivingParticipant)>, participant: Pl
 }
 
 /// The equipment and identity read from one controlled body at this boundary.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct MenuBodyFacts {
     pub entity: Entity,
     pub participant: PlayerSlot,
     pub in_hand: Option<Item>,
+    /// The hand holds one of the bag's own quantities, not a separate object.
+    pub hand_is_stored: bool,
     pub equipped: EquippedItems,
+}
+
+impl MenuBodyFacts {
+    /// What this body has: the bag, and its hand.
+    pub(crate) fn inventory<'a>(&self, owned: &'a OwnedItems) -> Inventory<'a> {
+        let mut inventory = Inventory::new(owned, self.in_hand);
+        inventory.hand_is_stored = self.hand_is_stored;
+        inventory
+    }
 }
 
 impl MenuBodySource<'_, '_> {
@@ -107,14 +118,22 @@ impl MenuBodySource<'_, '_> {
         let entity = body_for_slot(&self.drivers, participant)?;
         let held = self.held.get(entity).ok().flatten();
         let in_hand = item_in_hand(self.items.get(), held);
+        let hand_is_stored = held.is_some_and(|held| held.source.is_stored());
         Some(MenuBodyFacts {
-            entity, participant, in_hand,
+            entity, participant, in_hand, hand_is_stored,
             equipped: EquippedItems::of(self.items(), in_hand, self.worn.get(entity).ok().flatten()),
         })
     }
 
     pub(crate) fn items(&self) -> &ItemCatalog { self.items.get() }
-    pub(crate) fn items_changed(&self) -> bool { self.items.is_changed() }
+    pub(crate) fn items_changed(&self) -> bool {
+        self.items.is_changed() || self.grid.as_ref().is_some_and(|grid| grid.is_changed())
+    }
+
+    /// The equipment page's cells: the game's grid against its catalog.
+    pub(crate) fn cells(&self) -> crate::menu::model::ItemCells {
+        crate::menu::model::ItemCells::of(self.items(), self.grid.as_deref().map(|grid| &grid.0))
+    }
 }
 
 /// Where a menu asks the simulation to use a consumable, to equip an item or
@@ -201,9 +220,9 @@ pub(crate) fn dispatch_item_confirm(
 ) -> MenuAction {
     let Some(body) = body_source.read(owner) else { return MenuAction::Inspect(item); };
     let items = body_source.items();
-    let action = decide(items, item, &Inventory::new(owned, body.in_hand), body.equipped);
+    let action = decide(items, item, &body.inventory(owned), &body.equipped);
     if let MenuAction::TogglePresentation(item) = action {
-        if let Some(id) = items.dialog_id(item) {
+        if let Some(id) = items.id(item) {
             settings.toggle_presentation_item(id);
         }
     } else {
@@ -223,10 +242,10 @@ pub(crate) fn apply_menu_action(participant: PlayerSlot, action: MenuAction, req
         MenuAction::Unequip(_item) => {
             requests.stows.write(ambition_platformer2d::items::ItemStowRequested { participant });
         }
-        MenuAction::UseConsumable(item @ (Item::HealthCell | Item::ManaCell)) => {
+        MenuAction::UseConsumable(item) => {
             requests.uses.write(ambition_platformer2d::items::ItemUseRequested { participant, item });
         }
-        MenuAction::UseConsumable(_) | MenuAction::TogglePresentation(_) | MenuAction::Inspect(_) | MenuAction::NotOwned(_) => {}
+        MenuAction::TogglePresentation(_) | MenuAction::Inspect(_) | MenuAction::NotOwned(_) => {}
     }
 }
 
@@ -241,7 +260,7 @@ mod tests {
 
     /// What confirming `item` does for a body with `hand` in its hand, wearing `worn`.
     fn decide_for(item: Item, owned: &OwnedItems, hand: Option<Item>, worn: Option<&WornEquipment>) -> MenuAction {
-        decide(catalog(), item, &Inventory::new(owned, hand), EquippedItems::of(catalog(), hand, worn))
+        decide(catalog(), item, &Inventory::new(owned, hand), &EquippedItems::of(catalog(), hand, worn))
     }
 
     /// THE MENU ASKS; IT DOES NOT TAKE. An equip and a stow from the menu are
@@ -266,11 +285,11 @@ mod tests {
             ambition_platformer2d::platformer::lifecycle::SessionScopeId(1),
         ));
         let body = app.world_mut().spawn(DrivingParticipant(PlayerSlot(1))).id();
-        app.insert_resource(Asked(PlayerSlot(1), MenuAction::Equip(Item::GunSword)));
+        app.insert_resource(Asked(PlayerSlot(1), MenuAction::Equip(ambition_platformer2d::items::test_item("gunsword"))));
         app.add_systems(Update, ask);
         app.update();
         assert_eq!(app.world().resource::<HostIntentLedger<ItemEquipRequested>>().depth(), 1);
-        app.insert_resource(Asked(PlayerSlot(1), MenuAction::Unequip(Item::GunSword)));
+        app.insert_resource(Asked(PlayerSlot(1), MenuAction::Unequip(ambition_platformer2d::items::test_item("gunsword"))));
         app.update();
         assert_eq!(app.world().resource::<HostIntentLedger<ItemStowRequested>>().depth(), 1);
         assert!(app.world().get::<HeldItem>(body).is_none(), "the menu put nothing in the hand");
@@ -279,15 +298,15 @@ mod tests {
     #[test]
     fn unowned_item_is_a_noop_action() {
         let owned = OwnedItems::default();
-        assert_eq!(decide_for(Item::GunSword, &owned, None, None), MenuAction::NotOwned(Item::GunSword));
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("gunsword"), &owned, None, None), MenuAction::NotOwned(ambition_platformer2d::items::test_item("gunsword")));
     }
 
     #[test]
     fn weapon_toggles_between_equip_and_unequip() {
         let mut owned = OwnedItems::default();
-        owned.grant(catalog(), Item::GunSword, 1);
-        assert_eq!(decide_for(Item::GunSword, &owned, None, None), MenuAction::Equip(Item::GunSword));
-        assert_eq!(decide_for(Item::GunSword, &owned, Some(Item::GunSword), None), MenuAction::Unequip(Item::GunSword));
+        owned.grant(catalog(), ambition_platformer2d::items::test_item("gunsword"), 1);
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("gunsword"), &owned, None, None), MenuAction::Equip(ambition_platformer2d::items::test_item("gunsword")));
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("gunsword"), &owned, Some(ambition_platformer2d::items::test_item("gunsword")), None), MenuAction::Unequip(ambition_platformer2d::items::test_item("gunsword")));
     }
 
     /// THE DEFECT THE MIRROR HAD: a second seat picking up a gun-sword marked
@@ -308,7 +327,7 @@ mod tests {
         let sword = held_item_by_id("gun_sword").unwrap();
         // Seat two, wielding.
         app.world_mut()
-            .spawn((DrivingParticipant(PlayerSlot(1)), HeldItem::new(sword.clone())));
+            .spawn((DrivingParticipant(PlayerSlot(1)), HeldItem::stored(sword.clone())));
         // The primary player, empty-handed.
         let primary = app.world_mut().spawn((PlayerEntity, PrimaryPlayer, DrivingParticipant(PlayerSlot(0)))).id();
         app.update();
@@ -320,9 +339,9 @@ mod tests {
         // And the primary's own hand does.
         app.world_mut()
             .entity_mut(primary)
-            .insert(HeldItem::new(sword));
+            .insert(HeldItem::stored(sword));
         app.update();
-        assert_eq!(app.world().resource::<Seen>().0, Some(Some(Item::GunSword)));
+        assert_eq!(app.world().resource::<Seen>().0, Some(Some(ambition_platformer2d::items::test_item("gunsword"))));
     }
 
     /// A weapon picked up off the FLOOR has no stored copy; the hand is the
@@ -332,40 +351,40 @@ mod tests {
     fn a_wielded_weapon_with_no_stored_copy_is_owned_and_stowable() {
         let owned = OwnedItems::default();
         assert_eq!(
-            decide_for(Item::GunSword, &owned, Some(Item::GunSword), None),
-            MenuAction::Unequip(Item::GunSword)
+            decide_for(ambition_platformer2d::items::test_item("gunsword"), &owned, Some(ambition_platformer2d::items::test_item("gunsword")), None),
+            MenuAction::Unequip(ambition_platformer2d::items::test_item("gunsword"))
         );
-        assert_eq!(decide_for(Item::GunSword, &owned, None, None), MenuAction::NotOwned(Item::GunSword));
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("gunsword"), &owned, None, None), MenuAction::NotOwned(ambition_platformer2d::items::test_item("gunsword")));
     }
 
     #[test]
     fn usable_consumables_use_others_inspect() {
         let mut owned = OwnedItems::default();
-        owned.grant(catalog(), Item::HealthCell, 1);
-        owned.grant(catalog(), Item::ManaCell, 1);
-        owned.grant(catalog(), Item::SpareBattery, 1);
-        assert_eq!(decide_for(Item::HealthCell, &owned, None, None), MenuAction::UseConsumable(Item::HealthCell));
-        assert_eq!(decide_for(Item::ManaCell, &owned, None, None), MenuAction::UseConsumable(Item::ManaCell));
+        owned.grant(catalog(), ambition_platformer2d::items::test_item("healthcell"), 1);
+        owned.grant(catalog(), ambition_platformer2d::items::test_item("manacell"), 1);
+        owned.grant(catalog(), ambition_platformer2d::items::test_item("sparebattery"), 1);
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("healthcell"), &owned, None, None), MenuAction::UseConsumable(ambition_platformer2d::items::test_item("healthcell")));
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("manacell"), &owned, None, None), MenuAction::UseConsumable(ambition_platformer2d::items::test_item("manacell")));
         // Owned but no effect → inspect.
-        assert_eq!(decide_for(Item::SpareBattery, &owned, None, None), MenuAction::Inspect(Item::SpareBattery));
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("sparebattery"), &owned, None, None), MenuAction::Inspect(ambition_platformer2d::items::test_item("sparebattery")));
     }
 
     #[test]
     fn key_items_inspect_when_owned() {
         let mut owned = OwnedItems::default();
-        owned.grant(catalog(), Item::FieldSurvey, 1);
-        assert_eq!(decide_for(Item::FieldSurvey, &owned, None, None), MenuAction::Inspect(Item::FieldSurvey));
+        owned.grant(catalog(), ambition_platformer2d::items::test_item("fieldsurvey"), 1);
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("fieldsurvey"), &owned, None, None), MenuAction::Inspect(ambition_platformer2d::items::test_item("fieldsurvey")));
     }
 
     #[test]
     fn a_held_gauntlet_equips_like_a_weapon() {
         let mut owned = OwnedItems::default();
-        owned.grant(catalog(), Item::MarkRecall, 1);
-        assert!(catalog().held_item_id(Item::MarkRecall).is_some(), "Mark/Recall is wired");
-        assert_eq!(decide_for(Item::MarkRecall, &owned, None, None), MenuAction::Equip(Item::MarkRecall));
+        owned.grant(catalog(), ambition_platformer2d::items::test_item("markrecall"), 1);
+        assert!(catalog().held_item_id(ambition_platformer2d::items::test_item("markrecall")).is_some(), "Mark/Recall is wired");
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("markrecall"), &owned, None, None), MenuAction::Equip(ambition_platformer2d::items::test_item("markrecall")));
         assert_eq!(
-            decide_for(Item::MarkRecall, &owned, Some(Item::MarkRecall), None),
-            MenuAction::Unequip(Item::MarkRecall)
+            decide_for(ambition_platformer2d::items::test_item("markrecall"), &owned, Some(ambition_platformer2d::items::test_item("markrecall")), None),
+            MenuAction::Unequip(ambition_platformer2d::items::test_item("markrecall"))
         );
     }
 
@@ -374,15 +393,15 @@ mod tests {
     #[test]
     fn an_ability_variant_equips_until_it_is_in_effect() {
         let owned = OwnedItems::starter(catalog());
-        assert_eq!(decide_for(Item::EyeLaser, &owned, None, None), MenuAction::Equip(Item::EyeLaser));
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("eyelaser"), &owned, None, None), MenuAction::Equip(ambition_platformer2d::items::test_item("eyelaser")));
         assert_eq!(
-            decide_for(Item::Fireball, &owned, None, None),
-            MenuAction::Inspect(Item::Fireball),
+            decide_for(ambition_platformer2d::items::test_item("fireball"), &owned, None, None),
+            MenuAction::Inspect(ambition_platformer2d::items::test_item("fireball")),
             "the body's own projectile is in effect while nothing holds the slot"
         );
         let mut worn = WornEquipment::default();
-        worn.equip(catalog().wears(Item::EyeLaser).unwrap().clone());
-        assert_eq!(decide_for(Item::EyeLaser, &owned, None, Some(&worn)), MenuAction::Inspect(Item::EyeLaser));
-        assert_eq!(decide_for(Item::Fireball, &owned, None, Some(&worn)), MenuAction::Equip(Item::Fireball));
+        worn.equip(catalog().wears(ambition_platformer2d::items::test_item("eyelaser")).unwrap().clone());
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("eyelaser"), &owned, None, Some(&worn)), MenuAction::Inspect(ambition_platformer2d::items::test_item("eyelaser")));
+        assert_eq!(decide_for(ambition_platformer2d::items::test_item("fireball"), &owned, None, Some(&worn)), MenuAction::Equip(ambition_platformer2d::items::test_item("fireball")));
     }
 }

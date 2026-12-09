@@ -49,7 +49,11 @@ pub(crate) fn dispatch_menu_action(
 ) {
     match action {
         MenuPageAction::Map(_) => unreachable!("the map handles its own actions"),
-        MenuPageAction::Equip(item) | MenuPageAction::Use(item) => {
+        // A cell with no item: nothing to do but say so.
+        MenuPageAction::Cell(_) => {
+            play_ui(sfx, ambition_platformer2d::sfx::ids::UI_MENU_ERROR);
+        }
+        MenuPageAction::Equip(_, item) | MenuPageAction::Use(_, item) => {
             let decided =
                 dispatch_item_confirm(owner, item, owned, body_source, settings, requests);
             // Pick the confirm sound from the RESOLVED action so equip/unequip/use
@@ -333,7 +337,7 @@ pub(crate) fn menu_action_activated(
                 }
                 let body = body_source.read(menu_owner.owner);
                 let aspect = super::map_page::frame_aspect(system.backend(), regions.get(menu_entity).ok());
-                let close = match map_page.apply(&mut browser, body.map(|body| body.entity), action, aspect) {
+                let close = match map_page.apply(&mut browser, body.as_ref().map(|body| body.entity), action, aspect) {
                     MapOutcome::Stay => false,
                     MapOutcome::Close => {
                         play_ui(&mut sfx, ambition_platformer2d::sfx::ids::UI_MENU_CLOSE);

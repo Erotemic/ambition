@@ -292,7 +292,13 @@ pub(crate) fn apply_actor_hit(
         // What the body is actually holding, captured beside `caps` and for
         // the same reason: the death branch below runs after the resolver has
         // borrowed `em` mutably, and this is a read of pre-death state.
-        let held_at_death = em.held_item.map(|held| held.spec.clone());
+        // Only the body's own equipment becomes a dropped object. A hand that
+        // holds an object leaves it by custody (`return_released_items`); a
+        // bag's quantity stays the bag's; a move's prop is nobody's.
+        let held_at_death = em
+            .held_item
+            .filter(|held| held.source == ambition_combat::held_items::HeldSource::Own)
+            .map(|held| held.spec.clone());
         // THE shared victim-side mechanics (§A2): consume-time i-frame gate,
         // the reactive shield block (the body's RESOLVED guard — a possessing
         // human and an AI brain block identically, invariants I2/I3; the same

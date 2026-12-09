@@ -10,18 +10,65 @@ use bevy::prelude::{Commands, Component, Entity, Query};
 /// Runtime component attached to actors that are visibly / mechanically holding
 /// an item. The spec is data-authored in `character_archetypes.ron` and cloned onto
 /// the actor when it spawns or changes state.
+///
+/// The [`HeldSource`] says what the hand's item IS, and so what letting go of
+/// it means. A release never infers it from whether an object can be found.
 #[derive(Component, Clone, Debug, PartialEq)]
 pub struct HeldItem {
     pub spec: ambition_characters::brain::HeldItemSpec,
+    pub source: HeldSource,
+}
+
+/// What a hand's item is, and so what letting go of it does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum HeldSource {
+    /// A physical occurrence in this body's custody (`ItemCustody::Held`):
+    /// picked up, drawn, caught or handed over. Letting go puts that same
+    /// object down. Nothing is made.
+    Occurrence,
+    /// One of the participants' stored quantities (the bag), not yet an
+    /// object: a menu or a script equipped it. Letting go spends one stored
+    /// quantity and makes it an object, or is refused when none is left.
+    Stored,
+    /// The body's own equipment: its character's, or a scene's `actor.hold`.
+    /// No store pays for it. Letting go makes it an object once, under the
+    /// body's identity, and the hand is then empty.
+    Own,
+    /// A move's prop ([`MoveBrandishedItem`]): presentation and the move's
+    /// verbs. It is never let go as an object and never owned.
+    Prop,
 }
 
 impl HeldItem {
-    pub fn new(spec: ambition_characters::brain::HeldItemSpec) -> Self {
-        Self { spec }
+    /// A hand that holds a physical object in its custody.
+    pub fn occurrence(spec: ambition_characters::brain::HeldItemSpec) -> Self {
+        Self { spec, source: HeldSource::Occurrence }
+    }
+
+    /// A hand that holds one of the bag's stored quantities.
+    pub fn stored(spec: ambition_characters::brain::HeldItemSpec) -> Self {
+        Self { spec, source: HeldSource::Stored }
+    }
+
+    /// A hand that holds the body's own equipment.
+    pub fn own(spec: ambition_characters::brain::HeldItemSpec) -> Self {
+        Self { spec, source: HeldSource::Own }
+    }
+
+    /// A hand that holds a move's prop.
+    pub fn prop(spec: ambition_characters::brain::HeldItemSpec) -> Self {
+        Self { spec, source: HeldSource::Prop }
     }
 
     pub fn id(&self) -> &str {
         self.spec.id.as_str()
+    }
+}
+
+impl HeldSource {
+    /// The hand's item is one of the bag's quantities, not one more thing.
+    pub fn is_stored(self) -> bool {
+        self == Self::Stored
     }
 }
 
@@ -45,7 +92,7 @@ pub struct MoveBrandishedItem {
     /// The complete item spec displaced by the move, or `None` if the
     /// hand was empty. Store the value to restore it without a second
     /// catalog lookup that might fail and lose an existing item.
-    pub previous: Option<ambition_characters::brain::HeldItemSpec>,
+    pub previous: Option<HeldItem>,
 }
 
 /// The localizer's window on a brandish: WHICH move drew it and WHAT it
@@ -70,7 +117,7 @@ pub fn move_brandished_item_probe(item: &MoveBrandishedItem) -> u64 {
     // ⚠ Still the ID and nothing else: the probe's job is a stable checksum, and
     // widening it to the whole spec would change every recorded value for no
     // gain -- two bodies holding the same id hold the same spec.
-    out = out.rotate_left(17) ^ item.previous.as_ref().map_or(0, |spec| hash(&spec.id));
+    out = out.rotate_left(17) ^ item.previous.as_ref().map_or(0, |held| hash(&held.spec.id));
     out
 }
 
@@ -143,7 +190,9 @@ pub fn brandish_the_playing_move_s_weapon(
                     );
                     continue;
                 };
-                let brandishing = HeldItem::new(spec);
+                // A prop: the move's, not the body's. It is never let go as
+                // an object, and the restore puts back the hand it displaced.
+                let brandishing = HeldItem::prop(spec);
                 refold(entity, Some(&brandishing));
                 commands.entity(entity).insert((
                     brandishing,
@@ -156,7 +205,7 @@ pub fn brandish_the_playing_move_s_weapon(
                         // fighter's own hands rather than to the middle of it.
                         previous: match brandished {
                             Some(active) => active.previous.clone(),
-                            None => held.map(|h| h.spec.clone()),
+                            None => held.cloned(),
                         },
                     },
                 ));
@@ -169,8 +218,7 @@ pub fn brandish_the_playing_move_s_weapon(
                 // body was carrying nothing before the move -- the one reading
                 // that legitimately ends with an empty hand.
                 match active.previous.clone() {
-                    Some(spec) => {
-                        let restored = HeldItem::new(spec);
+                    Some(restored) => {
                         refold(entity, Some(&restored));
                         body.insert(restored);
                     }
@@ -323,7 +371,7 @@ mod tests {
         let body = app
             .world_mut()
             .spawn((
-                HeldItem::new(carried.clone()),
+                HeldItem::own(carried.clone()),
                 crate::moveset::MovePlayback::new(
                     drawing("run_out_the_guns", Some("admiral_gun_sword")),
                     1.0,
@@ -415,7 +463,7 @@ mod tests {
         let body = app
             .world_mut()
             .spawn((
-                HeldItem::new(raiders_own),
+                HeldItem::own(raiders_own),
                 crate::moveset::MovePlayback::new(
                     drawing("run_out_the_guns", Some("admiral_gun_sword")),
                     1.0,
@@ -445,7 +493,7 @@ mod tests {
         let body = app
             .world_mut()
             .spawn((
-                HeldItem::new(raiders_own),
+                HeldItem::own(raiders_own),
                 crate::moveset::MovePlayback::new(
                     drawing("first", Some("admiral_gun_sword")),
                     1.0,
@@ -480,7 +528,7 @@ mod tests {
         let body = app
             .world_mut()
             .spawn((
-                HeldItem::new(picked_up),
+                HeldItem::occurrence(picked_up),
                 crate::moveset::MovePlayback::new(drawing("plain_jab", None), 1.0),
             ))
             .id();

@@ -242,15 +242,9 @@ impl OwnedItemsBaseline {
         use ambition_platformer2d_core::snapshot::{checksum_bytes, put_u64};
         // The STORED quantities (`count`, the view the save writes), which
         // leave out the equipped projection for the same reason this checksum
-        // must. Each slot is keyed by its grid index: a checksum has no world
-        // to ask for a catalog, and the index is the same in every process, so
-        // two peers hash the same bag to the same bytes whatever content each
-        // installed.
-        let rows: Vec<(ambition_items::Item, u32)> = ambition_items::Item::ALL
-            .into_iter()
-            .map(|item| (item, self.bag.count(item)))
-            .filter(|(_, count)| *count > 0)
-            .collect();
+        // must. Each item is keyed by its catalog index: two peers that play
+        // one catalog issue the same indices.
+        let rows: Vec<(ambition_items::Item, u32)> = self.bag.held().collect();
         let mut bytes = Vec::new();
         put_u64(&mut bytes, self.purse as u32 as u64);
         put_u64(&mut bytes, rows.len() as u64);

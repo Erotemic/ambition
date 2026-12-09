@@ -17,7 +17,6 @@ use ambition_app::rl_sim::{
 };
 
 type OwnedItems = ambition_platformer2d::item::OwnedItems;
-type Item = ambition_platformer2d::item::Item;
 
 const ROOM: &str = "combat_calibration_lab";
 
@@ -31,7 +30,7 @@ fn grant_each_tick_from_four(
     mut owned: bevy::prelude::ResMut<OwnedItems>,
 ) {
     if tick.0 >= 4 {
-        owned.grant(ambition_platformer2d::items::test_item_catalog(), Item::HealthCell, 1);
+        owned.grant(ambition_platformer2d::items::test_item_catalog(), ambition_platformer2d::items::test_item("healthcell"), 1);
     }
 }
 

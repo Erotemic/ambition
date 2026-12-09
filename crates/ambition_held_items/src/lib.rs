@@ -39,7 +39,7 @@ use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_characters::brain::HeldItemSpec;
 use ambition_characters::control::ActorControl;
 use ambition_combat::hand::{RepertoireQuery, RepertoireQueryItem};
-use ambition_combat::held_items::HeldItem;
+use ambition_combat::held_items::{HeldItem, HeldSource};
 use ambition_platformer2d_core::BodyKinematics;
 use ambition_platformer2d_core::{self as ae, AabbExt};
 use ambition_platformer2d_shared_tangle::lifecycle::{SessionCommands, SpawnSessionScopedExt};
@@ -828,7 +828,7 @@ pub fn return_released_items(
         // Outside a brandish the two are the same string, which is why this read
         // like a hand comparison for so long.
         let in_custody = match brandished {
-            Some(brandish) => brandish.previous.as_ref().map(|spec| spec.id.as_str()),
+            Some(brandish) => brandish.previous.as_ref().map(|held| held.id()),
             None => held.map(|held| held.id()),
         };
         if in_custody == Some(item.spec.id.as_str()) {
@@ -1196,13 +1196,15 @@ pub fn held_spec_by_id(id: &str) -> Option<HeldItemSpec> {
 ///
 /// `grant` belongs to the sites that confer a quantity with no object — `<<give_item>>`, the
 /// shop, ability drops.
+///
+/// `held` states what the hand's item is ([`HeldSource`]): the caller knows
+/// whether it took an object, a bag's quantity or the body's own equipment.
 pub fn equip_held_spec(
     commands: &mut Commands,
     player: Entity,
     repertoire: &mut RepertoireQueryItem<'_, '_>,
-    spec: HeldItemSpec,
+    held: HeldItem,
 ) {
-    let held = HeldItem::new(spec);
     // The hand becomes exactly this item: a body holds one thing, and every
     // caller has emptied the hand (or found it empty) before taking custody.
     repertoire.refold(ambition_characters::repertoire::Hand::Holding(&held.spec));
@@ -1223,7 +1225,7 @@ pub fn take_ground_item(
 ) {
     commands.entity(item).insert(HeldMaterialBasis(holder_kin.material));
     // CUSTODY: the ONE take-custody operation, shared with the inventory menu.
-    equip_held_spec(commands, body, repertoire, ground.spec.clone());
+    equip_held_spec(commands, body, repertoire, HeldItem::occurrence(ground.spec.clone()));
     *custody = ItemCustody::Held { holder: body };
     // ⭐ THE RELEASE IS OVER, so the fact it recorded is retracted —
     // and `arm_thrown_bombs` puts out the fuse on the same tick,
@@ -1338,6 +1340,9 @@ pub enum HandRefusal {
     NotOwned,
     /// What the hand carries could not be put down.
     NoRoomToRelease,
+    /// The hand holds the body's own equipment or a move's prop, which is
+    /// not the participant's to put away or replace.
+    NotTheParticipants,
 }
 
 impl HandRefusal {
@@ -1348,6 +1353,7 @@ impl HandRefusal {
             Self::NotHeld => "not_held_in_a_hand",
             Self::NotOwned => "not_owned",
             Self::NoRoomToRelease => "no_room_to_release",
+            Self::NotTheParticipants => "hand_holds_its_own",
         }
     }
 }
@@ -1369,7 +1375,7 @@ pub enum HandChange {
 pub fn change_hand(
     In((body, item)): In<(Entity, Option<ambition_items::Item>)>,
     mut commands: Commands,
-    owned: Res<ambition_items::OwnedItems>,
+    mut owned: ResMut<ambition_items::OwnedItems>,
     items: ambition_items::ItemCatalogRead,
     mut hands: Query<RepertoireQuery>,
     kinematics: Query<&BodyKinematics>,
@@ -1389,9 +1395,14 @@ pub fn change_hand(
         }
     };
     let mut repertoire = hands.get_mut(body).map_err(|_| HandRefusal::NoHand)?;
+    // POSSESSION MOVES NO GOODS. A seat driving a pirate does not put the
+    // pirate's own gun-sword into the bag, nor swap it out of existence.
+    if repertoire.held.is_some_and(|held| matches!(held.source, HeldSource::Own | HeldSource::Prop)) {
+        return Err(HandRefusal::NotTheParticipants);
+    }
     let carrying = carried.iter().any(|(_, _, _, custody, _)| custody.held_by(body));
     let unchanged = match &spec {
-        Some(spec) => repertoire.held.is_some_and(|held| held.id() == spec.id.as_str()),
+        Some(spec) => repertoire.held.is_some_and(|held| held.id() == spec.id.as_str() && held.source.is_stored()),
         None => repertoire.held.is_none() && !carrying,
     };
     if unchanged {
@@ -1399,22 +1410,24 @@ pub fn change_hand(
     }
     // A STOW POCKETS A STOCK. An object of an item the bag stacks (a bomb
     // picked up off the floor), with room for one more, goes into the bag
-    // instead of onto the floor: the object is marked, and the bag's owner
-    // ends it and grants the quantity this tick
-    // (`ambition_platformer2d_items::pickups::pocket_objects`).
-    let pocketable = |ground: &GroundItem| {
-        spec.is_none()
-            && catalog
-                .item_by_held_item_id(ground.spec.id.as_str())
-                .is_some_and(|item| catalog.stack(item).is_some_and(|stack| stack > 1) && owned.has_room_for(catalog, item))
+    // instead of onto the floor. The bag receives the quantity HERE, in the
+    // same change that lets go of the object, so the room it counted is the
+    // room it fills: a second stow into the last free place finds it full
+    // and puts its object down. The object is marked, and the item domain
+    // ends it this tick (`ambition_platformer2d_items::pickups::pocket_objects`).
+    let mut pockets: Vec<(Entity, ambition_items::Item)> = Vec::new();
+    let pocket_of = |ground: &GroundItem, pockets: &[(Entity, ambition_items::Item)]| {
+        let item = catalog.item_by_held_item_id(ground.spec.id.as_str())?;
+        let pending = pockets.iter().filter(|(_, pocketed)| *pocketed == item).count() as u32;
+        let fits = catalog.stack(item).is_some_and(|stack| stack > 1 && owned.count(item).saturating_add(pending) < stack);
+        (spec.is_none() && fits).then_some(item)
     };
-    let mut pockets = Vec::new();
     let prepared = (|| {
         let mut releases = Vec::new();
         for (item, ground, stored, custody, basis) in &carried {
             if !custody.held_by(body) { continue; }
-            if pocketable(ground) {
-                pockets.push(item);
+            if let Some(stock) = pocket_of(ground, &pockets) {
+                pockets.push((item, stock));
                 continue;
             }
             let holder = kinematics.get(body).map_err(|_| ae::frame::thread::Refusal {
@@ -1440,13 +1453,17 @@ pub fn change_hand(
             released.put_down(&mut commands, item, &mut custody);
         }
     }
-    for object in pockets {
+    for (object, stock) in pockets {
+        // Counted above against the same bag, so it fits.
+        let received = owned.grant(catalog, stock, 1);
+        debug_assert_eq!(received, 1, "a pocket the stow counted room for");
         commands.entity(object).insert(Pocketed { by: body });
     }
-    // The hand holds one thing: empty it, then take the new one.
+    // The hand holds one thing: empty it, then take the new one. An equip
+    // from the bag holds one of its quantities, not a new object.
     empty_hand(&mut commands, body, &mut repertoire);
     if let Some(spec) = spec {
-        equip_held_spec(&mut commands, body, &mut repertoire, spec);
+        equip_held_spec(&mut commands, body, &mut repertoire, HeldItem::stored(spec));
     }
     Ok(HandChange::Changed)
 }
@@ -1653,9 +1670,10 @@ pub enum Release {
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReleasedAs(pub Release);
 
-/// A carried object a stow is pocketing into the bag: the hand let go of it
-/// and the bag's owner ends it this tick (`pocket_objects`). It lives no
-/// longer than the tick it is written on.
+/// A carried object a stow pocketed into the bag: the hand let go of it, the
+/// bag already received its quantity ([`change_hand`]), and the item domain
+/// ends the object this tick (`pocket_objects`). It lives no longer than the
+/// tick it is written on.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pocketed {
     /// The body whose stow pocketed it.
@@ -1770,9 +1788,9 @@ impl BagSpendsSinceCheckpoint {
 /// "put back", not "spawn". The object the body took custody of is still
 /// alive and still carries its identity, so the throw resets its
 /// [`ItemCustody`] and writes the launch onto it. A fresh instance is minted
-/// only when there is no object behind the hand at all — the inventory menu
-/// equips out of a count table — and that mint takes a `SimId::spawned` under
-/// the thrower.
+/// only when the hand's [`HeldSource`] says it holds no object: one of the
+/// bag's quantities (spent here, or the release is refused) or the body's own
+/// equipment. That mint takes a `SimId::spawned` under the thrower.
 ///
 /// SUBJECT-GENERIC: acts on the
 /// [`ControlledSubject`](ambition_platformer2d_shared_tangle::markers::ControlledSubject)
@@ -1821,15 +1839,7 @@ pub fn throw_held_item_system(
     // The thrower's identity stream, for the one case that genuinely mints a new
     // object (see below). N3.1: a dynamically-spawned sim entity takes
     // `(spawner SimId, per-spawner counter)`, never a global counter.
-    mut identities: Query<(
-        &ambition_platformer2d_shared_tangle::sim_id::SimId,
-        &mut ambition_platformer2d_shared_tangle::sim_id::SimIdCounter,
-    )>,
-    mut owned: Option<ResMut<ambition_items::OwnedItems>>,
-    items: ambition_items::ItemCatalogRead,
-    // Each quantity a mint spends, with the object it became, and the tick
-    // it is spent on: a rewind of the thrower's room puts it back.
-    (mut spends, tick): (Option<ResMut<BagSpendsSinceCheckpoint>>, Option<Res<ambition_time::SimTick>>),
+    mut materials: HandMaterials,
 ) {
     // The session that owns an item this system mints. With no session there
     // is no driven body, so there is nothing to release.
@@ -1843,18 +1853,16 @@ pub fn throw_held_item_system(
         let Some(held) = repertoire.held else {
             continue;
         };
+        // A move's prop is the move's: it is never let go as an object, and
+        // the press stays the move's.
+        if held.source == HeldSource::Prop {
+            continue;
+        }
         // ⭐ TWO WAYS TO LET GO, AND THEY DIFFER ONLY IN THE LAUNCH.
         //
         // A THROW sends the item forward and up; a Z-DROP (Grab, while holding) lets
-        // it go where the body is standing, with nothing added. The genre keeps them
-        // apart because they are different decisions — one is an attack, the other is
-        // handing the item to the floor or to somebody below you — and both are the
-        // SAME custody transition, `Held → InWorld`.
-        //
-        // ⛔ NOT A SECOND SYSTEM. Everything after this point — emptying the hand,
-        // clearing the equipped slot, returning the live object rather than minting a
-        // replacement, and the mint arm for a body holding a quantity — is identical,
-        // and a copy of it would be a second place for the custody rules to drift.
+        // it go where the body is standing, with nothing added. Both are the SAME
+        // custody transition, `Held → InWorld`.
         let release = if control.0.grab_pressed {
             control.0.grab_pressed = false;
             Release::Drop
@@ -1868,13 +1876,10 @@ pub fn throw_held_item_system(
             control.0.melee_pressed = false;
             Release::Throw
         } else {
-            // ⛔⛔ `continue`, NOT `return`. This loop is over every DRIVEN body, and
-            // a `return` here ends the system: seat zero holding nothing to release
-            // stopped seat one from releasing anything, on every tick seat zero was
-            // idle — which is most of them.
+            // ⛔⛔ `continue`, NOT `return`: this loop is over every DRIVEN body.
             continue;
         };
-        let spec = held.spec.clone();
+        let source = held.source;
         let facing = if kin.facing >= 0.0 { 1.0 } else { -1.0 };
         let reference = ae::AccelerationFrame::new(gravity.dir_for(room.map(|stamp| stamp.0), kin.aabb()));
         let control_facing = kin.material.project_facing(facing, reference.side);
@@ -1897,8 +1902,6 @@ pub fn throw_held_item_system(
         };
         // Offsets and speeds use the thrower's canonical material units.
         let (throw_pos, throw_vel) = match release {
-            // The launch for the press's direction, in the local frame → world,
-            // with part of the thrower's own motion.
             Release::Throw => {
                 let (from, launch) = throw_launch(aimed, facing, kin.canonical_size);
                 let mapped = kin.material.at(kin.pos).and_then(|map| Ok((map.point(from)?, map.vector(launch)?)));
@@ -1908,113 +1911,183 @@ pub fn throw_held_item_system(
                 };
                 (from, launch + kin.vel * THROW_MOMENTUM)
             }
-            // ⭐ WHERE THE BODY IS, WITH NOTHING ADDED. Not "a weak throw": a drop
-            // that inherited a fraction of the forward offset would still place the
-            // item ahead of the body, and the whole point is that it lands where you
-            // are. `ground_item_physics` takes it from there under the live frame, so
-            // a drop in flipped gravity falls the way that room falls.
+            // ⭐ WHERE THE BODY IS, WITH NOTHING ADDED: a drop lands where you are.
             Release::Drop => (kin.pos, Vec2::ZERO),
         };
-        // CUSTODY, one operation: the hand empties and the catalog's equipped slot clears together.
-        // A weapon PICKED UP has no stored row at all, so letting go of it is letting go of it: the
-        // object on the floor is the only record, and the grid dims. A weapon equipped out of a
-        // GRANTED quantity still has its row, so the thrower keeps catalog ownership and can
-        // re-equip.
-        //
-        // The rule the note still carries is the useful part: only the equipped slot moves here, never
-        // the stored quantity — the spend belongs at the MINT, where the quantity actually becomes an
-        // object.
-        // RETURN THE OBJECT, do not manufacture a replacement (`release_carried_item`).
-        match release_carried_item(&mut commands, player, &mut repertoire, &mut carried, kin, &release_world, throw_pos, throw_vel, release) {
-            Ok(true) => continue,
-            Err(refusal) => { warn!(?refusal, "held item release refused"); continue; }
-            Ok(false) => {}
+        // ⭐ THE HAND SAYS WHAT IT HOLDS, and so what letting go makes. An
+        // object is put down; a bag's quantity is spent and becomes an
+        // object; the body's own equipment becomes an object. A release never
+        // decides that from whether an object can be found.
+        if source == HeldSource::Occurrence {
+            // RETURN THE OBJECT, do not manufacture a replacement.
+            match release_carried_item(&mut commands, player, &mut repertoire, &mut carried, kin, &release_world, throw_pos, throw_vel, release) {
+                Ok(true) => {}
+                Ok(false) => {
+                    // The hand says it holds an object and no object is in its
+                    // custody. Nothing is made: the hand empties.
+                    warn!("a hand that held an object has none in its custody; it lets go of nothing");
+                    unequip_held(&mut commands, player, &mut repertoire);
+                }
+                Err(refusal) => warn!(?refusal, "held item release refused"),
+            }
+            continue;
         }
         let stored = BodyKinematics { canonical_size: MINTED_ITEM_HALF_EXTENT * 2.0, ..Default::default() };
         let released = match release_world.prepare_release(player, None, kin, &stored, HeldMaterialBasis::default(), throw_pos, throw_vel) {
             Ok(body) => body,
             Err(refusal) => { warn!(?refusal, "item mint refused"); continue; }
         };
-        unequip_held(&mut commands, player, &mut repertoire);
-        // NO OBJECT BEHIND THE HAND — materialize one. A body can come to hold
-        // an item with no world instance at all: the inventory menu equips straight
-        // out of `OwnedItems`, which is a count table. Throwing that turns a
-        // QUANTITY into an INSTANCE, and an instance owes an identity, so it takes
-        // `SimId::spawned(thrower, counter.next())` here rather than joining the
-        // population of anonymous dropped items. This arm is the visible edge of the
-        // unclosed inventory leg described on [`ItemCustody`] — not a fallback that
-        // should quietly absorb the common case.
-        //
-        // the pair is `Option` as ONE value: a thrower with no identity mints
-        // neither half, so "dynamic, parent unknown" stays unspellable.
-        let minted = identities.get_mut(player).ok().map(|(id, mut counter)| {
+        let held = held.clone();
+        match materials.settle(player, &held, room, release) {
+            Ok(settled) => {
+                unequip_held(&mut commands, player, &mut repertoire);
+                if settled.rearm {
+                    equip_held_spec(&mut commands, player, &mut repertoire, HeldItem::stored(held.spec.clone()));
+                }
+                spawn_let_go(&mut commands, scope, held.spec, released, release, settled.minted, room.copied());
+            }
+            Err(refusal) => {
+                warn!("a hand let go of nothing: {}", refusal.code());
+                unequip_held(&mut commands, player, &mut repertoire);
+            }
+        }
+    }
+}
+
+/// Why a hand that holds no object made nothing when it let go.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LetGoRefusal {
+    /// The hand held one of the bag's quantities and the bag has none left:
+    /// another body threw the last one, or something spent it.
+    StockSpent,
+    /// The hand holds an object, or a move's prop: nothing is made for it.
+    NothingToMake,
+}
+
+impl LetGoRefusal {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::StockSpent => "stock_spent",
+            Self::NothingToMake => "nothing_to_make",
+        }
+    }
+}
+
+/// What letting go of a hand that holds no object settled.
+pub struct SettledLetGo {
+    /// The identity and provenance of the object it becomes. `None` for a
+    /// body with no identity.
+    pub minted: Option<(
+        ambition_platformer2d_shared_tangle::sim_id::SimId,
+        ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+    )>,
+    /// The hand takes the next of its stock.
+    pub rearm: bool,
+}
+
+/// THE ONE RULE FOR WHAT A HAND WITH NO OBJECT MAKES WHEN IT LETS GO.
+///
+/// The hand's [`HeldSource`] decides: one of the bag's quantities is spent,
+/// exactly one, or nothing is made; the body's own equipment is made once and
+/// costs no store. An object in custody and a move's prop are not this rule's
+/// (an object is put down by [`release_carried_item`]; a prop is never let go).
+/// The player's throw, a scene's throw and a script's release all settle here.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct HandMaterials<'w, 's> {
+    // N3.1: a dynamically-spawned sim entity takes `(spawner SimId,
+    // per-spawner counter)`, never a global counter.
+    identities: Query<'w, 's, (
+        &'static ambition_platformer2d_shared_tangle::sim_id::SimId,
+        &'static mut ambition_platformer2d_shared_tangle::sim_id::SimIdCounter,
+    )>,
+    owned: Option<ResMut<'w, ambition_items::OwnedItems>>,
+    items: ambition_items::ItemCatalogRead<'w>,
+    // Each quantity a mint spends, with the object it became, and the tick
+    // it is spent on: a rewind of the thrower's room puts it back.
+    spends: Option<ResMut<'w, BagSpendsSinceCheckpoint>>,
+    tick: Option<Res<'w, ambition_time::SimTick>>,
+}
+
+impl HandMaterials<'_, '_> {
+    /// Settle what `body`'s hand, holding `held`, makes when it lets go.
+    /// A refusal changes nothing: the caller empties the stale hand.
+    pub fn settle(
+        &mut self,
+        body: Entity,
+        held: &HeldItem,
+        room: Option<&InRoomInstance>,
+        release: Release,
+    ) -> Result<SettledLetGo, LetGoRefusal> {
+        let item = self.items.get().item_by_held_item_id(held.spec.id.as_str());
+        match held.source {
+            HeldSource::Occurrence | HeldSource::Prop => return Err(LetGoRefusal::NothingToMake),
+            // A BAG'S QUANTITY IS SPENT, OR NOTHING IS MADE.
+            HeldSource::Stored => {
+                let spent = match (self.owned.as_deref_mut(), item) {
+                    (Some(owned), Some(item)) => owned.spend_one(item),
+                    _ => false,
+                };
+                if !spent {
+                    return Err(LetGoRefusal::StockSpent);
+                }
+            }
+            HeldSource::Own => {}
+        }
+        let minted = self.identities.get_mut(body).ok().map(|(id, mut counter)| {
             let sequence = counter.next();
             (
                 ambition_platformer2d_shared_tangle::sim_id::SimId::spawned(id, sequence),
-                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic {
-                    parent: id.clone(),
-                    sequence,
-                },
+                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent: id.clone(), sequence },
             )
         });
-        // AND THE MINT SPENDS THE ENTITLEMENT IT CAME FROM — gate, opened. A quantity that
-        // turns into an object must stop being a quantity, or the row and the object both claim it
-        // and the next equip throws a second one.
-        //
-        // `OwnedItemsBaseline` answers that — the reset puts the row back — so the two halves land
-        // together and neither is a bug on its own.
-        //
-        // `take`, not a `count` write. `count` PROJECTS the equipped slot, and
-        // writing a projection back into the table is the fork this domain already
-        // paid for once; `take` is the stored quantity alone.
-        // resolved from the SPEC's id, the same way `unequip_held` finds the slot
-        // it clears — a held spec that answers to no catalog Item was never a
-        // quantity and has no row to spend.
-        //
-        // ⭐ AND A STOCK RE-ARMS THE HAND. A throw of one item from a stack in
-        // the bag (a bomb) leaves the hand with the next one while the bag
-        // holds more. The hand holds a quantity of the bag, not one more item,
-        // so the next throw spends the next one. A drop lets go of the stock:
-        // the hand empties. An object picked up off the floor is not the bag's
-        // (it returned above), so its throw spends nothing and re-arms nothing.
         let mut rearm = false;
-        if let (Some(owned), Some(item)) = (
-            owned.as_deref_mut(),
-            items.get().item_by_held_item_id(spec.id.as_str()),
-        ) {
-            let spent = owned.take(item, 1);
-            if let (true, Some(spends), Some((object, _))) =
-                (spent > 0, spends.as_deref_mut(), minted.as_ref())
-            {
+        if let (HeldSource::Stored, Some(item)) = (held.source, item) {
+            if let (Some(spends), Some((object, _))) = (self.spends.as_deref_mut(), minted.as_ref()) {
                 spends.record(BagSpend {
                     item,
                     exchange: BagExchange::Spent,
                     object: object.clone(),
-                    written: room.zip(tick.as_deref()).map(|(room, tick)| {
+                    written: room.zip(self.tick.as_deref()).map(|(room, tick)| {
                         ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room: room.0, tick: tick.0 }
                     }),
                 });
             }
-            rearm = release == Release::Throw && spent > 0 && owned.count(item) > 0;
+            // ⭐ A STOCK RE-ARMS THE HAND on a throw while the bag holds more.
+            // A drop lets go of the stock.
+            rearm = release == Release::Throw && self.owned.as_deref().is_some_and(|owned| owned.count(item) > 0);
         }
-        if rearm {
-            equip_held_spec(&mut commands, player, &mut repertoire, spec.clone());
-        }
-        let mut thrown = commands.spawn_room_in_session(
-            scope,
-            (
-                GroundItem::released(spec, throw_pos, throw_vel, MINTED_ITEM_HALF_EXTENT),
-                ReleasedAs(release),
-                Name::new("Ground item: thrown"),
-            ),
-        );
-        thrown.insert((released.body, ae::SweepSample::at_tick_end(released.body, Vec2::ZERO)));
-        if let Some((sim_id, origin)) = minted {
-            thrown.insert((sim_id, origin));
-        }
-        if let Some(room) = room {
-            thrown.insert(*room);
-        }
+        Ok(SettledLetGo { minted, rearm })
+    }
+}
+
+/// Put the object a settled let-go made into the world, released.
+pub fn spawn_let_go(
+    commands: &mut Commands,
+    scope: ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope,
+    spec: HeldItemSpec,
+    released: PreparedItemRelease,
+    release: Release,
+    minted: Option<(
+        ambition_platformer2d_shared_tangle::sim_id::SimId,
+        ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+    )>,
+    room: Option<InRoomInstance>,
+) {
+    let body = released.body;
+    let mut thrown = commands.spawn_room_in_session(
+        scope,
+        (
+            GroundItem::released(spec, body.pos, body.vel, MINTED_ITEM_HALF_EXTENT),
+            ReleasedAs(release),
+            Name::new("Ground item: let go"),
+        ),
+    );
+    thrown.insert((body, ae::SweepSample::at_tick_end(body, Vec2::ZERO)));
+    if let Some((sim_id, origin)) = minted {
+        thrown.insert((sim_id, origin));
+    }
+    if let Some(room) = room {
+        thrown.insert(room);
     }
 }
 

@@ -23,8 +23,8 @@ fn app() -> App {
 #[test]
 fn a_body_holding_the_gun_is_a_generator_and_keeps_its_pair_after() {
     let mut app = app();
-    let body = app.world_mut().spawn((HeldItem::new(gun()), OwnedPortalPair(3))).id();
-    let axe = app.world_mut().spawn(HeldItem::new(ambition_held_items::axe_spec())).id();
+    let body = app.world_mut().spawn((HeldItem::own(gun()), OwnedPortalPair(3))).id();
+    let axe = app.world_mut().spawn(HeldItem::own(ambition_held_items::axe_spec())).id();
     app.update();
     assert_eq!(app.world().get::<PortalGenerator>(body).map(|g| g.pair()), Some(3), "it took up the pair it owned");
     assert!(app.world().get::<PortalGenerator>(axe).is_none(), "an axe opens no portals");

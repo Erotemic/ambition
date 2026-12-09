@@ -40,10 +40,18 @@ fn flag(world: &World, id: &str) -> bool {
     world.resource::<AmbitionGameSave>().data().flag(id)
 }
 
+/// The bomb the brute's scene bound (`brute_bomb`, the one he drew from his
+/// pouch) is in flight. Another bomb is not this one.
 fn a_bomb_flies(world: &mut World) -> bool {
     use ambition_platformer2d::held_items::ReleasedAs;
+    let bound: Vec<SimId> = world
+        .resource::<ambition_platformer2d::cutscene::ActiveCutscene>()
+        .iter()
+        .filter_map(|scene| scene.role("brute_bomb"))
+        .map(|id| SimId::from_snapshot(id.to_owned()))
+        .collect();
     let mut items = world.query::<(&SimId, &ReleasedAs)>();
-    items.iter(world).any(|(id, _)| *id == SimId::placement("intro_brute_bomb"))
+    items.iter(world).any(|(id, _)| bound.contains(id))
 }
 
 fn cases(world: &mut World) -> Vec<(ItemCustody, Vec2)> {

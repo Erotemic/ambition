@@ -7,7 +7,7 @@ use ambition_extension_sdk::{
     phases::*,
 };
 use ambition_items::{
-    Item, ItemCatalog, OwnedItems,
+    ItemCatalog, OwnedItems,
     transaction::ExchangeRefusal,
 };
 use ambition_platformer2d_shared_tangle::{
@@ -158,11 +158,11 @@ fn view(world: &World, scope: Entity) -> Option<InventoryView> {
         world.get_resource::<ItemCatalog>()?,
     );
     Some(InventoryView {
-        items: Item::ALL
-            .into_iter()
+        items: catalog
+            .items()
             .filter(|item| catalog.is_real(*item))
             .map(|item| InventoryItem {
-                id: catalog.dialog_id(item).unwrap().into(),
+                id: catalog.id(item).unwrap().into(),
                 count: bag.count(item),
                 capacity: catalog.stack(item).unwrap(),
             })
@@ -306,7 +306,7 @@ fn lower_one(
         .costs
         .iter()
         .chain(&exchange.grants)
-        .map(|line| catalog.dialog_id(line.item).unwrap().to_owned())
+        .map(|line| catalog.id(line.item).unwrap().to_owned())
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .collect();

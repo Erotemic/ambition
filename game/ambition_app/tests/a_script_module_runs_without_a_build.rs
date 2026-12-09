@@ -49,7 +49,7 @@ fn sandbox(arm: &str, text: &str, rollback: bool) -> (Platformer2dSimHarness, st
         let spec = ambition_platformer2d::characters::brain::held_item_by_id("sentry").expect("a known held item");
         world
             .entity_mut(player)
-            .insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+            .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     }
     for _ in 0..5 {
         sim.step(AgentAction::default());
@@ -223,7 +223,7 @@ fn hold_the_sentry(sim: &mut Platformer2dSimHarness) {
     let mut q = world.query_filtered::<Entity, PrimaryPlayerOnly>();
     let player = q.single(world).expect("primary player exists");
     let spec = ambition_platformer2d::characters::brain::held_item_by_id("sentry").expect("a known held item");
-    world.entity_mut(player).insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+    world.entity_mut(player).insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     for _ in 0..5 {
         sim.step(AgentAction::default());
     }
@@ -375,7 +375,7 @@ fn a_module_a_script_declares_runs_with_its_own_record() {
 /// lists none and begins with the game's.
 #[test]
 fn a_projects_starting_bag_is_its_data() {
-    use ambition_platformer2d::item::{Item, OwnedItems};
+    use ambition_platformer2d::item::OwnedItems;
     let dir = root().join(format!("target/extension-modules/project_test_{}_bag", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -388,15 +388,15 @@ fn a_projects_starting_bag_is_its_data() {
     let project = ambition_app::app::project::Project::load(&dir).expect("the project loads");
     let sim = project.sim(options()).expect("the project builds");
     let bag = sim.world().resource::<OwnedItems>();
-    assert_eq!(bag.count(Item::Bomb), 3, "the listed bombs");
-    assert!(bag.has(Item::Lantern), "the listed lantern");
-    assert!(!bag.has(Item::Fireball), "the game's starter is not added to the listed bag");
+    assert_eq!(bag.count(ambition_platformer2d::items::test_item("bomb")), 3, "the listed bombs");
+    assert!(bag.has(ambition_platformer2d::items::test_item("lantern")), "the listed lantern");
+    assert!(!bag.has(ambition_platformer2d::items::test_item("fireball")), "the game's starter is not added to the listed bag");
 
     let example = ambition_app::app::project::Project::load(&root().join("examples/projects/sentry_drill"))
         .expect("the example project loads");
     let sim = example.sim(options()).expect("the example builds");
     let bag = sim.world().resource::<OwnedItems>();
-    assert!(bag.has(Item::Fireball) && !bag.has(Item::Lantern), "control: no list, the game's starting bag");
+    assert!(bag.has(ambition_platformer2d::items::test_item("fireball")) && !bag.has(ambition_platformer2d::items::test_item("lantern")), "control: no list, the game's starting bag");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

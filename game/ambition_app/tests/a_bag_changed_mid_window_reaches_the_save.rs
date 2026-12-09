@@ -19,7 +19,6 @@ use ambition_app::rl_sim::{
 type SaveRestored = ambition_platformer2d::platformer::lifecycle::SaveRestored;
 type AmbitionGameSave = ambition_platformer2d::persistence::save::AmbitionGameSave;
 type OwnedItems = ambition_platformer2d::item::OwnedItems;
-type Item = ambition_platformer2d::item::Item;
 
 /// The calibration lab, the room the other rollback arms use.
 const ROOM: &str = "combat_calibration_lab";
@@ -768,14 +767,14 @@ fn a_health_cell_used_from_the_menu_heals_once_and_spends_one_cell() {
     let cells = |sim: &Platformer2dSimHarness| {
         sim.world()
             .resource::<ambition_platformer2d::items::OwnedItems>()
-            .count(ambition_platformer2d::items::Item::HealthCell)
+            .count(ambition_platformer2d::items::test_item("healthcell"))
     };
     let cells_before = cells(&sim);
     assert!(cells_before >= 1, "the starter bag holds no Health Cell to use");
     ambition_platformer2d::platformer::host_intents::write_host_intent(
         sim.world_mut(),
         ambition_platformer2d::items::ItemUseRequested { participant: ambition_platformer2d::characters::control::PlayerSlot(0),
-            item: ambition_platformer2d::items::Item::HealthCell,
+            item: ambition_platformer2d::items::test_item("healthcell"),
         },
     );
     for _ in 0..40 {
@@ -786,7 +785,7 @@ fn a_health_cell_used_from_the_menu_heals_once_and_spends_one_cell() {
     });
     assert_eq!(
         player_health(&mut sim),
-        before + ambition_platformer2d::item_runtime::narrative::HEALTH_CELL_HEAL,
+        before + 4,
         "a Health Cell used from the menu did not heal exactly once. Equal to \
          `before`: the rewind revoked it. Twice the heal: a replayed tick spent \
          the intent a second time"
@@ -1355,7 +1354,7 @@ fn a_host_intent_acts_on_the_tick_it_is_stamped_for() {
     for _ in 0..10 {
         sim.step(AgentAction::default());
     }
-    let cells = |sim: &Platformer2dSimHarness| sim.world().resource::<OwnedItems>().count(Item::HealthCell);
+    let cells = |sim: &Platformer2dSimHarness| sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("healthcell"));
     let tick = |sim: &Platformer2dSimHarness| sim.world().resource::<ambition_platformer2d::time::SimTick>().0;
     let before = cells(&sim);
     assert!(before >= 1, "the starter bag holds no Health Cell to use");
@@ -1363,7 +1362,7 @@ fn a_host_intent_acts_on_the_tick_it_is_stamped_for() {
 
     ambition_platformer2d::platformer::host_intents::write_host_intent(
         sim.world_mut(),
-        ambition_platformer2d::items::ItemUseRequested { participant: ambition_platformer2d::characters::control::PlayerSlot(0), item: Item::HealthCell },
+        ambition_platformer2d::items::ItemUseRequested { participant: ambition_platformer2d::characters::control::PlayerSlot(0), item: ambition_platformer2d::items::test_item("healthcell") },
     );
     assert_eq!(cells(&sim), before, "control: the host spent the item itself");
 

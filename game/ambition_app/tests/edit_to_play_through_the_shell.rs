@@ -188,7 +188,7 @@ fn content_files_saved_while_the_game_runs_are_played() {
     use ambition_platformer2d::characters::smash_fighter::FIGHTER_DAMAGE;
     use ambition_platformer2d::cutscene::CutsceneLibrary;
     use ambition_platformer2d::engine_core::ActiveMovementTuning;
-    use ambition_platformer2d::items::{item_catalog, Item};
+    use ambition_platformer2d::items::item_catalog;
     use ambition_platformer2d::vfx::vfx::ImpactMaterial;
     type Sim = ambition_sim_harness::Platformer2dSimHarness;
     const EDITED_HP: i32 = 9;
@@ -212,7 +212,7 @@ fn content_files_saved_while_the_game_runs_are_played() {
             .and_then(|damage| damage.get("jab").cloned())
     };
     let gun_sword = |sim: &Sim| {
-        item_catalog(sim.world()).display_name(Item::GunSword).expect("the pack names the gun-sword").to_string()
+        item_catalog(sim.world()).display_name(ambition_platformer2d::items::test_item("gunsword")).expect("the pack names the gun-sword").to_string()
     };
     let has_new_script = |sim: &Sim| {
         sim.world()

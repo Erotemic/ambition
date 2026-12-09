@@ -162,7 +162,7 @@ fn collecting_an_ability_pickup_grants_it_to_the_catalog() {
     assert!(
         app.world()
             .resource::<ambition_items::OwnedItems>()
-            .has(ambition_items::Item::Grapple),
+            .has(ambition_items::test_item("grapple")),
         "collecting an ability pickup should grant it to the catalog",
     );
 }

@@ -6,9 +6,10 @@
 //! deliberately renderer-agnostic — it can feed the Lunex cube, a Bevy-UI grid
 //! fallback, or a test renderer). The cube RENDERER itself is the shared lib.
 //!
-//! This gives the "wire us up to use it" part: our `Item::ALL` (already 24 in OoT
-//! grid order) → the cube's items page, with owned/equipped/selected reflected and
-//! a host-defined [`MenuPageAction`] emitted back to the game.
+//! This gives the "wire us up to use it" part: the item catalog, laid out by the
+//! game's equipment grid ([`ItemCells`]) → the cube's items page, with
+//! owned/equipped/selected reflected and a host-defined [`MenuPageAction`]
+//! emitted back to the game.
 //!
 //! ## Items-page layout (matches `ambition_mock_demo`)
 //!
@@ -26,7 +27,7 @@ use ambition_platformer2d::menu::{
 
 #[cfg(test)]
 use ambition_platformer2d::items::OwnedItems;
-use ambition_platformer2d::items::{EquippedItems, Item, ItemCatalog, ItemCategory, Inventory, ITEM_GRID_COLS};
+use ambition_platformer2d::items::{EquippedItems, Item, ItemCatalog, ItemCategory, Inventory};
 use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
 use ambition_platformer2d::settings_menu::settings::{SettingsOption, SettingsOptionId, SettingsOptionKind};
 use ambition_platformer2d::settings_menu::system::{
@@ -94,6 +95,10 @@ pub const SYSTEM_DETAIL_BODY_LINES: u32 = 3;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InventoryLayout {
     pub(crate) cols: usize,
+    /// The page is taller than wide: a narrow grid and the detail below it.
+    pub(crate) portrait: bool,
+    /// The cells of the equipment grid ([`ItemCells`]).
+    pub(crate) cell_count: usize,
     /// System rows shown at once: fewer, taller rows on a short screen, where
     /// the face shrinks with the screen and six rows read at about 8 px.
     pub(crate) system_rows: usize,
@@ -107,9 +112,21 @@ impl InventoryLayout {
         let short = region.and_then(|region| region.0)
             .is_some_and(|rect| rect.height() < SHORT_MENU_HEIGHT);
         Self {
-            cols: if portrait { 3 } else { ITEM_GRID_COLS },
+            cols: if portrait { PORTRAIT_COLUMNS } else { DEFAULT_COLUMNS },
+            portrait,
+            cell_count: 0,
             system_rows: if short { SYSTEM_VISIBLE_ROWS_SHORT } else { SYSTEM_VISIBLE_ROWS },
         }
+    }
+
+    /// This layout for the equipment page's `cells`: the landscape page takes
+    /// the game's columns, and the rows follow from the cell count.
+    pub(crate) fn for_cells(mut self, cells: &ItemCells) -> Self {
+        if !self.portrait {
+            self.cols = cells.columns.max(1);
+        }
+        self.cell_count = cells.cells.len();
+        self
     }
 
     /// A short screen's System face: fewer rows, and a larger description.
@@ -118,22 +135,81 @@ impl InventoryLayout {
     }
 
     pub(crate) fn rows(self) -> usize {
-        ambition_platformer2d::items::ITEM_COUNT.div_ceil(self.cols)
+        self.cell_count.div_ceil(self.cols.max(1)).max(1)
     }
 
     fn grid_rect(self) -> MenuRect {
-        if self.cols == ITEM_GRID_COLS { GRID_RECT }
+        if !self.portrait { GRID_RECT }
         else { MenuRect::new(11.0, 15.0, 78.0, 55.0) }
     }
 
     fn detail_rect(self) -> MenuRect {
-        if self.cols == ITEM_GRID_COLS { DETAIL_PANEL_RECT }
+        if !self.portrait { DETAIL_PANEL_RECT }
         else { MenuRect::new(11.0, 72.0, 78.0, 26.0) }
     }
 }
 
 impl Default for InventoryLayout {
-    fn default() -> Self { Self { cols: ITEM_GRID_COLS, system_rows: SYSTEM_VISIBLE_ROWS } }
+    fn default() -> Self {
+        Self { cols: DEFAULT_COLUMNS, portrait: false, cell_count: 0, system_rows: SYSTEM_VISIBLE_ROWS }
+    }
+}
+
+/// The shipped game's equipment grid (`inventory_grid.ron`), for tests.
+#[cfg(test)]
+pub(crate) fn shipped_grid() -> ambition_content::inventory_layout::InventoryGrid {
+    ron::from_str(include_str!("../../../ambition_content/assets/data/inventory_grid.ron"))
+        .expect("the shipped grid parses")
+}
+
+/// The shipped game's equipment cells (the shipped grid over the shipped
+/// catalog), for tests.
+#[cfg(test)]
+pub(crate) fn shipped_cells() -> ItemCells {
+    ItemCells::of(ambition_platformer2d::items::test_item_catalog(), Some(&shipped_grid()))
+}
+
+/// Columns of a landscape equipment page whose game states no grid.
+pub(crate) const DEFAULT_COLUMNS: usize = 6;
+/// Columns of a portrait equipment page.
+pub(crate) const PORTRAIT_COLUMNS: usize = 3;
+
+/// The equipment page's cells: the game's grid ([`InventoryGrid`]) resolved
+/// against its catalog, or, when the game states none, each equipment item of
+/// the catalog in the catalog's order. A presentation of the catalog: an item
+/// it leaves out is still an item.
+///
+/// [`InventoryGrid`]: ambition_content::inventory_layout::InventoryGrid
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ItemCells {
+    pub columns: usize,
+    pub cells: Vec<Option<Item>>,
+}
+
+impl ItemCells {
+    pub fn of(catalog: &ItemCatalog, grid: Option<&ambition_content::inventory_layout::InventoryGrid>) -> Self {
+        match grid {
+            // A cell whose id the catalog does not name is an empty place.
+            Some(grid) => Self {
+                columns: grid.columns,
+                cells: grid.cells.iter().map(|cell| cell.as_deref().and_then(|id| catalog.item(id))).collect(),
+            },
+            None => Self {
+                columns: DEFAULT_COLUMNS,
+                cells: catalog.items().filter(|item| is_equipment(catalog, *item)).map(Some).collect(),
+            },
+        }
+    }
+
+    /// The item cell `index` shows, if any.
+    pub fn item(&self, index: usize) -> Option<Item> {
+        self.cells.get(index).copied().flatten()
+    }
+
+    /// The cell that shows `item`, if one does.
+    pub fn cell_of(&self, item: Item) -> Option<usize> {
+        self.cells.iter().position(|cell| *cell == Some(item))
+    }
 }
 
 impl MenuPage {
@@ -430,11 +506,11 @@ impl Default for MenuFocus {
 }
 
 impl MenuFocus {
-    /// The item slot index this focus refers to, clamped into range. Edge buttons
-    /// report slot 0 so callers always have a valid item to describe.
+    /// The equipment cell this focus refers to. Edge buttons report cell 0
+    /// so callers always have a cell to describe.
     pub fn item_index(self) -> usize {
         match self {
-            MenuFocus::Item(idx) => idx.min(ambition_platformer2d::items::ITEM_COUNT - 1),
+            MenuFocus::Item(idx) => idx,
             _ => 0,
         }
     }
@@ -445,8 +521,12 @@ impl MenuFocus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuPageAction {
     Map(ambition_platformer2d::menu::map::browser::MapAction),
-    Equip(Item),
-    Use(Item),
+    /// Equip the item of an equipment cell: the cell, then its item.
+    Equip(usize, Item),
+    /// Use the item of an equipment cell: the cell, then its item.
+    Use(usize, Item),
+    /// An equipment cell with no item in it: only a place for the cursor.
+    Cell(usize),
     ChangePage(MenuPage),
     /// A settings toggle/cycle/slider on a drilled-in System SETTINGS screen. The
     /// host applies it by mutating `UserSettings` through the shared settings IR
@@ -487,7 +567,7 @@ pub enum MenuPageAction {
 /// One statement for each fact: an equipped cell has no hint, because the
 /// library writes "equipped" for it (`InventoryItemNode::equipped`), and an
 /// unowned cell has none, because the library writes "not owned".
-fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: EquippedItems, item: Item) -> Option<&'static str> {
+fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: &EquippedItems, item: Item) -> Option<&'static str> {
     if !owned.has(item) || equipped.contains(item) {
         None
     } else if items.equips(item) {
@@ -522,7 +602,8 @@ pub fn is_equipment(items: &ItemCatalog, item: Item) -> bool {
 pub fn items_spec(
     owned: &Inventory<'_>,
     items: &ItemCatalog,
-    equipped: EquippedItems,
+    cells: &ItemCells,
+    equipped: &EquippedItems,
     layout: InventoryLayout,
 ) -> ItemsOnlyPageSpec<MenuPage, MenuPageAction> {
     let mut spec = ItemsOnlyPageSpec::new(MenuPage::Items, line("menu.items.title"))
@@ -532,9 +613,17 @@ pub fn items_spec(
     // live cursor (`kaleidoscope_sync_focus_visuals`), so a hover does not rebuild
     // the items face (which would drop a `Pointer<Click>`).
     spec.selected_slot = None;
-    spec.cells = Item::ALL
-        .into_iter()
-        .map(|item| {
+    spec.cells = cells
+        .cells
+        .iter()
+        .enumerate()
+        .map(|(index, cell)| {
+            // An empty place of the grid, or an item that is not equipment
+            // (a key item, which the QUEST page shows), is a blank cell: not
+            // an item to find, only a place the cursor can pass.
+            let Some(item) = cell.filter(|item| is_equipment(items, *item)) else {
+                return InventoryItemNode::new(index, String::new()).action(MenuPageAction::Cell(index));
+            };
             let owns = owned.has(item);
             let name = items.display_name(item).unwrap_or(crate::menu::effects::UNNAMED_SLOT);
             // ⛔ A LOCKED CELL IS STILL A PLACE FOR THE CURSOR (Jon, 2026-10-30:
@@ -544,43 +633,37 @@ pub fn items_spec(
             // each renderer finds the cursor on it and draws it there.
             // `effects::decide` answers that action `NotOwned`: an error sound
             // and a status line, and nothing changes.
-            // A slot that holds no equipment (an empty `Reserved` slot, or a
-            // key item, which the QUEST page shows) is a blank cell: it is
-            // not an item to find, only a place the cursor can pass.
-            let empty = !is_equipment(items, item);
-            let mut node = if empty {
-                InventoryItemNode::new(item.index(), String::new())
-            } else if owns {
-                InventoryItemNode::new(item.index(), cell_label(name))
+            let mut node = if owns {
+                InventoryItemNode::new(index, cell_label(name))
             } else {
-                InventoryItemNode::unowned(item.index(), cell_label(name))
+                InventoryItemNode::unowned(index, cell_label(name))
             };
             // The description is rendered once, in the detail panel.
-            if let Some(hint) = cell_hint(owned, items, equipped, item).filter(|_| !empty) {
+            if let Some(hint) = cell_hint(owned, items, equipped, item) {
                 node = node.detail(hint);
             }
-            node = node.equipped(!empty && equipped.contains(item));
+            node = node.equipped(equipped.contains(item));
             // Render the item's sprite in the cell when it has one; the catalog
             // returns `None` for items with no authored art, which keeps the text
             // label (the lib falls back to text when `icon` is `None`). The item's
             // name still shows in the detail panel either way.
-            if let Some(icon) = items.icon(item).filter(|_| !empty) {
+            if let Some(icon) = items.icon(item) {
                 node = node.icon(icon);
             }
             // A stack shows how many the bag holds (a stock of bombs, the
             // health cells); a unique item has no count to show.
-            if owns && !empty && items.stacks(item) {
+            if owns && items.stacks(item) {
                 node = node.count(owned.count(item));
             }
-            if owns && !empty {
+            if owns {
                 // Held items and abilities equip; everything else "uses". The
                 // verb is in the cell's hint, so the cell has no action label:
                 // the two said the same word ("equip | Equip").
-                let action = if items.equips(item) { MenuPageAction::Equip(item) } else { MenuPageAction::Use(item) };
+                let action = if items.equips(item) { MenuPageAction::Equip(index, item) } else { MenuPageAction::Use(index, item) };
                 node = node.action(action);
             } else {
                 // No verb: the cell only carries the cursor.
-                node = node.action(MenuPageAction::Use(item));
+                node = node.action(MenuPageAction::Use(index, item));
             }
             node
         })
@@ -594,10 +677,11 @@ pub fn items_spec(
 pub fn build_items_page(
     owned: &Inventory<'_>,
     items: &ItemCatalog,
-    equipped: EquippedItems,
+    cells: &ItemCells,
+    equipped: &EquippedItems,
     layout: InventoryLayout,
 ) -> MenuPageModel<MenuPage, MenuPageAction> {
-    let mut model = items_spec(owned, items, equipped, layout).into_page_model();
+    let mut model = items_spec(owned, items, cells, equipped, layout).into_page_model();
     add_detail_panel(&mut model, layout);
     add_edge_buttons(&mut model, MenuPage::Items);
     model
@@ -629,7 +713,7 @@ fn add_detail_panel(model: &mut MenuPageModel<MenuPage, MenuPageAction>, layout:
             ITEMS_DETAIL_BODY_SLOT0 + line_idx,
             center,
             rect.y + rect.h * (0.22 + line_idx as f32 * 0.095),
-            if layout.cols == ITEM_GRID_COLS { 1.55 } else { 2.2 },
+            if !layout.portrait { 1.55 } else { 2.2 },
             MenuTextAlign::Center,
             colour(menu_look().body),
         );
@@ -641,13 +725,16 @@ fn add_detail_panel(model: &mut MenuPageModel<MenuPage, MenuPageAction>, layout:
 pub fn items_detail_slot_text(
     owned: &Inventory<'_>,
     items: &ItemCatalog,
-    equipped: EquippedItems,
+    cells: &ItemCells,
+    equipped: &EquippedItems,
     settings: Option<&UserSettings>,
     focus: MenuFocus,
     layout: InventoryLayout,
 ) -> Vec<(u32, String)> {
-    let item = Item::from_index(focus.item_index()).unwrap_or(Item::ALL[0]);
-    let lines = detail_lines(owned, items, equipped, settings, item, layout);
+    let lines = cells
+        .item(focus.item_index())
+        .map(|item| detail_lines(owned, items, equipped, settings, item, layout))
+        .unwrap_or_default();
     (0..ITEMS_DETAIL_BODY_LINES)
         .map(|i| {
             let slot = ITEMS_DETAIL_BODY_SLOT0 + i;
@@ -662,7 +749,7 @@ pub fn items_detail_slot_text(
 fn detail_lines(
     owned: &Inventory<'_>,
     items: &ItemCatalog,
-    equipped: EquippedItems,
+    equipped: &EquippedItems,
     settings: Option<&UserSettings>,
     item: Item,
     layout: InventoryLayout,
@@ -671,14 +758,14 @@ fn detail_lines(
     if !is_equipment(items, item) {
         return lines;
     }
-    let wrap_cols = if layout.cols == ITEM_GRID_COLS { DETAIL_WRAP_COLS } else { 32 };
+    let wrap_cols = if !layout.portrait { DETAIL_WRAP_COLS } else { 32 };
     lines.extend(wrap_text(items.display_name(item).unwrap_or(crate::menu::effects::UNNAMED_SLOT), wrap_cols));
     lines.extend(wrap_text(items.description(item).unwrap_or(""), wrap_cols));
     let status = if !owned.has(item) {
         line("menu.items.not_owned")
     } else if items.category(item) == Some(ItemCategory::PresentationToggle) {
         let enabled = settings
-            .zip(items.dialog_id(item))
+            .zip(items.id(item))
             .is_none_or(|(settings, id)| settings.presentation_item_enabled(id));
         line(if enabled { "menu.items.activate_to_disable" } else { "menu.items.activate_to_enable" })
     } else if equipped.contains(item) {
@@ -702,7 +789,8 @@ fn detail_lines(
 pub fn build_inventory_pages(
     owned: &Inventory<'_>,
     items: &ItemCatalog,
-    equipped: EquippedItems,
+    cells: &ItemCells,
+    equipped: &EquippedItems,
     focus: MenuFocus,
     settings: &UserSettings,
     radio: &RadioSnapshot,
@@ -716,6 +804,7 @@ pub fn build_inventory_pages(
     build_inventory_pages_with_quality_prompt(
         owned,
         items,
+        cells,
         equipped,
         focus,
         &system_menu_model_with_pending_quality(settings, radio, dev, None),
@@ -732,7 +821,8 @@ pub fn build_inventory_pages(
 pub fn build_inventory_pages_with_quality_prompt(
     owned: &Inventory<'_>,
     items: &ItemCatalog,
-    equipped: EquippedItems,
+    cells: &ItemCells,
+    equipped: &EquippedItems,
     focus: MenuFocus,
     system_model: &SystemMenuModel,
     radio: &RadioSnapshot,
@@ -746,7 +836,7 @@ pub fn build_inventory_pages_with_quality_prompt(
     layout: InventoryLayout,
 ) -> Vec<MenuPageModel<MenuPage, MenuPageAction>> {
     vec![
-        build_items_page(owned, items, equipped, layout),
+        build_items_page(owned, items, cells, equipped, layout),
         map_page,
         build_quest_page(owned, items),
         build_system_page_with_quality_prompt(
@@ -1537,7 +1627,7 @@ pub fn build_quest_page(owned: &Inventory<'_>, items: &ItemCatalog) -> MenuPageM
     model.text(50.0, 20.0, 4.0, title, MenuTextAlign::Center, colour(menu_look().heading));
     model.text(50.0, 30.0, 2.6, line("menu.quest.carried"), MenuTextAlign::Center, colour(menu_look().heading));
     let carried: Vec<Item> =
-        Item::ALL.into_iter().filter(|&item| owned.has(item) && items.is_real(item) && !is_equipment(items, item)).collect();
+        items.items().filter(|&item| owned.has(item) && items.is_real(item) && !is_equipment(items, item)).collect();
     if carried.is_empty() {
         model.text(
             50.0,

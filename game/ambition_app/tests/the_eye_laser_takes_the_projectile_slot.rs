@@ -113,7 +113,7 @@ fn the_eye_laser_takes_the_projectile_slot_and_the_fireball_takes_it_back() {
     assert!(fireball.shots >= 1, "control: the robot's own Projectile slot throws its fireball");
     assert!(fireball.rays.is_empty(), "control: the fireball holds no ray");
 
-    equip(&mut sim, Item::EyeLaser);
+    equip(&mut sim, ambition_platformer2d::items::test_item("eyelaser"));
     // Let the bank fill again after the fireball.
     sim.step_n(base(), 240);
     let laser = hold_the_projectile_slot(&mut sim, body, 30);
@@ -134,7 +134,7 @@ fn the_eye_laser_takes_the_projectile_slot_and_the_fireball_takes_it_back() {
     assert_eq!(laser.rays_after, 0, "letting go ends the ray");
     assert_eq!(laser.pin_after, None, "letting go gives the body its own row back");
 
-    equip(&mut sim, Item::Fireball);
+    equip(&mut sim, ambition_platformer2d::items::test_item("fireball"));
     sim.step_n(base(), 240);
     let back = hold_the_projectile_slot(&mut sim, body, 20);
     assert!(back.shots >= 1, "the fireball took the slot back");
@@ -169,7 +169,7 @@ fn a_crouched_laser_keeps_its_lit_visor_and_leaves_the_posed_eye() {
     let mut sim = fixed_60hz_sim();
     sim.step_n(base(), 120);
     let body = primary(&mut sim);
-    equip(&mut sim, Item::EyeLaser);
+    equip(&mut sim, ambition_platformer2d::items::test_item("eyelaser"));
     sim.step_n(base(), 240);
     sim.step(ambition_app::AgentAction { projectile: true, projectile_held: true, ..base() });
     sim.step_n(ambition_app::AgentAction { projectile_held: true, ..base() }, 8);
@@ -216,9 +216,9 @@ fn a_charge_whose_slot_was_taken_is_withdrawn_without_a_shot() {
             }
         };
         if laser_takes_the_slot {
-            wear(&mut sim, Item::EyeLaser);
+            wear(&mut sim, ambition_platformer2d::items::test_item("eyelaser"));
         }
-        wear(&mut sim, Item::Fireball);
+        wear(&mut sim, ambition_platformer2d::items::test_item("fireball"));
         sim.step(ambition_app::AgentAction { projectile_released: true, ..base() });
         fired += shots(&sim, body);
         for _ in 0..3 {

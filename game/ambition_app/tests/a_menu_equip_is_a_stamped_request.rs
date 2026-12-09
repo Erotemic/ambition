@@ -9,7 +9,7 @@ use crate::common::{base, fixed_60hz_options};
 use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::characters::control::PlayerSlot;
 use ambition_platformer2d::combat::held_items::HeldItem;
-use ambition_platformer2d::items::{Item, ItemEquipRequested, ItemStowRequested, OwnedItems};
+use ambition_platformer2d::items::{ItemEquipRequested, ItemStowRequested, OwnedItems};
 use ambition_platformer2d::platformer::host_intents::write_host_intent;
 
 /// The ids of every weapon held by a body the player's participant drives.
@@ -29,10 +29,10 @@ fn a_menu_equip_and_stow_replay_to_the_same_hand_under_the_sync_test() {
         .expect("the sandbox boots under the sync test");
     sim.step_n(base(), 10);
     let catalog = ambition_platformer2d::items::item_catalog(sim.world_mut()).clone();
-    sim.world_mut().resource_mut::<OwnedItems>().grant(&catalog, Item::GunSword, 1);
+    sim.world_mut().resource_mut::<OwnedItems>().grant(&catalog, ambition_platformer2d::items::test_item("gunsword"), 1);
     assert!(held(&mut sim).is_empty(), "precondition: an empty hand");
 
-    write_host_intent(sim.world_mut(), ItemEquipRequested { participant: PlayerSlot(0), item: Item::GunSword });
+    write_host_intent(sim.world_mut(), ItemEquipRequested { participant: PlayerSlot(0), item: ambition_platformer2d::items::test_item("gunsword") });
     sim.step_n(base(), 12);
     assert_eq!(sim.rollback_health(), Ok(()), "the equip resimulated to the same state");
     assert_eq!(held(&mut sim), vec!["gun_sword".to_string()], "one gun-sword in the player's hand");

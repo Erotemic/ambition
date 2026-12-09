@@ -94,18 +94,18 @@ struct Stance {
     pogo: &'static str,
 }
 
-const STANCES: [Stance; 3] = [
-    Stance { item: Item::SwordStance, attack: "blade_rise", up: "blade_overhead", down: "blade_low", smash: "smash_forward", pogo: "air_down" },
-    Stance { item: Item::LungeStance, attack: "lunge_thrust", up: "lunge_corkscrew", down: "lunge_slide", smash: "lunge_smash_forward", pogo: "lunge_plunge" },
+fn stances() -> [Stance; 3] { [
+    Stance { item: ambition_platformer2d::items::test_item("swordstance"), attack: "blade_rise", up: "blade_overhead", down: "blade_low", smash: "smash_forward", pogo: "air_down" },
+    Stance { item: ambition_platformer2d::items::test_item("lungestance"), attack: "lunge_thrust", up: "lunge_corkscrew", down: "lunge_slide", smash: "lunge_smash_forward", pogo: "lunge_plunge" },
     Stance {
-        item: Item::CrescentStance,
+        item: ambition_platformer2d::items::test_item("crescentstance"),
         attack: "crescent_arc",
         up: "crescent_overhead",
         down: "crescent_low",
         smash: "crescent_smash_forward",
         pogo: "crescent_pogo",
     },
-];
+] }
 
 #[test]
 fn each_stance_plays_its_own_kit_and_every_pogo_bounces() {
@@ -119,7 +119,7 @@ fn each_stance_plays_its_own_kit_and_every_pogo_bounces() {
     sim.add_block(Block::pogo_orb("orb", Vec2::new(above.0, above.1 + 44.0), 30.0));
 
     let mut carried = Vec::new();
-    for stance in &STANCES {
+    for stance in &stances() {
         equip(&mut sim, stance.item);
         sim.teleport_player(spawn);
         let (attacked, moved) = press(&mut sim, body, attack(0.0));

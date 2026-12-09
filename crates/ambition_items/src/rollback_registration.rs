@@ -11,8 +11,14 @@ where
     registrar.rollback_resource_clone_checksum::<crate::OwnedItems>(
         OWNER,
         "resource.owned_items",
-        "each item's stored count, in catalog order (Q129: the bag is compared)",
+        "each item's stored count, by catalog index (Q129: the bag is compared)",
         crate::OwnedItems::checksum,
+    );
+    registrar.require_rollback::<crate::BodyInventory>(OWNER, "entity:body_inventory");
+    registrar.rollback_component_clone_probed::<crate::BodyInventory>(
+        OWNER,
+        "item.body_inventory",
+        crate::BodyInventory::checksum,
     );
     registrar.clear_message_on_rollback::<crate::ItemGrantRequested>(
         OWNER,

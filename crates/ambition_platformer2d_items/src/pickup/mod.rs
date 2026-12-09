@@ -76,6 +76,15 @@ impl Plugin for ItemPickupSimulationPlugin {
         // vocabulary. The rest at a shrine and the checkpoint it establishes
         // are not here: the session installs the establishment and a
         // composition with rest points installs their plugin.
+        // A body built to carry goods gets them before anything this tick can
+        // draw from them.
+        app.add_systems(
+            sim,
+            crate::goods::stock_built_bodies
+                .run_if(bevy::prelude::any_with_component::<ambition_characters::actor::CarriedGoods>)
+                .in_set(ItemPickupSet::CoreHeldItems)
+                .before(HeldItemStep::Pickup),
+        );
         app.add_systems(
             sim,
             // WHAT THE MATCH DROPS, before the physics that settles it —
@@ -202,7 +211,7 @@ pub fn restore_custody_to_checkpoint(
                 let Ok((_, _, mut repertoire)) = bodies.get_mut(holder) else {
                     continue;
                 };
-                equip_held_spec(&mut commands, holder, &mut repertoire, spec);
+                equip_held_spec(&mut commands, holder, &mut repertoire, ambition_combat::held_items::HeldItem::occurrence(spec));
                 if let Ok((_, _, _, mut custody)) = items.get_mut(entity) {
                     *custody = ItemCustody::Held { holder };
                     commands.entity(entity).insert(ambition_held_items::HeldMaterialBasis(
@@ -413,7 +422,7 @@ pub fn restore_custody_to_checkpoint(
         if let Ok(stamp) = stamps.get(holder) {
             rebuilt.insert(*stamp);
         }
-        equip_held_spec(&mut commands, holder, &mut repertoire, held);
+        equip_held_spec(&mut commands, holder, &mut repertoire, ambition_combat::held_items::HeldItem::occurrence(held));
     }
 }
 

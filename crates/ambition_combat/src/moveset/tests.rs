@@ -4649,7 +4649,7 @@ fn a_ranged_weapon_in_hand_silences_the_wearers_jab() {
     let armed = spawn_pressing_body(&mut app);
     app.world_mut()
         .entity_mut(armed)
-        .insert(crate::held_items::HeldItem::new(
+        .insert(crate::held_items::HeldItem::own(
             ambition_characters::brain::held_item_by_id("gun_sword")
                 .expect("gun_sword is a built-in held item"),
         ));
@@ -4719,7 +4719,7 @@ fn a_melee_weapon_in_hand_answers_with_its_own_swing() {
     );
     app.world_mut().entity_mut(armed).insert((
         ActorMoveset(live.moveset),
-        crate::held_items::HeldItem::new(axe),
+        crate::held_items::HeldItem::own(axe),
     ));
     app.update();
 

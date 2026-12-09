@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v580
+ggrs-rollback-schema-v581
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -53,6 +53,7 @@ actor.hold_claims	component-clone	HoldClaims	bevy_ggrs clone snapshot; value-pro
 actor.identity	component-clone	ActorIdentity	bevy_ggrs clone snapshot; not in the session checksum
 actor.identity_kit	component-clone	IdentityKit	bevy_ggrs clone snapshot; not in the session checksum
 actor.interaction	component-clone	ActorInteraction	bevy_ggrs clone snapshot; not in the session checksum
+actor.item_gesture	component-clone	ItemGesture	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.knows_the_fight	component-clone	KnowsTheFight	bevy_ggrs clone snapshot; not in the session checksum
 actor.leaving	component-clone	Leaving	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ledge	component-canonical	BodyLedgeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -300,6 +301,7 @@ entity.name	component-clone	Name	bevy_ggrs clone snapshot; not in the session ch
 entity.sim_id	component-canonical	SimId	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 entity.spawn_origin	component-canonical	SpawnOrigin	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 entity.transform	component-clone	Transform	bevy_ggrs clone snapshot; not in the session checksum
+entity:body_inventory	required-rollback	BodyInventory	component presence automatically installs bevy_ggrs::Rollback
 entity:body_kinematics	required-rollback	BodyKinematics	component presence automatically installs bevy_ggrs::Rollback
 entity:encounter_lifecycle	required-rollback	EncounterLifecycle	component presence automatically installs bevy_ggrs::Rollback
 entity:falling_hazard	required-rollback	FallingHazard	component presence automatically installs bevy_ggrs::Rollback
@@ -362,6 +364,7 @@ gravity.temporary_zone	component-clone	TemporaryZone	bevy_ggrs clone snapshot; v
 gravity.zone	component-clone	GravityZone	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 interaction.activation	component-canonical	ActivationState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 item.bag_uses_in_rooms	resource-clone-custom-checksum	BagUsesInRooms	bevy_ggrs clone snapshot + the cells bodies used from the shared bag, and what a room's conversation added to it or sold from it, within the rewind horizon, with the room and tick of each, which a room rewind takes back (ISL-2d)
+item.body_inventory	component-clone	BodyInventory	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 item.errand_pickup_only	component-clone	ErrandPickupOnly	bevy_ggrs clone snapshot; not in the session checksum
 item.ground_item	component-clone	GroundItem	bevy_ggrs clone snapshot; not in the session checksum
 item.hanging_item	component-clone	HangingItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -402,6 +405,7 @@ map.mount_slot	entity-mapping	MountSlot	bevy_ggrs LoadWorld entity-reference rem
 map.move_playback	entity-mapping	MovePlayback	bevy_ggrs LoadWorld entity-reference remapping
 map.pending_challenge	entity-mapping	PendingChallenge	bevy_ggrs LoadWorld entity-reference remapping
 map.portal.connection	entity-mapping	PortalConnection	bevy_ggrs LoadWorld entity-reference remapping
+map.portal.framing_interest	entity-mapping	CastFramingInterest	bevy_ggrs LoadWorld entity-reference remapping
 map.portal.held_pairs	entity-mapping	HeldPortalPairs	bevy_ggrs LoadWorld entity-reference remapping
 map.portal.held_portal_of	entity-mapping	HeldPortalOf	bevy_ggrs LoadWorld entity-reference remapping
 map.projectile_hits	entity-mapping	ProjectileHits	bevy_ggrs LoadWorld entity-reference remapping
@@ -545,6 +549,7 @@ portal.connection	component-clone	PortalConnection	bevy_ggrs clone snapshot; ent
 portal.convention_policy	component-clone	PortalConventionPolicy	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 portal.crossed_travel	derived	CrossedTravel	the tick's travel up to a root crossing, cleared and rewritten by every tick's transit before any contact reads it
 portal.emission	component-clone	PortalEmission	bevy_ggrs clone snapshot; not in the session checksum
+portal.framing_interest	component-clone	CastFramingInterest	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
 portal.generator	component-clone	PortalGenerator	bevy_ggrs clone snapshot; not in the session checksum
 portal.held_pairs	component-clone-cursor	HeldPortalPairs	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 portal.held_portal_of	component-clone	HeldPortalOf	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
@@ -596,7 +601,7 @@ resource.live_match_ticks	resource-canonical-custom-checksum	LiveMatchTicks	bevy
 resource.minted_item_baseline	component-clone-custom-checksum	MintedItemBaseline	bevy_ggrs clone snapshot + entity-free minted-instance-description checksum projection
 resource.occurrence_baseline	component-clone-custom-checksum	OccurrenceBaseline	bevy_ggrs clone snapshot + entity-free remembered-whereabouts checksum projection
 resource.outstanding_checkpoint_request	component-clone-custom-checksum	OutstandingCheckpointRequest	bevy_ggrs clone snapshot + whether the session is still owed a checkpoint restore
-resource.owned_items	resource-clone-custom-checksum	OwnedItems	bevy_ggrs clone snapshot + each item's stored count, in catalog order (Q129: the bag is compared)
+resource.owned_items	resource-clone-custom-checksum	OwnedItems	bevy_ggrs clone snapshot + each item's stored count, by catalog index (Q129: the bag is compared)
 resource.owned_items_baseline	component-clone-custom-checksum	OwnedItemsBaseline	bevy_ggrs clone snapshot + entity-free stored-quantity and checkpoint purse checksum projection
 resource.pending_lifecycle_commit	resource-clone-custom-checksum	PendingLifecycleCommit	bevy_ggrs clone snapshot + the pending, withdrawn, and applied intents with their restore admissions
 resource.pending_player_hit_events	resource-clone-custom-checksum	PendingPlayerHitEvents	bevy_ggrs clone snapshot + entity-free staged-hit and room checksum projection

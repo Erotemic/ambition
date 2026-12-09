@@ -463,14 +463,14 @@ fn a_cross_room_checkpoint_resume_stays_checksum_clean() {
 fn a_confirmed_death_restores_the_entitlement_bag_the_checkpoint_banked() {
     use ambition_platformer2d::item::{Item, OwnedItems};
 
-    const STACKABLE: Item = Item::HealthCell;
+    fn stackable() -> Item { ambition_platformer2d::items::test_item("healthcell") }
 
     let mut sim = repro_sim();
     stage_on_floor(&mut sim, 3);
 
     // Bank a checkpoint through the real shrine road.
     crate::death_restores_the_checkpoint::commit_a_checkpoint(&mut sim);
-    let banked = sim.world().resource::<OwnedItems>().count(STACKABLE);
+    let banked = sim.world().resource::<OwnedItems>().count(stackable());
 
     // ── AFTER THE CHECKPOINT: one more of it ────────────────────────────────
     //
@@ -483,12 +483,12 @@ fn a_confirmed_death_restores_the_entitlement_bag_the_checkpoint_banked() {
     // eager host.
     sim.world_mut()
         .resource_mut::<OwnedItems>()
-        .grant(ambition_platformer2d::items::test_item_catalog(), STACKABLE, 1,
+        .grant(ambition_platformer2d::items::test_item_catalog(), stackable(), 1,
     );
     sim.rebase_rollback_history()
         .expect("the post-checkpoint bag becomes the rollback baseline");
     assert_eq!(
-        sim.world().resource::<OwnedItems>().count(STACKABLE),
+        sim.world().resource::<OwnedItems>().count(stackable()),
         banked + 1,
         "the staging did not land, so a restore and a no-op are indistinguishable"
     );
@@ -512,7 +512,7 @@ fn a_confirmed_death_restores_the_entitlement_bag_the_checkpoint_banked() {
         sim.step(action);
         sim.rollback_health()
             .unwrap_or_else(|error| panic!("frame {frame}: {error}"));
-        if sim.world().resource::<OwnedItems>().count(STACKABLE) == banked {
+        if sim.world().resource::<OwnedItems>().count(stackable()) == banked {
             restored = true;
             break;
         }

@@ -792,6 +792,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_item_catalog,
     },
     PackDerivedFamily {
+        domain: ambition_content_schemas::inventory_grid::INVENTORY_GRID_SCHEMA,
+        publish: publish_inventory_grid,
+    },
+    PackDerivedFamily {
         domain: ambition_audio::content_schema::DIALOGUE_VOICEPRINTS_SCHEMA,
         publish: publish_voice_catalog,
     },
@@ -1412,20 +1416,41 @@ fn publish_breakable_creation_rules(world: &mut bevy::ecs::world::World,
 }
 
 /// Absent in the candidate means remove. `ItemCatalogRead` treats an absent
-/// catalog as the built-in table, which is what a pack without `items.ron`
-/// plays at startup too.
+/// catalog as one that names no item, which is what a pack without
+/// `items.ron` plays at startup too.
 ///
-/// The bag (`OwnedItems`) is not changed. It holds counts by grid slot, and a
-/// catalog revision changes what a slot is called and how it is used, not how
-/// many the player has.
+/// The bag (`OwnedItems`) is not changed. It holds counts by catalog index,
+/// and a revision keeps each surviving id's index.
 fn publish_item_catalog(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     match ambition_items::content_schema::lowered_item_catalog(pack) {
-        Some(catalog) => world.insert_resource(catalog.clone()),
+        // A revision keeps the index of each id that survives, so the live
+        // bag and every hand keep their meaning.
+        Some(catalog) => {
+            let revised = match world.get_resource::<ambition_items::ItemCatalog>() {
+                Some(live) => live.revised(catalog.rows().map(|(_, meta)| meta.clone()).collect()),
+                None => catalog.clone(),
+            };
+            world.insert_resource(revised);
+        }
         None => {
             world.remove_resource::<ambition_items::ItemCatalog>();
+        }
+    }
+}
+
+/// The equipment page's layout, a presentation of the catalog. Absent: the
+/// menu shows the catalog in its own order.
+fn publish_inventory_grid(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    match ambition_content_schemas::inventory_grid::lowered_inventory_grid(pack) {
+        Some(grid) => world.insert_resource(crate::inventory_layout::InventoryGridLayout(grid.clone())),
+        None => {
+            world.remove_resource::<crate::inventory_layout::InventoryGridLayout>();
         }
     }
 }

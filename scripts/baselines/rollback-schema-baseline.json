@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v580",
+    "version": "ggrs-rollback-schema-v581",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -157,7 +157,7 @@
       "resource.minted_item_baseline\tcomponent-clone-custom-checksum\tMintedItemBaseline\tbevy_ggrs clone snapshot + entity-free minted-instance-description checksum projection",
       "resource.occurrence_baseline\tcomponent-clone-custom-checksum\tOccurrenceBaseline\tbevy_ggrs clone snapshot + entity-free remembered-whereabouts checksum projection",
       "resource.outstanding_checkpoint_request\tcomponent-clone-custom-checksum\tOutstandingCheckpointRequest\tbevy_ggrs clone snapshot + whether the session is still owed a checkpoint restore",
-      "resource.owned_items\tresource-clone-custom-checksum\tOwnedItems\tbevy_ggrs clone snapshot + each item's stored count, in catalog order (Q129: the bag is compared)",
+      "resource.owned_items\tresource-clone-custom-checksum\tOwnedItems\tbevy_ggrs clone snapshot + each item's stored count, by catalog index (Q129: the bag is compared)",
       "resource.owned_items_baseline\tcomponent-clone-custom-checksum\tOwnedItemsBaseline\tbevy_ggrs clone snapshot + entity-free stored-quantity and checkpoint purse checksum projection",
       "resource.pending_lifecycle_commit\tresource-clone-custom-checksum\tPendingLifecycleCommit\tbevy_ggrs clone snapshot + the pending, withdrawn, and applied intents with their restore admissions",
       "resource.pending_player_hit_events\tresource-clone-custom-checksum\tPendingPlayerHitEvents\tbevy_ggrs clone snapshot + entity-free staged-hit and room checksum projection",
@@ -271,7 +271,6 @@
     "ambition_hit_spec::HitProperties",
     "ambition_hit_spec::TechPolicy",
     "ambition_match::ActiveMatch",
-    "ambition_match::MatchSeat",
     "ambition_match::StocksMatchSettled",
     "ambition_match::SuddenDeathEntered",
     "ambition_match::live_match_clock::LiveMatchTicks",
@@ -318,6 +317,7 @@
     "ambition_platformer2d_session::SessionParticipants",
     "ambition_platformer2d_shared_tangle::ActionMailbox",
     "ambition_platformer2d_shared_tangle::ActiveRoundScope",
+    "ambition_platformer2d_shared_tangle::MatchSeat",
     "ambition_platformer2d_shared_tangle::ObjectOccurrence",
     "ambition_platformer2d_shared_tangle::ObjectOccurrenceSequence",
     "ambition_platformer2d_shared_tangle::ObjectScopeOwner",

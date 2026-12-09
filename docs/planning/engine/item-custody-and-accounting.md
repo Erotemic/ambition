@@ -52,7 +52,7 @@ particular physical manifestation being indestructible.
 | --- | --- |
 | `GroundItem`, `ItemCustody`, held specs, pickup/use/throw/physics/residency chain, `ItemPickupSet::CoreHeldItems` | `ambition_held_items` |
 | `WorldItem` and the touched pickup | `ambition_world_items` |
-| `OwnedItems` (session `Resource`), `Inventory { bag, in_hand }`, `ItemCategory` | `ambition_items` |
+| `ItemCatalog` (content-defined rows, `Item` = row index), `OwnedItems` (session `Resource`), `BodyInventory` (a body's own goods), `Inventory { bag, in_hand, hand_is_stored }`, `ItemCategory` | `ambition_items` |
 | The three-variant `ItemPickupSet` `.chain()`, `restore_custody_to_checkpoint`, `minted_horizon` | kernel (`ambition_platformer2d_items/src/pickup/`) |
 | The held-item registry | one table, `HELD_ITEMS` (`ambition_characters::brain::action_set`), read by `held_item_by_id` and `held_spec_by_id` |
 | Durable whereabouts | `AuthoredOccurrences` and `OccurrenceWhereabouts` (`shared_tangle/src/lifecycle/continuity.rs`) |
@@ -108,6 +108,42 @@ particular physical manifestation being indestructible.
   road. Keep those wider authority questions at the causal-world owner.
 - **Possession moves the driver, not the goods.** `OwnedItems` is session
   scope and the hand is body scope, so possession transfers nothing.
+
+## Inventory overhaul (2026-12-08)
+
+The decisions of the content-defined catalog, the stated hand and body goods.
+Source: the commits named "Make items content-defined and say what a hand
+holds" and "The intro's goblins draw their bombs from their pouches".
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| An item is a catalog row named by `id`; `Item` is its `u16` row index | `ambition_items::{Item, ItemCatalog}` | The grid no longer sizes the catalog. A game adds an item by adding a row. |
+| A revision keeps each surviving id's index; a removed id's index is retired | `ItemCatalog::revised`, `publish_item_catalog` | A content reload keeps the live bag and hands valid without a remap. |
+| The bag is counts by index, grown on the first grant; equality and the checksum ignore trailing zeros | `OwnedItems` | Cheap counts; one canonical value for peers. |
+| The menu layout is presentation data | `data/inventory_grid.ron`, schema `inventory_grid` (`ambition_content_schemas`), `menu::model::ItemCells` | The engine does not know a grid. A game with no grid shows its equipment in catalog order. |
+| A consumable's use and the development starting counts are authored per row | `ItemMeta::{use_effect, starting}` | No Rust names a catalog item. `ItemCategory::Reserved` and the empty slots are gone. |
+| A hand states what it holds | `HeldItem { spec, source: HeldSource }`: `Occurrence`, `Stored`, `Own`, `Prop` | A release never infers ownership from a failed search. |
+| One rule makes what a hand with no object lets go | `ambition_held_items::HandMaterials::settle` | A `Stored` hand spends exactly one bag quantity or the release is refused; `Own` equipment becomes an object with no store paying; a prop is never let go. The player's throw, the scene throw and the script `release` use it. |
+| A stow pockets into the bag in the same change | `change_hand` grants; `pocket_objects` only ends the object | Two stows into the last free place cannot both be consumed: the second puts its object down. |
+| A count is stored plus a carried object that is not one of them | `Inventory::{count, stored}`, `hand_is_stored` | Five stored bombs and a picked-up bomb read six; a bag-equipped bomb reads five. |
+| A death drop is made only from the body's own equipment | `actor_hit` (`HeldSource::Own`) | A bag quantity or a prop in a dying hand is not duplicated as a world object. |
+| A body's own goods are an optional component | `ambition_items::BodyInventory`; authored as the character's `goods`; resolved by `ambition_platformer2d_items::goods::stock_built_bodies` | An NPC's bomb is not the party's. Possession moves no goods. Session state: construction gives an authored body its goods again. |
+| Scenes move items through native operations | `actor.give/draw/stow/hand_over/throw/throw_at`, `actor.holds/holds_item/carries` (`body/direction/items.rs`) | Each command names its accounting event. A draw makes the object directly in custody (identity under the body, `SpawnOrigin::Dynamic`, room, session, canonical extent), with no world placement. |
+| A draw and a throw share one clock with their row | `ItemGesture`, `DRAW` / `THROW` timing, rows `item_draw` / `item_throw` | The grip and the release are at the row's beat; the renderer's goblin `item_draw` puts the grip at `ITEM_DRAW_GRIP_AT`. |
+| A scene names the exact object it follows | cutscene `RoleCast::{FirstOf, HeldBy}` | The intro asks about the brute's bound bomb only; a role is never bound to another body or object after. |
+| `actor.hold` is removed | — | It made spec-only hands with no stated source; `actor.give` + `actor.draw` replace it. |
+
+Remaining limitations:
+
+- Held forms (`HeldItemSpec`) are still the Rust registry `HELD_ITEMS`. An item
+  whose catalog row names no registry spec cannot be held (the shipped keys).
+  Moving held forms into the catalog is open; restore roads read them by id.
+- A body's goods are not saved and are not dropped at death. An NPC's goods
+  come back with its construction.
+- The bag's throw spend is eager in the thrower's room (with its
+  `BagSpendsSinceCheckpoint` row), as before; it is not on the committed-bag road.
+- The gesture timing is one table for every character; a sheet whose
+  `item_draw` row has another length keeps the same beat in seconds.
 
 ## Writer census (A7)
 
@@ -530,7 +566,10 @@ layer around this completed path.
 
 - No second held-item registry.
   `every_catalog_item_with_a_held_form_resolves_in_the_one_registry` enumerates
-  the population from `Item::ALL`.
+  the population from the shipped catalog's items.
+- No item enumeration in Rust: production code names an item by its catalog
+  id, and a menu layout is presentation data.
+- No mint from a hand whose `HeldSource` does not authorize it.
 - No struct-literal `GroundItem` outside `ambition_held_items`.
 - No process-global "equipped" mirror.
 - A restore that displaces an item keeps the spec it displaced; it does not

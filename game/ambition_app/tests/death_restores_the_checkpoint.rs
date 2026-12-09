@@ -619,7 +619,7 @@ type Item = ambition_platformer2d::item::Item;
 /// throw is Shield+Attack ([`throw_what_the_hand_holds`]); a plain Attack
 /// swings it. (The Javelin, thrown by a plain Attack, was removed from the
 /// game on 2026-11-10.)
-const MINTED_ITEM: Item = Item::GunSword;
+fn minted_item() -> Item { ambition_platformer2d::items::test_item("gunsword") }
 
 /// Shield+Attack: the throw that throws anything a hand holds.
 /// `AgentAction` hardcodes `shield_held: false`, so this goes through the
@@ -683,12 +683,12 @@ fn mint_a_dynamic_item(sim: &mut Platformer2dSimHarness) -> SimId {
     // ── 1. entitlement, through the channel `<<give_item>>` uses ─────────────
     sim.world_mut().write_message(ItemGrantRequested {
         participant: None,
-        item: MINTED_ITEM,
+        item: minted_item(),
         count: 1,
     });
     sim.step_n(base(), 4);
     assert!(
-        sim.world().resource::<OwnedItems>().has(MINTED_ITEM),
+        sim.world().resource::<OwnedItems>().has(minted_item()),
         "the grant channel must have put the item in the catalog, or there is \
          nothing to equip out of"
     );
@@ -750,13 +750,13 @@ fn equip_the_minted_item(
     >,
 ) {
     let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
-    let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), MINTED_ITEM)
+    let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), minted_item())
         .expect("the gun-sword is a wired weapon with a held spec");
     ambition_platformer2d::held_items::equip_held_spec(
         &mut commands,
         player,
         &mut repertoire,
-        spec,
+        ambition_platformer2d::combat::held_items::HeldItem::stored(spec),
     );
 }
 
@@ -784,7 +784,7 @@ fn a_confirmed_restore_materializes_banked_custody_before_the_new_baseline() {
     let before = dynamic_occurrences(&mut sim);
     sim.world_mut().resource_mut::<OwnedItems>().grant(
         ambition_platformer2d::items::test_item_catalog(),
-        MINTED_ITEM,
+        minted_item(),
         1,
     );
     sim.world_mut()
@@ -1220,14 +1220,14 @@ fn a_death_puts_back_the_entitlement_its_mint_spent() {
 
     sim.world_mut().write_message(ItemGrantRequested {
         participant: None,
-        item: MINTED_ITEM,
+        item: minted_item(),
         count: 1,
     });
     sim.step_n(base(), 4);
 
     commit_a_hub_checkpoint(&mut sim);
     assert!(
-        sim.world().resource::<OwnedItems>().has(MINTED_ITEM),
+        sim.world().resource::<OwnedItems>().has(minted_item()),
         "the checkpoint must see the entitlement, or this measures nothing"
     );
 
@@ -1239,7 +1239,7 @@ fn a_death_puts_back_the_entitlement_its_mint_spent() {
     throw_what_the_hand_holds(&mut sim);
     sim.step_n(base(), 120);
     assert!(
-        !sim.world().resource::<OwnedItems>().has(MINTED_ITEM),
+        !sim.world().resource::<OwnedItems>().has(minted_item()),
         "the mint did not spend the row: the entitlement survived its own mint, so \
          the grid can offer it again and throw a second object"
     );
@@ -1258,7 +1258,7 @@ fn a_death_puts_back_the_entitlement_its_mint_spent() {
     sim.step_n(base(), 90);
 
     assert!(
-        sim.world().resource::<OwnedItems>().has(MINTED_ITEM),
+        sim.world().resource::<OwnedItems>().has(minted_item()),
         "the death retracted the minted instance and did NOT put the quantity \
          back — the player lost a gun-sword for having thrown it, which is the \
          annihilation the checkpoint baseline exists to prevent"
@@ -1273,18 +1273,18 @@ fn a_death_puts_back_the_entitlement_its_mint_spent() {
 fn a_death_undoes_a_purchase_since_the_checkpoint_whole() {
     use ambition_platformer2d::characters::actor::BodyWallet;
     use ambition_platformer2d::item::shop::{ShopSide, ShopTransactionRequested};
-    use ambition_platformer2d::item::{Item, OwnedItems};
+    use ambition_platformer2d::item::OwnedItems;
 
     let purse = |sim: &mut Platformer2dSimHarness| {
         let entity = body(sim);
         sim.world().get::<BodyWallet>(entity).map_or(0, |wallet| wallet.balance)
     };
     let bombs =
-        |sim: &mut Platformer2dSimHarness| sim.world().resource::<OwnedItems>().count(Item::Bomb);
+        |sim: &mut Platformer2dSimHarness| sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("bomb"));
     let buy_a_bomb = |sim: &mut Platformer2dSimHarness| {
         sim.world_mut().write_message(ShopTransactionRequested {
             participant: None,
-            item: Item::Bomb,
+            item: ambition_platformer2d::items::test_item("bomb"),
             price: 6,
             side: ShopSide::Buy,
         });
@@ -1502,26 +1502,25 @@ fn a_refused_reset_changes_no_domain_state_and_is_not_lost() {
 
     // ── BANKED: the bag as it stands, and the reward lying on its pedestal ──
     //
-    // A STACKABLE entitlement, deliberately. `MINTED_ITEM` is unique-category
+    // A stackable() entitlement, deliberately. `minted_item()` is unique-category
     // and `grant` clamps it at one, so a second grant of it would leave the live
     // bag identical to the banked one and the measurement below would be a
     // no-op wearing a restore's clothes.
-    const STACKABLE: ambition_platformer2d::item::Item =
-        ambition_platformer2d::item::Item::HealthCell;
+    fn stackable() -> ambition_platformer2d::item::Item { ambition_platformer2d::items::test_item("healthcell") }
     commit_a_hub_checkpoint(&mut sim);
-    let banked = sim.world().resource::<OwnedItems>().count(STACKABLE);
+    let banked = sim.world().resource::<OwnedItems>().count(stackable());
 
     // ── AFTER THE CHECKPOINT: one more of it, and the reward in hand ─────────
     sim.world_mut().write_message(ItemGrantRequested {
         participant: None,
-        item: STACKABLE,
+        item: stackable(),
         count: 1,
     });
     sim.step_n(base(), 4);
     let pedestal = resting_place(&mut sim, &reward);
     pick_up(&mut sim, pedestal, &reward);
     assert_eq!(
-        sim.world().resource::<OwnedItems>().count(STACKABLE),
+        sim.world().resource::<OwnedItems>().count(stackable()),
         banked + 1,
         "the live bag must DIFFER from the banked one, or a restore and a no-op \
          are indistinguishable"
@@ -1580,7 +1579,7 @@ fn a_refused_reset_changes_no_domain_state_and_is_not_lost() {
          made impossible"
     );
     assert_eq!(
-        sim.world().resource::<OwnedItems>().count(STACKABLE),
+        sim.world().resource::<OwnedItems>().count(stackable()),
         banked + 1,
         "the refused reset rolled the entitlement ledger back to the checkpoint \
          — for a room reconstruction that never happened"
@@ -1599,7 +1598,7 @@ fn a_refused_reset_changes_no_domain_state_and_is_not_lost() {
     sim.step_n(base(), 90);
 
     assert_eq!(
-        sim.world().resource::<OwnedItems>().count(STACKABLE),
+        sim.world().resource::<OwnedItems>().count(stackable()),
         banked,
         "the reset was refused once and then forgotten — the player's death \
          restored nothing at all, which is worse than the defect this replaces"
@@ -1779,7 +1778,7 @@ fn a_death_takes_back_what_was_put_down_in_another_players_room() {
 /// is in her hand when she dies.
 fn minted_items_after_a_death_with_the_throw_in(throw_in: &str, carried_back: bool) -> (u32, u32) {
     let counts = totals(quantities_across_deaths(Thrown {
-        item: MINTED_ITEM,
+        item: minted_item(),
         into: throw_in,
         carried_back,
         bob_leaves: false,
@@ -1861,7 +1860,7 @@ fn throw_after_a_checkpoint(item: Item, into: &str, carried_back: bool) -> (Plat
                 let (player, mut repertoire) = bodies.single_mut().expect("one primary body");
                 let spec = ambition_platformer2d::held_items::held_spec_for_item(items.get(), item)
                     .expect("the item is a wired weapon with a held spec");
-                ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, spec);
+                ambition_platformer2d::held_items::equip_held_spec(&mut commands, player, &mut repertoire, ambition_platformer2d::combat::held_items::HeldItem::stored(spec));
             },
         )
         .expect("the equip verb runs");
@@ -1998,7 +1997,7 @@ fn a_death_does_not_put_back_in_the_bag_what_was_thrown_into_another_players_roo
     // the row's mint mark: the checkpoint compaction drops only a consumed
     // MINT, and the mark is in the peer checksum and the save.
     let (shared, before, pinned) = quantities_and_mint_marks_across_deaths(Thrown {
-        item: MINTED_ITEM,
+        item: minted_item(),
         into: "switch_lab",
         carried_back: false,
         bob_leaves: false,
@@ -2072,7 +2071,7 @@ fn a_new_game_gives_the_bag_the_composition_began_with() {
 #[test]
 fn a_death_does_not_put_back_in_the_bag_a_bomb_that_exploded_in_another_players_room() {
     let thrown = |into, deaths| Thrown {
-        item: Item::Bomb,
+        item: ambition_platformer2d::items::test_item("bomb"),
         into,
         carried_back: false,
         bob_leaves: false,
@@ -2101,7 +2100,7 @@ fn an_object_that_ended_is_not_built_again_when_its_room_is_live_again() {
     let gone = Quantity { bag: 0, live: 0, dormant: 0 };
     assert_eq!(
         quantities_across_deaths(Thrown {
-            item: Item::Bomb,
+            item: ambition_platformer2d::items::test_item("bomb"),
             into: "switch_lab",
             carried_back: false,
             bob_leaves: true,
@@ -2131,7 +2130,7 @@ fn a_death_takes_back_a_minted_item_whose_room_is_not_live_with_its_row() {
     let in_the_bag = Quantity { bag: 1, live: 0, dormant: 0 };
     assert_eq!(
         quantities_across_deaths(Thrown {
-            item: MINTED_ITEM,
+            item: minted_item(),
             into: "switch_lab",
             carried_back: false,
             bob_leaves: true,

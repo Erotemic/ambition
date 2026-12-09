@@ -2910,7 +2910,6 @@ fn an_effect_that_a_session_asked_for_is_not_presented_by_the_next() {
 fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() {
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     type OwnedItems = ambition_platformer2d::item::OwnedItems;
-    type Item = ambition_platformer2d::item::Item;
     type ItemGrantRequested = ambition_platformer2d::item::ItemGrantRequested;
 
     /// One bomb more than the starter stock (bombs stack, to 9).
@@ -2936,7 +2935,7 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
     }
 
     fn bombs_in_the_bag(app: &App) -> u32 {
-        app.world().resource::<OwnedItems>().count(Item::Bomb)
+        app.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("bomb"))
     }
 
     /// The count of all the items that the live save lists.
@@ -2972,7 +2971,7 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
         let saved_before = items_in_the_save(&veteran);
         veteran.world_mut().write_message(ItemGrantRequested {
             participant: None,
-            item: Item::Bomb,
+            item: ambition_platformer2d::items::test_item("bomb"),
             count: BOMBS,
         });
         for _ in 0..30 {
@@ -3256,7 +3255,6 @@ fn the_victory_npc_of_a_cleared_boss_ends_with_its_session() {
 fn each_experience_begins_with_its_own_bag() {
     use ambition_platformer2d::persistence::save::AmbitionGameSave;
     type OwnedItems = ambition_platformer2d::item::OwnedItems;
-    type Item = ambition_platformer2d::item::Item;
 
     /// The items of Ambition's starter set: every real unlock (Jon,
     /// 2026-10-30), as `OwnedItems::starter` reads them from the catalog
@@ -3266,12 +3264,12 @@ fn each_experience_begins_with_its_own_bag() {
     fn starter(app: &App) -> u32 {
         let catalog = app.world().resource::<ambition_platformer2d::items::ItemCatalog>();
         let owned = OwnedItems::starter(catalog);
-        (0..).map_while(Item::from_index).map(|item| owned.count(item)).sum()
+        owned.held().map(|(_, count)| count).sum()
     }
 
     fn items_in_the_bag(app: &App) -> u32 {
         let owned = app.world().resource::<OwnedItems>();
-        (0..).map_while(Item::from_index).map(|item| owned.count(item)).sum()
+        owned.held().map(|(_, count)| count).sum()
     }
     fn items_in_the_save(app: &App) -> u32 {
         app.world()

@@ -9,7 +9,7 @@ use ambition_platformer2d::{
     combat::{components::{CenteredAabb, FeatureId}, extension::status::BodyStatuses},
     engine_core::{self as ae, AabbExt},
     extension::{self, BodyRecords, ExtensionFaults, sdk::{FieldRef, SchemaKey, Value}},
-    items::{Item, OwnedItems},
+    items::OwnedItems,
     platformer::{lifecycle::InRoomInstance, markers::PrimaryPlayerOnly, sim_id::SimId},
     sim_view::FeatureViewIndex,
 };
@@ -249,7 +249,7 @@ fn an_autonomous_head_contact_buys_an_item_through_the_same_behavior_and_replays
         .with_sync_test_rollback_settings(4, 12)).unwrap();
     let [_, customer] = setup(&mut sim);
     let target = prop(sim.world_mut(), SHOP);
-    sim.world_mut().resource_mut::<OwnedItems>().take(Item::HealthCell, u32::MAX);
+    sim.world_mut().resource_mut::<OwnedItems>().take(ambition_platformer2d::items::test_item("healthcell"), u32::MAX);
     sim.world_mut().entity_mut(customer).insert((BodyWallet {balance: 2},
         BodyStatuses(vec!["consume_probe.purchase".into()])));
     place(&mut sim, customer, target, true, 0.0);
@@ -258,7 +258,7 @@ fn an_autonomous_head_contact_buys_an_item_through_the_same_behavior_and_replays
     assert_eq!(number(&sim, customer, "purchase", 2), 1);
     assert_eq!(number(&sim, customer, "purchase", 3), 0);
     assert_eq!(sim.world().get::<BodyWallet>(customer).unwrap().balance, 1);
-    assert_eq!(sim.world().resource::<OwnedItems>().count(Item::HealthCell), 1);
+    assert_eq!(sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("healthcell")), 1);
     assert_absent(&mut sim, target, SHOP);
     assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0, "{:?}", sim.world().resource::<ExtensionFaults>().recent);
     sim.rollback_health().unwrap();
@@ -328,7 +328,7 @@ fn an_edited_price_changes_native_consumption_without_rebuilding_the_host() {
     let mut sim = Platformer2dSimHarness::new_with_options(options(file.clone())).unwrap();
     let [_, customer] = setup(&mut sim);
     let target = prop(sim.world_mut(), SHOP);
-    sim.world_mut().resource_mut::<OwnedItems>().take(Item::HealthCell, u32::MAX);
+    sim.world_mut().resource_mut::<OwnedItems>().take(ambition_platformer2d::items::test_item("healthcell"), u32::MAX);
     sim.world_mut().entity_mut(customer).insert((BodyWallet {balance: 2},
         BodyStatuses(vec!["consume_probe.purchase".into()])));
     place(&mut sim, customer, target, true, 0.0);
@@ -336,7 +336,7 @@ fn an_edited_price_changes_native_consumption_without_rebuilding_the_host() {
     assert_eq!(number(&sim, customer, "purchase", 3), 1);
     assert!(!sim.world().get::<BreakableFeature>(target).unwrap().broken());
     assert_eq!(sim.world().get::<BodyWallet>(customer).unwrap().balance, 2);
-    assert_eq!(sim.world().resource::<OwnedItems>().count(Item::HealthCell), 0);
+    assert_eq!(sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("healthcell")), 0);
     let generation = sim.world().resource::<extension::ExtensionGeneration>().clone();
     std::fs::write(&file, ROOT).unwrap();
     sim.step_n(AgentAction::default(), 50);
@@ -346,7 +346,7 @@ fn an_edited_price_changes_native_consumption_without_rebuilding_the_host() {
     sim.step_n(AgentAction::default(), 12);
     assert_eq!(number(&sim, customer, "purchase", 2), 1);
     assert_eq!(sim.world().get::<BodyWallet>(customer).unwrap().balance, 1);
-    assert_eq!(sim.world().resource::<OwnedItems>().count(Item::HealthCell), 1);
+    assert_eq!(sim.world().resource::<OwnedItems>().count(ambition_platformer2d::items::test_item("healthcell")), 1);
     assert_absent(&mut sim, target, SHOP);
     assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0, "{:?}", sim.world().resource::<ExtensionFaults>().recent);
     let _ = std::fs::remove_dir_all(dir);

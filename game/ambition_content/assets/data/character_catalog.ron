@@ -2766,6 +2766,9 @@
             max_health: Some(10),
             death_traits: Some((beaten_at: Some(1))),
             contact_damage: Some((strength: 0.9, amount: 1)),
+            // The charge in his pouch: the workshop scene draws it and he
+            // throws it at the Creator (`intro_brute_takes_the_case`).
+            goods: [("bomb", 1)],
             tags: ["intro", "raid", "enemy", "goblin", "heavy"],
         barks: (
             on_hit: ["Rrrgh!", "Brute not done!", "Little tin thing!"],
@@ -4604,6 +4607,10 @@
             named_autonomous_profile: Some("goblin_raid_swordsman"),
             max_health: Some(5),
             contact_damage: Some((strength: 0.6, amount: 1)),
+            // Each raider carries a breach charge in its belt pouch; the
+            // first to arrive draws it and breaks the barn door
+            // (`intro_raid_at_the_door`).
+            goods: [("bomb", 1)],
             tags: ["intro", "raid", "enemy", "goblin"],
         barks: (
             on_hit: ["Ow! Nobody said it was awake!", "Paid in advance, lads!", "Watch it!", "That's coming out of your share!"],

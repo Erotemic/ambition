@@ -142,7 +142,7 @@ fn world(road: Road, reversed: bool) -> (App, Vec<Entity>) {
                 facing: 1.0,
             },
             ActorControl::default(),
-            HeldItem::new(held),
+            HeldItem::own(held),
             frame,
             d.side,
             bank,

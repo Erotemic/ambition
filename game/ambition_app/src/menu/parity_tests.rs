@@ -402,6 +402,8 @@ mod dispatch_parity {
         app.init_resource::<InventoryUiBackend>();
 
         app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
+
+        app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
         app.init_resource::<OwnedItems>();
         app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
         app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();
@@ -534,7 +536,7 @@ mod dispatch_parity {
                 ambition_platformer2d::combat::moveset::ActorMoveset::default(),
             )).id();
             let first_body = spawn(&mut app);
-            app.world_mut().entity_mut(first_body).insert(HeldItem::stored(sword.clone()));
+            app.world_mut().entity_mut(first_body).insert(HeldItem::occurrence(sword.clone()));
             assert!(!app.world().resource::<OwnedItems>().has(ambition_platformer2d::items::test_item("gunsword")));
             activate(&mut app, backend, MenuPageAction::Equip(ambition_platformer2d::items::test_item("gunsword").index(), ambition_platformer2d::items::test_item("gunsword")));
             assert!(app.world().get::<HeldItem>(first_body).is_none(), "the owner's held weapon is stowable without a stored copy: {backend:?}");

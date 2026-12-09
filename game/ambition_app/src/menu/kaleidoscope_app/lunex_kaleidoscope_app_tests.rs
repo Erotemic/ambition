@@ -56,6 +56,8 @@ fn base_kaleidoscope_test_app() -> App {
     app.init_resource::<ambition_platformer2d::input::SeatActiveDevices>();
 
     app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
+
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
     app.init_resource::<OwnedItems>();
     app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
     app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();
@@ -959,6 +961,8 @@ fn real_input_cube_app(recipe: ambition_platformer2d::input::BindingRecipe) -> A
     app.init_resource::<ambition_platformer2d::input::SeatActiveDevices>();
 
     app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
+
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
     app.init_resource::<OwnedItems>();
     app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
     app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();
@@ -2155,6 +2159,9 @@ fn highlight_app_ordered(owned_item: Item, writer_first: bool) -> App {
         1,
     );
     app.insert_resource(owned);
+    // The catalog and the game's grid: a republish lays the cells out from them.
+    app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
     app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
     app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();
     app.init_resource::<ambition_platformer2d::dev_tools::WorldSourceHotReload>();
@@ -3534,7 +3541,7 @@ fn each_menu_publishes_and_refreshes_its_owners_rebind_rows() {
 fn spatial_navigation_uses_the_current_inventory_layout() {
     let region = crate::menu::regions::MenuRegion(Some(Rect::from_corners(
         Vec2::ZERO, Vec2::new(400.0, 720.0))));
-    for layout in [crate::menu::model::InventoryLayout::for_region(Some(&region)),
+    for layout in [crate::menu::model::InventoryLayout::for_region(Some(&region)).for_cells(&crate::menu::model::shipped_cells()),
         crate::menu::model::InventoryLayout::default().for_cells(&crate::menu::model::shipped_cells())] {
         let right = layout.cols - 1;
         assert!(matches!(move_spatial(MenuFocus::Item(right), 1, 0, layout),

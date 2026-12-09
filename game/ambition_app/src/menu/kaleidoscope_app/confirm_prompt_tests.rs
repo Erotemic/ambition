@@ -13,6 +13,7 @@ fn prompt_fixture() -> (App, Entity) {
     app.init_resource::<ControlPrompt>();
     let items = ambition_platformer2d::items::test_item_catalog();
     app.insert_resource(items.clone());
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
     let mut owned = OwnedItems::default();
     owned.grant(items, ambition_platformer2d::items::test_item("gunsword"), 1);
     owned.grant(items, ambition_platformer2d::items::test_item("healthcell"), 1);

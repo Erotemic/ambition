@@ -155,14 +155,18 @@ impl Default for InventoryLayout {
     }
 }
 
-/// The shipped game's equipment cells (`inventory_grid.ron` over the shipped
+/// The shipped game's equipment grid (`inventory_grid.ron`), for tests.
+#[cfg(test)]
+pub(crate) fn shipped_grid() -> ambition_content::inventory_layout::InventoryGrid {
+    ron::from_str(include_str!("../../../ambition_content/assets/data/inventory_grid.ron"))
+        .expect("the shipped grid parses")
+}
+
+/// The shipped game's equipment cells (the shipped grid over the shipped
 /// catalog), for tests.
 #[cfg(test)]
 pub(crate) fn shipped_cells() -> ItemCells {
-    let grid: ambition_content::inventory_layout::InventoryGrid =
-        ron::from_str(include_str!("../../../ambition_content/assets/data/inventory_grid.ron"))
-            .expect("the shipped grid parses");
-    ItemCells::of(ambition_platformer2d::items::test_item_catalog(), Some(&grid))
+    ItemCells::of(ambition_platformer2d::items::test_item_catalog(), Some(&shipped_grid()))
 }
 
 /// Columns of a landscape equipment page whose game states no grid.

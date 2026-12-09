@@ -41,6 +41,8 @@ fn grid_app() -> App {
     app.init_resource::<InventoryUiBackend>();
 
     app.insert_resource(ambition_platformer2d::items::test_item_catalog().clone());
+
+    app.insert_resource(ambition_content::inventory_layout::InventoryGridLayout(crate::menu::model::shipped_grid()));
     app.init_resource::<OwnedItems>();
     app.init_resource::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>();
     app.init_resource::<ambition_platformer2d::dev_tools::DeveloperRuntimeState>();

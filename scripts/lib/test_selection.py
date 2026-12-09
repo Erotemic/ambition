@@ -335,11 +335,17 @@ def read_from_outside(path: str, workspace: Workspace, selection: Selection, cha
 
 def changed_paths(root: Path, base: str) -> list[str]:
     """What the checkout adds since it left `base`: the commits (`base...HEAD`),
-    the staged and unstaged edits, and new files."""
+    the staged and unstaged edits, and new files.
+
+    A submodule counts when its checkout moves off its pin, not when files
+    inside it are edited: every run appends its costs to
+    `dev/ambition_dev_measurements`, so counting that made each routine run
+    after the first pay for the repo tooling job."""
     def git(*args: str) -> set[str]:
         out = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout
         return {line for line in out.splitlines() if line}
-    return sorted(git("diff", "--name-only", f"{base}...HEAD") | git("diff", "--name-only", "HEAD")
+    return sorted(git("diff", "--name-only", f"{base}...HEAD")
+                  | git("diff", "--name-only", "--ignore-submodules=dirty", "HEAD")
                   | git("ls-files", "--others", "--exclude-standard"))
 
 

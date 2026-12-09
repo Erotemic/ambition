@@ -1,0 +1,39 @@
+# The repo tooling tier: the `scripts/tests` tests `./run_tests.sh --changed`
+# deselects, each of whose call took 10 seconds or more in the
+# measured run (`pytest -n 6 --durations=0`). The comprehensive
+# `./run_tests.sh` runs them. Written by
+# `python3 scripts/measure/slow_tier.py --python --from-log <log> --write`.
+# One test per line: pytest, node id, seconds in the measured run.
+pytest	scripts/tests/test_planning_citations_are_deterministic.py::test_the_same_document_gives_the_same_answer_twice	39
+pytest	scripts/tests/test_every_character_regenerates.py::test_authored_assets_have_regeneration_paths	36
+pytest	scripts/tests/test_sprite_page_dimensions.py::test_the_ultrapack_path_still_caps_its_pages	27
+pytest	scripts/tests/test_sprite_page_dimensions.py::test_no_sprite_variant_grew_past_its_ratchet	26
+pytest	scripts/tests/test_library_media_publication.py::test_music_plan_and_registry_write_work_outside_the_checkout	24
+pytest	scripts/tests/test_planning_citations_are_deterministic.py::test_the_vanished_lane_honours_the_marker_scope_the_predicate_documents[2-True]	21
+pytest	scripts/tests/test_foreign_system_ordering.py::test_the_capability_split_is_not_degenerate	21
+pytest	scripts/tests/test_canonical_assets_detection.py::test_the_live_repo_answers_and_the_answer_matches_its_tree	20
+pytest	scripts/tests/test_planning_citations_are_deterministic.py::test_the_vanished_lane_honours_the_marker_scope_the_predicate_documents[1-False]	19
+pytest	scripts/tests/test_character_data_coverage.py::test_the_live_tree_sees_both_shapes_at_once	19
+pytest	scripts/tests/test_planning_citation_roles.py::test_the_role_lane_does_not_gate	18
+pytest	scripts/tests/test_planning_citation_roles.py::test_a_citation_into_a_test_region_is_reported	18
+pytest	scripts/tests/test_consolidation_ledger_still_resolves.py::test_the_real_ledger_resolves	18
+pytest	scripts/tests/test_planning_citation_roles.py::test_the_cite_test_marker_silences_one	17
+pytest	scripts/tests/test_host_configuration_has_no_session_writer.py::test_a_planted_writer_is_red[a_faction_table_writer]	16
+pytest	scripts/tests/test_narrative_writers_have_a_ledger.py::test_the_shipped_tree_pairs_every_writer	14
+pytest	scripts/tests/test_host_produced_sim_consumed_requests.py::test_every_message_crossing_in_the_real_tree_is_read	13
+pytest	scripts/tests/test_system_set_census_refusals.py::test_this_repository_declares_no_system_set_with_zero_members	13
+pytest	scripts/tests/test_state_writer_census.py::test_every_family_of_both_domains_still_has_writers	13
+pytest	scripts/tests/test_presence_filtered_state_is_rollback_registered.py::test_the_live_intersection_has_a_population_and_no_unwaived_subject	13
+pytest	scripts/tests/test_library_media_publication.py::test_all_media_check_refuses_a_source_only_sprite_library	13
+pytest	scripts/tests/test_absence_contracts.py::test_the_printed_total_equals_the_contracts_actually_printed	12
+pytest	scripts/tests/test_foreign_system_ordering.py::test_a_capability_does_not_order_another_crates_systems	12
+pytest	scripts/tests/test_foreign_system_ordering.py::test_foreign_ordering_overall_only_shrinks	12
+pytest	scripts/tests/test_resources_crossing_the_rewind_boundary.py::test_every_measured_defect_is_still_visible_to_the_census	11
+pytest	scripts/tests/test_separated_authorities_stay_separated.py::test_the_candidate_cast_accessor_still_returns_a_NESTED_option	11
+pytest	scripts/tests/test_host_configuration_has_no_session_writer.py::test_a_writer_in_a_comment_is_not_counted	11
+pytest	scripts/tests/test_separated_authorities_stay_separated.py::test_the_shipped_tree_holds_both_separations	11
+pytest	scripts/tests/test_desktop_profiler_single_command.py::SingleCommandProfilerTests::test_repeating_named_capture_preserves_first_bundle	11
+pytest	scripts/tests/test_set_pins_have_engine_members.py::test_the_scan_still_reaches_its_own_population	11
+pytest	scripts/tests/test_foreign_system_ordering.py::test_the_measure_still_sees_a_bare_imported_name	10
+pytest	scripts/tests/test_session_authority_none_arms.py::test_the_table_matches_source_today	10
+pytest	scripts/tests/test_host_configuration_has_no_session_writer.py::test_a_type_that_is_declared_nowhere_is_red	10

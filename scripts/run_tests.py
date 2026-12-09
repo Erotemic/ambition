@@ -62,8 +62,8 @@ STATUS_NAME = "run_tests_status.json"
 NESTED_ENV = "AMBITION_RUN_TESTS_OUTER_PID"
 # Share the repository disk-headroom policy rather than duplicating it in this runner.
 from scripts.checks.check_disk_headroom import MIN_FREE_GB, free_gb_on_target, target_dir  # noqa: E402
-from scripts.measure.slow_tier import (ROUTINE, ROUTINE_THRESHOLD, TIER, WIDE, WIDE_THRESHOLD,  # noqa: E402
-                                       read_tier)
+from scripts.measure.slow_tier import (PYTHON, ROUTINE, ROUTINE_THRESHOLD, TIER, WIDE,  # noqa: E402
+                                       WIDE_THRESHOLD, read_tier)
 
 # The floor for ABANDONING a run in progress, as opposed to refusing to
 # start one. Deliberately far below `MIN_FREE_GB`: dipping under the
@@ -277,7 +277,11 @@ def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
       path. None did on 2026-12-04.
 
     Doctests, clippy and the slower Python checkers are left to the full run."""
-    jobs = [repo_coupled_python_job()] if python and (selection.tooling or selection.packages) else []
+    # The repo tooling job deselects its own routine tier (`PYTHON`): the
+    # whole-tree scans of 10 s or more, which the full run keeps.
+    python_skip = [name for _, name in read_tier(PYTHON)] if PYTHON.exists() else []
+    jobs = ([repo_coupled_python_job(python_skip)]
+            if python and (selection.tooling or selection.packages) else [])
     if not selection.packages:
         return jobs
     args = ["--workspace", *WORKSPACE_FEATURES]
@@ -687,7 +691,7 @@ def wasm_target_installed() -> bool:
     return result.returncode == 0 and "wasm32-unknown-unknown" in result.stdout
 
 
-def repo_coupled_python_job() -> Job:
+def repo_coupled_python_job(deselect: "collections.abc.Sequence[str]" = ()) -> Job:
     """The FIRST class of repo-coupled job, dropped only by `--rust-alone`.
 
     ⛔⛔ NO WALL-CLOCK FIGURE LIVES HERE ANY MORE, AND THAT IS THE FIX. This
@@ -713,6 +717,7 @@ def repo_coupled_python_job() -> Job:
             sys.executable, "-m", "pytest", "scripts/tests", "-q",
             "-m", f"not {DETACHED_TOOL_MARKER}", *PYTEST_TIMING_ARGS,
             *pytest_worker_args(),
+            *(arg for node in deselect for arg in ("--deselect", node)),
         ],
     )
 
@@ -2929,9 +2934,10 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
     #
     # Incremental buys nothing here either. A job either recompiles from a
     # feature set nothing else shares (no cache to hit) or is already fresh (no
-    # compile at all). It stays ON for a developer's own `cargo run`, which is
-    # where the edit-rebuild loop actually lives — `setdefault`, so anyone who
-    # wants it back exports `CARGO_INCREMENTAL=1`.
+    # compile at all). It stays ON for a developer's own `cargo run`, and for
+    # `--changed`, which sets it before this point: those are the edit-rebuild
+    # loops. `setdefault`, so anyone who wants it back exports
+    # `CARGO_INCREMENTAL=1`.
     env.setdefault("CARGO_INCREMENTAL", "0")
     # ⭐ ONE WRITER FOR THE CAP, and it is the environment rather than the ~20
     # `[CARGO, ...]` argv sites. Cargo reads `CARGO_BUILD_JOBS` natively, so a
@@ -3507,6 +3513,11 @@ def main() -> int:
         if not jobs:
             print("run_tests: --changed: nothing a test reads has changed.")
             return 0
+        # The routine lane IS an edit-rebuild loop: one feature set, rerun
+        # after each change, so incremental compilation hits. Measured
+        # 2026-12-08, a one-line `ambition_combat` edit: the test build took
+        # 133 s incremental and 354 s without. The full run keeps it off.
+        os.environ.setdefault("CARGO_INCREMENTAL", "1")
         return run(jobs, args.list, timings_json=args.timings_json,
                    status_json=args.status_json, filtered=True, rust_only=args.rust,
                    rust_alone=args.rust_alone, job_limit=args.jobs, only_job=args.only_job)

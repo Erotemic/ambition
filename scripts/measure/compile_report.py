@@ -1287,6 +1287,30 @@ def section_monolith_claim(builds: list[Build], costs: dict[str, list[CrateCost]
     winner_crates = len(costs.get(winner.source) or []) if winner else 0
     all_crates = max((len(v) for v in costs.values()), default=0)
 
+    waited_on = (
+        f"{esc(focus.config if focus else '—')} · {esc(focus.phase if focus else '—')}, "
+        f"{esc(focus.name if focus else '—')}"
+    )
+    if mono and biggest:
+        survives = f"""<div class="note">
+    <strong>What survives, and it is the useful half:</strong> in the rebuild an agent
+    actually waits on ({waited_on}) the monolith runs
+    {mono.ms_per_line:.2f} ms/line against a population mean of {mean:.2f} —
+    <strong>{mono.ms_per_line / mean:.0%} of the mean rate</strong>. Its
+    {mono.lines:,} lines are not what the build is paying for. The crates worth
+    looking at are the ones dear <em>for their size</em>: {multiples} the monolith's rate.
+    ⚠ <strong>and "cheap per line" is not "cheap".</strong>
+    {esc(biggest.crate)} is still the single largest absolute cost in
+    that rebuild at {biggest.seconds:.0f}s — being efficient per line does not stop
+    {mono.lines:,} lines from being a lot of lines.
+  </div>"""
+    else:
+        # An edit downstream of the monolith rebuilds without it; the rebuild
+        # has no rate of its own to compare.
+        survives = f"""<div class="note">
+    The rebuild an agent actually waits on ({waited_on}) did not compile
+    <code>{esc(MONOLITH)}</code>, so it has no monolith rate to compare.
+  </div>"""
     return f"""
 <section id="monolith">
   <h2>The claim: "the monolith is the cheapest crate per line"</h2>
@@ -1305,19 +1329,7 @@ def section_monolith_claim(builds: list[Build], costs: dict[str, list[CrateCost]
     <strong>{esc(span("warm"))} in the warm rebuilds and {esc(span("cold"))} in the cold builds</strong>.
     The claim was true of its sample and does not survive the population.
   </div>
-  <div class="note">
-    <strong>What survives, and it is the useful half:</strong> in the rebuild an agent
-    actually waits on ({esc(focus.config if focus else "—")} · {esc(focus.phase if focus else "—")},
-    {esc(focus.name if focus else "—")}) the monolith runs
-    {mono.ms_per_line:.2f} ms/line against a population mean of {mean:.2f} —
-    <strong>{mono.ms_per_line / mean:.0%} of the mean rate</strong>. Its
-    {mono.lines:,} lines are not what the build is paying for. The crates worth
-    looking at are the ones dear <em>for their size</em>: {multiples} the monolith's rate.
-    ⚠ <strong>and "cheap per line" is not "cheap".</strong>
-    {esc(biggest.crate) if biggest else "—"} is still the single largest absolute cost in
-    that rebuild at {biggest.seconds:.0f}s — being efficient per line does not stop
-    {mono.lines:,} lines from being a lot of lines.
-  </div>
+  {survives}
 </section>"""
 
 

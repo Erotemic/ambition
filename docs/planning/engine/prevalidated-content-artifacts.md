@@ -89,6 +89,7 @@ before and after alternated; medians.
 | Full `app_it` after the routine-lane fixes (`d71ba0731`) | | 3977 s, 1367 passed, 0 failed, 23,590 test-seconds |
 | Full `app_it` with the portal recovery and `MatchSeat` baselines recorded (`385a29f37`) | | 3973 s, 1368 passed, 0 failed, 23,567 test-seconds |
 | Full `app_it` with the vendored `bevy_ecs` (`c204fa7a5`, since reverted) | | 4772 s, 1366 passed, 0 failed, 28,282 test-seconds (the vendored crate ran simulation slower; see the schedule build below) |
+| Full `app_it` after the revert (`ceb8c7aa8`, same mean load 8.05 as the run above) | | 3983 s, 1366 passed, 0 failed, 23,626 test-seconds |
 | Debug test boot (`boot_budget::probe_what_one_boot_costs`, one process) | first App about 20 s; each later boot 3.1 to 4.0 s | first App 14.9 s; each later boot 3.6 to 3.7 s (`346279d8d`) |
 | Release launch to title (`--headless-acceptance-cycle`, its `title ready` line: the launcher route ready, no session) | 16.9 s median (17.4, 16.9, 16.8): today's tree with P3/P6's parallel sheet preparation and Yarn precompile reverted, since older binaries refuse today's content | 13.3 s median (13.3, 13.4, 13.3), alternated in one session |
 

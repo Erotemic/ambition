@@ -945,7 +945,9 @@ apples, and one-way platforms from the Science arena.
   confirms the pair is open. A strike during the tell can stop the maneuver.
   The player can follow before the pair closes. If a blow throws GNU-ton
   off the giant, he uses a portal to return. He falls through it in the air
-  or enters it from the floor, then lands on a shoulder.
+  or enters it from the floor, then lands on a shoulder. A return pair
+  stays open 4.5 s, so the player can follow him up; its exit hangs clear
+  of a standing body on the shoulder.
 - **GNU2.** After the call, the second giant walks through the entrance pair
   from its cell. It takes a position beside the first giant. The stomp route
   can board it, and GNU-ton can change giants during a duel. GNU2 throws a

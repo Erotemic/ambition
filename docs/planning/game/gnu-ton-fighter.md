@@ -93,17 +93,32 @@ Seed 0 of the 90 s aggressor replay: Scout boards at 16.0 s, the shared
 fighter controls the scholar for 7.1 s of Phase 2 and the whole enrage
 (12.9 s), and the boss falls at 39.6 s. Scout takes 11 hits.
 
+**Phase 1 pursuit (2026-12-09, second pass).** Every return pair to the
+giant now stays open 4.5 s, in Phase 1 too, so the player can follow him
+up. The buck failure with long pairs had two causes, and neither was a
+crossing of his own pair:
+
+- The buck volume sat over the reared back, and a rising shoulder does
+  not carry its rider up. The volume now reaches from the back at rest up
+  past the reared back. It stays in the world while he flies
+  (`riding_hitbox` v3, `follows_owner: false`): the buck is the giant's
+  strike, not his.
+- The walking-entry exit hung inside head height over the shoulder, so a
+  standing body straddled it. It now hangs clear of a standing head.
+
+The arena player now also takes a sideways punch pair up to the giant.
+In 90 s replays 5 of 6 seeds finish (32–78 s); the sixth boards again
+and stops one hit short of Phase 2. The stranded return has an app test:
+he returns, the pair stays open, and the player follows.
+
 Open:
-- Seeds 1 and 2 only shift the aggressor's press timing, and both stay
-  in Phase 1 for 90 s: the aggressor boards through the punch pair only
-  with some timings. When every Phase 1 recovery pair stayed open 4.5 s,
-  the aggressor followed the scholar up through it and all three seeds
-  finished (42–56 s, 11–16 hits on Scout). But the scholar's scripted
-  launch then carried him through his own open pair, and the buck's
-  throw went with him (`with_its_arms_on_a_blow_launches_him_and_the_third_blow_throws`).
-  Closing the pair on a blow kept the buck and removed the route. Decide
-  how a Phase 1 return pair is shared before lengthening it again.
 - The scholar does not threaten Scout much, and nobody has played it.
+- Apple rain: each apple is removed before it reaches its source mouth,
+  so none crosses a pair (two app tests). The cause is not found.
+- A fighter that jumps into an open return exit on the shoulder goes
+  back to the floor. That is ordinary portal behavior; watch for it in
+  play.
+[Phase 1 pursuit and Flywheel measurements](../../../dev/ambition_dev_measurements/summaries/gnu-ton-phase1-pursuit-and-flywheel-2026-12-09.md)
 [Arena and strike-track measurements](../../../dev/ambition_dev_measurements/summaries/smash-sustained-duel-and-strike-tracks-2026-12-09.md)
 [Persistent portal and arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md)
 

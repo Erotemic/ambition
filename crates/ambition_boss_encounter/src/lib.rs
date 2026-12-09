@@ -87,7 +87,7 @@ pub use catalog::{
 pub use clusters::test_support;
 pub use clusters::{
     boss_is_cleared, placement_is_cleared, BossClusterQueryData, BossClusterRef, BossClusterScratch, BossConfig, BossSeed,
-    BossEncounter, BossMut, BossOverrides, BossRef,
+    BossEncounter, BossMut, BossOverrides, BossRef, ConductedSequence,
 };
 pub use encounter_entity::{
     prepare_boss_encounter_script, release_payloads_on_death, sync_boss_encounter_entities,

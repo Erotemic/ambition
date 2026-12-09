@@ -14,6 +14,7 @@ where
     );
 
     registrar.rollback_component_cursor::<crate::BossEncounter>(OWNER, "boss.encounter");
+    registrar.rollback_component_cursor::<crate::clusters::ConductedSequence>(OWNER, "boss.conducted_sequence");
     // The side a conducted boss faces: its module chose it on an earlier
     // tick, and the integration applies it, so it is state a rewind restores.
     registrar.rollback_component_clone_checksum::<crate::conduct::ConductedFacing>(

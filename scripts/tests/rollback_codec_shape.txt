@@ -1,7 +1,7 @@
 crates/ambition_body_seed/src/snapshot_impls.rs	4	f6a58fd6b6a7c6c7
 crates/ambition_boss_encounter/src/clusters.rs	7	74d25c89ab527d86
 crates/ambition_boss_encounter/src/conduct.rs	2	335fa17331478011
-crates/ambition_characters/src/snapshot_impls.rs	427	b2cba90b6f2acbc3
+crates/ambition_characters/src/snapshot_impls.rs	427	7fb40b3612f449cd
 crates/ambition_combat/src/extension/body_query.rs	2	2129b50cb9fa606a
 crates/ambition_combat/src/extension.rs	4	a6f9c44535332e26
 crates/ambition_combat/src/projectile_spawn/pending.rs	24	cd2b9c5f11f1776b
@@ -50,5 +50,5 @@ crates/ambition_snapshot/src/snapshot.rs	25	8af1d1ba42577964
 crates/ambition_sprite_sheet/src/snapshot_impls.rs	5	3569516e5b2d4dd8
 crates/ambition_time/src/gameplay_elapsed_snapshot.rs	2	c4f7252e1bb5adf3
 crates/ambition_time/src/snapshot_impls.rs	19	9de1b5e6f85547b5
-game/ambition_content/src/bosses/gnu_ton/duel.rs	5	8f660a074b9dc4ce
+game/ambition_content/src/bosses/gnu_ton/duel.rs	12	850bde48f701a71e
 game/ambition_demo_twintrack/src/lib.rs	17	0cc0d2351e873b93

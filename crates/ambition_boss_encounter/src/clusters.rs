@@ -142,6 +142,19 @@ pub struct BossEncounter {
     pub stage: ambition_boss_special_port::BossStage,
 }
 
+/// Authored encounter orders while an independent controller drives the body.
+#[derive(Component, Clone, Debug)]
+pub struct ConductedSequence {
+    pub cfg: ambition_characters::brain::boss_pattern::BossPatternCfg,
+    pub cursor: ambition_characters::brain::boss_pattern::BossPatternState,
+}
+
+impl ambition_platformer2d_core::snapshot::SnapshotCursor for ConductedSequence {
+    fn encode_cursor(&self, out: &mut Vec<u8>) {
+        ambition_platformer2d_core::snapshot::SnapshotCursor::encode_cursor(&self.cursor, out);
+    }
+}
+
 /// A sleeping boss and its intro are not contact hazards: the boss's touch is
 /// withdrawn while its phase is `Dormant` or `Intro`. (sim, after integration,
 /// before the contact pass)

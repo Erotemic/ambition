@@ -457,7 +457,7 @@ retirement through that delivery before using the keyed voice owner. No new
 action identity system or generic sound broker is required.
 
 Start from [accepted-hit feedback](../../../crates/ambition_combat/src/util.rs),
-[landing feedback](../../../crates/ambition_platformer2d_actor/src/body/movement_fx.rs),
+[landing feedback](../../../crates/ambition_platformer2d_runtime/src/movement_fx.rs),
 [move sound selection](../../../game/ambition_content/src/moveset_sound.rs),
 [FX sound delivery](../../../crates/ambition_render/src/fx.rs),
 [body sound lowering](../../../crates/ambition_abilities/src/extension.rs),

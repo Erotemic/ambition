@@ -34,8 +34,8 @@ use ambition_characters::actor::WALL_JUMP_ANIM_HOLD_SECS;
 //
 // ⚠ **THE ARM/DECAY PAIR IS NOW SPLIT ACROSS CRATES, SAID OUT LOUD SO IT IS NOT
 // DISCOVERED.** `arm_movement_anim_overlays` and `arm_ground_contact_anim_overlay`
-// below ARM these timers and stay here, because they read engine events
-// (`ae::FrameEvents`, ground contact) that are this crate's business. The DECAY
+// below ARM these timers, from engine events (`ae::FrameEvents`, ground
+// contact), beside the body feedback system that calls them. The DECAY
 // reads nothing but the component. ⇒ Arming is engine-specific; decaying is a
 // property of the data, and that is the line the split follows.
 
@@ -157,11 +157,6 @@ pub fn splat_force(impact_speed: f32, band: SplatBand) -> f32 {
         return 0.0;
     }
     ((impact_speed - band.onset) / span).clamp(0.0, 1.0)
-}
-
-/// How hard a body hit the FLOOR, `0..=1`. The landing pose's own reading.
-pub fn landing_force(impact_speed: f32) -> f32 {
-    splat_force(impact_speed, SplatBand::FLOOR)
 }
 
 /// Small drops make quiet footfalls. A hard landing reaches full amplitude.
@@ -756,22 +751,22 @@ mod tests {
     /// gentle step down keeps the puff it always had.
     #[test]
     fn a_landing_throws_dust_in_proportion_to_the_arrival() {
-        assert_eq!(landing_force(0.0), 0.0, "stepping down is not an impact");
+        assert_eq!(splat_force(0.0, SplatBand::FLOOR), 0.0, "stepping down is not an impact");
         assert_eq!(
-            landing_force(HARD_LAND_SPEED),
+            splat_force(HARD_LAND_SPEED, SplatBand::FLOOR),
             0.0,
             "the hard-landing line is the floor, and it is the line the landing POSE already uses"
         );
-        let middling = landing_force(HARD_LAND_SPEED * 1.5);
+        let middling = splat_force(HARD_LAND_SPEED * 1.5, SplatBand::FLOOR);
         assert!(middling > 0.0 && middling < 1.0, "{middling}");
         // Saturation is read off the BAND, not off an arithmetic relationship
         // to the onset. This line used to assert `HARD_LAND_SPEED * 2.0`, which
         // was true only while the full read happened to be twice the onset —
         // so re-fitting the full read to the measured gap broke a test that was
         // pinning a coincidence rather than the rule.
-        assert_eq!(landing_force(SplatBand::FLOOR.full), 1.0);
+        assert_eq!(splat_force(SplatBand::FLOOR.full, SplatBand::FLOOR), 1.0);
         assert_eq!(
-            landing_force(SplatBand::FLOOR.full * 40.0),
+            splat_force(SplatBand::FLOOR.full * 40.0, SplatBand::FLOOR),
             1.0,
             "and it saturates"
         );

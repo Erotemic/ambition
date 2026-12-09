@@ -13,6 +13,7 @@ use bevy::time::{Fixed, Time};
 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
 
 mod body_feedback;
+mod movement_fx;
 mod door_locks;
 pub mod obstructions;
 pub mod staged_actors;

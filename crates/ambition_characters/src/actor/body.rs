@@ -824,8 +824,9 @@ pub struct BodyAnimFacts {
 /// Strike geometry uses the move's clip and active window time.
 ///
 /// ⚠ **ARMING LIVES ELSEWHERE ON PURPOSE.** `arm_movement_anim_overlays` and
-/// `arm_ground_contact_anim_overlay` stay in the monolith because they read
-/// engine events; this only DECAYS what they armed, and detects the dash rising
+/// `arm_ground_contact_anim_overlay` (`ambition_platformer2d_runtime::movement_fx`,
+/// beside the body feedback system that calls them) read engine events; this
+/// only DECAYS what they armed, and detects the dash rising
 /// edge. ⚠ `death_anim_timer` additionally has a second writer that WINS while it
 /// is armed: `ambition_combat::death_rules::tick_death_interlude` re-arms it every
 /// frame the death window is open, so this decay governs it only afterward.

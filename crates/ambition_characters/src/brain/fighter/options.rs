@@ -2249,11 +2249,15 @@ pub const BOARD_SPAN_PX: f32 = 220.0;
 pub fn foe_on_higher_support(view: &Perceived<'_>) -> bool {
     let me = &view.self_view;
     let down = me.gravity_down;
+    let frame = me.acceleration_frame();
     view.nearest_hostile().is_some_and(|foe| {
-        let rise = (me.pos.dot(down) + me.half_extent.y) - (foe.pos.dot(down) + foe.half_extent.y);
-        let along = (foe.pos - me.pos).dot(me.acceleration_frame().side).abs();
-        // A point just under the foe's feet is inside the solid that holds it.
-        let under = foe.pos + down * (foe.half_extent.y + 3.0);
+        // The foe's extent along this body's down, whatever its own gravity.
+        let foe_down = foe_extent_in(foe, frame).1;
+        let rise = (me.pos.dot(down) + me.half_extent.y) - (foe.pos.dot(down) + foe_down);
+        let along = (foe.pos - me.pos).dot(frame.side).abs();
+        // A point just under the foe's feet, along its own gravity, is inside
+        // the solid that holds it.
+        let under = foe.pos + foe.gravity_down.unwrap_or(down) * (foe.half_extent.y + 3.0);
         let supported = view.terrain.iter().any(|solid| {
             let b = solid.aabb;
             (b.min.x..=b.max.x).contains(&under.x) && (b.min.y..=b.max.y).contains(&under.y)

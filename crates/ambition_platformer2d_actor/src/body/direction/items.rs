@@ -129,6 +129,12 @@ impl ItemGesture {
         }
     }
 
+    /// A draw past its grip: the hand holds the item, and a throw may take
+    /// over its follow-through.
+    pub fn yields_to_a_throw(&self) -> bool {
+        self.done && matches!(self.act, ItemAct::Draw { .. })
+    }
+
     /// One number for the rollback probe.
     pub fn probe(&self) -> u64 {
         let act = match &self.act {
@@ -504,7 +510,9 @@ fn start_throws(world: &mut World, cast: Vec<(Entity, SimId, Option<LiveRoomInst
     let mut throwers = Vec::new();
     for (body, sim, _) in &cast {
         let Some(aim) = aims.iter().find(|(thrower, _)| thrower == body).map(|(_, aim)| aim.clone()) else { continue };
-        if world.get::<ItemGesture>(*body).is_some() {
+        // A draw whose grip has happened gives way to the throw: the hand
+        // holds the item, and the windup takes over the draw's last frames.
+        if world.get::<ItemGesture>(*body).is_some_and(|gesture| !gesture.yields_to_a_throw()) {
             return CommandOutcome::refused(format!("`{sim}` is still drawing or throwing"));
         }
         match world.get::<HeldItem>(*body).map(|held| held.source) {
@@ -858,6 +866,27 @@ mod tests {
         assert_eq!(objects, vec![(SimId::spawned(&SimId::placement("goblin_1"), 0), ItemCustody::Held { holder: goblin })]);
         assert!(world.get::<ItemGesture>(goblin).is_none(), "the gesture ended");
         assert_eq!(party_bombs(&world), 3);
+    }
+
+    /// A throw asked as soon as the draw's grip has put the item in the hand
+    /// takes over the draw (a skipped scene asks at once), and lets go at its
+    /// own release beat.
+    #[test]
+    fn a_throw_right_after_the_grip_takes_over_the_draw() {
+        let (mut world, goblin) = world_with_a_goblin();
+        let context = CommandContext { room: None, reply: None };
+        give(&mut world, &line(&["goblin", "bomb", "1"]), &context);
+        draw(&mut world, &line(&["goblin", "bomb"]), &context);
+        let grip = (DRAW.beat / SIM_TICK_S).ceil() as u64;
+        world.resource_mut::<ambition_time::SimTick>().0 = grip;
+        advance_item_gestures(&mut world);
+        assert!(world.get::<HeldItem>(goblin).is_some(), "the grip put the bomb in the hand");
+        assert!(world.get::<ItemGesture>(goblin).is_some(), "premise: the draw's follow-through still plays");
+        let at = |world: &mut World| world.spawn((ambition_characters::actor::CharacterForm::new("target"), SimId::placement("target"),
+            ae::BodyKinematics { pos: ae::Vec2::new(-200.0, 0.0), canonical_size: ae::Vec2::new(24.0, 40.0), ..Default::default() })).id();
+        at(&mut world);
+        assert_eq!(throw(&mut world, &line(&["goblin", "target"]), &context), CommandOutcome::Done);
+        assert!(matches!(world.get::<ItemGesture>(goblin).map(|gesture| &gesture.act), Some(ItemAct::Throw { .. })));
     }
 
     /// A body with none of an item cannot draw it, and the refusal changes

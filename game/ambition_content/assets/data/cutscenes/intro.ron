@@ -83,6 +83,11 @@
                     Wait(seconds: 0.3),
                 ], otherwise: []),
             ]),
+            // A charge still in his hand (a throw that could not happen) goes
+            // back in his pouch, so his hand is free for the case.
+            Branch(condition: "actor.holds @brute bomb", then: [
+                Command(line: "actor.stow @brute"),
+            ], otherwise: []),
             Command(line: "actor.fetch @brute intro_bench_case runs_where_sent"),
             WaitUntil(condition: "actor.holds_item @brute intro_bench_case"),
             SetFlag(id: "intro_case_taken", on: true),

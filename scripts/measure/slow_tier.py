@@ -50,6 +50,21 @@ ROUTINE_THRESHOLD = 10.0
 #: Written with `--wide`; it holds the routine tier as well.
 WIDE = REPO / "scripts" / "baselines" / "routine_skip_wide.txt"
 WIDE_THRESHOLD = 6.0
+#: The repo tooling tier: the `scripts/tests` tests `./run_tests.sh --changed`
+#: deselects, each of whose call took ROUTINE_THRESHOLD seconds or more in a
+#: full pytest run. Most scan the whole tree; the full run still runs them.
+#: Written with `--python --from-log <pytest log with --durations=0>`.
+PYTHON = REPO / "scripts" / "baselines" / "routine_skip_python.txt"
+PYTHON_HEADER = """\
+# The repo tooling tier: the `scripts/tests` tests `./run_tests.sh --changed`
+# deselects, each of whose call took ROUTINE_THRESHOLD seconds or more in the
+# measured run (`pytest -n 6 --durations=0`). The comprehensive
+# `./run_tests.sh` runs them. Written by
+# `python3 scripts/measure/slow_tier.py --python --from-log <log> --write`.
+# One test per line: pytest, node id, seconds in the measured run.
+"""
+PYTEST_CALL = re.compile(r"^\s*([\d.]+)s call\s+(\S+)\s*$")
+
 #: Binaries the tier never takes. The workspace policies are structural checks
 #: that execute no simulation; they stay in the default lane, and their cost is
 #: fixed in their scanner, not by running them less.
@@ -184,12 +199,39 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wide", action="store_true",
                     help=f"the wide tier ({WIDE.relative_to(REPO)}, {WIDE_THRESHOLD:.0f} s), "
                          "which holds the routine tier")
+    ap.add_argument("--python", action="store_true",
+                    help=f"the repo tooling tier ({PYTHON.relative_to(REPO)}) from a pytest "
+                         "`--durations=0` log given as --from-log")
     ap.add_argument("--from-log", type=Path, action="append",
                     help="a libtest `--report-time` log of full runs of whole binaries (repeatable); "
                          "a log without cargo's `Running` lines is --log-binary's")
     ap.add_argument("--log-binary", default="ambition_app::app_it")
     ap.add_argument("--write", action="store_true", help="rewrite the tier's baseline file")
     args = ap.parse_args(argv)
+    if args.python:
+        if not args.from_log:
+            ap.error("--python takes its times from --from-log")
+        threshold = args.threshold if args.threshold is not None else ROUTINE_THRESHOLD
+        calls: dict[str, float] = {}
+        for log in args.from_log:
+            for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+                match = PYTEST_CALL.match(line)
+                if match:
+                    calls[match.group(2)] = max(calls.get(match.group(2), 0.0), float(match.group(1)))
+        entries = sorted(((node, seconds) for node, seconds in calls.items() if seconds >= threshold),
+                         key=lambda item: (-item[1], item[0]))
+        print(f"{len(entries)} test(s) at or over {threshold:.0f} s, "
+              f"{sum(s for _, s in entries):.0f} test-seconds")
+        if args.write:
+            PYTHON.write_text(
+                PYTHON_HEADER.replace("ROUTINE_THRESHOLD", f"{threshold:.0f}")
+                + "".join(f"pytest\t{node}\t{seconds:.0f}\n" for node, seconds in entries),
+                encoding="utf-8")
+            print(f"wrote {PYTHON.relative_to(REPO)}")
+        else:
+            for node, seconds in entries:
+                print(f"  {seconds:6.0f}  {node}")
+        return 0
     path, header = ((WIDE, WIDE_HEADER) if args.wide else
                     (ROUTINE, ROUTINE_HEADER) if args.routine else (TIER, HEADER))
     threshold = args.threshold if args.threshold is not None else (

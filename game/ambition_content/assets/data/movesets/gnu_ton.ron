@@ -1506,26 +1506,25 @@
                             equips: None,
                             flow: None,
                         ),
-                        // The lift clears the entrance. The pair carries the fighter to the exit.
+                        // The pair opens while the fighter falls toward the entrance.
                         (
                             id: "action_at_a_distance",
                             display_name: Some("Action at a Distance"),
                             clip: (clip: "action_at_a_distance", fallbacks: ["special_up", "jump", "fall"]),
-                            duration_s: 1.38,
+                            duration_s: 0.88,
                             windows: [
-                                (start_s: 0.0, end_s: 1.00, tag: Startup, motion_scale: 0.0),
-                                (start_s: 1.00, end_s: 1.14, tag: Active, motion_scale: 0.0, volumes: [(
+                                (start_s: 0.0, end_s: 0.54, tag: Startup, motion_scale: 0.0),
+                                (start_s: 0.54, end_s: 0.67, tag: Active, motion_scale: 0.0, volumes: [(
                                     shape: Rect(offset: (0.0, 14.0), half_extents: (19.0, 27.0)),
                                     damage: 7, knockback: 84.0, knockback_growth: Some(1.6),
                                     launch_dir: Some((0.12, -1.0)), hit_sfx: Some("player.hit"),
                                 )]),
-                                (start_s: 1.14, end_s: 1.38, tag: Recovery, motion_scale: 0.5),
+                                (start_s: 0.67, end_s: 0.88, tag: Recovery, motion_scale: 0.5),
                             ],
                             events: [
-                                (at_s: 0.0, kind: Impulse(local: (0.0, -390.0), mode: Set)),
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
-                                (at_s: 0.16, kind: Vfx(effect: "rune_circle", at: (0.0, 0.0), scale: 0.85)),
-                                (at_s: 0.16, kind: Effect((
+                                (at_s: 0.0, kind: Vfx(effect: "rune_circle", at: (0.0, 0.0), scale: 0.85)),
+                                (at_s: 0.0, kind: Effect((
                                     key: "smash.portal_pair",
                                     params: ({
                                         "aim_tilt_degrees": 46.0,
@@ -1534,17 +1533,17 @@
                                         "half_extent": [40.0, 6.0],
                                         "lean_degrees": 8.0,
                                         "lifetime_s": 1.25,
-                                        "opening_s": 0.78,
+                                        "opening_s": 0.42,
                                         "rise": 235.0,
                                         "tilt_degrees": 0.0,
                                     }),
                                 ))),
-                                (at_s: 0.96, kind: Sfx(cue: "player.double_jump")),
+                                (at_s: 0.52, kind: Sfx(cue: "player.double_jump")),
                             ],
                             gates: (
                                 recovery: SpendAndFreefall,
                                 roots_steering: true,
-                                recovery_route: Some(Teleport(distance: 235.0)),
+                                recovery_route: Some(ReturnToSupport),
                             ),
                             landing_lag_s: Some(0.24),
                         ),

@@ -224,6 +224,13 @@ impl Default for PlayerBlinkCameraState {
 }
 
 impl PlayerBlinkCameraState {
+    /// Start the native blink arrival pose and camera transition.
+    pub fn start_blink(&mut self, from: ae::Vec2) {
+        self.blink_in_duration = 0.34;
+        self.blink_in_timer = self.blink_in_duration;
+        self.blink_camera_from = from;
+    }
+
     pub fn reset(&mut self) {
         *self = Self::default();
     }

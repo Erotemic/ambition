@@ -301,6 +301,9 @@ ambition_extension_sdk::script_port!(HeldPortalPairPort);
 pub struct RecoverySpace {
     pub half: [f32; 2],
     pub size: [f32; 2],
+    pub fall_limit: f32,
+    pub gravity: f32,
+    pub terminal_speed: f32,
     pub match_cast: bool,
     /// Rectangles that block entry or provide support.
     pub solids: Vec<[f32; 4]>,
@@ -309,13 +312,16 @@ pub struct RecoverySpace {
 pub struct RecoverySpacePort;
 
 impl Port for RecoverySpacePort {
-    const KEY: PortKey = PortKey::new("ambition.portal.recovery_space", 1);
+    const KEY: PortKey = PortKey::new("ambition.portal.recovery_space", 3);
     const ROLE: PortRole = PortRole::Observation;
     type Value = RecoverySpace;
 
     fn encode(value: &Self::Value, out: &mut Vec<u8>) {
         wire::put_vec2(out, value.half);
         wire::put_vec2(out, value.size);
+        wire::put_f32(out, value.fall_limit);
+        wire::put_f32(out, value.gravity);
+        wire::put_f32(out, value.terminal_speed);
         wire::put_bool(out, value.match_cast);
         wire::put_u32(out, value.solids.len() as u32);
         for block in &value.solids {
@@ -328,11 +334,14 @@ impl Port for RecoverySpacePort {
     fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> {
         let half = reader.vec2()?;
         let size = reader.vec2()?;
+        let fall_limit = reader.f32()?;
+        let gravity = reader.f32()?;
+        let terminal_speed = reader.f32()?;
         let match_cast = reader.bool()?;
         let len = reader.u32()?;
         let solids = (0..len).map(|_| Ok([reader.f32()?, reader.f32()?, reader.f32()?, reader.f32()?]))
             .collect::<Result<_, WireError>>()?;
-        Ok(RecoverySpace { half, size, match_cast, solids })
+        Ok(RecoverySpace { half, size, fall_limit, gravity, terminal_speed, match_cast, solids })
     }
 }
 

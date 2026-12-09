@@ -254,6 +254,13 @@ pub struct CameraBlinkInput {
     pub blink_in_timer: f32,
     pub blink_in_duration: f32,
     pub blink_camera_from: ae::Vec2,
+    pub planned_arrival: Option<ae::Vec2>,
+}
+
+impl CameraBlinkInput {
+    fn arriving(self) -> bool {
+        self.blink_in_timer > 0.0 && self.blink_in_duration > 0.0
+    }
 }
 
 /// Where the controlled subject should preferably appear on screen.
@@ -580,18 +587,25 @@ pub fn resolve_follow_camera_snapshot(
 
         // Zone composition and bounds set the goal before temporal response.
 
-        if let Some(blink) = input.blink {
-            if blink.blink_in_timer > 0.0 && blink.blink_in_duration > 0.0 {
-                let raw_t = 1.0 - (blink.blink_in_timer / blink.blink_in_duration).clamp(0.0, 1.0);
-                let t = raw_t * raw_t * (3.0 - 2.0 * raw_t);
-                desired = blink.blink_camera_from + (desired - blink.blink_camera_from) * t;
+        if let Some(blink) = input.blink.filter(|blink| blink.arriving()) {
+            let from = ease_state.as_deref_mut().map_or(blink.blink_camera_from, |state| {
+                let previous = if state.target_initialized { state.live_target_world } else { blink.blink_camera_from };
+                *state.blink_start.get_or_insert(previous)
+            });
+            let raw_t = 1.0 - (blink.blink_in_timer / blink.blink_in_duration).clamp(0.0, 1.0);
+            desired = from.lerp(desired, smoothstep(raw_t));
+        } else {
+            if let Some(state) = ease_state.as_deref_mut() {
+                state.blink_start = None;
+            }
+            if let Some(arrival) = input.blink.and_then(|blink| blink.planned_arrival) {
+                desired += (arrival - input.focus.tick_center_world) * 0.5;
             }
         }
         desired
     };
 
-    // Soft framing is a deadzone applied before easing and clamping. Cinematic locks, blink arrival,
-    // and snap-camera requests bypass it so it cannot compete with explicit composition.
+    // Skip the framing dead zone during blink preparation and arrival.
     let target_roll = presented_roll_radians(
         input.reference_frame,
         input.subject_down,
@@ -626,7 +640,7 @@ pub fn resolve_follow_camera_snapshot(
         .filter(|_| {
             !input
                 .blink
-                .is_some_and(|blink| blink.blink_in_timer > 0.0 && blink.blink_in_duration > 0.0)
+                .is_some_and(|blink| blink.arriving() || blink.planned_arrival.is_some())
         });
     let desired_target_world = match soft_framing {
         None => desired_target_world,
@@ -1946,9 +1960,23 @@ pub fn resolve_camera_observation(
                     // THE VIEW follows the target: the centre at the pan
                     // rate, the size at the zoom-out or zoom-in rate. The
                     // first frame of a cast ADOPTS: a match opens framed.
-                    let eased = match *live_cast {
+                    let previous = live_cast.map(CastFrame::of).map(|mut frame| {
+                        if cast.teleported {
+                            // Start from the view that contained the bodies before transit.
+                            // Its center can differ from the cast's eased target.
+                            let shown = views.iter().find_map(|(_, _, _, _, _, subject, seat, body, _, resolved, _)| {
+                                if subject.0.is_some() || seat.is_some() || body.is_some() {
+                                    return None;
+                                }
+                                resolved.0.as_ref().map(|view| view.snapshot.center_world)
+                            });
+                            frame.centre = shown.unwrap_or(frame.centre);
+                        }
+                        frame
+                    });
+                    let eased = match previous {
                         Some(previous) => ease_cast_frame(
-                            CastFrame::of(previous),
+                            previous,
                             target,
                             CastEase {
                                 pan: rate(cast_framing_tuning.pan_hz),
@@ -2054,6 +2082,12 @@ pub fn resolve_camera_observation(
                 blink_in_timer: blink_cam.blink_in_timer,
                 blink_in_duration: blink_cam.blink_in_duration,
                 blink_camera_from: blink_cam.blink_camera_from,
+                planned_arrival: if cast_declared {
+                    None
+                } else {
+                    blinks.iter().flat_map(|preview| &preview.reticles)
+                        .find(|reticle| reticle.owner == followed).map(|reticle| reticle.target)
+                },
             }),
             blink_snap: blink_cam.camera_snap_timer > 0.0,
             must_frame_world,
@@ -2165,6 +2199,7 @@ pub fn resolve_camera_observation(
             *resolved = ResolvedCameraSnapshot(None);
             camera_state.target_initialized = false;
             camera_state.live_observer_roll = None;
+            camera_state.blink_start = None;
             *policy_state = Default::default();
             last_subject_placement.retain(|(seen, ..)| *seen != view);
             continue;
@@ -2251,6 +2286,7 @@ pub fn resolve_camera_observation(
         if subject_changed {
             camera_state.ground_focus = None;
             camera_state.ground_subject = Some(framed);
+            camera_state.blink_start = None;
         }
         // A cast's frame was eased above at the match's pan rate; the follow
         // resolve adopts it rather than easing the centre a second time.
@@ -2272,11 +2308,12 @@ pub fn resolve_camera_observation(
         // chart roll. No new channel, and no dependency on the portal crate
         // from here.
         //
-        // ⛔ ONLY THE TELEPORT TERM IS SUPPRESSED: a room change or a blink
-        // during a transit still snaps, exactly as before.
+        // A room change still resets the camera. Blink and portal transit each
+        // supply their own continuity during relocation.
         let portal_presents_this_translation =
             presentation.extra_clamp_center_world.is_some() || presentation.chart_transit.is_some();
-        let snap_camera = snap_camera || (subject_placed && !portal_presents_this_translation);
+        let smooths_relocation = portal_presents_this_translation || blink.is_some_and(CameraBlinkInput::arriving);
+        let snap_camera = snap_camera || (subject_placed && !smooths_relocation);
         let mut resolve_input = CameraSnapshotResolveInput {
             policy: None,
             cutscene: None,
@@ -2324,7 +2361,7 @@ pub fn resolve_camera_observation(
         let reset_policy = room_changed
             || subject_changed
             || (blink_snap && !policy_state.was_snapping)
-            || (subject_placed && !portal_presents_this_translation);
+            || (subject_placed && !smooths_relocation);
         policy_state.was_snapping = blink_snap;
         if reset_policy || policy_state.program != program {
             camera_state.previous_goal_world = None;
@@ -2345,7 +2382,7 @@ pub fn resolve_camera_observation(
             CameraContinuity::SubjectChanged
         } else if portal_presents_this_translation {
             CameraContinuity::ChartTransit
-        } else if subject_placed {
+        } else if subject_placed && !smooths_relocation {
             CameraContinuity::Placed
         } else {
             CameraContinuity::Continuous

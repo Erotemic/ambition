@@ -482,7 +482,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 580 -> 581: The bag's checksum hashes each held item's catalog index and
 // count (the catalog is content-defined; it has no 24 slots), and a cutscene
 // role encodes the late casts `FirstOf` and `HeldBy`.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 581;
+// 581 -> 582: A buffered special press also stores its analog aim.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 582;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -69,7 +69,6 @@ fn use_behavior_decides_throw_on_plain_attack() {
 
     // The wired abilities are UseSystem (so a plain Attack drives them, not a throw).
     for id in [
-        "blink",
         "grapple",
         "mark_recall",
         "shockwave",

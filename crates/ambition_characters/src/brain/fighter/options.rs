@@ -537,7 +537,8 @@ pub fn lifting_candidates(kit: &[AttackCandidate]) -> Vec<&AttackCandidate> {
         .collect();
     let key = |c: &AttackCandidate| match c.frames.recovery_route {
         ambition_entity_catalog::RecoveryRoute::Burst { speed, .. } => (0u8, speed),
-        other => (1u8, other.carry()),
+        ambition_entity_catalog::RecoveryRoute::ReturnToSupport => (1u8, 0.0),
+        other => (2u8, other.carry()),
     };
     lifts.sort_by(|a, b| {
         let (a_kind, a_size) = key(a);

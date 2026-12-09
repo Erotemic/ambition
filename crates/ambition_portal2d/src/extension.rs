@@ -70,8 +70,16 @@ fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port
             || block.kind == ae::world::BlockKind::OneWay)
             .map(|block| [block.aabb.min.x, block.aabb.min.y, block.aabb.max.x, block.aabb.max.y]).collect();
         let match_cast = world.get::<ambition_platformer2d_shared_tangle::markers::MatchSeat>(body).is_some();
-        Some(ambition_portal_port::RecoverySpace { half: (kin.size() * 0.5).into(),
-            size: geometry.size.into(), match_cast, solids })
+        let gravity = world.get::<ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>(body)
+            .map_or(0.0, |frame| frame.get().acceleration().y);
+        let terminal_speed = match world.get::<ae::MotionModel>(body) {
+            Some(ae::MotionModel::AxisSwept(axis)) => axis.params.locomotion.max_fall_speed * kin.material.scale(),
+            _ => f32::INFINITY,
+        };
+        Some(ambition_portal_port::RecoverySpace {
+            half: kin.half_extent().into(), size: geometry.size.into(),
+            fall_limit: geometry.size.y + geometry.edges.fall, gravity, terminal_speed, match_cast, solids,
+        })
     }).flatten()
 }
 

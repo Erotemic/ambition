@@ -1,5 +1,5 @@
 //! Open a portal recovery pair at the places selected on the casting beat.
-//! The body waits for the pair to join, then falls through the entrance.
+//! The body falls toward the entrance while the pair opens.
 
 use ambition_combat_port::{
     AimedStickPort, FighterSpecial, FighterSpecialPort, HoldStatus, HoldStatusPort, SetVelocity, SetVelocityPort, StatusTickPort,
@@ -48,7 +48,6 @@ record! {
     13 cast: Option<u32>,
     14 exit: [f32; 2],
     15 match_cast: bool,
-    16 released: bool,
 }
 
 pub fn module() -> ModuleDescriptor {
@@ -61,7 +60,11 @@ pub fn module() -> ModuleDescriptor {
         trigger: TriggerBinding { port: trigger, selector: selector.into() },
         reads,
         writes: vec![Pair::KEY],
-        requests: vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY, SetVelocityPort::KEY],
+        requests: if name == PORTAL_PAIR {
+            vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY, SetVelocityPort::KEY]
+        } else {
+            vec![HeldPortalPairPort::KEY, HoldStatusPort::KEY]
+        },
         after,
         limits: Limits { max_requests: 3 },
         on_idle: IdlePolicy::Invoke,
@@ -156,7 +159,6 @@ fn plan_exit(pair: &Pair, aim: f32, space: &RecoverySpace) -> Option<[f32; 2]> {
     let [x, y] = pair.entrance;
     let [half_x, half_y] = space.half;
     let [width, height] = space.size;
-    let reachable = |[px, py]: [f32; 2]| (px - x).hypot(py - y) <= pair.rise + 0.01;
     let clear = |[px, py]: [f32; 2]| {
         let half_span = half_x.max(pair.half_length);
         px >= half_span && px <= width - half_span && py >= 8.0 && py + 2.0 * half_y <= height
@@ -165,32 +167,59 @@ fn plan_exit(pair: &Pair, aim: f32, space: &RecoverySpace) -> Option<[f32; 2]> {
                     || py + 2.0 * half_y + 8.0 <= top || py - 8.0 >= bottom
             })
     };
-    if aim.abs() > 0.18 && clear(pair.exit) {
-        return Some(pair.exit);
-    }
-    let desired_x = if aim.abs() > 0.18 { pair.exit[0] } else { x };
+    let aim_x = if aim.abs() > 0.18 { pair.exit[0] - x } else { 0.0 };
     let inset = half_x + 8.0;
-    space.solids.iter().filter_map(|&[left, top, right, _]| {
+    space.solids.iter().flat_map(|&[left, top, right, _]| {
         let lo = (left + inset).max(pair.half_length);
         let hi = (right - inset).min(width - pair.half_length);
-        if lo > hi { return None; }
-        let px = desired_x.clamp(lo, hi);
-        let dx = px - x;
-        let rise = (pair.rise * pair.rise - dx * dx).max(0.0).sqrt();
-        let py = (y - rise).max(8.0);
-        let point = [px, py];
-        (py + 2.0 * half_y + 12.0 <= top && reachable(point) && clear(point))
-            .then_some((point, dx.abs() + (top - py) * 0.2))
+        let base_x = x.clamp(lo.min(hi), hi);
+        let desired_x = base_x + aim_x;
+        let middle = (lo + hi) * 0.5;
+        [desired_x.clamp(lo.min(hi), hi), base_x, middle, lo, hi].into_iter().filter_map(move |px| {
+            let py = (top - 2.0 * half_y - 26.0).max(8.0);
+            let point = [px, py];
+            (lo <= hi && clear(point) && py + 2.0 * half_y + 12.0 <= top)
+                .then_some((point, (px - desired_x).abs() + (x - base_x).abs() + (py - y).abs() * 0.25))
+        })
     }).min_by(|(a, cost_a), (b, cost_b)| {
         cost_a.total_cmp(cost_b).then(a[0].total_cmp(&b[0])).then(a[1].total_cmp(&b[1]))
     }).map(|(point, _)| point).or_else(|| {
         let fallback = [pair.exit[0], pair.exit[1].max(8.0)];
-        (reachable(fallback) && clear(fallback)).then_some(fallback)
+        clear(fallback).then_some(fallback)
     })
 }
 
-fn suspend(inv: &mut Invocation<'_>) -> Result<(), Fault> {
-    inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, -12.0] })
+/// Set the first velocity so the body reaches the entrance after it opens.
+/// If a floor or the lower blast line is close, the arc first rises.
+fn entry_arc(pair: &Pair, space: &RecoverySpace, dt: f32) -> (f32, f32) {
+    let [x, y] = pair.entrance;
+    let [half_x, half_y] = space.half;
+    let travel_s = pair.opening_s + 0.085;
+    let gravity = space.gravity;
+    let terminal = space.terminal_speed;
+    let slow_drop = 28.0;
+    // Account for the step that applies gravity before it integrates position.
+    let warm_speed = slow_drop + gravity * dt * 0.5;
+    let until_cap = if gravity > 0.0 {
+        ((terminal - warm_speed) / gravity).clamp(0.0, travel_s)
+    } else {
+        travel_s
+    };
+    let fall = warm_speed * until_cap + 0.5 * gravity * until_cap * until_cap
+        + terminal.min(warm_speed + gravity * travel_s) * (travel_s - until_cap);
+    let mut travel = fall.min(space.fall_limit - y - 7.0);
+    for &[left, top, right, _] in &space.solids {
+        if left < x + half_x && right > x - half_x && top >= y + half_y - 4.0 {
+            travel = travel.min(top - (y + half_y) - 3.0);
+        }
+    }
+    let uncapped = travel / travel_s - 0.5 * gravity * travel_s;
+    let warm_start = if uncapped + gravity * travel_s > terminal {
+        terminal - (2.0 * gravity * (terminal * travel_s - travel)).max(0.0).sqrt()
+    } else {
+        uncapped
+    };
+    (y + travel, warm_start - gravity * dt * 0.5)
 }
 
 fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -199,17 +228,17 @@ fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let mut pair = pair_of(&special, aim_x, &Pair::load(inv)?, inv.tick().expect("a simulation entry"))?;
     if pair.opening_s > 0.0 {
         pair.cast = inv.occurrence();
-        let space = inv.observe::<RecoverySpacePort>().ok();
-        let half_height = space.map_or(30.0, |space| space.half[1]);
-        if let Some(space) = space {
+        if let Ok(space) = inv.observe::<RecoverySpacePort>() {
             pair.match_cast = space.match_cast;
             if pair.match_cast {
-                let Some(exit) = plan_exit(&pair, aim_x, space) else { return Ok(()) };
-                pair.exit = exit;
+                if let Some(exit) = plan_exit(&pair, aim_x, space) {
+                    pair.exit = exit;
+                }
             }
+            let (entrance_y, velocity_y) = entry_arc(&pair, space, inv.dt());
+            pair.entrance[1] = entrance_y;
+            inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, velocity_y] })?;
         }
-        pair.entrance[1] += 0.65 * half_height + 14.0;
-        suspend(inv)?;
     }
     pair.store(inv)?;
     inv.submit::<HoldStatusPort>(status(true))?;
@@ -228,15 +257,7 @@ fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     };
     let abandoned = replaced || matches!(outcome, Some(HeldPairOutcome::ClosedOnUse | HeldPairOutcome::Fizzled
         | HeldPairOutcome::RefusedInvalid | HeldPairOutcome::RefusedNoRoom));
-    if let Some(mut left) = age(&pair, inv.tick().expect("a simulation entry"), inv.dt()).filter(|_| !abandoned) {
-        if left.opening_s > 0.0 && !left.released && !opened_now {
-            if outcome == Some(HeldPairOutcome::Open) {
-                left.released = true;
-                inv.submit::<SetVelocityPort>(SetVelocity { velocity: [0.0, 325.0] })?;
-            } else {
-                suspend(inv)?;
-            }
-        }
+    if let Some(left) = age(&pair, inv.tick().expect("a simulation entry"), inv.dt()).filter(|_| !abandoned) {
         left.store(inv)?;
         inv.submit::<HeldPortalPairPort>(held(&left))
     } else {

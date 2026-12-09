@@ -1034,6 +1034,7 @@ type BodyPoseSources = (
         (
             Option<&'static ambition_combat::hurtbox_resolution::BodyReactionClock>,
             Option<&'static ambition_combat::hurtbox_resolution::BodyPoseClock>,
+            Option<&'static ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
         ),
         &'static BodyPoseHistory,
         Option<&'static mut BodyPoseView>,
@@ -1086,7 +1087,7 @@ pub(crate) fn rebuild_body_pose_views(
             taken_by_death_look,
             control,
             pinned,
-            (reaction_clock, pose_clock),
+            (reaction_clock, pose_clock, blink_camera),
             history,
             pose,
         ),
@@ -1171,9 +1172,9 @@ pub(crate) fn rebuild_body_pose_views(
             anim,
             //  a MOVE names its row; failing that, a fighter STATE does — the
             // same two-step the actor road takes, so the two never disagree.
-            clip: crate::ClipRequest::with_pin(playback
-                .filter(|playback| !playback.settled())
-                .map(|playback| crate::ClipRequest::for_move(playback).over_legs(legs))
+            clip: crate::ClipRequest::with_pin(crate::ClipRequest::blink_arrival(blink_camera)
+                .or_else(|| playback.filter(|playback| !playback.settled())
+                    .map(|playback| crate::ClipRequest::for_move(playback).over_legs(legs)))
                 .or_else(|| {
                     // A row slaved to a fraction of the body's own: the turn,
                     // the crawl, the crouch, the stop, the look up, the climb. A sheet with none of these rows

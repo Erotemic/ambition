@@ -1808,6 +1808,8 @@ pub enum AuthoredRecoveryRoute {
     SustainedAuthority { seconds: f32, reach: f32 },
     /// A discontinuity: the body is somewhere else, up to `distance` away.
     Teleport { distance: f32 },
+    /// The technique can return the body above a support at any distance.
+    ReturnToSupport,
     /// A line that bites a ledge within `reach` of the body and takes it
     /// there (`smash.tether_pull`). The move's own rise, if it commands one,
     /// still counts: the line is thrown on top of it.
@@ -1827,6 +1829,8 @@ pub enum RecoveryRoute {
     SustainedAuthority { seconds: f32, reach: f32 },
     /// See [`AuthoredRecoveryRoute::Teleport`].
     Teleport { distance: f32 },
+    /// See [`AuthoredRecoveryRoute::ReturnToSupport`].
+    ReturnToSupport,
     /// See [`AuthoredRecoveryRoute::Tether`]: the line's `reach`, and the
     /// move's own burst (`speed` `0.0` when it commands none).
     Tether { reach: f32, speed: f32, side: f32, at_s: f32 },
@@ -1845,7 +1849,7 @@ impl RecoveryRoute {
             Self::SustainedAuthority { reach, .. } => reach,
             Self::Teleport { distance } => distance,
             Self::Tether { reach, .. } => reach,
-            Self::None | Self::Burst { .. } => 0.0,
+            Self::None | Self::Burst { .. } | Self::ReturnToSupport => 0.0,
         }
     }
 }
@@ -3356,6 +3360,7 @@ impl MoveSpec {
                 Some(AuthoredRecoveryRoute::Teleport { distance }) => {
                     RecoveryRoute::Teleport { distance }
                 }
+                Some(AuthoredRecoveryRoute::ReturnToSupport) => RecoveryRoute::ReturnToSupport,
                 Some(AuthoredRecoveryRoute::Tether { reach }) => RecoveryRoute::Tether {
                     reach,
                     speed: lift_speed,

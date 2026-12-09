@@ -90,14 +90,14 @@
                             id: "npc_fia_air_forward",
                             display_name: Some("Press Fit"),
                             clip: (clip: "air_forward"),
-                            duration_s: 0.45,
+                            duration_s: 0.43,
                             windows: [
                                 (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.8),
-                                (start_s: 0.15, end_s: 0.2167, tag: Active, motion_scale: 0.72, volumes: [(
-                                    shape: Rect(offset: (27.0, 10.0), half_extents: (24.0, 14.0)),
+                                (start_s: 0.15, end_s: 0.25, tag: Active, motion_scale: 0.72, volumes: [(
+                                    shape: Rect(offset: (26.0, 5.0), half_extents: (28.0, 20.0)),
                                     damage: 8, knockback: 200.0, launch_dir: Some((1.0, -0.28)),
                                 )]),
-                                (start_s: 0.2167, end_s: 0.45, tag: Recovery, motion_scale: 0.8),
+                                (start_s: 0.25, end_s: 0.43, tag: Recovery, motion_scale: 0.8),
                             ],
                             events: [(at_s: 0.1333, kind: Sfx(cue: "swing.aerial"))],
                             gates: (grounded: Some(false)),

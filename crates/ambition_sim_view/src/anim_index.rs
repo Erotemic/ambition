@@ -54,6 +54,7 @@ pub(crate) struct ActorPoseData {
     /// (dash/blink/wall/ledge/dodge/glide) come from here, never from policy
     /// internals.
     pub motion_facts: &'static ae::BodyMotionFacts,
+    pub blink_camera: Option<&'static ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
     pub flight: &'static ambition_platformer2d_core::BodyFlightState,
     pub body_mode: &'static ambition_platformer2d_core::BodyModeState,
     pub env_contact: &'static ambition_platformer2d_core::BodyEnvironmentContact,
@@ -94,6 +95,7 @@ pub(crate) struct ActorClipData {
         Option<&'static ambition_combat::hurtbox_resolution::BodyPoseClock>,
     ),
     motion_facts: &'static ae::BodyMotionFacts,
+    blink_camera: Option<&'static ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
     frame: Option<&'static ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
     ground: &'static ae::BodyGroundState,
     shield: &'static ae::BodyShieldState,
@@ -480,6 +482,17 @@ impl ClipRequest {
         Self { candidates: vec![candidate] }.timed(ClipTime::Phase(playback.phase()))
     }
 
+    /// Use the native arrival pose across the blink's arrival interval.
+    pub(crate) fn blink_arrival(
+        blink: Option<&ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
+    ) -> Option<Self> {
+        let blink = blink.filter(|blink| blink.blink_in_timer > 0.0)?;
+        Some(Self::only("blink_in").timed(ClipTime::Seconds {
+            elapsed: blink.blink_in_duration - blink.blink_in_timer,
+            looping: false,
+        }))
+    }
+
     /// The same request, with its rows as the picture of the upper body and
     /// `legs` as the pose of the legs under them.
     pub fn over_legs(mut self, legs: Option<ambition_sprite_sheet::character::CharacterAnim>) -> Self {
@@ -768,6 +781,9 @@ pub(crate) fn advance_actor_anim_poses(
 }
 
 fn pick_actor_pose(a: &ActorPoseDataItem<'_, '_>) -> CharacterAnim {
+    if a.health.alive() && a.blink_camera.is_some_and(|blink| blink.blink_in_timer > 0.0) {
+        return CharacterAnim::BlinkIn;
+    }
     let swing = ambition_combat::moveset::melee_swing_of(a.playback, a.moveset);
     ambition_character_sprites::pick_actor_anim(
         a.kin,
@@ -842,10 +858,8 @@ pub(crate) fn rebuild_actor_anim_index(
         let distance_gait = ClipRequest::distance_gait(a.clocks.1, anim, free);
 
         // A charge takes priority over the move and keeps its clip as a fallback.
-        let clip = a
-            .playback
-            .filter(|playback| !playback.settled())
-            .map(ClipRequest::for_move)
+        let clip = ClipRequest::blink_arrival(a.blink_camera)
+            .or_else(|| a.playback.filter(|playback| !playback.settled()).map(ClipRequest::for_move))
             .or_else(|| frame.turn.clip(anim, free))
             .or_else(|| frame.stop.clip(anim, free && distance_gait.is_none()))
             .or_else(|| {

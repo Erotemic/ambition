@@ -1212,7 +1212,7 @@ pub struct BlinkReticle {
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 }
 
-/// Rebuild each driven body's blink preview from its committed seat controls.
+/// Rebuild each driven body's preview from its prepared blink.
 /// The preview uses the same room collision query as the body operation.
 /// Paused and dialogue modes hide the preview.
 #[cfg(feature = "input")]
@@ -1239,10 +1239,9 @@ pub fn rebuild_blink_preview_fact(
     player_q: Query<(
         &BodyKinematics,
         &ambition_platformer2d_core::BodyAbilities,
-        &ambition_platformer2d_core::BodyMotionFacts,
+        &ambition_platformer2d_core::MotionModel,
     )>,
     drivers: Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
-    seats: Option<Res<ambition_characters::control::SlotControls>>,
 ) {
     if !mode.get().allows_gameplay() {
         if !fact.reticles.is_empty() {
@@ -1257,9 +1256,8 @@ pub fn rebuild_blink_preview_fact(
         .into_iter()
         .filter_map(|slot| {
             let subject = ambition_characters::control::body_driving_seat(&drivers, slot)?;
-            let controls = seats.as_deref().map_or_else(Default::default, |seats| seats.get(slot));
-            let (kin, abilities, motion_facts) = player_q.get(subject).ok()?;
-            blink_reticle(&collision, &live, subject, kin, abilities, motion_facts, controls)
+            let (kin, abilities, model) = player_q.get(subject).ok()?;
+            blink_reticle(&collision, &live, subject, kin, abilities, model)
         })
         .collect();
     if fact.reticles != reticles {
@@ -1275,13 +1273,15 @@ fn blink_reticle(
     subject: Entity,
     kin: &BodyKinematics,
     abilities: &ambition_platformer2d_core::BodyAbilities,
-    motion_facts: &ambition_platformer2d_core::BodyMotionFacts,
-    controls: ae::ControlFrame,
+    model: &ambition_platformer2d_core::MotionModel,
 ) -> Option<BlinkReticle> {
     use ambition_platformer2d_core as ae;
-    if !(abilities.abilities.blink && (controls.blink_held || motion_facts.blink_aiming)) {
+    let ae::MotionModel::AxisSwept(axis) = model else {
         return None;
-    }
+    };
+    let intent = ae::movement::BlinkIntent::preparing(
+        kin, abilities, &axis.state, axis.params.abilities.blink_distance * kin.material.scale(),
+    )?;
 
     // The SAME composition `step_motion` collides against — see the parameter
     // — in the subject's own live room. The sole live room's was read here,
@@ -1289,23 +1289,12 @@ fn blink_reticle(
     let live_room = live.of(subject);
     let room = live_room.map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
     let blink_world = collision.room(room.as_ref()).and_then(|room| room.solids())?;
-    let target = if motion_facts.blink_aiming {
-        ae::blink_destination_to_point_clusters(
-            &blink_world,
-            kin,
-            abilities,
-            kin.pos + motion_facts.blink_aim_offset,
-        )
-    } else {
-        let aim = ae::Vec2::new(controls.axis_x, controls.axis_y)
-            .normalize_or(ae::Vec2::new(kin.facing, 0.0));
-        ae::blink_destination_clusters(&blink_world, kin, abilities, aim, ae::BLINK_DISTANCE)
-    };
+    let target = intent.arrival(&blink_world, kin, abilities);
 
     Some(BlinkReticle {
         owner: subject,
         target,
-        precision: motion_facts.blink_aiming,
+        precision: intent.precision,
         body_min_extent: kin.size().min_element(),
         room: live_room,
     })
@@ -2005,9 +1994,11 @@ mod blink_preview_room_tests {
                 )),
             ));
         }
-        let mut facts = ae::BodyMotionFacts::default();
-        facts.blink_aiming = true;
-        facts.blink_aim_offset = ae::Vec2::new(100.0, 0.0);
+        let mut axis = ae::AxisSweptMotion::default();
+        axis.state.blink_hold_active = true;
+        axis.state.blink_release_pending = true;
+        axis.state.blink_pending_dir = ae::Vec2::X;
+        axis.params.abilities.blink_distance = 100.0;
         let subject = app
             .world_mut()
             .spawn((
@@ -2018,7 +2009,7 @@ mod blink_preview_room_tests {
                     facing: 1.0,
                 },
                 ae::BodyAbilities::new(ae::AbilitySet::sandbox_all()),
-                facts,
+                ae::MotionModel::AxisSwept(axis),
                 InRoomInstance(live[room]),
             ))
             .id();

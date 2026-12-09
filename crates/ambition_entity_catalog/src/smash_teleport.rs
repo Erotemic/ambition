@@ -27,9 +27,14 @@ pub struct TeleportParams {
     /// Move-clock seconds of intangibility starting at transit. `0.0` disables it. The helper clamps the window to the move duration.
     #[serde(default)]
     pub intangible_s: f32,
+    /// Use the body's swept blink and digital departure and arrival cues.
+    #[serde(default)]
+    pub native_blink: bool,
     /// The effect drawn where the fighter left.
+    #[serde(default)]
     pub depart_vfx: String,
     /// The effect drawn where the fighter arrived.
+    #[serde(default)]
     pub arrive_vfx: String,
 }
 

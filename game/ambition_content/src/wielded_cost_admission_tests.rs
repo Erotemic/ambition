@@ -3,7 +3,7 @@
 //! and both can ask to pay. The body pays for the first; the second is
 //! refused WHOLE, so its lunge, its strike and its cues do not happen.
 //!
-//! The modules are the shipped `dive` and `blink`, each declared twice under
+//! The test declares the shipped `dive` twice under
 //! two keys: a supported composition of admitted entries, not an invalid
 //! submission.
 
@@ -118,15 +118,4 @@ fn two_entries_on_one_item_cannot_both_spend_one_mana() {
     // The control: with mana for both, both lunge.
     let (mut app, body) = world(vec![dive::module(), twin(dive::module(), "dive_twin")], dive::ITEM, 100.0);
     assert_eq!(press(&mut app, body, ae::LocalAxes::ZERO), (2.0 * dive::LUNGE, 48.0, 2), "with mana for two");
-}
-
-/// Two blink entries, one ready cooldown (none yet: the body has never
-/// blinked): one blink. Before, both blinked, because each saw the cooldown
-/// ready and the first one's cooldown was only a command.
-#[test]
-fn two_entries_on_one_item_cannot_both_use_one_cooldown() {
-    use ambition_content_modules::blink;
-    let (mut app, body) = world(vec![blink::module(), twin(blink::module(), "blink_twin")], "blink", 100.0);
-    let (moved, _, _) = press(&mut app, body, ae::LocalAxes::X);
-    assert_eq!(moved, blink::DISTANCE, "one blink: the second is refused by the cooldown the first armed");
 }

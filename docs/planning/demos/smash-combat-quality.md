@@ -163,20 +163,50 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
 
 ### Portal recovery
 
-- Alice and GNU-ton suspend during a 0.78 s portal opening. They drop
-  into the entrance after the link opens. A hit can end the cast and
-  release the pair. The move spends the usual recovery resource.
+- Alice and GNU-ton open the pair at the start of the cast. A 0.42 s
+  opening gives the camera time to frame the apertures during the fall.
+  One initial push makes a short arc when the floor or blast line is
+  close. The ordinary fall law then carries the fighter through the
+  entrance. A hit can end the cast. The usual recovery cost still applies.
+- Neutral horizontal aim selects an available stage support. Directional aim
+  can shift the exit along it. A buffered special keeps the aim of the press.
+  The moves have no nominal recovery range in Smash. The CPU can plan a
+  return from outside the old 235 px range.
+  Check aimed exits and CPU choices at the blast boundaries in live matches.
 - The two mouths and the space below them enter the desired cast frame.
   Only the fighters require immediate containment. Aimed teleports such
   as Scout's Phase Shift use the same destination query for arrival and
-  startup framing. The held blink preview can also supply a desired point.
+  startup framing. Native blink execution, the aiming reticle and the
+  camera use the same committed direction and swept destination query.
 - A recovery pair in a match can guide a fitting body inward at a rim
   contact. The tangent move must be clear of solid geometry. Other
   held pairs keep solid rims unless they select the same response.
-- The left, right and below-stage casts returned to the stage in the
-  [match captures](../../../dev/ambition_dev_measurements/summaries/smash-portal-recovery-2026-12-09.md).
-  An onstage hit stopped Alice's opening. Check the timing, sound and
-  destination readability in human matches.
+- At the far left and lower right of the stage, both fighters returned
+  through physical portals after ordinary up-special inputs. Check the
+  casting pose, sound, interruption timing and framing at the blast
+  boundaries in human matches.
+
+### Scout's blink
+
+- Phase Shift uses the native digital departure and arrival, body warp,
+  sounds and poses. Its Smash move still sets range, timing, ledge
+  assistance and recovery commitment.
+- The quick-blink preview remains during the preparation after button
+  release. The home camera starts tracking the resolved destination during
+  preparation. Both Precision Blink and Contextual Blink remain available.
+  The separate held-item blink and its shockwave are removed.
+- Verify the original quick and precision inputs in Ambition and the
+  Phase Shift recovery timing in Smash with a gamepad.
+
+### Aerial coverage
+
+- Fia's Press Fit threatens the space from her shoulder through the thrust
+  and stays active as the arm extends. Three hosted takes hit Alice. A
+  fourth missed below the thrust by 3 px. It made contact in six of nine
+  attempts in the repeat bouts. Overall damage fell to 260 from 284.
+  Check rising and falling exchanges before widening the attack again.
+
+See the [recovery, blink and aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-follow-through-2026-12-09.md).
 
 ### Earlier playtest work
 

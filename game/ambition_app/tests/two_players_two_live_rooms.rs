@@ -1652,7 +1652,7 @@ fn a_blink_stops_at_a_wall_of_its_own_live_room() {
     assert_eq!(
         held.as_deref(),
         // The authored held-item id the blink module is bound to.
-        Some("blink"),
+        Some("apple"),
         "precondition: Alice does not hold the blink"
     );
     let half = sim

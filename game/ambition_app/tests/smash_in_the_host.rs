@@ -3513,7 +3513,13 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
             (a.aabb.max.x - a.aabb.min.x).total_cmp(&(b.aabb.max.x - b.aabb.min.x))
         }).unwrap().aabb;
         let edge = if side < 0.0 { deck.min.x } else { deck.max.x };
-        let start = ae::Vec2::new(edge + side * 74.0, deck.min.y + 102.0);
+        // Alice starts outside the former portal range. GNU-ton starts low
+        // enough that falling freely during the opening would lose a stock.
+        let start = if side < 0.0 {
+            ae::Vec2::new(edge - 410.0, deck.min.y + 102.0)
+        } else {
+            ae::Vec2::new(edge + 58.0, stage.0.size.y + stage.0.edges.fall - 15.0)
+        };
         {
             let mut bodies = world.query::<(&mut actor::MotionModel, actor::BodyClusterQueryData)>();
             let (mut motion, mut body) = bodies.get_mut(world, owner).unwrap();
@@ -3545,7 +3551,7 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
                 .fold((0, 0), |(visible, linked), portal| (visible + 1, linked + usize::from(portal.is_open())));
             assert!(linked == 0 || linked == 2, "{character}: the mouths opened at different times");
             opening_ticks += usize::from(visible == 2 && linked == 0);
-            if side > 0.0 && visible == 2 && linked == 0 && opening_ticks == 24 {
+            if side > 0.0 && visible == 2 && linked == 0 && opening_ticks == 15 {
                 let entrance = portals.iter(world)
                     .find(|portal| portal.normal == -ae::Vec2::Y && portal.opening.is_some()).unwrap();
                 let (x, half) = (entrance.pos.x, entrance.opening_half_length());
@@ -3562,7 +3568,7 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
             }
             previous_y = y;
         }
-        assert!(opening_ticks >= 30, "{character} showed the opening for {opening_ticks} ticks");
+        assert!(opening_ticks >= 18, "{character} showed the opening for {opening_ticks} ticks");
         assert!(traversed, "{character} did not use its open pair");
     }
 }

@@ -529,7 +529,7 @@ mod tests {
             SimId::placement(BLINK),
             GroundItem::at_rest(
                 ambition_characters::brain::HeldItemSpec {
-                    id: "blink".into(),
+                    id: "apple".into(),
                     melee: None,
                     ranged: None,
                     use_behavior: Default::default(),

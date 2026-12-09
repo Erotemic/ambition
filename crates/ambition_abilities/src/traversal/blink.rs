@@ -1,10 +1,4 @@
-//! The blink rule: where a short teleport along a line ends, walls
-//! permitting.
-//!
-//! The held blink is a procedural module (`ambition_content_modules::blink`)
-//! that asks for a transit (`ambition.motion.transit`); the transit adapter
-//! (`crate::extension::lower_transits`) ends it here. The actor teleport
-//! intent ends here too.
+//! Destination query for authored line teleports. Native blink resolves a swept body.
 
 use ambition_platformer2d_core::{self as ae, AabbExt};
 
@@ -13,10 +7,6 @@ use ambition_platformer2d_core::{self as ae, AabbExt};
 /// short of the first solid so the body never embeds, with a safety net that
 /// falls back to `from` if the landing box would still overlap a solid.
 ///
-/// The one teleport rule for every controller: the player's held-item blink
-/// and any actor body that resolves a `blink` intent from its
-/// `ActorControlFrame` call this (I2/I7), against the collision world it
-/// occupies.
 /// How far a landing box may reach into a solid and still not embed, in
 /// pixels. f32 rounding puts a face that touches a solid one step past it, and
 /// a step is 1.5e-5 at 128 and 2.4e-4 at 4000: far below any real embedding,

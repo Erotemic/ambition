@@ -12,7 +12,7 @@
 //! would disagree. The saddle point's held arm is the same check for a
 //! module's held entity.
 //!
-//! The wielded items (shockwave, blink, dive, grapple, mark and recall,
+//! The wielded items (shockwave, dive, grapple, mark and recall,
 //! sentry, vortex) each run from an Attack press under a sync-test session.
 
 #![cfg(feature = "rl_sim")]
@@ -557,47 +557,6 @@ fn a_wielded_shockwave_runs_on_the_extension_host() {
     assert!(
         (before - after - 25.0).abs() < 1.0,
         "the slam paid its 25 mana ({before} -> {after}, regen aside)"
-    );
-    assert_eq!(ambition_platformer2d::rollback::session_health(sim.world()), Ok(()));
-}
-
-/// ⭐ A WIELDED TRANSIT RUNS ON THE EXTENSION HOST, in the assembled game:
-/// Attack while holding the blink → the `blink` module → the transit, the
-/// movement cooldown and the strike adapters → the body is moved along its
-/// facing, at most 150 px, and the cooldown runs. A second press while the
-/// cooldown runs does not move it. Under a GGRS sync-test session: a
-/// replayed tick that moved the body twice would carry it past 150 px, or
-/// desync the checksum.
-#[test]
-fn a_wielded_blink_runs_on_the_extension_host() {
-    use ambition_platformer2d::abilities::ability_cooldown::AbilityCooldown;
-    use ambition_platformer2d::engine_core::BodyKinematics;
-    let mut sim = sync_test_sandbox();
-    let player = arm_the_player(&mut sim, "blink");
-    for _ in 0..30 {
-        sim.step(AgentAction::default());
-    }
-    let x = |sim: &Platformer2dSimHarness| sim.world().get::<BodyKinematics>(player).expect("a body").pos.x;
-    let press = |sim: &mut Platformer2dSimHarness| {
-        sim.step(AgentAction { attack: true, ..AgentAction::default() });
-        for _ in 0..3 {
-            sim.step(AgentAction::default());
-        }
-    };
-    let before = x(&sim);
-    press(&mut sim);
-    let blinked = (x(&sim) - before).abs();
-    assert!(
-        blinked > 1.0 && blinked <= 150.5,
-        "one blink moved the body {blinked} px along its facing"
-    );
-    let cooldown = sim.world().get::<AbilityCooldown>(player).map(|c| c.remaining);
-    assert!(cooldown.is_some_and(|r| r > 0.0), "the cooldown runs: {cooldown:?}");
-    let between = x(&sim);
-    press(&mut sim);
-    assert!(
-        (x(&sim) - between).abs() < 1.0,
-        "a press while the cooldown runs moved the body"
     );
     assert_eq!(ambition_platformer2d::rollback::session_health(sim.world()), Ok(()));
 }

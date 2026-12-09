@@ -86,7 +86,6 @@
     "grapple": (path: "sprites/full/props/gauntlet_grapple.png", size: (32.0, 24.0), grip: Some(0.344), aims: true),
     "gravity_grenade": (path: "sprites/full/props/gauntlet_gravity_grenade.png", size: (26.0, 26.0)),
     "mark_recall": (path: "sprites/full/props/gauntlet_mark_recall.png", size: (26.0, 26.0)),
-    "blink": (path: "sprites/full/props/gauntlet_blink.png", size: (26.0, 26.0)),
     // The puppy-slug gun is a prop of its own (`_puppy_slug_gun_art.py`): a
     // gun that is a puppy slug, 144x90, held at the middle of its grip.
     "puppy_slug_gun": (path: "sprites/full/props/gauntlet_puppy_slug_gun.png", size: (36.0, 22.5), grip: Some(0.26)),

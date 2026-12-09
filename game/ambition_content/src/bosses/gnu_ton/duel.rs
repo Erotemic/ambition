@@ -238,6 +238,7 @@ pub fn duel_gnu_ton(
     mut commands: Commands,
     pack: Res<crate::pack::SelectedContentPack>,
     tuning: Res<crate::tuning::AmbitionTuning>,
+    characters: Res<ambition_characters::prepared::PreparedCharacterRegistry>,
     ladders: ambition_platformer2d_world::governing_rules::RulesOf<
         ambition_characters::brain::fighter::FighterBrainLadder,
     >,
@@ -312,9 +313,8 @@ pub fn duel_gnu_ton(
                     continue;
                 };
                 let fighter_movement = ae::MovementTuning::default();
-                let fighter_movement = ambition_characters::smash_fighter::content_schema::lowered_smash_fighters(pack.get())
-                    .and_then(|book| book.get(FIGHTER))
-                    .and_then(|facet| facet.body.as_ref())
+                let fighter_movement = characters.get(FIGHTER)
+                    .and_then(|character| character.fighter_body)
                     .map_or(fighter_movement, |body| body.over(fighter_movement));
                 commands.entity(entity)
                     .insert((ConductedSequence { cfg, cursor: state }, ae::AuthoredMovementTuning(fighter_movement)))

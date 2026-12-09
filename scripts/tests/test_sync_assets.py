@@ -158,6 +158,32 @@ def test_repair_missing_member_and_object(stores, tmp_path):
     assert not dest.audit()
 
 
+def test_rebuild_bundle_directories_that_lost_their_manifest(stores, tmp_path):
+    source, dest = stores
+    a = accept(source, "target:a", tmp_path, "sprites/full/a.png", b"pixels")
+    b = accept(source, "target:b", tmp_path, "sprites/full/b.json", b"metadata")
+    publish(source, {"target:a": a, "target:b": b})
+    sync(source, dest)
+    # One directory emptied outright, one left with a stale member but no manifest.
+    shutil.rmtree(dest.root / "bundles" / a)
+    (dest.root / "bundles" / a).mkdir()
+    (dest.root / "bundles" / b / "manifest.json").unlink()
+    dest.paths()["sprites/full/b.json"].write_bytes(b"stale!!!")
+    sync(source, dest)
+    assert dest.selected() == source.selected()
+    assert not dest.audit()
+    assert dest.paths()["sprites/full/b.json"].read_bytes() == b"metadata"
+
+
+def test_source_without_manifest_is_named(stores, tmp_path):
+    source, _ = stores
+    a = accept(source, "target:a", tmp_path, "sprites/full/a.json", b"metadata")
+    publish(source, {"target:a": a})
+    (source.root / "bundles" / a / "manifest.json").unlink()
+    with pytest.raises(ValueError, match="target:a.*no manifest"):
+        snapshot(source, set())
+
+
 def test_mirrored_destination_is_not_overwritten(stores, tmp_path):
     source, dest = stores
     a = accept(source, "target:a", tmp_path, "sprites/full/a.png", b"pixels")

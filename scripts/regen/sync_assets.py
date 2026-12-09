@@ -102,6 +102,9 @@ def snapshot(store, requested, *, include_manifests=True):
     while pending:
         unit = pending.pop()
         key = units[unit]
+        if not (store.root / "bundles" / key / "manifest.json").is_file():
+            raise ValueError(f"Source store selects {unit} but bundles/{key} has no manifest; "
+                             "repair the source store before syncing from it")
         manifest = store.bundle(key)
         if manifest["unit"] != unit:
             raise ValueError(f"Bundle owner mismatch: {unit}")
@@ -177,7 +180,10 @@ class Destination:
         for unit, key in plan["units"].items():
             directory = self.root / "bundles" / sha(key)
             safe_directory(directory, self.root)
-            if directory.exists():
+            # The manifest is written last, so a directory without one holds no
+            # trustworthy members and is rebuilt in full.
+            accepted = (directory / "manifest.json").is_file()
+            if accepted:
                 if (directory / "manifest.json").is_symlink():
                     raise ValueError(f"Sync needs an independent destination bundle, not a mirrored manifest: {directory}")
                 # A final bundle directory is accepted, not rsync scratch.
@@ -206,12 +212,13 @@ class Destination:
                     if not regular_size(obj, row["bytes"]):
                         self.add_transfer(source, row)
                     expected = os.path.relpath(obj, target.parent)
-                    available = (target.is_symlink() and str(target.readlink()) == expected) or regular_size(target, row["bytes"])
+                    available = accepted and ((target.is_symlink() and str(target.readlink()) == expected)
+                                              or regular_size(target, row["bytes"]))
                 else:
-                    available = regular_size(target, row["bytes"])
+                    available = accepted and regular_size(target, row["bytes"])
                     # A destination PNG may already be content-addressed even
                     # when the source's older bundle stores it as a regular file.
-                    if row["role"] == "runtime" and logical.endswith(".png") and target.is_symlink():
+                    if accepted and row["role"] == "runtime" and logical.endswith(".png") and target.is_symlink():
                         obj = self.root / object_name(row)
                         safe_directory(obj.parent, self.root)
                         available = str(target.readlink()) == os.path.relpath(obj, target.parent) and regular_size(obj, row["bytes"])
@@ -219,7 +226,7 @@ class Destination:
                         self.add_transfer(source, row)
                 if not available:
                     members.append((name, source, row, linked))
-            if members or not directory.exists():
+            if members or not accepted:
                 self.work[key] = members
                 self.manifests[key] = manifest
         if not dry_run and self.transfers:
@@ -280,12 +287,16 @@ class Destination:
                     if error.errno not in (errno.EEXIST, errno.ENOTEMPTY):
                         raise
                     safe_directory(directory, self.root)
-                    self.store.bundle(key, cache=False)
+                    accepted = (directory / "manifest.json").is_file()
+                    if accepted:
+                        self.store.bundle(key, cache=False)
                     for name, _, _, _ in members:
                         target = self.root / name
                         safe_directory(target.parent, self.root)
                         target.parent.mkdir(parents=True, exist_ok=True)
                         os.replace(staged / target.relative_to(directory), target)
+                    if not accepted:
+                        os.replace(staged / "manifest.json", directory / "manifest.json")
                 for _, source, _, linked in members:
                     if not linked:
                         (self.stage / source).unlink(missing_ok=True)

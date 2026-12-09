@@ -462,9 +462,6 @@ record! {
     115 fighter_duel_started: bool,
     /// Seconds the fighter has stood on the hall floor with no foe in reach.
     116 stranded: f32,
-    /// The recovery pair is a fighter's return to the giant: it stays open
-    /// for a pursuer.
-    117 pursuit_pair: bool,
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -903,10 +900,6 @@ fn fist_part(fist: Fist) -> DrawnPart {
     DrawnPart::Limb(FIST_SLOTS[fist.index()].into())
 }
 
-/// The buck's throw: a light hit over the gnu's back, the moment it bucks.
-/// It rides HIM, not the world: a hit launches away from where it came from,
-/// and a world box comes from the middle of the back, which threw a player
-/// standing beside him toward him. Riding him, it also rides the gnu's hop.
 /// The giant's back as it is now: its span, its top where the highest of the
 /// ledges on its line is (they lift and lean with the giant's art).
 fn back_now(giant: &MountView) -> Option<[f32; 4]> {
@@ -939,17 +932,25 @@ fn arm_sweep(inv: &mut Invocation<'_>, scholar: Vec2, shoulder: Vec2, near: Vec2
         launch_dir: Some(ambition_combat_port::LaunchDirection::AwayFromSource(BUCK_THROW_DIR)),
         lifetime_s,
         name: "gnu_ton_arm_sweep".into(),
+        follows_owner: true,
     })
 }
 
-fn buck(inv: &mut Invocation<'_>, scholar: Vec2, back: Option<[f32; 4]>) -> Result<(), Fault> {
-    let Some([min_x, min_y, max_x, _]) = back else {
+/// The buck's throw: a light hit over each half of the gnu's back, the moment
+/// it bucks, throwing outward along that half. It is the giant's strike, so it
+/// stays over the back (`follows_owner: false`): riding the scholar, it flew
+/// off the back with him when the same blow launched him. It reaches from the
+/// back at rest, where a rider stands, up past the back as it rears: a rising
+/// shoulder does not carry its rider up with it.
+fn buck(inv: &mut Invocation<'_>, scholar: Vec2, giant: &MountView) -> Result<(), Fault> {
+    let (Some([min_x, lifted, max_x, _]), Some([_, rest, _, _])) = (back_now(giant), giant.back) else {
         return Ok(());
     };
+    let (top, bottom) = (lifted.min(rest) - BUCK_REACH, lifted.max(rest));
     let middle = (min_x + max_x) * 0.5;
-    let half = Vec2::new((max_x - min_x) * 0.25, BUCK_REACH * 0.5);
+    let half = Vec2::new((max_x - min_x) * 0.25, (bottom - top) * 0.5);
     for side in [-1.0, 1.0] {
-        let center = Vec2::new(middle + side * half.x, min_y - half.y);
+        let center = Vec2::new(middle + side * half.x, (top + bottom) * 0.5);
         inv.submit::<RidingHitboxPort>(RidingHitbox {
             offset: a(center - scholar),
             half_extent: a(half),
@@ -959,6 +960,7 @@ fn buck(inv: &mut Invocation<'_>, scholar: Vec2, back: Option<[f32; 4]>) -> Resu
             launch_dir: Some(ambition_combat_port::LaunchDirection::World([side * 0.9, -0.45])),
             lifetime_s: BUCK_WINDOW,
             name: "gnu_ton_buck_throw".into(),
+            follows_owner: false,
         })?;
     }
     Ok(())
@@ -1199,7 +1201,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     // The strike's own onset.
                     match mv {
                         Move::Buck => {
-                            buck(inv, scholar_pos, back_now(&giant))?;
+                            buck(inv, scholar_pos, &giant)?;
                             play(inv, SFX_SNORT, giant_pos)?;
                         }
                         Move::Stomp => {
@@ -1501,7 +1503,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.off = Some(a(scholar_pos - saddle));
         c.air = [0.0, 0.0];
         c.escape_ready_at = c.clock;
-        c.pursuit_pair = true;
         c.step_to(Footing::Recover);
     }
     if was_fighter || c.fighter_duel {
@@ -1702,7 +1703,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         let next = t + dt;
         if t < REFLEX_TELL && next >= REFLEX_TELL {
             // The throw rides him where he is: on a shoulder, or between them.
-            buck(inv, shoulder_pose.unwrap_or(scholar_pos), back_now(&giant))?;
+            buck(inv, shoulder_pose.unwrap_or(scholar_pos), &giant)?;
         }
         c.reflex = (next < REFLEX_LEN).then_some(next);
         if c.reflex.is_none() {
@@ -2290,17 +2291,20 @@ const ESCAPE_TIMEOUT: f32 = 0.95;
 const ESCAPE_LENGTH: f32 = 1.95;
 const RECOVERY_FALL_SPEED: f32 = 420.0;
 const RECOVERY_LEAD: f32 = 200.0;
+/// The gap between a standing body's head and the lowest point of a return exit.
+const HEAD_CLEARANCE: f32 = 12.0;
 /// Seconds a fighter stands on the hall floor, out of a foe's reach, before
 /// it returns to the giant.
 const STRANDED_S: f32 = 1.2;
-/// A return pair stays open this long, so that a pursuer can follow.
+/// A return pair to the giant stays open this long, so that a pursuer can
+/// follow him up.
 const RETURN_PAIR_LENGTH: f32 = 4.5;
 /// On the hall floor, a fighter fights a foe on the floor within this distance.
 const FLOOR_FIGHT_REACH: f32 = 420.0;
 
 fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
     let Some(t) = c.escape_t else { return Ok(()) };
-    let length = if c.recovery_pair && c.pursuit_pair { RETURN_PAIR_LENGTH } else { ESCAPE_LENGTH };
+    let length = if c.recovery_pair { RETURN_PAIR_LENGTH } else { ESCAPE_LENGTH };
     let half = ESCAPE_PORTAL_HALF * ch::ease(t / 0.26) * ch::ease((length - t) / 0.26);
     if half <= 0.0 {
         return Ok(());
@@ -2343,11 +2347,8 @@ fn recover_through_portal(
     let half = v(scholar.size) * 0.5;
     if let Some(t) = c.escape_t {
         let next = t + dt;
-        let length = if c.pursuit_pair { RETURN_PAIR_LENGTH } else { ESCAPE_LENGTH };
+        let length = if c.recovery_pair { RETURN_PAIR_LENGTH } else { ESCAPE_LENGTH };
         c.escape_t = (next < length && !scholar.between_phases).then_some(next);
-        if c.escape_t.is_none() {
-            c.pursuit_pair = false;
-        }
         if c.escape_driving {
             c.escape_crossed |= escaped(inv)?;
             let exit = v(c.escape_to);
@@ -2399,8 +2400,11 @@ fn recover_through_portal(
     let Some(top) = shoulder_top(ledges, back, x) else { return Ok(false) };
     let dir = if at.x + 76.0 < hall.right { 1.0 } else { -1.0 };
     c.escape_from = if falling { [at.x, at.y + RECOVERY_LEAD] } else { [at.x + dir * 42.0, floor] };
+    // The exit hangs over the shoulder, clear of a standing body's head: the
+    // pair stays open for a pursuer, and a mouth across the standing space
+    // would take whoever walks the shoulder back to the floor.
     c.escape_to = if falling { [x, top - 2.0 * half.y - 30.0] }
-        else { [x - dir * (half.x + 5.0), top - half.y - 64.0] };
+        else { [x - dir * (half.x + 5.0), top - 2.0 * half.y - HEAD_CLEARANCE - ESCAPE_PORTAL_HALF] };
     c.escape_dir = dir;
     c.escape_t = Some(0.0);
     c.escape_crossed = false;

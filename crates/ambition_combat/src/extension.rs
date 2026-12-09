@@ -643,8 +643,7 @@ fn lower_riding_hitboxes(
             continue;
         };
         let side = crate::hit_side_from_actor_faction(crate::targeting::effective_faction(*authored, driver));
-        commands.spawn((
-            crate::strike::Hitbox { status: None,
+        let mut strike = crate::strike::Hitbox { status: None,
                 properties: Default::default(),
                 strike_sfx: None,
                 owner: s.scope,
@@ -666,7 +665,14 @@ fn lower_riding_hitboxes(
                 frame_down: ae::Vec2::new(0.0, 1.0),
                 reaction: None,
                 guard: Default::default(),
-            },
+            };
+        // A hitbox that does not follow its owner stays where the owner put it.
+        if !h.follows_owner {
+            let Ok(volume) = strike.world_volume(Some(kin)) else { continue };
+            strike.anchor = crate::strike::HitboxAnchor::World { center: volume.center() };
+        }
+        commands.spawn((
+            strike,
             crate::strike::HitboxLifetime { remaining_s: h.lifetime_s },
             crate::strike::HitboxHits::default(),
             crate::strike::DepictedByOwner,

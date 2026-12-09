@@ -120,6 +120,9 @@ pub struct GnuTonView {
     pub walk_to: Option<f32>,
     /// Seconds into the end of the fight, once he is beaten.
     pub finale: Option<f32>,
+    /// A blow or a scripted fall moves him: launched, landing, or returning
+    /// to the giant.
+    pub reels: bool,
 }
 
 /// The conductor's record on `scholar`, as a view. `None` before the module
@@ -136,6 +139,7 @@ pub fn conductor_of(world: &World, scholar: Entity) -> Option<GnuTonView> {
         blow_limb: c.blow_limb(),
         walk_to: c.walk_to(),
         finale: c.finale(),
+        reels: c.reels(),
     })
 }
 

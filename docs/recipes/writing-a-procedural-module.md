@@ -153,7 +153,7 @@ boss's OWN live room. With two live rooms there is no "the" room.
 | `ambition.world.held_force` v2 | request (`boss_conduct`) | `ambition_combat_port::HeldForce` (a field over a box of the room, held while asked: take a part of each body's weight, push it by a force over its mass, and (v2) pull it toward a gravity well, the same acceleration on any mass) |
 | `ambition.boss.wear` v1 | request (`boss_conduct`) | `ambition_boss_special_port::Wear` (put a `worn_gear` row on the boss, its mount or its target, or take it off; see `docs/systems/worn-gear.md`) |
 | `ambition.feedback.speech_bubble` v1 | request (`boss_conduct`) | `ambition_combat_port::SpeechBubble` (text in a bubble, in the body's live room) |
-| `ambition.combat.riding_hitbox` v1 | request (`boss_conduct`) | `ambition_combat_port::RidingHitbox` (a volume that rides its owner) |
+| `ambition.combat.riding_hitbox` v3 | request (`boss_conduct`) | `ambition_combat_port::RidingHitbox` (a volume that rides its owner, or stays where the owner put it) |
 | `ambition.portal.held_pair` v1 | request (`boss_conduct`; a game with the `portal` feature) | `ambition_portal_port::HeldPortalPair` (a linked pair of portals, held while re-submitted each tick at the submitted places; named by its slot; a look index for each end) |
 | `ambition.portal.light_line` v2 | request (`boss_conduct`; a game with the `portal` feature) | `ambition_portal_port::LightLine` (a line of a portal's light that is no portal: nothing goes through it and it pushes nothing; drawn while re-submitted each tick; named by its slot; a look index; v2: `on_limb`, the limb whose drawn cut the line is laid on) |
 | `ambition.feedback.burst` v1 | request (`boss_conduct`) | `ambition_combat_port::Burst` (particles) |

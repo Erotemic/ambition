@@ -725,6 +725,7 @@ fn riding(
         launch_dir: None,
         lifetime_s: life,
         name: name.into(),
+        follows_owner: true,
     })
 }
 
@@ -1399,6 +1400,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         )),
                         lifetime_s: RUN_DART_S,
                         name: "Inugami ghost fire".into(),
+                        follows_owner: true,
                     })?;
                     play(inv, SFX_DART, at)?;
                     play(inv, SFX_BITE, at)?;

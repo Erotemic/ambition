@@ -666,6 +666,7 @@ fn riding(
         launch_dir: None,
         lifetime_s: life,
         name: name.into(),
+        follows_owner: true,
     })
 }
 
@@ -1046,6 +1047,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     launch_dir: Some(ambition_combat_port::LaunchDirection::AwayFromSource([1.0, SERUM_THROW.1])),
                     lifetime_s: 0.1,
                     name: "wolf_keep_off".into(),
+                    follows_owner: true,
                 })?;
             }
         }

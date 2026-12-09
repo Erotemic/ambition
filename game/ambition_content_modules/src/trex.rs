@@ -654,6 +654,7 @@ fn riding(
         launch_dir: None,
         lifetime_s: life,
         name: name.into(),
+        follows_owner: true,
     })
 }
 

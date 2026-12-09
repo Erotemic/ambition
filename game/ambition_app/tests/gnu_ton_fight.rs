@@ -584,7 +584,9 @@ fn a_slam_lands_where_you_stood_and_a_struck_fist_spares_the_rider() {
     });
     let s = scene(&mut sim);
     let (stuck, ..) = s.fists.iter().find(|(fist, ..)| on_floor(fist, s.floor)).cloned().expect("a stuck fist");
-    assert!((stuck.pos.x - 400.0).abs() < 40.0, "it fell where the player stood: {:?}", stuck.pos);
+    // An earlier blow can move the player; the slam falls where they stand.
+    let stood = player(&mut sim).0.pos;
+    assert!((stuck.pos.x - stood.x).abs() < 40.0, "it fell where the player stood: {:?}; the player is at {stood:?}", stuck.pos);
     // Far from the gnu, it is still drawn bound to it: its view carries the
     // point its trail runs from, the line at its shoulder (debt 6) or, with
     // no line, a point on the gnu's body.
@@ -1512,6 +1514,80 @@ fn the_scholar_drives_through_a_pair_and_the_player_can_follow() {
     panic!("the player could not follow before the pair closed");
 }
 
+/// Under the shared fighter, a scholar on the hall floor with nobody to fight
+/// there goes back up to the giant through a pair. The pair stays open after
+/// he crosses, so the player can follow him up from the floor.
+#[test]
+fn stranded_on_the_floor_he_returns_and_the_player_can_follow() {
+    use ambition_content::bosses::gnu_ton::conductor::ESCAPE_PAIR_SLOT;
+    use ambition_platformer2d::characters::actor::LimbBondStart;
+    use ambition_platformer2d::portal::{extension::HeldPortalPairs, PlacedPortal, PortalBodyTransited};
+    use bevy::ecs::message::MessageCursor;
+    let mut sim = arena();
+    untouchable_player(&mut sim);
+    place_player(&mut sim, ae::Vec2::new(900.0, 1200.0));
+    scholar_health_to(&mut sim, 0.5);
+    step_until(&mut sim, 600, "the clamp has connected both fists", |sim| {
+        let world = sim.world_mut();
+        world.query::<(&Limb, &LimbBondStart)>().iter(world)
+            .filter(|(limb, bond)| is_fist(limb) && bond.0.is_some()).count() == 2
+    });
+    let scholar = gnu_ton_bodies(&mut sim)[0];
+    let fighter = |sim: &Platformer2dSimHarness| {
+        sim.world().get::<ambition_platformer2d::boss_encounter::ConductedSequence>(scholar).is_some()
+    };
+    for _ in 0..1800 {
+        let s = scene(&mut sim);
+        let back = s.giant_back.aabb(&s.giant, s.giant_unmirrored);
+        place_player(&mut sim, ae::Vec2::new(s.scholar.pos.x - 43.0, back.min.y - 40.0));
+        sim.step(AgentAction::default());
+        if fighter(&sim) {
+            break;
+        }
+    }
+    assert!(fighter(&sim), "the premise: the shared fighter holds him in Phase 2");
+    // He is on the hall floor, far from the giant; the player stays on its back.
+    let s = scene(&mut sim);
+    let x = if s.giant.pos.x < 1400.0 { s.giant.pos.x + 700.0 } else { s.giant.pos.x - 700.0 };
+    {
+        let world = sim.world_mut();
+        let mut q = world.query::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>();
+        let (mut clusters, mut model) = q.get_mut(world, scholar).expect("his body");
+        let mut clusters = clusters.as_clusters_mut();
+        let at = ae::Vec2::new(x, s.floor - s.scholar.size().y * 0.5 - 1.0);
+        ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Zero);
+    }
+    let entrance = |sim: &Platformer2dSimHarness| -> Option<PlacedPortal> {
+        let pair = sim.world().get::<HeldPortalPairs>(scholar)?.0.iter().find(|pair| pair.slot == ESCAPE_PAIR_SLOT)?;
+        sim.world().get::<PlacedPortal>(pair.ends[0]).cloned()
+    };
+    let mut events = MessageCursor::<PortalBodyTransited>::default();
+    let mut mouth = None;
+    step_until(&mut sim, 60 * 5, "his crossing up to the giant", |sim| {
+        if mouth.is_none() {
+            mouth = entrance(sim);
+        }
+        events.read(sim.world().resource::<Messages<PortalBodyTransited>>())
+            .any(|event| event.body == scholar && event.transfer.exit.frame.origin.y < event.transfer.enter.frame.origin.y)
+    });
+    mouth.expect("he returned through his pair");
+    for _ in 0..60 {
+        sim.step(AgentAction::default());
+    }
+    let open = entrance(&sim).expect("a second after his crossing, the pair is still open");
+    let player_body = sim.world_mut().query_filtered::<Entity, PrimaryPlayerOnly>().single(sim.world()).unwrap();
+    let toward = if open.normal.y.abs() > 0.5 { 0.0 } else { -open.normal.x };
+    place_player(&mut sim, open.pos + open.normal * 45.0);
+    for _ in 0..90 {
+        sim.step(AgentAction { move_x: toward, ..Default::default() });
+        if events.read(sim.world().resource::<Messages<PortalBodyTransited>>())
+            .any(|event| event.body == player_body && event.transfer.entry_channel == open.channel) {
+            return;
+        }
+    }
+    panic!("the player could not follow him up before the pair closed: mouth {:?} normal {:?}", open.pos, open.normal);
+}
+
 /// After the apple rain a golden apple knocks him off the gnu: he sits dazed on
 /// the floor, then takes a portal back to a shoulder.
 #[test]
@@ -1576,7 +1652,8 @@ fn apple_rain_and_return_path(room: &str) {
     let mut seen_apples = 0;
     let mut seen_pairs = Vec::new();
     let mut moves = std::collections::BTreeSet::new();
-    for _ in 0..3000 {
+    let mut tracks: HashMap<Entity, Vec<(ae::Vec2, ae::Vec2)>> = HashMap::new();
+    for frame in 0..3000 {
         sim.step(AgentAction::default());
         if let Some((name, _)) = scene(&mut sim).performing { moves.insert(name); }
         let now = apples(&mut sim);
@@ -1591,6 +1668,12 @@ fn apple_rain_and_return_path(room: &str) {
             if !seen_pairs.contains(&centers) { seen_pairs.push(centers); }
         }
         seen_apples += now.keys().filter(|id| !previous.contains_key(id)).count();
+        for (apple, (pos, vel, _)) in &now {
+            let track = tracks.entry(*apple).or_insert_with(Vec::new);
+            if track.len() < 12 && (track.is_empty() || frame % 6 == 0) {
+                track.push((pos.round(), vel.round()));
+            }
+        }
         for event in transfers.read(world.resource::<Messages<PortalBodyTransited>>()) {
             let Some(&(_, _, old_damage)) = previous.get(&event.body) else { continue };
             let Some(&(_, vel, damage)) = now.get(&event.body) else { continue };
@@ -1605,7 +1688,7 @@ fn apple_rain_and_return_path(room: &str) {
         if transfer.is_some() { break }
     }
     let (apple, source, outlet, vel, incoming, damage, old_damage) = transfer.unwrap_or_else(|| {
-        panic!("no apple traversed its pair: {seen_apples} projectiles, portal centers {seen_pairs:?}, moves {moves:?}")
+        panic!("no apple traversed its pair: {seen_apples} projectiles, portal centers {seen_pairs:?}, moves {moves:?}, apple tracks {tracks:?}")
     });
     let room = ambition_platformer2d::world::rooms::sole_live_room_spec(sim.world()).expect("science arena");
     let platform = room.world.blocks.iter().find(|block| block.kind == ae::BlockKind::OneWay
@@ -2822,7 +2905,9 @@ fn gnu2_entrance_and_pursuit(room: &str) {
     gnu2_portal_punch_hits(&mut sim, escort_body, floor);
     // In the enrage the shared fighter keeps the scholar: a player beside him
     // on the giant's back meets his fighter moves, not a scripted escape.
+    // Scripted beats (eureka, a return to the giant) still take him.
     let mut fighter_ticks = 0;
+    let mut free_ticks = 0;
     let mut swings = 0;
     for _ in 0..600 {
         let s = scene(&mut sim);
@@ -2830,11 +2915,16 @@ fn gnu2_entrance_and_pursuit(room: &str) {
         place_player(&mut sim, ae::Vec2::new(s.scholar.pos.x - 43.0, back.min.y - 40.0));
         sim.step(AgentAction::default());
         swings += usize::from(his_guard_and_move(&mut sim).1.is_some_and(|name| name.starts_with("gnu_duel_")));
+        let view = conductor_of(sim.world(), scholar).expect("his conductor");
+        let scripted = view.reels || view.performing.is_some_and(|(mv, _)| mv.key() == "eureka");
+        free_ticks += usize::from(!scripted);
         fighter_ticks += usize::from(
-            sim.world().get::<ambition_platformer2d::boss_encounter::ConductedSequence>(scholar).is_some(),
+            !scripted && sim.world().get::<ambition_platformer2d::boss_encounter::ConductedSequence>(scholar).is_some(),
         );
     }
-    assert!(fighter_ticks > 400, "the shared fighter held him for {fighter_ticks} of 600 enrage ticks");
+    assert!(free_ticks > 200, "the premise: most of the window has no scripted beat ({free_ticks} of 600 ticks)");
+    assert!(fighter_ticks * 10 > free_ticks * 8,
+        "outside scripted beats the shared fighter held him for {fighter_ticks} of {free_ticks} enrage ticks");
     assert!(swings > 0, "he made no fighter move against a player beside him");
 }
 

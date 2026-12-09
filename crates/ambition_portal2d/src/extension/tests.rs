@@ -63,6 +63,7 @@ fn ask(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         ends: [end(near_of(x as f32), normals[0]), end(far_of(x as f32), normals[1])],
         looks,
         closes_on_use: false,
+        opening_s: 0.0, frame_cast: false, guide_rims: false,
     })
 }
 
@@ -423,6 +424,7 @@ fn ask_move_pair(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         ends: [end(near_of(100.0), [0.0, -1.0]), end(far_of(100.0), [0.0, 1.0])],
         looks: [8, 9],
         closes_on_use: slot >= CLOSING,
+        opening_s: 0.0, frame_cast: false, guide_rims: false,
     })
 }
 

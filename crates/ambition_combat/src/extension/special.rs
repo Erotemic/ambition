@@ -46,6 +46,12 @@ pub fn install_for_specials(app: &mut App) {
         "ambition_combat",
         aimed_stick_of,
     );
+    app.install_extension_observation::<ambition_combat_port::special::PlayingMovePort>(
+        TECHNIQUE_EXECUTION, "ambition_combat", |world: &World, body| {
+            Some(world.get::<crate::moveset::MovePlayback>(body)
+                .filter(|playback| !playback.settled()).map(|playback| playback.instance))
+        },
+    );
     super::status::install(app);
     super::targets::install(app);
     super::blast::install(app);

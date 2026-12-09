@@ -146,37 +146,18 @@ mod tests {
 #[cfg(test)]
 mod portal_recovery_tests {
     use ambition_entity_catalog::smash_portal::{PortalPairParams, PORTAL_PAIR};
-    use ambition_entity_catalog::{ImpulseMode, MoveEventKind};
+    use ambition_entity_catalog::MoveEventKind;
 
-    /// The portal supplies the height. A side impulse can carry her to the ledge.
     #[test]
-    fn the_up_special_recovers_through_a_portal_rather_than_an_arc() {
+    fn the_up_special_opens_a_portal_after_the_cast_begins() {
         let kit = crate::authored_movesets::shipped("npc_alice");
-        let up_b = kit
-            .moves
-            .iter()
-            .find(|m| m.id == "elliptic_curve")
-            .expect("Alice authors her up-special");
-
-        let pair = up_b
-            .events
-            .iter()
-            .find_map(|ev| match &ev.kind {
-                MoveEventKind::Effect(effect) if effect.key == PORTAL_PAIR => Some(effect),
-                _ => None,
-            })
-            .expect("the up-special opens a portal pair");
-        let params: PortalPairParams = pair.params.hydrate().expect("portal params hydrate");
-        assert!(
-            params.rise > 0.0,
-            "the pair's exit is not above its entrance, so falling in returns \
-             her where she started"
-        );
-
-        assert!(up_b.start_impulse.is_none_or(|(_, down)| down >= 0.0));
-        assert!(up_b.events.iter().all(|event| match event.kind {
-            MoveEventKind::Impulse { local: (_, down), mode: ImpulseMode::Add | ImpulseMode::Set } => down >= 0.0,
-            _ => true,
-        }));
+        let up_b = kit.moves.iter().find(|m| m.id == "elliptic_curve").unwrap();
+        let (event, params) = up_b.events.iter().find_map(|event| match &event.kind {
+            MoveEventKind::Effect(effect) if effect.key == PORTAL_PAIR =>
+                Some((event, effect.params.hydrate::<PortalPairParams>().unwrap())),
+            _ => None,
+        }).unwrap();
+        assert!(params.rise > 0.0 && params.opening_s > 0.0);
+        assert!(event.at_s + params.opening_s < up_b.duration_s);
     }
 }

@@ -15,6 +15,9 @@ pub const PORTAL_PAIR: &str = "smash.portal_pair";
 pub struct PortalPairParams {
     /// Vertical separation between entry and exit apertures, in world pixels. This is relative movement, not a stage-specific destination.
     pub rise: f32,
+    /// Time from the first visible aperture to traversal.
+    #[serde(default)]
+    pub opening_s: f32,
     /// Half-extent of each aperture. Wide enough to fall into without aiming,
     /// or the recovery is a precision test rather than a route.
     pub half_extent: (f32, f32),
@@ -100,6 +103,7 @@ mod tests {
     fn params() -> PortalPairParams {
         PortalPairParams {
             rise: 320.0,
+        opening_s: 0.0,
             half_extent: (26.0, 6.0),
             lifetime_s: 2.5,
             close_on_transit: false,

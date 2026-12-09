@@ -28,6 +28,7 @@ pub fn raycast_through_portals(
     let mut ordered = portals.iter().collect::<Vec<_>>();
     ordered.sort_by(|a, b| crate::stable_portal_order(a, b));
     let links = ordered.into_iter().enumerate().filter_map(|(key, enter)| {
+        if !enter.is_open() { return None; }
         let exit = find_portal(portals, enter.channel.partner())?;
         Some(ae::frame::thread::PortalLink::new(enter.aperture(),exit.aperture(),key as u32,enter.convention))
     }).collect::<Vec<_>>();

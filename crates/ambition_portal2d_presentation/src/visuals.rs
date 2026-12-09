@@ -98,6 +98,7 @@ pub fn sync_portal_visuals(
     // Each portal in its own live room's frame, at the time bodies are drawn.
     for (source, portal) in crate::presented_portals(portals.iter(), presented_time.as_deref()) {
         let portal = &portal;
+        if portal.opening.is_some() { continue; }
         let Some(placement) = frames.of(source) else {
             continue;
         };

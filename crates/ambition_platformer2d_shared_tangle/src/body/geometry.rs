@@ -190,13 +190,16 @@ impl BodyGeometry {
     pub fn add_pair(&mut self, room: Option<LiveRoomInstance>, pair: (PortalAperture, PortalAperture), convention: MapConvention) {
         let (a,b)=pair;
         self.add_pair_with_steps(room,[(a,ambition_platformer2d_core::frame::ApertureStep::fixed(a.frame.origin,a.frame.normal)),
-            (b,ambition_platformer2d_core::frame::ApertureStep::fixed(b.frame.origin,b.frame.normal))],convention);
+            (b,ambition_platformer2d_core::frame::ApertureStep::fixed(b.frame.origin,b.frame.normal))],convention,
+            [ambition_platformer2d_core::frame::thread::RimResponse::Solid; 2]);
     }
 
-    pub fn add_pair_with_steps(&mut self,room:Option<LiveRoomInstance>,pair:[(PortalAperture,ambition_platformer2d_core::frame::ApertureStep);2],convention:MapConvention) {
+    pub fn add_pair_with_steps(&mut self,room:Option<LiveRoomInstance>,pair:[(PortalAperture,ambition_platformer2d_core::frame::ApertureStep);2],convention:MapConvention,
+        rims: [ambition_platformer2d_core::frame::thread::RimResponse; 2]) {
         let links = &mut self.room_mut(room).links;
         let index = links.len() / 2;
-        links.extend(PortalLink::both_ways_with_steps(index,pair,convention));
+        links.extend(PortalLink::both_ways_with_steps(index,pair,convention).into_iter().zip(rims)
+            .map(|(link, rim)| PortalLink { rim, ..link }));
     }
 
     /// The material budget of `room`.

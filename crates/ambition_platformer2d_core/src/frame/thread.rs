@@ -137,6 +137,16 @@ pub struct PortalLink {
     /// convention"). Both directed links of one connection carry the same
     /// one, so each map is the other's inverse. No query reads a global.
     pub convention: MapConvention,
+    /// The contact response at the entry ends of this directed link.
+    pub rim: RimResponse,
+}
+
+/// The root's response when a body meets an aperture end.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RimResponse {
+    #[default]
+    Solid,
+    GuideInward,
 }
 
 /// One instant of a directed portal link.
@@ -158,7 +168,7 @@ impl PortalLinkPose {
 
 impl PortalLink {
     pub fn new(enter:PortalAperture, exit:PortalAperture, key:u32, convention:MapConvention) -> Self {
-        Self {enter,exit,key,depth:None,convention,
+        Self {enter,exit,key,depth:None,convention,rim:RimResponse::Solid,
             enter_step:super::ApertureStep::fixed(enter.frame.origin,enter.frame.normal),
             exit_step:super::ApertureStep::fixed(exit.frame.origin,exit.frame.normal)}
     }
@@ -865,7 +875,8 @@ impl MotionAdmission<'_> {
             let time = self.span.window[0];
             posed = self.links.iter().map(|link| {
                 let pose = link.snapshot_at(time).map_err(|fault| numeric(&[], fault))?;
-                Ok(PortalLink { depth: pose.depth, ..PortalLink::new(pose.enter, pose.exit, pose.key, pose.convention) })
+                Ok(PortalLink { depth: pose.depth, rim: link.rim,
+                    ..PortalLink::new(pose.enter, pose.exit, pose.key, pose.convention) })
             }).collect::<Result<_, Refusal>>()?;
             &posed[..]
         } else { self.links };

@@ -1770,10 +1770,21 @@ pub fn resolve_camera_observation(
     >,
     // The session's default subject, for a view that names none of its own.
     controlled: bevy::prelude::Res<ambition_platformer2d_shared_tangle::markers::ControlledSubject>,
-    // What to look at when nothing is driving a body — see the `None` arm below.
-    framed: bevy::prelude::Res<ambition_platformer2d_shared_tangle::markers::FramedCast>,
-    // How tightly the cast is framed: the match's, or the engine's.
-    cast_framing: Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::markers::CastFramingTuning>>,
+    cast: (
+        bevy::prelude::Res<ambition_platformer2d_shared_tangle::markers::FramedCast>,
+        Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::markers::CastFramingTuning>>,
+        bevy::prelude::Query<&ambition_platformer2d_shared_tangle::markers::CastFramingInterest>,
+        Option<bevy::prelude::Res<crate::BlinkPreviewFact>>,
+        (
+            ambition_platformer2d_world::collision::CollisionWorld,
+            bevy::prelude::Query<(
+                &ambition_combat::moveset::MovePlayback,
+                &ae::BodyKinematics,
+                &ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame,
+                Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+            )>,
+        ),
+    ),
     // Subject resolution moved to `resolve_view_subjects` and the headroom came back; the grouping
     // stayed because it was always the honest shape.
     //
@@ -1799,6 +1810,7 @@ pub fn resolve_camera_observation(
         Option<bevy::prelude::Res<ambition_cutscene::ActiveCutscene>>,
     ),
 ) {
+    let (framed, cast_framing, interests, blinks, _teleports) = cast;
     let cast_framing_tuning = cast_framing.as_deref().copied().unwrap_or_default();
     let (body_kinematics, presented, subject_frames, poses, grounds, view_observations, ids, admitted, codecs, cutscene) = followed_body;
     let (mut live_cast, mut live_members, mut cast_last_seen, mut settling) = cast_framing_state;
@@ -1902,10 +1914,29 @@ pub fn resolve_camera_observation(
                     // stopped at the camera box, so a body past the box is
                     // framed at the box with no padding beyond it.
                     let margin = cast_framing_tuning.margin_for(cast.members);
+                    #[cfg(feature = "simulation")]
+                    let upcoming = framed.0.iter().filter_map(|entity| {
+                        let (world, bodies) = &_teleports;
+                        let (playback, body, frame, room) = bodies.get(*entity).ok()?;
+                        let target = ambition_platformer2d_actor::abilities::traversal::teleport::forecast_directional_teleport(
+                            playback, body, frame.down(), || world.room(room)?.solids(),
+                        )?;
+                        Some(clip(ae::Aabb::new(target, body.half_extent() + ae::Vec2::splat(margin))))
+                    });
+                    #[cfg(not(feature = "simulation"))]
+                    let upcoming = std::iter::empty();
                     let framed = cast
                         .bodies
                         .iter()
                         .map(|(at, half)| clip(ae::Aabb::new(*at, *half + ae::Vec2::splat(margin))))
+                        .chain(interests.iter().filter(|region| framed.0.contains(&region.owner))
+                            .map(|region| clip(region.bounds)))
+                        .chain(blinks.iter().flat_map(|preview| &preview.reticles).filter_map(|reticle| {
+                            if !framed.0.contains(&reticle.owner) { return None; }
+                            let (_, body, _) = body_kinematics.get(reticle.owner).ok()?;
+                            Some(clip(ae::Aabb::new(reticle.target, body.size() * 0.5)))
+                        }))
+                        .chain(upcoming)
                         .reduce(|a, b| ae::Aabb {
                             min: ae::Vec2::from(a.min).min(b.min.into()).into(),
                             max: ae::Vec2::from(a.max).max(b.max.into()).into(),

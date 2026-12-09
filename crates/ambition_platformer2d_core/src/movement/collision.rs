@@ -215,6 +215,12 @@ pub(super) fn sweep_player_axis_clusters(
         Err(reason) => { *refusal = Some(reason); return None; }
     };
     if let Some(hit) = hit {
+        if let (crate::world::MaterialCollider::Rim(rim), Some(admission)) = (hit.collider, *admission) {
+            if let Some(aligned) = guide_at_rim(world, *kinematics, policy, delta, admission, rim, &hit.contact) {
+                kinematics.pos = aligned;
+                return None;
+            }
+        }
         let contact = hit.contact;
         let step = delta.as_dvec2() * contact.toi;
         let normal = contact.normal;
@@ -254,6 +260,59 @@ pub(super) fn sweep_player_axis_clusters(
     }
     resolve_material_axis_repair(world, kinematics, ground, wall, policy, axis,
         prev_feet_coord, drop_through, gravity_dir, contacts, *admission, refusal, RepairStage::AfterSweep)
+}
+
+/// At an approaching rim contact, make the smallest clear move along the opening.
+fn guide_at_rim(
+    world: &World,
+    mut body: crate::BodyKinematics,
+    policy: BodyCollisionPolicy<'_>,
+    delta: Vec2,
+    admission: crate::frame::thread::MotionAdmission<'_>,
+    rim: crate::frame::material_cast::RimObstacle,
+    contact: &crate::frame::material_cast::MaterialCastHit,
+) -> Option<Vec2> {
+    use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, RimResponse}};
+    use crate::world::MaterialCollider;
+    if !contact.path.is_empty() {
+        return None;
+    }
+    let link = admission.links.iter().find(|link| link.key == rim.link && link.rim == RimResponse::GuideInward)?;
+    let opening = link.snapshot_at(contact.world_time).ok()?.enter;
+    let frame = opening.frame;
+    let normal = frame.normal;
+    let tangent = frame.tangent();
+    let [start, end] = admission.span.window;
+    let rim_step = MaterialCollider::Rim(rim).displacement_at(contact.world_point, contact.world_time);
+    let relative = delta - rim_step * (end - start) as f32;
+    if relative.dot(normal) >= -1.0e-6 {
+        return None;
+    }
+    body.pos += delta * contact.toi as f32;
+    let radius = body.projected_half_extent(tangent.as_dvec2()).ok()? as f32;
+    let free = opening.half_length - radius;
+    let center = (body.pos - frame.origin).dot(tangent);
+    if free < 0.0 || center.abs() >= opening.half_length + radius {
+        return None;
+    }
+    let inset = free.max(0.0).next_down().max(0.0);
+    let correction = tangent * (center.clamp(-inset, inset) - center);
+    if correction == Vec2::ZERO {
+        return None;
+    }
+    let domain = body.canonical_material().ok()?;
+    let time = contact.world_time;
+    let cells = MaterialCast::new(MaterialPrimitive {
+        domain: &domain, to_world: body.material_map().ok()?,
+    }, body.pos, correction, time..time).carried_by(policy.carrier).cells(None).ok()?;
+    let blocked = world.first_material_contact(&cells, |collider, _, hit| {
+        Ok(correction.dot(hit.normal) < -1.0e-6 && match collider {
+            MaterialCollider::Block(block) => is_full_collision_surface(block.kind) && !policy.passes_through(block),
+            MaterialCollider::Chain { chain, .. } => chain.closed && chain.kind == crate::world::SurfaceKind::Solid,
+            MaterialCollider::Rim(_) => false,
+        })
+    }).ok()?.is_some();
+    (!blocked).then_some(body.pos + correction)
 }
 
 #[derive(Clone, Copy)]
@@ -855,6 +914,42 @@ pub fn touching_rebound_aabb(world: &World, aabb: crate::Aabb) -> Option<Vec2> {
 mod tests {
     use super::*;
     use crate::geometry::aabb_from_min_size;
+
+    #[test]
+    fn a_guided_rim_aligns_a_fitting_body_when_the_path_is_clear() {
+        use crate::frame::{MapConvention, PortalAperture, PortalFrame, thread::{MotionAdmission, PieceBudget, PortalLink, RimResponse}};
+        let opening = |at| PortalAperture { frame: PortalFrame::fixed(at, -Vec2::Y), half_length: 12.0 };
+        let room = |blocks| World::new("rim", Vec2::splat(400.0), Vec2::ZERO, blocks);
+        let move_body = |policy, width, world: World| {
+            let links = [PortalLink { rim: policy, ..PortalLink::new(
+                opening(Vec2::ZERO), opening(Vec2::new(200.0, 0.0)), 0, MapConvention::Rotation
+            ) }];
+            let mut admission = Some(MotionAdmission { span: Default::default(), links: &links,
+                first: None, budget: PieceBudget::COMPOSED });
+            let mut body = crate::BodyKinematics {
+                pos: Vec2::new(10.0, -10.0), canonical_size: Vec2::new(width, 8.0),
+                vel: Vec2::new(0.0, 200.0), ..Default::default()
+            };
+            let mut refusal = None;
+            sweep_player_axis_clusters(&world, &mut body, &mut Default::default(),
+                &mut Default::default(), &Default::default(), &Default::default(), Axis::Y,
+                20.0, -6.0, false, Vec2::Y, &mut Vec::new(), &mut admission, &mut refusal, None);
+            assert!(refusal.is_none(), "{refusal:?}");
+            body
+        };
+        let body = move_body(RimResponse::GuideInward, 8.0, room(vec![]));
+        assert!(body.pos.x <= 8.0 && body.pos.x > 7.9 && body.vel.y > 0.0, "{body:?}");
+
+        let wall = crate::Block::solid("wall", Vec2::new(0.0, -10.0), Vec2::new(5.0, 8.0));
+        for body in [
+            move_body(RimResponse::Solid, 8.0, room(vec![])),
+            move_body(RimResponse::GuideInward, 28.0, room(vec![])),
+            move_body(RimResponse::GuideInward, 8.0, room(vec![wall])),
+        ] {
+            assert_eq!(body.pos.x, 10.0);
+            assert_eq!(body.vel.y, 0.0);
+        }
+    }
 
     #[test]
     fn a_still_terrain_read_tracks_new_movers() {

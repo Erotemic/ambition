@@ -2,10 +2,7 @@
 
 use bevy::prelude::*;
 
-/// Stable roster seat carried by the fighter body. Driving participant,
-/// character id, and entity order cannot replace seat identity.
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MatchSeat(pub usize);
+pub use ambition_platformer2d_shared_tangle::markers::MatchSeat;
 
 // A ruleset can spawn a stand-in entity to own a delayed attack (for example a
 // fused mark) after its author lost the last stock. The stand-in has no

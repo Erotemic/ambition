@@ -45,6 +45,9 @@ pub struct PlacedPortal {
     /// was established; both ends of a pair hold the same one. Every reader
     /// of a pair (bodies, carry, casts, views) takes the map from here.
     pub convention: ae::frame::MapConvention,
+    /// Progress of an authored opening. An incomplete opening has no link.
+    pub opening: Option<f32>,
+    pub rim: ae::frame::thread::RimResponse,
 }
 
 /// The channel whose colours draw a portal, when that is not the channel that
@@ -104,6 +107,10 @@ fn placement_normal(pos: Vec2, normal: Vec2) -> Result<Vec2, ae::frame::NumericF
 }
 
 impl PlacedPortal {
+    pub fn is_open(&self) -> bool {
+        self.opening.is_none_or(|progress| progress >= 1.0)
+    }
+
     /// A portal placed at a fixed pose, its opening `half_length` long each
     /// way along the face ([`PORTAL_OPENING_HALF`] is the standard) and the
     /// standard thickness across it. The host adapter then decides whether
@@ -127,6 +134,8 @@ impl PlacedPortal {
             pivot: pos,
             step: ambition_platformer2d_core::frame::ApertureStep::fixed(pos, normal),
             convention: ae::frame::MapConvention::Rotation,
+            opening: None,
+            rim: ae::frame::thread::RimResponse::Solid,
         })
     }
 
@@ -280,7 +289,7 @@ pub fn find_portal<'a>(
     // #65).
     portals
         .into_iter()
-        .filter(|p| p.channel == channel)
+        .filter(|p| p.is_open() && p.channel == channel)
         .min_by(|a, b| stable_portal_order(a, b))
         .cloned()
 }
@@ -375,6 +384,8 @@ mod find_portal_determinism_tests {
             pivot: Vec2::ZERO,
             step: ambition_platformer2d_core::frame::ApertureStep::fixed(Vec2::new(x, y), Vec2::new(0.0, 1.0)),
             convention: ae::frame::MapConvention::Rotation,
+            opening: None,
+            rim: ae::frame::thread::RimResponse::Solid,
         }
     }
 
@@ -435,6 +446,8 @@ mod stable_order_tests {
             pivot: Vec2::ZERO,
             step: ambition_platformer2d_core::frame::ApertureStep::fixed(Vec2::new(x, y), Vec2::new(0.0, 1.0)),
             convention: ae::frame::MapConvention::Rotation,
+            opening: None,
+            rim: ae::frame::thread::RimResponse::Solid,
         }
     }
 

@@ -38,6 +38,9 @@
         // of his book here (the giant under him has its own punch): this box
         // about his body, in the fighter's units, before `reach`.
         book: (offset: (42.0, -4.0), half_extents: (30.0, 24.0)),
+        // The fighter-brain rung of the scholar under the shared fighter: he
+        // reads and answers a blow faster than a rung-5 opponent.
+        fighter_level: 7,
     ),
     // The thrown items that hurt the body they strike, by held-item id, and
     // bounce off it. An item with no row lands and hurts nobody (the gun-sword

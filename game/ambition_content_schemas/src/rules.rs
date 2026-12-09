@@ -383,6 +383,9 @@ pub struct GnuTonDuelRules {
     /// The reach of his book about his body, in the fighter's units: a move
     /// that calls the fist of his giant strikes here instead.
     pub book: DuelVolume,
+    /// The fighter-brain rung (1..=9) of the scholar while the shared fighter
+    /// controls him.
+    pub fighter_level: u8,
 }
 
 /// A box about a body: its middle's offset and its half size.
@@ -640,6 +643,7 @@ mod tests {
                 overhead_rise: 1.6,
                 overhead_grow: 1.5,
                 book: DuelVolume { offset: (42.0, -4.0), half_extents: (30.0, 24.0) },
+                fighter_level: 7,
             },
             thrown_impacts: [(
                 "coconut".to_string(),

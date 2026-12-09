@@ -281,6 +281,9 @@ struct Tick {
     beat: Option<(String, Stage)>,
     boss_hp: i32,
     boss_alive: bool,
+    /// The boss entity still exists. A live content reload or another session
+    /// restart removes it with health left; that is not a defeat.
+    boss_present: bool,
     player_hp: i32,
     player_resets: u32,
     /// Bounding area (px²) of every harmful volume the boss side owns now.
@@ -359,6 +362,7 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
     let phase = world
         .get::<BossEncounter>(boss)
         .map_or_else(|| "?".to_string(), |encounter| format!("{:?}", encounter.encounter_phase()));
+    let boss_present = world.get::<BodyHealth>(boss).is_some();
     let (boss_hp, boss_alive) = world
         .get::<BodyHealth>(boss)
         .map_or((0, false), |health| (health.current(), health.alive()));
@@ -417,6 +421,7 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
         beat,
         boss_hp,
         boss_alive,
+        boss_present,
         player_hp: obs.hp,
         player_resets: obs.resets,
         threat_area,
@@ -572,6 +577,10 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
                 tick.t, tick.phase, transfer.entry_pos, transfer.exit_pos, transfer.exit_vel);
         }
         aim = tick.aim;
+        if !tick.boss_present {
+            outcome = "session_restarted";
+            break;
+        }
         let (boss_down, player_down) = (!tick.boss_alive, tick.player_resets > first.resets || tick.player_hp <= 0);
         ticks.push(tick);
         if boss_down {
@@ -1163,6 +1172,7 @@ mod tests {
             beat: beat.map(|(p, s)| (p.to_string(), s)),
             boss_hp: 10,
             boss_alive: true,
+            boss_present: true,
             player_hp: 5,
             player_resets: 0,
             threat_area: 0.0,

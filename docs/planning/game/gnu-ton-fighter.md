@@ -46,10 +46,14 @@ scholar's recovery still need work.
 
 After a Phase 2 handoff, the scholar keeps fighter control if either
 fighter leaves the shoulders. A scripted launch or phase action can
-still take control. The stomp boarding route remains open after use.
-The exit points up and toward the scholar so that Scout can move clear
-before falling. Check how long Scout can stay in reach during the full
-arena fight and whether he can follow the scholar's recovery.
+still take control. Fighter control resumes after that action without
+waiting for Scout to board again. The stomp boarding route remains open after use.
+The exit points up and toward the center of its shoulder so that Scout
+can move clear before falling. Check how long Scout can stay in reach
+in the arena and whether he can follow the scholar's recovery.
+Action at a Distance can select a landing column in the arena from
+the current supports. On the Smash stage it also offers repositioning
+when the caster is already above safe ground.
 
 ## One man, three sheets, one table
 

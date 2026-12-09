@@ -155,7 +155,7 @@ fn status(held: bool) -> HoldStatus {
 
 /// Select a clear landing column. Use the stage spawn column if the local
 /// support search has no space for the aperture and the emerging body.
-fn plan_exit(pair: &Pair, aim: f32, facing: f32, space: &RecoverySpace) -> [f32; 2] {
+fn plan_exit(pair: &Pair, aim: f32, facing: f32, space: &RecoverySpace, reposition_onstage: bool) -> [f32; 2] {
     let [x, y] = pair.entrance;
     let [half_x, half_y] = space.half;
     let [width, height] = space.size;
@@ -169,10 +169,9 @@ fn plan_exit(pair: &Pair, aim: f32, facing: f32, space: &RecoverySpace) -> [f32;
     };
     let aim_x = if aim.abs() > 0.18 { pair.exit[0] - x } else { 0.0 };
     let inset = half_x + 8.0;
-    let over_support = space.solids.iter().any(|&[left, top, right, _]| {
+    if reposition_onstage && space.solids.iter().any(|&[left, top, right, _]| {
         (left + half_x..=right - half_x).contains(&x) && y + half_y <= top + 8.0
-    });
-    if over_support {
+    }) {
         let toward = if aim_x != 0.0 { aim_x } else { 100.0 * facing.signum() };
         let clear_landing = |[px, py]: [f32; 2]| {
             clear([px, py]) && space.solids.iter().any(|&[left, top, right, _]| {
@@ -251,8 +250,8 @@ fn open(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         pair.cast = inv.occurrence();
         if let Ok(space) = inv.observe::<RecoverySpacePort>() {
             pair.match_cast = space.match_cast;
-            if pair.match_cast {
-                pair.exit = plan_exit(&pair, aim_x, special.facing, space);
+            if pair.match_cast || special.flag("land_on_support") == Some(true) {
+                pair.exit = plan_exit(&pair, aim_x, special.facing, space, pair.match_cast);
             }
             let (entrance_y, velocity_y) = entry_arc(&pair, space, inv.dt());
             pair.entrance[1] = entrance_y;
@@ -305,7 +304,7 @@ mod tests {
             fall_limit: 720.0, gravity: 1100.0, terminal_speed: 320.0, match_cast: true,
             solids: vec![[303.0, 300.0, 337.0, 332.0], [302.0, 112.0, 338.0, 128.0]],
         };
-        let [x, y] = plan_exit(&pair, 1.0, 1.0, &space);
+        let [x, y] = plan_exit(&pair, 1.0, 1.0, &space, false);
         assert_eq!(x, space.spawn[0]);
         assert!(y + 2.0 * space.half[1] < 112.0, "the body emerges above the overhead platform");
     }

@@ -1531,6 +1531,7 @@
                                         "channel_index": 10,
                                         "close_on_transit": false,
                                         "half_extent": [40.0, 6.0],
+                                        "land_on_support": true,
                                         "lean_degrees": 8.0,
                                         "lifetime_s": 5.5,
                                         "opening_s": 0.42,

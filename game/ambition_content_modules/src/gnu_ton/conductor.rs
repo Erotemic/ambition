@@ -458,6 +458,8 @@ record! {
     /// The scholar is free to fight with his own controller.
     113 fighter_duel: bool,
     114 stomp_exit_side: f32,
+    /// The scholar can resume fighter control when a scripted action ends.
+    115 fighter_duel_started: bool,
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -1207,12 +1209,17 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                                 .clamp(hall.left + 68.0, hall.right - 68.0);
                             let shoulders = ch::arms::Shoulders::of(duel_ledges, duel_back, saddle);
                             let offset = scholar_pos.x - saddle.x + dir * ch::arms::EDGE * 3.0;
-                            let exit_x = saddle.x + shoulders.nearest_place(offset, ch::arms::EDGE);
+                            let exit_offset = shoulders.nearest_place(offset, ch::arms::EDGE);
+                            let exit_x = saddle.x + exit_offset;
                             let shoulder_y = shoulder_top(duel_ledges, duel_back, exit_x)
                                 .map_or(saddle.y, |top| top - scholar_size.y * 0.5);
                             let head_clearance = (scholar_size.y * 0.5).max(ESCAPE_PORTAL_HALF) + 12.0;
                             c.stomp_upper = [exit_x, shoulder_y - head_clearance];
-                            c.stomp_exit_side = if scholar_pos.x < exit_x { -0.36 } else { 0.36 };
+                            c.stomp_exit_side = shoulders.nearest(exit_offset).map_or(0.0, |side| {
+                                let (lo, hi) = shoulders.span(side, 0.0);
+                                let to_middle = (lo + hi) * 0.5 - exit_offset;
+                                (to_middle / 65.0).clamp(-0.36, 0.36)
+                            });
                             c.stomp_route = Some(STOMP_ROUTE_S);
                             inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 17.0 })?;
                             play(inv, SFX_STOMP, feet)?;
@@ -1465,8 +1472,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let fighter_duel = c.loosed && !scholar.enraged && can_duel
         && !escape && c.reflex.is_none() && !scholar.driven;
     let was_fighter = c.fighter_duel;
-    c.fighter_duel = fighter_duel && (was_fighter || (foe_over_back || foe_near)
-        && matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land));
+    let entering_duel = (foe_over_back || foe_near)
+        && matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land);
+    c.fighter_duel = fighter_duel && (c.fighter_duel_started || entering_duel);
+    c.fighter_duel_started |= c.fighter_duel;
     if was_fighter || c.fighter_duel {
         c.off = Some(a(scholar_pos - saddle));
     }

@@ -193,7 +193,7 @@ impl Driver {
     }
 
     fn act(
-        &mut self, obs: &AgentObservation, aim: Option<ae::Vec2>, route: Option<PortalGoal>, boarding: bool,
+        &mut self, obs: &AgentObservation, aim: Option<ae::Vec2>, route: Option<PortalGoal>, leaving: Option<f32>,
     ) -> AgentAction {
         self.tick += 1;
         let mut action = AgentAction::default();
@@ -215,7 +215,10 @@ impl Driver {
             }
             Policy::Aggressor => {
                 let player = ae::Vec2::new(obs.player_pos.0, obs.player_pos.1);
-                if let Some(entry) = route {
+                if let Some(side) = leaving {
+                    steer(&mut action, side);
+                    action.dash = obs.dash_charges > 0 && obs.player_vel.0 * side < 90.0 && self.tick % 8 == 1;
+                } else if let Some(entry) = route {
                     let dx = entry.pos.x - player.x;
                     let vx = obs.player_vel.0;
                     let lateral = ((dx - 0.12 * vx) / 40.0).clamp(-1.0, 1.0);
@@ -228,11 +231,6 @@ impl Driver {
                 } else if let Some(aim) = aim {
                     let d = aim - player;
                     steer(&mut action, if d.x.abs() > 48.0 { d.x.signum() } else { 0.0 });
-                    if boarding && !obs.on_ground && d.x.abs() > 115.0 && d.y.abs() < 80.0
-                        && obs.dash_charges > 0 && self.tick % 8 == 1
-                    {
-                        action.dash = true;
-                    }
                     let close = d.x.abs() < 90.0 && d.y.abs() < 110.0;
                     if close && self.tick % 10 == 1 {
                         action.attack = true;
@@ -474,7 +472,8 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let trace_portals = std::env::var_os("AMBITION_TRACE_RISING_PORTAL").is_some();
     let mut previous_body_move = None;
     let mut fighter_control = false;
-    let mut boarded_at = None;
+    // Clear the mouth before steering back toward a target over it.
+    let mut exit_goal: Option<(usize, f32, f32)> = None;
     for frame in 0..frames {
         let previous = sim.observation();
         let route = aim.filter(|_| options.use_rising_portals && matches!(policy, Policy::Aggressor))
@@ -486,8 +485,10 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
                     .collect();
                 rising_portal(&previous, target, &local)
             });
-        let boarding = boarded_at.is_some_and(|tick| frame - tick < 40);
-        let action = driver.act(&previous, aim, route, boarding);
+        exit_goal = exit_goal.filter(|&(start, goal, side)| {
+            !previous.on_ground && frame - start < 40 && (goal - previous.player_pos.0) * side > 0.0
+        });
+        let action = driver.act(&previous, aim, route, exit_goal.map(|(_, _, side)| side));
         if let Some(goal) = route.filter(|_| trace_portals) {
             eprintln!("portal approach t={:.2} player={:?} velocity={:?} grounded={} steer={:.2} jump={} entry={:?} half={:.1}",
                 frame as f32 * DT, previous.player_pos, previous.player_vel, previous.on_ground,
@@ -541,8 +542,12 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
         tick.transfer = world.get_resource::<bevy::prelude::Messages<PortalBodyTransited>>()
             .and_then(|messages| portal_messages.read(messages).filter(|event| event.body == player).last())
             .map(|event| event.transfer);
-        if route.is_some() && tick.transfer.is_some_and(|transfer| transfer.exit_pos.y < transfer.entry_pos.y - 70.0) {
-            boarded_at = Some(frame);
+        if let Some(transfer) = tick.transfer.filter(|transfer| {
+            route.is_some() && transfer.exit_pos.y < transfer.entry_pos.y - 70.0
+        }) {
+            let side = transfer.exit_vel.x.signum();
+            let clearance = transfer.exit.half_length + previous.player_size.0 * 0.5;
+            exit_goal = Some((frame, transfer.exit.frame.origin.x + side * clearance, side));
         }
         if let Some(transfer) = tick.transfer.filter(|_| trace_portals) {
             eprintln!("portal transfer t={:.2} {} {:?} to {:?}, velocity {:?}",

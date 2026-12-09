@@ -1841,6 +1841,11 @@ fn apply_movement(
         MovementVerb::Jump => {
             frame.jump_pressed = true;
             frame.jump_held = true;
+            // A jump onto the foe's support drifts toward it.
+            if ambition_characters::brain::fighter::options::foe_on_higher_support(&view) {
+                frame.locomotion = ae::LocalAxes::new(toward, 0.0);
+                frame.facing = toward;
+            }
         }
         MovementVerb::ShortHop => {
             // Pressed and NOT held: the kernel's squat-decided jump law reads

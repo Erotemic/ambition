@@ -94,6 +94,7 @@ before and after alternated; medians.
 | Debug test boot at `200fc324d` (two runs, three boots each) | | first App 15.29 and 15.54 s; later boots 3.58 to 3.76 s; first update 0.02 s; then 11.7 to 12.3 ms per update |
 | Debug test boot (`boot_budget::probe_what_one_boot_costs`, one process) | first App about 20 s; each later boot 3.1 to 4.0 s | first App 14.9 s; each later boot 3.6 to 3.7 s (`346279d8d`) |
 | Release launch to title (`--headless-acceptance-cycle`, its `title ready` line: the launcher route ready, no session) | 16.9 s median (17.4, 16.9, 16.8): today's tree with P3/P6's parallel sheet preparation and Yarn precompile reverted, since older binaries refuse today's content | 13.3 s median (13.3, 13.4, 13.3), alternated in one session |
+| Release launch to title, P4 alone (`afddb76d8` with and without a one-line patch that builds Ambition's world at registration, as before P4; alternated, three runs each after a warm-up) | 14.40 s median (14.45, 14.38, 14.40) | 13.97 s median (13.97, 14.34, 13.95): the world's LDtk load and room set (about 0.4 s) leave a title-only launch |
 
 P1 removed real passes (a second portrait parse, the whole-world audit, the
 schedule inventories) but none was where launch time went. A `perf --call-graph

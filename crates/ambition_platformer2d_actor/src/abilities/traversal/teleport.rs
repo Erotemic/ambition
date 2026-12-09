@@ -495,13 +495,8 @@ pub fn apply_authored_teleports(
             collision.solids(&world, room), from, half, dir, distance, &params, gravity_dir,
         );
 
-        // THE discrete-transit authority: arrive with momentum kept, departure
-        // contacts and any attachment reconciled (ADR 0024 authority model).
-        //
-        // ⛔ `Zero`, NOT `Keep`, and that is the difference between this and the
-        // held-item blink. A teleport RECOVERY that kept the fall it was thrown
-        // out of would arrive on the ledge already moving down through it; the
-        // genre's teleports all stop you dead where you land.
+        // Arrive at rest so the fall before the move cannot carry the body
+        // past the selected ledge. Clear the departure contacts and attachment.
         ae::movement::transit_body(
             &mut motion_model,
             &mut clusters,

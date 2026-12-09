@@ -161,6 +161,23 @@ See the [ground motion, gait and encounter measurements](../../../dev/ambition_d
 
 See the [stance and exchange measurements](../../../dev/ambition_dev_measurements/summaries/smash-stance-and-exchanges-2026-12-08.md).
 
+### Portal recovery
+
+- Alice and GNU-ton suspend during a 0.78 s portal opening. They drop
+  into the entrance after the link opens. A hit can end the cast and
+  release the pair. The move spends the usual recovery resource.
+- The two mouths and the space below them enter the desired cast frame.
+  Only the fighters require immediate containment. Aimed teleports such
+  as Scout's Phase Shift use the same destination query for arrival and
+  startup framing. The held blink preview can also supply a desired point.
+- A recovery pair in a match can guide a fitting body inward at a rim
+  contact. The tangent move must be clear of solid geometry. Other
+  held pairs keep solid rims unless they select the same response.
+- The left, right and below-stage casts returned to the stage in the
+  [match captures](../../../dev/ambition_dev_measurements/summaries/smash-portal-recovery-2026-12-09.md).
+  An onstage hit stopped Alice's opening. Check the timing, sound and
+  destination readability in human matches.
+
 ### Earlier playtest work
 
 Work in this order. Restore smash inputs. Tune ground control on Alice

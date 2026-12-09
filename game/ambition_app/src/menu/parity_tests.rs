@@ -20,7 +20,7 @@
 //!    `MenuPageAction::ChangePage` edge page-turn controls which the Grid strips.
 
 use super::model::{build_inventory_pages, MenuFocus, MenuPage, MenuPageAction};
-use ambition_platformer2d::items::{Item, OwnedItems};
+use ambition_platformer2d::items::OwnedItems;
 use ambition_platformer2d::persistence::settings::UserSettings;
 use ambition_platformer2d::settings_menu::settings::{settings_menu_model, SettingsOptionId};
 use ambition_platformer2d::settings_menu::system::{

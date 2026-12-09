@@ -1,6 +1,7 @@
 //! Behaviour tests for the cube's interaction seams, driven through the real
 //! systems/observers as the app wires them.
 use super::*;
+use ambition_platformer2d::items::Item;
 use crate::menu::dispatch::menu_action_activated;
 use crate::menu::model::{build_inventory_pages, system_rows, SYSTEM_VISIBLE_ROWS};
 use crate::menu::test_support::{

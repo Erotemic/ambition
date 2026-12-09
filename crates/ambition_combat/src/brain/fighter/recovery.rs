@@ -381,7 +381,7 @@ impl RecoveryLens {
     ///
     /// ⛔ AND IT CARRIES NO VELOCITY. A body that arrives somewhere else arrives
     /// there having stopped, which is what both roads actually do.
-    fn carried(&self, at: RecoveryQuery, carry: f32) -> ae::movement::recovery::RecoveryOutlook {
+    fn carried(&self, at: RecoveryQuery, carry: Option<f32>) -> ae::movement::recovery::RecoveryOutlook {
         let here = at.pos - self.origin;
         let landed = match self.nearest_support(here) {
             Some(support) => {
@@ -392,7 +392,7 @@ impl RecoveryLens {
                 // body-height against gravity from the surface it is over.
                 let target = support - self.frame.down() * self.body_size.y;
                 let toward = (target - here).normalize_or_zero();
-                here + toward * carry.min(target.distance(here))
+                carry.map_or(target, |reach| here + toward * reach.min(target.distance(here)))
             }
             None => here,
         };
@@ -424,7 +424,7 @@ impl RecoveryLens {
                 return burst;
             }
         }
-        self.carried(at, reach)
+        self.carried(at, Some(reach))
     }
 
     /// ASK THE KERNEL WHICH OF THIS BODY'S ACTIONS IS USEFUL FROM HERE.
@@ -476,7 +476,8 @@ impl RecoveryLens {
                 ambition_entity_catalog::RecoveryRoute::Tether { reach, speed, side, at_s } => {
                     self.tethered(at, &body, reach, speed, side, at_s)
                 }
-                carrying => self.carried(at, carrying.carry()),
+                ambition_entity_catalog::RecoveryRoute::ReturnToSupport => self.carried(at, None),
+                carrying => self.carried(at, Some(carrying.carry())),
             };
             if last.regained() {
                 return RouteVerdict {
@@ -518,7 +519,8 @@ impl RecoveryLens {
             ambition_entity_catalog::RecoveryRoute::Tether { reach, speed, side, at_s } => {
                 self.tethered(at, &self.scratch(at), reach, speed, side, at_s).regained()
             }
-            carrying => self.carried(at, carrying.carry()).regained(),
+            ambition_entity_catalog::RecoveryRoute::ReturnToSupport => self.carried(at, None).regained(),
+            carrying => self.carried(at, Some(carrying.carry())).regained(),
         }
     }
 

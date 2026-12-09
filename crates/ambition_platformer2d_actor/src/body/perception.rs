@@ -1181,11 +1181,23 @@ pub fn build_world_view<'p>(
     let visible = |bounds: ae::Aabb| {
         bounds.strict_intersects(viewport_aabb) || (outside_the_room && bounds.strict_intersects(room))
     };
+    // A long fall can have a landing surface below the visible terrain.
+    let landing = (!body.on_ground).then(|| {
+        let frame = self_view.acceleration_frame();
+        let half = frame.project_half_extents(body.half_extent, ae::AccelerationFrame::new(ae::Vec2::Y));
+        (frame.down, half)
+    });
+    let can_land_below = |bounds: ae::Aabb| {
+        landing.is_some_and(|(down, half)| {
+            ae::geometry::aabb_line_interval(body.pos, down, bounds.contact_centers(half))
+                .is_some_and(|interval| interval.exit > 0.0)
+        })
+    };
     let blocks = world
         .blocks
         .iter()
         .filter_map(|b| perceived_solid_kind(b.kind).map(|kind| (b, kind)))
-        .filter(|(b, _)| visible(b.aabb))
+        .filter(|(b, kind)| visible(b.aabb) || (*kind != SolidKind::Hazard && can_land_below(b.aabb)))
         .map(|(b, kind)| PerceivedSolid {
             aabb: b.aabb,
             kind,

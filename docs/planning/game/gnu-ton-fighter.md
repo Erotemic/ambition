@@ -113,8 +113,6 @@ he returns, the pair stays open, and the player follows.
 
 Open:
 - The scholar does not threaten Scout much, and nobody has played it.
-- Apple rain: each apple is removed before it reaches its source mouth,
-  so none crosses a pair (two app tests). The cause is not found.
 - A fighter that jumps into an open return exit on the shoulder goes
   back to the floor. That is ordinary portal behavior; watch for it in
   play.

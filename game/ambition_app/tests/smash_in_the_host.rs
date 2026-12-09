@@ -60,11 +60,6 @@ fn shell_host_app_with(route: Option<&str>, configure: impl FnOnce(&mut App)) ->
     app.add_plugins(StatesPlugin);
     app.init_state::<ambition_platformer2d::platformer::schedule::GameMode>();
     app.insert_resource(shell_host::AmbitionShellHosted);
-    if let Ok(path) = std::env::var("AMBITION_CONTENT_LIBRARY") {
-        ambition_platformer2d::content::libraries::install(
-            app.world_mut(), std::path::Path::new("."), &[path], None,
-        ).expect("select the hosted test library");
-    }
     configure(&mut app);
     ambition_app::app::init_sandbox_resources(&mut app);
     ambition_app::app::add_simulation_plugins(&mut app);
@@ -3544,6 +3539,10 @@ fn delete_restarts_the_selected_cast_on_the_host() {
         wait_for_the_round_to_go_live(&mut app);
         let old = app.world().resource::<ActiveMatch>().instance();
         let before = cast(&mut app);
+        assert_eq!(before.len(), count);
+        assert!(before[0].2.is_some() && before[1].2.is_some());
+        assert_ne!(before[0].2, before[1].2);
+        assert!(before.iter().skip(2).all(|seat| seat.2.is_none()));
         if count == 2 {
             let scout = before[0].4;
             use ambition_platformer2d::characters::action_scheme::DerivedActionScheme;
@@ -3561,7 +3560,6 @@ fn delete_restarts_the_selected_cast_on_the_host() {
         assert!(hold_until(&mut app, |app| app.world().get_resource::<ActiveMatch>()
             .is_some_and(|active| active.instance() != old)).is_some(), "Delete did not start a fresh match");
         let after = cast(&mut app);
-        assert_eq!(before.len(), count);
         assert_eq!(after.len(), count);
         for (before, after) in before.into_iter().zip(after) {
             assert_eq!((&before.0, &before.1, &before.2, &before.3), (&after.0, &after.1, &after.2, &after.3));
@@ -3615,8 +3613,11 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
         pad_axis(&mut app, pad, GamepadAxis::LeftStickY, 0.0);
         pad_hold(&mut app, pad, GamepadButton::West, 0.0);
         pad_hold(&mut app, pad, GamepadButton::East, 0.0);
-        assert!(app.world().get::<MovePlayback>(owner).is_some_and(|playback| playback.spec.id == move_id),
-            "{character}: the up-special input did not select {move_id}");
+        let world = app.world();
+        let playing = world.get::<MovePlayback>(owner).map(|playback| playback.spec.id.as_str());
+        assert_eq!(playing, Some(move_id), "{character} after a physical up-special at {start:?}; body {:?}, controls {:?}",
+            world.get::<ae::BodyKinematics>(owner).map(|body| body.pos),
+            world.get::<ambition_platformer2d::characters::control::ActorControl>(owner).map(|control| &control.0));
 
         let mut opening_ticks = 0;
         let mut ready = false;

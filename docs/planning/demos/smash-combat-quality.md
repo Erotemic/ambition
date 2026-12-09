@@ -116,7 +116,7 @@ See the [input and encounter measurements](../../../dev/ambition_dev_measurement
   and jump inputs. The near entrance reduced the Phase 2 approach to
   about 95 px. Scout's held jump then peaked 5 px below the opening.
   Lowering it let him reach the upper portal. The open pair returned
-  him to the floor about 0.28 s later. The portal now closes after use.
+  him to the floor about 0.28 s later. That pass closed the portal after use.
   In the full repeat Scout landed on the raised ground twice, dealt
   14 damage in Phase 2, and reached Enrage. GNU-ton attempted two jabs
   in Phase 2. Move more ordinary fighting decisions to the shared brain
@@ -199,6 +199,14 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   without closing either pair. A focused test covers withdrawal from two
   nearby pairs. The reported jump and up-special trap may have a different
   cause.
+- In a medium-quality match capture, the simultaneous jump and up-special
+  started GNU-ton's cast offstage. He fell into the entrance, moved about
+  104 px toward the stage at transit, and landed with both mouths open.
+  The sampled camera center moved about 6 px between the frames on either
+  side of transit. A separate press during hitstun did not start the cast.
+  After landing recovery ended, a second jump entered the exit and returned
+  through the same pair. Directional input then moved him away. A jump
+  during landing recovery did not fire.
 
 ### Match reset and Scout's inputs
 
@@ -206,6 +214,9 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   selections and the human and CPU assignments. The match clock, stocks,
   fighters, and their owned combat objects start again. The cast camera
   clears its old frame when all its subjects change.
+- The hosted test used Delete with two human seats, then with two human
+  and two CPU seats. It checked a new match identity, stock restoration,
+  and the same fighter forms and controller assignments.
 - V uses Scout's exploration projectile slot. Smash excludes that slot
   through its rules. Authored move projectiles and Phase Shift use their
   existing inputs.
@@ -230,6 +241,9 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   back and underside. Forward, backward and upward cuts sample two parts
   of their swing. Contact still occurs once per target across the samples.
   Check the four cuts in ordinary jumps and at game scale.
+- The neutral aerial contacted Goblin once in each of three takes. The
+  target started ahead, behind, or above Scout. The directional aerials
+  still need broader exchange evidence.
 - Fia's Press Fit threatens the space from her shoulder through the thrust
   and stays active as the arm extends. Three hosted takes hit Alice. A
   fourth missed below the thrust by 3 px. It made contact in six of nine

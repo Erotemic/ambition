@@ -193,7 +193,7 @@ impl Driver {
     }
 
     fn act(
-        &mut self, obs: &AgentObservation, aim: Option<ae::Vec2>, route: Option<PortalGoal>,
+        &mut self, obs: &AgentObservation, aim: Option<ae::Vec2>, route: Option<PortalGoal>, boarding: bool,
     ) -> AgentAction {
         self.tick += 1;
         let mut action = AgentAction::default();
@@ -228,7 +228,7 @@ impl Driver {
                 } else if let Some(aim) = aim {
                     let d = aim - player;
                     steer(&mut action, if d.x.abs() > 48.0 { d.x.signum() } else { 0.0 });
-                    if !obs.on_ground && d.x.abs() > 115.0 && d.y.abs() < 80.0
+                    if boarding && !obs.on_ground && d.x.abs() > 115.0 && d.y.abs() < 80.0
                         && obs.dash_charges > 0 && self.tick % 8 == 1
                     {
                         action.dash = true;
@@ -474,6 +474,7 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let trace_portals = std::env::var_os("AMBITION_TRACE_RISING_PORTAL").is_some();
     let mut previous_body_move = None;
     let mut fighter_control = false;
+    let mut boarded_at = None;
     for frame in 0..frames {
         let previous = sim.observation();
         let route = aim.filter(|_| options.use_rising_portals && matches!(policy, Policy::Aggressor))
@@ -485,7 +486,8 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
                     .collect();
                 rising_portal(&previous, target, &local)
             });
-        let action = driver.act(&previous, aim, route);
+        let boarding = boarded_at.is_some_and(|tick| frame - tick < 40);
+        let action = driver.act(&previous, aim, route, boarding);
         if let Some(goal) = route.filter(|_| trace_portals) {
             eprintln!("portal approach t={:.2} player={:?} velocity={:?} grounded={} steer={:.2} jump={} entry={:?} half={:.1}",
                 frame as f32 * DT, previous.player_pos, previous.player_vel, previous.on_ground,
@@ -539,6 +541,9 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
         tick.transfer = world.get_resource::<bevy::prelude::Messages<PortalBodyTransited>>()
             .and_then(|messages| portal_messages.read(messages).filter(|event| event.body == player).last())
             .map(|event| event.transfer);
+        if route.is_some() && tick.transfer.is_some_and(|transfer| transfer.exit_pos.y < transfer.entry_pos.y - 70.0) {
+            boarded_at = Some(frame);
+        }
         if let Some(transfer) = tick.transfer.filter(|_| trace_portals) {
             eprintln!("portal transfer t={:.2} {} {:?} to {:?}, velocity {:?}",
                 tick.t, tick.phase, transfer.entry_pos, transfer.exit_pos, transfer.exit_vel);

@@ -172,9 +172,6 @@ fn rising_portal(
     }).map(|portal| PortalGoal { pos: portal.pos, half_length: portal.half_length })
 }
 
-/// How far above the player a jump and an air jump reach.
-const JUMP_REACH: f32 = 230.0;
-
 struct Driver {
     policy: Policy,
     rng: u64,
@@ -241,18 +238,7 @@ impl Driver {
                     if close && self.tick % 10 == self.beat {
                         action.attack = true;
                     }
-                    // An air jump only toward a target that it can reach; a
-                    // higher one is reached by a portal route.
-                    let reachable = d.y > -JUMP_REACH;
                     if d.y < -80.0 && obs.on_ground && self.jump_hold == 0 {
-                        self.jump_hold = 22;
-                        action.jump = true;
-                    }
-                    // Still below the target after the first jump's apex: jump again.
-                    if d.y < -100.0 && d.x.abs() < 160.0 && reachable && !obs.on_ground && obs.air_jumps > 0
-                        && obs.player_vel.1 > -40.0
-                        && self.jump_hold == 0
-                    {
                         self.jump_hold = 22;
                         action.jump = true;
                     }

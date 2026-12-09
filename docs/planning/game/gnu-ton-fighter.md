@@ -89,11 +89,21 @@ finale. Changes:
 - The enrage holds 40% of his health (it was 28%). Phase 1 keeps its
   third.
 
-Three 90 s aggressor seeds: the shared fighter controls the scholar for
-the whole enrage (8–19 s) and 5.5–8 s of Phase 2. Phase 2 lasts 12–15 s.
-The boss falls at 32–47 s. Scout takes 8–10 hits. Open: the scholar does
-not threaten Scout enough, the aggressor cannot board again in Phase 1
-after the first throw, and nobody has played it.
+Seed 0 of the 90 s aggressor replay: Scout boards at 16.0 s, the shared
+fighter controls the scholar for 7.1 s of Phase 2 and the whole enrage
+(12.9 s), and the boss falls at 39.6 s. Scout takes 11 hits.
+
+Open:
+- Seeds 1 and 2 only shift the aggressor's press timing, and both stay
+  in Phase 1 for 90 s: the aggressor boards through the punch pair only
+  with some timings. When every Phase 1 recovery pair stayed open 4.5 s,
+  the aggressor followed the scholar up through it and all three seeds
+  finished (42–56 s, 11–16 hits on Scout). But the scholar's scripted
+  launch then carried him through his own open pair, and the buck's
+  throw went with him (`with_its_arms_on_a_blow_launches_him_and_the_third_blow_throws`).
+  Closing the pair on a blow kept the buck and removed the route. Decide
+  how a Phase 1 return pair is shared before lengthening it again.
+- The scholar does not threaten Scout much, and nobody has played it.
 [Arena and strike-track measurements](../../../dev/ambition_dev_measurements/summaries/smash-sustained-duel-and-strike-tracks-2026-12-09.md)
 [Persistent portal and arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md)
 

@@ -1199,6 +1199,7 @@ pub struct BlinkPreviewFact {
 /// One blinking body's ring.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BlinkReticle {
+    pub owner: Entity,
     /// Predicted landing point.
     pub target: ae::Vec2,
     /// Precision (steered) aim vs quick-tap — picks the ember palette.
@@ -1302,6 +1303,7 @@ fn blink_reticle(
     };
 
     Some(BlinkReticle {
+        owner: subject,
         target,
         precision: motion_facts.blink_aiming,
         body_min_extent: kin.size().min_element(),

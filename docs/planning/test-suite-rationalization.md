@@ -280,8 +280,13 @@ runs whenever a crate is selected; the 991 s row above did not count it.
 | 2026-12-08, `4f488c4f9` (warm) | 266 s | 682 s (576 s build) | 310 s | 166 s | 274 s | 1727 s |
 | 2026-12-08, `c06992546`: the rollback adapter at opt-level 0, `--changed` incremental | 261 s | 232 s | 307 s | 163 s | 293 s | 1277 s |
 | 2026-12-08, `3358732e0`: the repo tooling tier deselected | 174 s | 234 s | 301 s | 163 s | 283 s | 1175 s |
+| 2026-12-08, `27313a268`: a one-line edit of `ambition_platformer2d_core` instead (89 crates, 321 modules, the wide tier) | 192 s | 215 s | 295 s | 13 s | 204 s | 936 s |
 
-Every job passed in the last two. What moved it:
+Every job passed in the last three. The core edit selects 89 of 127 crates,
+so it runs under the wide tier (every test of 6 s or more goes to the full
+run) and finishes sooner than the narrower combat edit; with the rollback
+adapter at opt-level 0, rebuilding under a deep crate no longer pushes the
+lane past 20 minutes. What moved it:
 
 - `ambition_platformer2d_rollback_ggrs` built at opt-level 3 (`70e897f8d`,
   for 15 s on four sync tests) and sits under most of the workspace: the

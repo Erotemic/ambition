@@ -691,3 +691,20 @@ mod tests {
         }
     }
 }
+
+/// The occurrence of the move that currently owns the body.
+pub struct PlayingMovePort;
+
+impl Port for PlayingMovePort {
+    const KEY: PortKey = PortKey::new("ambition.fighter.playing_move", 1);
+    const ROLE: PortRole = PortRole::Observation;
+    type Value = Option<u32>;
+
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
+        wire::put_opt(out, *value, wire::put_u32);
+    }
+
+    fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> {
+        reader.opt(WireReader::u32)
+    }
+}

@@ -104,7 +104,7 @@ pub fn resolve_portal_links(
     // free pair on every run, whatever the query order.
     let mut rooms: BTreeMap<crate::PortalRoom, BTreeMap<u64, Vec<Member>>> = BTreeMap::new();
     for (entity, link, p) in portals.iter() {
-        if !live.allows(entity) { continue; }
+        if !live.allows(entity) || !p.is_open() { continue; }
         rooms
             .entry(live.of(entity))
             .or_default()

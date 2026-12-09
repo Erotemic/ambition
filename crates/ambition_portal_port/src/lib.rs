@@ -41,8 +41,8 @@
 //!   out of) and other bodies'. They are counted in the tick of the transit,
 //!   so the holder's next invocation reads them. A slot asked again after it
 //!   was released starts at zero.
-//! * **Scripts** — reachable from Rhai as a record: `ends` and `looks` are
-//!   lists of two. The wire stays the version 2 field order.
+//! * **Scripts** — `ends` and `looks` have two entries each. A pair can
+//!   set an opening time, camera interest, and a rim response.
 //!
 //! Port card for [`LightLinePort`]:
 //!
@@ -97,6 +97,12 @@ pub struct HeldPortalPair {
     pub looks: [u8; 2],
     /// Close the pair the first time a body comes out of it.
     pub closes_on_use: bool,
+    /// Seconds from visible opening to traversal.
+    pub opening_s: f32,
+    /// Include the ends in the holder's cast camera.
+    pub frame_cast: bool,
+    /// Guide a fitting body inward when it meets a rim.
+    pub guide_rims: bool,
 }
 
 ambition_extension_sdk::port_record! {
@@ -121,6 +127,9 @@ ambition_extension_sdk::port_record! {
         looks: [u8; 2] as ambition_extension_sdk::structure::Pair<u8> = [0, 0],
         /// Close the pair the first time a body comes out of it.
         closes_on_use: bool = false,
+        opening_s: f32 = 0.0,
+        frame_cast: bool = false,
+        guide_rims: bool = false,
     }
 }
 
@@ -256,9 +265,8 @@ fn end(r: &mut WireReader<'_>) -> Result<PortalEnd, WireError> {
 }
 
 impl Port for HeldPortalPairPort {
-    /// Version 2 (2026-10-20): an end's `half_thickness`, and
-    /// `closes_on_use`.
-    const KEY: PortKey = PortKey::new("ambition.portal.held_pair", 2);
+    /// Includes the opening time, camera interest, and rim response.
+    const KEY: PortKey = PortKey::new("ambition.portal.held_pair", 3);
     const ROLE: PortRole = PortRole::Request;
     type Value = HeldPortalPair;
 
@@ -269,6 +277,9 @@ impl Port for HeldPortalPairPort {
         wire::put_u8(out, v.looks[0]);
         wire::put_u8(out, v.looks[1]);
         wire::put_bool(out, v.closes_on_use);
+        wire::put_f32(out, v.opening_s);
+        wire::put_bool(out, v.frame_cast);
+        wire::put_bool(out, v.guide_rims);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<HeldPortalPair, WireError> {
@@ -277,10 +288,53 @@ impl Port for HeldPortalPairPort {
             ends: [end(r)?, end(r)?],
             looks: [r.u8()?, r.u8()?],
             closes_on_use: r.bool()?,
+            opening_s: r.f32()?,
+            frame_cast: r.bool()?,
+            guide_rims: r.bool()?,
         })
     }
 }
 ambition_extension_sdk::script_port!(HeldPortalPairPort);
+
+/// Geometry near a body that plans a recovery.
+#[derive(Clone, Debug)]
+pub struct RecoverySpace {
+    pub half: [f32; 2],
+    pub size: [f32; 2],
+    pub match_cast: bool,
+    /// Rectangles that block entry or provide support.
+    pub solids: Vec<[f32; 4]>,
+}
+
+pub struct RecoverySpacePort;
+
+impl Port for RecoverySpacePort {
+    const KEY: PortKey = PortKey::new("ambition.portal.recovery_space", 1);
+    const ROLE: PortRole = PortRole::Observation;
+    type Value = RecoverySpace;
+
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
+        wire::put_vec2(out, value.half);
+        wire::put_vec2(out, value.size);
+        wire::put_bool(out, value.match_cast);
+        wire::put_u32(out, value.solids.len() as u32);
+        for block in &value.solids {
+            for coord in block {
+                wire::put_f32(out, *coord);
+            }
+        }
+    }
+
+    fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> {
+        let half = reader.vec2()?;
+        let size = reader.vec2()?;
+        let match_cast = reader.bool()?;
+        let len = reader.u32()?;
+        let solids = (0..len).map(|_| Ok([reader.f32()?, reader.f32()?, reader.f32()?, reader.f32()?]))
+            .collect::<Result<_, WireError>>()?;
+        Ok(RecoverySpace { half, size, match_cast, solids })
+    }
+}
 
 /// A line of a portal's light that a module asks for: a look, and no way
 /// through.
@@ -362,6 +416,7 @@ mod tests {
             ],
             looks: [24, 25],
             closes_on_use: true,
+            opening_s: 0.78, frame_cast: true, guide_rims: true,
         };
         let mut bytes = Vec::new();
         HeldPortalPairPort::encode(&pair, &mut bytes);

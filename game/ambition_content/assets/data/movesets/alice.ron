@@ -1569,140 +1569,47 @@
                             equips: None,
                             flow: None,
                         ),
-                        // (`let mut up_b = strike(Strike {`)
-                        // Up: `elliptic_curve`. The recovery is a portal pair, not an arc.
-                        //
-                        // Jon: *"up b opens a portal under him, and a portal at the very top of the
-                        // stage, and when he falls into it he comes out the higher portal … it's a
-                        // portal so just use the portal crate rules."* So the rise comes from
-                        // `ambition_portal2d`'s transit, not an impulse. The swing still hits, the
-                        // rune still draws, the landing lag still costs.
-                        //
-                        // No impulse: a `-760` `Set` beside the pair would make the portals
-                        // decorative. If it plays worse, the impulse is one line to restore; the
-                        // slot is provisional (Jon: *"we can tune who the moves belong to later"*).
-                        //
-                        // Cheap to land: a whiff does not end her.
+                        // The lift clears the entrance. The pair carries the fighter to the exit.
                         (
                             id: "elliptic_curve",
-                            display_name: None,
-                            clip: (
-                                clip: "elliptic_curve",
-                                fallbacks: [
-                                    "attack_up",
-                                    "attack_side",
-                                    "attack",
-                                    "slash",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 0.48,
+                            display_name: Some("Elliptic Curve"),
+                            clip: (clip: "elliptic_curve", fallbacks: ["special_up", "jump", "fall"]),
+                            duration_s: 1.38,
                             windows: [
-                                (
-                                    start_s: 0.0,
-                                    end_s: 0.07,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.07,
-                                    end_s: 0.19,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            shape: Rect(
-                                                offset: (0.0, -12.0),
-                                                half_extents: (19.0, 30.0),
-                                            ),
-                                            damage: 7,
-                                            knockback: 84.0,
-                                            knockback_growth: Some(1.6),
-                                            launch_dir: Some((0.12, -1.0)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
-                                            hit_sfx: Some("player.hit"),
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.19,
-                                    end_s: 0.37,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
-                                ),
-                                (
-                                    start_s: 0.37,
-                                    end_s: 0.48,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.25,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.0, end_s: 1.00, tag: Startup, motion_scale: 0.0),
+                                (start_s: 1.00, end_s: 1.14, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (0.0, -12.0), half_extents: (19.0, 27.0)),
+                                    damage: 7, knockback: 84.0, knockback_growth: Some(1.6),
+                                    launch_dir: Some((0.12, -1.0)), hit_sfx: Some("player.hit"),
+                                )]),
+                                (start_s: 1.14, end_s: 1.38, tag: Recovery, motion_scale: 0.5),
                             ],
                             events: [
-                                (at_s: 0.07, kind: Impulse(local: (142.0, 0.0), mode: Add)),
-                                (
-                                    at_s: 0.07,
-                                    kind: Effect((
-                                        key: "smash.portal_pair",
-                                        params: ({
-                                            "aim_tilt_degrees": 32.0,
-                                            "channel_index": 8,
-                                            "close_on_transit": false,
-                                            "half_extent": [
-                                                26.0,
-                                                6.0,
-                                            ],
-                                            "lean_degrees": 15.0,
-                                            "lifetime_s": 2.5,
-                                            "rise": 220.0,
-                                            "tilt_degrees": 0.0,
-                                        }),
-                                    )),
-                                ),
-                                (
-                                    at_s: 0.07,
-                                    kind: Vfx(
-                                        effect: "rune_circle",
-                                        at: (0.0, 0.0),
-                                        scale: 0.85,
-                                        sfx: None,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.07,
-                                    kind: Sfx(
-                                        cue: "player.double_jump",
-                                    ),
-                                ),
+                                (at_s: 0.0, kind: Impulse(local: (0.0, -390.0), mode: Set)),
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.16, kind: Vfx(effect: "rune_circle", at: (0.0, 0.0), scale: 0.85)),
+                                (at_s: 0.16, kind: Effect((
+                                    key: "smash.portal_pair",
+                                    params: ({
+                                        "aim_tilt_degrees": 46.0,
+                                        "channel_index": 8,
+                                        "close_on_transit": true,
+                                        "half_extent": [37.0, 6.0],
+                                        "lean_degrees": 8.0,
+                                        "lifetime_s": 1.25,
+                                        "opening_s": 0.78,
+                                        "rise": 235.0,
+                                        "tilt_degrees": 0.0,
+                                    }),
+                                ))),
+                                (at_s: 0.96, kind: Sfx(cue: "player.double_jump")),
                             ],
                             gates: (
-                                grounded: None,
                                 recovery: SpendAndFreefall,
-                                forbidden_while_held: false,
-                                roots_steering: false,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
+                                roots_steering: true,
+                                recovery_route: Some(Teleport(distance: 235.0)),
                             ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: Some(0.22),
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            landing_lag_s: Some(0.24),
                         ),
                         // (`let up_b = ambition_entity_catalog::smash_portal::author_portal_pair(`)
                         // The pair opens on the beat the impulse used to fire, so the timing is

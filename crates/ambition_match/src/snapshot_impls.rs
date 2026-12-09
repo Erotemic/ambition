@@ -9,15 +9,6 @@ use ambition_platformer2d_core::snapshot::{put_bool, put_str, put_u64, put_u8, R
 // match activation and read by the rules every tick. A rewind across
 // activation must restore them with the fighters. Guarded by
 // `every_component_in_a_live_match_is_registered_derived_or_waived`.
-impl SnapshotState for crate::MatchSeat {
-    fn encode(&self, out: &mut Vec<u8>) {
-        put_u64(out, self.0 as u64);
-    }
-    fn decode(r: &mut Reader<'_>) -> Option<Self> {
-        Some(crate::MatchSeat(r.u64()? as usize))
-    }
-}
-
 /// The activation latch. Plain data with no identity (a seat count and the
 /// activation's session, tick and ordinal), so it can be snapshotted. The bodies derive from
 /// `MatchSeat` and rewind on their own.

@@ -363,7 +363,7 @@ pub fn sync_portal_glows(
             pos: portal.pos,
             normal,
             length: opening_length(portal),
-            appear: if was_there { 1.0 } else { 0.0 },
+            appear: portal.opening.unwrap_or(if was_there { 1.0 } else { 0.0 }),
             dissolve: 0.0,
         };
         let partner = far_side_look(placement.room, portal.channel, glow.look);
@@ -394,7 +394,7 @@ pub fn sync_portal_glows(
                 glow.length = opening_length(portal);
                 glow.channel = portal.channel;
                 glow.look = look_of(*portal_entity, portal);
-                glow.appear = (glow.appear + dt / APPEAR_S).min(1.0);
+                glow.appear = portal.opening.unwrap_or_else(|| (glow.appear + dt / APPEAR_S).min(1.0));
                 glow.dissolve = 0.0;
             }
             None => {

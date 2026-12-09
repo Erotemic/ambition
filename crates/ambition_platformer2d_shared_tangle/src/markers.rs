@@ -16,12 +16,39 @@ pub struct PlayerEntity;
 #[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ControlledSubject(pub Option<Entity>);
 
+/// The body's stable seat in a live match.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MatchSeat(pub usize);
+
+impl ambition_platformer2d_core::snapshot::SnapshotState for MatchSeat {
+    fn encode(&self, out: &mut Vec<u8>) {
+        ambition_platformer2d_core::snapshot::put_u64(out, self.0 as u64);
+    }
+
+    fn decode(reader: &mut ambition_platformer2d_core::snapshot::Reader<'_>) -> Option<Self> {
+        Some(Self(reader.u64()? as usize))
+    }
+}
+
 /// Ordered bodies to frame when no local authority drives a subject.
 ///
 /// The session/match publishes this list; the camera does not infer which bodies
 /// belong in the frame. Empty means no cast has been declared.
 #[derive(Resource, Default, Clone, Debug, PartialEq, Eq)]
 pub struct FramedCast(pub Vec<Entity>);
+
+/// A region of interest for a view whose cast contains the owner.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct CastFramingInterest {
+    pub owner: Entity,
+    pub bounds: ambition_platformer2d_core::Aabb,
+}
+
+impl bevy::ecs::entity::MapEntities for CastFramingInterest {
+    fn map_entities<M: bevy::ecs::entity::EntityMapper>(&mut self, mapper: &mut M) {
+        self.owner = mapper.get_mapped(self.owner);
+    }
+}
 
 /// HOW THE CAMERA FRAMES THE CAST: the box it asks for each tick, and how
 /// fast the view follows that box. The engine's values frame an exploration

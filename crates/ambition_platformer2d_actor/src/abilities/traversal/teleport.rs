@@ -291,6 +291,65 @@ fn is_teleport(message: &ActorActionMessage) -> bool {
     key.as_str() == TELEPORT
 }
 
+fn teleport_aim(aim: Option<ae::Vec2>, down: ae::Vec2) -> ae::Vec2 {
+    aim.map(|local| ae::AccelerationFrame::new(down).to_world(local).normalize_or_zero())
+        .filter(|direction| *direction != ae::Vec2::ZERO)
+        .unwrap_or(-down)
+}
+
+fn resolve_teleport_destination(
+    world: Option<&ae::World>,
+    from: ae::Vec2,
+    half: ae::Vec2,
+    direction: ae::Vec2,
+    distance: f32,
+    ledge_assist: f32,
+    down: ae::Vec2,
+) -> ae::Vec2 {
+    world.map_or_else(
+        || from + direction * distance,
+        |world| {
+            let clamped =
+                ambition_abilities::traversal::blink::blink_target(world, from, direction, distance, half);
+            ledge_assisted_arrival(world, clamped, half, ledge_assist, down)
+        },
+    )
+}
+
+/// Estimate an upcoming aimed teleport with the current aim and room geometry.
+/// The move can still accept a new aim or end before the effect occurs.
+pub fn forecast_directional_teleport<'a>(
+    playback: &ambition_combat::moveset::MovePlayback,
+    body: &ae::BodyKinematics,
+    down: ae::Vec2,
+    world: impl FnOnce() -> Option<std::borrow::Cow<'a, ae::World>>,
+) -> Option<ae::Vec2> {
+    use ambition_entity_catalog::MoveEventKind;
+
+    let event = playback.spec.events.iter().find_map(|event| {
+        if event.at_s <= playback.t {
+            return None;
+        }
+        match &event.kind {
+            MoveEventKind::Effect(effect) if effect.key == TELEPORT => Some(effect),
+            _ => None,
+        }
+    })?;
+    let params = event.params.hydrate::<TeleportParams>().ok()?;
+    if params.behind_nearest_foe {
+        return None;
+    }
+    Some(resolve_teleport_destination(
+        world().as_deref(),
+        body.pos,
+        body.half_extent(),
+        teleport_aim(playback.aimed_stick, down),
+        params.distance,
+        params.ledge_assist,
+        down,
+    ))
+}
+
 pub fn apply_authored_teleports(
     world: ambition_platformer2d_world::collision::CollisionWorld,
     mut actions: ReplayMessageReader<ActorActionMessage>,
@@ -391,17 +450,8 @@ pub fn apply_authored_teleports(
         // fighter who asked for nothing has not asked to be fired horizontally
         // off the side of the stage, which is what a facing fallback does — and
         // did, for every unaimed teleport in the game.
-        let dir = playbacks
-            .get(message.actor)
-            .ok()
-            .and_then(|playback| playback.aimed_stick)
-            .map(|local| {
-                ae::AccelerationFrame::new(gravity_dir)
-                    .to_world(local)
-                    .normalize_or_zero()
-            })
-            .filter(|aimed| *aimed != ae::Vec2::ZERO)
-            .unwrap_or(-gravity_dir);
+        let aim = playbacks.get(message.actor).ok().and_then(|playback| playback.aimed_stick);
+        let dir = teleport_aim(aim, gravity_dir);
 
         let mut clusters = cluster_item.as_clusters_mut();
         let from = clusters.kinematics.pos;
@@ -434,15 +484,9 @@ pub fn apply_authored_teleports(
             }
             (offset / length, length, Some(ambush.facing))
         };
-        let target = match collision.solids(&world, room) {
-            Some(w) => {
-                let clamped = ambition_abilities::traversal::blink::blink_target(w, from, dir, distance, half);
-                ledge_assisted_arrival(w, clamped, half, params.ledge_assist, gravity_dir)
-            }
-            // No collision world (a minimal test app) — the full distance, which
-            // is what `blink_system` does in the same situation.
-            None => from + dir * distance,
-        };
+        let target = resolve_teleport_destination(
+            collision.solids(&world, room), from, half, dir, distance, params.ledge_assist, gravity_dir,
+        );
 
         // THE discrete-transit authority: arrive with momentum kept, departure
         // contacts and any attachment reconciled (ADR 0024 authority model).

@@ -152,8 +152,6 @@ The domain declarations name **34** App resources with session or
 generation lifetimes. The domains reset 31 per session and remove three
 outside a session. See the [census](architecture-census.md#3-lifecycle-state-census).
 
-<!-- session-owner-census: SessionMechanics=1 -->
-<!-- session-root-family: SessionCheckpointState=6 -->
 - (`SessionScopedResources`, the central bundle, is DELETED (2026-12-07): each of its
   31 members is declared by the plugin that installs it, with
   `reset_with_each_session::<T>`; `architecture_census.py` lists them.)
@@ -162,10 +160,9 @@ outside a session. See the [census](architecture-census.md#3-lifecycle-state-cen
   `crates/ambition_platformer2d_session/src/checkpoint.rs`, and no reset runs for them.)
 - `SessionMechanics` (1 resource with six fields; do not count its fields).
 
-The HTML comment above is the machine-readable copy.
-`scripts/checks/check_session_owner_census_matches_source.py` compares it with source.
-The census page lists the member names. The guard counts the optional
-(`Option<ResMut<..>>`) members too, for example `BossDefeatsSinceCheckpoint`.
+The census page lists the member names. Each domain's declaration is where a
+member is added, and `rollback_coverage.rs` holds the checkpoint family's
+rollback partition at run time (its one host-side member is a waiver row).
 
 ### Measured facts that shape the campaign
 

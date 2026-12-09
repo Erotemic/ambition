@@ -55,7 +55,24 @@ pub fn install_for_technique_execution(app: &mut App) {
         lower_held_portal_pairs::<InTechniqueExecution>,
     );
     app.install_extension_observation::<ambition_portal_port::HeldPortalPairsPort>(
-        TECHNIQUE_EXECUTION, "ambition_portal2d", held_pairs_of);
+        TECHNIQUE_EXECUTION, "ambition_portal2d", held_pairs_of)
+    .install_extension_observation::<ambition_portal_port::RecoverySpacePort>(
+        TECHNIQUE_EXECUTION, "ambition_portal2d", recovery_space_of,
+    );
+}
+
+fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port::RecoverySpace> {
+    let kin = world.get::<ae::BodyKinematics>(body)?;
+    let room = world.get::<InRoomInstance>(body);
+    ambition_platformer2d_world::collision::with_room_in_world(world, room, |room| {
+        let geometry = room.solids()?;
+        let solids = geometry.blocks.iter().filter(|block| ae::collision_semantics::is_full_collision_surface(block.kind)
+            || block.kind == ae::world::BlockKind::OneWay)
+            .map(|block| [block.aabb.min.x, block.aabb.min.y, block.aabb.max.x, block.aabb.max.y]).collect();
+        let match_cast = world.get::<ambition_platformer2d_shared_tangle::markers::MatchSeat>(body).is_some();
+        Some(ambition_portal_port::RecoverySpace { half: (kin.size() * 0.5).into(),
+            size: geometry.size.into(), match_cast, solids })
+    }).flatten()
 }
 
 /// The slots `scope`'s modules hold (`ambition.portal.held_pairs`): what the
@@ -289,7 +306,10 @@ fn module_of(entry: &str) -> &str {
 fn lower_held_portal_pairs<L: LowersIn>(
     mut commands: SessionCommands,
     mut outbox: ResMut<ExtensionOutbox>,
+    time: Option<Res<ambition_time::WorldTime>>,
     live: PortalRooms,
+    body_sizes: Query<&ae::BodyKinematics>,
+    interests: Query<&ambition_platformer2d_shared_tangle::markers::CastFramingInterest>,
     mut holders: Query<(Entity, &mut HeldPortalPairs)>,
     ids: Query<&SimId>,
     mut portals: Query<(Entity, &HeldPortalOf, &mut PlacedPortal, &mut PortalLook)>,
@@ -330,6 +350,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
         for record in held.0.iter_mut().filter(|kept| kept.phase == L::PHASE && kept.closes_on_use && !kept.spent()) {
             let used = record.ends.iter().any(|end| {
                 portals.get(*end).is_ok_and(|(_, _, portal, _)| {
+                    if !portal.is_open() { return false; }
                     let reach = portal.opening_half_extent();
                     exits.iter().any(|(room, exit)| {
                         if *room != live.of(owner) { return false; }
@@ -354,13 +375,17 @@ fn lower_held_portal_pairs<L: LowersIn>(
         let straddled = |r: &HeldPortalPairRecord| {
             r.ends.iter().any(|end| {
                 portals.get(*end).is_ok_and(|(_, _, portal, _)| {
+                    if !portal.is_open() { return false; }
                     let room = rooms.get(*end).ok().map(|r| r.0);
                     straddlers.iter().any(|(body, transit)| transit.straddling == portal.channel && live.of(body) == room)
                 })
             })
         };
         held.0.retain(|r| {
-            let keep = r.phase != L::PHASE || asked(owner, r) || straddled(r);
+            if r.phase != L::PHASE || asked(owner, r) {
+                return true;
+            }
+            let keep = straddled(r);
             if !keep {
                 for end in r.ends {
                     if let Ok(mut e) = commands.get_entity(end) {
@@ -368,6 +393,10 @@ fn lower_held_portal_pairs<L: LowersIn>(
                     }
                 }
                 retiring.extend(r.ends);
+            } else {
+                for end in r.ends.into_iter().filter(|end| interests.contains(*end)) {
+                    commands.entity(end).remove::<ambition_platformer2d_shared_tangle::markers::CastFramingInterest>();
+                }
             }
             keep
         });
@@ -382,7 +411,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
             .get(of.0)
             .is_ok_and(|(_, held)| held.0.iter().any(|r| r.ends.contains(&portal)));
         let room = rooms.get(portal).ok().map(|r| r.0);
-        let occupied = straddlers.iter().any(|(body, transit)| live.of(body) == room
+        let occupied = placed.is_open() && straddlers.iter().any(|(body, transit)| live.of(body) == room
             && (transit.straddling == placed.channel || transit.straddling == placed.channel.partner()));
         if !held && !occupied {
             commands.entity(portal).try_despawn();
@@ -419,7 +448,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
             ends: [Entity::PLACEHOLDER; 2], closes_on_use: pair.closes_on_use, outcome, room: live.of(s.scope),
             request: HeldPairRequest::Applied, crossings: 0, out_end: None, visits: 0,
         };
-        let prepared = match as_portals(&pair.ends) {
+        let mut prepared = match as_portals(&pair.ends) {
             Ok(prepared) => prepared,
             Err(fault) => {
                 warn!("extension entry {} asked for an invalid portal pair: {fault:?}; refused", s.entry);
@@ -431,6 +460,29 @@ fn lower_held_portal_pairs<L: LowersIn>(
                 }
                 continue;
             }
+        };
+        let rim = if pair.guide_rims { ae::frame::thread::RimResponse::GuideInward }
+            else { ae::frame::thread::RimResponse::Solid };
+        let opening = (pair.opening_s > 0.0).then_some(0.0);
+        for portal in &mut prepared {
+            portal.opening = opening;
+            portal.rim = rim;
+        }
+        let dt = time.as_deref().map_or(0.0, ambition_time::WorldTime::sim_dt);
+        let interest = |portal: &PlacedPortal| {
+            use ambition_platformer2d_shared_tangle::markers::CastFramingInterest;
+            pair.frame_cast.then(|| {
+                let half = body_sizes.get(s.scope).map_or(ae::Vec2::ZERO, |kin| kin.size() * 0.5);
+                let emergence = portal.pos + portal.normal * (half.dot(portal.normal.abs()) + 12.0);
+                let along = portal.normal.perp().abs() * portal.half_length;
+                CastFramingInterest {
+                    owner: s.scope,
+                    bounds: ae::Aabb {
+                        min: (portal.pos - along).min(emergence - half),
+                        max: (portal.pos + along).max(emergence + half),
+                    },
+                }
+            })
         };
         if let Some(record) = held {
             // Kept only for a straddler in the room it was left in.
@@ -482,6 +534,20 @@ fn lower_held_portal_pairs<L: LowersIn>(
                     }
                     if let Some(half_thickness) = asked.half_thickness.filter(|t| *t != portal.half_thickness) {
                         portal.half_thickness = half_thickness;
+                    }
+                    if let Some(progress) = portal.opening.filter(|p| *p < 1.0) {
+                        portal.opening = Some((progress + dt / pair.opening_s.max(f32::EPSILON)).min(1.0));
+                    }
+                    if portal.rim != rim {
+                        portal.rim = rim;
+                    }
+                    let wanted_interest = interest(&portal);
+                    if wanted_interest.as_ref() != interests.get(*end).ok() {
+                        if let Some(region) = wanted_interest {
+                            commands.entity(*end).insert(region);
+                        } else {
+                            commands.entity(*end).remove::<ambition_platformer2d_shared_tangle::markers::CastFramingInterest>();
+                        }
                     }
                     let want = PortalLook(PortalChannel::Authored(PortalChannelColor::Indexed(pair.looks[index])));
                     if *look != want {
@@ -535,7 +601,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
         }
         let link = held_pair_link(owner_id, module, pair.slot);
         let ends = [0usize, 1].map(|index| {
-            commands
+            let mut spawned = commands
                 .spawn_room_in_session(
                     scope,
                     (
@@ -546,9 +612,12 @@ fn lower_held_portal_pairs<L: LowersIn>(
                         SimId::singleton("held_portal", &format!("{owner_id}/{module}/{}/{index}", pair.slot)),
                         Name::new(format!("held portal {index} of {module} slot {}", pair.slot)),
                     ),
-                )
-                .insert(InRoomInstance(room))
-                .id()
+                );
+            spawned.insert(InRoomInstance(room));
+            if let Some(region) = interest(&prepared[index]) {
+                spawned.insert(region);
+            }
+            spawned.id()
         });
         for (entity, end) in ends.iter().zip(prepared) {
             open.push((*entity, Some(room), end));

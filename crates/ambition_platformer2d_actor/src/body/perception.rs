@@ -1024,11 +1024,7 @@ pub(crate) struct CheapPerception<'p> {
 /// Build the headless [`WorldView`] for `body` from real world geometry, the
 /// pre-collected peers/projectiles, and the relational faction matrix.
 ///
-/// The terrain carried into the view is clipped from the same `world.blocks`
-/// the body physically collides against (caller passes the derived collision
-/// world — moving platforms + ECS overlays already folded in), so the view's
-/// line-of-fire / reachability queries reuse the real geometry, never a parallel
-/// sensor.
+/// The view uses the collision world's blocks and carried supports.
 #[allow(clippy::too_many_arguments)]
 pub fn build_world_view<'p>(
     body: &PerceptionBody,
@@ -1182,17 +1178,20 @@ pub fn build_world_view<'p>(
         && body.pos.x <= room.max.x
         && room.min.y <= body.pos.y
         && body.pos.y <= room.max.y);
-    let terrain = world
+    let visible = |bounds: ae::Aabb| {
+        bounds.strict_intersects(viewport_aabb) || (outside_the_room && bounds.strict_intersects(room))
+    };
+    let blocks = world
         .blocks
         .iter()
         .filter_map(|b| perceived_solid_kind(b.kind).map(|kind| (b, kind)))
-        .filter(|(b, _)| b.aabb.strict_intersects(viewport_aabb) || (outside_the_room && b.aabb.strict_intersects(room)))
+        .filter(|(b, _)| visible(b.aabb))
         .map(|(b, kind)| PerceivedSolid {
             aabb: b.aabb,
             kind,
             open_for_self: open_gates.contains(&b.name.as_str()),
-        })
-        .collect();
+        });
+    let terrain = blocks.chain(carried_supports(world, body).filter(|support| visible(support.aabb))).collect();
 
     let portals = portals
         .iter()
@@ -1218,6 +1217,31 @@ pub fn build_world_view<'p>(
         remainder,
         launch_law: body.launch_law,
     }
+}
+
+/// Approximate flat surfaces that a body carries as one-way ground in the view.
+fn carried_supports<'a>(
+    world: &'a ae::World,
+    body: &'a PerceptionBody,
+) -> impl Iterator<Item = PerceivedSolid> + 'a {
+    let down = body.gravity_down;
+    let own = body.viewer.map(Entity::to_bits);
+    world.chains.iter().filter(move |line| line.carrier.is_some() && line.carrier != own)
+        .flat_map(move |line| {
+            (0..line.segment_count()).filter_map(move |segment| {
+                let (a, b) = line.segment(segment);
+                let edge = b - a;
+                if line.normal(segment).dot(-down) < 0.98 || edge.dot(down).abs() > 6.0 {
+                    return None;
+                }
+                let half_skin = down.abs() * 0.5;
+                Some(PerceivedSolid {
+                    aabb: ae::Aabb::new((a + b + down) * 0.5, edge.abs() * 0.5 + half_skin),
+                    kind: SolidKind::OneWay,
+                    open_for_self: false,
+                })
+            })
+        })
 }
 
 /// The peers a body attends to, in the order they are kept, and what it did

@@ -214,6 +214,26 @@ fn arena_world() -> ae::World {
     )
 }
 
+#[test]
+fn a_body_sees_another_bodys_ledge_as_ground() {
+    let carrier = Entity::PLACEHOLDER;
+    let mut ledge = ae::SurfaceChain::open("ledge", vec![
+        ae::Vec2::new(610.0, 190.0),
+        ae::Vec2::new(740.0, 190.0),
+    ]);
+    ledge.carrier = Some(carrier.to_bits());
+    let world = arena_world().with_chains(vec![ledge]);
+    let mut viewer = body(ae::Vec2::new(680.0, 160.0), ActorFaction::Enemy);
+    viewer.on_ground = false;
+    let ground = |viewer: &PerceptionBody| {
+        build_world_view(viewer, &[], &[], &[], &world, &[], &FactionRelations::default(),
+            Perception::Omniscient, 0.0).ground_below()
+    };
+    assert_eq!(ground(&viewer), Some(190.0));
+    viewer.viewer = Some(carrier);
+    assert_eq!(ground(&viewer), None);
+}
+
 /// Body-generic + relational: an Enemy body and a Boss body, made mutually
 /// hostile, each perceive the other as a hostile target — and the SAME builder
 /// runs for a Player-faction body (guardrail #1: no enemy-only path).

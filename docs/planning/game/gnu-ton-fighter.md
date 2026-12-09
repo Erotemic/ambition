@@ -64,8 +64,46 @@ long fall, beyond its local view. In the 65 s arena replay, Scout boarded
 at 16.05 s and the scholar used one portal cast during fighter control.
 He landed two forward aerials and a low tilt before the phase changed.
 The formation-gated Enrage trial gave no shared fighter time in that
-phase. Check the escort's formation and the scholar's scripted recovery
-before changing the handoff again.
+phase.
+
+**Fighter authority through the enrage (2026-12-09).** The trace showed
+the cause: the gate `!scholar.enraged` blocked the shared fighter in the
+whole phase, and the conductor's scripted launch then threw the scholar
+across the hall (to x = 57 and x = 2759) before its portal recoveries.
+Now the shared fighter controls the scholar from the first Phase 2
+handoff to the end of the fight. The conductor takes him back only for
+the clamp, the call, his arrival, eureka, the giant's buck and the
+finale. Changes:
+
+- The scholar's body takes a blow as a fighter while the shared fighter
+  controls him (`BlowResponse::Staggers`: launch, hitstun, hitlag).
+  Under the conductor he takes it standing, as before. Before this, each
+  hit under fighter control dealt damage with no reaction, so the two
+  fighters stood and traded blows.
+- A fighter on the hall floor fights a foe on the floor near him. If the
+  foe is not there for 1.2 s, the conductor's return pair takes him back
+  to the giant. That pair stays open 4.5 s, so the player can follow.
+  This return did not occur in the measured runs.
+- GNU2's portal punch can come while the scholar fights.
+- His fighter rung is authored (`gnu_ton_duel.fighter_level`, 7).
+- The enrage holds 40% of his health (it was 28%). Phase 1 keeps its
+  third.
+
+Seed 0 of the 90 s aggressor replay: Scout boards at 16.0 s, the shared
+fighter controls the scholar for 7.1 s of Phase 2 and the whole enrage
+(12.9 s), and the boss falls at 39.6 s. Scout takes 11 hits.
+
+Open:
+- Seeds 1 and 2 only shift the aggressor's press timing, and both stay
+  in Phase 1 for 90 s: the aggressor boards through the punch pair only
+  with some timings. When every Phase 1 recovery pair stayed open 4.5 s,
+  the aggressor followed the scholar up through it and all three seeds
+  finished (42–56 s, 11–16 hits on Scout). But the scholar's scripted
+  launch then carried him through his own open pair, and the buck's
+  throw went with him (`with_its_arms_on_a_blow_launches_him_and_the_third_blow_throws`).
+  Closing the pair on a blow kept the buck and removed the route. Decide
+  how a Phase 1 return pair is shared before lengthening it again.
+- The scholar does not threaten Scout much, and nobody has played it.
 [Arena and strike-track measurements](../../../dev/ambition_dev_measurements/summaries/smash-sustained-duel-and-strike-tracks-2026-12-09.md)
 [Persistent portal and arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md)
 

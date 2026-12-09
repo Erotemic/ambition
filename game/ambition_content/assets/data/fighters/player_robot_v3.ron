@@ -91,8 +91,9 @@
         "smash_down": (hit_s: 0.0833, last_s: 0.2, total_s: 0.7167, swing: Some("swing.heavy")),
         // attack_air: 3/24/42 L6
         "air_neutral": (hit_s: 0.05, last_s: 0.4, total_s: 0.7, landing_lag_s: Some(0.1), swing: Some("swing.aerial")),
-        // attack_air_forward: 12/15/48 L14
-        "air_forward": (hit_s: 0.2, last_s: 0.25, total_s: 0.8, landing_lag_s: Some(0.2333), swing: Some("swing.aerial")),
+        // attack_air_forward: 7/11/36 L9. The spacing aerial: slower than the
+        // neutral aerial and quicker than the back aerial.
+        "air_forward": (hit_s: 0.1167, last_s: 0.1833, total_s: 0.6, landing_lag_s: Some(0.15), swing: Some("swing.aerial")),
         // attack_air_back: 6/12/33 L6
         "air_back": (hit_s: 0.1, last_s: 0.2, total_s: 0.55, landing_lag_s: Some(0.1), swing: Some("swing.aerial")),
         // attack_air_up: 4/8/32 L6

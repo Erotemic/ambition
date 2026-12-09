@@ -176,13 +176,16 @@ struct Driver {
     policy: Policy,
     rng: u64,
     tick: u64,
+    /// The tick in each cycle on which a periodic press comes: the seed
+    /// shifts the aggressor's timing, so seeds give different fights.
+    beat: u64,
     held_x: f32,
     jump_hold: u32,
 }
 
 impl Driver {
     fn new(policy: Policy, seed: u64) -> Self {
-        Self { policy, rng: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1, tick: 0, held_x: 0.0, jump_hold: 0 }
+        Self { policy, rng: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1, tick: 0, beat: 1 + seed % 7, held_x: 0.0, jump_hold: 0 }
     }
 
     fn next(&mut self) -> f32 {
@@ -232,7 +235,7 @@ impl Driver {
                     let d = aim - player;
                     steer(&mut action, if d.x.abs() > 48.0 { d.x.signum() } else { 0.0 });
                     let close = d.x.abs() < 90.0 && d.y.abs() < 110.0;
-                    if close && self.tick % 10 == 1 {
+                    if close && self.tick % 10 == self.beat {
                         action.attack = true;
                     }
                     if d.y < -80.0 && obs.on_ground && self.jump_hold == 0 {
@@ -472,6 +475,7 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let trace_portals = std::env::var_os("AMBITION_TRACE_RISING_PORTAL").is_some();
     let mut previous_body_move = None;
     let mut fighter_control = false;
+    let mut hit_watch = 0u32;
     // Clear the mouth before steering back toward a target over it.
     let mut exit_goal: Option<(usize, f32, f32)> = None;
     for frame in 0..frames {
@@ -531,6 +535,20 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
             }
         }
         if let Some(messages) = world.get_resource::<bevy::prelude::Messages<HitEvent>>() {
+            if std::env::var_os("AMBITION_TRACE_BOSS_HITS").is_some() {
+                if hit_watch > 0 {
+                    hit_watch -= 1;
+                    let combat = world.get::<ambition_platformer2d::characters::actor::BodyCombat>(boss);
+                    eprintln!("t={:.2}   boss_vel={:?} boss_pos={:?} player_vel={:?} held={:?} hitstun={:?} hitstop={:?} armor={:?}", tick.t,
+                        world.get::<ae::BodyKinematics>(boss).map(|k| k.vel), world.get::<ae::BodyKinematics>(boss).map(|k| k.pos), obs.player_vel,
+                        world.get::<ae::PoseOwnedExternally>(boss), combat.map(|c| c.hitstun_timer), combat.map(|c| c.hitstop_timer), combat.map(|c| c.armor));
+                }
+                for hit in hit_messages.clone().read(messages).filter(|hit| hit.target == HitTarget::Body(boss)) {
+                    eprintln!("t={:.2} boss hit damage={} source={:?} attacker={:?} boss_vel={:?} player_vel={:?}", tick.t, hit.damage, hit.source, hit.attacker,
+                        world.get::<ae::BodyKinematics>(boss).map(|k| k.vel), obs.player_vel);
+                    hit_watch = 8;
+                }
+            }
             let contacts = hit_messages.read(messages).filter(|hit| independent
                 && hit.attacker == Some(boss) && hit.target == HitTarget::Body(player)
                 && hit.attacker_move_instance.is_some() && hit.attacker_move_instance == previous_body_move).count();

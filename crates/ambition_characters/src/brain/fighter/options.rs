@@ -2238,6 +2238,30 @@ fn overshoots(view: &Perceived<'_>, foe: &PerceivedActor, toward: f32) -> bool {
     me.stop_distance > past_the_foe
 }
 
+/// How far above this body's feet the foe's feet must be before it stands on
+/// another support that a grounded exchange cannot reach.
+pub const BOARD_RISE_PX: f32 = 36.0;
+/// Farther than this along the floor, the fighter approaches before it jumps.
+pub const BOARD_SPAN_PX: f32 = 220.0;
+
+/// The nearest foe stands on a perceived support above this body and near
+/// enough to jump to.
+pub fn foe_on_higher_support(view: &Perceived<'_>) -> bool {
+    let me = &view.self_view;
+    let down = me.gravity_down;
+    view.nearest_hostile().is_some_and(|foe| {
+        let rise = (me.pos.dot(down) + me.half_extent.y) - (foe.pos.dot(down) + foe.half_extent.y);
+        let along = (foe.pos - me.pos).dot(me.acceleration_frame().side).abs();
+        // A point just under the foe's feet is inside the solid that holds it.
+        let under = foe.pos + down * (foe.half_extent.y + 3.0);
+        let supported = view.terrain.iter().any(|solid| {
+            let b = solid.aabb;
+            (b.min.x..=b.max.x).contains(&under.x) && (b.min.y..=b.max.y).contains(&under.y)
+        });
+        foe.on_ground && supported && rise > BOARD_RISE_PX && along < BOARD_SPAN_PX
+    })
+}
+
 fn movement_options(
     view: &Perceived<'_>,
     situation: Situation,
@@ -2291,6 +2315,11 @@ fn movement_options(
     let foe_above = target.is_some_and(|foe| {
         !foe.on_ground && (me.pos - foe.pos).dot(me.gravity_down) > me.half_extent.y
     });
+    // A foe that stands on a higher support with no attack to reach it: jump
+    // onto that support, and use an air jump after the apex of the first.
+    let boards = !can_swing
+        && foe_on_higher_support(view)
+        && (me.on_ground || (me.vel.dot(me.gravity_down) > 0.0 && me.air_jumps_left > 0));
     let approach_walks_off = toward_foe != 0.0 && walks_off(view, toward_foe);
     let approach_overshoots = target.is_some_and(|foe| overshoots(view, foe, toward_foe));
     let retreat_walks_off = toward_foe != 0.0 && walks_off(view, -toward_foe);
@@ -2479,7 +2508,9 @@ fn movement_options(
             if let Some(evade) = evade {
                 push(evade, 0.7);
             }
-            if can_jump {
+            if boards {
+                push(MovementVerb::Jump, 0.88);
+            } else if can_jump {
                 push(MovementVerb::Jump, 0.3);
             }
             // THE BRAKE. With the approach priced off the ledge, these arms
@@ -2516,7 +2547,9 @@ fn movement_options(
                 // Look for an aerial opening when no ground attack can reach.
                 push(MovementVerb::ShortHop, 0.45);
             }
-            if can_jump {
+            if boards {
+                push(MovementVerb::Jump, 0.88);
+            } else if can_jump {
                 push(MovementVerb::Jump, 0.3);
             }
             if let Some(evade) = evade {

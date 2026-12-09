@@ -278,6 +278,25 @@ See the [sustained duel and strike-track measurements](../../../dev/ambition_dev
 
 See the [recovery, blink and aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-follow-through-2026-12-09.md).
 
+### Fighter control through GNU-ton's enrage, and the armed press
+
+- The shared fighter now controls GNU-ton's scholar from the first
+  Phase 2 handoff to the end of the fight. His body takes blows as a
+  fighter while it does. See [GNU-ton as a fighter](../game/gnu-ton-fighter.md).
+- An armed attack press holds a neutral stick until it is emitted, as
+  its admission forecast assumes. In eight-run bouts Alice–Fia hits rose
+  from 197 to 230 and Goblin's from 33 to 51.
+- A fighter jumps onto the perceived support its foe stands on when no
+  attack can reach it.
+- Rejected: a forecast-spread admission rule that scales the accepted
+  miss by perception age and commitment. It cut hits and kept misses.
+  Most misses are short or behind the strike. Fia's neutral aerial is
+  the brawler's forward box; give it a pose and region that cover both
+  sides.
+- Scout's Smash forward aerial now starts on frame 7 (it was 12).
+
+See the [enrage and armed-press measurements](../../../dev/ambition_dev_measurements/summaries/gnu-ton-enrage-fighter-and-armed-press-2026-12-09.md).
+
 ### Earlier playtest work
 
 Work in this order. Restore smash inputs. Tune ground control on Alice

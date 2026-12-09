@@ -289,6 +289,7 @@ pub fn duel_gnu_ton(
             Option<&ConductedSequence>,
             Has<ambition_mount::Mounted>,
             Has<ambition_characters::control::CommandedVelocity>,
+            Option<&mut ambition_combat::components::CombatTuning>,
         ),
     )>,
 ) {
@@ -298,7 +299,7 @@ pub fn duel_gnu_ton(
     use ambition_characters::brain::fighter::{profile_for_level, FighterCfg, FighterState};
 
     for (entity, config, health, records, mut moveset, mut intent, mut playback, duel, row,
-        (mut brain, mut flight, mut verbs, mut surface, movement, sequence, mounted, driven)) in &mut scholars
+        (mut brain, mut flight, mut verbs, mut surface, movement, sequence, mounted, driven, combat)) in &mut scholars
     {
         if config.behavior.id != GNU_TON_ID {
             continue;
@@ -315,13 +316,27 @@ pub fn duel_gnu_ton(
             moveset.0.moves.extend(duel_specs(&pack, &tuning.0.gnu_ton_duel));
         }
         let conductor = records.get(&Conductor::KEY).and_then(|record| Conductor::from_record(record).ok()).filter(|_| health.alive());
-        if conductor.as_ref().is_some_and(Conductor::fighter_duel) {
+        let fighting = conductor.as_ref().is_some_and(Conductor::fighter_duel);
+        // A fighter takes a blow as a fighter: a launch, hitstun and hitlag.
+        // Under the conductor he takes it standing, as each boss does. The
+        // response is derived from the control owner on each tick.
+        if let Some(mut combat) = combat {
+            let blows = if fighting {
+                ambition_combat::components::BlowResponse::Staggers
+            } else {
+                ambition_combat::components::BlowResponse::Stands
+            };
+            if combat.blows != blows {
+                combat.blows = blows;
+            }
+        }
+        if fighting {
             if sequence.is_none() {
                 if let Some(pb) = playback.as_mut() {
                     cancel_move_playback(&mut commands, entity, pb, MoveEnd::Interrupted);
                 }
                 let fighter = duel.resting_fighter.take().unwrap_or_else(|| {
-                    let cfg = FighterCfg::new(profile_for_level(5, ladders.of(entity)));
+                    let cfg = FighterCfg::new(profile_for_level(tuning.0.gnu_ton_duel.fighter_level, ladders.of(entity)));
                     let mut state = FighterState::new(&cfg, 1);
                     if cfg.profile.apm_cap > 0.0 {
                         state.apm.elapsed_ticks = (60.0 * cfg.tick_hz / cfg.profile.apm_cap).ceil() as u32;

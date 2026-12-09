@@ -50,5 +50,5 @@ crates/ambition_snapshot/src/snapshot.rs	25	8af1d1ba42577964
 crates/ambition_sprite_sheet/src/snapshot_impls.rs	5	3569516e5b2d4dd8
 crates/ambition_time/src/gameplay_elapsed_snapshot.rs	2	c4f7252e1bb5adf3
 crates/ambition_time/src/snapshot_impls.rs	19	9de1b5e6f85547b5
-game/ambition_content/src/bosses/gnu_ton/duel.rs	12	850bde48f701a71e
+game/ambition_content/src/bosses/gnu_ton/duel.rs	13	9ea98fbb4a3eec0b
 game/ambition_demo_twintrack/src/lib.rs	17	0cc0d2351e873b93

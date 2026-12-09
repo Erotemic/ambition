@@ -327,6 +327,14 @@ fn over_floor(kin: &ae::BodyKinematics, floor: f32) -> bool {
     (0.0..=3.0).contains(&(floor - (kin.pos.y + kin.size().y * 0.5)))
 }
 
+/// Phase 2 opens with a stomp whose wave and route move the player. Step past
+/// it, to the demonstration's telegraph.
+fn past_the_opening_stomp(sim: &mut Platformer2dSimHarness) {
+    step_until(sim, 900, "the demonstration after the opening stomp", |sim| {
+        scene(sim).performing == Some(("demonstrate", false))
+    });
+}
+
 /// Step until `until` holds, or panic naming what it was waiting for.
 fn step_until(
     sim: &mut Platformer2dSimHarness,
@@ -576,6 +584,7 @@ fn scholar_health_to(sim: &mut Platformer2dSimHarness, fraction: f32) {
 #[test]
 fn a_slam_lands_where_you_stood_and_a_struck_fist_spares_the_rider() {
     let mut sim = arena_with_free_fists();
+    past_the_opening_stomp(&mut sim);
     place_player(&mut sim, ae::Vec2::new(400.0, 1200.0));
     let (_, hp_before) = player(&mut sim);
     step_until(&mut sim, 900, "a fist stuck in the floor after a demonstration", |sim| {
@@ -1568,8 +1577,9 @@ fn apple_rain_and_return_path(room: &str) {
 
     let mut sim = arena_in(room);
     untouchable_player(&mut sim);
-    place_player(&mut sim, ae::Vec2::new(300.0, 1200.0));
     scholar_health_to(&mut sim, 0.5);
+    past_the_opening_stomp(&mut sim);
+    place_player(&mut sim, ae::Vec2::new(300.0, 1200.0));
     let mut previous = apples(&mut sim);
     let mut transfer = None;
     let mut transfers = MessageCursor::<PortalBodyTransited>::default();
@@ -2755,11 +2765,9 @@ fn in_science_gnu2_walks_into_the_hall_and_carries_the_scholar() {
 }
 
 fn gnu2_entrance_and_pursuit(room: &str) {
-    use ambition_content::bosses::gnu_ton::conductor::ESCAPE_PAIR_SLOT;
     use ambition_platformer2d::boss_encounter::BossEncounterPhase;
     use ambition_platformer2d::characters::actor::LimbBondStart;
-    use ambition_platformer2d::portal::extension::{HeldPortalOf, HeldPortalPairs};
-    use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited};
+    use ambition_platformer2d::portal::extension::HeldPortalOf;
     let mut sim = arena_in(room);
     untouchable_player(&mut sim);
     place_player(&mut sim, ae::Vec2::new(900.0, 1200.0));
@@ -2822,42 +2830,22 @@ fn gnu2_entrance_and_pursuit(room: &str) {
     let scholar = world.query::<(Entity, &BossConfig)>().iter(world)
         .find_map(|(e, config)| (config.behavior.id == GNU_TON_ID).then_some(e)).unwrap();
     gnu2_portal_punch_hits(&mut sim, escort_body, floor);
-    let mut transfers = bevy::ecs::message::MessageCursor::<PortalBodyTransited>::default();
-    let mut opened = Vec::new();
-    let mut outcomes = Vec::new();
-    let mut crossed = Vec::new();
+    // In the enrage the shared fighter keeps the scholar: a player beside him
+    // on the giant's back meets his fighter moves, not a scripted escape.
+    let mut fighter_ticks = 0;
     let mut swings = 0;
-    let mut trail = Vec::new();
-    for tick in 0..1200 {
+    for _ in 0..600 {
         let s = scene(&mut sim);
         let back = s.giant_back.aabb(&s.giant, s.giant_unmirrored);
-        let at = ae::Vec2::new(s.scholar.pos.x - 43.0, back.min.y - 40.0);
-        place_player(&mut sim, at);
+        place_player(&mut sim, ae::Vec2::new(s.scholar.pos.x - 43.0, back.min.y - 40.0));
         sim.step(AgentAction::default());
-        let escort = gnu2(&mut sim).0;
         swings += usize::from(his_guard_and_move(&mut sim).1.is_some_and(|name| name.starts_with("gnu_duel_")));
-        if tick % 120 == 0 {
-            trail.push((s.scholar.pos, at, s.giant.pos, escort.pos, s.performing));
-        }
-        let world = sim.world();
-        let Some(pair) = world.get::<HeldPortalPairs>(scholar)
-            .and_then(|pairs| pairs.0.iter().find(|pair| pair.slot == ESCAPE_PAIR_SLOT)) else { continue };
-        if !outcomes.contains(&pair.outcome) { outcomes.push(pair.outcome); }
-        let Some(outlet) = world.get::<PlacedPortal>(pair.ends[1]) else { continue };
-        if opened.last() != Some(&outlet.pos) { opened.push(outlet.pos); }
-        for event in transfers.read(world.resource::<Messages<PortalBodyTransited>>()) {
-            if event.body == scholar && event.transfer.exit_channel == outlet.channel {
-                crossed.push((outlet.pos, s.giant.pos, escort.pos));
-                let over_escort = world.get::<BackLedge>(escort_body).unwrap().drawn_lines(&escort, true)
-                    .any(|([a, b], ..)| (a.x..=b.x).contains(&outlet.pos.x));
-                let over_first = shoulders(&s).iter().any(|ledge| (ledge.min.x..=ledge.max.x).contains(&outlet.pos.x));
-                if over_escort && !over_first {
-                    return;
-                }
-            }
-        }
+        fighter_ticks += usize::from(
+            sim.world().get::<ambition_platformer2d::boss_encounter::ConductedSequence>(scholar).is_some(),
+        );
     }
-    panic!("GNU-ton did not cross to GNU2 during the duel, portal outcomes {outcomes:?}, exits {opened:?}, crossings {crossed:?}, move ticks {swings}, trail {trail:?}");
+    assert!(fighter_ticks > 400, "the shared fighter held him for {fighter_ticks} of 600 enrage ticks");
+    assert!(swings > 0, "he made no fighter move against a player beside him");
 }
 
 fn gnu2_portal_punch_hits(sim: &mut Platformer2dSimHarness, escort: Entity, floor: f32) {

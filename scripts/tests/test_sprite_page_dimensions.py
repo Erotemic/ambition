@@ -95,7 +95,9 @@ RATCHET = {
     # published since 11-28, every page under 8192: the liquid pools (21 pages
     # 4196 px wide, 100 px over), the circular saws and the ravioli saw (6244),
     # the exotic void and sine FX strips, the rotelle mechanics, Kagero's seal.
-    "sprites/full": (14762, 263, 38, 2),
+    # 2026-12-08: 263 -> 264 over 2048 px. One NEW sheet: the amoeboid elder's
+    # part page (2240 x 1817), one of the four new amoeboid characters.
+    "sprites/full": (14762, 264, 38, 2),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).
     # 2026-10-13: 25 -> 28: the half tier of the same sheet is three pages

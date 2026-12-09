@@ -2929,9 +2929,10 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
     #
     # Incremental buys nothing here either. A job either recompiles from a
     # feature set nothing else shares (no cache to hit) or is already fresh (no
-    # compile at all). It stays ON for a developer's own `cargo run`, which is
-    # where the edit-rebuild loop actually lives — `setdefault`, so anyone who
-    # wants it back exports `CARGO_INCREMENTAL=1`.
+    # compile at all). It stays ON for a developer's own `cargo run`, and for
+    # `--changed`, which sets it before this point: those are the edit-rebuild
+    # loops. `setdefault`, so anyone who wants it back exports
+    # `CARGO_INCREMENTAL=1`.
     env.setdefault("CARGO_INCREMENTAL", "0")
     # ⭐ ONE WRITER FOR THE CAP, and it is the environment rather than the ~20
     # `[CARGO, ...]` argv sites. Cargo reads `CARGO_BUILD_JOBS` natively, so a
@@ -3507,6 +3508,11 @@ def main() -> int:
         if not jobs:
             print("run_tests: --changed: nothing a test reads has changed.")
             return 0
+        # The routine lane IS an edit-rebuild loop: one feature set, rerun
+        # after each change, so incremental compilation hits. Measured
+        # 2026-12-08, a one-line `ambition_combat` edit: the test build took
+        # 133 s incremental and 354 s without. The full run keeps it off.
+        os.environ.setdefault("CARGO_INCREMENTAL", "1")
         return run(jobs, args.list, timings_json=args.timings_json,
                    status_json=args.status_json, filtered=True, rust_only=args.rust,
                    rust_alone=args.rust_alone, job_limit=args.jobs, only_job=args.only_job)

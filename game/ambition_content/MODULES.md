@@ -26,6 +26,7 @@
 | [`gate_terminal`](src/gate_terminal.rs) | The gate terminal's model: what a terminal shows and what a press on it asks of the simulation. |
 | [`input_techniques`](src/input_techniques.rs) | Ambition's motion techniques: the pack's `data/motion_techniques.ron`. |
 | [`intro`](src/intro/mod.rs) | Intro sequence story content. |
+| [`inventory_layout`](src/inventory_layout.rs) | Ambition's pause-menu equipment page layout, as an App resource. |
 | [`items`](src/items/mod.rs) | Named Ambition item-roster / default-inventory registration. |
 | [`moves_are_content`](src/moves_are_content.rs) | Are this provider's move tables content? |
 | [`music`](src/music.rs) | Ambition's adaptive music, handed to the reusable music director. |
@@ -49,7 +50,7 @@
 | [`worlds`](src/worlds.rs) | World declarations for the installed Ambition profile. |
 | [`yarn_vocabulary`](src/yarn_vocabulary.rs) | Yarn command, function, and markup registrations available to authored `.yarn` content. |
 
-_42 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_43 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -17,7 +17,7 @@
 | [`limit`](src/limit.rs) | A move that fills its own fighter's Limit meter. |
 | [`mark`](src/mark.rs) | The delayed mark: a clock riding on the body that was hit. |
 | [`mine`](src/mine.rs) | The remote mine: a stage object that answers to the fighter who placed it and nobody else. |
-| [`portal`](src/portal.rs) | The portal recovery: a linked pair of portals, one at the fighter and one above, held open for a while. |
+| [`portal`](src/portal.rs) | Open a portal recovery pair at the places selected on the casting beat. |
 | [`recoil`](src/recoil.rs) | Recoil: a strike that costs the body that struck. |
 | [`riposte`](src/riposte.rs) | The answering cut: a parry's response that hits back. |
 | [`seeker`](src/seeker.rs) | The seeker: a shot that locks one foe and follows that foe. |

@@ -1569,6 +1569,14 @@
                             equips: None,
                             flow: None,
                         ),
+                        // Up: `elliptic_curve`. The recovery is a portal pair, not an arc.
+                        //
+                        // Jon: *"up b opens a portal under him, and a portal at the very top of the
+                        // stage, and when he falls into it he comes out the higher portal … it's a
+                        // portal so just use the portal crate rules."* So the rise comes from
+                        // `ambition_portal2d`'s transit. The slot is provisional (Jon: *"we can
+                        // tune who the moves belong to later"*).
+                        //
                         // The lift clears the entrance. The pair carries the fighter to the exit.
                         (
                             id: "elliptic_curve",

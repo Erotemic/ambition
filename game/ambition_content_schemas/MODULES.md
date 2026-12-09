@@ -12,13 +12,14 @@
 | [`flag_chains`](src/flag_chains.rs) | The `flag_chains` schema: save flags that set other save flags, as data in Ambition's pack (`assets/data/flag_chains.ron`). |
 | [`gate_directory`](src/gate_directory.rs) | The `gate_directory` schema: what Ambition's gate terminals list, as data in its pack (`assets/data/gate_directory.ron`). |
 | [`gate_network`](src/gate_network.rs) | The `gate_network` schema: Ambition's gate network as its pack writes it (`assets/data/gate_network.ron`), and its lowering into the engine's catalog. |
+| [`inventory_grid`](src/inventory_grid.rs) | The `inventory_grid` schema: how Ambition's pause menu lays out its equipment page, as data in its pack (`assets/data/inventory_grid.ron`). |
 | [`npc_lives`](src/npc_lives.rs) | The `npc_lives` schema: authored NPC lives as data in Ambition's pack (`assets/data/npc_lives.ron`). |
 | [`rules`](src/rules.rs) | The `ambition_rules` schema: Ambition's own tuning, as data in its pack (`assets/data/ambition_rules.ron`). |
 | [`text`](src/text.rs) | The lines Ambition shows, as data in its pack (`data/ambition_text.ron`): its launcher row and the words of its dialogue box. |
 | [`vanity_gifts`](src/vanity_gifts.rs) | The `vanity_gifts` schema: what the robot hands the Director on Ambition's startup card, as data in its pack (`assets/data/vanity_gifts.ron`). |
 | [`yarn_dialogue`](src/yarn_dialogue.rs) | The `yarn_dialogue` schema: each Yarn file of the game's dialogue is a source of the pack (`(path: "dialogue/sandbox/intro.yarn", schema: "yarn_dialogue", version: 1)`). |
 
-_11 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_12 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

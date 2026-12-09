@@ -12,6 +12,7 @@
 | [`conditions`](src/conditions.rs) | Authored inventory conditions. |
 | [`construction`](src/construction.rs) | Lower authored placements into live domain state. |
 | [`encounter_rewards`](src/encounter_rewards.rs) | Reward-chest sync for cleared MOB encounters (the wave/`EncounterMob` kind). |
+| [`goods`](src/goods.rs) | A body's own goods: built from its character, read and changed by the item operations a scene directs. |
 | [`inventory`](src/inventory.rs) | Script exchange admission and native inventory history publication. |
 | [`loot`](src/loot.rs) | Loot / drop spawners for the damage path. |
 | [`match_spawn`](src/match_spawn.rs) | Deterministic match item spawns. |
@@ -25,7 +26,7 @@
 | [`starting_bag`](src/starting_bag.rs) | The bag that a session begins with. |
 | [`wallet_conditions`](src/wallet_conditions.rs) | Authored WALLET conditions — "can the player pay for this?" |
 
-_18 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_19 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

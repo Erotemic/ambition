@@ -1679,14 +1679,14 @@
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.108,
+                                    end_s: 0.112,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.108,
+                                    start_s: 0.112,
                                     end_s: 0.14,
                                     tag: Active,
                                     volumes: [
@@ -1702,7 +1702,7 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
-                                            geometry: Moveset,
+                                            geometry: Sprite,
                                             properties: (cuts_scenery: true),
                                             hit_sfx: Some("player.robot.slash.impact"),
                                         ),
@@ -1727,7 +1727,7 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: None,
-                                            geometry: Moveset,
+                                            geometry: Sprite,
                                             properties: (cuts_scenery: true),
                                             hit_sfx: Some("player.robot.slash.impact"),
                                         ),
@@ -1788,14 +1788,14 @@
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.115,
+                                    end_s: 0.118,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.115,
+                                    start_s: 0.118,
                                     end_s: 0.15,
                                     tag: Active,
                                     volumes: [
@@ -1811,7 +1811,7 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
-                                            geometry: Moveset,
+                                            geometry: Sprite,
                                             properties: (cuts_scenery: true),
                                             hit_sfx: Some("player.robot.slash.impact"),
                                         ),
@@ -1836,7 +1836,7 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: None,
-                                            geometry: Moveset,
+                                            geometry: Sprite,
                                             properties: (cuts_scenery: true),
                                             hit_sfx: Some("player.robot.slash.impact"),
                                         ),

@@ -39,7 +39,7 @@ use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, Conducted
 use ambition_platformer2d::characters::actor::{BodyHealth, LimbRig};
 use ambition_platformer2d::mount::RidingOn;
 use ambition_platformer2d::characters::brain::{BossAttackProfile, BossAttackState};
-use ambition_platformer2d::combat::events::HitEvent;
+use ambition_platformer2d::combat::events::{HitEvent, HitTarget};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited, PortalRooms, PortalTransfer};
@@ -499,6 +499,12 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
             previous_body_move = None;
         }
         if independent {
+            if let Some(control) = world.get::<ambition_platformer2d::characters::control::ActorControl>(boss) {
+                let frame = &control.0;
+                if frame.melee_pressed || frame.special_pressed || frame.grab_pressed {
+                    eprintln!("t={:.2} {} body attack press", tick.t, tick.phase);
+                }
+            }
             if let Some(playback) = world.get::<ambition_platformer2d::actor::MovePlayback>(boss) {
                 if previous_body_move != Some(playback.instance) {
                     eprintln!("t={:.2} {} body move {}", tick.t, tick.phase, playback.spec.id);
@@ -507,8 +513,11 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
             }
         }
         if let Some(messages) = world.get_resource::<bevy::prelude::Messages<HitEvent>>() {
-            for hit in hit_messages.read(messages).filter(|hit| independent && hit.attacker == Some(boss)) {
-                eprintln!("t={:.2} {} body contact {:?}", tick.t, tick.phase, hit.target);
+            let contacts = hit_messages.read(messages).filter(|hit| independent
+                && hit.attacker == Some(boss) && hit.target == HitTarget::Body(player)
+                && hit.attacker_move_instance.is_some() && hit.attacker_move_instance == previous_body_move).count();
+            if contacts > 0 {
+                eprintln!("t={:.2} {} body strike contacts={contacts}", tick.t, tick.phase);
             }
         }
         tick.route = route;

@@ -134,7 +134,9 @@ fn duel_specs(pack: &crate::pack::SelectedContentPack, tuning: &GnuTonDuelRules)
     let table = fighter_kit(pack);
     arms::DUEL_MOVES
         .iter()
-        .map(|(id, ..)| duel_spec(table.move_by_id(id).unwrap_or_else(|| panic!("the table of `{FIGHTER}` has no `{id}`")), tuning))
+        .map(|(id, ..)| *id)
+        .chain(["air_up", "air_back"])
+        .map(|id| duel_spec(table.move_by_id(id).unwrap_or_else(|| panic!("the table of `{FIGHTER}` has no `{id}`")), tuning))
         .collect()
 }
 
@@ -236,6 +238,9 @@ pub fn duel_gnu_ton(
     mut commands: Commands,
     pack: Res<crate::pack::SelectedContentPack>,
     tuning: Res<crate::tuning::AmbitionTuning>,
+    ladders: ambition_platformer2d_world::governing_rules::RulesOf<
+        ambition_characters::brain::fighter::FighterBrainLadder,
+    >,
     mut scholars: Query<(
         Entity,
         &BossConfig,
@@ -261,7 +266,7 @@ pub fn duel_gnu_ton(
     use ambition_platformer2d_core as ae;
     use ae::{claim_pose_hold, release_pose_hold, AbilityContribution, AbilitySet, PoseHold};
     use ambition_combat::components::PressesEnterAtStrike;
-    use ambition_characters::brain::fighter::{FighterBrainProfile, FighterCfg, FighterState};
+    use ambition_characters::brain::fighter::{profile_for_level, FighterCfg, FighterState};
 
     for (entity, config, health, records, mut moveset, mut intent, mut playback, duel, row,
         (mut brain, mut flight, mut verbs, mut surface, movement, sequence, mounted, driven)) in &mut scholars
@@ -286,8 +291,14 @@ pub fn duel_gnu_ton(
                 if let Some(pb) = playback.as_mut() {
                     cancel_move_playback(&mut commands, entity, pb, MoveEnd::Interrupted);
                 }
-                let cfg = FighterCfg::new(FighterBrainProfile::engine_default(5));
-                let state = FighterState::new(&cfg, 1);
+                let cfg = FighterCfg::new(profile_for_level(5, ladders.of(entity)));
+                let mut state = FighterState::new(&cfg, 1);
+                // The scripted approach gives the scholar time for one press.
+                if cfg.profile.apm_cap > 0.0 {
+                    state.apm.elapsed_ticks = (60.0 * cfg.tick_hz / cfg.profile.apm_cap).ceil() as u32;
+                }
+                // Let the first ordinary movement step sample the support.
+                state.ticks_until_decision = 2;
                 let fighter = Brain::StateMachine(StateMachineCfg::Fighter {
                     cfg: Box::new(cfg), state: Box::new(state),
                 });

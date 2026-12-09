@@ -61,9 +61,7 @@ pub(crate) fn emit_body_movement_feedback(
         }
         if let Some(mut blink_camera) = blink_camera {
             for blink in &events.blinks {
-                blink_camera.blink_in_duration = 0.34;
-                blink_camera.blink_in_timer = blink_camera.blink_in_duration;
-                blink_camera.blink_camera_from = blink.from;
+                blink_camera.start_blink(blink.from);
             }
         }
         if let Some(mut combat) = combat {

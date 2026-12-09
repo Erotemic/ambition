@@ -84,7 +84,6 @@ mod tests {
             "coconut",
             "gun_sword",
             "gun_sword_heavy",
-            "blink",
             "polygon_bomb",
             "polygon_ponytail",
             "polygon_mine",

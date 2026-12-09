@@ -303,15 +303,20 @@ fn resolve_teleport_destination(
     half: ae::Vec2,
     direction: ae::Vec2,
     distance: f32,
-    ledge_assist: f32,
+    params: &TeleportParams,
     down: ae::Vec2,
 ) -> ae::Vec2 {
     world.map_or_else(
         || from + direction * distance,
         |world| {
-            let clamped =
-                ambition_abilities::traversal::blink::blink_target(world, from, direction, distance, half);
-            ledge_assisted_arrival(world, clamped, half, ledge_assist, down)
+            let clamped = if params.native_blink {
+                ae::movement::swept_blink_arrival(
+                    world, from, half, &ae::AbilitySet::default(), from + direction * distance,
+                )
+            } else {
+                ambition_abilities::traversal::blink::blink_target(world, from, direction, distance, half)
+            };
+            ledge_assisted_arrival(world, clamped, half, params.ledge_assist, down)
         },
     )
 }
@@ -345,12 +350,13 @@ pub fn forecast_directional_teleport<'a>(
         body.half_extent(),
         teleport_aim(playback.aimed_stick, down),
         params.distance,
-        params.ledge_assist,
+        &params,
         down,
     ))
 }
 
 pub fn apply_authored_teleports(
+    mut commands: Commands,
     world: ambition_platformer2d_world::collision::CollisionWorld,
     mut actions: ReplayMessageReader<ActorActionMessage>,
     // ⛔ A PARAM SET BECAUSE THE TWO QUERIES ALIAS. `BodyClusterQueryData` takes
@@ -388,6 +394,7 @@ pub fn apply_authored_teleports(
     // never zero. So the documented "no aim goes UP" branch below was
     // unreachable and every teleport left sideways.
     playbacks: Query<&ambition_combat::moveset::MovePlayback>,
+    mut blink_camera: Query<&mut ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut sfx: ambition_sfx::BodySfxWriter,
     // THE CLASS-B LEDGER. `Option` for the same reason blink's is: a bare
@@ -485,7 +492,7 @@ pub fn apply_authored_teleports(
             (offset / length, length, Some(ambush.facing))
         };
         let target = resolve_teleport_destination(
-            collision.solids(&world, room), from, half, dir, distance, params.ledge_assist, gravity_dir,
+            collision.solids(&world, room), from, half, dir, distance, &params, gravity_dir,
         );
 
         // THE discrete-transit authority: arrive with momentum kept, departure
@@ -525,6 +532,22 @@ pub fn apply_authored_teleports(
         // The look is the MOVE's, not this system's — see `TeleportParams`.
         // The two ends are drawn in the live room of the body that moves.
         let mut vfx = vfx.for_room(room.map(|stamp| stamp.0));
+        if params.native_blink {
+            use ambition_platformer2d_shared_tangle::camera_ease::PlayerBlinkCameraState;
+
+            if let Ok(mut camera) = blink_camera.get_mut(message.actor) {
+                camera.start_blink(from);
+            } else {
+                let mut camera = PlayerBlinkCameraState::default();
+                camera.start_blink(from);
+                commands.entity(message.actor).insert(camera);
+            }
+            vfx.write(ambition_vfx::vfx::VfxMessage::BlinkEffects { from, to: target, precision: false });
+            sfx.in_space(vfx.sfx_space()).write_for(
+                message.actor, ambition_sfx::SfxMessage::Blink { pos: from, precision: false },
+            );
+            continue;
+        }
         vfx.write(ambition_vfx::vfx::VfxMessage::Effect {
             pos: from,
             fx: ambition_vfx::fx::FxId::new(&params.depart_vfx),

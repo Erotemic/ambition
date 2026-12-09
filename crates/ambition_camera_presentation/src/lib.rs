@@ -40,6 +40,8 @@ pub struct CameraEaseState {
     /// Last ground focus for the jump-height hold policy.
     pub ground_focus: Option<ae::Vec2>,
     pub ground_subject: Option<bevy::prelude::Entity>,
+    /// The camera center at the start of blink arrival.
+    pub blink_start: Option<ae::Vec2>,
     /// `None` outside such a zone — which is what makes re-entering one a fresh scroll rather
     /// than a camera pinned to where it stopped an hour ago.
     pub scroll_watermark_x: Option<f32>,
@@ -108,6 +110,7 @@ impl Default for CameraEaseState {
             transition_id: None,
             ground_focus: None,
             ground_subject: None,
+            blink_start: None,
             scroll_watermark_x: None,
             live_observer_roll: None,
         }

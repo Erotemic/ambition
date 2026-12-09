@@ -235,6 +235,7 @@ fn an_authored_teleport_records_one_scripted_remap() {
         request: ActionRequest::Special {
             spec: SpecialActionSpec::Special(TELEPORT.to_string()),
             params: ambition_entity_catalog::ParamValue::from_typed(&TeleportParams {
+                native_blink: false,
                 // AIMED, not an ambush: this arm is about the ledger, and
                 // an empty stage has nobody to get behind.
                 behind_nearest_foe: false,
@@ -637,6 +638,7 @@ fn teleport_in(
         request: ActionRequest::Special {
             spec: SpecialActionSpec::Special(TELEPORT.to_string()),
             params: ambition_entity_catalog::ParamValue::from_typed(&TeleportParams {
+                native_blink: false,
                 behind_nearest_foe: false,
                 behind_gap: 0.0,
                 distance: REACH_PX,
@@ -764,6 +766,7 @@ fn a_teleport_stops_under_a_ceiling_of_its_own_live_room() {
         request: ActionRequest::Special {
             spec: SpecialActionSpec::Special(TELEPORT.to_string()),
             params: ambition_entity_catalog::ParamValue::from_typed(&TeleportParams {
+                native_blink: false,
                 // No aim, so it goes up, into the ceiling.
                 behind_nearest_foe: false,
                 behind_gap: 0.0,
@@ -868,6 +871,7 @@ fn ambush_through_the_system(me: ae::Vec2, foe: ae::Vec2, gravity_dir: ae::Vec2)
         request: ActionRequest::Special {
             spec: SpecialActionSpec::Special(TELEPORT.to_string()),
             params: ambition_entity_catalog::ParamValue::from_typed(&TeleportParams {
+                native_blink: false,
                 behind_nearest_foe: true,
                 behind_gap: GAP,
                 distance: REACH,

@@ -11,7 +11,6 @@
 //! host. The same descriptors are what a loaded module will declare (I6/I7).
 
 pub mod beam;
-pub mod blink;
 pub mod bossofthegame;
 pub mod contextual_blink;
 pub mod dive;
@@ -52,7 +51,6 @@ pub const PROVIDER: &str = "ambition";
 /// only the module it runs.
 pub const MODULES: &[fn() -> ambition_extension_sdk::ModuleDescriptor] = &[
     beam::module,
-    blink::module,
     bossofthegame::module,
     contextual_blink::module,
     dive::module,

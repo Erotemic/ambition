@@ -269,8 +269,7 @@ fn each_wasm_build_uses_its_item_as_its_native_system_did() {
     }
 }
 
-/// The body-motion modules (`ambition.motion.transit`): the blink, the dive
-/// and the mark/recall, run the same three ways. Their output is a moved body, so the trace
+/// Compare the dive and mark/recall transits across the execution paths. Their output is a moved body, so the trace
 /// is each body's position, velocity, facing, mana and movement cooldown, the
 /// Class-B record, the strikes, the effects and the sounds, tick for tick.
 ///
@@ -278,11 +277,10 @@ fn each_wasm_build_uses_its_item_as_its_native_system_did() {
 /// The bodies: a driven body in #1 that moves into the wall; driven bodies
 /// in gravity sideways and up in #0 (the one in gravity up has mana for one
 /// dive); a body a brain drives (it does neither); and a driven crawler on a
-/// wall, off the swept kernel (it dives and does not blink). The crawler's
+/// wall, off the swept kernel. The crawler's
 /// last step was into its wall, so its box lies along the wall, 20 deep on x
 /// where its gravity frame makes it 12: a transit must stop it by the box it
-/// has. The presses come faster than the blink's cooldown, so some are
-/// refused. Blink is pressed on its own schedule; body 1 starts with a mark
+/// has. Blink is pressed on its own schedule; body 1 starts with a mark
 /// in the OTHER live room and presses Blink before its first Attack, so its
 /// first recall must do nothing.
 mod transits {
@@ -331,14 +329,6 @@ mod transits {
         (tick + body) % 7 == 3
     }
 
-    const BLINK: TransitItem = TransitItem {
-        item: "blink",
-        count: blinks,
-        // The cooldown ran out between moves; the brain's body and the body
-        // off the swept kernel do not blink.
-        moves: |m| m[0] >= 2 && m[1] >= 2 && m[3] >= 2 && m[2] == 0 && m[4] == 0,
-        along: true,
-    };
     const DIVE: TransitItem = TransitItem {
         item: "dive",
         count: blinks,
@@ -592,7 +582,7 @@ mod transits {
 
     #[test]
     fn transit_modules_respect_body_capabilities_walls_and_rooms() {
-        for item in [&BLINK, &DIVE, &MARK_RECALL, &GRAPPLE] {
+        for item in [&DIVE, &MARK_RECALL, &GRAPPLE] {
             let linked = run(false, item);
             let moved = (item.count)(&linked);
             // ⭐ The premise: the module moved the bodies it should.
@@ -631,7 +621,7 @@ mod transits {
 
     #[test]
     fn transit_wasm_matches_linked_modules() {
-        for item in [&BLINK, &DIVE, &MARK_RECALL, &GRAPPLE] {
+        for item in [&DIVE, &MARK_RECALL, &GRAPPLE] {
             let linked = run(false, item);
             let wasm = run(true, item);
             assert_eq!(

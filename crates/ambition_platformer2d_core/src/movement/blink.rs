@@ -114,6 +114,38 @@ pub fn blink_destination_to_point_clusters(
     )
 }
 
+/// The point a native blink is preparing to reach.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BlinkIntent {
+    pub target: Vec2,
+    pub precision: bool,
+}
+
+impl BlinkIntent {
+    pub fn preparing(
+        kinematics: &crate::BodyKinematics,
+        abilities: &crate::BodyAbilities,
+        state: &crate::movement::AxisManeuverState,
+        distance: f32,
+    ) -> Option<Self> {
+        if !abilities.abilities.blink || !state.blink_hold_active {
+            return None;
+        }
+        let precision = state.blink_aiming && abilities.abilities.precision_blink;
+        let offset = if precision {
+            state.blink_aim_offset
+        } else {
+            let facing = kinematics.material.orthogonal().x_axis * kinematics.facing;
+            state.blink_pending_dir.normalize_or(facing) * distance
+        };
+        Some(Self { target: kinematics.pos + offset, precision })
+    }
+
+    pub fn arrival(self, world: &World, kinematics: &crate::BodyKinematics, abilities: &crate::BodyAbilities) -> Vec2 {
+        blink_destination_to_point_clusters(world, kinematics, abilities, self.target)
+    }
+}
+
 fn blink_destination_internal(
     world: &World,
     pos: Vec2,
@@ -140,6 +172,14 @@ fn blink_destination_to_point_internal(
     let mut target = target;
     target.x = target.x.clamp(half.x, world.size.x - half.x);
     target.y = target.y.clamp(half.y, world.size.y - half.y);
+    swept_blink_arrival(world, start, half, abilities, target)
+}
+
+/// Sweep the body toward the requested point and retain the last free arrival.
+/// The caller selects the travel bounds and the blink-wall permissions.
+pub fn swept_blink_arrival(
+    world: &World, start: Vec2, half: Vec2, abilities: &crate::abilities::AbilitySet, target: Vec2,
+) -> Vec2 {
     let delta = target - start;
     let distance = delta.length();
     if distance <= 1.0e-5 {

@@ -61,7 +61,7 @@ pub use abilities::{
     resolve_burst_maneuver, DashStyle, resolve_shield, spend_out_of_shield, BurstManeuver, OutOfShieldAction,
     OutOfShieldGate,
 };
-pub use blink::{blink_destination_clusters, blink_destination_to_point_clusters};
+pub use blink::{BlinkIntent, blink_destination_clusters, blink_destination_to_point_clusters, swept_blink_arrival};
 pub use body_contact::{BodyContact, touches_body_side, constrain_motion, BodyContactBlocker, BodyContactField};
 // The ONE hazard-touch rule, exported so external observers apply the SAME
 // predicate the kernel applies — never a duplicated near-copy.

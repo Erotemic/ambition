@@ -6894,28 +6894,13 @@
                             flow: None,
                         ),
                         // (`let up_b = ambition_entity_catalog::authoring::hitless_special(`)
-                        // Up: `phase_shift`, the blink as a recovery.
-                        //
-                        // Jon: *"The robot has a blink up-b, similar to how it works in ambition in
-                        // terms of the animation."* At home this body has a held-item blink: a short
-                        // directional teleport that stops a body-half short of the first solid. This
-                        // is the same rule reached from a repertoire slot. `blink_target` resolves
-                        // both, so the technique lives beside it and not in a game crate.
-                        //
-                        // It replaces `thruster_climb`, a burst of flight. A platform fighter does
-                        // not get flight, and the blink is the mechanic the robot already owns.
-                        //
-                        // The look is the phase-out: `teleport_depart` where it left,
-                        // `teleport_arrive` where it appears. The Director's teleport uses the same
-                        // technique with a different pair (see `director_moveset`).
-                        //
-                        // No hitbox. A recovery that also struck on both ends would be thrown at
-                        // people; the offensive shockwave belongs to the held-item blink.
+                        // Phase Shift uses Scout's native blink pose and digital effects.
+                        // The move sets the aim, ledge assist and recovery rules.
                         (
                             id: "phase_shift",
                             display_name: None,
                             clip: (
-                                clip: "fly",
+                                clip: "blink_out",
                                 fallbacks: [
                                     "idle",
                                 ],
@@ -6953,27 +6938,14 @@
                                     kind: Effect((
                                         key: "smash.teleport",
                                         params: ({
-                                            "arrive_vfx": "teleport_arrive",
                                             "behind_gap": 0.0,
                                             "behind_nearest_foe": false,
-                                            "depart_vfx": "teleport_depart",
                                             "distance": 210.0,
                                             "intangible_s": 0.12,
+                                            "native_blink": true,
                                             "ledge_assist": 44.0,
                                         }),
                                     )),
-                                ),
-                                (
-                                    at_s: 0.0,
-                                    kind: Sfx(
-                                        cue: "player.attack.charge",
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.14,
-                                    kind: Sfx(
-                                        cue: "player.fly.start",
-                                    ),
                                 ),
                             ],
                             gates: (

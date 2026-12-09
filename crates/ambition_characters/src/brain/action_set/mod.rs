@@ -462,18 +462,6 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 use_behavior: HeldUseBehavior::Auto,
             },
         );
-        // Blink has no melee/ranged verb — its plain `Attack` is used by the
-        // blink module (a short collision-clamped teleport along aim),
-        // so it opts out of throw-on-attack like the other pure-use abilities.
-        items.insert(
-            "blink",
-            HeldItemSpec {
-                id: "blink".into(),
-                melee: None,
-                ranged: None,
-                use_behavior: HeldUseBehavior::UseSystem,
-            },
-        );
         // Grapple has no melee/ranged verb either: its module
         // (`ambition_content_modules::grapple`) takes its `Attack` (a pull
         // toward a grappled surface).

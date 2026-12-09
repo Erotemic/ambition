@@ -51,6 +51,9 @@ pub fn handle_blink_clusters(
     }
 
     let control_dt = dt.min(1.0 / 20.0);
+    if state.blink_hold_active && !state.blink_release_pending {
+        state.blink_pending_dir = input.blink_quick_dir.0;
+    }
     // A released short blink keeps preparing until it has had its minimum.
     if state.blink_hold_active && state.blink_release_pending {
         state.blink_hold_timer += control_dt;
@@ -84,35 +87,17 @@ pub fn handle_blink_clusters(
     // preparation (`blink_min_preparation`). An aimed blink has had more.
     if state.blink_hold_active && input.blink_released() && !state.blink_release_pending {
         state.blink_release_pending = true;
-        state.blink_pending_dir = input.blink_quick_dir.0;
     }
-    if state.blink_hold_active
-        && state.blink_release_pending
-        && (state.blink_aiming || state.blink_hold_timer >= tuning.abilities.blink_min_preparation)
+    if let Some(intent) = super::blink::BlinkIntent::preparing(
+        kinematics, abilities, state, tuning.abilities.blink_distance,
+    ).filter(|_| state.blink_release_pending
+        && (state.blink_aiming || state.blink_hold_timer >= tuning.abilities.blink_min_preparation))
     {
         // Quick blink direction in WORLD space, resolved through the MOVEMENT
         // frame mode at the seam (locomotion-framed). Zero stick → forward
         // along facing, which lives on the body's local side axis.
-        let fallback = kinematics.material.orthogonal().x_axis * kinematics.facing;
-        let aim = state.blink_pending_dir.normalize_or(fallback);
-        let precision = state.blink_aiming && abilities.abilities.precision_blink;
         let from = kinematics.pos;
-        let to = if precision {
-            super::blink::blink_destination_to_point_clusters(
-                world,
-                kinematics,
-                abilities,
-                kinematics.pos + state.blink_aim_offset,
-            )
-        } else {
-            super::blink::blink_destination_clusters(
-                world,
-                kinematics,
-                abilities,
-                aim,
-                tuning.abilities.blink_distance,
-            )
-        };
+        let to = intent.arrival(world, kinematics, abilities);
         if (to - from).length_squared() <= 1.0e-10 {
             state.blink_hold_active = false;
             state.blink_aiming = false;
@@ -127,7 +112,7 @@ pub fn handle_blink_clusters(
             state,
             from,
             to,
-            precision,
+            intent.precision,
             frame,
             tuning,
             events,

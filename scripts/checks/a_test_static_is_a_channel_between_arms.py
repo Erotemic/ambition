@@ -249,7 +249,9 @@ def test_side_statics() -> list[tuple[str, str, str]]:
     """`(path, NAME, declaration)` for every interior-mutable static in test code."""
     found: list[tuple[str, str, str]] = []
     for rel in _tracked_rust():
-        if "/target/" in rel or rel.startswith(".worktrees"):
+        # Vendored upstream crates (`third_party/`) keep their own tests;
+        # their statics are not this workspace's test arms.
+        if "/target/" in rel or rel.startswith((".worktrees", "third_party/")):
             continue
         path = REPO / rel
         try:

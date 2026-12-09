@@ -145,7 +145,10 @@ def workspace_source() -> tuple[list[str], list[str]]:
     a different population and saying nothing about this one.
     """
     tracked = subprocess.run(
-        ["git", "ls-files", "*.rs"], cwd=REPO, capture_output=True, text=True, check=True
+        # Vendored upstream crates (`third_party/`) are not this workspace:
+        # `bevy_ecs` defines `ResMut`, which the ledger names as external.
+        ["git", "ls-files", "*.rs", ":(exclude)third_party/"],
+        cwd=REPO, capture_output=True, text=True, check=True,
     ).stdout.split()
     blob = []
     for rel in tracked:

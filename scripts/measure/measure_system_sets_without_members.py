@@ -125,7 +125,8 @@ def main() -> int:
     # zero across every bucket is the empty-corpus tell, not a result** — and the
     # one reader who cannot apply that judgement is the script itself.
     listing = subprocess.run(
-        ["git", "ls-files", "*.rs"], cwd=REPO, capture_output=True, text=True
+        # Vendored upstream crates (`third_party/`) declare their own test sets.
+        ["git", "ls-files", "*.rs", ":(exclude)third_party/"], cwd=REPO, capture_output=True, text=True
     )
     if listing.returncode != 0:
         raise SystemExit(

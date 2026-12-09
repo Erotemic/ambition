@@ -132,7 +132,7 @@ members = [
 # dev/bevy_idle_systems measures executor overhead. Both own separate lockfiles.
 # fixtures/external_consumer tests the public ambition_platformer2d umbrella
 # as a third-party consumer, without workspace-only policy exemptions.
-exclude = ["fixtures/external_consumer", "fixtures/scripting_bakeoff", "dev/bevy_ceiling", "dev/bevy_idle_systems", "third_party/bevy_kira_audio", "third_party/bevy_yarnspinner"]
+exclude = ["fixtures/external_consumer", "fixtures/scripting_bakeoff", "dev/bevy_ceiling", "dev/bevy_idle_systems", "third_party/bevy_ecs", "third_party/bevy_kira_audio", "third_party/bevy_yarnspinner"]
 resolver = "2"
 
 # Centralize shared versions to avoid compiling duplicates (previously ron
@@ -298,6 +298,12 @@ codegen-units = 256
 # Temporary upstream fixes: pin immutable revisions, not moving branches.
 # Each patch needs an explicit retirement condition.
 [patch.crates-io]
+# A schedule's first build listed every pair of graph nodes no path connects,
+# for the set hierarchy and the set dependency graph too, where nothing reads
+# the list: the largest part of a direct entry's first long frame. See its
+# PATCHES.md. RETIRE when a bevy_ecs release builds that list only for the
+# flattened graph.
+bevy_ecs = { path = "third_party/bevy_ecs" }
 # Reuses one process's Yarn compilation of identical sources: each test App
 # parsed the dialogue again (about 0.9 s per App). See its PATCHES.md.
 # RETIRE when a bevy_yarnspinner release accepts a precompiled project or caches it.

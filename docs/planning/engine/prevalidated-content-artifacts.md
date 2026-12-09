@@ -159,6 +159,34 @@ The remaining long frames are the world preparation and the two digests,
 behind the load cover; they are the next candidates if the hitch matters on
 the desktop.
 
+**The schedule build (2026-12-09).** A DWARF profile of today's release
+direct entry (`385a29f37` and later) puts the largest single stall in the
+App's first update, which the frame census does not report (it skips the
+first frame as startup, and Bevy runs `Startup` inside the same update):
+building the `Update` schedule took 621 of the 686 main-thread samples
+between the first frame and the first spike. Bevy's `DagAnalysis::new`
+lists every pair of graph nodes that no path connects, an O(n²) list pushed
+one pair at a time, and the schedule build analyzes three graphs this way;
+only the flattened graph's list is read (ambiguity detection). The
+vendored `third_party/bevy_ecs` (see its `PATCHES.md`) skips the list for
+the set hierarchy and the set dependency graph and reserves the flattened
+graph's list once. The two analyses fell from 347 samples to 34, and the
+schedule build from 636 to 330.
+
+| Comparison (same tree, alternated, three runs each) | Before | After |
+| --- | --- | --- |
+| Debug test boot, each later boot (`probe_what_one_boot_costs`) | 3.51 to 3.75 s (median 3.66) | 3.18 to 3.41 s (median 3.27) |
+| Debug test boot, a process's first App | 14.76 to 15.06 s | 14.88 to 15.20 s (no change) |
+| Release direct entry, first long frame after the first update | 309 to 320 ms | 354 to 357 ms (not reduced: this frame is session preparation, not the schedule) |
+
+The two frames the census reports after a direct entry are session
+preparation, split among several parts of 40 to 80 ms each with no dominant
+one: the route's world preparation (LDtk load and merge), the construction
+services' mechanics digest (the prepared character registry's canonical
+encode, computed once per process), the world fingerprint (every room spec
+serialized to RON, which names the world's identity, so its encoding is not
+changed here) and the first room's publication.
+
 ## Starting point
 
 - `ambition_content_pack::compile` is the common parse, check, resolve, canonicalize, and lower path. Capability owners register schema handlers. It produces `PreparedContentPack`.

@@ -281,8 +281,10 @@ runs whenever a crate is selected; the 991 s row above did not count it.
 | 2026-12-08, `c06992546`: the rollback adapter at opt-level 0, `--changed` incremental | 261 s | 232 s | 307 s | 163 s | 293 s | 1277 s |
 | 2026-12-08, `3358732e0`: the repo tooling tier deselected | 174 s | 234 s | 301 s | 163 s | 283 s | 1175 s |
 | 2026-12-08, `27313a268`: a one-line edit of `ambition_platformer2d_core` instead (89 crates, 321 modules, the wide tier) | 192 s | 215 s | 295 s | 13 s | 204 s | 936 s |
+| 2026-12-09, `4cacc1a5d`: the combat edit again, the first run after the `bevy_ecs` revert and a day of merges (test profile rebuilt) | 179 s | 660 s | 305 s | 159 s | 303 s | 1619 s |
+| 2026-12-09, `4cacc1a5d`: the same edit, warm | 193 s | 229 s | 303 s | 162 s | 279 s | 1193 s |
 
-Every job passed in the last three. The core edit selects 89 of 127 crates,
+Every job passed in each run from `c06992546` on. The warm combat edit at `4cacc1a5d` is 18 s slower than at `3358732e0`, from the tests merged in the day between, and is 7 s under 20 minutes. Its jobs run one after another and the unit job runs its 127 libtest binaries one at a time, so a binary's single-threaded tail is the next lever; refreshing the routine tier from the `ceb8c7aa8` full run would not be (it puts 737 `app_it` tests at 10 s or more against the 888 the tier skips now). The core edit selects 89 of 127 crates,
 so it runs under the wide tier (every test of 6 s or more goes to the full
 run) and finishes sooner than the narrower combat edit; with the rollback
 adapter at opt-level 0, rebuilding under a deep crate no longer pushes the

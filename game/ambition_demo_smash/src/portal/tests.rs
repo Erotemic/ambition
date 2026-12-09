@@ -21,6 +21,7 @@ fn params(lifetime_s: f32) -> PortalPairParams {
     PortalPairParams {
         rise: 320.0,
         opening_s: 0.0,
+        land_on_support: false,
         half_extent: (26.0, 6.0),
         lifetime_s,
         close_on_transit: false,
@@ -146,12 +147,14 @@ fn an_expired_pair_closes_at_both_ends() {
 }
 
 fn came_out_at(app: &mut App, body: Entity, at: ae::Vec2) {
+    let channel = placed(app).into_iter().find(|end| end.1 == at)
+        .map_or(PortalChannel::Gun(ambition_platformer2d::portal::PortalGunColor::ORANGE), |end| end.0);
     app.world_mut().write_message(ambition_platformer2d::portal::PortalBodyTransited {
         body,
         transfer: ambition_platformer2d::portal::PortalTransfer::new(
             ae::Vec2::ZERO, ae::Vec2::ZERO, ae::frame::BodyMaterial::IDENTITY,
-            &ambition_platformer2d::portal::PlacedPortal::fixed(ambition_platformer2d::portal::PortalChannel::Gun(ambition_platformer2d::portal::PortalGunColor::BLUE), ae::Vec2::ZERO, -ae::Vec2::Y, 40.0).unwrap(),
-            &ambition_platformer2d::portal::PlacedPortal::fixed(ambition_platformer2d::portal::PortalChannel::Gun(ambition_platformer2d::portal::PortalGunColor::ORANGE), at, ae::Vec2::Y, 40.0).unwrap(),
+            &PlacedPortal::fixed(channel.partner(), ae::Vec2::ZERO, -ae::Vec2::Y, 40.0).unwrap(),
+            &PlacedPortal::fixed(channel, at, ae::Vec2::Y, 40.0).unwrap(),
             &ambition_platformer2d::portal::PortalTuning::default(), ae::frame::thread::ClockRate::SHARED
         ).unwrap(),
         tick: 0,

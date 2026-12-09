@@ -234,6 +234,18 @@ fn a_body_sees_another_bodys_ledge_as_ground() {
     assert_eq!(ground(&viewer), None);
 }
 
+#[test]
+fn the_floor_below_a_long_fall_is_available_to_the_brain() {
+    let mut viewer = body(ae::Vec2::new(100.0, 40.0), ActorFaction::Enemy);
+    viewer.on_ground = false;
+    let view = build_world_view(
+        &viewer, &[], &[], &[], &arena_world(), &[], &FactionRelations::default(),
+        Perception::Sighted { viewport_half: ae::Vec2::splat(40.0) }, 0.0,
+    );
+    assert_eq!(view.ground_below(), Some(200.0));
+    assert_eq!(view.terrain.len(), 1);
+}
+
 /// Body-generic + relational: an Enemy body and a Boss body, made mutually
 /// hostile, each perceive the other as a hostile target — and the SAME builder
 /// runs for a Player-faction body (guardrail #1: no enemy-only path).

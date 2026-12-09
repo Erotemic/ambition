@@ -68,7 +68,10 @@ fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port
         let geometry = room.solids()?;
         let solids = geometry.blocks.iter().filter(|block| ae::collision_semantics::is_full_collision_surface(block.kind)
             || block.kind == ae::world::BlockKind::OneWay)
-            .map(|block| [block.aabb.min.x, block.aabb.min.y, block.aabb.max.x, block.aabb.max.y]).collect();
+            .map(|block| block.aabb)
+            .chain(geometry.carried_support_bounds(ae::Vec2::Y, Some(body.to_bits())))
+            .map(|bounds| [bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y])
+            .collect();
         let match_cast = world.get::<ambition_platformer2d_shared_tangle::markers::MatchSeat>(body).is_some();
         let gravity = world.get::<ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>(body)
             .map_or(0.0, |frame| frame.get().acceleration().y);
@@ -89,12 +92,14 @@ fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port
 fn held_pairs_of(world: &World, scope: Entity) -> Option<ambition_portal_port::HeldPairs> {
     // ⛔ A record is not a connection: an admitted pair is open only while
     // both its ends exist and are joined (off the dead channel).
-    let joined = |end: Entity| world.get::<PlacedPortal>(end).is_some_and(|portal| portal.channel != crate::UNRESOLVED_LINK_CHANNEL);
+    let usable = |end: Entity| world.get::<PlacedPortal>(end).is_some_and(|portal| {
+        portal.is_open() && portal.channel != crate::UNRESOLVED_LINK_CHANNEL
+    });
     let mut pairs: Vec<_> = world.get::<HeldPortalPairs>(scope).map_or_else(Vec::new, |held| {
         held.0.iter().map(|record| ambition_portal_port::HeldPairState {
             module: record.module.to_string(), slot: record.slot,
             outcome: match record.outcome {
-                HeldPairOutcome::Open if !record.ends.iter().all(|end| joined(*end)) => HeldPairOutcome::Pending,
+                HeldPairOutcome::Open if !record.ends.iter().all(|end| usable(*end)) => HeldPairOutcome::Pending,
                 outcome => outcome,
             },
             request: record.request,
@@ -345,9 +350,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
             && !foreign(owner, r)
             && submitted.iter().any(|s| s.scope == owner && module_of(&s.entry) == &*r.module && s.value.slot == r.slot)
     };
-    // Where bodies came out this tick: a transit names its exit point, which
-    // is the exit end's centroid, and not the end.
-    let exits: Vec<_> = transits.read().map(|transit| (live.of(transit.body), transit.transfer.exit.frame.origin)).collect();
+    let exits: Vec<_> = transits.read().map(|transit| (live.of(transit.body), transit.transfer.exit_channel)).collect();
     for (owner, mut held) in &mut holders {
         // A refusal is this phase's last answer, not a hold: its slot's next
         // ask is judged again.
@@ -360,12 +363,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
             let used = record.ends.iter().any(|end| {
                 portals.get(*end).is_ok_and(|(_, _, portal, _)| {
                     if !portal.is_open() { return false; }
-                    let reach = portal.opening_half_extent();
-                    exits.iter().any(|(room, exit)| {
-                        if *room != live.of(owner) { return false; }
-                        let offset = (*exit - portal.pos).abs();
-                        offset.x <= reach.x && offset.y <= reach.y
-                    })
+                    exits.contains(&(live.of(owner), portal.channel))
                 })
             });
             if used {
@@ -480,6 +478,13 @@ fn lower_held_portal_pairs<L: LowersIn>(
         let dt = time.as_deref().map_or(0.0, ambition_time::WorldTime::sim_dt);
         let interest = |portal: &PlacedPortal| {
             use ambition_platformer2d_shared_tangle::markers::CastFramingInterest;
+            let approach = |end: &PortalEnd| {
+                let at = ae::Vec2::from(end.at);
+                let n = ae::Vec2::from(end.normal).normalize_or_zero();
+                let along = n.perp().abs() * (end.half_length + 20.0);
+                let front = at + n * 104.0;
+                ae::Aabb { min: at.min(front) - along, max: at.max(front) + along }
+            };
             pair.frame_cast.then(|| {
                 let half = body_sizes.get(s.scope).map_or(ae::Vec2::ZERO, |kin| kin.size() * 0.5);
                 let emergence = portal.pos + portal.normal * (half.dot(portal.normal.abs()) + 12.0);
@@ -490,6 +495,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
                         min: (portal.pos - along).min(emergence - half),
                         max: (portal.pos + along).max(emergence + half),
                     },
+                    approach: portal.is_open().then(|| pair.ends.each_ref().map(approach)),
                 }
             })
         };

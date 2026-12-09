@@ -18,6 +18,9 @@ pub struct PortalPairParams {
     /// Time from the first visible aperture to traversal.
     #[serde(default)]
     pub opening_s: f32,
+    /// Place the exit above a support in a room outside a fighter match.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub land_on_support: bool,
     /// Half-extent of each aperture. Wide enough to fall into without aiming,
     /// or the recovery is a precision test rather than a route.
     pub half_extent: (f32, f32),
@@ -103,7 +106,8 @@ mod tests {
     fn params() -> PortalPairParams {
         PortalPairParams {
             rise: 320.0,
-        opening_s: 0.0,
+            opening_s: 0.0,
+            land_on_support: true,
             half_extent: (26.0, 6.0),
             lifetime_s: 2.5,
             close_on_transit: false,

@@ -36,6 +36,7 @@ Generate its path-consumer inventory with
 | chargen_studio.sh | Supported launcher for the independent character-authoring UI. |
 | agent_worktree.sh | Worktree coordinator interface. |
 | mirror_assets_for_worktree.py | Prepare generated assets for a worktree. |
+| sync_assets.sh | [Synchronize accepted generated assets](regen/README.md#synchronize-accepted-generated-content-between-development-machines) between machines. |
 | goal_guard.py | Goal-state CLI used by agents and hooks. |
 | goal_guard_hook.sh | Installed hook entry point for the goal-state CLI. |
 

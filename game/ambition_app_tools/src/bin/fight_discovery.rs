@@ -32,7 +32,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use ambition_app::rl_sim::{
-    AgentAction, AgentObservation, AmbitionSim, Platformer2dSimHarness,
+    ambition_sim_composition, AgentAction, AgentObservation, Platformer2dSimHarness,
     Platformer2dSimHarnessOptions, TimestepMode,
 };
 use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, ConductedSequence};
@@ -60,6 +60,7 @@ struct Options {
     seconds: f32,
     seeds: u64,
     out: PathBuf,
+    library: Option<String>,
 }
 
 fn parse_options() -> Options {
@@ -72,6 +73,7 @@ fn parse_options() -> Options {
     let mut seconds = 180.0;
     let mut seeds = 2;
     let mut out = None;
+    let mut library = None;
     while let Some(arg) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| usage(&format!("{arg} needs a value")));
         match arg.as_str() {
@@ -83,6 +85,7 @@ fn parse_options() -> Options {
             "--seconds" => seconds = value().parse().unwrap_or_else(|_| usage("--seconds is a number")),
             "--seeds" => seeds = value().parse().unwrap_or_else(|_| usage("--seeds is a count")),
             "--out" => out = Some(PathBuf::from(value())),
+            "--library" => library = Some(value()),
             "-h" | "--help" => usage(""),
             other => usage(&format!("unknown argument {other}")),
         }
@@ -93,7 +96,7 @@ fn parse_options() -> Options {
         word => vec![Policy::parse(word).unwrap_or_else(|| usage(&format!("unknown policy {word}")))],
     };
     let out = out.unwrap_or_else(|| PathBuf::from("target/fight_discovery").join(&room));
-    Options { room, boss, aim_at_boss, use_rising_portals, policies, seconds, seeds, out }
+    Options { room, boss, aim_at_boss, use_rising_portals, policies, seconds, seeds, out, library }
 }
 
 fn usage(problem: &str) -> ! {
@@ -102,7 +105,7 @@ fn usage(problem: &str) -> ! {
     }
     eprintln!(
         "usage: fight_discovery --room <arena> [--boss <id>] [--policy all|sandbag|random|aggressor] [--aim-at-boss] [--use-rising-portals] \
-         [--seconds N] [--seeds N] [--out DIR]"
+         [--seconds N] [--seeds N] [--out DIR] [--library PATH]"
     );
     std::process::exit(2);
 }
@@ -190,7 +193,7 @@ impl Driver {
     }
 
     fn act(
-        &mut self, obs: &AgentObservation, aim: Option<ae::Vec2>, route: Option<PortalGoal>,
+        &mut self, obs: &AgentObservation, aim: Option<ae::Vec2>, route: Option<PortalGoal>, leaving: Option<f32>,
     ) -> AgentAction {
         self.tick += 1;
         let mut action = AgentAction::default();
@@ -212,7 +215,10 @@ impl Driver {
             }
             Policy::Aggressor => {
                 let player = ae::Vec2::new(obs.player_pos.0, obs.player_pos.1);
-                if let Some(entry) = route {
+                if let Some(side) = leaving {
+                    steer(&mut action, side);
+                    action.dash = obs.dash_charges > 0 && obs.player_vel.0 * side < 90.0 && self.tick % 8 == 1;
+                } else if let Some(entry) = route {
                     let dx = entry.pos.x - player.x;
                     let vx = obs.player_vel.0;
                     let lateral = ((dx - 0.12 * vx) / 40.0).clamp(-1.0, 1.0);
@@ -437,7 +443,14 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let harness = Platformer2dSimHarnessOptions::default()
         .with_timestep(TimestepMode::fixed_60hz())
         .with_required_start_room(options.room.clone());
-    let mut sim = Platformer2dSimHarness::new_with_options(harness)
+    let mut sim = Platformer2dSimHarness::build(harness, |app, harness| {
+        if let Some(path) = &options.library {
+            ambition_platformer2d::content::libraries::install(
+                app.world_mut(), std::path::Path::new("."), std::slice::from_ref(path), None,
+            )?;
+        }
+        ambition_sim_composition(app, harness)
+    })
         .unwrap_or_else(|error| panic!("the arena `{}` builds headlessly: {error}", options.room));
     for _ in 0..30 {
         sim.step(AgentAction::default());
@@ -459,6 +472,8 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let trace_portals = std::env::var_os("AMBITION_TRACE_RISING_PORTAL").is_some();
     let mut previous_body_move = None;
     let mut fighter_control = false;
+    // Clear the mouth before steering back toward a target over it.
+    let mut exit_goal: Option<(usize, f32, f32)> = None;
     for frame in 0..frames {
         let previous = sim.observation();
         let route = aim.filter(|_| options.use_rising_portals && matches!(policy, Policy::Aggressor))
@@ -470,7 +485,10 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
                     .collect();
                 rising_portal(&previous, target, &local)
             });
-        let action = driver.act(&previous, aim, route);
+        exit_goal = exit_goal.filter(|&(start, goal, side)| {
+            !previous.on_ground && frame - start < 40 && (goal - previous.player_pos.0) * side > 0.0
+        });
+        let action = driver.act(&previous, aim, route, exit_goal.map(|(_, _, side)| side));
         if let Some(goal) = route.filter(|_| trace_portals) {
             eprintln!("portal approach t={:.2} player={:?} velocity={:?} grounded={} steer={:.2} jump={} entry={:?} half={:.1}",
                 frame as f32 * DT, previous.player_pos, previous.player_vel, previous.on_ground,
@@ -524,6 +542,13 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
         tick.transfer = world.get_resource::<bevy::prelude::Messages<PortalBodyTransited>>()
             .and_then(|messages| portal_messages.read(messages).filter(|event| event.body == player).last())
             .map(|event| event.transfer);
+        if let Some(transfer) = tick.transfer.filter(|transfer| {
+            route.is_some() && transfer.exit_pos.y < transfer.entry_pos.y - 70.0
+        }) {
+            let side = transfer.exit_vel.x.signum();
+            let clearance = transfer.exit.half_length + previous.player_size.0 * 0.5;
+            exit_goal = Some((frame, transfer.exit.frame.origin.x + side * clearance, side));
+        }
         if let Some(transfer) = tick.transfer.filter(|_| trace_portals) {
             eprintln!("portal transfer t={:.2} {} {:?} to {:?}, velocity {:?}",
                 tick.t, tick.phase, transfer.entry_pos, transfer.exit_pos, transfer.exit_vel);

@@ -425,7 +425,7 @@
                 ] },
                 interrupts: [(on: OnPhaseEnter(phase: Phase1), cooldown_s: 0.0, enter: "first_pair")],
             ),
-            // Show the detached fists once after the clamp.
+            // Open a route to the scholar after the clamp. The fists follow.
             phase2: (
                 steps: [
                     Rest(duration: 0.7),
@@ -475,6 +475,10 @@
                     ]),
                 ],
                 stances: { "detached_fists": [
+                    Telegraph(profile: Special("stomp"), duration: 0.95,
+                        telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
+                    Strike(profile: Special("stomp"), duration: 1.55),
+                    Rest(duration: 1.65),
                     Telegraph(profile: Special("demonstrate"), duration: 1.0,
                         telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.charge")))),
                     Strike(profile: Special("demonstrate"), duration: 1.5),

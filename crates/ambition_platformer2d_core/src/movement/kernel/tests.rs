@@ -2003,6 +2003,33 @@ fn a_motion_refusal_steps_with_portals_closed_and_does_not_replay_an_old_sweep()
     assert!(result.events.reset.is_none());
 }
 
+#[test]
+fn a_body_can_withdraw_when_a_second_portal_exceeds_its_budget() {
+    use crate::frame::{MapConvention, PortalAperture, PortalFrame};
+    use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink, RefusalReason};
+
+    let aperture = |x, y, normal| PortalAperture {
+        frame: PortalFrame::fixed(Vec2::new(x, y), normal), half_length: 50.0,
+    };
+    let links = [
+        PortalLink::both_ways(0, (aperture(200.0, 500.0, Vec2::NEG_Y), aperture(600.0, 200.0, Vec2::Y)), MapConvention::Reflection),
+        PortalLink::both_ways(2, (aperture(600.0, 208.0, Vec2::NEG_Y), aperture(900.0, 200.0, Vec2::Y)), MapConvention::Reflection),
+    ].concat();
+    let world = empty_world();
+    let mut scratch = BodyClusterScratch::new_with_abilities(Vec2::new(200.0, 499.0), AbilitySet::default());
+    scratch.kinematics.vel = Vec2::new(0.0, -180.0);
+    let mut model = MotionModel::axis_swept(AxisSweptParams::default());
+    let result = step_motion(&mut model, &mut scratch.as_mut(), MotionStepContext {
+        world: &world,
+        admission: Some(MotionAdmission { span: Default::default(), links: &links, first: Some(0), budget: PieceBudget::SINGLE_HOP }),
+        input: InputState::default(), frame: MotionFrame::from_direction(Vec2::Y, 0.0),
+        facing_intent: 0.0, dt: 1.0 / 60.0, contact: crate::movement::BodyContactField::NONE,
+        pose_owned_externally: false, recovery_commitment_outstanding: false,
+    });
+    assert_eq!(result.events.motion_refusal.map(|refusal| refusal.reason), Some(RefusalReason::HopLimit));
+    assert!(scratch.kinematics.pos.y < 498.0, "the body stopped while it was moving out of the aperture");
+}
+
 
 #[test]
 fn material_scale_changes_authored_control_units_and_takes_the_frame_as_given() {

@@ -167,6 +167,7 @@ pub fn admit_room_replay(
     controlled: Option<Res<ambition_platformer2d_shared_tangle::markers::ControlledSubject>>,
     identities: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    active_match: Option<Res<ambition_match::ActiveMatch>>,
     mut pending: ResMut<
         ambition_platformer2d_session::lifecycle_commit::PendingLifecycleCommit,
     >,
@@ -184,6 +185,10 @@ pub fn admit_room_replay(
     let Some(first) = asked.next() else {
         return;
     };
+    if active_match.is_some() {
+        asked.count();
+        return;
+    }
     let reason = first.reason;
     let refight = first.refight || asked.any(|request| request.refight);
     let Some(rooms) = rooms.as_ref() else {

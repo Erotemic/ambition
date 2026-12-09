@@ -44,6 +44,31 @@ reached Scout in the next engagement. Longer exchanges, defense and the
 scholar's recovery still need work.
 [Arena and normal attack measurements](../../../dev/ambition_dev_measurements/summaries/smash-shoulder-combat-and-normals-2026-12-09.md)
 
+After a Phase 2 handoff, the scholar keeps fighter control if either
+fighter leaves the shoulders. A scripted launch or phase action can
+still take control. Fighter control resumes after that action without
+waiting for Scout to board again. The stomp boarding route remains open after use.
+The exit points up and toward the center of its shoulder so that Scout
+can move clear before falling. Check how long Scout can stay in reach
+in the arena and whether he can follow the scholar's recovery.
+Action at a Distance can select a landing column in the arena from
+the current supports. On the Smash stage it also offers repositioning
+when the caster is already above safe ground.
+The first Phase 2 stomp now gives Scout a boarding route before the
+detached fists attack. The scripted buck that follows damage belongs to
+the mounted opening. After a scripted interruption, the scholar keeps his
+opponent habits and input budget and starts a new perception history.
+Portal placement and fighter perception both read the giant's carried
+supports. The fighter can also see a landing surface directly below a
+long fall, beyond its local view. In the 65 s arena replay, Scout boarded
+at 16.05 s and the scholar used one portal cast during fighter control.
+He landed two forward aerials and a low tilt before the phase changed.
+The formation-gated Enrage trial gave no shared fighter time in that
+phase. Check the escort's formation and the scholar's scripted recovery
+before changing the handoff again.
+[Arena and strike-track measurements](../../../dev/ambition_dev_measurements/summaries/smash-sustained-duel-and-strike-tracks-2026-12-09.md)
+[Persistent portal and arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md)
+
 ## One man, three sheets, one table
 
 - **The drawing.** One SVG rig (the renderer's `gnu_ton_scholar_villain`:
@@ -56,10 +81,11 @@ scholar's recovery still need work.
 - **The table.** `game/ambition_content/assets/data/movesets/gnu_ton.ron`:
   28 moves (a jab string of three, three tilts, three smashes, five aerials,
   dash attack, taunt, five specials, the grab kit). The roster fighter plays
-  it. The boss uses nine moves in scripted duels and adds the upward and
-  backward aerials when the fighter brain has control. Each uses the
-  same source `MoveSpec` with hearts, fixed launch, and reach for his larger
-  body. Both games use the source move's timing.
+  it. The boss keeps the nine scripted attacks. During fighter control
+  he can use the normal attack bindings, their unbound follow-ups, the
+  book smash, and Action at a Distance. The source `MoveSpec` supplies
+  timing and cancel windows for those moves. The encounter sets hearts,
+  fixed launch and reach for his larger body.
 
 ## The fighter (`npc_gnu_ton`)
 

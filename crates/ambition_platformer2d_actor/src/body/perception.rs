@@ -1181,17 +1181,32 @@ pub fn build_world_view<'p>(
     let visible = |bounds: ae::Aabb| {
         bounds.strict_intersects(viewport_aabb) || (outside_the_room && bounds.strict_intersects(room))
     };
+    // A long fall can have a landing surface below the visible terrain.
+    let landing = (!body.on_ground).then(|| {
+        let frame = self_view.acceleration_frame();
+        let half = frame.project_half_extents(body.half_extent, ae::AccelerationFrame::new(ae::Vec2::Y));
+        (frame.down, half)
+    });
+    let can_land_below = |bounds: ae::Aabb| {
+        landing.is_some_and(|(down, half)| {
+            ae::geometry::aabb_line_interval(body.pos, down, bounds.contact_centers(half))
+                .is_some_and(|interval| interval.exit > 0.0)
+        })
+    };
     let blocks = world
         .blocks
         .iter()
         .filter_map(|b| perceived_solid_kind(b.kind).map(|kind| (b, kind)))
-        .filter(|(b, _)| visible(b.aabb))
+        .filter(|(b, kind)| visible(b.aabb) || (*kind != SolidKind::Hazard && can_land_below(b.aabb)))
         .map(|(b, kind)| PerceivedSolid {
             aabb: b.aabb,
             kind,
             open_for_self: open_gates.contains(&b.name.as_str()),
         });
-    let terrain = blocks.chain(carried_supports(world, body).filter(|support| visible(support.aabb))).collect();
+    let supports = world.carried_support_bounds(body.gravity_down, body.viewer.map(Entity::to_bits))
+        .filter(|&aabb| visible(aabb))
+        .map(|aabb| PerceivedSolid { aabb, kind: SolidKind::OneWay, open_for_self: false });
+    let terrain = blocks.chain(supports).collect();
 
     let portals = portals
         .iter()
@@ -1217,31 +1232,6 @@ pub fn build_world_view<'p>(
         remainder,
         launch_law: body.launch_law,
     }
-}
-
-/// Approximate flat surfaces that a body carries as one-way ground in the view.
-fn carried_supports<'a>(
-    world: &'a ae::World,
-    body: &'a PerceptionBody,
-) -> impl Iterator<Item = PerceivedSolid> + 'a {
-    let down = body.gravity_down;
-    let own = body.viewer.map(Entity::to_bits);
-    world.chains.iter().filter(move |line| line.carrier.is_some() && line.carrier != own)
-        .flat_map(move |line| {
-            (0..line.segment_count()).filter_map(move |segment| {
-                let (a, b) = line.segment(segment);
-                let edge = b - a;
-                if line.normal(segment).dot(-down) < 0.98 || edge.dot(down).abs() > 6.0 {
-                    return None;
-                }
-                let half_skin = down.abs() * 0.5;
-                Some(PerceivedSolid {
-                    aabb: ae::Aabb::new((a + b + down) * 0.5, edge.abs() * 0.5 + half_skin),
-                    kind: SolidKind::OneWay,
-                    open_for_self: false,
-                })
-            })
-        })
 }
 
 /// The peers a body attends to, in the order they are kept, and what it did

@@ -3504,6 +3504,70 @@ fn pad_axis(app: &mut App, pad: Entity, axis: GamepadAxis, value: f32) {
     ));
 }
 
+#[test]
+fn delete_restarts_the_selected_cast_on_the_host() {
+    use ambition_platformer2d::{
+        actor::FighterStocks,
+        characters::{actor::CharacterForm, control::DrivingParticipant},
+        versus_match::{ActiveMatch, MatchSeat},
+    };
+
+    let cast = |app: &mut App| {
+        let world = app.world_mut();
+        let mut query = world.query::<(Entity, &MatchSeat, &CharacterForm, Option<&DrivingParticipant>, &FighterStocks)>();
+        let mut seats: Vec<_> = query.iter(world).map(|(body, seat, form, driver, stocks)| {
+            (seat.0, form.0.clone(), driver.map(|driver| driver.0), stocks.remaining, body)
+        }).collect();
+        seats.sort_by_key(|seat| seat.0);
+        seats
+    };
+    for count in [2, 4] {
+        let mut app = shell_host_app();
+        let pad = app.world_mut().spawn(Gamepad::default()).id();
+        settle(&mut app);
+        launch_row(&mut app, "Smash Siblings");
+        cycle_role(&mut app, 0, 1);
+        let role = screen(&app).role_button(1);
+        pad_click(&mut app, pad, role);
+        for seat in 2..count {
+            cycle_role(&mut app, seat, 1);
+        }
+        for (seat, fighter) in ["player_robot_v3", "npc_gnu_ton", "npc_alice", "goblin"].into_iter().take(count).enumerate() {
+            pick_fighter(&mut app, seat, fighter);
+        }
+        assert_eq!(start_and_report(&mut app), MatchStart::Activated { seats: count });
+        wait_for_the_round_to_go_live(&mut app);
+        let old = app.world().resource::<ActiveMatch>().instance();
+        let before = cast(&mut app);
+        assert_eq!(before.len(), count);
+        assert!(before[0].2.is_some() && before[1].2.is_some());
+        assert_ne!(before[0].2, before[1].2);
+        assert!(before.iter().skip(2).all(|seat| seat.2.is_none()));
+        if count == 2 {
+            let scout = before[0].4;
+            use ambition_platformer2d::characters::action_scheme::DerivedActionScheme;
+            use ambition_platformer2d::entity_catalog::action_scheme::ControlSlot;
+            let scheme = app.world().get::<DerivedActionScheme>(scout).unwrap().scheme.as_ref().unwrap();
+            assert!(!scheme.has_slot(ControlSlot::Projectile));
+            tap(&mut app, KeyCode::KeyV);
+            let world = app.world_mut();
+            assert!(world.query::<&ambition_platformer2d::projectiles::ProjectileOwner>()
+                .iter(world).all(|owner| owner.0 != scout));
+        }
+        app.world_mut().get_mut::<FighterStocks>(before[0].4).unwrap().remaining = 1;
+
+        tap(&mut app, KeyCode::Delete);
+        assert!(hold_until(&mut app, |app| app.world().get_resource::<ActiveMatch>()
+            .is_some_and(|active| active.instance() != old)).is_some(), "Delete did not start a fresh match");
+        let after = cast(&mut app);
+        assert_eq!(after.len(), count);
+        for (before, after) in before.into_iter().zip(after) {
+            assert_eq!((&before.0, &before.1, &before.2, &before.3), (&after.0, &after.1, &after.2, &after.3));
+            assert_ne!(before.4, after.4);
+        }
+    }
+}
+
 /// The two authored portal recoveries show both mouths before they take the owner.
 #[test]
 fn portal_recoveries_wait_before_transit_on_the_host() {
@@ -3538,6 +3602,9 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
         }
         pad_axis(&mut app, pad, GamepadAxis::LeftStickX, aim);
         pad_axis(&mut app, pad, GamepadAxis::LeftStickY, 1.0);
+        if character == "npc_gnu_ton" {
+            pad_hold(&mut app, pad, GamepadButton::East, 1.0);
+        }
         pad_hold(&mut app, pad, GamepadButton::West, 1.0);
         for _ in 0..3 {
             app.update();
@@ -3545,8 +3612,12 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
         pad_axis(&mut app, pad, GamepadAxis::LeftStickX, 0.0);
         pad_axis(&mut app, pad, GamepadAxis::LeftStickY, 0.0);
         pad_hold(&mut app, pad, GamepadButton::West, 0.0);
-        assert!(app.world().get::<MovePlayback>(owner).is_some_and(|playback| playback.spec.id == move_id),
-            "{character}: the up-special input did not select {move_id}");
+        pad_hold(&mut app, pad, GamepadButton::East, 0.0);
+        let world = app.world();
+        let playing = world.get::<MovePlayback>(owner).map(|playback| playback.spec.id.as_str());
+        assert_eq!(playing, Some(move_id), "{character} after a physical up-special at {start:?}; body {:?}, controls {:?}",
+            world.get::<ae::BodyKinematics>(owner).map(|body| body.pos),
+            world.get::<ambition_platformer2d::characters::control::ActorControl>(owner).map(|control| &control.0));
 
         let mut opening_ticks = 0;
         let mut ready = false;
@@ -3583,6 +3654,10 @@ fn portal_recoveries_wait_before_transit_on_the_host() {
             app.world().get::<ae::BodyGroundState>(owner).is_some_and(|ground| ground.on_ground)
         }).is_some(), "{character} did not land after emergence");
         assert_eq!(app.world().get::<actor::FighterStocks>(owner).unwrap().remaining, stocks);
+        let world = app.world_mut();
+        assert_eq!(world.query::<&PlacedPortal>().iter(world).filter(|portal| {
+            portal.opening.is_some() && portal.is_open()
+        }).count(), 2, "the pair closed as soon as the fighter recovered");
     }
 }
 

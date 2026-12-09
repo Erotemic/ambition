@@ -116,7 +116,7 @@ See the [input and encounter measurements](../../../dev/ambition_dev_measurement
   and jump inputs. The near entrance reduced the Phase 2 approach to
   about 95 px. Scout's held jump then peaked 5 px below the opening.
   Lowering it let him reach the upper portal. The open pair returned
-  him to the floor about 0.28 s later. The portal now closes after use.
+  him to the floor about 0.28 s later. That pass closed the portal after use.
   In the full repeat Scout landed on the raised ground twice, dealt
   14 damage in Phase 2, and reached Enrage. GNU-ton attempted two jabs
   in Phase 2. Move more ordinary fighting decisions to the shared brain
@@ -187,6 +187,43 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   Platforms after a low, aimed recovery with rim contact. The hosted
   tests use ordinary gamepad up-special inputs and check that the fighters
   keep their stocks. Check casting, sound and interruption in human matches.
+- Alice's and GNU-ton's pairs stay open for 5.5 s after the opening. A hit
+  can still stop the opening. Once a connection opens, any eligible body
+  can use it. The camera frames both mouths during startup and includes
+  them again when a fighter comes near an opening from the front.
+- Onstage, the move first looks for a clear exit above a landing surface
+  in the aimed direction, or ahead on neutral input. Offstage recovery
+  retains the unlimited search and stage spawn fallback.
+- If a body spans a portal and a later cut exceeds its material budget,
+  the movement step keeps the admitted links. This lets the body withdraw
+  without closing either pair. A focused test covers withdrawal from two
+  nearby pairs. The reported jump and up-special trap may have a different
+  cause.
+- In a medium-quality match capture, the simultaneous jump and up-special
+  started GNU-ton's cast offstage. He fell into the entrance, moved about
+  104 px toward the stage at transit, and landed with both mouths open.
+  The sampled camera center moved about 6 px between the frames on either
+  side of transit. A separate press during hitstun did not start the cast.
+  After landing recovery ended, a second jump entered the exit and returned
+  through the same pair. Directional input then moved him away. A jump
+  during landing recovery did not fire.
+- Both fighters later had active pairs. The first expired while the second
+  remained in use. Onstage neutral up-special moved GNU-ton 100 px forward
+  in a take with a passive opponent. An opponent interrupted the opening
+  in a separate match.
+
+### Match reset and Scout's inputs
+
+- Delete starts a new match from the prepared seats. It keeps the fighter
+  selections and the human and CPU assignments. The match clock, stocks,
+  fighters, and their owned combat objects start again. The cast camera
+  clears its old frame when all its subjects change.
+- The hosted test used Delete with two human seats, then with two human
+  and two CPU seats. It checked a new match identity, stock restoration,
+  and the same fighter forms and controller assignments.
+- V uses Scout's exploration projectile slot. Smash excludes that slot
+  through its rules. Authored move projectiles and Phase Shift use their
+  existing inputs.
 
 ### Scout's blink
 
@@ -204,6 +241,15 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
 
 ### Aerial coverage
 
+- Scout's neutral aerial samples the blade as it passes the front, top,
+  back and underside. The forward and backward cuts read local strike
+  shapes from the articulated sword as each window opens. The sheet also
+  has a combined shape for queries that need the full sweep. The forward
+  and backward clips use 14 poses. The neutral and upward cuts still use
+  regions from the moveset. A continuous strike can hit each target once.
+- The neutral aerial contacted Goblin once in each of five takes. The
+  target at the more distant rear offset took its hit during the third
+  region. The directional aerials still need broader exchange evidence.
 - Fia's Press Fit threatens the space from her shoulder through the thrust
   and stays active as the arm extends. Three hosted takes hit Alice. A
   fourth missed below the thrust by 3 px. It made contact in six of nine
@@ -219,8 +265,16 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   during shield once the setup put his feet on the stage. In one CPU bout,
   Fia's rear heel made contact twice in three uses. Check whether CPUs can
   find the sweep and grab openings in a live bout.
+- The brain now checks a segmented swing against the region that is active
+  when the opponent can reach it. In one 40 s Alice–Fia bout, both of Fia's
+  jabs landed in one string. Alice converted a grab into a pummel, up-throw,
+  and Nonce Flick. Check this result across opponents and human play.
 
 See the [shoulder combat and normal attack measurements](../../../dev/ambition_dev_measurements/summaries/smash-shoulder-combat-and-normals-2026-12-09.md).
+
+See the [persistent portal and Scout aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md).
+
+See the [sustained duel and strike-track measurements](../../../dev/ambition_dev_measurements/summaries/smash-sustained-duel-and-strike-tracks-2026-12-09.md).
 
 See the [recovery, blink and aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-follow-through-2026-12-09.md).
 

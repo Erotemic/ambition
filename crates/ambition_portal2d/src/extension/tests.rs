@@ -495,13 +495,13 @@ fn open_ends(app: &mut App) -> Vec<(ae::Vec2, f32)> {
     q.iter(world).map(|(_, portal)| (portal.pos, portal.half_thickness)).collect()
 }
 
-fn came_out_at(app: &mut App, body: Entity, at: ae::Vec2) {
+fn came_out_at(app: &mut App, body: Entity, at: ae::Vec2, channel: crate::PortalChannel) {
     app.world_mut().write_message(crate::PortalBodyTransited {
         body,
         transfer: crate::PortalTransfer::new(
             ae::Vec2::ZERO, ae::Vec2::ZERO, ae::frame::BodyMaterial::IDENTITY,
-            &crate::PlacedPortal::fixed(crate::PortalChannel::Gun(crate::PortalGunColor::BLUE), ae::Vec2::ZERO, -ae::Vec2::Y, 40.0).unwrap(),
-            &crate::PlacedPortal::fixed(crate::PortalChannel::Gun(crate::PortalGunColor::ORANGE), at, ae::Vec2::Y, 40.0).unwrap(),
+            &crate::PlacedPortal::fixed(channel.partner(), ae::Vec2::ZERO, -ae::Vec2::Y, 40.0).unwrap(),
+            &crate::PlacedPortal::fixed(channel, at, ae::Vec2::Y, 40.0).unwrap(),
             &crate::PortalTuning::default(), ae::frame::thread::ClockRate::SHARED
         ).unwrap(),
         tick: 0,
@@ -544,16 +544,18 @@ fn a_pair_that_closes_on_use_closes_once_a_body_comes_out() {
     let mut app = two_phase_app();
     let body = mover(&mut app, CLOSING);
     app.world_mut().run_schedule(Sim);
-    came_out_at(&mut app, body, far_of(100.0) + ae::Vec2::new(0.0, 200.0));
+    let exit = app.world().get::<HeldPortalPairs>(body).unwrap().0[0].ends[1];
+    let unrelated = crate::PortalChannel::Gun(crate::PortalGunColor::ORANGE);
+    came_out_at(&mut app, body, far_of(100.0), unrelated);
     app.world_mut().run_schedule(Sim);
-    assert_eq!(open_ends(&mut app).len(), 2, "a use elsewhere closed the pair");
+    assert_eq!(open_ends(&mut app).len(), 2, "a different pair's use closed this pair");
     let other_room = LiveRoomInstance::ACTIVATION.next();
     app.world_mut().spawn((RoomInstanceRoot, other_room));
     let other = app.world_mut().spawn(InRoomInstance(other_room)).id();
-    came_out_at(&mut app, other, far_of(100.0));
+    came_out_of(&mut app, other, exit);
     app.world_mut().run_schedule(Sim);
     assert_eq!(open_ends(&mut app).len(), 2, "a transit in another room closed the pair");
-    came_out_at(&mut app, body, far_of(100.0));
+    came_out_of(&mut app, body, exit);
     app.world_mut().run_schedule(Sim);
     assert_eq!(open_ends(&mut app).len(), 0, "the used pair stayed open");
     app.world_mut().run_schedule(Sim);
@@ -565,7 +567,8 @@ fn a_pair_that_closes_on_use_closes_once_a_body_comes_out() {
     let mut app = two_phase_app();
     let body = mover(&mut app, 1);
     app.world_mut().run_schedule(Sim);
-    came_out_at(&mut app, body, far_of(100.0));
+    let exit = app.world().get::<HeldPortalPairs>(body).unwrap().0[0].ends[1];
+    came_out_of(&mut app, body, exit);
     app.world_mut().run_schedule(Sim);
     assert_eq!(open_ends(&mut app).len(), 2, "an ordinary pair closed on its use");
 }
@@ -801,16 +804,9 @@ fn a_held_slot_reports_what_became_of_its_ask() {
 
 /// A transit out of the end `exit` of a held pair.
 fn came_out_of(app: &mut App, body: Entity, exit: Entity) {
-    let exit = app.world().get::<PlacedPortal>(exit).expect("an open end").clone();
-    let enter = crate::PlacedPortal::fixed(crate::PortalChannel::Gun(crate::PortalGunColor::BLUE), ae::Vec2::ZERO, -ae::Vec2::Y, 40.0).unwrap();
-    app.world_mut().write_message(crate::PortalBodyTransited {
-        body,
-        transfer: crate::PortalTransfer::new(
-            ae::Vec2::ZERO, ae::Vec2::ZERO, ae::frame::BodyMaterial::IDENTITY, &enter, &exit,
-            &crate::PortalTuning::default(), ae::frame::thread::ClockRate::SHARED,
-        ).unwrap(),
-        tick: 0,
-    });
+    let exit = app.world().get::<PlacedPortal>(exit).expect("an open end");
+    let (at, channel) = (exit.pos, exit.channel);
+    came_out_at(app, body, at, channel);
 }
 
 /// ⭐ A held slot counts the transits out of its pair: the holder's own,
@@ -843,7 +839,7 @@ fn a_held_slot_counts_the_crossings_out_of_its_pair() {
     app.world_mut().spawn((RoomInstanceRoot, other_room));
     let stranger = app.world_mut().spawn(InRoomInstance(other_room)).id();
     came_out_of(&mut app, stranger, ends[0]);
-    came_out_at(&mut app, holder, far_of(100.0));
+    came_out_at(&mut app, holder, far_of(100.0), crate::PortalChannel::Gun(crate::PortalGunColor::ORANGE));
     app.world_mut().run_schedule(Sim);
     assert_eq!(read(&app), (1, Some(1), 1), "a crossing in another room, or out of a portal not held, was counted");
 

@@ -1891,6 +1891,13 @@ pub fn resolve_camera_observation(
                     subject,
                 ),
                 None => {
+                    if !cast_last_seen.is_empty()
+                        && !cast_last_seen.iter().any(|(entity, _)| framed.0.contains(entity))
+                    {
+                        *live_cast = None;
+                        *live_members = None;
+                        *settling = 0.0;
+                    }
                     let Some(cast) =
                         frame_the_cast(&framed.0, &body_kinematics, &presented, &mut cast_last_seen)
                     else {
@@ -1943,7 +1950,10 @@ pub fn resolve_camera_observation(
                         .bodies
                         .iter()
                         .map(|(at, half)| clip(ae::Aabb::new(*at, *half + ae::Vec2::splat(margin))))
-                        .chain(interests.iter().filter(|region| framed.0.contains(&region.owner))
+                        .chain(interests.iter().filter(|region| framed.0.contains(&region.owner)
+                            && region.approach.is_none_or(|areas| cast.bodies.iter().any(|(at, _)| {
+                                areas.iter().any(|area| at.cmpge(area.min).all() && at.cmple(area.max).all())
+                            })))
                             .map(|region| clip(region.bounds)))
                         .chain(blinks.iter().flat_map(|preview| &preview.reticles).filter_map(|reticle| {
                             if !framed.0.contains(&reticle.owner) { return None; }

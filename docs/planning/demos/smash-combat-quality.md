@@ -207,6 +207,10 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   After landing recovery ended, a second jump entered the exit and returned
   through the same pair. Directional input then moved him away. A jump
   during landing recovery did not fire.
+- Both fighters later had active pairs. The first expired while the second
+  remained in use. Onstage neutral up-special moved GNU-ton 100 px forward
+  in a take with a passive opponent. An opponent interrupted the opening
+  in a separate match.
 
 ### Match reset and Scout's inputs
 
@@ -263,6 +267,8 @@ See the [stance and exchange measurements](../../../dev/ambition_dev_measurement
   find the sweep and grab openings in a live bout.
 
 See the [shoulder combat and normal attack measurements](../../../dev/ambition_dev_measurements/summaries/smash-shoulder-combat-and-normals-2026-12-09.md).
+
+See the [persistent portal and Scout aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md).
 
 See the [recovery, blink and aerial measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-follow-through-2026-12-09.md).
 

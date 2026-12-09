@@ -54,6 +54,12 @@ in the arena and whether he can follow the scholar's recovery.
 Action at a Distance can select a landing column in the arena from
 the current supports. On the Smash stage it also offers repositioning
 when the caster is already above safe ground.
+In the repeated arena take, GNU-ton resumed at 29.62 s after the giant's
+interruption. The fighter brain started 13 moves and made four hits in
+7.01 s of Phase 2 control. It used six portal casts. Improve the choice
+to land and engage after the first recovery. The encounter still needs
+longer exchanges and less time between threats.
+[Persistent portal and arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-persistent-portals-and-scout-aerials-2026-12-09.md)
 
 ## One man, three sheets, one table
 

@@ -470,7 +470,7 @@ fn swing_with_intent(intent: ambition_combat::AttackIntent) -> MeleeSwing {
 /// `Walk`, or this would have deleted the walk instead of the run.
 #[test]
 fn an_actor_in_the_run_gait_is_not_drawn_walking() {
-    let (_, _, _, mut c) = pick_inputs();
+    let (_, _, mut c) = pick_inputs();
     c.ground.on_ground = true;
     c.kinematics = walking_in_gravity(ae::Vec2::new(0.0, 1.0), 240.0);
 

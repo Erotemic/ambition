@@ -455,8 +455,6 @@ record! {
     110 recovery_pair: bool,
     111 recovery_fall: bool,
     112 surface_hit: bool,
-    /// The scholar is free to fight with his own controller.
-    113 fighter_duel: bool,
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -661,10 +659,6 @@ impl Conductor {
             .and_then(|i| ch::arms::DUEL_MOVES.get(i))
             .map(|(id, ..)| (*id, self.duel_turn));
         (self.dueling, chosen)
-    }
-
-    pub fn fighter_duel(&self) -> bool {
-        self.fighter_duel
     }
 
     /// What he does on the back.
@@ -1359,7 +1353,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.back_blows += 1;
     }
     let throws = struck && !c.on_escort && !scholar.between_phases && c.back_blows >= ch::arms::BLOWS_BEFORE_BUCK;
-    if struck && (!c.fighter_duel || throws) {
+    if struck {
         if c.escape_t.is_some_and(|t| t < ESCAPE_TELL) {
             c.escape_t = None;
         }
@@ -1458,17 +1452,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let finishing = can_duel && was_dueling && options.committed && !escape && c.reflex.is_none()
         && (on_his_feet || matches!(c.footing(), Footing::Hop | Footing::Land));
     c.dueling = can_duel && (foe_over_back || finishing);
-    let fighter_duel = c.loosed && !scholar.enraged && can_duel
-        && !escape && c.reflex.is_none() && !scholar.driven;
-    let was_fighter = c.fighter_duel;
-    c.fighter_duel = fighter_duel && if was_fighter {
-        foe_over_back || c.duel_wait > 0.0
-    } else {
-        foe_over_back && matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land)
-    };
-    if was_fighter || c.fighter_duel {
-        c.off = Some(a(scholar_pos - saddle));
-    }
     // He reads a blow that comes: with no move of his own, his book goes up
     // and stays up until the blow is over.
     let reads = c.dueling
@@ -1478,11 +1461,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && c.duel_move == 0
         && options.incoming
         && foe_swing.is_some_and(|s| s.since >= ch::arms::REACT);
-    if c.fighter_duel {
-        c.dueling = true;
-        c.duel_move = 0;
-        c.duel_wait = if foe_over_back { 0.7 } else { c.duel_wait - dt };
-    } else if finishing && c.footing() == Footing::Land {
+    if finishing && c.footing() == Footing::Land {
         c.duel_wait -= dt;
     } else if c.dueling && c.footing() == Footing::Hop && c.reflex.is_none() && !escape {
         if c.duel_move == 0 && c.footing_t >= 0.10 && options.air != 0 {
@@ -1627,14 +1606,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // After his move and the time to punish it, his book is up until he
     // chooses again; and in the middle of a roll.
     let rolls_safe = c.footing() == Footing::Roll && (ch::arms::ROLL_SAFE.0..ch::arms::ROLL_SAFE.1).contains(&c.footing_t);
-    c.guard = !c.fighter_duel && (rolls_safe
+    c.guard = rolls_safe
         || reads
         || (c.dueling
             && on_his_feet
             && !options.committed
             && c.reflex.is_none()
             && !escape
-            && (c.duel_move as usize).checked_sub(1).and_then(|i| ch::arms::DUEL_MOVES.get(i)).is_some_and(|(_, gap, open)| gap - c.duel_wait >= *open)));
+            && (c.duel_move as usize).checked_sub(1).and_then(|i| ch::arms::DUEL_MOVES.get(i)).is_some_and(|(_, gap, open)| gap - c.duel_wait >= *open));
     inv.submit::<BossGuardPort>(BossGuard { guarded: c.guard })?;
     // The duel cut a punch short: the giant takes its arm back.
     if c.dueling && !was_dueling && previous.is_some_and(|p| matches!(p.mv, Move::PortalPunch | Move::PortalKick) && p.striking) {
@@ -1722,7 +1701,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // ── What he and the gnu are drawn as ──
     let t = c.footing_t;
     match (c.clamp, c.footing()) {
-        _ if c.fighter_duel => draw(inv, DrawnPart::Body, None)?,
         // He comes in and leaps onto the shoulders.
         _ if arriving.is_some() => draw(inv, DrawnPart::Body, Some(ch::arrival::scholar_rows(arriving.unwrap_or(0.0))))?,
         // He calls GNU2.
@@ -2080,7 +2058,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         None => match shoulder_pose {
             // His arrival poses him.
             _ if arriving.is_some() => {}
-            _ if c.escape_driving || c.fighter_duel => {
+            _ if c.escape_driving => {
                 inv.submit::<ConductedPosePort>(ConductedPose { pose: None, side: None })?;
                 c.posed = false;
             }

@@ -168,6 +168,7 @@ fn plan_exit(pair: &Pair, aim: f32, facing: f32, space: &RecoverySpace, repositi
             })
     };
     let aim_x = if aim.abs() > 0.18 { pair.exit[0] - x } else { 0.0 };
+    let desired_y = if space.match_cast { y } else { pair.exit[1] };
     let inset = half_x + 8.0;
     if reposition_onstage && space.solids.iter().any(|&[left, top, right, _]| {
         (left + half_x..=right - half_x).contains(&x) && y + half_y <= top + 8.0
@@ -195,7 +196,7 @@ fn plan_exit(pair: &Pair, aim: f32, facing: f32, space: &RecoverySpace, repositi
             let py = (top - 2.0 * half_y - 26.0).max(8.0);
             let point = [px, py];
             (lo <= hi && clear(point) && py + 2.0 * half_y + 12.0 <= top)
-                .then_some((point, (px - desired_x).abs() + (x - base_x).abs() + (py - y).abs() * 0.25))
+                .then_some((point, (px - desired_x).abs() + (x - base_x).abs() + (py - desired_y).abs() * 0.25))
         })
     }).min_by(|(a, cost_a), (b, cost_b)| {
         cost_a.total_cmp(cost_b).then(a[0].total_cmp(&b[0])).then(a[1].total_cmp(&b[1]))
@@ -290,6 +291,24 @@ fn hold(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_room_recovery_can_climb_to_a_support_while_the_floor_is_closer() {
+        let pair = Pair {
+            entrance: [300.0, 530.0],
+            exit: [300.0, 295.0],
+            half_length: 40.0,
+            ..Pair::default()
+        };
+        let space = RecoverySpace {
+            half: [18.0, 26.0], size: [640.0, 700.0], spawn: [320.0, 600.0],
+            fall_limit: 740.0, gravity: 1100.0, terminal_speed: 500.0, match_cast: false,
+            solids: vec![[0.0, 610.0, 640.0, 700.0], [180.0, 400.0, 420.0, 401.0]],
+        };
+        let [x, y] = plan_exit(&pair, 0.0, 1.0, &space, false);
+        assert_eq!(x, 300.0);
+        assert!(y > 295.0 && y + 2.0 * space.half[1] < 400.0);
+    }
 
     #[test]
     fn a_narrow_support_uses_the_spawn_column() {

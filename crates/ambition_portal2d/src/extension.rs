@@ -68,7 +68,10 @@ fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port
         let geometry = room.solids()?;
         let solids = geometry.blocks.iter().filter(|block| ae::collision_semantics::is_full_collision_surface(block.kind)
             || block.kind == ae::world::BlockKind::OneWay)
-            .map(|block| [block.aabb.min.x, block.aabb.min.y, block.aabb.max.x, block.aabb.max.y]).collect();
+            .map(|block| block.aabb)
+            .chain(geometry.carried_support_bounds(ae::Vec2::Y, Some(body.to_bits())))
+            .map(|bounds| [bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y])
+            .collect();
         let match_cast = world.get::<ambition_platformer2d_shared_tangle::markers::MatchSeat>(body).is_some();
         let gravity = world.get::<ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>(body)
             .map_or(0.0, |frame| frame.get().acceleration().y);

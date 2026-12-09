@@ -1705,6 +1705,24 @@ fn face_geometry(aabb: Aabb, face: crate::Face) -> Option<(Vec2, f32)> {
 }
 
 impl World {
+    /// Approximate near-level surfaces on other bodies as one-way support bands.
+    pub fn carried_support_bounds(
+        &self, down: Vec2, subject: Option<u64>,
+    ) -> impl Iterator<Item = Aabb> + '_ {
+        self.chains.iter()
+            .filter(move |line| line.carrier.is_some() && line.carrier != subject)
+            .flat_map(move |line| {
+                (0..line.segment_count()).filter_map(move |segment| {
+                    let (a, b) = line.segment(segment);
+                    let edge = b - a;
+                    if line.normal(segment).dot(-down) < 0.98 || edge.dot(down).abs() > 6.0 {
+                        return None;
+                    }
+                    Some(Aabb::new((a + b + down) * 0.5, (edge.abs() + down.abs()) * 0.5))
+                })
+            })
+    }
+
     /// Resolve a durable [`GeoId`](crate::GeoId) to its block in THIS view of
     /// the world (§3.6 rule 3: a lookup, not a pointer — composed views are
     /// re-derived per frame, so consumers re-resolve per frame). Anonymous ids

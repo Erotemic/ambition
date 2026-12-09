@@ -462,6 +462,9 @@ record! {
     115 fighter_duel_started: bool,
     /// Seconds the fighter has stood on the hall floor with no foe in reach.
     116 stranded: f32,
+    /// The recovery pair is a fighter's return to the giant: it stays open
+    /// for a pursuer.
+    117 pursuit_pair: bool,
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -1498,6 +1501,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.off = Some(a(scholar_pos - saddle));
         c.air = [0.0, 0.0];
         c.escape_ready_at = c.clock;
+        c.pursuit_pair = true;
         c.step_to(Footing::Recover);
     }
     if was_fighter || c.fighter_duel {
@@ -2296,7 +2300,7 @@ const FLOOR_FIGHT_REACH: f32 = 420.0;
 
 fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
     let Some(t) = c.escape_t else { return Ok(()) };
-    let length = if c.recovery_pair { RETURN_PAIR_LENGTH } else { ESCAPE_LENGTH };
+    let length = if c.recovery_pair && c.pursuit_pair { RETURN_PAIR_LENGTH } else { ESCAPE_LENGTH };
     let half = ESCAPE_PORTAL_HALF * ch::ease(t / 0.26) * ch::ease((length - t) / 0.26);
     if half <= 0.0 {
         return Ok(());
@@ -2339,7 +2343,11 @@ fn recover_through_portal(
     let half = v(scholar.size) * 0.5;
     if let Some(t) = c.escape_t {
         let next = t + dt;
-        c.escape_t = (next < RETURN_PAIR_LENGTH && !scholar.between_phases).then_some(next);
+        let length = if c.pursuit_pair { RETURN_PAIR_LENGTH } else { ESCAPE_LENGTH };
+        c.escape_t = (next < length && !scholar.between_phases).then_some(next);
+        if c.escape_t.is_none() {
+            c.pursuit_pair = false;
+        }
         if c.escape_driving {
             c.escape_crossed |= escaped(inv)?;
             let exit = v(c.escape_to);

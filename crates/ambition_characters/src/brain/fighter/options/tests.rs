@@ -3562,6 +3562,29 @@ fn neutral_keeps_closing_when_the_targets_near_edge_is_beyond_the_spacing_band()
     assert_eq!(top_movement(&view, Situation::Neutral, &kit), MovementVerb::Retreat);
 }
 
+#[test]
+fn a_segmented_swing_requires_the_target_and_reach_at_the_same_time() {
+    let mut view = view_with(300.0, 430.0);
+    view.actors[0].vel = ae::Vec2::new(-300.0, 0.0);
+    let mut sweep = candidate("sweep", 0.1, 115.0);
+    let near = MoveCoverage { min: (8.0, -12.0), max: (32.0, 12.0) };
+    let far = MoveCoverage { min: (80.0, -12.0), max: (115.0, 12.0) };
+    sweep.frames.coverage = Some(near.union(far));
+    let accepted = |sweep| {
+        !generate_options(
+            Perceived::cheating(&view), Situation::Neutral, &[sweep], &UtilityWeights::v1(),
+        ).attacks.is_empty()
+    };
+    let regions = |first, second| [
+        ambition_entity_catalog::MoveContactRegion { start_s: 0.10, end_s: 0.15, bounds: first },
+        ambition_entity_catalog::MoveContactRegion { start_s: 0.35, end_s: 0.40, bounds: second },
+    ].into();
+    sweep.frames.contact_regions = regions(near, far);
+    assert!(!accepted(sweep.clone()));
+    sweep.frames.contact_regions = regions(far, near);
+    assert!(accepted(sweep));
+}
+
 /// The kill term is a THRESHOLD, not a line from zero: nothing below the ready
 /// percent, everything above the band, and in a punish window above it the
 /// finisher outranks the tilt that beat it on startup at low percent.

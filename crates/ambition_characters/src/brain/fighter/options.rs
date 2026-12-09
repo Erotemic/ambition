@@ -1272,6 +1272,20 @@ pub fn generate_options(
                     |t| relative(t) - ae::Vec2::new(drift, 0.0),
                 );
             }
+            // A swing can reach one side early and the other side late.
+            // Admit each region on its own clock.
+            if !frames.has_timed_motion && frames.hazard.is_none()
+                && frames.contact_regions.first().is_some_and(|first| {
+                    frames.contact_regions.iter().any(|region| {
+                        (region.start_s, region.end_s) != (first.start_s, first.end_s)
+                    })
+                })
+            {
+                let extent = (foe_extent.0 + 6.0, foe_extent.1);
+                let motion = ActionTravel::starting(me, frames);
+                return contact_opportunity(frames, extent, 0.0, f32::INFINITY,
+                    |t| motion.relative_to(&view, foe, t));
+            }
             // Admitted when the led foe is inside the region at ANY time the
             // move is live: when its threat opens, or during its active
             // window (the arc meeting the anti-air).

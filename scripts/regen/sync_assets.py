@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -344,7 +345,8 @@ def endpoint():
                 action = request["action"]
                 if action == "hello":
                     library, store = open_store(ROOT, request["destination"])
-                    result = {"protocol": PROTOCOL, "library": library.id, "root": str(store.root)}
+                    result = {"protocol": PROTOCOL, "library": library.id, "root": str(store.root),
+                              "rsync": shutil.which("rsync") is not None}
                 elif action == "snapshot":
                     captured = snapshot(store, set(request["families"]), include_manifests=False)
                     result = {name: value for name, value in captured.items() if name != "manifests"}
@@ -376,7 +378,8 @@ def endpoint():
 
 
 class Peer:
-    def __init__(self, command, stack):
+    def __init__(self, name, command, stack):
+        self.name = name
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         stack.callback(self.close)
 
@@ -393,7 +396,9 @@ class Peer:
         self.process.stdin.flush()
         line = self.process.stdout.readline()
         if not line:
-            raise ValueError("Sync endpoint exited; install this command and its renderer submodule on both checkouts")
+            raise ValueError(f"{self.name} sync endpoint exited (see its message above); that checkout needs "
+                             "this command and its renderer submodule, so pull and run scripts/setup/submodules.sh there, "
+                             "or pass --remote-root if it is not at ~/code/ambition")
         try:
             reply = json.loads(line)
         except ValueError as error:
@@ -415,6 +420,9 @@ def synchronize(source, destination, source_prefix, destination_prefix, args):
     dst = destination.call("hello", destination=True)
     if src["protocol"] != PROTOCOL or dst["protocol"] != PROTOCOL or src["library"] != dst["library"]:
         raise ValueError("Incompatible asset synchronization endpoint or library")
+    for peer, hello in ((source, src), (destination, dst)):
+        if not hello.get("rsync"):
+            raise ValueError(f"rsync is not installed on the {peer.name} side (scripts/setup/system_packages.sh installs it)")
     plan = source.call("snapshot", families=sorted(families_for(args.only)))
     keys = set(plan["units"].values())
     known = set(destination.call("known", keys=sorted(keys)))
@@ -478,10 +486,16 @@ def main():
         if args.remote_root and not args.remote_root.startswith("/"):
             parser.error("--remote-root must be absolute")
         remote_root = shlex.quote(args.remote_root) if args.remote_root else '"$HOME/code/ambition"'
-        remote = ["ssh", "-T", "--", host, f"cd {remote_root} && exec python3 -B scripts/regen/sync_assets.py --endpoint"]
+        script = "scripts/regen/sync_assets.py"
+        remote = ["ssh", "-T", "--", host,
+                  f"cd {remote_root} || exit 1; "
+                  f"[ -f {script} ] || {{ echo \"$PWD has no {script}; pull origin/main there\" >&2; exit 1; }}; "
+                  f"exec python3 -B {script} --endpoint"]
         local = [sys.executable, "-B", str(Path(__file__).resolve()), "--endpoint"]
         with ExitStack() as stack:
-            local_peer, remote_peer = Peer(local, stack), Peer(remote, stack)
+            if shutil.which("rsync") is None:
+                raise ValueError("rsync is not installed locally (scripts/setup/system_packages.sh installs it)")
+            local_peer, remote_peer = Peer("local", local, stack), Peer(f"remote ({host})", remote, stack)
             prefix = host + ":"
             if args.pull:
                 synchronize(remote_peer, local_peer, prefix, "", args)

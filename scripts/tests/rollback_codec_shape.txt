@@ -13,7 +13,7 @@ crates/ambition_encounter/src/snapshot_impls.rs	37	4d268275def8bd1a
 crates/ambition_geometry/src/snapshot_impls.rs	3	e0ef1bcfa031cd62
 crates/ambition_held_items/src/release.rs	6	408c18bc7463cdf5
 crates/ambition_hit_spec/src/snapshot_impls.rs	25	d1069d717153d5b0
-crates/ambition_match/src/snapshot_impls.rs	88	0fb6cd81f15b654d
+crates/ambition_match/src/snapshot_impls.rs	86	d0d7c5197bdcc06e
 crates/ambition_platformer2d_core/src/effects.rs	15	0832ef7bb3fc8433
 crates/ambition_platformer2d_core/src/frame/environmental_profile.rs	1	8cb767108eacb527
 crates/ambition_platformer2d_core/src/frame/material.rs	4	67dcb51a1f947910
@@ -34,6 +34,7 @@ crates/ambition_platformer2d_shared_tangle/src/lifecycle/continuity.rs	10	6f7d65
 crates/ambition_platformer2d_shared_tangle/src/lifecycle/object_occurrence.rs	5	4ba8632770e060bd
 crates/ambition_platformer2d_shared_tangle/src/lifecycle/object_scope.rs	2	2129b50cb9fa606a
 crates/ambition_platformer2d_shared_tangle/src/lifecycle/round.rs	6	ebfd75dd6ce790b8
+crates/ambition_platformer2d_shared_tangle/src/markers.rs	1	8cb767108eacb527
 crates/ambition_platformer2d_shared_tangle/src/snapshot_impls.rs	77	7bb5f5364bba0440
 crates/ambition_platformer2d_world/src/mechanism_doors.rs	4	35abe3f3f09a1f88
 crates/ambition_platformer2d_world/src/platforms/mod.rs	1	8e10b599960d4972

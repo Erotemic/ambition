@@ -2351,6 +2351,7 @@ pub fn buffer_combat_action_presses(
                     } else {
                         ambition_characters::actor::attack_gesture::AttackPosture::Airborne
                     },
+                    aim: ambition_characters::actor::attack_gesture::aimed_stick_direction(control, tuning),
                 },
             );
         }
@@ -3689,7 +3690,7 @@ pub fn trigger_moveset_moves(
         // reason the sign above is: this is the instant the player's hands are
         // still on the input that bought the move. An accepted move carries it
         // into its aim latch — see `MovePlayback::aimed_stick`.
-        let press_aimed_stick = gesture_tuning.and_then(|tuning| {
+        let mut press_aimed_stick = gesture_tuning.and_then(|tuning| {
             ambition_characters::actor::attack_gesture::aimed_stick_direction(control, tuning)
         });
         // ⛔⛔ A HELPLESS FIGHTER STARTS NOTHING, and this is the authority that
@@ -3913,6 +3914,7 @@ pub fn trigger_moveset_moves(
             // out of shield, and still picks the AIR variant if that is where the
             // player asked from.
             let intent = special_intent.expect("the arm above matched on it");
+            press_aimed_stick = intent.aim;
             let selected = MoveRequest {
                 verb: RequestedVerb::Special,
                 direction: intent.direction,

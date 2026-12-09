@@ -75,6 +75,7 @@ fn attack_gesture_history_round_trips_through_rollback_codec() {
             ambition_characters::actor::attack_gesture::SpecialGestureIntent {
                 direction: AttackDir::Up,
                 posture: AttackPosture::Airborne,
+                aim: Some(ambition_platformer2d_core::Vec2::new(-0.4, -0.8)),
             },
         ),
         // ⛔⛔ NON-DEFAULT ON PURPOSE. These two fields arrived with the

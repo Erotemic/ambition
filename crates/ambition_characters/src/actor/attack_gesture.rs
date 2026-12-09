@@ -71,17 +71,19 @@ impl AttackGestureIntent {
 /// ⚠ it lives HERE and not on `BodyActionBuffer`: the generic timer is
 /// body-core state and the semantic intent is combat's, exactly as the attack
 /// slot is split today.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SpecialGestureIntent {
     /// Facing-relative, resolved at the instant of the press.
     pub direction: AttackDir,
     /// Where the body was standing when it asked.
     pub posture: AttackPosture,
+    /// The aim at the press, in the body's movement frame.
+    pub aim: Option<ae::Vec2>,
 }
 
 /// All semantic attack edges produced this tick. Press and release are separate
 /// so a tap that begins and ends between simulation ticks remains lossless.
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct ResolvedAttackGesture {
     pub pressed: Option<AttackGestureIntent>,
     pub held: Option<AttackGestureIntent>,

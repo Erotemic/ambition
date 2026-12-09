@@ -6777,6 +6777,7 @@ fn a_buffered_up_special_replays_as_an_up_special_after_the_stick_centres() {
         f.melee_pressed = false;
         f.special_pressed = true;
         f.attack_axis = ae::LocalAxes::new(0.0, -1.0);
+        f.locomotion = ae::LocalAxes::new(-0.4, -0.8);
     });
     app.update();
     assert_eq!(
@@ -6793,6 +6794,7 @@ fn a_buffered_up_special_replays_as_an_up_special_after_the_stick_centres() {
     set_frame(&mut app, body, |f| {
         f.special_pressed = false;
         f.attack_axis = ae::LocalAxes::ZERO;
+        f.locomotion = ae::LocalAxes::ZERO;
     });
     for _ in 0..6 {
         app.update();
@@ -6808,11 +6810,9 @@ fn a_buffered_up_special_replays_as_an_up_special_after_the_stick_centres() {
     assert_eq!(
         app.world()
             .get::<MovePlayback>(body)
-            .map(|pb| pb.spec.id.clone()),
-        Some("up_special".to_string()),
-        "the buffered press came back as a different move than the one that was \
-         made — the replay re-read the direction off a stick that has since \
-         centred"
+            .map(|pb| (pb.spec.id.as_str(), pb.aimed_stick)),
+        Some(("up_special", Some(ae::Vec2::new(-0.4, -0.8)))),
+        "the buffered special keeps the direction and aim from the press"
     );
 }
 

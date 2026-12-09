@@ -1095,6 +1095,10 @@ impl SnapshotState for crate::actor::attack_gesture::AttackGestureState {
                         AttackPosture::Airborne => 1,
                     },
                 );
+                put_bool(out, intent.aim.is_some());
+                if let Some(aim) = intent.aim {
+                    put_vec2(out, aim);
+                }
             }
         }
         put_u8(out, self.special_turn_ticks);
@@ -1131,6 +1135,7 @@ impl SnapshotState for crate::actor::attack_gesture::AttackGestureState {
                     1 => AttackPosture::Airborne,
                     _ => return None,
                 },
+                aim: if r.bool()? { Some(r.vec2()?) } else { None },
             })
         } else {
             None
@@ -1528,6 +1533,7 @@ mod attack_gesture_wire_tests {
             buffered_special: Some(SpecialGestureIntent {
                 direction: AttackDir::Up,
                 posture: AttackPosture::Airborne,
+                aim: Some(ae::Vec2::new(-0.4, -0.8)),
             }),
             // Mid-window and mid-flick: a restore that lost either would
             // classify the replayed B-reverse differently.

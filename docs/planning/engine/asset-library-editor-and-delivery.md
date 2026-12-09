@@ -448,6 +448,13 @@ by this plan. Set them when GC has a real operator and storage measurements.
 
 ## Delivery and update seams
 
+Developer-to-developer synchronization is implemented by
+[`scripts/sync_assets.sh`](../../../scripts/regen/README.md#synchronize-accepted-generated-content-between-development-machines).
+It transfers the captured shared-library selection, missing manifests and
+payloads via rsync, publishes through the existing store, and retains the
+previous selection. It does not yet implement a game/platform-specific release
+manifest, an online GC pin/lease protocol, or released-build activation.
+
 An initial content-only update can use this order:
 
 1. Select an immutable release manifest for the target game and platform.

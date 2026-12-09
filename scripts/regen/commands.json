@@ -1,6 +1,25 @@
 {
   "commands": [
     {
+      "id": "sync_assets",
+      "title": "Synchronize selected generated assets between development machines",
+      "owner": "scripts/regen",
+      "command": "./scripts/sync_assets.sh --help",
+      "help": "./scripts/sync_assets.sh --help",
+      "requires": [
+        "scripts/sync_assets.sh",
+        "scripts/regen/sync_assets.py",
+        "tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/publication_store.py"
+      ],
+      "docs": "scripts/regen/README.md",
+      "inputs": "Source selection, selected immutable bundles and image objects; SSH host alias.",
+      "outputs": "Missing immutable payloads, accepted bundles, and an atomically installed destination selection.",
+      "mutation": "Dry-run reads only; objects-only retains selection; normal sync replaces the selected families without deleting historical content.",
+      "build": "No Cargo build or renderer toolchain; requires Python, SSH and rsync on the two hosts.",
+      "status": "active",
+      "cwd": "any"
+    },
+    {
       "id": "generate_library_content",
       "title": "Generate library fonts, backgrounds, music, SFX and quality variants",
       "owner": "scripts/regen",

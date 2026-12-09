@@ -56,6 +56,10 @@ renderer toolchains.
 
 ## Commands
 
+To copy already generated content from another development machine rather than
+rendering it again, use `./scripts/sync_assets.sh --from <host>`. See the
+[asset synchronization workflow](../../scripts/regen/README.md#synchronize-accepted-generated-content-between-development-machines).
+
 From the repository root:
 
 ```bash

@@ -88,6 +88,7 @@ before and after alternated; medians.
 | Full `app_it` with the checkouts at their pins and the 22 missing sprites published (`798edf24c`) | | 3742 s, 1367 passed, 0 failed, 22,245 test-seconds |
 | Full `app_it` after the routine-lane fixes (`d71ba0731`) | | 3977 s, 1367 passed, 0 failed, 23,590 test-seconds |
 | Full `app_it` with the portal recovery and `MatchSeat` baselines recorded (`385a29f37`) | | 3973 s, 1368 passed, 0 failed, 23,567 test-seconds |
+| Full `app_it` with the vendored `bevy_ecs` (`c204fa7a5`, since reverted) | | 4772 s, 1366 passed, 0 failed, 28,282 test-seconds (the vendored crate ran simulation slower; see the schedule build below) |
 | Debug test boot (`boot_budget::probe_what_one_boot_costs`, one process) | first App about 20 s; each later boot 3.1 to 4.0 s | first App 14.9 s; each later boot 3.6 to 3.7 s (`346279d8d`) |
 | Release launch to title (`--headless-acceptance-cycle`, its `title ready` line: the launcher route ready, no session) | 16.9 s median (17.4, 16.9, 16.8): today's tree with P3/P6's parallel sheet preparation and Yarn precompile reverted, since older binaries refuse today's content | 13.3 s median (13.3, 13.4, 13.3), alternated in one session |
 
@@ -167,9 +168,9 @@ building the `Update` schedule took 621 of the 686 main-thread samples
 between the first frame and the first spike. Bevy's `DagAnalysis::new`
 lists every pair of graph nodes that no path connects, an O(n²) list pushed
 one pair at a time, and the schedule build analyzes three graphs this way;
-only the flattened graph's list is read (ambiguity detection). The
-vendored `third_party/bevy_ecs` (see its `PATCHES.md`) skips the list for
-the set hierarchy and the set dependency graph and reserves the flattened
+only the flattened graph's list is read (ambiguity detection). A vendored
+`bevy_ecs` (commit `6bd90737d`) skipped the list for
+the set hierarchy and the set dependency graph and reserved the flattened
 graph's list once. The two analyses fell from 347 samples to 34, and the
 schedule build from 636 to 330.
 
@@ -178,6 +179,24 @@ schedule build from 636 to 330.
 | Debug test boot, each later boot (`probe_what_one_boot_costs`) | 3.51 to 3.75 s (median 3.66) | 3.18 to 3.41 s (median 3.27) |
 | Debug test boot, a process's first App | 14.76 to 15.06 s | 14.88 to 15.20 s (no change) |
 | Release direct entry, first long frame after the first update | 309 to 320 ms | 354 to 357 ms (not reduced: this frame is session preparation, not the schedule) |
+
+**Reverted the same day.** The patched build ran simulation about 50%
+slower. Alone, under light load, two simulation-heavy app tests
+(`nikobolt_works_at_his_bench_and_lunches_at_noon`,
+`the_bridge_warden_project_is_played_through_by_its_runner`) took 128 s and
+138 s with the patch and 81 s and 101 s without it. A byte-identical copy
+of the registry source, still vendored, took 128 s and 138 s too, so the
+cost is the vendoring, not the change. Cargo compiles a `path` package
+incrementally (`build.incremental = true` in `.cargo/config.toml`, which a
+`profile.*.package` setting cannot override), and the incremental output
+runs slower even at opt-level 3. An explicit `codegen-units = 16` recovered
+little (120 s and 132 s). The full `app_it` at `c204fa7a5`, with the patch,
+passed in 4772 s, about 800 s more than the 3973 s at `385a29f37`. The
+0.4 s saved on each later boot, about 90 s of wall time across a full
+`app_it` on six threads, did not pay for that. The schedule-build cost is
+real and belongs upstream. The other two vendored crates (`bevy_yarnspinner`,
+`bevy_kira_audio`) are compiled the same way; neither runs in the
+per-tick simulation.
 
 The two frames the census reports after a direct entry are session
 preparation, split among several parts of 40 to 80 ms each with no dominant

@@ -132,7 +132,7 @@ members = [
 # dev/bevy_idle_systems measures executor overhead. Both own separate lockfiles.
 # fixtures/external_consumer tests the public ambition_platformer2d umbrella
 # as a third-party consumer, without workspace-only policy exemptions.
-exclude = ["fixtures/external_consumer", "fixtures/scripting_bakeoff", "dev/bevy_ceiling", "dev/bevy_idle_systems", "third_party/bevy_ecs", "third_party/bevy_kira_audio", "third_party/bevy_yarnspinner"]
+exclude = ["fixtures/external_consumer", "fixtures/scripting_bakeoff", "dev/bevy_ceiling", "dev/bevy_idle_systems", "third_party/bevy_kira_audio", "third_party/bevy_yarnspinner"]
 resolver = "2"
 
 # Centralize shared versions to avoid compiling duplicates (previously ron
@@ -297,13 +297,15 @@ codegen-units = 256
 
 # Temporary upstream fixes: pin immutable revisions, not moving branches.
 # Each patch needs an explicit retirement condition.
+#
+# ⚠ A `path` patch is compiled incrementally, unlike the registry crate it
+# replaces: `build.incremental = true` in `.cargo/config.toml` applies to path
+# packages and overrides any `profile.*.package` setting. The output runs
+# slower even at opt-level 3. Measured 2026-12-09: a byte-identical
+# vendored `bevy_ecs` made two simulation-heavy app tests take 128 s and
+# 138 s where the registry crate took 81 s and 101 s, so do not vendor a
+# crate the simulation runs through every tick.
 [patch.crates-io]
-# A schedule's first build listed every pair of graph nodes no path connects,
-# for the set hierarchy and the set dependency graph too, where nothing reads
-# the list: the largest part of a direct entry's first long frame. See its
-# PATCHES.md. RETIRE when a bevy_ecs release builds that list only for the
-# flattened graph.
-bevy_ecs = { path = "third_party/bevy_ecs" }
 # Reuses one process's Yarn compilation of identical sources: each test App
 # parsed the dialogue again (about 0.9 s per App). See its PATCHES.md.
 # RETIRE when a bevy_yarnspinner release accepts a precompiled project or caches it.

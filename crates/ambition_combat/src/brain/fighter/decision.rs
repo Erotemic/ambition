@@ -954,6 +954,14 @@ fn decide(
         (wants_attack.as_ref(), state.pending_press.as_ref(), charging)
     {
         aim_the_stick(*binding, snapshot.actor_facing, frame);
+        // The admission forecast starts the move from this decision: a rooted
+        // ground move brakes and a body in the air keeps its velocity. Hold a
+        // neutral stick until the press so that the body does that. A body
+        // that keeps its approach until the jittered press overshoots the
+        // region that admitted the move. A recovery route keeps its steering.
+        if situation != Situation::Recovery {
+            frame.locomotion = ae::LocalAxes::ZERO;
+        }
         keep_the_run(snapshot, *binding, move_id, view, frame);
         // ⛔⛤ **THIS WAS `(sample * noise * interval).round()`, AND IT MADE THE
         // HARDEST CPU FRAME-PERFECT.** `round()` returns 0 for every possible

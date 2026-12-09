@@ -1470,7 +1470,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let finishing = can_duel && was_dueling && options.committed && !escape && c.reflex.is_none()
         && (on_his_feet || matches!(c.footing(), Footing::Hop | Footing::Land));
     c.dueling = can_duel && (foe_over_back || finishing);
-    let fighter_duel = c.loosed && !scholar.enraged && can_duel
+    let formation_ready = !scholar.enraged || escort.is_some();
+    let fighter_duel = c.loosed && formation_ready && can_duel
         && !escape && c.reflex.is_none() && !scholar.driven;
     let was_fighter = c.fighter_duel;
     let entering_duel = (foe_over_back || foe_near)

@@ -43,6 +43,7 @@ pub struct GnuTonDuel {
     /// for: it is not played from its middle.
     cooling: bool,
     fighter_control: Option<ScriptedBodyControl>,
+    resting_fighter: Option<Brain>,
 }
 
 #[derive(Clone, Debug)]
@@ -74,6 +75,10 @@ impl ambition_platformer2d_core::snapshot::SnapshotCursor for GnuTonDuel {
             put_bool(out, pattern.fly_enabled);
             put_f32(out, pattern.gravity_scale);
             put_bool(out, pattern.movement.is_some());
+        }
+        put_bool(out, self.resting_fighter.is_some());
+        if let Some(fighter) = &self.resting_fighter {
+            fighter.encode_cursor(out);
         }
     }
 }
@@ -315,16 +320,16 @@ pub fn duel_gnu_ton(
                 if let Some(pb) = playback.as_mut() {
                     cancel_move_playback(&mut commands, entity, pb, MoveEnd::Interrupted);
                 }
-                let cfg = FighterCfg::new(profile_for_level(5, ladders.of(entity)));
-                let mut state = FighterState::new(&cfg, 1);
-                // The scripted approach gives the scholar time for one press.
-                if cfg.profile.apm_cap > 0.0 {
-                    state.apm.elapsed_ticks = (60.0 * cfg.tick_hz / cfg.profile.apm_cap).ceil() as u32;
-                }
-                // Let the first ordinary movement step sample the support.
-                state.ticks_until_decision = 2;
-                let fighter = Brain::StateMachine(StateMachineCfg::Fighter {
-                    cfg: Box::new(cfg), state: Box::new(state),
+                let fighter = duel.resting_fighter.take().unwrap_or_else(|| {
+                    let cfg = FighterCfg::new(profile_for_level(5, ladders.of(entity)));
+                    let mut state = FighterState::new(&cfg, 1);
+                    if cfg.profile.apm_cap > 0.0 {
+                        state.apm.elapsed_ticks = (60.0 * cfg.tick_hz / cfg.profile.apm_cap).ceil() as u32;
+                    }
+                    state.ticks_until_decision = 2;
+                    Brain::StateMachine(StateMachineCfg::Fighter {
+                        cfg: Box::new(cfg), state: Box::new(state),
+                    })
                 });
                 let bindings = fighter_kit(&pack).verbs.iter().filter_map(|(verb, id)| {
                     let converted = format!("{PREFIX}{id}");
@@ -366,10 +371,19 @@ pub fn duel_gnu_ton(
         }
         verbs.set_terms(SHOULDER_FIGHT, &[]);
         if let (Some(sequence), Some(pattern)) = (sequence, duel.fighter_control.take()) {
-            *brain = Brain::StateMachine(StateMachineCfg::BossPattern {
+            let previous = std::mem::replace(&mut *brain, Brain::StateMachine(StateMachineCfg::BossPattern {
                 cfg: sequence.cfg.clone(),
                 state: sequence.cursor.clone(),
-            });
+            }));
+            if let Brain::StateMachine(StateMachineCfg::Fighter { cfg, state }) = previous {
+                let mut fresh = FighterState::new(&cfg, state.noise);
+                fresh.habits = state.habits;
+                fresh.apm = state.apm;
+                fresh.ticks_until_decision = 2;
+                duel.resting_fighter = Some(Brain::StateMachine(StateMachineCfg::Fighter {
+                    cfg, state: Box::new(fresh),
+                }));
+            }
             let mut scholar = commands.entity(entity);
             scholar.remove::<ConductedSequence>().insert(PressesEnterAtStrike);
             if let Some(tuning) = pattern.movement {

@@ -1367,8 +1367,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if struck && !c.on_escort {
         c.back_blows += 1;
     }
-    let throws = struck && !c.on_escort && !scholar.between_phases && c.back_blows >= ch::arms::BLOWS_BEFORE_BUCK;
-    if struck && (!c.fighter_duel || throws) {
+    let throws = struck && !c.loosed && !c.on_escort && !scholar.between_phases
+        && c.back_blows >= ch::arms::BLOWS_BEFORE_BUCK;
+    if struck && !c.fighter_duel {
         if c.escape_t.is_some_and(|t| t < ESCAPE_TELL) {
             c.escape_t = None;
         }

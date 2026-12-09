@@ -148,18 +148,30 @@ pub(crate) fn room_wave_encounter(
     None
 }
 
-/// Declares domain `D`'s rollback rows with the schema recorder, and under a
-/// rollback host with its backend. The core group's own rows are declared the
-/// same two ways by the core.
+/// Declares domain `D`'s rollback rows with every registrar `app` has: the
+/// schema recorder, and under a rollback host its backend.
+///
+/// A composition that installs a domain outside this group (a game's own
+/// state, a capability one experience adds) calls this once beside the
+/// plugin, so the domain's rows are spelled once for both registrars. The
+/// host must already be chosen: a rollback backend that arrives later never
+/// sees the rows.
+pub fn declare_domain_rows<D: DomainDeclaration>(app: &mut App) {
+    D::rollback_rows(&mut ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app));
+    #[cfg(feature = "rollback")]
+    if app.world().get_resource::<SimulationHost>().is_some_and(|host| host.is_rollback()) {
+        D::rollback_rows(&mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app));
+    }
+}
+
+/// Declares domain `D`'s rows ([`declare_domain_rows`]) when the group is
+/// built. The core group's own rows are declared the same two ways by the
+/// core.
 struct DomainRollbackRows<D>(std::marker::PhantomData<fn() -> D>);
 
 impl<D: DomainDeclaration + 'static> Plugin for DomainRollbackRows<D> {
     fn build(&self, app: &mut App) {
-        D::rollback_rows(&mut ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app));
-        #[cfg(feature = "rollback")]
-        if app.world().get_resource::<SimulationHost>().is_some_and(|host| host.is_rollback()) {
-            D::rollback_rows(&mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(app));
-        }
+        declare_domain_rows::<D>(app);
     }
 }
 

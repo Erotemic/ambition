@@ -233,17 +233,6 @@ fn install_ambition_game(app: &mut App) {
             ),
         );
     }
-    // The rows of Ambition's own state, through the backend the host
-    // selected. A host with no rollback backend has no registrar to take them.
-    if app
-        .world()
-        .get_resource::<ambition_platformer2d::runtime::SimulationHost>()
-        .copied()
-        .is_some_and(|host| host.is_rollback())
-    {
-        let mut registrar = ambition_platformer2d::rollback::GgrsRollbackRegistrar::new(app);
-        crate::register_rollback_state(&mut registrar);
-    }
     // Ambition's looks compose onto the renderer's presentation seams, so they
     // install where that presentation is installed, and only there.
     #[cfg(feature = "render")]

@@ -377,15 +377,19 @@ pub fn register_rollback_state(registrar: &mut impl RollbackRegistrar) {
     targeting::register_rollback_state(registrar);
 }
 
+/// Installs the relativity domain. Its rollback rows are its declaration's:
+/// the composition that adds this plugin declares them beside it
+/// (`ambition_platformer2d::engine::declare_domain_rows`).
 pub struct Relativity2dPlugin;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for Relativity2dPlugin {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        register_rollback_state(registrar);
+    }
+}
 
 impl Plugin for Relativity2dPlugin {
     fn build(&self, app: &mut App) {
-        {
-            let mut registrar =
-                ambition_platformer2d_runtime::rollback::SchemaRollbackRegistrar::new(app);
-            register_rollback_state(&mut registrar);
-        }
         app.init_resource::<RelativityClockView2d>();
 
         let sim = app.sim_schedule();

@@ -1674,7 +1674,7 @@ pub mod observation {
 
 /// Engine assembly helpers most games need first.
 pub mod engine {
-    pub use crate::engine_preset::{unoffered_content_capabilities, PlatformerEnginePlugins};
+    pub use crate::engine_preset::{declare_domain_rows, unoffered_content_capabilities, PlatformerEnginePlugins};
     pub use ambition_platformer2d_runtime::{
         Platformer2dSimulationFoundationPlugin,
         SIM_TICK_HZ, SimCoreResourcesPlugin, SimulationHost, SimulationHostAppExt, add_headless_foundation, init_engine_states,

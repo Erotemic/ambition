@@ -349,14 +349,16 @@ fn candidate_motion(
     Ok((candidate, sweep, result))
 }
 
-/// The links the body's material is through now; empty when none is.
-/// `None` when its present partition cannot be admitted: no narrower world
-/// can be chosen for it.
+/// The links that the body's material is through. If another cut fails,
+/// keep the admitted path so the material can move back through it.
 fn straddled_links(body: &crate::BodyKinematics, admission: MotionAdmission<'_>) -> Option<Vec<u32>> {
     use crate::frame::thread::{MaterialPrimitive, partition};
     let (Ok(domain), Ok(to_world)) = ((*body).canonical_material(), (*body).material_map()) else { return None };
-    let pieces = partition(MaterialPrimitive { domain: &domain, to_world }, body.pos, admission.links,
-        admission.first, admission.budget).ok()?;
+    let pieces = match partition(MaterialPrimitive { domain: &domain, to_world }, body.pos, admission.links,
+        admission.first, admission.budget) {
+        Ok(pieces) => pieces,
+        Err(refusal) => return (!refusal.path.is_empty()).then_some(refusal.path),
+    };
     let mut keys: Vec<u32> = pieces.iter().flat_map(|piece| piece.path.iter().copied()).collect();
     keys.sort_unstable();
     keys.dedup();

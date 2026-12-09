@@ -30,11 +30,19 @@ Scout at plausible distances and heights, and miss when Scout evades?
 Use the same resolved geometry and range convention for his playable and
 boss kit where applicable; keep phase-specific tuning explicit.
 
-The shoulder handoff trial stopped the pattern that sends the giant's
-orders. Scout boarded twice, but the second stop left 32 s without a
-recorded beat. The trial was reverted. Keep that order clock active when
-the fighter brain owns the scholar's inputs.
-[Arena measurements](../../../dev/ambition_dev_measurements/summaries/smash-combat-follow-through-2026-12-09.md)
+In a free Phase 2 shoulder duel, the encounter cursor keeps issuing orders
+to the giant while the fighter brain controls the scholar. The conductor
+can take control again for a scripted action. The sequence resumes from
+its current step.
+
+The independent cursor keeps the giant's orders active. The fighter view
+includes the moving shoulder supports. At handoff, construct the brain
+with its room's authored difficulty rung so that it retains the input
+budget set during the approach. In the arena replay, Scout interrupted
+the first neutral aerial. GNU-ton then used two rising quill strikes that
+reached Scout in the next engagement. Longer exchanges, defense and the
+scholar's recovery still need work.
+[Arena and normal attack measurements](../../../dev/ambition_dev_measurements/summaries/smash-shoulder-combat-and-normals-2026-12-09.md)
 
 ## One man, three sheets, one table
 
@@ -48,7 +56,8 @@ the fighter brain owns the scholar's inputs.
 - **The table.** `game/ambition_content/assets/data/movesets/gnu_ton.ron`:
   28 moves (a jab string of three, three tilts, three smashes, five aerials,
   dash attack, taunt, five specials, the grab kit). The roster fighter plays
-  it. The boss uses nine of the moves on the giant's back. Each uses the
+  it. The boss uses nine moves in scripted duels and adds the upward and
+  backward aerials when the fighter brain has control. Each uses the
   same source `MoveSpec` with hearts, fixed launch, and reach for his larger
   body. Both games use the source move's timing.
 

@@ -457,6 +457,7 @@ record! {
     112 surface_hit: bool,
     /// The scholar is free to fight with his own controller.
     113 fighter_duel: bool,
+    114 stomp_exit_side: f32,
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -1211,6 +1212,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                                 .map_or(saddle.y, |top| top - scholar_size.y * 0.5);
                             let head_clearance = (scholar_size.y * 0.5).max(ESCAPE_PORTAL_HALF) + 12.0;
                             c.stomp_upper = [exit_x, shoulder_y - head_clearance];
+                            c.stomp_exit_side = if scholar_pos.x < exit_x { -0.36 } else { 0.36 };
                             c.stomp_route = Some(STOMP_ROUTE_S);
                             inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 17.0 })?;
                             play(inv, SFX_STOMP, feet)?;
@@ -1436,7 +1438,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
     me = saddle + c.off.map_or(Vec2::ZERO, v);
     let to_player = scholar.target_body.map(|body| v(body.position) - me);
-    let escape = if c.recovery_pair || (c.footing() == Footing::Recover && c.escape_t.is_none()) {
+    let escape = if c.fighter_duel && !c.recovery_pair && c.escape_t.is_none() {
+        false
+    } else if c.recovery_pair || (c.footing() == Footing::Recover && c.escape_t.is_none()) {
         recover_through_portal(inv, &mut c, &scholar, &shoulders, duel_ledges, duel_back, saddle, hall, dt)?
     } else if c.part().is_some_and(|part| part.mv == Move::Eureka) && c.escape_t.is_none() {
         false
@@ -1461,11 +1465,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let fighter_duel = c.loosed && !scholar.enraged && can_duel
         && !escape && c.reflex.is_none() && !scholar.driven;
     let was_fighter = c.fighter_duel;
-    c.fighter_duel = fighter_duel && if was_fighter {
-        foe_over_back || c.duel_wait > 0.0
-    } else {
-        foe_over_back && matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land)
-    };
+    c.fighter_duel = fighter_duel && (was_fighter || (foe_over_back || foe_near)
+        && matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land));
     if was_fighter || c.fighter_duel {
         c.off = Some(a(scholar_pos - saddle));
     }
@@ -1479,9 +1480,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && options.incoming
         && foe_swing.is_some_and(|s| s.since >= ch::arms::REACT);
     if c.fighter_duel {
-        c.dueling = true;
+        c.dueling = foe_over_back || foe_near || options.committed;
         c.duel_move = 0;
-        c.duel_wait = if foe_over_back { 0.7 } else { c.duel_wait - dt };
+        c.duel_wait = ch::arms::DUEL_READY;
     } else if finishing && c.footing() == Footing::Land {
         c.duel_wait -= dt;
     } else if c.dueling && c.footing() == Footing::Hop && c.reflex.is_none() && !escape {
@@ -2221,7 +2222,7 @@ fn hold_punch_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault>
     })
 }
 
-const STOMP_ROUTE_S: f32 = 2.05;
+const STOMP_ROUTE_S: f32 = 3.1;
 /// Floor travel from the stomp target to the new entrance.
 const STOMP_ROUTE_APPROACH: f32 = 96.0;
 /// Height of the opening above the hall floor.
@@ -2236,11 +2237,11 @@ fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
     inv.submit::<HeldPortalPairPort>(HeldPortalPair {
         slot: 5,
         ends: [
-            PortalEnd { at: c.stomp_upper, normal: [0.0, -1.0], half_length: half, half_thickness: None },
+            PortalEnd { at: c.stomp_upper, normal: [c.stomp_exit_side, -1.0], half_length: half, half_thickness: None },
             PortalEnd { at: [c.stomp_x, c.hall_floor - STOMP_ROUTE_HEIGHT], normal: [0.0, 1.0], half_length: half, half_thickness: None },
         ],
         looks: [24, 25],
-        closes_on_use: true,
+        closes_on_use: false,
         opening_s: 0.0, frame_cast: false, guide_rims: false,
     })
 }

@@ -44,6 +44,13 @@ reached Scout in the next engagement. Longer exchanges, defense and the
 scholar's recovery still need work.
 [Arena and normal attack measurements](../../../dev/ambition_dev_measurements/summaries/smash-shoulder-combat-and-normals-2026-12-09.md)
 
+After a Phase 2 handoff, the scholar keeps fighter control if either
+fighter leaves the shoulders. A scripted launch or phase action can
+still take control. The stomp boarding route remains open after use.
+The exit points up and toward the scholar so that Scout can move clear
+before falling. Check how long Scout can stay in reach during the full
+arena fight and whether he can follow the scholar's recovery.
+
 ## One man, three sheets, one table
 
 - **The drawing.** One SVG rig (the renderer's `gnu_ton_scholar_villain`:
@@ -56,10 +63,11 @@ scholar's recovery still need work.
 - **The table.** `game/ambition_content/assets/data/movesets/gnu_ton.ron`:
   28 moves (a jab string of three, three tilts, three smashes, five aerials,
   dash attack, taunt, five specials, the grab kit). The roster fighter plays
-  it. The boss uses nine moves in scripted duels and adds the upward and
-  backward aerials when the fighter brain has control. Each uses the
-  same source `MoveSpec` with hearts, fixed launch, and reach for his larger
-  body. Both games use the source move's timing.
+  it. The boss keeps the nine scripted attacks. During fighter control
+  he can use the normal attack bindings, their unbound follow-ups, the
+  book smash, and Action at a Distance. The source `MoveSpec` supplies
+  timing and cancel windows for those moves. The encounter sets hearts,
+  fixed launch and reach for his larger body.
 
 ## The fighter (`npc_gnu_ton`)
 

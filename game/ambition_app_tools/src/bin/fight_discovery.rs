@@ -32,7 +32,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use ambition_app::rl_sim::{
-    AgentAction, AgentObservation, AmbitionSim, Platformer2dSimHarness,
+    ambition_sim_composition, AgentAction, AgentObservation, Platformer2dSimHarness,
     Platformer2dSimHarnessOptions, TimestepMode,
 };
 use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter, ConductedSequence};
@@ -60,6 +60,7 @@ struct Options {
     seconds: f32,
     seeds: u64,
     out: PathBuf,
+    library: Option<PathBuf>,
 }
 
 fn parse_options() -> Options {
@@ -72,6 +73,7 @@ fn parse_options() -> Options {
     let mut seconds = 180.0;
     let mut seeds = 2;
     let mut out = None;
+    let mut library = None;
     while let Some(arg) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| usage(&format!("{arg} needs a value")));
         match arg.as_str() {
@@ -83,6 +85,7 @@ fn parse_options() -> Options {
             "--seconds" => seconds = value().parse().unwrap_or_else(|_| usage("--seconds is a number")),
             "--seeds" => seeds = value().parse().unwrap_or_else(|_| usage("--seeds is a count")),
             "--out" => out = Some(PathBuf::from(value())),
+            "--library" => library = Some(PathBuf::from(value())),
             "-h" | "--help" => usage(""),
             other => usage(&format!("unknown argument {other}")),
         }
@@ -93,7 +96,7 @@ fn parse_options() -> Options {
         word => vec![Policy::parse(word).unwrap_or_else(|| usage(&format!("unknown policy {word}")))],
     };
     let out = out.unwrap_or_else(|| PathBuf::from("target/fight_discovery").join(&room));
-    Options { room, boss, aim_at_boss, use_rising_portals, policies, seconds, seeds, out }
+    Options { room, boss, aim_at_boss, use_rising_portals, policies, seconds, seeds, out, library }
 }
 
 fn usage(problem: &str) -> ! {
@@ -102,7 +105,7 @@ fn usage(problem: &str) -> ! {
     }
     eprintln!(
         "usage: fight_discovery --room <arena> [--boss <id>] [--policy all|sandbag|random|aggressor] [--aim-at-boss] [--use-rising-portals] \
-         [--seconds N] [--seeds N] [--out DIR]"
+         [--seconds N] [--seeds N] [--out DIR] [--library PATH]"
     );
     std::process::exit(2);
 }
@@ -225,6 +228,11 @@ impl Driver {
                 } else if let Some(aim) = aim {
                     let d = aim - player;
                     steer(&mut action, if d.x.abs() > 48.0 { d.x.signum() } else { 0.0 });
+                    if !obs.on_ground && d.x.abs() > 115.0 && d.y.abs() < 80.0
+                        && obs.dash_charges > 0 && self.tick % 8 == 1
+                    {
+                        action.dash = true;
+                    }
                     let close = d.x.abs() < 90.0 && d.y.abs() < 110.0;
                     if close && self.tick % 10 == 1 {
                         action.attack = true;
@@ -437,7 +445,14 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let harness = Platformer2dSimHarnessOptions::default()
         .with_timestep(TimestepMode::fixed_60hz())
         .with_required_start_room(options.room.clone());
-    let mut sim = Platformer2dSimHarness::new_with_options(harness)
+    let mut sim = Platformer2dSimHarness::build(harness, |app, harness| {
+        if let Some(path) = &options.library {
+            ambition_platformer2d::content::libraries::install(
+                app.world_mut(), std::path::Path::new("."), std::slice::from_ref(path), None,
+            )?;
+        }
+        ambition_sim_composition(app, harness)
+    })
         .unwrap_or_else(|error| panic!("the arena `{}` builds headlessly: {error}", options.room));
     for _ in 0..30 {
         sim.step(AgentAction::default());

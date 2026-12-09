@@ -90,8 +90,6 @@ fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
     let aerial = spec.id.starts_with("air_");
     let mut spec = spec.clone();
     spec.id = format!("{PREFIX}{}", spec.id);
-    // The shoulder duel starts each attack after the previous attack's recovery.
-    spec.windows.retain(|window| !matches!(window.tag, WindowTag::Cancelable { .. }));
     let events = spec.events.len();
     spec.events
         .retain(|event| !matches!(&event.kind, MoveEventKind::Vfx { effect, .. } if effect.starts_with(CALLED_FIST)));
@@ -132,12 +130,37 @@ fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
 /// The duel moves, made from the fighter's table in the pack this App plays.
 fn duel_specs(pack: &crate::pack::SelectedContentPack, tuning: &GnuTonDuelRules) -> Vec<MoveSpec> {
     let table = fighter_kit(pack);
-    arms::DUEL_MOVES
-        .iter()
-        .map(|(id, ..)| *id)
-        .chain(["air_up", "air_back"])
-        .map(|id| duel_spec(table.move_by_id(id).unwrap_or_else(|| panic!("the table of `{FIGHTER}` has no `{id}`")), tuning))
-        .collect()
+    let mut selected: std::collections::BTreeSet<&str> = table.verbs.iter().filter_map(|(verb, id)| {
+        (verb == "attack" || verb.starts_with("attack_") || matches!(verb.as_str(), "smash_forward" | "special_up"))
+            .then_some(id.as_str())
+    }).collect();
+    let mut followups: Vec<_> = selected.iter().copied().collect();
+    while let Some(id) = followups.pop() {
+        if let Some(spec) = table.move_by_id(id) {
+            for window in &spec.windows {
+                if let WindowTag::Cancelable { into, .. } = &window.tag {
+                    for next in into.iter().filter(|next| table.move_by_id(next).is_some()
+                        && !table.verbs.values().any(|bound| bound == *next)) {
+                        if selected.insert(next) {
+                            followups.push(next);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    table.moves.iter().filter(|spec| selected.contains(spec.id.as_str())).map(|spec| {
+        let mut resolved = duel_spec(spec, tuning);
+        for window in &mut resolved.windows {
+            if let WindowTag::Cancelable { into, .. } = &mut window.tag {
+                into.retain(|id| selected.contains(id.as_str()) || table.move_by_id(id).is_none());
+                for next in into.iter_mut().filter(|id| selected.contains(id.as_str())) {
+                    *next = format!("{PREFIX}{next}");
+                }
+            }
+        }
+        resolved
+    }).collect()
 }
 
 fn fighter_kit(pack: &crate::pack::SelectedContentPack) -> &ambition_entity_catalog::MovesetContract {

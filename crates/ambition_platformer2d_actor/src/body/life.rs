@@ -1206,14 +1206,18 @@ pub fn persist_day_clock_to_save(
     }
     let hour_of = |day: u32, seconds: f32| (day, (seconds / cycle.day_length_s * 24.0).floor() as i64);
     let now = hour_of(clock.day, clock.seconds);
-    if save.data().section::<DayClockSection>().map(|saved| hour_of(saved.day, saved.seconds as f32)) == Some(now) {
-        return;
+    use ambition_persistence::save_data::SectionRead;
+    match save.data().section::<DayClockSection>() {
+        SectionRead::Read(saved) if hour_of(saved.day, saved.seconds as f32) == now => return,
+        // Kept for the build that can read it; the restore said why.
+        SectionRead::Unreadable(_) => return,
+        SectionRead::Read(_) | SectionRead::Missing => {}
     }
     // `data_mut` only past the guard: it marks the save changed.
-    save.data_mut().set_section::<DayClockSection>(Some(&SavedDayClock {
-        day: clock.day,
-        seconds: clock.seconds.max(0.0) as u32,
-    }));
+    let saved = SavedDayClock { day: clock.day, seconds: clock.seconds.max(0.0) as u32 };
+    if let Err(refusal) = save.data_mut().write_section::<DayClockSection>(&saved) {
+        bevy::log::warn!("the day clock is not saved: {refusal}");
+    }
 }
 
 /// Put the saved day clock back on the tick the loaded save is applied,
@@ -1228,7 +1232,14 @@ pub fn restore_day_clock_from_save(
     if restored.0 || ready.single().is_err() {
         return;
     }
-    let Some(saved) = save.data().section::<DayClockSection>() else { return };
+    let saved = match save.data().section::<DayClockSection>() {
+        ambition_persistence::save_data::SectionRead::Read(saved) => saved,
+        ambition_persistence::save_data::SectionRead::Missing => return,
+        ambition_persistence::save_data::SectionRead::Unreadable(unreadable) => {
+            bevy::log::warn!("the day clock starts fresh; the save keeps its section: {unreadable}");
+            return;
+        }
+    };
     let saved = ambition_time::DayClock { day: saved.day, seconds: saved.seconds as f32 };
     if *clock != saved {
         *clock = saved;

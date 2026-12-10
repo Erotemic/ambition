@@ -227,8 +227,7 @@ Routed next actions:
 
 A slice completes when its real customer works, its owner contract and
 appropriate validation are updated, and the receipt states the evidence and
-limitations. Campaign completion requires paired implementation results,
-working cheap feedback and evidence that the chosen authoring tasks need
+limitations. Campaign completion requires working cheap feedback and evidence that the chosen authoring tasks need
 less nonlocal knowledge or fewer native edits without weakened correctness.
 Unmet targets and other discoveries belong at their existing owners with
 concrete next actions; do not keep this coordinating row alive indefinitely

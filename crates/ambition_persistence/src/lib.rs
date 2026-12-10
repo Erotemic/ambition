@@ -191,6 +191,7 @@ mod isolated_root_tests {
         let _ = std::fs::remove_dir_all(owned);
     }
 }
+pub mod durable_section;
 pub mod save_data;
 pub mod settings;
 

@@ -490,7 +490,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // room set's checksum hashes the activation and start room ids.
 // 585 -> 586: The save's serde form, which its checksum hashes, keeps native
 // domains' durable sections in one keyed map; the day clock moved into it.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 586;
+// 586 -> 587: Each durable section keeps the version of its domain's shape
+// (save v14, `durable_sections`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 587;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

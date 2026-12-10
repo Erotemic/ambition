@@ -87,6 +87,35 @@
                             move_charge: Some((hold_at_s: 0.1667, max_hold_s: 1.0)),
                         ),
                         (
+                            // Both legs drive out on one line at hip height:
+                            // the front foot ahead, the rear heel behind. Strong
+                            // early, weak while the legs stay out.
+                            id: "npc_fia_air_neutral",
+                            display_name: Some("Flywheel"),
+                            clip: (clip: "air_neutral"),
+                            duration_s: 0.33,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.05, tag: Startup, motion_scale: 0.9),
+                                (start_s: 0.05, end_s: 0.1167, tag: Active, motion_scale: 0.9, volumes: [
+                                    (shape: Rect(offset: (21.0, 12.0), half_extents: (18.0, 11.0)),
+                                     damage: 8, knockback: 105.0, knockback_growth: Some(1.5), launch_dir: Some((1.0, -0.5))),
+                                    (shape: Rect(offset: (-15.0, 13.0), half_extents: (16.0, 11.0)),
+                                     damage: 8, knockback: 105.0, knockback_growth: Some(1.5), launch_dir: Some((-1.0, -0.5))),
+                                ]),
+                                (start_s: 0.1167, end_s: 0.2333, tag: Active, motion_scale: 0.9, volumes: [
+                                    (shape: Rect(offset: (19.0, 13.0), half_extents: (16.0, 10.0)),
+                                     damage: 4, knockback: 62.0, knockback_growth: Some(1.0), launch_dir: Some((0.8, -0.6))),
+                                    (shape: Rect(offset: (-13.0, 14.0), half_extents: (14.0, 10.0)),
+                                     damage: 4, knockback: 62.0, knockback_growth: Some(1.0), launch_dir: Some((-0.8, -0.6))),
+                                ]),
+                                (start_s: 0.2333, end_s: 0.33, tag: Recovery, motion_scale: 0.9),
+                            ],
+                            events: [(at_s: 0.0333, kind: Sfx(cue: "swing.aerial"))],
+                            gates: (grounded: Some(false)),
+                            landing_lag_s: Some(0.1),
+                            autocancel_after_s: Some(0.25),
+                        ),
+                        (
                             id: "npc_fia_air_forward",
                             display_name: Some("Press Fit"),
                             clip: (clip: "air_forward"),

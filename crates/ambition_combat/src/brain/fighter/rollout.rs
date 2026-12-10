@@ -154,10 +154,11 @@ pub enum ShadowIntent {
     Dash {
         lateral: f32,
     },
-    /// Recover toward the stage: an air jump if the budget allows, drift if not.
-    /// `toward_home` is −1..=1 along local `side`.
-    Recover {
-        toward_home: f32,
+    /// A jump steered along local `side` (−1..=1): a recovery toward the
+    /// stage, or a jump onto the support a foe stands on. A grounded jump if
+    /// the body stands, an air jump if the budget allows, drift if not.
+    JumpToward {
+        lateral: f32,
     },
     /// Begin the generic assumed foe attack (predicted `Choice::Attack`).
     StartAttack,
@@ -560,8 +561,8 @@ fn apply_intent(
                 }
             }
         }
-        ShadowIntent::Recover { toward_home } => {
-            let lateral = toward_home.clamp(-1.0, 1.0);
+        ShadowIntent::JumpToward { lateral } => {
+            let lateral = lateral.clamp(-1.0, 1.0);
             if f.on_ground {
                 f.vel = side * (lateral * tuning.ground_speed) - down * tuning.jump_speed;
                 f.on_ground = false;
@@ -1096,11 +1097,12 @@ pub fn refine_by_rollout(
         u32,
     )> = None;
     let mut unmodelled_movement = Vec::new();
+    let boards = ambition_characters::brain::fighter::options::foe_on_higher_support(&view);
     let suicidal_movement = options
         .movement
         .iter()
         .filter_map(|option| {
-            let Some(intent) = movement_intent(option.verb, &start) else {
+            let Some(intent) = movement_intent(option.verb, &start, boards) else {
                 unmodelled_movement.push(option.verb);
                 return None;
             };
@@ -1277,6 +1279,8 @@ pub const AIR_DRIFT_FRACTION: f32 = 0.6;
 fn movement_intent(
     verb: ambition_characters::brain::fighter::options::MovementVerb,
     start: &ShadowState,
+    // The foe stands on a higher support (`foe_on_higher_support`).
+    boards: bool,
 ) -> Option<ShadowIntent> {
     use ambition_characters::brain::fighter::options::MovementVerb;
     let frame = ae::AccelerationFrame::new(start.gravity_down);
@@ -1285,6 +1289,9 @@ fn movement_intent(
         MovementVerb::Approach => ShadowIntent::Drive { lateral: toward },
         MovementVerb::Dash => ShadowIntent::Dash { lateral: toward },
         MovementVerb::Retreat => ShadowIntent::Drive { lateral: -toward },
+        // A jump onto the support a foe stands on steers toward the foe, as
+        // `apply_movement` does.
+        MovementVerb::Jump if boards => ShadowIntent::JumpToward { lateral: toward },
         MovementVerb::Jump => ShadowIntent::Jump,
         // A short hop is a jump whose rise is cut at takeoff; the shadow has
         // one jump and it is the taller one, which overstates the hop's height
@@ -1294,8 +1301,8 @@ fn movement_intent(
         // can save an airborne body — so the one verb the model could not judge
         // was the one the situation it could not represent depended on. Both
         // halves closed together; neither is worth anything alone.
-        MovementVerb::Recover => ShadowIntent::Recover {
-            toward_home: ((start.stage.bounds.min.dot(frame.side)
+        MovementVerb::Recover => ShadowIntent::JumpToward {
+            lateral: ((start.stage.bounds.min.dot(frame.side)
                 + start.stage.bounds.max.dot(frame.side))
                 * 0.5
                 - start.me.pos.dot(frame.side))

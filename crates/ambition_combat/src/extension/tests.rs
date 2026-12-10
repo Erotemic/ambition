@@ -822,7 +822,7 @@ fn a_riding_request_keeps_world_geometry_then_follows_body_material() {
             let request = ambition_combat_port::RidingHitbox {
                 offset: [30.0, -20.0], half_extent: [8.0, 12.0], circle_radius: radius,
                 damage: 1, knockback: RidingKnockback::FeelScale(1.0), launch_dir: None,
-                lifetime_s: 0.1, name: "material strike".into(),
+                lifetime_s: 0.1, name: "material strike".into(), follows_owner: true,
             };
             let (offset, half_extent, shape) = canonical_riding_shape(&body, &request).unwrap();
             let strike = crate::strike::Hitbox { status: None,

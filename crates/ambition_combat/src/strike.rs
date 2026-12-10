@@ -179,7 +179,6 @@ pub enum HitboxAnchor {
     /// A strike in canonical body axes. The offset includes committed facing.
     /// The current body material supplies position, scale, turn and parity.
     FollowOwner { local_offset: ae::Vec2 },
-    #[allow(dead_code)]
     World { center: ae::Vec2 },
 }
 

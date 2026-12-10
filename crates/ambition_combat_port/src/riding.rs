@@ -8,8 +8,10 @@ use ambition_extension_sdk::{Port, PortKey, PortRole};
 ///
 /// Port card (`docs/planning/engine/extension-domain-contracts.md`):
 ///
-/// * **Operation** — put a hitbox at `offset` from the owner's position,
-///   following the owner, for `lifetime_s`. It is a box of `half_extent`, or
+/// * **Operation** — put a hitbox at `offset` from the owner's position for
+///   `lifetime_s`. It follows the owner, or with `follows_owner` false it
+///   stays where it was put: a strike the owner calls for that is not its
+///   own body's, such as the buck of the mount it rides. It is a box of `half_extent`, or
 ///   a circle of `circle_radius`. Its knockback is a feel-scaled launch or a
 ///   fixed launch speed, along `launch_dir` when given. The owner's own art
 ///   shows it (`DepictedByOwner`); `name` names it for inspectors.
@@ -43,10 +45,12 @@ pub struct RidingHitbox {
     pub launch_dir: Option<crate::LaunchDirection>,
     pub lifetime_s: f32,
     pub name: String,
+    /// The hitbox moves with its owner. False: it stays where it was put.
+    pub follows_owner: bool,
 }
 
 impl Port for RidingHitboxPort {
-    const KEY: PortKey = PortKey::new("ambition.combat.riding_hitbox", 2);
+    const KEY: PortKey = PortKey::new("ambition.combat.riding_hitbox", 3);
     const ROLE: PortRole = PortRole::Request;
     type Value = RidingHitbox;
 
@@ -69,6 +73,7 @@ impl Port for RidingHitboxPort {
         wire::put_opt(out, v.launch_dir, |out, direction| direction.put(out));
         wire::put_f32(out, v.lifetime_s);
         wire::put_str(out, &v.name);
+        wire::put_bool(out, v.follows_owner);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<RidingHitbox, WireError> {
@@ -93,6 +98,7 @@ impl Port for RidingHitboxPort {
             launch_dir: r.opt(crate::LaunchDirection::read)?,
             lifetime_s: r.f32()?,
             name: r.str()?.to_owned(),
+            follows_owner: r.bool()?,
         })
     }
 }
@@ -330,6 +336,7 @@ mod tests {
                 launch_dir: Some(crate::LaunchDirection::AwayFromSource([-0.5, -0.87])),
                 lifetime_s: 0.3,
                 name: "fsm_grasp".into(),
+                follows_owner: true,
             };
             let mut out = Vec::new();
             RidingHitboxPort::encode(&h, &mut out);

@@ -143,13 +143,18 @@ impl Policy {
     }
 }
 
-/// A portal above the player with an exit that brings them closer to the target.
+/// A portal the player can enter, with an exit higher up that brings them
+/// closer to the target.
 #[derive(Clone, Copy, Debug)]
 struct PortalGoal {
     pos: ae::Vec2,
     half_length: f32,
+    normal: ae::Vec2,
 }
 
+/// A mouth whose front faces the player, at most a jump above them, whose
+/// partner is higher and nearer the target. Any orientation: a punch pair's
+/// mouth at the giant's shoulder faces sideways and still leads to its back.
 fn rising_portal(
     obs: &AgentObservation,
     target: ae::Vec2,
@@ -160,16 +165,17 @@ fn rising_portal(
         return None;
     }
     portals.iter().copied().filter(|entry| {
-        entry.normal.y > 0.9 && entry.pos.y < player.y && entry.pos.y > player.y - 180.0
-            && entry.half_length > 0.5 * obs.player_size.0
+        (player - entry.pos).dot(entry.normal) > 0.0
+            && entry.pos.y < player.y + 40.0 && entry.pos.y > player.y - 180.0
+            && entry.half_length > 0.5 * obs.player_size.0.min(obs.player_size.1)
             && portals.iter().any(|exit| {
-                exit.channel == entry.channel.partner() && exit.normal.y < -0.9
+                exit.channel == entry.channel.partner() && exit.normal.y < 0.5
                     && exit.pos.y < entry.pos.y - 70.0
                     && exit.pos.distance_squared(target) < player.distance_squared(target)
             })
     }).min_by(|a, b| {
         a.pos.distance_squared(player).total_cmp(&b.pos.distance_squared(player))
-    }).map(|portal| PortalGoal { pos: portal.pos, half_length: portal.half_length })
+    }).map(|portal| PortalGoal { pos: portal.pos, half_length: portal.half_length, normal: portal.normal })
 }
 
 struct Driver {
@@ -221,7 +227,8 @@ impl Driver {
                 if let Some(side) = leaving {
                     steer(&mut action, side);
                     action.dash = obs.dash_charges > 0 && obs.player_vel.0 * side < 90.0 && self.tick % 8 == 1;
-                } else if let Some(entry) = route {
+                } else if let Some(entry) = route.filter(|entry| entry.normal.y > 0.9) {
+                    // A mouth overhead: stand under it and jump up into it.
                     let dx = entry.pos.x - player.x;
                     let vx = obs.player_vel.0;
                     let lateral = ((dx - 0.12 * vx) / 40.0).clamp(-1.0, 1.0);
@@ -229,6 +236,15 @@ impl Driver {
                     let span = (entry.half_length - obs.player_size.0 * 0.5).min(20.0);
                     if obs.on_ground && self.jump_hold == 0 && dx.abs() < span && vx.abs() < 110.0 {
                         self.jump_hold = 30;
+                        action.jump = true;
+                    }
+                } else if let Some(entry) = route {
+                    // A mouth that faces sideways: run into it, and jump when
+                    // it hangs above the player's head.
+                    steer(&mut action, -entry.normal.x.signum());
+                    let above = player.y - entry.pos.y > obs.player_size.1 * 0.5;
+                    if above && obs.on_ground && self.jump_hold == 0 && (entry.pos.x - player.x).abs() < 120.0 {
+                        self.jump_hold = 22;
                         action.jump = true;
                     }
                 } else if let Some(aim) = aim {
@@ -281,6 +297,9 @@ struct Tick {
     beat: Option<(String, Stage)>,
     boss_hp: i32,
     boss_alive: bool,
+    /// The boss entity still exists. A live content reload or another session
+    /// restart removes it with health left; that is not a defeat.
+    boss_present: bool,
     player_hp: i32,
     player_resets: u32,
     /// Bounding area (px²) of every harmful volume the boss side owns now.
@@ -359,6 +378,7 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
     let phase = world
         .get::<BossEncounter>(boss)
         .map_or_else(|| "?".to_string(), |encounter| format!("{:?}", encounter.encounter_phase()));
+    let boss_present = world.get::<BodyHealth>(boss).is_some();
     let (boss_hp, boss_alive) = world
         .get::<BodyHealth>(boss)
         .map_or((0, false), |health| (health.current(), health.alive()));
@@ -417,6 +437,7 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
         beat,
         boss_hp,
         boss_alive,
+        boss_present,
         player_hp: obs.hp,
         player_resets: obs.resets,
         threat_area,
@@ -572,6 +593,10 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
                 tick.t, tick.phase, transfer.entry_pos, transfer.exit_pos, transfer.exit_vel);
         }
         aim = tick.aim;
+        if !tick.boss_present {
+            outcome = "session_restarted";
+            break;
+        }
         let (boss_down, player_down) = (!tick.boss_alive, tick.player_resets > first.resets || tick.player_hp <= 0);
         ticks.push(tick);
         if boss_down {
@@ -1163,6 +1188,7 @@ mod tests {
             beat: beat.map(|(p, s)| (p.to_string(), s)),
             boss_hp: 10,
             boss_alive: true,
+            boss_present: true,
             player_hp: 5,
             player_resets: 0,
             threat_area: 0.0,

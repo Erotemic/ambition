@@ -1347,7 +1347,7 @@ fn the_shadow_models_exactly_these_movement_verbs() {
 
     let modelled: Vec<V> = every
         .into_iter()
-        .filter(|verb| super::movement_intent(*verb, &start).is_some())
+        .filter(|verb| super::movement_intent(*verb, &start, false).is_some())
         .collect();
 
     assert_eq!(
@@ -1387,8 +1387,8 @@ fn the_shadow_of_a_reflected_scene_is_the_reflected_shadow() {
         let tuning = ShadowTuning::default();
         let mut parted = Vec::new();
         let intents: [(&str, Box<dyn Fn(&ShadowState) -> ShadowIntent>); 3] = [
-            ("approach", Box::new(|s: &ShadowState| movement_intent(MovementVerb::Approach, s).expect("modelled"))),
-            ("dash", Box::new(|s: &ShadowState| movement_intent(MovementVerb::Dash, s).expect("modelled"))),
+            ("approach", Box::new(|s: &ShadowState| movement_intent(MovementVerb::Approach, s, false).expect("modelled"))),
+            ("dash", Box::new(|s: &ShadowState| movement_intent(MovementVerb::Dash, s, false).expect("modelled"))),
             ("attack", Box::new(|_: &ShadowState| ShadowIntent::StartAttack)),
         ];
         for (name, intent) in intents {

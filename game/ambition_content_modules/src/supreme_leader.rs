@@ -1284,6 +1284,7 @@ fn swing(inv: &mut Invocation<'_>, b: Body, side: f32) -> Result<(), Fault> {
         launch_dir: None,
         lifetime_s: SWEEP_LIVE_S,
         name: "sl_sweep".into(),
+        follows_owner: true,
     })?;
     play(inv, SFX_SWEEP, Vec2::ZERO)
 }

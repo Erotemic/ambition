@@ -297,6 +297,22 @@ See the [recovery, blink and aerial measurements](../../../dev/ambition_dev_meas
 
 See the [enrage and armed-press measurements](../../../dev/ambition_dev_measurements/summaries/gnu-ton-enrage-fighter-and-armed-press-2026-12-09.md).
 
+### Phase 1 pursuit, the buck, and Fia's Flywheel
+
+- GNU-ton's return pairs stay open for pursuit in every phase. The
+  buck's throw volume now covers the rider on a reared back and stays
+  over the back. See [GNU-ton as a fighter](../game/gnu-ton-fighter.md).
+- Fia's neutral aerial is Flywheel, a split kick from the shared chargen
+  recipe `split_kick()`: front and rear volumes measured from the posed
+  feet, active from frame 3. Its misses are no longer behind her.
+- A boarding jump is predicted as the steered jump the body makes.
+- Rejected: an attack carriage that keeps the forecast's travel before
+  and during the strike. The neutral hold before the press stays; it
+  scored more hits in both reference bouts.
+- The 19 hp loss was a live content reload during a replay, not damage.
+
+See the [Phase 1 pursuit and Flywheel measurements](../../../dev/ambition_dev_measurements/summaries/gnu-ton-phase1-pursuit-and-flywheel-2026-12-09.md).
+
 ### Earlier playtest work
 
 Work in this order. Restore smash inputs. Tune ground control on Alice

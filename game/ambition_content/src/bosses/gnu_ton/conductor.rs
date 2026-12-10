@@ -25,7 +25,10 @@ pub(in crate::bosses) fn apple_trees(world: &World, context: ObservationContext<
     use ambition_platformer2d_world::rooms::live_room_spec_of;
 
     let scholar = context.trigger::<BossConductPort>()?;
-    if !scholar.active.as_ref().or(scholar.telegraph.as_ref()).is_some_and(|part| part.key == Move::AppleRain.key()) {
+    // Read only when a rain can begin: the pattern's apple rain, or the beat
+    // between phases (the turn to phase 2 opens with one).
+    let raining = scholar.active.as_ref().or(scholar.telegraph.as_ref()).is_some_and(|part| part.key == Move::AppleRain.key());
+    if !raining && !scholar.between_phases {
         return None;
     }
     let room = live_room_spec_of(world, context.scope)?;

@@ -283,8 +283,12 @@ runs whenever a crate is selected; the 991 s row above did not count it.
 | 2026-12-08, `27313a268`: a one-line edit of `ambition_platformer2d_core` instead (89 crates, 321 modules, the wide tier) | 192 s | 215 s | 295 s | 13 s | 204 s | 936 s |
 | 2026-12-09, `4cacc1a5d`: the combat edit again, the first run after the `bevy_ecs` revert and a day of merges (test profile rebuilt) | 179 s | 660 s | 305 s | 159 s | 303 s | 1619 s |
 | 2026-12-09, `4cacc1a5d`: the same edit, warm | 193 s | 229 s | 303 s | 162 s | 279 s | 1193 s |
+| 2026-12-09, `ba192abe0`: the combat edit after a sweep emptied the profile (cold; the tooling job failed on an unreferenced dependency) | 208 s | 1478 s | 319 s | 164 s | 291 s | 2491 s |
+| 2026-12-09, `ba192abe0`: the same edit, warm (same failure) | 176 s | 242 s | 303 s | 165 s | 298 s | 1210 s |
+| 2026-12-09, `432a1de86`: the combat edit with the published sheet-text pack and the dependency removed (51 crates, 149 modules) | 168 s | 210 s | 177 s | 129 s | 291 s | 989 s |
+| 2026-12-09, `432a1de86`: the same edit, run again | 164 s | 196 s | 178 s | 130 s | 299 s | 989 s |
 
-Every job passed in each run from `c06992546` on. The warm combat edit at `4cacc1a5d` is 18 s slower than at `3358732e0`, from the tests merged in the day between, and is 7 s under 20 minutes. Its jobs run one after another and the unit job runs its 127 libtest binaries one at a time, so a binary's single-threaded tail is the next lever; refreshing the routine tier from the `ceb8c7aa8` full run would not be (it puts 737 `app_it` tests at 10 s or more against the 888 the tier skips now). The core edit selects 89 of 127 crates,
+Every job passed in each run from `c06992546` on, except the two `ba192abe0` runs. At `432a1de86` the unit job fell from 303 s to 178 s and the demo apps from 165 s to 130 s, because each process that builds a sprite library reads one pack of sheet texts instead of opening 15,712 files on the virtiofs checkout (see prevalidated-content-artifacts.md). The lane passes in 989 s, under 20 minutes. The warm combat edit at `4cacc1a5d` is 18 s slower than at `3358732e0`, from the tests merged in the day between, and is 7 s under 20 minutes. Its jobs run one after another and the unit job runs its 127 libtest binaries one at a time, so a binary's single-threaded tail is the next lever; refreshing the routine tier from the `ceb8c7aa8` full run would not be (it puts 737 `app_it` tests at 10 s or more against the 888 the tier skips now). The core edit selects 89 of 127 crates,
 so it runs under the wide tier (every test of 6 s or more goes to the full
 run) and finishes sooner than the narrower combat edit; with the rollback
 adapter at opt-level 0, rebuilding under a deep crate no longer pushes the

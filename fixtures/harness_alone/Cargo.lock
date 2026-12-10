@@ -1012,7 +1012,7 @@ dependencies = [
  "bevy_ecs",
  "bevy_log",
  "bevy_tasks",
- "petgraph",
+ "blake3",
  "ron 0.11.0",
  "serde",
 ]

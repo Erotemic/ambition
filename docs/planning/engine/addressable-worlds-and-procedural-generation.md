@@ -1,10 +1,9 @@
 # Addressable worlds and procedural generation
 
-**State:** selected for implementation with Hylbert's Hotel as the first
-production customer. Design and acceptance, not an implementation receipt.
-**Execution:** [ADDRESSABLE-WORLDS](../queue.md#addressable-worlds--resolve-rooms-without-enumerating-the-world)
-selects this campaign. Follow the ordered slices below and update the queue
-with the next incomplete slice. The [hotel](../game/hylberts-hotel.md) owns
+**State:** complete (2026-12-10). AW0–AW8 landed with Hylbert's Hotel as
+the first customer and the shifting wing as the second; the receipts below
+record the checks and the gates not run. The queue row ADDRESSABLE-WORLDS
+is retired; this page keeps the design and its history. The [hotel](../game/hylberts-hotel.md) owns
 product details and provides the entry point for a hotel task.
 **Initial source:** `1f32baefaba8` (2026-12-10 UTC). The observations below
 are static source findings, not build, runtime or timing results. Re-measure
@@ -321,9 +320,29 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   1600x900 and, compact, at 800x480. The ten hotel dev checks pass
   (2026-12-10: haunted wing from the landing, Reaper and treasury, the
   ballroom show, guests, lift, corridor walk, express lift and wing by
-  dialogue). Not run:
-  an interactive windowed session with a person's input, a gamepad,
-  touch hardware, Android and web. A travel request is dropped when
+  dialogue). Input roads: a gamepad's d-pad and South in the visible host
+  (real gamepad events, `input_roads`); touch taps through Bevy picking in
+  the capture host (`--press touch:...` enters 73 and travels to section
+  12); keyboard digits (`express`). Rollback and peers: a sync-test
+  crossing into a 1,000-digit room replays the crossing frame
+  (`rollback_room_transition`), and two loopback peers cross from
+  `hotel/guest/7` into `hotel/corridor/1` on one timeline and agree on
+  every confirmed frame (`two_peers`). Web: the release bundle builds (a
+  web compile break in `readiness.rs` was fixed) and boots to the launcher
+  in headless Chromium/SwiftShader with no panic; at 0.02 FPS there it was
+  not played into the hotel. Android: the x86_64 debug APK builds, installs
+  on an API 35 emulator and boots to the startup card with the touch
+  overlay and no panic (about 5 FPS on SwiftShader; not played into the
+  hotel, which an Android build cannot start in). Not run: a session by a
+  person on real touch hardware. Full default lane (2026-12-10): the
+  Python guards pass after fixing what this work staled (MODULES.md, four
+  sub-workspace lockfiles, the world-graph check now honours
+  `room_sources.ron` domains, a waiver for the keypad's UI root, a triage
+  line for `ExpressPresses`). Workspace integration: 450 of 452 passed;
+  `engine_policies` failed on a virtiofs read error and passes on rerun,
+  and `pulse_forge_host` found a real regression (hotel validation ran on
+  a project world without the hotel and held its content reload; the
+  validator now skips a world without the lobby), now passing. A travel request is dropped when
   another lifecycle operation holds the slot (as before AW6); the
   witnesses wait for an idle slot.
 

@@ -24,6 +24,7 @@
 | [`gate_network`](src/gate_network.rs) | Ambition's gate network (the pack's `data/gate_network.ron`): the addresses a terminal dials and each ring of the network. |
 | [`gate_portals`](src/gate_portals.rs) | Ambition's gate portals (the pack's `data/gate_portals.ron`): the intro's gate and the Math gate pair, by the loading zone each one holds. |
 | [`gate_terminal`](src/gate_terminal.rs) | The gate terminal's model: what a terminal shows and what a press on it asks of the simulation. |
+| [`hotel`](src/hotel/mod.rs) | Hylbert's Hotel: an effectively infinite hotel of numbered rooms, resolved by address through the engine's room sources (`docs/planning/game/hylberts-hotel.md`). |
 | [`input_techniques`](src/input_techniques.rs) | Ambition's motion techniques: the pack's `data/motion_techniques.ron`. |
 | [`intro`](src/intro/mod.rs) | Intro sequence story content. |
 | [`inventory_layout`](src/inventory_layout.rs) | Ambition's pause-menu equipment page layout, as an App resource. |
@@ -50,7 +51,7 @@
 | [`worlds`](src/worlds.rs) | World declarations for the installed Ambition profile. |
 | [`yarn_vocabulary`](src/yarn_vocabulary.rs) | Yarn command, function, and markup registrations available to authored `.yarn` content. |
 
-_43 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_44 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

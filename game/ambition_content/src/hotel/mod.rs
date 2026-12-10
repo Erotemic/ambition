@@ -27,6 +27,12 @@ pub fn room_sources() -> RoomSources {
 /// each kind resolves, and each of its exits leads to a zone that exists in
 /// the room it names. Cheap and local: no section is enumerated.
 pub fn validate(world: &RoomSet) -> Vec<String> {
+    // A world without the hotel (another game's project) has nothing of it
+    // to validate: its sources refuse their addresses there, and no room
+    // of that world leads to them.
+    if world.definition_by_id(source::authored::LOBBY).is_none() {
+        return Vec::new();
+    }
     use number::{RoomNumber, SectionIndex};
     use source::{corridor_address, guest_address, HotelAddress, HylbertHotel};
     let square = RoomNumber::from_u64(49).expect("not zero");

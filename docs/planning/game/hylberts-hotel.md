@@ -1,8 +1,10 @@
 # Hylbert's Hotel
 
-**State:** selected product customer; the room source, templates and native
-travel exist (AW6 foundation). Express travel and the build-out are next.
-**Execution:** [ADDRESSABLE-WORLDS](../queue.md#addressable-worlds--resolve-rooms-without-enumerating-the-world).
+**State:** baseline product complete (2026-12-10): numbered sections and
+rooms, express lift, Girdle's apartment and courtyard, the shifting wing.
+Further variety, puzzles and symbolic guest moves are follow-up product
+work. The ADDRESSABLE-WORLDS queue row is retired; its receipts are in the
+architecture owner.
 **Architecture:** [addressable worlds and procedural generation](../engine/addressable-worlds-and-procedural-generation.md).
 
 ## Agent entry point

@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import collections
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -86,6 +87,19 @@ def area_of(level: dict) -> str:
             if isinstance(value, str) and value.strip():
                 return value.strip()
     return level.get("identifier") or "<unnamed level>"
+
+
+#: The content pack's room-source declaration (read by the LDtk validator too).
+ROOM_SOURCES = REPO / "game" / "ambition_content" / "assets" / "data" / "room_sources.ron"
+
+
+def room_source_domains() -> tuple[str, ...]:
+    """The address domains a room source owns, as `room_sources.ron` declares."""
+    if not ROOM_SOURCES.is_file():
+        return ()
+    text = ROOM_SOURCES.read_text(encoding="utf-8")
+    found = re.search(r"domains:\s*\[([^\]]*)\]", text)
+    return tuple(re.findall(r'"([^"]+)"', found.group(1))) if found else ()
 
 
 def main() -> int:
@@ -227,7 +241,11 @@ def main() -> int:
         outgoing[source].add(target)
     entered = {target for _, target in edges}
 
-    dangling = sorted(t for t in entered if t not in areas)
+    # A door may lead to an address a room source resolves at play time
+    # (`assets/data/room_sources.ron`: Hylbert's Hotel, the shifting wing).
+    # No world file lists those rooms; the game's own tests walk them.
+    domains = room_source_domains()
+    dangling = sorted(t for t in entered if t not in areas and not t.startswith(domains))
     # ⚠ Only for doors whose ROOM resolves -- a door into a nonexistent area has
     # no zone list to be missing from, and reporting it twice would make one
     # defect look like two.

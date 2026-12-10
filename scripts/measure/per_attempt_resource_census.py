@@ -132,6 +132,10 @@ NOT_PER_ATTEMPT = {
     "DeviceLayouts": "the input devices the bindings menu has seen and their layouts; host input state, not the attempt's",
     "FrameTiming": "capture-tool frame times for one run; a capture has no attempt",
     "AmbitionDialogBoxes": "presentation: each dialogue box's layout rect and portrait cursor, kept across the box's rebuilds",
+    "ExpressPresses": (
+        "presentation input: the keypad keys a mouse or finger clicked this "
+        "frame, taken whole by `drive_hotel_express` the same frame"
+    ),
     "GateDialPreview": "presentation: the chevrons a terminal's user has entered and not dialed, which the ring lights",
     "SceneCaptureRuntime": "capture-tool driver state for one run (its shots and presses); a capture has no attempt",
     # ⚠ `AttemptsSeen` and `Forced` were listed here on the first pass and the

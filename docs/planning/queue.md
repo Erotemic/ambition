@@ -70,12 +70,6 @@ calling it done, and go on to the next.
    [MOUNT-RIDER-CUSTOMER](#mount-rider-customer--a-shipped-rider-controls-a-shipped-mount), [BRAIN](#brain--finish-truthful-fighter-attack-selection) and [ASSET-AUTHORING](#asset-authoring--edit-owned-sources-and-prepare-the-meaning-once).
    These are bounded rows, not a second priority list.
 
-**Parallel selection (Jon, 2026-12-09):** an agent assigned "do the Hylbert hotel
-plan" takes [ADDRESSABLE-WORLDS](#addressable-worlds--resolve-rooms-without-enumerating-the-world)
-through its ordered slices on the assigned machine. SEMANTIC-AUTHORABILITY
-continues independently. This assignment does not change the order above for
-other agents. Follow the owner's shared-authority and merge checkpoints.
-
 Moved to [`tracks.md`](tracks.md#moved-from-the-queue-2026-11-27) on
 2026-11-27: Smash parity (D72), whose broad feature work stays later;
 the bounded fighter combat quality pass now precedes broad NPC attack
@@ -136,36 +130,6 @@ acceptance remains with
 [I2/I3](#i2i3--finish-independent-content-authoring-and-safe-reload) and
 [AP14](#ap14--actor-kernel-decomposition). Retire this row when its selected
 cross-owner outcomes are demonstrated; route remaining work to those owners.
-
-### ADDRESSABLE-WORLDS — resolve rooms without enumerating the world
-
-**Owner:** [addressable worlds and procedural generation](engine/addressable-worlds-and-procedural-generation.md).
-**State:** SELECTED for parallel execution on the assigned hotel agent's
-machine. [Hylbert's Hotel](game/hylberts-hotel.md) is the task entry point and
-product owner. The selected SEMANTIC-AUTHORABILITY work is not a prerequisite.
-
-**Customer:** a reproducible, effectively infinite hotel with actual large
-integer room addresses, normal world persistence and knowledge-based access
-to Girdle; a small seeded playable dungeon as a second consumer. Current
-finite-room indices, graph enumeration, foreign-placement lookup and world
-fingerprinting require generalization. Use the existing authored IR and
-native construction/transition/occurrence path, not a parallel engine.
-
-**Next action:** AW0–AW8 have landed (receipts in the owner), with
-captures from the visible host. Remaining: an interactive windowed
-playthrough by a person (keyboard, gamepad, touch), then retire this row. See the owner for the ordered acceptance and integration cuts.
-Commit usable slices, merge current main between slices, and re-check shared
-contracts before AW4/AW5. Defer only an actually conflicting cut; continue
-independent work. Keep semantic-authorability's test/discovery infrastructure,
-A7's custody policy, and the remaining product queue with their existing owners.
-
-**Acceptance:** authored and generated rooms use one path; native travel and
-restore at 1,000-digit hotel addresses, two live large-address rooms, explicit
-foreign-placement reconstruction without world enumeration, deterministic
-admitted definitions and replay, bounded derived storage, no partial commit
-on refusal, preserved authored behavior, and the two playable customer
-acceptances in the focused owners. Record the actual checks and unrun gates;
-remove migration scaffolding and retire this row when complete.
 
 ### ARCHITECTURE-COMPOSITION — link owned facts and preserve causal boundaries
 

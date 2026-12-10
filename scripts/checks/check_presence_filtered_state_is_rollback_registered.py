@@ -105,6 +105,14 @@ MIN_INTERSECTION = 5
 #: says right before it is wrong about one member. A name here is a READING: it
 #: says this component's presence is not authoritative over rewinding state.
 WAIVERS = {
+    # Hylbert's express keypad, 2026-12-10.
+    "HotelExpressRoot": (
+        "the keypad panel's UI root (`content/src/presentation/hotel_express.rs`). "
+        "Its filter sites are `draw_hotel_express` (Update, presentation), which "
+        "despawns and redraws it from the local `HotelExpress` state; no "
+        "simulation system reads it, and the keypad sends the sim only a "
+        "stamped `RoomTravelRequested`"
+    ),
     # Stocked bombs, 2026-10-30. Both are derived in the sim tick before any
     # read, so a rewind cannot restore a wrong one.
     "ItemBody": (

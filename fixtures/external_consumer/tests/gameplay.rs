@@ -246,6 +246,7 @@ fn a_consumer_authors_an_enemy_through_the_character_definition_seam() {
         Some(ContactDamage {
             strength: 0.5,
             amount: 1,
+            ..Default::default()
         })
     );
     let profile = body

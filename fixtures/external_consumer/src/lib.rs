@@ -235,6 +235,7 @@ pub fn install_outlander_content(app: &mut App) {
         .with_contact_damage(ContactDamage {
             strength: 0.5,
             amount: 1,
+            ..Default::default()
         })
         .with_autonomous_profile(BrainProfile {
             template: CharacterBrainTemplate::Wanderer,

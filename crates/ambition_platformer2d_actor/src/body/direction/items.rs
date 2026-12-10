@@ -37,6 +37,15 @@
 //! row the body is drawn with and the custody change share one clock, the
 //! gesture's ([`ItemGesture`]). A command on a body that is still in a
 //! gesture is refused.
+//!
+//! ⭐ A CALLER THAT ASKED FOR A RESULT GETS THE BEAT'S, NOT THE COMMAND'S. A
+//! draw or throw sent with an action reply (a script's `story_command`) names
+//! one body, is `Queued`, and its ticket settles at the beat: `applied`
+//! (`item_drawn`, `item_thrown`, naming the object) when the hand changed,
+//! `failed` with the reason when the beat made nothing, and nothing happens
+//! at a beat whose ticket was canceled (a draw gives its quantity back). A
+//! body that leaves the world mid-gesture takes its gesture with it, and the
+//! ticket is left to the mailbox's own expiry.
 
 use ambition_combat::held_items::{HeldItem, HeldSource};
 use ambition_held_items::{GroundItem, ItemCustody};
@@ -46,6 +55,9 @@ use ambition_platformer2d_shared_tangle::authored_logic::{
     AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId,
     ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
 };
+use ambition_extension_sdk::action::ActionStage;
+use ambition_platformer2d_shared_tangle::action_results::{action_is_pending, object_action_subject,
+    publish_action_result, ActionReply};
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use bevy::ecs::system::SystemState;
@@ -93,6 +105,9 @@ pub struct ItemGesture {
     pub since: u64,
     /// The beat has happened.
     pub done: bool,
+    /// The caller's action ticket, settled at the beat; `None` for a scene's
+    /// command, which waits on the world (`actor.holds`).
+    pub reply: Option<ActionReply>,
 }
 
 /// What a gesture does at its beat.
@@ -313,6 +328,9 @@ fn draw(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> Co
         Ok(cast) => cast,
         Err(why) => return CommandOutcome::refused(why),
     };
+    if let Some(why) = one_body_for_a_reply(&cast, context) {
+        return CommandOutcome::refused(why);
+    }
     // Every named body must be able to draw, or none does.
     for (body, sim, _) in &cast {
         if let Some(why) = hand_busy(world, *body) {
@@ -331,9 +349,22 @@ fn draw(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> Co
         if let Some(mut goods) = entity.get_mut::<BodyInventory>() {
             goods.spend_one(item);
         }
-        entity.insert(ItemGesture { act: ItemAct::Draw { item }, since, done: false });
+        entity.insert(ItemGesture { act: ItemAct::Draw { item }, since, done: false, reply: context.reply.clone() });
     }
-    CommandOutcome::Done
+    queued_if_answered(context)
+}
+
+/// A result names one body's beat: a command that names several bodies and
+/// asks for a result is refused, rather than settled by whichever beat came
+/// first.
+fn one_body_for_a_reply<T>(cast: &[T], context: &CommandContext) -> Option<String> {
+    (context.reply.is_some() && cast.len() != 1)
+        .then(|| format!("a draw or throw that asks for a result names one body; this names {}", cast.len()))
+}
+
+/// `Queued` when the caller waits for the beat's result, else `Done`.
+fn queued_if_answered(context: &CommandContext) -> CommandOutcome {
+    if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
 
 /// Why `body`'s hand cannot take something now.
@@ -474,6 +505,9 @@ fn throw(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> C
         Ok(targets) => targets,
         Err(why) => return CommandOutcome::refused(why),
     };
+    if let Some(why) = one_body_for_a_reply(&cast, context) {
+        return CommandOutcome::refused(why);
+    }
     let aims: Vec<(Entity, Aim)> = cast
         .iter()
         .filter_map(|(body, _, room)| {
@@ -486,7 +520,7 @@ fn throw(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> C
                 .map(|(_, id)| (*body, Aim::Body(id.clone())))
         })
         .collect();
-    start_throws(world, cast, aims)
+    start_throws(world, cast, aims, context)
 }
 
 fn throw_at(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
@@ -497,15 +531,19 @@ fn throw_at(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -
         Ok(cast) => cast,
         Err(why) => return CommandOutcome::refused(why),
     };
+    if let Some(why) = one_body_for_a_reply(&cast, context) {
+        return CommandOutcome::refused(why);
+    }
     let aims: Vec<(Entity, Aim)> =
         cast.iter().filter_map(|(body, ..)| place_of(world, *body, mark, false).map(|at| (*body, Aim::Point(at)))).collect();
     if aims.is_empty() {
         return CommandOutcome::refused(format!("the room has no place named `{mark}`"));
     }
-    start_throws(world, cast, aims)
+    start_throws(world, cast, aims, context)
 }
 
-fn start_throws(world: &mut World, cast: Vec<(Entity, SimId, Option<LiveRoomInstance>)>, aims: Vec<(Entity, Aim)>) -> CommandOutcome {
+fn start_throws(world: &mut World, cast: Vec<(Entity, SimId, Option<LiveRoomInstance>)>, aims: Vec<(Entity, Aim)>,
+    context: &CommandContext) -> CommandOutcome {
     // Every named body that has an aim must have something to let go of.
     let mut throwers = Vec::new();
     for (body, sim, _) in &cast {
@@ -529,9 +567,9 @@ fn start_throws(world: &mut World, cast: Vec<(Entity, SimId, Option<LiveRoomInst
     for (body, aim) in throwers {
         let mut entity = world.entity_mut(body);
         remember_autonomous_source(&mut entity);
-        entity.insert(ItemGesture { act: ItemAct::Throw { aim }, since, done: false });
+        entity.insert(ItemGesture { act: ItemAct::Throw { aim }, since, done: false, reply: context.reply.clone() });
     }
-    CommandOutcome::Done
+    queued_if_answered(context)
 }
 
 fn holds(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
@@ -610,23 +648,40 @@ pub fn advance_item_gestures(world: &mut World) {
         let elapsed = tick.saturating_sub(gesture.since) as f32 * SIM_TICK_S;
         let timing = gesture.timing();
         if !gesture.done && elapsed >= timing.beat {
-            match &gesture.act {
-                ItemAct::Draw { item } => {
-                    if let Err(why) = make_drawn_object(world, body, *item) {
-                        bevy::log::warn!("a draw made nothing ({why}); the item goes back to the body's goods");
-                        let catalog = ambition_items::item_catalog(world).clone();
-                        if let Some(mut goods) = world.get_mut::<BodyInventory>(body) {
-                            goods.grant(&catalog, *item, 1);
-                        } else {
-                            let mut goods = BodyInventory::default();
-                            goods.grant(&catalog, *item, 1);
-                            world.entity_mut(body).insert(goods);
-                        }
-                    }
+            let reply = gesture.reply.as_ref();
+            if !action_is_pending(world, reply) {
+                // The caller canceled before the beat: nothing changes hands,
+                // and a draw's quantity goes back to the goods.
+                if let ItemAct::Draw { item } = &gesture.act {
+                    give_back(world, body, *item);
                 }
+                world.entity_mut(body).remove::<ItemGesture>();
+                continue;
+            }
+            match &gesture.act {
+                ItemAct::Draw { item } => match make_drawn_object(world, body, *item) {
+                    Ok(object) => {
+                        let subjects = object_action_subject(world, object).into_iter().collect();
+                        publish_action_result(world, reply, ActionStage::Applied, true, "item_drawn", "", subjects);
+                    }
+                    Err(why) => {
+                        bevy::log::warn!("a draw made nothing ({why}); the item goes back to the body's goods");
+                        give_back(world, body, *item);
+                        publish_action_result(world, reply, ActionStage::Failed, true, "draw_made_nothing", why, Vec::new());
+                    }
+                },
                 ItemAct::Throw { aim } => {
-                    if let Err(why) = let_go_toward(world, body, aim) {
-                        bevy::log::warn!("a scene's throw let go of nothing: {why}");
+                    let object = held_object(world, body);
+                    match let_go_toward(world, body, aim) {
+                        Ok(()) => {
+                            let subjects = object.and_then(|object| object_action_subject(world, object)).into_iter().collect();
+                            publish_action_result(world, reply, ActionStage::Applied, true, "item_thrown", "", subjects);
+                        }
+                        Err(why) => {
+                            bevy::log::warn!("a scene's throw let go of nothing: {why}");
+                            publish_action_result(world, reply, ActionStage::Failed, true, "throw_let_go_of_nothing", why,
+                                Vec::new());
+                        }
                     }
                 }
             }
@@ -637,6 +692,18 @@ pub fn advance_item_gestures(world: &mut World) {
         if elapsed >= timing.seconds {
             world.entity_mut(body).remove::<ItemGesture>();
         }
+    }
+}
+
+/// A draw's spent quantity goes back to `body`'s goods.
+fn give_back(world: &mut World, body: Entity, item: ambition_items::Item) {
+    let catalog = ambition_items::item_catalog(world).clone();
+    if let Some(mut goods) = world.get_mut::<BodyInventory>(body) {
+        goods.grant(&catalog, item, 1);
+    } else {
+        let mut goods = BodyInventory::default();
+        goods.grant(&catalog, item, 1);
+        world.entity_mut(body).insert(goods);
     }
 }
 
@@ -887,6 +954,44 @@ mod tests {
         at(&mut world);
         assert_eq!(throw(&mut world, &line(&["goblin", "target"]), &context), CommandOutcome::Done);
         assert!(matches!(world.get::<ItemGesture>(goblin).map(|gesture| &gesture.act), Some(ItemAct::Throw { .. })));
+    }
+
+    /// A DRAW ASKED FOR A RESULT ANSWERS AT ITS GRIP. The command is queued,
+    /// nothing is said while the hand is empty, and the ticket settles once,
+    /// `applied`, when the object is in the hand. A draw that names two
+    /// bodies cannot ask for one result.
+    #[test]
+    fn a_draw_that_asks_for_a_result_is_answered_at_the_grip() {
+        use ambition_extension_sdk::action::{ActionStage, ReplyTo};
+        use ambition_platformer2d_shared_tangle::action_results::{begin_action, ActionMailbox, ActionOutcomeWork};
+        use ambition_platformer2d_shared_tangle::lifecycle::{RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
+        let (mut world, goblin) = world_with_a_goblin();
+        world.init_resource::<ActionOutcomeWork>();
+        let session = SessionScopedEntity(SessionScopeId(1));
+        let room = LiveRoomInstance::ACTIVATION;
+        world.spawn((RoomInstanceRoot, room, session));
+        let caller = world.spawn((session, InRoomInstance(room), SimId::placement("script"), ActionMailbox::default())).id();
+        let asked = ReplyTo { request: 0, selector: "test::story/result".into() };
+        let reply = begin_action(&mut world, caller, "test::story/tick", "authored.command", Some(&asked), 0).reply;
+        let answered = CommandContext { room: None, reply };
+        let results = |world: &World| world.get::<ActionMailbox>(caller).unwrap().history().entries
+            .into_iter().map(|entry| (entry.result.stage, entry.result.code)).collect::<Vec<_>>();
+
+        give(&mut world, &line(&["goblin", "bomb", "1"]), &CommandContext::default());
+        assert_eq!(draw(&mut world, &line(&["goblin", "bomb"]), &answered), CommandOutcome::Queued);
+        advance_item_gestures(&mut world);
+        let submitted = (ActionStage::Submitted, String::new());
+        assert_eq!(results(&world), vec![submitted.clone()], "nothing is settled before the grip");
+
+        world.resource_mut::<ambition_time::SimTick>().0 = (DRAW.beat / SIM_TICK_S).ceil() as u64;
+        advance_item_gestures(&mut world);
+        assert!(world.get::<HeldItem>(goblin).is_some());
+        assert_eq!(results(&world), vec![submitted, (ActionStage::Applied, "item_drawn".to_owned())]);
+
+        world.spawn((ambition_characters::actor::CharacterForm::new("goblin"), SimId::placement("goblin_2"),
+            ae::BodyKinematics::default()));
+        assert!(matches!(throw(&mut world, &line(&["goblin", "goblin"]), &answered), CommandOutcome::Refused(_)),
+            "two goblins cannot share one result");
     }
 
     /// A body with none of an item cannot draw it, and the refusal changes

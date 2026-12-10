@@ -63,6 +63,19 @@ choreographies. Use existing trace/capture tools for richer diagnostics and
 record which actual systems and assets the scenario exercises. Coordinate
 local lane selection with [test rationalization](../test-suite-rationalization.md).
 
+**Landed 2026-12-10: `common::scenario`** (`game/ambition_app/tests/common/scenario.rs`).
+A scenario boots the composed game in one named room and drives it with
+authored lines: `run("actor.fetch ...")` prepares the line against the
+installed command catalog and requests it on the channel a scene's
+`Command` beat uses, returning the engine's refusal as `Err`;
+`until("actor.holds_item ...", seconds)` asks the condition catalog each
+tick and, when it runs out, names the condition's last reason and every
+command refused since the scenario began. Nothing is set behind the
+admission under test, and a line that does not prepare panics as a broken
+scenario rather than reading as a refusal. Its first scenario,
+`a_fetch_said_in_the_authors_words`, sends the hub's dog for the Blink and
+then asks again with a full hand: 21.5 s warm including boot.
+
 ## Test invariants, not tuned values
 
 The strongest tests are symmetry and covariance under the relativity

@@ -177,6 +177,15 @@ changes, with actionable rejection and actual native outcomes. Existing game
 plans own encounter design and feel; do not change product requirements to
 fit the evaluation. No port or schema count is an acceptance criterion.
 
+**Landed 2026-12-10: a new move file needs no Rust edit.** Of the recent
+commits that added a character with a move file (the treant, the Barrow
+household enemies, the dragon family, Automaton's bugs), each also edited
+`moves_are_content.rs`: its check that the game builds each file's table
+held a hand-kept list of the characters allowed fewer than 20 moves, and a
+new turret or one-strike creature failed it. The check already asserts that
+the built table equals the file's, so the count is the author's choice; it
+now asserts only a non-empty table with real timings, and the list is gone.
+
 ## First-slice receipt (2026-11-17)
 
 - The new flagship feature is the Boss of the Game's encore stage jets

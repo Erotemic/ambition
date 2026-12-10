@@ -71,9 +71,9 @@ asks for a result names one body and is `Queued`. The visit keeps the ticket,
 and `settle_visits` settles it when the walk ends: `arrived` (applied),
 `no_route` or `execution_failed` (failed), or `canceled` (`walk_replaced`)
 when another direction replaces it. `errand::cancel_replaced` cancels both
-the errand's ticket and the walk's. `leave_through` and `form_up` keep their
-immediate answer: a departure ends at its crossing, and a formation moves
-several bodies. A refused crossing now settles the errand's ticket too
+the errand's ticket and the walk's. `form_up` keeps its immediate answer: a
+formation moves several bodies. (`leave_through` answered immediately here;
+it now answers at its crossing, below.) A refused crossing now settles the errand's ticket too
 (`no_room_to_arrive`, `cannot_leave_whole`), and a fetch whose body leaves
 through the ledger is `canceled` (`body_left_live_rooms`); before this, both
 left the caller waiting. The headless scenario asks the way a script does:
@@ -95,7 +95,7 @@ mailbox. `action_results::NATIVE_ENTRY_PREFIX` exempts that entry from
 source retirement, and delivery retires its rows as unbound, because no
 module handles them. The beat plays `then` on `applied` or `completed`, and
 `otherwise` on any other ending or on silence for its hold. The open request
-number is kept in the cutscene's runtime (rollback schema 588), so a rewind
+number is kept in the cutscene's runtime (rollback schema 589), so a rewind
 puts the question back with the mailbox that holds its answer. Both raid
 scenes now draw, throw and (for the breacher) walk through `Attempt`, and
 "He's got another one" is said only when he drew one.
@@ -126,6 +126,9 @@ Evidence: the actor's 572 unit tests and 227 `app_it` tests (departures,
 fights, the boss stage, the raid, riders, gates, fetches, walks and
 scenarios). Four Hylbert's Hotel tests first failed on a stale map
 checkout; they pass with the submodule at its pin.
+In the composed game, the hub dog's exit with the Blink (XR3) is asked
+through the scenario harness's non-blocking `ask` and answers `departed` at
+the crossing.
 
 **The hand's mechanics moved to their owner, 2026-12-10.** A review found
 the result protocol complete but the mechanics still in the caller. The

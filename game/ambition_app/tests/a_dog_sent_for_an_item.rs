@@ -747,63 +747,53 @@ fn a_dog_that_leaves_for_a_room_nobody_holds_resimulates_to_the_same_world() {
 /// the hub builds neither again.
 #[test]
 fn a_dog_that_leaves_holding_an_item_puts_it_down_where_it_arrives() {
-    use crate::common::{fixed_60hz_room_options, walk_through_the_door_to};
-    use ambition_app::rl_sim::AmbitionSim as _;
+    use crate::common::walk_through_the_door_to;
     use ambition_platformer2d::actors::body::direction::Leaving;
     use ambition_platformer2d::platformer::lifecycle::OccurrenceWhereabouts;
-    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(HUB)).expect("the hub boots");
-    crate::common::doors_cross_at_once(&mut sim);
-    sim.step_n(base(), 10);
-    let (dog, blink) = the_dog_and_the_blink_in(&mut sim);
-    let identity = sim.world().get::<SimId>(dog).cloned().expect("the dog has a stable identity");
-    send_for_the_blink(&mut sim, dog);
-    assert_eq!(run_errand(&mut sim, dog, PATIENCE), ErrandOutcome::Done, "premise: the dog takes the Blink");
+    let mut scenario = crate::common::scenario::Scenario::in_room(HUB);
+    crate::common::doors_cross_at_once(&mut scenario.sim);
+    scenario.sim.step_n(base(), 10);
+    let (dog, blink) = the_dog_and_the_blink_in(&mut scenario.sim);
+    let identity = scenario.sim.world().get::<SimId>(dog).cloned().expect("the dog has a stable identity");
+    send_for_the_blink(&mut scenario.sim, dog);
+    assert_eq!(run_errand(&mut scenario.sim, dog, PATIENCE), ErrandOutcome::Done, "premise: the dog takes the Blink");
     // On the door's floor, as the empty-handed dog leaves from.
-    put_the_dog_at(&mut sim, dog, FAR_FROM_THE_DOOR);
-    sim.step_n(base(), 5);
+    put_the_dog_at(&mut scenario.sim, dog, FAR_FROM_THE_DOOR);
+    scenario.sim.step_n(base(), 5);
     assert!(
-        sim.world().get::<ItemCustody>(blink).is_some_and(|custody| !custody.in_world()),
+        scenario.sim.world().get::<ItemCustody>(blink).is_some_and(|custody| !custody.in_world()),
         "premise: the dog still holds the Blink"
     );
-    let zone = crate::common::door_to(&mut sim, NEXT_DOOR).id;
-    {
-        use ambition_platformer2d::platformer::authored_logic::{AuthoredArg, AuthoredAsk, CommandId, RunAuthoredCommand};
-        sim.world_mut().write_message(RunAuthoredCommand::new(
-            CommandId::new("actor", "leave_through"),
-            vec![
-                AuthoredArg::Name("npc_companion_dog".into()),
-                AuthoredArg::Name(zone),
-                AuthoredArg::Name("keeps_to_its_tasks".into()),
-            ],
-            AuthoredAsk::new("probe", "a test"),
-        ));
-    }
+    let zone = crate::common::door_to(&mut scenario.sim, NEXT_DOOR).id;
+    // Asked for its result, as a scene asks: it answers at the crossing.
+    let left = scenario.ask(&format!("actor.leave_through npc_companion_dog {zone} keeps_to_its_tasks"));
     for _ in 0..PATIENCE {
-        sim.step(base());
-        if sim.world().get_entity(dog).is_err() {
+        scenario.sim.step(base());
+        if scenario.sim.world().get_entity(dog).is_err() {
             break;
         }
     }
-    assert!(sim.world().get_entity(dog).is_err(), "the dog never left: {:?}", sim.world().get::<Leaving>(dog));
-    assert!(sim.world().get_entity(blink).is_err(), "the Blink stayed in the hub");
+    assert!(scenario.sim.world().get_entity(dog).is_err(), "the dog never left: {:?}", scenario.sim.world().get::<Leaving>(dog));
+    assert_eq!(scenario.until_answered(&left, 1.0).as_deref(), Ok("departed"), "the leave answers when the dog crosses");
+    assert!(scenario.sim.world().get_entity(blink).is_err(), "the Blink stayed in the hub");
     let blink_id = SimId::placement(BLINK);
     for id in [&identity, &blink_id] {
         assert!(
-            matches!(whereabouts_of(&sim, id), Some(OccurrenceWhereabouts::Placed { ref room, .. }) if room == NEXT_DOOR),
+            matches!(whereabouts_of(&scenario.sim, id), Some(OccurrenceWhereabouts::Placed { ref room, .. }) if room == NEXT_DOOR),
             "{id:?}'s row: {:?}",
-            whereabouts_of(&sim, id)
+            whereabouts_of(&scenario.sim, id)
         );
     }
-    assert_eq!(walk_through_the_door_to(&mut sim, NEXT_DOOR), NEXT_DOOR);
-    sim.step_n(base(), 30);
-    assert_eq!(bodies_of(&mut sim, &identity), vec![Some(NEXT_DOOR.to_string())], "the room built the dog once");
-    assert_eq!(bodies_of(&mut sim, &blink_id), vec![Some(NEXT_DOOR.to_string())], "the room built the Blink once");
-    let (dog, blink) = the_dog_and_the_blink_in(&mut sim);
-    assert!(sim.world().get::<ItemCustody>(blink).is_some_and(ItemCustody::in_world), "the Blink lies in the room");
-    let apart = sim_blink_at(&sim, blink).distance(sim.world().get::<ae::BodyKinematics>(dog).unwrap().pos);
+    assert_eq!(walk_through_the_door_to(&mut scenario.sim, NEXT_DOOR), NEXT_DOOR);
+    scenario.sim.step_n(base(), 30);
+    assert_eq!(bodies_of(&mut scenario.sim, &identity), vec![Some(NEXT_DOOR.to_string())], "the room built the dog once");
+    assert_eq!(bodies_of(&mut scenario.sim, &blink_id), vec![Some(NEXT_DOOR.to_string())], "the room built the Blink once");
+    let (dog, blink) = the_dog_and_the_blink_in(&mut scenario.sim);
+    assert!(scenario.sim.world().get::<ItemCustody>(blink).is_some_and(ItemCustody::in_world), "the Blink lies in the room");
+    let apart = sim_blink_at(&scenario.sim, blink).distance(scenario.sim.world().get::<ae::BodyKinematics>(dog).unwrap().pos);
     assert!(apart < 96.0, "the Blink lies {apart} from the dog, not where it arrived");
-    assert_eq!(walk_through_the_door_to(&mut sim, HUB), HUB);
-    sim.step_n(base(), 30);
-    assert_eq!(bodies_of(&mut sim, &identity), Vec::<Option<String>>::new(), "the hub built the dog again");
-    assert_eq!(bodies_of(&mut sim, &blink_id), Vec::<Option<String>>::new(), "the hub built the Blink again");
+    assert_eq!(walk_through_the_door_to(&mut scenario.sim, HUB), HUB);
+    scenario.sim.step_n(base(), 30);
+    assert_eq!(bodies_of(&mut scenario.sim, &identity), Vec::<Option<String>>::new(), "the hub built the dog again");
+    assert_eq!(bodies_of(&mut scenario.sim, &blink_id), Vec::<Option<String>>::new(), "the hub built the Blink again");
 }

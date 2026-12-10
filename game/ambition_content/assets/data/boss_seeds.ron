@@ -64,7 +64,7 @@
         fair_counters: [WalkOut, Dash],
         threat: Heavy,
         telegraph: (min_s: 0.50, max_s: 1.20),
-        active: (min_s: 0.25, max_s: 2.55),
+        active: (min_s: 0.25, max_s: 3.06),
         instances: [
             "inu_dive", // the Inugami: up over you, nose down, its teeth into the floor and a shock both ways: the long window
             "inu_gutter", // the Inugami: its fire spent, it drops to the floor and lies there: the longest window

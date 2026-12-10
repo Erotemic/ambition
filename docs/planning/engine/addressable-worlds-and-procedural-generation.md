@@ -1,6 +1,7 @@
 # Addressable worlds and procedural generation
 
-**State:** complete (2026-12-10). AW0–AW8 landed with Hylbert's Hotel as
+**State:** complete (2026-12-10), with a closure follow-up on travel
+authority ([below](#closure-follow-up-travel-authority-2026-12-10)). AW0–AW8 landed with Hylbert's Hotel as
 the first customer and the shifting wing as the second; the receipts below
 record the checks and the gates not run. The queue row ADDRESSABLE-WORLDS
 is retired; this page keeps the design and its history. The [hotel](../game/hylberts-hotel.md) owns
@@ -405,6 +406,37 @@ proceed alongside AW7. Do not block the campaign on a Qwen evaluation: offer
 the small dungeon or a further generated-content variant as an independent
 SA evaluation only when its baseline and evaluator are ready. No hosted
 model or GPU is required for routine acceptance.
+
+## Closure follow-up: travel authority (2026-12-10)
+
+The hotel's closure campaign ([hotel owner](../game/hylberts-hotel.md#closure-and-polish-2026-12-10))
+finished two findings of the architecture review, and added one native
+operation the lift needed:
+
+- **Live zone routes** (`world::rooms::ZoneRoutes`): a zone whose far side is
+  a mechanism's state. Its owner states its routes each step in
+  `ZoneRouteSet::State`, before the detector, from its own registered state;
+  a stated route takes the place of the authored exit and is never written
+  into a definition. A closed route refuses the crossing and reports the
+  press (`ZoneRouteRefused`, the press spent). Derived state (restated each
+  step).
+- **Intent before preparation.** The crossing detector no longer makes the
+  room a source resolves: it reads the source-side facts, the destination
+  address and its zone (`routed_exit`), and records a symbolic arrival
+  (`RoomArrival::Through(zone)`). Preparation makes the room once, refuses a
+  missing arrival zone, and the commit reads the arrival point (and a door
+  passage's far door) from the prepared room. An authored destination keeps
+  its arrival point read from its catalog spec, as before. `admit_room_travel`
+  makes no room either, except for a source's room with no arrival zone named.
+- **Observable travel outcomes** (`session::rooms::TravelOutcomes`,
+  rollback-registered). A request may carry a `TravelTicket`; its outcome
+  goes Waiting (the lifecycle slot is taken; a ticketed request waits up to
+  180 ticks instead of being dropped) → Admitted → Committed or Withdrawn,
+  or Refused with a reason. The shifting wing records a stay only when its
+  crossing commits; the lift's panel shows the answer to its own ticket.
+
+The schema version went 586 → 587 (the symbolic arrival and the passage's
+unresolved far door); the three rollback baselines were re-recorded.
 
 ## Evidence at closure
 

@@ -1,4 +1,6 @@
-//! Hylbert's express lift keypad: draws [`HotelExpress`] as a Bevy UI panel.
+//! The lift's panel: draws [`HotelExpress`] as a Bevy UI panel, with the
+//! lift's state ([`HotelLift`]): the floor it stands at, and whether it is
+//! ready, moving or arriving.
 //!
 //! The panel shows the number entered, every digit, in lines of
 //! [`DIGITS_PER_LINE`] with the position of each line's first digit; a long
@@ -11,9 +13,11 @@ use ambition_render::ui_fonts::{UiFontWeight, UiFonts};
 use bevy::prelude::*;
 
 use crate::hotel::express::{
-    drive_hotel_express, ExpressDisplayLines, ExpressKey, ExpressPresses, HotelExpress, OpenExpress, DIGITS_PER_LINE,
-    KEYPAD,
+    drive_hotel_express, ExpressDisplayLines, ExpressKey, ExpressPresses, HotelExpress, OpenExpress, PanelMode,
+    DIGITS_PER_LINE, KEYPAD,
 };
+use crate::hotel::lift::{HotelLift, LiftPhase};
+use crate::hotel::number::abbreviate;
 
 const PANEL: Color = Color::srgb(0.11, 0.08, 0.06);
 const PANEL_EDGE: Color = Color::srgb(0.62, 0.48, 0.24);
@@ -74,15 +78,34 @@ fn press_express_buttons(
     }
 }
 
-/// Draw the panel, rebuilt only when the keypad or the screen changed.
+/// The line that says where the lift is and what it does.
+fn lift_status(lift: &HotelLift) -> String {
+    let floor = |floor: &crate::hotel::number::FloorIndex| {
+        if floor.is_ground() { "the lobby (floor 0)".to_string() } else { format!("floor {}", abbreviate(&floor.digits(), 24)) }
+    };
+    match &lift.journey {
+        None => format!("At {} · doors open", floor(&lift.stop)),
+        Some(journey) => match journey.phase {
+            LiftPhase::Closing => format!("At {} · doors closing", floor(&journey.from)),
+            LiftPhase::Moving => format!("{} to {}", if journey.going_up() { "\u{25B2} Going up" } else { "\u{25BC} Going down" }, floor(&journey.to)),
+            LiftPhase::Arriving => format!("Arriving at {}", floor(&journey.to)),
+            LiftPhase::Opening => format!("At {} · doors opening", floor(&journey.to)),
+        },
+    }
+}
+
+/// Draw the panel, rebuilt only when the keypad, the lift's state line or
+/// the screen changed.
+#[allow(clippy::too_many_arguments)]
 fn draw_hotel_express(
     mut commands: Commands,
     express: Res<HotelExpress>,
+    lift: Option<Res<HotelLift>>,
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
     roots: Query<(Entity, &ComputedNode), With<HotelExpressRoot>>,
     fonts: Option<Res<UiFonts>>,
     mut lines: ResMut<ExpressDisplayLines>,
-    mut shown: Local<Option<(OpenExpress, bool)>>,
+    mut shown: Local<Option<(OpenExpress, bool, String)>>,
 ) {
     // The screen is the size the root was laid out at (it fills the
     // screen); an offscreen target or a UI scale does not share the
@@ -93,7 +116,8 @@ fn draw_hotel_express(
         .find(|height| *height > 0.0)
         .or_else(|| windows.single().ok().map(Window::height));
     let compact = height.is_some_and(|height| height < COMPACT_BELOW);
-    let wanted = express.open.clone().map(|open| (open, compact));
+    let status = lift.as_deref().map(lift_status).unwrap_or_default();
+    let wanted = express.open.clone().map(|open| (open, compact, status));
     if *shown == wanted {
         return;
     }
@@ -101,7 +125,7 @@ fn draw_hotel_express(
         commands.entity(root).despawn();
     }
     *shown = wanted.clone();
-    let Some((open, compact)) = wanted else {
+    let Some((open, compact, status)) = wanted else {
         lines.0 = 0;
         return;
     };
@@ -155,7 +179,12 @@ fn draw_hotel_express(
                 panel
                     .spawn(Node { flex_direction: FlexDirection::Column, row_gap: Val::Px(4.0), ..default() })
                     .with_children(|side| {
-                        side.spawn((Text::new("The lift: which room?"), font(18.0, UiFontWeight::Semibold), TextColor(INK)));
+                        let title = match open.keypad.mode {
+                            PanelMode::Floor => "The lift: which floor?",
+                            PanelMode::Room => "The lift: find a room",
+                        };
+                        side.spawn((Text::new(title), font(18.0, UiFontWeight::Semibold), TextColor(INK)));
+                        side.spawn((Text::new(status.clone()), font(13.0, UiFontWeight::Semibold), TextColor(DIGITS)));
                         side.spawn((
                             Node {
                                 flex_direction: FlexDirection::Column,
@@ -171,7 +200,11 @@ fn draw_hotel_express(
                                 display.spawn((Text::new(format!("\u{25B2} {first} more lines")), font(11.0, UiFontWeight::Regular), TextColor(DIM_INK)));
                             }
                             if all.is_empty() {
-                                display.spawn((Text::new("Room number"), font(18.0, UiFontWeight::Regular), TextColor(DIM_INK)));
+                                let hint = match open.keypad.mode {
+                                    PanelMode::Floor => "Floor number (0: the lobby)",
+                                    PanelMode::Room => "Room number",
+                                };
+                                display.spawn((Text::new(hint), font(18.0, UiFontWeight::Regular), TextColor(DIM_INK)));
                             }
                             for (index, line) in all.iter().enumerate().skip(first).take(shown_lines) {
                                 display.spawn(Node { column_gap: Val::Px(8.0), align_items: AlignItems::Baseline, ..default() }).with_children(|row| {
@@ -194,7 +227,7 @@ fn draw_hotel_express(
                         }
                         if !compact {
                             side.spawn((
-                                Text::new("Type or press digits · GO sends the lift · Back erases, then leaves · page buttons scroll"),
+                                Text::new("Type or press digits · GO asks the lift · Floor/Room changes what you type · Back erases, then leaves · page buttons scroll"),
                                 font(11.0, UiFontWeight::Regular),
                                 TextColor(DIM_INK),
                             ));
@@ -214,6 +247,12 @@ fn draw_hotel_express(
                                     let label = match key {
                                         ExpressKey::Digit(digit) => digit.to_string(),
                                         ExpressKey::Delete => "\u{232B}".to_string(),
+                                        ExpressKey::Clear => "CLR".to_string(),
+                                        ExpressKey::Mode => match open.keypad.mode {
+                                            PanelMode::Floor => "Room?".to_string(),
+                                            PanelMode::Room => "Floor?".to_string(),
+                                        },
+                                        ExpressKey::Lobby => "Lobby".to_string(),
                                         ExpressKey::Go => "GO".to_string(),
                                         ExpressKey::Close => "Close".to_string(),
                                     };

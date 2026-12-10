@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v588
+ggrs-rollback-schema-v589
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -180,6 +180,7 @@ component.projectile_owner	component-clone	ProjectileOwner	bevy_ggrs clone snaps
 content.cut_rope_heavy_object_cycle	resource-clone-custom-checksum	CutRopeHeavyObjectCycle	bevy_ggrs clone snapshot + heavy-object cycle index
 content.cut_rope_victory_npc	component-clone	SmirkingBehemothVictoryNpc	bevy_ggrs clone snapshot; not in the session checksum
 content.gnu_ton_duel	component-clone-cursor	GnuTonDuel	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+content.hotel_lift	resource-clone-custom-checksum	HotelLift	bevy_ggrs clone snapshot + the cabin's stop, journey, arrivals, sought room and last answer
 content.mary_o_broken_bricks	resource-clone-custom-checksum	BrokenBricks	bevy_ggrs clone snapshot + an order-independent checksum over the broken names
 content.mary_o_flag_sequence	component-clone	FlagSequence	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 content.mary_o_level_state	component-clone	MaryOLevelState	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -283,6 +284,7 @@ derived.tick_parries	derived	TickParries	written again in each tick's hit_reacti
 derived.turns_blows	derived	TurnsBlows	re-derived every tick by the body's owner, before any hit reads it
 derived.wallet_shield	derived	BodyWalletShield	re-derived from the worn character and the room's rules every tick, before any hit is resolved
 derived.weapon_readiness	derived	BodyWeaponReadiness	re-derived every tick from the fire-rate floor, the authored action and the shots in flight, before the prompt reads it
+derived.zone_routes	derived	ZoneRoutes	each owner states its zones' routes again on every step from its own registered state
 dynamic.projectile	dynamic-anchor	ProjectileGameplay	Rollback entity recreation plus the complete projectile component family
 encounter.camera_zoom	component-clone	EncounterCameraZoom	bevy_ggrs clone snapshot; not in the session checksum
 encounter.definition	component-clone	EncounterDef	bevy_ggrs clone snapshot; not in the session checksum
@@ -479,6 +481,8 @@ message.gate_address_learned	message-clear	GateAddressLearned	clear abandoned-fu
 message.gate_terminal_intent	message-clear	GateTerminalIntent	clear abandoned-future message buffer in LoadWorld::Mapping
 message.grabs_parried	message-clear	GrabsParried	clear abandoned-future message buffer in LoadWorld::Mapping
 message.hit_event	message-clear	HitEvent	clear abandoned-future message buffer in LoadWorld::Mapping
+message.hotel_lift_panel_pressed	message-clear	LiftPanelPressed	clear abandoned-future message buffer in LoadWorld::Mapping
+message.hotel_lift_requested	message-clear	LiftRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.item_equip_requested	message-clear	ItemEquipRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.item_grant_requested	message-clear	ItemGrantRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.item_stow_requested	message-clear	ItemStowRequested	clear abandoned-future message buffer in LoadWorld::Mapping
@@ -528,6 +532,7 @@ message.trail_continuity_break	message-clear	TrailContinuityBreak	clear abandone
 message.vfx	message-clear	VfxInRoom	clear abandoned-future message buffer in LoadWorld::Mapping
 message.wallet_shield_spent	message-clear	WalletShieldSpent	clear abandoned-future message buffer in LoadWorld::Mapping
 message.wear_requested	message-clear	WearRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.zone_route_refused	message-clear	ZoneRouteRefused	clear abandoned-future message buffer in LoadWorld::Mapping
 mount.authored_size	component-clone	MountedSize	bevy_ggrs clone snapshot; not in the session checksum
 mount.back_ledge	component-clone	BackLedge	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 mount.brain_cache	component-clone	MountedBrainCache	bevy_ggrs clone snapshot; not in the session checksum
@@ -631,6 +636,7 @@ resource.slot_interaction_state	resource-canonical	SlotInteractionState	bevy_ggr
 resource.stocks_match_settled	resource-canonical-custom-checksum	StocksMatchSettled	bevy_ggrs canonical codec snapshot + checksum over the verdict and the peer match ordinal, excluding the host-local session and activation-tick stamps
 resource.sudden_death_entered	resource-canonical-custom-checksum	SuddenDeathEntered	bevy_ggrs canonical codec snapshot + checksum over whether a match is latched and the peer match ordinal, excluding the host-local session and activation-tick stamps
 resource.switch_activation_queue	component-clone-custom-checksum	SwitchActivationQueue	bevy_ggrs clone snapshot + queued switch activations with acting bodies and live rooms, in order
+resource.travel_outcomes	resource-clone-custom-checksum	TravelOutcomes	bevy_ggrs clone snapshot + the outcome of each ticketed travel request, and the requests that wait for the lifecycle slot
 resource.versus_match	resource-clone-custom-checksum	VersusMatch	bevy_ggrs clone snapshot + a checksum over the round, the phase and the per-team wins
 resource.world_time	resource-canonical	WorldTime	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 room.presence	component-clone	RoomPresence	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

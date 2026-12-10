@@ -31,6 +31,15 @@ impl Plugin for RoomTransitionSchedulePlugin {
         // A press on a locked door, reported by the crossing and answered
         // after it: a held key unlocks a key lock, anything else rattles.
         app.add_message::<ambition_platformer2d_world::rooms::DoorLockPressed>();
+        // Live zone routes: each owner states its routes before detection,
+        // and hears the presses on a closed one after it.
+        app.add_message::<ambition_platformer2d_world::rooms::ZoneRouteRefused>();
+        app.configure_sets(
+            sim,
+            ambition_platformer2d_world::rooms::ZoneRouteSet::State
+                .in_set(Platformer2dSimulationPhase::RoomTransition)
+                .before(RoomTransitionSet::Detect),
+        );
         app.add_systems(
             sim,
             crate::door_locks::answer_door_lock_presses
@@ -67,6 +76,10 @@ impl Plugin for RoomTransitionSchedulePlugin {
                     .in_set(Platformer2dSimulationPhase::RoomTransition)
                     .after(RoomTransitionSet::Detect)
                     .before(RoomTransitionSet::Apply),
+                // Each admitted ticket learns whether its crossing applied.
+                ambition_platformer2d_session::rooms::settle_travel_outcomes
+                    .in_set(Platformer2dSimulationPhase::RoomTransition)
+                    .after(RoomTransitionSet::Apply),
                 ambition_platformer2d_session::rooms::retire_the_previous_attempt
                     .run_if(ambition_combat::events::a_replay_is_admitted)
                     .in_set(RoomTransitionSet::Reset),

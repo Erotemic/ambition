@@ -42,6 +42,7 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for GameplaySession
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
         session
             .reset_with_each_session::<lifecycle_commit::PendingLifecycleCommit>()
+            .reset_with_each_session::<rooms::TravelOutcomes>()
             .reset_with_each_session::<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>();
     }
 }

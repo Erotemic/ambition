@@ -53,6 +53,12 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         OWNER,
         "message.room_travel_requested",
     );
+    registrar.rollback_resource_clone_checksum::<crate::rooms::TravelOutcomes>(
+        OWNER,
+        "resource.travel_outcomes",
+        "the outcome of each ticketed travel request, and the requests that wait for the lifecycle slot",
+        crate::rooms::TravelOutcomes::checksum,
+    );
     registrar.clear_message_on_rollback::<crate::checkpoint::RecoverAtCheckpoint>(
         OWNER,
         "message.recover_at_checkpoint",

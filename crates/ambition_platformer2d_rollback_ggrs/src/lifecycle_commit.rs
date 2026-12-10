@@ -376,6 +376,7 @@ pub fn commit_confirmed_lifecycle(world: &mut World) {
     // with a room built from its authored spec, and re-preparing here could
     // build against a different content epoch than the transaction checked. A
     // rebuild with nobody in it is not a cheaper operation, only a bodyless one.
+    let mut preparation_checksum = 0;
     let authorized = match authorized_plan(world, &operation) {
         AuthorizedPlan::Ready(authorization) => {
             if matches!(committer, Committer::BehindThePeerBarrier) {
@@ -389,6 +390,7 @@ pub fn commit_confirmed_lifecycle(world: &mut World) {
                 }
             }
             let checkpoint_operation = authorization.operation().checkpoint_operation;
+            preparation_checksum = authorization.preparation.checksum();
             Some((authorization.plan, checkpoint_operation))
         },
         // Not yet, or no longer valid. Returning is not DROPPING: the intent
@@ -502,13 +504,13 @@ pub fn commit_confirmed_lifecycle(world: &mut World) {
                 .and_then(|state| state.into_inner().active.as_mut()).filter(|active| active.describes(&operation)) {
                 active.arrived_in = arrived_in;
             }
+            // From here NOTHING may fail. Spend the slot with its receipt, so
+            // the post-op world (the new baseline) carries no pending intent and
+            // a ticketed request learns that its crossing applied...
+            if let Some(mut pending) = world.get_resource_mut::<PendingLifecycleCommit>() {
+                pending.complete(boundary.confirmed, preparation_checksum, arrived_in);
+            }
         }
-    }
-
-    // From here NOTHING may fail. Clear the slot so the post-op world (the new
-    // baseline) carries no pending intent...
-    if let Some(mut pending) = world.get_resource_mut::<PendingLifecycleCommit>() {
-        pending.take();
     }
 
     // ...and install the pre-built session as the new frame-zero baseline. This

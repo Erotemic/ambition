@@ -1193,9 +1193,14 @@ pub fn begin_room_transition_load_system(
         // not the same as an arrival that failed validation — `is_finite` on a
         // substituted zero would PASS and place a body at the origin. `None`
         // skips the check because there is nothing being placed.
-        if intent.transfers().any(|transfer| !transfer.arrival.is_finite()) {
+        // A symbolic arrival names a zone of the destination: one it does
+        // not have fails here, in preparation, not at the commit.
+        if intent.transfers().any(|transfer| {
+            !transfer.arrival.is_finite()
+                || transfer.arrival.through_zone().is_some_and(|zone| !target_spec.loading_zones.iter().any(|candidate| candidate.id == zone))
+        }) {
             let detail = format!(
-                "transition into '{}' has non-finite arrival {:?}",
+                "transition into '{}' has a non-finite arrival or one through a zone it does not have: {:?}",
                 target_spec.id,
                 intent.arrival(),
             );

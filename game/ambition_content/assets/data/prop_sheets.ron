@@ -1095,6 +1095,10 @@
     "math_hotel_lobby_room": (),
     "math_hotel_corridor_room": (),
     "math_hotel_lift_shaft": (),
+    // The lift: its cabin, and its doors (rows `idle` and `open`: the game
+    // shows the frame the lift's state asks for).
+    "math_hotel_lift_cabin": (),
+    "math_hotel_lift_doors": (),
     // The haunted wing uses the selected hotel prop sheets. Its wallpaper is
     // the wall of each room: its marble ledges stand in front of it. Its
     // frames are sampled 1 px in, so the sheet's clear gutter does not draw a

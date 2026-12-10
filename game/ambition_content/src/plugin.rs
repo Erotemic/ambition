@@ -64,6 +64,7 @@ impl Plugin for AmbitionContentPlugin {
         super::gate_terminal::register(app);
         // The hotel lift's panel: the keypad's input claim and drive.
         super::hotel::express::register(app);
+        super::hotel::lift::register(app);
 
         // App-local authored audio registries.
         super::audio_registries::register(app);
@@ -236,6 +237,8 @@ impl Plugin for AmbitionContentPlugin {
                 .resource_mut::<ambition_dialog::YarnContentBindings>()
                 .installers
                 .push(super::hotel::shifting_wing::install_shifting_wing_yarn_binding);
+            app.init_resource::<super::hotel::shifting_wing::PendingWingStays>();
+            app.add_systems(Update, super::hotel::shifting_wing::record_begun_wing_stays);
             // the game's OWN vocabulary, pushed through the same seam as the two content
             // installers beside it.
             app.world_mut()

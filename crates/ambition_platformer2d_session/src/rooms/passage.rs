@@ -64,6 +64,35 @@ pub struct PassageArrival {
     pub zone: String,
     pub foot: ae::Vec2,
     pub heart: ae::Vec2,
+    /// The far room is one a source resolves from its address, not yet made
+    /// when the passage began: `kind`, `foot` and `heart` are read from its
+    /// zone when the crossing commits ([`ZonePassage::resolve_arrival`]).
+    pub unresolved: bool,
+}
+
+impl PassageArrival {
+    /// The arrival through `far`, a zone of the room arrived at.
+    pub fn through(far: &ambition_platformer2d_world::rooms::LoadingZone, is_portal: bool) -> Self {
+        use ae::AabbExt as _;
+        Self {
+            kind: if is_portal {
+                Some(PassageKind::Gate)
+            } else if matches!(far.activation, ambition_platformer2d_world::rooms::LoadingZoneActivation::Door) {
+                Some(PassageKind::Door)
+            } else {
+                None
+            },
+            zone: far.id.clone(),
+            foot: far.aabb.center() + ae::Vec2::new(0.0, far.aabb.half_size().y),
+            heart: far.aabb.center(),
+            unresolved: false,
+        }
+    }
+
+    /// The arrival through the zone `zone` of a room not yet made.
+    pub fn unresolved(zone: &str) -> Self {
+        Self { kind: None, zone: zone.to_string(), foot: ae::Vec2::ZERO, heart: ae::Vec2::ZERO, unresolved: true }
+    }
 }
 
 // ---- Timing (s) -----------------------------------------------------------
@@ -223,11 +252,12 @@ impl ZonePassage {
         put_bool(&mut bytes, *recorded);
         put_f32(&mut bytes, *recorded_at);
         put_bool(&mut bytes, arrival.is_some());
-        if let Some(PassageArrival { kind, zone, foot, heart }) = arrival {
+        if let Some(PassageArrival { kind, zone, foot, heart, unresolved }) = arrival {
             put_u8(&mut bytes, kind.map_or(0, kind_code));
             put_str(&mut bytes, zone);
             put_vec2(&mut bytes, *foot);
             put_vec2(&mut bytes, *heart);
+            put_bool(&mut bytes, *unresolved);
         }
         put_bool(&mut bytes, room.is_some());
         put_u32(&mut bytes, room.map_or(0, |room| room.ordinal()));
@@ -284,6 +314,15 @@ impl ZonePassage {
             recorded_at: 0.0,
             arrival: None,
             room,
+        }
+    }
+
+    /// Read the far door of an unresolved arrival from `far`, its zone in
+    /// the room the crossing prepared. A gate is not found this way: a room
+    /// a source resolves has no gate portals.
+    pub fn resolve_arrival(&mut self, far: &ambition_platformer2d_world::rooms::LoadingZone) {
+        if let Some(arrival) = self.arrival.as_mut().filter(|arrival| arrival.unresolved && arrival.zone == far.id) {
+            *arrival = PassageArrival::through(far, false);
         }
     }
 
@@ -940,6 +979,7 @@ mod tests {
                 zone: "far door".into(),
                 foot: ae::Vec2::new(5.0, 6.0),
                 heart: ae::Vec2::new(5.0, 3.0),
+                unresolved: false,
             }),
             ..passage(PassageKind::Door)
         };
@@ -967,6 +1007,7 @@ mod tests {
             ("arrival zone", ZonePassage { arrival: Some(PassageArrival { zone: "near door".into(), ..arrival.clone() }), ..base.clone() }),
             ("arrival foot", ZonePassage { arrival: Some(PassageArrival { foot: ae::Vec2::ZERO, ..arrival.clone() }), ..base.clone() }),
             ("arrival heart", ZonePassage { arrival: Some(PassageArrival { heart: ae::Vec2::ZERO, ..arrival.clone() }), ..base.clone() }),
+            ("arrival unresolved", ZonePassage { arrival: Some(PassageArrival { unresolved: true, ..arrival.clone() }), ..base.clone() }),
             ("room", ZonePassage { room: Some(LiveRoomInstance::ACTIVATION), ..base.clone() }),
             ("room instance", ZonePassage { room: Some(LiveRoomInstance::ACTIVATION.next()), ..base.clone() }),
         ];

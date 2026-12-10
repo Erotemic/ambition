@@ -1065,7 +1065,11 @@ fn every_component_in_a_live_match_is_registered_derived_or_waived() {
 const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
         "ambition_content::hotel::express::HotelExpress",
-        "Hylbert's express keypad: one seat's local UI state (digits typed, cursor, scroll), written by its own input in Update. The simulation never reads it; GO sends it a stamped `RoomTravelRequested` host intent, which the ledger replays.",
+        "the lift panel's keypad: one seat's local UI state (mode, digits typed, cursor, scroll, the ticket of its last request), written by its own input in Update. The simulation never reads it; GO sends a stamped `LiftRequested` host intent, which the ledger replays, and the answer is the lift's rollback state.",
+    ),
+    (
+        "ambition_content::hotel::shifting_wing::PendingWingStays",
+        "the shifting wing's stays asked for in conversation (Update), each with its travel ticket: the simulation never reads it. The outcome it waits on is `TravelOutcomes` (rollback state); the flag it then writes is a narrative input the ledger replays.",
     ),
     (
         "ambition_content::hotel::express::ExpressPresses",

@@ -253,8 +253,23 @@ impl RoomSource for ShiftingWing {
     }
 }
 
+/// A stay asked for and not yet begun: its travel ticket. The stay's flag is
+/// written only when the crossing commits, so a refused or withdrawn
+/// crossing consumes no stay.
+#[cfg(feature = "ui")]
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct PendingWingStays(pub Vec<(ambition_platformer2d::session::rooms::TravelTicket, u64, u64)>);
+
+/// The ticket of the travel to stay `stay` of seed `seed`.
+pub fn stay_ticket(seed: u64, stay: u64) -> ambition_platformer2d::session::rooms::TravelTicket {
+    // A namespaced number: the wing's tickets are its own.
+    const WING: u64 = 0x5357_0000_0000_0000;
+    ambition_platformer2d::session::rooms::TravelTicket(WING ^ seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ stay)
+}
+
 /// `<<shifting_wing SEED>>`: Hylbert sends the talking seat's body to the
-/// entry of the next stay of that seed, and the save records the stay.
+/// entry of the next stay of that seed. The save records the stay when the
+/// crossing commits ([`record_begun_wing_stays`]).
 #[cfg(feature = "ui")]
 #[allow(clippy::too_many_arguments)]
 pub fn cmd_shifting_wing(
@@ -263,7 +278,7 @@ pub fn cmd_shifting_wing(
     save: Option<Res<ambition_platformer2d::persistence::save::AmbitionGameSave>>,
     drivers: Query<(Entity, &ambition_platformer2d::characters::control::DrivingParticipant)>,
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
-    mut flags: ambition_conversation::NarrativeInputWriter<ambition_combat::SetFlagsRequested>,
+    mut pending: ResMut<PendingWingStays>,
     mut requests: ambition_platformer2d_shared_tangle::host_intents::HostIntentWriter<
         ambition_platformer2d::session::rooms::RoomTravelRequested,
     >,
@@ -286,11 +301,40 @@ pub fn cmd_shifting_wing(
         warn!(target: "ambition_conversation::dialog::yarn", "shifting_wing: every stay of seed {seed} is used");
         return;
     };
-    flags.write(ambition_combat::SetFlagsRequested { changes: vec![(stay_flag(seed, stay), true)], reply: None, written: None });
+    let ticket = stay_ticket(seed, stay);
+    pending.0.push((ticket, seed, stay));
     requests.write(ambition_platformer2d::session::rooms::RoomTravelRequested {
         body,
         destination: WingAddress::entry(seed, stay).address(),
         arrive_through: Some(EXIT.to_string()),
+        ticket: Some(ticket),
+    });
+}
+
+/// Record each stay whose crossing committed; forget each one whose
+/// crossing was refused or withdrawn (its stay is not used).
+#[cfg(feature = "ui")]
+pub fn record_begun_wing_stays(
+    outcomes: Option<Res<ambition_platformer2d::session::rooms::TravelOutcomes>>,
+    mut pending: ResMut<PendingWingStays>,
+    mut flags: ambition_conversation::NarrativeInputWriter<ambition_combat::SetFlagsRequested>,
+) {
+    use ambition_platformer2d::session::rooms::TravelOutcome;
+    let Some(outcomes) = outcomes else { return };
+    pending.0.retain(|(ticket, seed, stay)| match outcomes.of(*ticket) {
+        Some(TravelOutcome::Committed { .. }) => {
+            flags.write(ambition_combat::SetFlagsRequested {
+                changes: vec![(stay_flag(*seed, *stay), true)],
+                reply: None,
+                written: None,
+            });
+            false
+        }
+        Some(outcome) if outcome.settled() => {
+            info!(target: "ambition_content::hotel", "shifting_wing: stay {stay} of seed {seed} not begun: {outcome:?}");
+            false
+        }
+        _ => true,
     });
 }
 

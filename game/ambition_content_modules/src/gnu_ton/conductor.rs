@@ -1264,16 +1264,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             begin_rain(inv, &mut c, &scholar, hall, giant_pos.x, aim_now)?;
             play(inv, SFX_CHARGE, head)?;
         }
-        let turn_before = c.phase_turn;
-        if let Some(t) = turn_before {
-            let next = t + dt;
-            let rain_end = ch::arms::CLAMP_AT;
-            if t < rain_end && next >= rain_end {
-                c.rain_follow = 0.85;
-            }
-            c.phase_turn = (next < ch::arms::TURN).then_some(next);
-        }
-        if turn_before.is_some_and(|t| t + dt >= ch::arms::CLAMP_AT) && c.clamp.is_none() {
+        if c.phase_turn.is_some_and(|t| t + dt >= ch::arms::CLAMP_AT) && c.clamp.is_none() {
             c.clamp = Some(0.0);
             for fist in Fist::BOTH {
                 play(inv, SFX_PORTAL_OPEN, shoulder(fist))?;
@@ -1295,6 +1286,15 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 spark(inv, stage.home(fist), GOLD, 16, 240.0)?;
             }
         }
+    }
+    // The turn's clock runs on through the clamp, past the moment the fists
+    // are loose.
+    if let Some(t) = c.phase_turn {
+        let next = t + dt;
+        if t < ch::arms::CLAMP_AT && next >= ch::arms::CLAMP_AT {
+            c.rain_follow = 0.85;
+        }
+        c.phase_turn = (next < ch::arms::TURN).then_some(next);
     }
     if let Some(t) = c.clamp {
         if t < ch::arms::CLAMP_THROUGH && t + dt >= ch::arms::CLAMP_THROUGH {
@@ -1821,7 +1821,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // He goes to his saddle.
         (_, Footing::Home) => draw(inv, DrawnPart::Body, Some((&["walk", "idle"], t, true)))?,
         // The turn's rain is his spell.
-        (None, _) if c.phase_turn.is_some() => draw(inv, DrawnPart::Body, Some((&["invoke"], c.phase_turn.unwrap_or(0.0), false)))?,
+        (None, _) if c.phase_turn.is_some_and(|t| t < ch::arms::CLAMP_AT) => draw(inv, DrawnPart::Body, Some((&["invoke"], c.phase_turn.unwrap_or(0.0), false)))?,
         // He calls the two lines that take the arms, and closes them.
         (Some(t), _) if t < ch::arms::SNAP => draw(inv, DrawnPart::Body, Some((&["invoke"], t, false)))?,
         (_, Footing::Walk) if c.air[0].abs() > ch::arms::WALK * dt * 1.5 => draw(inv, DrawnPart::Body, Some((&["run", "walk", "idle"], clock, true)))?,
@@ -1843,7 +1843,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         (Some(t), _) if arms_on => draw(inv, DrawnPart::Mount, Some((&["armed_buck", "buck"], t, false)))?,
         (Some(t), _) => draw(inv, DrawnPart::Mount, Some((&["buck"], t, false)))?,
         // The turn's rain: it roars while the apples fall.
-        (None, None) if c.phase_turn.is_some() => draw(inv, DrawnPart::Mount, Some(ch::call::gnu_rows(c.phase_turn.unwrap_or(0.0), arms_on)))?,
+        (None, None) if c.phase_turn.is_some_and(|t| t < ch::arms::CLAMP_AT) => draw(inv, DrawnPart::Mount, Some(ch::call::gnu_rows(c.phase_turn.unwrap_or(0.0), arms_on)))?,
         (None, Some(t)) if t < ch::arms::CLAMP_TELL => draw(inv, DrawnPart::Mount, Some((&["armed_rest"], t, false)))?,
         (None, Some(t)) if t < ch::arms::CLAMP_THROUGH => draw(inv, DrawnPart::Mount, Some((&["clamp"], t - ch::arms::CLAMP_TELL, false)))?,
         (None, Some(t)) if t < ch::arms::SNAP => draw(inv, DrawnPart::Mount, Some((&["rest"], 0.0, false)))?,
@@ -2719,7 +2719,10 @@ fn finale(
         Some(t) => t + dt,
         None => {
             c.finale_from = scholar.position;
-            0.0
+            // A scholar who was never conducted alive (his arena entered
+            // again after he was beaten) starts at rest: the end is not
+            // played twice.
+            if c.clock == 0.0 { fin::LEN } else { 0.0 }
         }
     };
     c.finale_t = Some(t);

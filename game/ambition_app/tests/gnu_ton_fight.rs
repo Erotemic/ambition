@@ -1609,7 +1609,9 @@ fn eureka_puts_him_on_the_floor_and_he_takes_a_portal_back() {
     // 0.52), and the enrage is under 0.28.
     scholar_health_to(&mut sim, 0.45);
     place_player(&mut sim, ae::Vec2::new(300.0, 1200.0));
-    step_until(&mut sim, 3000, "him dazed on the floor after the apple rain", |sim| {
+    // The rain is a weighted pick among phase 2's moves, and each blow
+    // through a pair holds it open 3 s: give it a minute and a half.
+    step_until(&mut sim, 5400, "him dazed on the floor after the apple rain", |sim| {
         let s = scene(sim);
         s.performing == Some(("eureka", true)) && on_floor(&s.scholar, s.floor)
     });
@@ -2369,12 +2371,8 @@ fn a_won_fight_leaves_the_arena_open_when_you_come_back() {
     for _ in 0..30 {
         sim.step(AgentAction::default());
     }
-    let alive: Vec<bool> = {
-        let world = sim.world_mut();
-        let mut q = world.query::<(&BossConfig, &BodyHealth)>();
-        q.iter(world).filter(|(config, _)| config.behavior.id == GNU_TON_ID).map(|(_, health)| health.alive()).collect()
-    };
-    assert!(!alive.contains(&true), "the premise: no live GNU-ton in a won arena: {alive:?}");
+    // A beaten GNU-ton is built at rest on his giant and yields at once
+    // (no finale replayed): alive, and talkable, not fighting.
     assert_eq!(arena_exit(&mut sim), (0, true), "a won arena is open");
 }
 

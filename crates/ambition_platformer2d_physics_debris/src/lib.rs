@@ -19,6 +19,8 @@ use ambition_platformer2d_shared_tangle::lifecycle::AnimatedWorldSpriteTint;
 use avian2d::prelude::*;
 #[cfg(feature = "physics_debris")]
 use bevy::math::Vec2 as BVec2;
+#[cfg(feature = "physics_debris")]
+use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
 use bevy::prelude::*;
 
 
@@ -295,6 +297,8 @@ pub(crate) fn retire_physics_entity(_commands: &mut Commands, _entity: Entity) {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "physics_debris")]
+    use super::*;
     use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
 
     #[test]

@@ -36,45 +36,57 @@ fn came_out_of(app: &mut bevy::prelude::App, zone: &str) {
     assert!((at.x - door.x).abs() < 96.0, "the body is at {at:?}, not at `{zone}` ({door:?})");
 }
 
-/// Walk east from the lobby through sections 0 and 1, into a room on each
-/// side of their boundary, and back: each door leads to its own room, and
-/// the way back comes out of the same door of the same section.
+/// Walk east from the lobby into floor 0's corridor, into the rooms at both
+/// of its ends and back: each door leads to its own room, the way back
+/// comes out of the same door, and the corridor's west end is the lobby.
+/// Its east end is a wall: no corridor leads to another floor.
 #[test]
-fn the_corridor_goes_on_section_by_section_and_each_door_is_its_room() {
+fn floor_zero_is_walked_from_the_lobby_into_its_end_rooms_and_back() {
     let mut app = a_session_in(LOBBY);
-    go(&mut app, "hotel/corridor/0", Some("math_hotel_lobby_east"));
-    // Room 6 is the last door of section 0 and room 7 the first of section 1.
-    go(&mut app, "hotel/guest/6", Some("guest_door_5"));
-    go(&mut app, "hotel/corridor/0", Some("guest_room_door"));
-    came_out_of(&mut app, "guest_door_5");
-    go(&mut app, "hotel/corridor/1", Some("corridor_east"));
-    go(&mut app, "hotel/guest/7", Some("guest_door_0"));
-    go(&mut app, "hotel/corridor/1", Some("guest_room_door"));
-    came_out_of(&mut app, "guest_door_0");
-    go(&mut app, "hotel/corridor/2", Some("corridor_east"));
-    go(&mut app, "hotel/corridor/1", Some("corridor_west"));
-    go(&mut app, "hotel/corridor/0", Some("corridor_west"));
+    go(&mut app, "hotel/floor/0", Some("math_hotel_lobby_east"));
+    for (room, door) in [("hotel/guest/1", "guest_door_0"), ("hotel/guest/6", "guest_door_5")] {
+        go(&mut app, room, Some(door));
+        go(&mut app, "hotel/floor/0", Some("guest_room_door"));
+        came_out_of(&mut app, door);
+    }
+    let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).unwrap().clone();
+    let zones: Vec<&str> = definition.spec().loading_zones.iter().map(|zone| zone.id.as_str()).collect();
+    assert!(!zones.contains(&"corridor_east"), "floor 0's corridor has no way to another floor: {zones:?}");
     go(&mut app, LOBBY, Some("corridor_west"));
+    // An edge exit sets the body down a step inside the edge.
+    assert!(standing(&mut app).x > 1100.0, "back at the lobby's east end, not {:?}", standing(&mut app));
+}
+
+/// The haunted spectral wing is entered from the lobby by its own door and
+/// left back into the lobby at that door: never into a template room (the
+/// 2026-12-10 trap: its way back led into the template corridor, whose
+/// ends led nowhere).
+#[test]
+fn the_spectral_wing_is_entered_from_the_lobby_and_left_back_to_it() {
+    let mut app = a_session_in(LOBBY);
+    go(&mut app, "math_hotel_spectral_landing", Some("math_hotel_lobby_spectral"));
+    go(&mut app, LOBBY, Some("math_hotel_spectral_landing_entry"));
+    came_out_of(&mut app, "math_hotel_lobby_spectral");
 }
 
 /// A room of a thousand digits is entered by the ordinary crossing, cold,
-/// and left by its door into its own section, whose service lift goes back
+/// and left by its door into its own floor, whose lift landing goes back
 /// to the lift: nobody walks back past every number before it.
 #[test]
 fn a_room_of_a_thousand_digits_is_a_room_with_a_way_home() {
     let digits: String = std::iter::once('3').chain(std::iter::repeat_n('1', 999)).collect();
     let room = ambition_content::hotel::number::RoomNumber::parse(&digits).expect("a room number");
     let address = ambition_content::hotel::source::guest_address(&room);
-    let section = ambition_content::hotel::source::corridor_address(&room.section());
+    let floor = ambition_content::hotel::source::floor_address(&room.floor());
     let door = format!("guest_door_{}", room.door());
     let mut app = a_session_in(LOBBY);
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), &address);
     settle(&mut app);
     assert_eq!(live_room(&mut app), address);
-    go(&mut app, &section, Some("guest_room_door"));
+    go(&mut app, &floor, Some("guest_room_door"));
     came_out_of(&mut app, &door);
-    go(&mut app, LIFT, Some("service_lift"));
+    go(&mut app, LIFT, Some("lift_landing"));
 }
 
 /// The characters an address's room places (its `NpcSpawn`s).
@@ -136,7 +148,7 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
 mod express {
     use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress};
     use ambition_content::hotel::number::RoomNumber;
-    use ambition_content::hotel::source::{corridor_address, guest_address, HylbertHotel};
+    use ambition_content::hotel::source::{floor_address, guest_address, landing, HylbertHotel};
 
     use super::*;
 
@@ -188,14 +200,16 @@ mod express {
         app.update();
     }
 
-    /// Send the lift to `room` and arrive at its door in its section.
+    /// Send the lift to `room`'s floor and arrive at its landing, then walk
+    /// to the room's door.
     fn express_to(app: &mut bevy::prelude::App, room: &RoomNumber) {
         open_the_keypad(app);
         press(app, digits_of(&room.digits()).into_iter().chain([ExpressKey::Go]));
         assert!(app.world().resource::<HotelExpress>().open.is_none(), "GO closes the keypad");
         settle(app);
-        assert_eq!(live_room(app), corridor_address(&room.section()));
-        came_out_of(app, &format!("guest_door_{}", room.door()));
+        let (address, zone) = landing(&room.floor());
+        assert_eq!(live_room(app), address);
+        came_out_of(app, &zone);
     }
 
     /// The lift is a room off the lobby: Interact at its panel opens the
@@ -232,9 +246,9 @@ mod express {
         }
         press(&mut app, digits_of("42").into_iter().chain([ExpressKey::Go]));
         settle(&mut app);
-        assert_eq!(live_room(&mut app), "hotel/corridor/6");
-        came_out_of(&mut app, "guest_door_5");
-        go(&mut app, LIFT, Some("service_lift"));
+        assert_eq!(live_room(&mut app), "hotel/floor/6");
+        came_out_of(&mut app, "lift_landing");
+        go(&mut app, LIFT, Some("lift_landing"));
     }
 
     /// Numbers of 10, 100, 500 and 1,000 digits each send the lift to their
@@ -251,10 +265,10 @@ mod express {
             let door = format!("guest_door_{}", room.door());
             if enter {
                 go(&mut app, &guest_address(&room), Some(&door));
-                go(&mut app, &corridor_address(&room.section()), Some("guest_room_door"));
+                go(&mut app, &floor_address(&room.floor()), Some("guest_room_door"));
                 came_out_of(&mut app, &door);
             }
-            go(&mut app, LIFT, Some("service_lift"));
+            go(&mut app, LIFT, Some("lift_landing"));
         }
     }
 
@@ -274,8 +288,8 @@ mod express {
         assert_eq!(keypad.key_under_cursor(), ExpressKey::Go, "typed digits put the cursor on GO");
         press(&mut app, [ExpressKey::Go]);
         settle(&mut app);
-        assert_eq!(live_room(&mut app), "hotel/corridor/288");
-        came_out_of(&mut app, "guest_door_0");
+        assert_eq!(live_room(&mut app), "hotel/floor/288");
+        came_out_of(&mut app, "lift_landing");
     }
 
     /// Girdle's apartment is reached by its full number, on a run that has
@@ -562,7 +576,7 @@ mod carried {
     fn an_apple_carried_from_a_guest_room_to_the_lobby_stays_there_and_is_one_apple() {
         let mut sim = fixed_60hz_room_sim(super::LOBBY);
         settle(&mut sim, 10);
-        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/corridor/0");
+        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/floor/0");
         assert_eq!(through(&mut sim, "guest_door_0"), "hotel/guest/1");
         let apple = {
             let mut query = sim.world_mut().query::<(Entity, &SimId, &ambition_platformer2d::held_items::ItemCustody)>();
@@ -581,7 +595,7 @@ mod carried {
         sim.step(AgentAction { attack: true, ..base() });
         sim.step(base());
         assert!(matches!(custody(&sim, item), Some(ambition_platformer2d::held_items::ItemCustody::Held { .. })), "picked up");
-        assert_eq!(through(&mut sim, "guest_room_door"), "hotel/corridor/0");
+        assert_eq!(through(&mut sim, "guest_room_door"), "hotel/floor/0");
         assert_eq!(through(&mut sim, "corridor_west"), super::LOBBY);
         sim.teleport_player((600.0, 400.0));
         settle(&mut sim, 30);
@@ -598,7 +612,7 @@ mod carried {
         let again = pos(&sim, back[0]);
         assert!((again.0 - dropped.0).abs() < 2.0 && (again.1 - dropped.1).abs() < 8.0, "where it was put down: {again:?} vs {dropped:?}");
         // Its own room does not make a second one.
-        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/corridor/0");
+        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/floor/0");
         assert_eq!(through(&mut sim, "guest_door_0"), "hotel/guest/1");
         assert_eq!(occurrences(&mut sim, &authored), Vec::<Entity>::new(), "room 1 did not make a second apple");
     }
@@ -631,7 +645,7 @@ mod carried {
             }
         }
         assert_eq!(sim.observation().active_room, address, "the session resumes at the checkpoint");
-        assert_eq!(through(&mut sim, "guest_room_door").len(), "hotel/corridor/".len() + 999, "out to its own section");
+        assert_eq!(through(&mut sim, "guest_room_door").len(), "hotel/floor/".len() + 999, "out to its own floor");
     }
 
     /// AW5: a restore to a checkpoint in a room of a thousand digits, taken
@@ -665,7 +679,7 @@ fn ten_thousand_addresses_resolve_and_the_world_keeps_none_of_them() {
     .clone();
     let before = format!("{world:?}").len();
     let address = |n: u64| match n % 3 {
-        0 => format!("hotel/corridor/{}", n * 7919),
+        0 => format!("hotel/floor/{}", n * 7919),
         1 => format!("hotel/guest/{}", n * 104_729 + 1),
         _ => format!("hotel/courtyard/{n}"),
     };
@@ -699,7 +713,7 @@ fn a_long_walk_through_unchanged_rooms_leaves_nothing_behind() {
         (save.flags().len(), ledger, roots, plans)
     };
     let addresses: Vec<String> = (0..40u64)
-        .map(|n| if n % 2 == 0 { format!("hotel/corridor/{}", 1_000 + n * 37) } else { format!("hotel/guest/{}", 90_000 + n * 101) })
+        .map(|n| if n % 2 == 0 { format!("hotel/floor/{}", 1_000 + n * 37) } else { format!("hotel/guest/{}", 90_000 + n * 101) })
         .collect();
     for address in &addresses[..4] {
         cross(&mut app, body, PlayerSlot(0), address);
@@ -803,6 +817,6 @@ mod input_roads {
         }
         pad_tap(&mut app, pad, GamepadButton::South);
         assert!(app.world().resource::<HotelExpress>().open.is_none(), "GO closed the keypad");
-        settle_into(&mut app, "hotel/corridor/6");
+        settle_into(&mut app, "hotel/floor/6");
     }
 }

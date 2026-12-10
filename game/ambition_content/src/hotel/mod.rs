@@ -33,17 +33,17 @@ pub fn validate(world: &RoomSet) -> Vec<String> {
     if world.definition_by_id(source::authored::LOBBY).is_none() {
         return Vec::new();
     }
-    use number::{RoomNumber, SectionIndex};
-    use source::{corridor_address, guest_address, HotelAddress, HylbertHotel};
+    use number::{CourtyardRow, FloorIndex, RoomNumber};
+    use source::{floor_address, guest_address, HotelAddress, HylbertHotel};
     let square = RoomNumber::from_u64(49).expect("not zero");
     let mut addresses = vec![
-        corridor_address(&SectionIndex::first()),
-        corridor_address(&SectionIndex::first().east().expect("in budget")),
+        floor_address(&FloorIndex::ground()),
+        floor_address(&FloorIndex::from_u64(1).expect("in budget")),
         guest_address(&RoomNumber::from_u64(1).expect("not zero")),
         guest_address(&square),
         guest_address(&HylbertHotel::girdle_room()),
-        HotelAddress::Courtyard(SectionIndex::first()).address(),
-        HotelAddress::Courtyard(SectionIndex::first().east().expect("in budget")).address(),
+        HotelAddress::Courtyard(CourtyardRow::first()).address(),
+        HotelAddress::Courtyard(CourtyardRow::first().east().expect("in budget")).address(),
     ];
     // Each ordinary template, as the seed chooses one.
     let hotel = HylbertHotel::new(HOTEL_SEED);
@@ -57,7 +57,19 @@ pub fn validate(world: &RoomSet) -> Vec<String> {
         let rooms = shifting_wing::WingLayout::of_seed(seed).rooms.len();
         addresses.extend((0..rooms).map(|room| shifting_wing::WingAddress { seed, stay: 0, room }.address()));
     }
+    let templates: Vec<&str> = source::authored::TEMPLATES.into_iter().chain(shifting_wing::authored::TEMPLATES).collect();
     let mut problems = Vec::new();
+    // A template is copied to its addresses; it authors no exit of its own.
+    for template in &templates {
+        if let Some(definition) = world.definition_by_id(template) {
+            for exit in definition.exits() {
+                problems.push(format!(
+                    "Hylbert's Hotel: the template `{template}` authors an exit `{}` to `{}`; its source states its exits",
+                    exit.zone, exit.to_room
+                ));
+            }
+        }
+    }
     for address in addresses {
         let room = match world.resolve(&address) {
             Ok(room) => room,
@@ -66,7 +78,20 @@ pub fn validate(world: &RoomSet) -> Vec<String> {
                 continue;
             }
         };
+        // Every way out of a generated room leads somewhere: a zone with no
+        // exit is a door that does nothing (the 2026-12-10 trap).
+        for zone in &room.spec().loading_zones {
+            if room.exit_through(&zone.id).is_none() {
+                problems.push(format!("Hylbert's Hotel: `{address}`'s zone `{}` leads nowhere", zone.id));
+            }
+        }
         for exit in room.exits() {
+            if templates.contains(&exit.to_room.as_str()) {
+                problems.push(format!(
+                    "Hylbert's Hotel: `{address}`'s `{}` leads into the template `{}`, not to an address",
+                    exit.zone, exit.to_room
+                ));
+            }
             if !room.spec().loading_zones.iter().any(|zone| zone.id == exit.zone) {
                 problems.push(format!("Hylbert's Hotel: `{address}` has no zone `{}` for its exit to `{}`", exit.zone, exit.to_room));
             }
@@ -107,8 +132,7 @@ mod tests {
             .expect("the content pack declares its room sources");
         assert!(text.contains(&format!("\"{}\"", super::source::DOMAIN)));
         assert!(text.contains(&format!("\"{}\"", super::shifting_wing::DOMAIN)));
-        let templates = [LANDING, SECTION, SUITE, GIRDLE_APARTMENT, COURTYARD].into_iter().chain(GUEST_ROOMS);
-        for template in templates.chain(super::shifting_wing::authored::TEMPLATES) {
+        for template in TEMPLATES.into_iter().chain(super::shifting_wing::authored::TEMPLATES) {
             assert!(text.contains(&format!("\"{template}\"")), "`{template}` is not declared a template");
         }
     }

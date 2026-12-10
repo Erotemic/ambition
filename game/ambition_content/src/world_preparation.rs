@@ -84,7 +84,7 @@ fn read_ambition_world(
     if !report.is_ok() {
         return Err(report.errors);
     }
-    let room_set = project.to_room_set(manifest, &ldtk_vocabulary())?;
+    let room_set = project.to_room_set_with_sources(manifest, &ldtk_vocabulary(), crate::hotel::room_sources())?;
     validate_breakable_placements(&room_set, crate::pack::selected(world))?;
     let geometry = ambition_platformer2d::engine_core::RoomGeometry(room_set.activation_spec().world.clone());
     // `with_world` carries the old index forward, so a format that reloaded
@@ -265,7 +265,7 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
             }
         };
     let mut room_set =
-        match ldtk_project.to_room_set(&world_manifest, &ldtk_vocabulary()) {
+        match ldtk_project.to_room_set_with_sources(&world_manifest, &ldtk_vocabulary(), crate::hotel::room_sources()) {
             Ok(room_set) => room_set,
             Err(errors) => {
                 eprintln!(

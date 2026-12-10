@@ -55,6 +55,8 @@ pub mod duel_arena;
 pub mod encounters;
 pub mod pack;
 pub mod gameplay_defaults;
+/// Hylbert's Hotel: numbered rooms resolved by address.
+pub mod hotel;
 /// The running game plays a content edit: the declared sources are watched,
 /// and a change asks for a reload.
 #[cfg(not(target_arch = "wasm32"))]

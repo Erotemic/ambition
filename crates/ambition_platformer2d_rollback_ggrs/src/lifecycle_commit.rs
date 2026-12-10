@@ -507,8 +507,11 @@ pub fn commit_confirmed_lifecycle(world: &mut World) {
             // From here NOTHING may fail. Spend the slot with its receipt, so
             // the post-op world (the new baseline) carries no pending intent and
             // a ticketed request learns that its crossing applied...
+            // The receipt names the frame admission recorded the operation
+            // on, as every host's does: not this host's confirmed frame, which
+            // another peer and a replay do not share.
             if let Some(mut pending) = world.get_resource_mut::<PendingLifecycleCommit>() {
-                pending.complete(boundary.confirmed, preparation_checksum, arrived_in);
+                pending.complete(operation.frame, preparation_checksum, arrived_in);
             }
         }
     }

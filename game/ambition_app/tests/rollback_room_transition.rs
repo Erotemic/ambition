@@ -117,9 +117,10 @@ fn replay_room_crossing(
             hash.finish()
         }));
     let world = sim.world_mut();
+    // By address: a catalog room, or one a room source resolves.
     let target = world.query::<&ambition_platformer2d::world::rooms::RoomSet>()
-        .single(world).unwrap().rooms.iter().find(|room| room.id == destination)
-        .unwrap().clone();
+        .single(world).unwrap().resolve(destination)
+        .unwrap_or_else(|why| panic!("`{destination}` does not resolve: {why:?}")).spec().clone();
     let body = world.query_filtered::<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
         .single(world).unwrap();
     let subject = LiveBodyId::of_entity(world, body).unwrap();
@@ -935,4 +936,22 @@ fn a_local_guarded_save_write_diverges_and_the_sync_test_says_so() {
          resimulation, and the sync test must report it — a clean session here \
          means the checksum cannot see `AmbitionGameSave` at all"
     );
+}
+
+/// A crossing into a hotel room of a thousand digits, which no catalog
+/// lists, under a sync test that rewinds over the crossing frame: the room
+/// is resolved by address, the replayed frames agree, and the room is the
+/// only live room after.
+#[test]
+fn a_crossing_into_a_room_of_a_thousand_digits_replays_under_rollback() {
+    let digits: String = std::iter::once('7').chain(std::iter::repeat_n('3', 999)).collect();
+    let room = ambition_content::hotel::number::RoomNumber::parse(&digits).unwrap();
+    let address = ambition_content::hotel::source::guest_address(&room);
+    let sim = Platformer2dSimHarness::new_with_options(
+        crate::common::fixed_60hz_room_options("math_hotel_lobby").with_sync_test_rollback_settings(4, 10),
+    ).unwrap();
+    let mut sim = replay_room_crossing(sim, "math_hotel_lobby", &address, &[address.as_str()]);
+    sim.step_n(AgentAction::default(), 20);
+    sim.rollback_health().unwrap();
+    assert_eq!(sim.observation().active_room, address);
 }

@@ -4,7 +4,7 @@
 //! [`DIGITS_PER_LINE`] with the position of each line's first digit; a long
 //! number scrolls (the page buttons, a mouse wheel), so a small screen shows
 //! all of it a few lines at a time. The keypad keys are buttons for a mouse
-//! or a finger; the menu keys move the lit key. The model and the input
+//! or a finger (Bevy picking clicks); the menu keys move the lit key. The model and the input
 //! roads are in `hotel::express`.
 
 use ambition_render::ui_fonts::{UiFontWeight, UiFonts};
@@ -37,6 +37,7 @@ struct ExpressKeyButton(ExpressKey);
 
 /// Install the keypad panel. Visible builds only.
 pub(super) fn install(app: &mut App) {
+    app.add_observer(click_express_key);
     app.add_systems(
         Update,
         (
@@ -47,22 +48,29 @@ pub(super) fn install(app: &mut App) {
     );
 }
 
-/// Queue the keys a mouse or a finger presses, and the wheel's scroll.
+/// Queue the key a mouse or a finger clicks (a press and a release on the
+/// same key), through Bevy picking: a window's mouse and touches and a
+/// capture's pointer all reach it.
+fn click_express_key(
+    click: On<Pointer<Click>>,
+    keys: Query<&ExpressKeyButton>,
+    express: Res<HotelExpress>,
+    mut presses: ResMut<ExpressPresses>,
+) {
+    if let (Ok(key), Some(_)) = (keys.get(click.entity), express.open.as_ref()) {
+        presses.keys.push(key.0);
+    }
+}
+
+/// Queue the mouse wheel's scroll of the number display.
 fn press_express_buttons(
-    buttons: Query<(&Interaction, &ExpressKeyButton), Changed<Interaction>>,
     mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
     express: Res<HotelExpress>,
     mut presses: ResMut<ExpressPresses>,
 ) {
     let scroll: i32 = wheel.read().map(|wheel| -wheel.y.signum() as i32).sum();
-    if express.open.is_none() {
-        return;
-    }
-    presses.scroll += scroll;
-    for (interaction, button) in &buttons {
-        if *interaction == Interaction::Pressed {
-            presses.keys.push(button.0);
-        }
+    if express.open.is_some() {
+        presses.scroll += scroll;
     }
 }
 

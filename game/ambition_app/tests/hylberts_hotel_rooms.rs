@@ -673,3 +673,95 @@ fn a_long_walk_through_unchanged_rooms_leaves_nothing_behind() {
     assert_eq!(after, warm, "thirty-six more rooms that changed nothing left something behind");
     assert_eq!(after.2, 1, "one live room");
 }
+
+/// The express keypad in the visible host, by a gamepad's d-pad and South
+/// button through the real gamepad event path. (A finger's road is Bevy
+/// picking, which needs a render target: `capture_scene --hotel-express x
+/// --press touch:...` drives it.)
+mod input_roads {
+    use ambition_content::hotel::express::HotelExpress;
+    use bevy::input::gamepad::{RawGamepadButtonChangedEvent, RawGamepadEvent};
+    use bevy::prelude::*;
+
+    fn visible_app_in_the_lobby() -> App {
+        let mut app = ambition_app::app::build_visible_app_with(
+            ambition_app::app::VisibleRenderMode::NoWindow,
+            true,
+            |app: &mut App| {
+                app.insert_resource(ambition_app::app::StartRoomOverride(super::LOBBY.to_string()));
+            },
+        );
+        app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::from_secs_f64(1.0 / 60.0)));
+        app.finish();
+        app.update();
+        app.world_mut().write_message(ambition_platformer2d::game_shell::ShellCommand::ReplaceWith {
+            route: ambition_platformer2d::game_shell::ShellRouteId::new("ambition_gameplay"),
+            request: None,
+        });
+        crate::common::step_until_route_is_active_and_settled(&mut app, "ambition_gameplay");
+        app
+    }
+
+    fn room(app: &mut App) -> String {
+        crate::common::world::live_room(app)
+    }
+
+    fn open(app: &mut App) {
+        app.world_mut().resource_mut::<HotelExpress>().open(0);
+        for _ in 0..4 {
+            app.update();
+        }
+        let world = app.world_mut();
+        assert!(
+            world.query::<&Name>().iter(world).any(|name| name.as_str() == "Hotel Express Panel"),
+            "the keypad panel is drawn"
+        );
+    }
+
+    fn digits(app: &App) -> String {
+        app.world().resource::<HotelExpress>().open.as_ref().map(|open| open.keypad.digits.clone()).unwrap_or_default()
+    }
+
+    fn pad_tap(app: &mut App, pad: Entity, button: GamepadButton) {
+        app.world_mut().write_message(RawGamepadEvent::Button(RawGamepadButtonChangedEvent::new(pad, button, 1.0)));
+        app.update();
+        app.world_mut().write_message(RawGamepadEvent::Button(RawGamepadButtonChangedEvent::new(pad, button, 0.0)));
+        for _ in 0..3 {
+            app.update();
+        }
+    }
+
+    fn settle_into(app: &mut App, address: &str) {
+        for _ in 0..600 {
+            if room(app) == address {
+                break;
+            }
+            app.update();
+        }
+        assert_eq!(room(app), address);
+    }
+
+    #[test]
+    fn a_gamepad_sends_the_express_lift() {
+        let mut app = visible_app_in_the_lobby();
+        assert_eq!(room(&mut app), super::LOBBY);
+        // A gamepad: the d-pad moves the lit key, South presses it.
+        let pad = app.world_mut().spawn(Gamepad::default()).id();
+        app.update();
+        open(&mut app);
+        // The cursor starts on 1: down to 4, press; up and right to 2,
+        // press; down three and right to GO.
+        pad_tap(&mut app, pad, GamepadButton::DPadDown);
+        pad_tap(&mut app, pad, GamepadButton::South);
+        pad_tap(&mut app, pad, GamepadButton::DPadUp);
+        pad_tap(&mut app, pad, GamepadButton::DPadRight);
+        pad_tap(&mut app, pad, GamepadButton::South);
+        assert_eq!(digits(&app), "42", "the gamepad entered 42");
+        for button in [GamepadButton::DPadDown, GamepadButton::DPadDown, GamepadButton::DPadDown, GamepadButton::DPadRight] {
+            pad_tap(&mut app, pad, button);
+        }
+        pad_tap(&mut app, pad, GamepadButton::South);
+        assert!(app.world().resource::<HotelExpress>().open.is_none(), "GO closed the keypad");
+        settle_into(&mut app, "hotel/corridor/6");
+    }
+}

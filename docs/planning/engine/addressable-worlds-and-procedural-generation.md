@@ -351,12 +351,16 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   by ECS query order. Audits: doc links, LDtk policy and planning citations
   pass; math.ldtk's uid leak (17, from the generator runs) is reclaimed;
   the other worlds' uid leaks and props-over-walks findings predate this
-  work and touch no hotel room. Not run: doctests, clippy, the no-warnings
-  check, external consumers, the render acceptance captures and the slow
-  tier: the bound store is full (3 GB free after removing this work's
-  own artifacts; reclaiming more is the maintainer's call), and the
-  wasm check of the final tree hit the virtiofs file-listing error (the
-  release web bundle built at `6d16f254b7`). A travel request is dropped when
+  work and touch no hotel room. Slow tier: the 102 listed tests pass
+  except one smash name no longer in its binary (81/81 `app_it`, run from
+  the built binaries). Doctests: 4/4. Not run: clippy, the no-warnings
+  check, external consumers, the render acceptance captures and the wasm
+  check of the final tree. Each needs cargo to fingerprint
+  `ambition_content_library` (412k files), and on 2026-12-10 the host's
+  virtiofs refused that walk six times in 25 minutes ("Too many open
+  files"; the `target/` bind also dropped twice and was re-bound). The
+  release web bundle built at `6d16f254b7`. Not done: a person's
+  playthrough on real hardware with keyboard, gamepad and touch. A travel request is dropped when
   another lifecycle operation holds the slot (as before AW6); the
   witnesses wait for an idle slot.
 

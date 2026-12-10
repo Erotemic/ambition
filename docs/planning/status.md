@@ -235,11 +235,11 @@ The older statement that netplay is "not a goal this year" is no longer a reliab
 
 ## Current execution
 
-[Semantic authorability](engine/semantic-authorability.md) coordinates the
-next architecture slices around real authoring customers, local verification
-and bounded discovery. It retains the existing product order, owner plans and
-routine verification gates. SA1 (`./run_tests.sh --local`) landed 2026-12-10;
-model evaluation is not run (maintainer, 2026-12-10).
+[Semantic authorability](engine/semantic-authorability.md) is done
+(2026-12-10): `./run_tests.sh --local`, the bounded task packet, operations
+answered at their real outcome, durable save sections and one crossing road;
+its follow-ups are at their owners. Model evaluation was not run
+(maintainer, 2026-12-10).
 
 Read the rows in `queue.md` before you pick up work; the queue is the only list
 of selected executable rows, and this page does not copy it. The active queue

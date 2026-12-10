@@ -84,6 +84,14 @@ was dropped silently for exactly that reason. The hub dog's walk to the
 basement's NPC door answers `arrived`
 (`a_fetch_said_in_the_authors_words`).
 
+**Next customers (open).** These operations still answer at acceptance, so
+their callers poll a condition. `actor.leave_through` should answer at its
+crossing: departed, or its `LeaveRefusal` (`actor.departed` and
+`actor.departure_refused` today). `actor.fight` should answer with the
+fight's outcome (`actor.beaten` today). Same pattern: `Queued` with a reply,
+one body or one encounter, settled by the native owner at the end and
+canceled when replaced.
+
 ## Keep protocol dependencies small
 
 The portable core supplies schema/wire primitives, checked call handles, execution

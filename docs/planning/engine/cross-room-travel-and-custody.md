@@ -686,7 +686,8 @@ goes alone, and only when the ledger remembers it and what it holds there;
 otherwise the crossing is `CannotLeaveWhole` and the cohort stays whole. Any
 other body, and a cohort the zone leads nowhere, leaves the world after its
 splits settle. A third road (a life's cross-room walk, for instance) calls
-`cross` and does not reimplement it.
+`cross` and does not reimplement it. No third road exists yet; when a
+customer selects one, it is this section's next action.
 
 Evidence: the actor crate's 572 unit tests, and 130 `app_it` tests covering
 the dog's errands, a rider leaving with its mount, rooms that rewind alone,

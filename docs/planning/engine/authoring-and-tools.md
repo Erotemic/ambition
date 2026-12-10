@@ -169,6 +169,27 @@ an index 4,916 commits old, and missed `door_locks.ron`, `door-locks.md` and
 both `door_locks.rs` owners. After: those lead its owners, content, docs and
 tests, in 4.7 KB and about 4 s. SA0/SA8 are not run (maintainer, 2026-12-10).
 
+**Corrected 2026-12-10: the text search matched substrings.** The path rule
+was word-based, but the source search ran `git grep -i` with a "case change"
+boundary that case folding turned into "any letter", so `locked` matched
+`blocked` and `unlocked`. The test covered only the word helper. Now `git
+grep` only collects the identifiers that contain a form, and the same word
+rule decides each one; the test runs the source search itself on a scratch
+repository (`blocked`, `unlocked` and `Keyboard` miss; `DoorLocked`, `locks`
+and an untracked file hit). The packet now also searches the superproject's
+untracked files and the map submodule (`--recurse-submodules`). It prints
+how many files it searched and in which trees, and names what it does not
+search: ignored files, `scripts/`, `tools/` and vendored trees.
+
+**Operations (2026-12-10).** The packet leads with the published commands
+and conditions whose id or summary carries the task's words, parsed from
+their descriptors in source (all 64 in production source parse). Each one
+shows the id and parameters an author writes, the summary that states its
+contract, where it is published, and whether the command settles a caller's
+result. "walk a character to a place" leads with `command actor.walk_to
+<character> <place> <brain>; answers a result when asked`. A full packet
+takes about 6.5 s, up from about 4 s.
+
 ## A3 - intent-level mutation and reviewable plans
 
 Direct edits are appropriate for simple source formats. Fragile formats such as

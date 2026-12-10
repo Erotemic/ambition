@@ -2,14 +2,26 @@
 and how to verify a change (`python3 scripts/agent_query.py task "<words>"`).
 
 It reads the repository as it is (`git ls-files`, `git grep`), not the
-generated index, so a stale or absent `.agent/` cannot hide an owner. It is
-a static search: it locates likely owners and says why; it does not prove
-that a path runs or that the list is complete. Confirm in source.
+generated index, so a stale or absent `.agent/` cannot hide an owner. It
+searches the tracked and untracked (not ignored) files under `CORPUS`, in the
+superproject and in its submodules (`git grep --recurse-submodules` reads a
+submodule's tracked files only), and says so in its output. It is a static
+search: it locates likely owners and says why; it does not prove that a path
+runs or that the list is complete. Confirm in source.
 
-Matching is by word, not substring: a query word matches an identifier or
-path part when the part is the word or the word plus a short suffix
-(`lock` matches `locks`, `locked`; `locked` matches `lock`; neither matches
-`blocked`). Common words are dropped.
+Matching is by word, not substring, in paths and in file text alike: a query
+word matches an identifier or path part when the part is the word or the word
+plus a short suffix (`lock` matches `locks`, `locked`; `locked` matches `lock`
+and `DoorLocked`; neither matches `blocked` or `unlocked`, and `key` does not
+match `keyboard`). `git grep` only finds the identifiers that contain a form;
+[`matches`] decides each one. Common words are dropped.
+
+It also lists the published operations (authored commands and conditions)
+whose id or summary carries the words, read from their descriptors in
+source: the id and parameters an author writes, the summary that is the
+contract, where it is published, and whether the command settles a caller's
+result. Extension request ports (`story_command`, `play_cutscene`) are not
+listed; their vocabulary is the operations they carry.
 """
 from __future__ import annotations
 
@@ -106,17 +118,35 @@ def owner_of(path: str, dirs: list[tuple[str, str]]) -> str | None:
     return None
 
 
+#: The two searches that cover the corpus: tracked files with the submodules',
+#: and the superproject's untracked files (git cannot do both in one search).
+SEARCHES = (("--recurse-submodules",), ("--untracked",))
+
+
 def grep_hits(root: Path, query: list[tuple[str, set[str]]]) -> dict[str, set[str]]:
-    """Each tracked source that mentions a concept as a whole word (or an identifier part)."""
+    """Each source that has a concept as an identifier or word part, by the
+    same rule as a path ([`matches`] on [`parts`])."""
     hits: dict[str, set[str]] = defaultdict(set)
     for name, forms in query:
         pattern = "|".join(sorted(re.escape(f) for f in forms))
-        # An identifier part: preceded and followed by a non-letter, `_`, or a case change.
-        regex = rf"(^|[^A-Za-z]|[a-z_])({pattern})([^a-z]|$)"
-        for path in git_lines(root, "grep", "-l", "-i", "-E", regex, "--", *SOURCE_SPECS):
-            if path.startswith(CORPUS):
-                hits[path].add(name)
+        # Each identifier that CONTAINS a form; the word rule decides.
+        regex = rf"[A-Za-z0-9_]*({pattern})[A-Za-z0-9_]*"
+        for search in SEARCHES:
+            for line in git_lines(root, "grep", *search, "-o", "-i", "-I", "-E", regex, "--", *SOURCE_SPECS):
+                path, _, token = line.partition(":")
+                if name not in hits.get(path, ()) and path.startswith(CORPUS) and any(
+                        matches(forms, part) for part in parts(token)):
+                    hits[path].add(name)
     return hits
+
+
+def corpus(root: Path) -> tuple[list[str], int, list[str]]:
+    """The corpus's paths (tracked, with the submodules', and untracked), how
+    many are untracked, and the submodules searched."""
+    tracked = git_lines(root, "ls-files", "--recurse-submodules", "--", *CORPUS)
+    untracked = git_lines(root, "ls-files", "--others", "--exclude-standard", "--", *CORPUS)
+    modules = [line.split()[1] for line in git_lines(root, "submodule", "status") if len(line.split()) > 1]
+    return sorted(set(tracked) | set(untracked)), len(untracked), [m for m in modules if m.startswith(CORPUS)]
 
 
 def tests_named(root: Path, query: list[tuple[str, set[str]]], limit: int) -> list[tuple[int, str, str]]:
@@ -134,13 +164,57 @@ def tests_named(root: Path, query: list[tuple[str, set[str]]], limit: int) -> li
     return out[:limit]
 
 
+#: A published operation's descriptor: its id, then its summary (a string
+#: literal, possibly continued with `\\` at line ends) and its params.
+DESCRIPTOR = re.compile(
+    r'id:\s*(Command|Condition)Id::new\(\s*([A-Za-z_"][A-Za-z0-9_"]*)\s*,\s*"([a-z0-9_]+)"\s*\),\s*'
+    r'summary:\s*"((?:[^"\\]|\\[\s\S])*)",\s*params:\s*&\[([^\]]*)\],?\s*\}(?:,\s*([a-z_][a-z0-9_]*)\s*,)?')
+
+
+def operations(root: Path, query: list[tuple[str, set[str]]], limit: int) -> list[dict]:
+    """The published commands and conditions whose id or summary carries the
+    most concepts, read from their descriptors in source: the contract an
+    author calls (`actor.walk_to <character> <place> <brain>`), its owner, and
+    whether its handler settles a caller's result (it reads the request's
+    reply). Test fixtures are left out."""
+    found = []
+    for path in git_lines(root, "grep", "-l", "-E", r"(Command|Condition)Id::new\(", "--", "*.rs"):
+        if "/tests/" in path or path.endswith(("tests.rs", "_tests.rs")) or not path.startswith(CORPUS):
+            continue
+        text = (root / path).read_text(errors="replace")
+        consts = dict(re.findall(r'const ([A-Z_]+): &(?:\'static )?str = "([a-z0-9_]+)";', text))
+        for m in DESCRIPTOR.finditer(text):
+            kind, domain, name, summary, params, handler = m.groups()
+            domain = domain.strip('"') if domain.startswith('"') else consts.get(domain, domain.lower())
+            summary = re.sub(r"\\\n\s*", "", summary).replace('\\"', '"')
+            words = parts(f"{domain} {name}") + parts(summary)
+            hit = matched(query, words)
+            if not hit:
+                continue
+            body = ""
+            if handler:
+                start = re.search(rf"\nfn {handler}\(|\npub fn {handler}\(|\npub\(crate\) fn {handler}\(", text)
+                if start:
+                    end = re.search(r"\n(pub(\([a-z]+\))? )?fn ", text[start.end():])
+                    body = text[start.end(): start.end() + end.start() if end else len(text)]
+            in_id = matched(query, parts(f"{domain} {name}"))
+            found.append({
+                "kind": kind.lower(), "id": f"{domain}.{name}", "params": [p.strip().lower() for p in params.split(",") if p.strip()],
+                "summary": summary, "at": f"{path}:{text.count(chr(10), 0, m.start()) + 1}",
+                "answers": kind == "Command" and "reply" in body, "score": 2 * len(in_id) + len(hit),
+            })
+    found.sort(key=lambda row: (-row["score"], row["id"]))
+    return found[:limit]
+
+
 def build(root: Path, query_text: str, limit: int = 5) -> dict:
     query = concepts(query_text)
     if not query:
-        return {"query": query_text, "concepts": [], "owners": [], "content": [], "docs": [], "tests": []}
+        return {"query": query_text, "concepts": [], "owners": [], "content": [], "docs": [], "tests": [], "operations": [],
+                "searched": {"paths": 0, "untracked": 0, "submodules": [], "under": list(CORPUS)}}
     packages = members(root)
     dirs = sorted(((d, p) for p, (d, _) in packages.items()), key=lambda item: -len(item[0]))
-    tracked = [p for p in git_lines(root, "ls-files", "--", *CORPUS)]
+    tracked, untracked, modules = corpus(root)
     content_hits = grep_hits(root, query)
     need = max(1, len(query) - 1) if len(query) > 2 else len(query)
     owners: dict[str, Owner] = {}
@@ -189,7 +263,9 @@ def build(root: Path, query_text: str, limit: int = 5) -> dict:
         "content": [(p, sorted(f)) for _, p, f in sorted(content, key=lambda r: (-r[0], r[1]))[:limit]],
         "docs": [(p, sorted(f)) for _, p, f in sorted(docs, key=lambda r: (-r[0], r[1]))[:limit]],
         "tests": [(n, loc) for _, n, loc in tests_named(root, query, limit)],
+        "operations": operations(root, query, limit),
         "head": (git_lines(root, "rev-parse", "--short", "HEAD") or ["?"])[0],
+        "searched": {"paths": len(tracked), "untracked": untracked, "submodules": modules, "under": list(CORPUS)},
     }
 
 
@@ -197,8 +273,18 @@ def render(packet: dict, index_note: str | None) -> str:
     out = [f"Task packet: {packet['query']}"]
     if not packet["concepts"]:
         return "\n".join(out + ["No content words in the query; name the mechanic, content or system."])
-    out.append(f"  words: {', '.join(packet['concepts'])}; searched: the tracked tree at {packet['head']} "
-               "(a static search: confirm in source)")
+    searched = packet["searched"]
+    out.append(f"  words: {', '.join(packet['concepts'])}; a static search: confirm in source")
+    out.append(f"  searched: {searched['paths']} files at {packet['head']} ({searched['untracked']} untracked), "
+               f"under {' '.join(searched['under'])}, with submodule(s) {', '.join(searched['submodules']) or 'none'}; "
+               "not searched: ignored files, scripts/, tools/ and vendored trees")
+    if packet["operations"]:
+        out.append("\nOperations an author calls (published descriptors; the contract, not a guess)")
+        for op in packet["operations"]:
+            answers = "; answers a result when asked" if op["answers"] else ""
+            out.append(f"  {op['kind']} {op['id']} <{'> <'.join(op['params'])}> — {op['at']}{answers}")
+            summary = op["summary"] if len(op["summary"]) <= 150 else op["summary"][:147].rsplit(" ", 1)[0] + " ..."
+            out.append(f"     {summary}")
     out.append("\nLikely owners")
     if not packet["owners"]:
         out.append("  none: no crate names enough of these words. Try fewer or more specific words.")

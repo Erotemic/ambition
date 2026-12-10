@@ -38,6 +38,8 @@ pub struct Readiness {
 impl Readiness {
     pub fn of(world: &World) -> Self {
         let router = world.get_resource::<ambition_platformer2d::game_shell::ShellRouter>();
+        // A build without audio (the web default) has no music director.
+        #[cfg(feature = "audio")]
         let music_begun = match (
             world.get_resource::<ambition_platformer2d::audio::music::MusicDirectorState>(),
             world.get_resource::<ambition_platformer2d::audio::music::MusicIntent>(),
@@ -45,6 +47,8 @@ impl Readiness {
             (Some(director), Some(intent)) => director.has_begun(intent),
             _ => true,
         };
+        #[cfg(not(feature = "audio"))]
+        let music_begun = true;
         Self {
             route: router
                 .and_then(|router| router.active.as_ref())

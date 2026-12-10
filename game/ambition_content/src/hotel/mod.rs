@@ -3,6 +3,7 @@
 
 pub mod express;
 pub mod number;
+pub mod shifting_wing;
 pub mod source;
 
 use ambition_platformer2d::world::rooms::{RoomSet, RoomSources};
@@ -11,9 +12,15 @@ use ambition_platformer2d::world::rooms::{RoomSet, RoomSources};
 /// of this and the room number. The hotel is one place for every player.
 pub const HOTEL_SEED: u64 = 1729;
 
-/// Ambition's room sources: the hotel.
+/// The seeds of the shifting wing that Hylbert offers (`math.yarn`).
+pub const SHIFTING_WING_SEEDS: [u64; 2] = [1, 2];
+
+/// Ambition's room sources: the hotel, and its shifting wing.
 pub fn room_sources() -> RoomSources {
-    RoomSources::new(vec![std::sync::Arc::new(source::HylbertHotel::new(HOTEL_SEED))])
+    RoomSources::new(vec![
+        std::sync::Arc::new(source::HylbertHotel::new(HOTEL_SEED)),
+        std::sync::Arc::new(shifting_wing::ShiftingWing),
+    ])
 }
 
 /// Authoring diagnostics for the hotel's templates: a representative room of
@@ -38,6 +45,11 @@ pub fn validate(world: &RoomSet) -> Vec<String> {
         if let Some(room) = (2..10_000).filter_map(RoomNumber::from_u64).find(|room| hotel.guest_template(room) == template) {
             addresses.push(guest_address(&room));
         }
+    }
+    // Every room of the wings Hylbert offers, in a stay.
+    for seed in SHIFTING_WING_SEEDS {
+        let rooms = shifting_wing::WingLayout::of_seed(seed).rooms.len();
+        addresses.extend((0..rooms).map(|room| shifting_wing::WingAddress { seed, stay: 0, room }.address()));
     }
     let mut problems = Vec::new();
     for address in addresses {
@@ -88,7 +100,9 @@ mod tests {
         let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/data/room_sources.ron"))
             .expect("the content pack declares its room sources");
         assert!(text.contains(&format!("\"{}\"", super::source::DOMAIN)));
-        for template in [LANDING, SECTION, SUITE, GIRDLE_APARTMENT, COURTYARD].into_iter().chain(GUEST_ROOMS) {
+        assert!(text.contains(&format!("\"{}\"", super::shifting_wing::DOMAIN)));
+        let templates = [LANDING, SECTION, SUITE, GIRDLE_APARTMENT, COURTYARD].into_iter().chain(GUEST_ROOMS);
+        for template in templates.chain(super::shifting_wing::authored::TEMPLATES) {
             assert!(text.contains(&format!("\"{template}\"")), "`{template}` is not declared a template");
         }
     }

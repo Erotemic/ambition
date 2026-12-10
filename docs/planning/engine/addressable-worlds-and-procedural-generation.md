@@ -279,6 +279,53 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   warm values (2, 0, 1, 2). Not run: a rollback/peer crossing into a resolved
   room (the peer path is unchanged and covered for catalog rooms), Android
   and web.
+- **AW6**: a travel request may name the zone it arrives through
+  (`RoomTravelRequested::arrive_through`, `LiveRoomDefinition::arrival_at`).
+  Hylbert's express lift (`hotel::express`, opened by `<<hotel_express>>`)
+  takes the full number by menu keys/d-pad, keyboard digits and
+  mouse/touch, shows every digit in scrollable lines, refuses empty, zero,
+  leading-zero and over-budget input, and sends one travel request to the
+  room's section at its door. Witnesses: 10-, 100-, 500- and 1,000-digit
+  rooms by the keypad, entered, left and home by the service lift; keyboard
+  entry and the empty refusal; Girdle by number with no favour, and his
+  courtyard rows; two 500-digit rooms live at once, one seat in each.
+- **AW7**: the shifting wing (`hotel::shifting_wing`, domain
+  `shifting_wing/<seed>/<stay>/<room>`) is the second customer of the same
+  resolver: a seed makes a connected wing of 4-9 rooms (main line, side
+  rooms, a loop passage) from five `math.ldtk` templates, removes unused
+  doors with their art, and keeps a seeded part of each room's guests and
+  chests. Hylbert starts the next unused stay of a seed
+  (`<<shifting_wing SEED>>`, a save flag per stay). Placements are
+  instantiated per address, so stays share no durable state. Witnesses:
+  two seeds, each entered from the lobby, a side room in and out, through
+  to checkout and back to the lobby; a chest opened in stay 0 stays open
+  there and is shut in stay 1. No engine change was needed.
+- **AW8**: hotel build-out (product owner's "Implemented choices"): no named
+  guest is copied into ordinary rooms; seeded occupancy; round-number and
+  palindrome signs; Girdle in his apartment; discovery by the lobby register
+  and Hylbert (the number after the Gram Reaper favour; the lift needs no
+  favour). Witness: rooms 1–300 place no character, occupancy agrees with
+  the luggage and occurs both ways; only Girdle's room places Girdle.
+  Kept on purpose: the occurrence ledger's catalog fallback for a row with
+  no noted origin (`TODO(compat-remove)`, construction), because removing it
+  would drop objects from saves written before AW4; it goes with the 2027
+  saved-content decision. `RoomSet::room_index_by_id` keeps its stale-index
+  scan for tests that rewrite the public catalog.
+  Visible host (`capture_scene` at quality `low`, `--start-room` now also
+  takes a resolvable address): section 288, the landing, a 1,000-digit
+  room, Girdle's apartment, a courtyard row and the wing rendered. The
+  captures found and fixed: undrawn numbered doors (now the interior door
+  skin), a 1,000-digit sign in one line (now abbreviated; the lift shows
+  every digit), and wing templates without wallpaper or floor art. The
+  keypad (`capture_scene --hotel-express DIGITS --include-ui`) renders at
+  1600x900 and, compact, at 800x480. The ten hotel dev checks pass
+  (2026-12-10: haunted wing from the landing, Reaper and treasury, the
+  ballroom show, guests, lift, corridor walk, express lift and wing by
+  dialogue). Not run:
+  an interactive windowed session with a person's input, a gamepad,
+  touch hardware, Android and web. A travel request is dropped when
+  another lifecycle operation holds the slot (as before AW6); the
+  witnesses wait for an idle slot.
 
 ## Implementation order and acceptance
 

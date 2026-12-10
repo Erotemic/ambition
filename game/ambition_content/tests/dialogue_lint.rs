@@ -26,6 +26,7 @@ const FIXED_ARITY_COMMANDS: &[(&str, usize)] = &[
     ("pet", 0),
     ("transform", 1),
     ("hotel_express", 0),
+    ("shifting_wing", 1),
 ];
 
 fn expected_arity(name: &str) -> Option<usize> {

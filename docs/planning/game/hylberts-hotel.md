@@ -36,6 +36,23 @@ rest of the queue. The plan is not a reason to work on unrelated architecture.
   seed 1729). Each guest room has an apple (a durable object).
 - Asset limits: guest furniture reuses castle/household/cafe props; the
   courtyard uses orchard trees as stand-ins for orange trees.
+- Express travel: Hylbert's talk ("Can the lift take me to a room?") opens a
+  keypad; GO arrives at the room's door in its section. Keyboard digits,
+  menu keys/d-pad and touch all enter digits; the display shows every digit
+  in numbered lines and scrolls (page buttons, mouse wheel).
+- Guests: no named person is in an ordinary room (the template's resident
+  was Trent, the lobby's traveller, copied into every room; removed). An
+  ordinary room is occupied two times in three by its seed: the guest's
+  luggage and "Do not disturb", or "Vacant". A power of ten is "a round
+  number" and a palindrome "a palindrome" on the room's sign. Girdle is in
+  his apartment (`hotel_girdle`, with the caveat that the theorem names no
+  Creator and is not a gate address).
+- Discovery: the lobby register prints the encoding and Girdle's formula;
+  Hylbert explains it, and after the Gram Reaper is cleared (his favour)
+  gives the number. The lift takes the number with or without either.
+- The shifting wing (AW7's seeded dungeon): Hylbert's "staff door" offers
+  the north (seed 1) or south (seed 2) stairs; each visit is a new stay.
+  Templates `math_shifting_*` (`generators/math_town/shifting_wing.py`).
 
 ## Product requirements and provisional choices
 

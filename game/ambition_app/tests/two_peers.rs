@@ -1429,3 +1429,63 @@ fn a_remote_leaders_party_preferences_agree_after_late_input_and_rollback() {
     assert!(compared.values().sum::<usize>() >= CONFIRMED as usize);
     assert!(differing.is_empty(), "the confirmed peer state differs: {differing:?}");
 }
+
+/// A guest room of Hylbert's Hotel and its corridor section: two rooms that
+/// no catalog lists, resolved by address on each peer.
+const GUEST: &str = "hotel/guest/7";
+const SECTION: &str = "hotel/corridor/1";
+
+/// Put Alice and Bob on the guest room's door to its section.
+fn each_player_on_the_guest_door(sim: &mut Platformer2dSimHarness) {
+    use ambition_platformer2d::engine_core::AabbExt as _;
+    crate::common::doors_cross_at_once(sim);
+    let center = door_of(sim, GUEST, SECTION).aabb.center();
+    sim.teleport_player((center.x, center.y));
+    put_bob_at(sim, center);
+}
+
+/// Two peers on one timeline, each starting in a room a room source
+/// resolves: Alice goes through the door at frame 30 and Bob at frame 90.
+/// Both peers resolve the same section, apply both crossings on the same
+/// input frames, agree on every confirmed frame, and end with both bodies in
+/// the section.
+#[test]
+fn peers_cross_from_a_resolved_room_into_a_resolved_room_on_one_timeline() {
+    let (a, b) = ("127.0.0.1:7061".parse().unwrap(), "127.0.0.1:7062".parse().unwrap());
+    let (to_bob, to_alice) = loopback_transports(a, b, LATENCY);
+    let (mut alice, _) = peer_prepared_by(GUEST, 0, (1, b), to_bob, Poison::None, each_player_on_the_guest_door);
+    let (mut bob, _) = peer_prepared_by(GUEST, 1, (0, a), to_alice, Poison::None, each_player_on_the_guest_door);
+    let mut applied: [BTreeMap<i32, i32>; 2] = Default::default();
+    let mut updates = 0;
+    while confirmed(&alice) < 200 || confirmed(&bob) < 200 {
+        updates += 1;
+        assert!(updates < 2000, "peers did not confirm: {:?}, {:?}", alice.rollback_health(), bob.rollback_health());
+        for (index, sim) in [&mut alice, &mut bob].into_iter().enumerate() {
+            let next = sim.world().resource::<RollbackFrameCount>().0 + 1;
+            let press = if index == 0 { 30 } else { 90 };
+            sim.drive_seat(index as u8, ControlFrame {
+                interact_pressed: next == press,
+                interact_held: (press..press + 3).contains(&next),
+                jump_released: next % 2 == 0,
+                ..Default::default()
+            });
+            sim.app_mut().update();
+            assert_eq!(generation(sim.world()), 0, "ordinary travel keeps its peer timeline");
+            let pending = sim.world().resource::<ambition_platformer2d::session::lifecycle_commit::PendingLifecycleCommit>();
+            if let Some(receipt) = pending.applied.as_ref().filter(|receipt| receipt.applied_on <= confirmed(sim)) {
+                applied[index].insert(receipt.operation.frame, receipt.applied_on);
+            }
+        }
+        if alice.rollback_health().is_err() || bob.rollback_health().is_err() { break; }
+    }
+    assert_eq!([alice.rollback_health(), bob.rollback_health()], [Ok(()), Ok(())]);
+    let (compared, differing) = compare(&alice, &bob);
+    assert!(differing.is_empty(), "confirmed rows differ: {differing:?}");
+    assert!(compared.get(&0).is_some_and(|frames| *frames >= 150), "compared {compared:?}");
+    assert_eq!(applied[0], applied[1], "the input frame selects the same applications");
+    assert_eq!(applied[0].keys().copied().collect::<Vec<_>>(), [30, 90]);
+    for sim in [&mut alice, &mut bob] {
+        let rooms: Vec<String> = live_rooms(sim).into_iter().map(|(_, room)| room).collect();
+        assert_eq!(rooms, [SECTION], "both bodies are in the section");
+    }
+}

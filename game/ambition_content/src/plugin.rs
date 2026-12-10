@@ -236,6 +236,10 @@ impl Plugin for AmbitionContentPlugin {
                 .resource_mut::<ambition_dialog::YarnContentBindings>()
                 .installers
                 .push(super::hotel::express::install_hotel_yarn_binding);
+            app.world_mut()
+                .resource_mut::<ambition_dialog::YarnContentBindings>()
+                .installers
+                .push(super::hotel::shifting_wing::install_shifting_wing_yarn_binding);
             // the game's OWN vocabulary, pushed through the same seam as the two content
             // installers beside it.
             app.world_mut()

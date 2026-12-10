@@ -63,6 +63,9 @@ pub mod authored {
     pub const DOOR_SIGN: &str = "guest_door_sign_";
     pub const SECTION_SIGN: &str = "corridor_sign";
     pub const ROOM_SIGN: &str = "guest_room_sign";
+    /// An ordinary room's occupancy card, and the occupant's luggage.
+    pub const STATE_SIGN: &str = "guest_room_state";
+    pub const LUGGAGE: &str = "guest_luggage";
 }
 
 /// Girdle's room: the Gödel number of `□∃x G(x)`, the conclusion of the
@@ -77,8 +80,13 @@ pub const GIRDLE_FORMULA: [(u32, u32); 7] = [(2, 1), (3, 2), (5, 3), (7, 4), (11
 pub const GIRDLE_ROOM: &str = "46138310684631787371750";
 
 /// The most characters of a room number a door sign shows before it
-/// abbreviates. The room's own sign and the lift show it whole.
+/// abbreviates.
 pub const DOOR_SIGN_CHARS: usize = 14;
+
+/// The most characters of the number a room's own sign shows. A longer
+/// number shows its first and last digits and its length; the express
+/// lift's display shows every digit.
+pub const ROOM_SIGN_CHARS: usize = 32;
 
 /// A hotel address, parsed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -204,13 +212,26 @@ impl HylbertHotel {
         GUEST_ROOMS[rng.below(GUEST_ROOMS.len() as u64) as usize]
     }
 
+    /// Whether ordinary room `room` has a guest in it: two rooms in three,
+    /// chosen by its seed.
+    pub fn occupied(&self, room: &RoomNumber) -> bool {
+        RoomSeed::derive(self.seed, "hotel.guest.occupancy", &[room.digits().as_bytes()]).rng().below(3) != 0
+    }
+
     fn guest(&self, room: &RoomNumber, world: &RoomSet) -> Result<ResolvedRoom, String> {
         use authored::*;
         let template_id = self.guest_template(room);
         let template = Self::template(world, template_id)?;
         let address = guest_address(room);
         let mut spec = template.spec().instantiated_at(&address);
-        sign(&mut spec, ROOM_SIGN, format!("Room {}", room.sign_text(MAX_ROOM_NUMBER_DIGITS)));
+        sign(&mut spec, ROOM_SIGN, format!("Room {}{}", room.sign_text(ROOM_SIGN_CHARS), pattern_note(room)));
+        if GUEST_ROOMS.contains(&template_id) {
+            let occupied = self.occupied(room);
+            sign(&mut spec, STATE_SIGN, if occupied { "Do not disturb" } else { "Vacant" }.to_string());
+            if !occupied {
+                spec.props.retain(|prop| prop.name != LUGGAGE);
+            }
+        }
         spec.metadata.title = Some(if template_id == GIRDLE_APARTMENT {
             "Hylbert's Hotel: Girdle's apartment".to_string()
         } else {
@@ -245,6 +266,19 @@ impl HylbertHotel {
         }
         exits.extend(Self::authored_exits(&template, &exits));
         Ok(ResolvedRoom { spec, exits })
+    }
+}
+
+/// What the room's sign says about its number's pattern: a power of ten is
+/// round, and a number that reads the same both ways is a palindrome. Each
+/// test is linear in the digits.
+fn pattern_note(room: &RoomNumber) -> &'static str {
+    if room.is_power_of_ten() {
+        " (a round number)"
+    } else if room.digits().len() > 1 && room.is_palindrome() {
+        " (a palindrome)"
+    } else {
+        ""
     }
 }
 

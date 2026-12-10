@@ -364,6 +364,7 @@ Add durable lessons to `dev/benchmark-candidates/`; never transient project stat
 * A large LDtk (or other editor-format) diff is not a large semantic change. Before you keep, discard or review one, compare it with `PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools diff semantic HEAD:PATH PATH` (or `diff range REV1..REV2 --repo game/ambition_map_assets`) and separate authored changes from generated or serializer churn; the verdict says `noise_only`, `changed` or `ambiguous`. Usage: `tools/ambition_ldtk_tools/README.md#semantic-diff` (Q62; `docs/planning/engine/authoring-and-tools.md`).
 * Do not resolve a divergent submodule by recency or by `git submodule update`; list each line's unique commits and keep the semantic superset (Q78, same doc).
 * Formatting is advisory, never an acceptance gate.
+* `./run_tests.sh --local` is the edit loop: each changed path's owner check (a crate's unit tests, a test binary, a declared content check), seconds once warm. It is not a gate.
 * `./run_tests.sh --changed` is the routine check of a change: the tests the change selects through the crate graph and what each app test names (`python3 scripts/select_tests.py` says why). `./run_tests.sh` is the broad backbone for a handoff or milestone. Prefer narrower checks when they cover the touched invariant.
 * `cargo test -p <crate>` does not cover the `-D warnings` invariant. Use `scripts/checks/check_no_warnings.py` when that invariant matters.
 * If you assemble a narrow verification lane, say what it omits.

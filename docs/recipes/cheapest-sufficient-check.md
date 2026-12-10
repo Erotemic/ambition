@@ -9,6 +9,7 @@ repeating them after each edit displaces implementation and playtesting.
 
 | what you changed | run this | what it does NOT cover |
 |---|---|---|
+| anything, between edits | `./run_tests.sh --local` (`-p <crate>`, `-k <filter>`): the owner's unit tests, test binary or declared content check for each changed path, then what the routine lane would still run | dependents and composition; a step that ran no test and a path no rule places are NOT VERIFIED (exit 3), not green |
 | documentation | read the changed claims against source; `python3 scripts/checks/check_doc_links.py` for edited links, planning citation checks when citations moved | a link check cannot decide whether prose is correct |
 | Rust inside one crate, no public API moved | `cargo check -p <crate>` or a focused test for the changed behavior | assembled-game behavior; feature-gated tests |
 | anything the app composes | `cargo check -p ambition_app` | behaviour. A per-crate `cargo check` can be green while the app build fails. |

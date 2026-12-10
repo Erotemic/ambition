@@ -38,6 +38,30 @@ permission to weaken the final verification policy or silently change
 `--changed`. Record edit-to-first-diagnostic and edit-to-result costs at the
 [performance owner](engine/performance-and-iteration.md).
 
+**Landed 2026-12-10: `./run_tests.sh --local`** (`scripts/lib/local_check.py`).
+Each changed path runs its owner's check: a crate's unit tests built alone
+(`cargo test -p <crate> --lib`), a crate's own test binary, an `app_it`
+module as a filter of the lane's workspace build, the reading crate's
+declared content check (`[package.metadata.ambition] content_check`; the
+content crate declares the shipped-pack compile and content-graph
+validation), the `scripts/tests` modules that name a script, the link and
+anchor checks for docs. It then prints what `--changed` would still run. A
+step that ran no test, or a path no rule places (the workspace manifest, an
+`app_it` helper, a script no test names), is NOT VERIFIED and exits 3.
+
+Measured 2026-12-10 on this machine, wall time including Cargo:
+
+| Edit | First local run of the crate | Warm, after a one-line edit | The routine lane for the same edit |
+|---|---|---|---|
+| `crates/ambition_combat/src/damage_types.rs` | `cargo check -p`: 54.5 s; test build: 59.7 s | `cargo check -p`: 2.1 s; test build 5.6 s | 989 to 1166 s |
+| `game/ambition_content/assets/data/door_locks.ron` | test build: 534 s (the crate's own feature set, once) | content check 5.4 s: dev builds read the pack from disk, so nothing rebuilds | 4 crates and 111 `app_it` modules, about 24 min of tests with six threads before the build |
+| `scripts/run_tests.py` | — | its 32 named pytest modules: 60 s on six workers (345 s serially) | the whole repo tooling job |
+
+A crate built alone unifies only its own features, so its first local run
+compiles shared dependencies again (Cargo keeps both builds); after that a
+local edit is incremental. The local mode does not replace `--changed`,
+`required_checks.py` or the full run.
+
 ## Baseline
 
 The per-test ledger (`dev/ambition_dev_measurements/test_cost.jsonl`,

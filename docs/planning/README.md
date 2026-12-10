@@ -132,7 +132,7 @@ links to.
 
 - [`engine/semantic-authorability.md`](engine/semantic-authorability.md)
   — coordinating campaign for bounded agent context, complete semantic
-  operations, cheap verification and paired implementation evaluations;
+  operations and cheap verification (no model evaluation: maintainer, 2026-12-10);
   selects work through the existing queue and focused owners.
 - [`engine/remaining-gameplay-and-authoring-work.md`](engine/remaining-gameplay-and-authoring-work.md)
   — reconciliation of the delivered audits and chargen work, missing gameplay

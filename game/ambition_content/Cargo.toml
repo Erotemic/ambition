@@ -7,6 +7,12 @@ authors.workspace = true
 description = "Ambition's named game content: quests, bosses, items, dialogue, intro, banter."
 autotests = false
 
+# The local edit loop's check of an authored-content edit (`./run_tests.sh
+# --local`): it compiles the shipped pack from disk and validates the content
+# graph against the worlds, so it needs no build after the first.
+[package.metadata.ambition]
+content_check = "content_validation::tests::embedded_content_graph_validates"
+
 [features]
 default = []
 # Forwarders: the cfg(feature = "...") gates inside this crate's code key off

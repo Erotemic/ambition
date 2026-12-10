@@ -53,7 +53,7 @@ calling it done, and go on to the next.
 4. **Architecture and correctness.** [SEMANTIC-AUTHORABILITY](#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
    coordinates the next bounded architecture slices: cheap local verification,
    task discovery and complete native operations for real authored customers.
-   Start its actionable baseline/local-loop/discovery work before further
+   Start its actionable local-loop/discovery work before further
    speculative decomposition; do not defer the earlier product priorities.
    [ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries) (the
    2026-11-21 plan), [EXECUTION-COST](#execution-cost--specialize-gameplay-work-at-its-actual-inputs), [BUILD-BOUNDARIES](#build-boundaries--share-implementation-after-typed-selection),
@@ -97,34 +97,30 @@ or updating their source. Check with
 ### SEMANTIC-AUTHORABILITY — make correct changes require less nonlocal knowledge
 
 **Owner:** [semantic authorability and local correctness](engine/semantic-authorability.md).
-**State:** SELECTED; initial baseline and implementation pending. This row
-coordinates existing owners, not a parallel execution queue. The earlier
-portal, Hobford and script-first product priorities remain in force.
+**State:** IN PROGRESS. SA1 landed 2026-12-10 (`./run_tests.sh --local`).
+SA0, SA8 and all model evaluation are not run (maintainer, 2026-12-10): no
+suitable GPU, and smaller-model usability is a design principle, not a
+hypothesis to validate. This row coordinates existing owners, not a parallel
+execution queue. The earlier portal, Hobford and script-first product
+priorities remain in force.
 
-**Customer:** routine content/gameplay work by smaller models (roughly 27B
-class), and bounded native changes by any author. The current built-host
-script/data paths and routine test selector exist, but a successful routine
-lane or schema census does not show that a particular change is easy to
-localize, author and verify. Re-measure rather than copying historical counts.
+**Customer:** routine content and gameplay work, and bounded native changes,
+by any author. A green routine lane or schema census does not show that a
+change is easy to localize, author and verify.
 
-**Next action:** SA0: select and pin a few representative implementation tasks
-(content, composition and native), their independent acceptance and model/run
-configuration. SA1: use the existing test selector and build preflight to
-measure a warm local-edit path and implement the smallest useful local lane.
-SA2: extend the existing task query with a bounded, source-backed packet and
-explicit corpus availability. These three can proceed concurrently; establish
-baseline results before claiming gains. Then choose the next real gameplay
-customer for SA3/SA4 (native ownership and authored composition), with SA5
-(focused behavior) alongside it. Route declaration/scheduling and decomposition
-failures to their existing owners (SA6/SA7). Do not reopen the completed
-script-first or content-data census merely to increase counts.
+**Next action:** SA2: extend the existing task query with a bounded,
+source-backed packet and explicit corpus availability. Then choose the next
+real gameplay customer for SA3/SA4 (native ownership and authored
+composition), with SA5 (focused behavior) alongside it. Route declaration,
+scheduling and decomposition gaps to their existing owners (SA6/SA7). Do not
+reopen the completed script-first or content-data census merely to increase
+counts.
 
-**Acceptance:** recorded before/after implementation evaluations (SA8),
-including failures and infrastructure limits; a working cheap local feedback
-path that names its evidence and outstanding final gates; bounded task
-orientation; and real authored customers using complete shared native
-operations with no avoidable engine edits. Preserve required profile/replay
-and routine checks. Owner-specific acceptance remains with
+**Acceptance:** a working cheap local feedback path that names its evidence
+and outstanding final gates; bounded task orientation; and real authored
+customers using complete shared native operations with no avoidable engine
+edits. Preserve required profile/replay and routine checks. Owner-specific
+acceptance remains with
 [ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries),
 [TEST-LANES](#test-lanes--keep-required-test-lanes-executable),
 [CONTENT-AS-DATA](#content-as-data--content-still-written-as-rust),

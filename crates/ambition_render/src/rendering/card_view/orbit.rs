@@ -1,8 +1,10 @@
 //! Orbit a card view's camera to inspect the scene's layering and depth.
 //!
 //! Hold the middle mouse button over a view and drag: across turns the camera
-//! about the view's up (yaw), up and down tilts it (pitch). The angle stays
-//! when the button is released; a double middle click puts the view back.
+//! about the view's up (yaw), up and down tilts it (pitch). Turn the wheel
+//! while the button is held to zoom the view in or out about its centre. The
+//! angle and zoom stay when the button is released; a double middle click
+//! puts the view back.
 //!
 //! Presentation only. The offset is a [`CardViewOrbit`] on the view it was
 //! dragged over, so each split-screen view keeps its own, and
@@ -15,7 +17,7 @@
 //! (its roll), so a drag across always turns the picture across the screen.
 //! It cannot turn the play plane edge-on or show its back ([`MIN_FACING`]).
 
-use bevy::input::mouse::AccumulatedMouseMotion;
+use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
@@ -29,21 +31,42 @@ pub const ORBIT_LIMIT_RADIANS: f32 = 1.2;
 /// side of the play plane (the cosine of its angle from the plane's normal):
 /// about 75 degrees, short of edge-on.
 pub const MIN_FACING: f32 = 0.26;
+/// Doublings of zoom per wheel notch: about 1.19x a notch.
+pub const ZOOM_DOUBLINGS_PER_NOTCH: f32 = 0.25;
+/// The most an orbit zooms in or out, in doublings: 4x either way.
+pub const ZOOM_LIMIT_DOUBLINGS: f32 = 2.0;
+/// Pixels of a pixel-unit scroll (a touchpad) that count as one notch.
+const PIXELS_PER_NOTCH: f32 = 60.0;
 /// The longest gap between the two presses of a double click.
 const DOUBLE_CLICK_SECONDS: f64 = 0.35;
 /// How far the cursor may move between the two presses of a double click.
 const DOUBLE_CLICK_SLOP: f32 = 6.0;
 
 /// A view's orbit away from the card view's settings angle, about its own
-/// gravity-relative up (yaw) and right (pitch). On the view entity; a view
-/// without one is not orbited.
+/// gravity-relative up (yaw) and right (pitch), and its zoom, in doublings
+/// (0 is the settings' scale, 1 shows the scene twice as large). On the view
+/// entity; a view without one is neither orbited nor zoomed.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct CardViewOrbit {
     pub yaw_radians: f32,
     pub pitch_radians: f32,
+    pub zoom_doublings: f32,
 }
 
 impl CardViewOrbit {
+    /// The play plane's scale (world units per logical pixel) that this
+    /// orbit's zoom shows in place of `plane_scale`.
+    pub fn plane_scale(self, plane_scale: f32) -> f32 {
+        plane_scale * (-self.zoom_doublings).exp2()
+    }
+
+    /// This orbit zoomed by `notches` of the wheel (positive zooms in),
+    /// limited to [`ZOOM_LIMIT_DOUBLINGS`].
+    pub fn zoomed(self, notches: f32) -> Self {
+        let zoom = self.zoom_doublings + notches * ZOOM_DOUBLINGS_PER_NOTCH;
+        Self { zoom_doublings: zoom.clamp(-ZOOM_LIMIT_DOUBLINGS, ZOOM_LIMIT_DOUBLINGS), ..self }
+    }
+
     /// The orbit's turn for a view rolled by `roll`: a yaw about the view's
     /// up and a pitch about its right, both in the view's own frame.
     pub fn rotation(self, roll: f32) -> Quat {
@@ -62,13 +85,13 @@ impl CardViewOrbit {
     /// none as far as it must be to keep [`MIN_FACING`]. An orbit an input
     /// admitted is never scaled; a change of settings under a held orbit is.
     pub fn applied(self, base: Quat, roll: f32) -> Quat {
-        if self == Self::default() {
+        if self.yaw_radians == 0.0 && self.pitch_radians == 0.0 {
             return base;
         }
         if self.facing(base, roll) >= MIN_FACING {
             return self.rotation(roll) * base;
         }
-        let scaled = |t: f32| Self { yaw_radians: self.yaw_radians * t, pitch_radians: self.pitch_radians * t };
+        let scaled = |t: f32| Self { yaw_radians: self.yaw_radians * t, pitch_radians: self.pitch_radians * t, ..self };
         let (mut kept, mut lost) = (0.0, 1.0);
         for _ in 0..20 {
             let mid = (kept + lost) * 0.5;
@@ -135,14 +158,15 @@ fn base_rotation(settings: &CardViewSettings, roll: f32) -> Quat {
     super::card_camera_base_rotation(settings, roll)
 }
 
-/// Orbit the card view under the cursor while the middle button is held;
-/// reset it on a double middle click.
+/// Orbit the card view under the cursor while the middle button is held, and
+/// zoom it by the wheel then; reset it on a double middle click.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn orbit_card_views(
     mut commands: Commands,
     settings: Res<CardViewSettings>,
     buttons: Option<Res<ButtonInput<MouseButton>>>,
     motion: Option<Res<AccumulatedMouseMotion>>,
+    scroll: Option<Res<AccumulatedMouseScroll>>,
     time: Res<Time<Real>>,
     captured: Option<Res<CardOrbitPointerCaptured>>,
     interactions: Query<&Interaction>,
@@ -184,20 +208,25 @@ pub(super) fn orbit_card_views(
     }
     let Some(view) = drag.view else { return };
     let delta = motion.map_or(Vec2::ZERO, |motion| motion.delta) * ORBIT_RADIANS_PER_PIXEL;
-    if delta == Vec2::ZERO {
+    let notches = scroll.map_or(0.0, |scroll| match scroll.unit {
+        MouseScrollUnit::Line => scroll.delta.y,
+        MouseScrollUnit::Pixel => scroll.delta.y / PIXELS_PER_NOTCH,
+    });
+    if delta == Vec2::ZERO && notches == 0.0 {
         return;
     }
     let roll = frames.of(view).map_or(0.0, |frame| frame.roll_radians);
     let base = base_rotation(&settings, roll);
+    let step = |orbit: CardViewOrbit| orbit.dragged(delta, base, roll).zoomed(notches);
     match orbits.get_mut(view) {
         Ok(mut orbit) => {
-            let next = orbit.dragged(delta, base, roll);
+            let next = step(*orbit);
             if *orbit != next {
                 *orbit = next;
             }
         }
         Err(_) => {
-            commands.entity(view).try_insert(CardViewOrbit::default().dragged(delta, base, roll));
+            commands.entity(view).try_insert(step(CardViewOrbit::default()));
         }
     }
 }
@@ -241,7 +270,7 @@ mod tests {
     /// is the world's x, as an unrolled yaw turns it about the world's y.
     #[test]
     fn the_orbit_turns_about_the_views_gravity_relative_axes() {
-        let yaw = CardViewOrbit { yaw_radians: 0.5, pitch_radians: 0.0 };
+        let yaw = CardViewOrbit { yaw_radians: 0.5, ..default() };
         let up = |roll: f32| Quat::from_rotation_z(roll) * Vec3::Y;
         for roll in [0.0, std::f32::consts::FRAC_PI_2, 1.1] {
             let turned = yaw.rotation(roll) * up(roll);
@@ -253,7 +282,7 @@ mod tests {
     /// the orbit back rather than showing the plane edge-on.
     #[test]
     fn a_held_orbit_is_scaled_back_under_a_steeper_setting() {
-        let orbit = CardViewOrbit { yaw_radians: ORBIT_LIMIT_RADIANS, pitch_radians: 0.0 };
+        let orbit = CardViewOrbit { yaw_radians: ORBIT_LIMIT_RADIANS, ..default() };
         let steep = CardViewSettings { yaw_radians: 1.0, ..CardViewSettings::gameplay() };
         let base = super::super::card_camera_base_rotation(&steep, 0.0);
         assert!(orbit.facing(base, 0.0) < MIN_FACING, "premise: the held orbit would go past the limit");
@@ -277,6 +306,7 @@ mod tests {
             app.insert_resource(CardViewSettings::gameplay())
                 .init_resource::<ButtonInput<MouseButton>>()
                 .init_resource::<AccumulatedMouseMotion>()
+                .init_resource::<AccumulatedMouseScroll>()
                 .init_resource::<Time<Real>>()
                 .init_resource::<CardOrbitPointerCaptured>()
                 .add_systems(Update, (orbit_card_views, place_card_view_cameras).chain());
@@ -319,6 +349,19 @@ mod tests {
                 }
                 self.app.world_mut().resource_mut::<AccumulatedMouseMotion>().delta = motion;
                 self.app.update();
+                self.app.world_mut().resource_mut::<AccumulatedMouseScroll>().delta = Vec2::ZERO;
+            }
+            /// One frame of `notches` of the wheel, the button's state unchanged.
+            fn scroll(&mut self, notches: f32) {
+                *self.app.world_mut().resource_mut::<AccumulatedMouseScroll>() =
+                    AccumulatedMouseScroll { unit: MouseScrollUnit::Line, delta: Vec2::new(0.0, notches) };
+                self.frame(None, Vec2::ZERO);
+            }
+            fn scale(&self, i: usize) -> f32 {
+                match self.app.world().get::<Projection>(self.cameras[i]).unwrap() {
+                    Projection::Orthographic(lens) => lens.scale,
+                    other => panic!("{other:?}"),
+                }
             }
             fn orbit(&self, i: usize) -> Option<CardViewOrbit> {
                 self.app.world().get::<CardViewOrbit>(self.views[i]).copied()
@@ -366,6 +409,32 @@ mod tests {
             rig.frame(Some(true), Vec2::ZERO);
             assert_eq!(rig.orbit(0), Some(CardViewOrbit::default()));
             assert_eq!(rig.camera(0).rotation, base);
+        }
+
+        /// ⭐ The wheel zooms the view under a held middle button, and only
+        /// then: the lens scale follows, the limit holds, and a double click
+        /// resets the zoom with the angle.
+        #[test]
+        fn the_wheel_zooms_a_view_only_while_the_middle_button_is_held() {
+            let mut rig = rig();
+            rig.frame(None, Vec2::ZERO);
+            let (settings_scale, other) = (rig.scale(0), rig.scale(1));
+            rig.scroll(4.0);
+            assert_eq!(rig.orbit(0), None, "the wheel alone does not zoom");
+            rig.cursor(Vec2::new(100.0, 200.0));
+            rig.frame(Some(true), Vec2::ZERO);
+            rig.scroll(4.0);
+            let zoomed = rig.orbit(0).expect("the held view zooms");
+            assert!((zoomed.zoom_doublings - 4.0 * ZOOM_DOUBLINGS_PER_NOTCH).abs() < 1e-6);
+            assert!((rig.scale(0) - settings_scale * 0.5).abs() < 1e-5, "one doubling halves the lens scale: {}", rig.scale(0));
+            assert_eq!(rig.scale(1), other, "the other view does not zoom");
+            assert_eq!(rig.camera(0), rig.expected(0));
+            rig.scroll(-100.0);
+            assert_eq!(rig.orbit(0).unwrap().zoom_doublings, -ZOOM_LIMIT_DOUBLINGS);
+            rig.frame(Some(false), Vec2::ZERO);
+            rig.frame(Some(true), Vec2::ZERO);
+            assert_eq!(rig.orbit(0), Some(CardViewOrbit::default()));
+            assert_eq!(rig.scale(0), settings_scale);
         }
 
         /// A press a UI holds does not orbit, and `Plane`, which shows no

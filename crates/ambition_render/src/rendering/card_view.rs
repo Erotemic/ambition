@@ -669,7 +669,7 @@ pub fn place_card_view_cameras(
         let orbit = orbits.get(presents.0).copied().unwrap_or_default();
         let size = camera.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
         *transform = card_camera_transform(frame, &settings, orbit, size.y);
-        match (&mut *projection, settings.lens(frame.orthographic_scale)) {
+        match (&mut *projection, settings.lens(orbit.plane_scale(frame.orthographic_scale))) {
             (Projection::Orthographic(current), Projection::Orthographic(next)) => {
                 current.scale = next.scale;
             }
@@ -683,7 +683,8 @@ pub fn place_card_view_cameras(
 
 /// The card camera's place for a frame: turned and tilted about the frame's
 /// centre on the play plane, rolled as the frame is, then orbited by the
-/// view's [`orbit::CardViewOrbit`] about the frame's own axes.
+/// view's [`orbit::CardViewOrbit`] about the frame's own axes. A perspective
+/// camera stands nearer or farther by the orbit's zoom.
 pub fn card_camera_transform(
     frame: &PresentedViewFrame, settings: &CardViewSettings, orbit: orbit::CardViewOrbit,
     logical_height: f32,
@@ -695,7 +696,7 @@ pub fn card_camera_transform(
         CardProjection::Orthographic => CAMERA_DISTANCE,
         CardProjection::Perspective => {
             // Move the eye when the room scale changes. A scaling aperture transports the eye by this ratio.
-            let view_height = logical_height * settings.projection_scale(frame.orthographic_scale);
+            let view_height = logical_height * settings.projection_scale(orbit.plane_scale(frame.orthographic_scale));
             let reference_height = 2.0 * PERSPECTIVE_DISTANCE * (REFERENCE_FOV.to_radians() * 0.5).tan();
             settings.perspective_distance * view_height / reference_height
         }

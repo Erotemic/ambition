@@ -213,7 +213,7 @@ title: georg_canter
 
 title: davy_hylbert
 ---
-Davy Hylbert: Sorry, we're full tonight.
+Davy Hylbert: Every room's taken tonight. We still have a room for you.
 -> What's behind the staff door?
     Davy Hylbert: The shifting wing. Housekeeping moves the rooms every night, so nobody stays the same night twice.
     Davy Hylbert: North stairs or south stairs? They don't come out in the same place.
@@ -228,7 +228,7 @@ Davy Hylbert: Sorry, we're full tonight.
 -> Where does Girdle live?
     <<if boss_cleared_verdict("hylbert_hotel.gram_reaper") == "satisfied">>
         Davy Hylbert: You got rid of the Reaper, so I owe you one. Room 46138310684631787371750.
-        Davy Hylbert: Type the whole number into the lift's panel. He did not ask for a short one.
+        Davy Hylbert: Press Room on the lift's panel and type the whole number. He did not ask for a short one.
     <<elseif boss_cleared_verdict("hylbert_hotel.gram_reaper") == "not_satisfied">>
         Davy Hylbert: Girdle asked for a formula, not a number. It's in the register: one prime for each symbol, raised to the symbol's code.
         Davy Hylbert: Clear the spectral wing of the Reaper and I'll save you the arithmetic.
@@ -236,13 +236,16 @@ Davy Hylbert: Sorry, we're full tonight.
         Davy Hylbert: Girdle asked for a formula, not a number. It's in the register.
     <<endif>>
 -> I thought you always had room.
-    Davy Hylbert: In the infinite hotel, yes. This one's got twelve rooms.
-    Davy Hylbert: I might have a cot. Depends if Hypatia needs it.
+    Davy Hylbert: Always. Every room's full and there's still one more. It's the floors that get tiring.
+    Davy Hylbert: Six rooms to a floor. Rooms one to six are down that corridor, on this floor, floor zero. The rest are up the lift.
+-> How do I find a room?
+    Davy Hylbert: Take the lift. Press Room on the panel and type the number. It stops at the right floor and tells you which door.
+    Davy Hylbert: Or press Floor and type a floor. Zero brings you back here. Most people come back here.
 -> How does the infinite hotel work?
     Davy Hylbert: Move everyone from room one to two, two to three, and so on. First room's free.
-    Davy Hylbert: Don't ask me to do that here. People have unpacked.
+    Davy Hylbert: Don't ask me to do it tonight. People have unpacked.
 -> What's wrong with the spectral wing?
-    Davy Hylbert: A guest slammed his door and a lamp fell off the wall in the closed wing. Gram Reaper was in the corridor. I have asked him not to encourage it.
+    Davy Hylbert: The cold arch by the street door. A guest slammed his door and a lamp fell off the wall in there. Gram Reaper was in the corridor. I have asked him not to encourage it.
     Davy Hylbert: I'm trying to increase the spectral gap. Gram Reaper takes an interest whenever two of the troublesome modes are nearly equal.
     Davy Hylbert: Furrier wants to take readings in the closed wing. I told him to start on this side of the wall. I am not giving him a key yet.
 -> Why's the observatory still lit?
@@ -450,7 +453,7 @@ The Paradox Barber: Hylbert gave me a room for the shop. Room n plus two. Then a
 
 title: hotel_joseph_furrier
 ---
-Furrier: The corridor goes on for ever and the heating does not. Shut the door behind you.
+Furrier: The hotel goes up for ever and the heating does not. Shut the door behind you.
 -> Which room are you in?
     Furrier: Every few minutes, the next one. Hylbert keeps making room. My luggage is a sum of infinitely many moves.
     Furrier: I sent Heisenberg my room number in the morning. By the time he got here I'd been moved again.
@@ -465,7 +468,7 @@ title: hotel_python_goras
 ---
 Python Goras: Room service sent beans. I sent them back. Room service moved me to the next room.
 -> What's wrong with beans?
-    Python Goras: Brotherhood rule. Older than the hotel. Older than infinity, which in this corridor is saying something.
+    Python Goras: Brotherhood rule. Older than the hotel. Older than infinity, which in this hotel is saying something.
 -> Do you like the hotel?
     Python Goras: Every room is square. I measured the diagonal of mine. The number would not stop. I have asked them not to mention it to the others.
 -> Enjoy your stay.

@@ -204,10 +204,25 @@ fn a_challenge_made_through_a_possessed_body_names_that_body_and_is_remembered()
     const MOUNT: &str = "challenge_through_me";
     let mut sim = fixed_60hz_sim();
     sim.step_n(base(), 120);
-    let (npc, id, mode) = talkable_actors(&mut sim)
-        .first()
-        .cloned()
-        .expect("the start room authors at least one talkable NPC to challenge");
+    // The talkable NPC that moves least: the walk to it is about the
+    // challenge, not about catching a patrol. (Query order is not an order:
+    // the first of them can be a patroller that walks off.)
+    let (npc, id, mode) = {
+        let talkable = talkable_actors(&mut sim);
+        assert!(!talkable.is_empty(), "the start room authors at least one talkable NPC to challenge");
+        let at = |sim: &ambition_app::Platformer2dSimHarness, body: Entity| {
+            sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(body).map(|kin| kin.pos)
+        };
+        let before: Vec<_> = talkable.iter().map(|(body, ..)| at(&sim, *body)).collect();
+        sim.step_n(base(), 120);
+        talkable
+            .into_iter()
+            .zip(before)
+            .filter_map(|(npc, was)| Some((at(&sim, npc.0)?.distance(was?), npc)))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, npc)| npc)
+            .expect("a talkable NPC is still in the room")
+    };
     assert_ne!(mode, AggressionMode::Hostile, "{id} is hostile before the challenge");
     let flag = ambition_platformer2d::persistence::save_data::npc_hostile_flag(&id);
     let pos = |sim: &ambition_app::Platformer2dSimHarness, body: Entity| {

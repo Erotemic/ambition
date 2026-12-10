@@ -225,6 +225,16 @@ path = "src/bin/extension_inspect.rs"
 test = false
 bench = false
 
+# The published authored operations (commands and conditions) of the
+# assembled game, with what each answers and how it is cancelled: the
+# generated `docs/sdk/authored-operations.{md,json}` the task packet reads.
+[[bin]]
+name = "operation_reference"
+required-features = ["game"]
+path = "src/bin/operation_reference.rs"
+test = false
+bench = false
+
 [[bin]]
 name = "rl_random_walker"
 required-features = ["sim"]

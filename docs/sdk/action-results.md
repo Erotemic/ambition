@@ -222,7 +222,7 @@ Each installed action domain declares one native cancellation policy:
 
 | Domain | Policy |
 | --- | --- |
-| `authored.command` | Each queued consumer checks the pending ticket before mutation. Cancellation stops submitted or admitted work. |
+| `authored.command` | By the command ([authored operations](authored-operations.md)). Not run yet: stopped. Answered at once: nothing to cancel. Answers later: its native owner answers (a walk, a departure not yet across or an errand stops where the body stands; a fight is refused, the provocation being the body's own), or its consumer checks the ticket before it acts (a draw gives the quantity back, a throw keeps the object, a flag or encounter command is dropped). |
 | `projectiles.spawn` | The native handler removes queued emissions. It refuses once the queue no longer owns the work. |
 | `world.create_actors`, `world.create_breakables` | Unsupported. Construction finishes in one native call. |
 | `inventory.exchange`, `world.consume_contact`, `combat.body_query`, `item.take`, `item.release`, `inventory.equip`, `inventory.stow` | Unsupported. These operations finish in one native call. |
@@ -230,10 +230,19 @@ Each installed action domain declares one native cancellation policy:
 | `actions.cancel` | Unsupported. Cancellation finishes in one native call. |
 
 An unregistered domain refuses cancellation. It cannot inherit mailbox-only
-success. A new queued command must retain its reply and check its pending
-ticket immediately before every mutation. A domain that cannot guarantee that
-must use a native suppression handler or declare cancellation unsupported.
-Cancellation does not reverse changes that already committed.
+success. A command whose work goes on after it runs is published with
+`publish_deferred_command`, which declares the results it answers and its
+cancellation: `DeferredCancel::PendingTicket` (its consumer checks the ticket
+immediately before every mutation) or `DeferredCancel::Owner` (its native
+owner stops the work and releases what it held, or refuses). A command that
+queues work without that declaration is an error. Cancellation does not
+reverse changes that already committed.
+
+Stopping to wait is not cancelling. A caller that stops waiting (a scene's
+`Attempt` that runs out, a script that moves on) leaves the work alone: it
+goes on, and its owner still answers the ticket. Only a cancellation stops
+it. A scene's `Attempt` says which it wants when it runs out:
+`if_late: Abandon` (the default) or `if_late: Cancel`.
 
 ## Delivery and lifetime
 

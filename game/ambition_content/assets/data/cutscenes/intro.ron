@@ -17,7 +17,10 @@
 // Attempt(line, seconds_at_most, then, otherwise) asks a command for its
 // result and plays `then` when it was done (a walk ended where it was sent,
 // a draw gripped, a throw let go), `otherwise` when it was refused or failed
-// or did not answer in time.
+// or did not answer in time. `if_late: Cancel` stops the work before it
+// goes on (a breacher who did not reach his mark throws from where he
+// stands; a throw that did not happen keeps the charge in hand); without it
+// the work goes on unwatched.
 // BeforeFact runs its beats when the saved result is absent at entry.
 // A room plays a script on entry when its `entry_cutscene` level field names
 // it; a `CutsceneTrigger` volume plays one when a player body stands in it.
@@ -73,14 +76,14 @@
                 // He reaches into his pouch and brings out a charge. The draw
                 // answers at its grip; one that cannot happen (no charge, a
                 // full hand) leaves the scene to go on without the throw.
-                Attempt(line: "actor.draw @brute bomb", seconds_at_most: 1.0, then: [
+                Attempt(line: "actor.draw @brute bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
                     Dialogue(speaker_character_id: "npc_creator",
                         text: "Scout, down! He's got another one."),
                     Command(line: "actor.fight @dennis @brute"),
                     AllowDamage(role: "dennis", minimum_health: Some(1)),
                     // The throw answers at its release beat; the bomb is armed
                     // by the throw and goes off where it lands.
-                    Attempt(line: "actor.throw @brute @dennis", seconds_at_most: 2.0, then: [
+                    Attempt(line: "actor.throw @brute @dennis", seconds_at_most: 2.0, if_late: Cancel, then: [
                         WaitFor(condition: "world.flag_set intro_dennis_wounded", seconds_at_most: 6.0),
                         Wait(seconds: 0.3),
                     ]),
@@ -95,8 +98,9 @@
             WaitUntil(condition: "actor.holds_item @brute intro_bench_case"),
             SetFlag(id: "intro_case_taken", on: true),
             CameraTrack(roles: ["brute"], seconds: 0.55),
-            Command(line: "actor.walk_to @brute intro_brute_departure runs_where_sent"),
-            WaitUntil(condition: "actor.arrived @brute"),
+            // A walk that cannot end there says so: the scene goes on rather
+            // than wait for an arrival that will never come.
+            Attempt(line: "actor.walk_to @brute intro_brute_departure runs_where_sent", seconds_at_most: 20.0),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.55),
             Command(line: "workshop.ship_case"),
             WaitUntil(condition: "world.flag_set intro_case_in_transit"),
@@ -127,10 +131,10 @@
                 // from its pouch and throws it. Its walk answers when it
                 // ends; a walk that cannot end there still throws from where
                 // it stands.
-                Attempt(line: "actor.walk_to @breacher intro_breach_throw runs_where_sent", seconds_at_most: 4.0),
+                Attempt(line: "actor.walk_to @breacher intro_breach_throw runs_where_sent", seconds_at_most: 4.0, if_late: Cancel),
                 Command(line: "actor.face @breacher left"),
-                Attempt(line: "actor.draw @breacher bomb", seconds_at_most: 1.0, then: [
-                    Attempt(line: "actor.throw_at @breacher intro_barn_door_aim", seconds_at_most: 2.0, then: [
+                Attempt(line: "actor.draw @breacher bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
+                    Attempt(line: "actor.throw_at @breacher intro_barn_door_aim", seconds_at_most: 2.0, if_late: Cancel, then: [
                         WaitFor(condition: "world.flag_set intro_barn_door_broken", seconds_at_most: 6.0),
                     ]),
                 ]),

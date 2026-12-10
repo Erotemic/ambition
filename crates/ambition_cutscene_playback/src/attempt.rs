@@ -7,10 +7,16 @@
 //! script's: at the walk's end, the grip, the release. The request number is
 //! the tick it is asked on, kept in the cutscene's runtime, so a rewind puts
 //! the question back with the mailbox that holds its answer.
+//!
+//! A beat that runs out unanswered and cancels its work
+//! ([`ambition_cutscene::AttemptLate::Cancel`]) cancels it here, through the
+//! command's native owner (`cancel_action`), before it goes on.
 
 use ambition_cutscene::ActiveCutscene;
 use ambition_extension_sdk::action::{ActionStage, ReplyTo};
-use ambition_platformer2d_shared_tangle::action_results::{begin_action, ActionMailbox, NATIVE_ENTRY_PREFIX};
+use ambition_platformer2d_shared_tangle::action_results::{
+    begin_action, cancel_action, ActionCancellationRefusal, ActionMailbox, NATIVE_ENTRY_PREFIX,
+};
 use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot, RoomReplay};
 use bevy::prelude::*;
@@ -61,11 +67,30 @@ pub fn try_cutscene_attempts(world: &mut World) {
                 cutscene.runtime.settle_attempt(false);
                 continue;
             };
-            let answer = mailbox.history().entries.into_iter().find(|row| {
-                row.result.terminal && row.result.ticket.request == request && row.result.ticket.entry == entry
-            });
-            if let Some(row) = answer {
-                cutscene.runtime.settle_attempt(matches!(row.result.stage, ActionStage::Applied | ActionStage::Completed));
+            let rows = mailbox.history().entries;
+            let ticket = mailbox.pending_ticket(&entry, request).cloned();
+            let ours = |row: &&ambition_extension_sdk::action::ActionJournalEntry| {
+                row.result.ticket.request == request && row.result.ticket.entry == entry
+            };
+            let succeeded = |stage: ActionStage| matches!(stage, ActionStage::Applied | ActionStage::Completed);
+            if let Some(row) = rows.iter().filter(ours).find(|row| row.result.terminal) {
+                cutscene.runtime.settle_attempt(succeeded(row.result.stage));
+            } else if cutscene.runtime.attempt_to_cancel().is_some() {
+                let canceled = match (scope, ticket) {
+                    (Some(scope), Some(ticket)) => cancel_action(world, scope, &ticket),
+                    _ => Err(ActionCancellationRefusal::UnknownTicket),
+                };
+                match canceled {
+                    Ok(()) => {}
+                    // It answered in the meantime: the answer decides, read next tick.
+                    Err(ActionCancellationRefusal::AlreadyTerminal) => continue,
+                    Err(refusal) => warn!(
+                        "cutscene `{script}` stopped waiting for its attempt, which cannot be canceled ({}); \
+                         its work goes on",
+                        refusal.code()
+                    ),
+                }
+                cutscene.runtime.settle_attempt(false);
             }
         }
     }

@@ -69,7 +69,7 @@ use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
 use bevy::ecs::change_detection::DetectChanges as _;
-use bevy::prelude::{Commands, Component, Entity, Local, Query, Res, ResMut, Resource, Without, World};
+use bevy::prelude::{Commands, Component, Entity, In, Local, Query, Res, ResMut, Resource, Without, World};
 
 use super::visit::{Visit, VisitOutcome, VisitOwner};
 
@@ -1174,10 +1174,6 @@ pub fn restore_lives_from_save(
     ledger.rows = rows;
 }
 
-/// Keep the day clock in the save once a loaded save is applied, as of each
-/// new hour: a session started from the save goes on at the hour its lives
-/// planned in (the save's lives name that hour). Once an hour, not each tick,
-/// so the save is not marked changed every frame. (sim, the durable mirror)
 /// The day clock's durable section: the day, from 1, and the whole sim
 /// seconds since its midnight. Whole seconds keep the save's `Eq`, and the
 /// clock is written once an hour, not every tick.
@@ -1188,58 +1184,40 @@ pub struct SavedDayClock {
     pub day: u32,
     pub seconds: u32,
 }
+ambition_persistence::canonical_encoding!(SavedDayClock { day, seconds });
 
 impl ambition_persistence::save_data::DurableSection for DayClockSection {
     const KEY: &'static str = "time.day_clock";
     type Value = SavedDayClock;
 }
 
-pub fn persist_day_clock_to_save(
-    restored: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>>,
+/// The day clock to keep in the save, as of each new hour: a session started
+/// from the save goes on at the hour its lives planned in (the save's lives
+/// name that hour). Once an hour, not each tick, so the save is not marked
+/// changed every frame. (sim, the durable mirror of [`DayClockSection`])
+pub fn mirror_day_clock(
+    In(saved): In<Option<SavedDayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
     clock: Res<ambition_time::DayClock>,
-    save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
-) {
-    let (Some(restored), Some(cycle), Some(mut save)) = (restored, cycle, save) else { return };
-    if !restored.0 || clock.day == 0 || cycle.day_length_s <= 0.0 {
-        return;
+) -> Option<SavedDayClock> {
+    let cycle = cycle?;
+    if clock.day == 0 || cycle.day_length_s <= 0.0 {
+        return None;
     }
     let hour_of = |day: u32, seconds: f32| (day, (seconds / cycle.day_length_s * 24.0).floor() as i64);
-    let now = hour_of(clock.day, clock.seconds);
-    use ambition_persistence::save_data::SectionRead;
-    match save.data().section::<DayClockSection>() {
-        SectionRead::Read(saved) if hour_of(saved.day, saved.seconds as f32) == now => return,
-        // Kept for the build that can read it; the restore said why.
-        SectionRead::Unreadable(_) => return,
-        SectionRead::Read(_) | SectionRead::Missing => {}
+    if saved.is_some_and(|saved| hour_of(saved.day, saved.seconds as f32) == hour_of(clock.day, clock.seconds)) {
+        return None;
     }
-    // `data_mut` only past the guard: it marks the save changed.
-    let saved = SavedDayClock { day: clock.day, seconds: clock.seconds.max(0.0) as u32 };
-    if let Err(refusal) = save.data_mut().write_section::<DayClockSection>(&saved) {
-        bevy::log::warn!("the day clock is not saved: {refusal}");
-    }
+    Some(SavedDayClock { day: clock.day, seconds: clock.seconds.max(0.0) as u32 })
 }
 
 /// Put the saved day clock back on the tick the loaded save is applied,
-/// before the lives plan from it. (sim, the durable restore)
-pub fn restore_day_clock_from_save(
-    restored: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>>,
-    ready: Query<(), ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
-    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+/// before the lives plan from it. (sim, the durable restore of [`DayClockSection`])
+pub fn restore_day_clock(
+    In(saved): In<ambition_persistence::save_data::SectionRead<SavedDayClock>>,
     mut clock: ResMut<ambition_time::DayClock>,
 ) {
-    let (Some(restored), Some(save)) = (restored, save) else { return };
-    if restored.0 || ready.single().is_err() {
-        return;
-    }
-    let saved = match save.data().section::<DayClockSection>() {
-        ambition_persistence::save_data::SectionRead::Read(saved) => saved,
-        ambition_persistence::save_data::SectionRead::Missing => return,
-        ambition_persistence::save_data::SectionRead::Unreadable(unreadable) => {
-            bevy::log::warn!("the day clock starts fresh; the save keeps its section: {unreadable}");
-            return;
-        }
-    };
+    let ambition_persistence::save_data::SectionRead::Read(saved) = saved else { return };
     let saved = ambition_time::DayClock { day: saved.day, seconds: saved.seconds as f32 };
     if *clock != saved {
         *clock = saved;

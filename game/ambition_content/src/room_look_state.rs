@@ -139,7 +139,11 @@ pub struct RoomLookStatePlugin;
 
 impl Plugin for RoomLookStatePlugin {
     fn build(&self, app: &mut App) {
-        app.publish_command(cycle_descriptor(), cycle);
+        app.publish_deferred_command(cycle_descriptor(), cycle, ambition_platformer2d_shared_tangle::authored_logic::Deferred {
+            outcomes: FLAGS_WRITTEN,
+            // The effect bus checks the ticket before it writes.
+            cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket,
+        });
     }
 }
 
@@ -164,3 +168,7 @@ mod tests {
         }
     }
 }
+
+/// What the effect bus answers a flag request it applied.
+const FLAGS_WRITTEN: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] =
+    &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("flags_written", ambition_platformer2d::extension::sdk::action::ActionStage::Applied, "the flags are written to the save")];

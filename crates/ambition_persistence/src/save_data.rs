@@ -372,8 +372,8 @@ impl PersistedCheckpoint {
 }
 
 pub use crate::durable_section::{
-    DeclareDurableSection, DurableSection, DurableSections, SavedSection, SectionRead, SectionRefusal,
-    UnreadableSection,
+    declare_durable_section, CanonicalEncoding, DurableSection, DurableSections, SavedSection, SectionOwner,
+    SectionRead, SectionRefusal, UnreadableSection,
 };
 
 /// Top-level sandbox save. Versioned so a future schema change can
@@ -1211,7 +1211,7 @@ mod tests {
     #[test]
     fn a_section_round_trips_an_unknown_one_is_kept_and_older_saves_become_versioned_sections() {
         let mut data = AmbitionGameSaveData::new();
-        data.write_section::<TestSection>(&7).unwrap();
+        data.write_owned_section(&DurableSections::default().declare::<TestSection>().unwrap(), &7).unwrap();
         data.sections.insert("future.domain".into(), SavedSection { version: 4, text: "(level: 3)".into() });
         let text = ron::ser::to_string(&data).unwrap();
         let back: AmbitionGameSaveData = ron::from_str(&text).unwrap();
@@ -1285,7 +1285,7 @@ mod tests {
                     record: vec![2],
                 }])
             }),
-            (vec!["sections"], |d| d.write_section::<TestSection>(&7).unwrap()),
+            (vec!["sections"], |d| d.write_owned_section(&DurableSections::default().declare::<TestSection>().unwrap(), &7).unwrap()),
             (vec!["world_values"], |d| { d.put_world_value("bridge", vec![1]); }),
             (vec!["bookings"], |d| {
                 d.set_bookings(vec![PersistedBooking {

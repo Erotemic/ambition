@@ -45,8 +45,12 @@ struct ReplaySequence(u64);
 ///
 /// A message written between ticks (outside the sim schedule: a test, an
 /// injector) is handed over, and a read between ticks (presentation reading
-/// what the tick wrote) is not checked. Nothing is marked or dropped while a
-/// replay holds the channel.
+/// what the tick wrote) is not checked. A replay keeps the same contract on
+/// its private stream: [`isolate_messages_for_replay`] sets the live window
+/// aside with the live stream and starts the replay on a window of its own,
+/// and each reader keeps a mark for the replay beside its live one, so a
+/// replayed tick drops what the live tick dropped and the live marks come
+/// back untouched.
 #[derive(Resource)]
 pub struct InTickWindow<M: Message> {
     /// The ids written inside the last tick that ended.
@@ -166,11 +170,8 @@ pub fn held_message_ids<M: Message>(messages: &Messages<M>) -> std::ops::Range<u
 }
 
 /// The head of a sim tick, for [`InTickWindow`].
-pub fn mark_in_tick_head<M: Message>(
-    suspended: Option<Res<SuspendedMessages<M>>>,
-    window: Option<ResMut<InTickWindow<M>>>,
-) {
-    if let (None, Some(mut window)) = (suspended, window) {
+pub fn mark_in_tick_head<M: Message>(window: Option<ResMut<InTickWindow<M>>>) {
+    if let Some(mut window) = window {
         window.tick += 1;
         window.in_tick = true;
         window.segments.clear();
@@ -181,9 +182,9 @@ pub fn mark_in_tick_head<M: Message>(
 /// [`InTickWindow`] (`AMBITION_STRICT_IN_TICK=report`).
 pub fn mark_in_tick_segment<M: Message>(
     name: &'static str,
-) -> impl FnMut(Option<Res<Messages<M>>>, Option<Res<SuspendedMessages<M>>>, Option<ResMut<InTickWindow<M>>>) {
-    move |messages, suspended, window| {
-        if let (Some(messages), None, Some(mut window)) = (messages, suspended, window) {
+) -> impl FnMut(Option<Res<Messages<M>>>, Option<ResMut<InTickWindow<M>>>) {
+    move |messages, window| {
+        if let (Some(messages), Some(mut window)) = (messages, window) {
             let id = next_message_id(&messages);
             window.segments.push((name, id));
         }
@@ -191,12 +192,8 @@ pub fn mark_in_tick_segment<M: Message>(
 }
 
 /// The tail of a sim tick, for [`InTickWindow`].
-pub fn mark_in_tick_tail<M: Message>(
-    messages: Option<Res<Messages<M>>>,
-    suspended: Option<Res<SuspendedMessages<M>>>,
-    window: Option<ResMut<InTickWindow<M>>>,
-) {
-    if let (Some(messages), None, Some(mut window)) = (messages, suspended, window) {
+pub fn mark_in_tick_tail<M: Message>(messages: Option<Res<Messages<M>>>, window: Option<ResMut<InTickWindow<M>>>) {
+    if let (Some(messages), Some(mut window)) = (messages, window) {
         window.previous.end = next_message_id(&messages);
         window.in_tick = false;
         window.previous_segments = std::mem::take(&mut window.segments);
@@ -207,6 +204,8 @@ pub fn mark_in_tick_tail<M: Message>(
 #[derive(Resource)]
 pub struct SuspendedMessages<M: Message> {
     original: Messages<M>,
+    /// The live stream's in-tick window, when the channel keeps one.
+    window: Option<InTickWindow<M>>,
     sequence: u64,
 }
 
@@ -231,7 +230,13 @@ pub fn isolate_messages_for_replay<M: Message>(world: &mut World) {
     let original = world
         .remove_resource::<Messages<M>>()
         .expect("the channel exists");
-    world.insert_resource(SuspendedMessages { original, sequence });
+    // The replay's ticks are not the live ticks: they get a window of their
+    // own, and the live one resumes where it stopped.
+    let window = world.remove_resource::<InTickWindow<M>>();
+    if window.is_some() {
+        world.insert_resource(InTickWindow::<M>::default());
+    }
+    world.insert_resource(SuspendedMessages { original, window, sequence });
     world.insert_resource(Messages::<M>::default());
 }
 
@@ -239,6 +244,12 @@ pub fn isolate_messages_for_replay<M: Message>(world: &mut World) {
 pub fn restore_messages_after_replay<M: Message>(world: &mut World) {
     if let Some(suspended) = world.remove_resource::<SuspendedMessages<M>>() {
         world.insert_resource(suspended.original);
+        let replayed = world.remove_resource::<InTickWindow<M>>();
+        if let Some(live) = suspended.window {
+            // A breach found in the replay is a breach of the schedule.
+            live.late.fetch_add(replayed.map_or(0, |window| window.late()), std::sync::atomic::Ordering::Relaxed);
+            world.insert_resource(live);
+        }
     }
 }
 
@@ -248,6 +259,8 @@ struct Cursors<M: Message> {
     sequence: Option<u64>,
     /// The live cursor's mark ([`InTickWindow::admit`]).
     mark: ReaderMark,
+    /// The replay cursor's mark, begun with each replay.
+    replay_mark: ReaderMark,
 }
 
 impl<M: Message> Default for Cursors<M> {
@@ -257,20 +270,26 @@ impl<M: Message> Default for Cursors<M> {
             replay: Default::default(),
             sequence: None,
             mark: ReaderMark::default(),
+            replay_mark: ReaderMark::default(),
         }
     }
 }
 
 impl<M: Message> Cursors<M> {
     fn selected(&mut self, sequence: Option<u64>) -> &mut MessageCursor<M> {
+        self.selected_with_mark(sequence).0
+    }
+
+    fn selected_with_mark(&mut self, sequence: Option<u64>) -> (&mut MessageCursor<M>, &mut ReaderMark) {
         if sequence.is_some() {
             if self.sequence != sequence {
                 self.replay = MessageCursor::default();
+                self.replay_mark = ReaderMark::default();
                 self.sequence = sequence;
             }
-            &mut self.replay
+            (&mut self.replay, &mut self.replay_mark)
         } else {
-            &mut self.live
+            (&mut self.live, &mut self.mark)
         }
     }
 
@@ -303,11 +322,11 @@ impl<M: Message> ReplayMessageReader<'_, '_, M> {
 
     pub fn read_with_id(&mut self) -> MessageIteratorWithId<'_, M> {
         let sequence = self.suspended.as_ref().map(|suspended| suspended.sequence);
-        if let (None, Some(window)) = (sequence, self.window.as_deref()) {
+        if let Some(window) = self.window.as_deref() {
             let next = next_message_id(&self.messages);
-            let cursors = &mut *self.cursors;
-            let stale = window.admit(&self.system.name(), next - cursors.live.len(&self.messages)..next, &mut cursors.mark);
-            let mut dropped = cursors.live.read(&self.messages);
+            let (cursor, mark) = self.cursors.selected_with_mark(sequence);
+            let stale = window.admit(&self.system.name(), next - cursor.len(&self.messages)..next, mark);
+            let mut dropped = cursor.read(&self.messages);
             for _ in 0..stale {
                 dropped.next();
             }
@@ -441,14 +460,11 @@ mod tests {
         world.init_resource::<Messages<Notice>>();
         world.init_resource::<InTickWindow<Notice>>();
         let mut reader = SystemState::<ReplayMessageReader<Notice>>::new(&mut world);
-        let mut marks = SystemState::<(
-            Option<Res<Messages<Notice>>>,
-            Option<Res<SuspendedMessages<Notice>>>,
-            Option<ResMut<InTickWindow<Notice>>>,
-        )>::new(&mut world);
+        let mut marks =
+            SystemState::<(Option<Res<Messages<Notice>>>, Option<ResMut<InTickWindow<Notice>>>)>::new(&mut world);
         let mut tick = |world: &mut World, before: Option<u8>, reads: bool, after: Option<u8>| -> Vec<u8> {
-            let (_, s, w) = marks.get_mut(world).unwrap();
-            mark_in_tick_head(s, w);
+            let (_, w) = marks.get_mut(world).unwrap();
+            mark_in_tick_head(w);
             if let Some(value) = before {
                 world.write_message(Notice(value));
             }
@@ -456,8 +472,8 @@ mod tests {
             if let Some(value) = after {
                 world.write_message(Notice(value));
             }
-            let (m, s, w) = marks.get_mut(world).unwrap();
-            mark_in_tick_tail(m, s, w);
+            let (m, w) = marks.get_mut(world).unwrap();
+            mark_in_tick_tail(m, w);
             read
         };
         let late = |world: &World| world.resource::<InTickWindow<Notice>>().late();
@@ -470,5 +486,118 @@ mod tests {
         assert_eq!(tick(&mut world, Some(4), false, None), Vec::<u8>::new());
         assert_eq!(tick(&mut world, Some(5), true, None), [5], "a tick it skipped: dropped");
         assert_eq!(late(&world), 1, "quietly");
+    }
+
+    #[derive(Message)]
+    struct Order(u8);
+
+    /// What the tick's systems saw, and the tick's number for its writers.
+    #[derive(Resource, Default)]
+    struct Seen {
+        tick: u8,
+        read: Vec<Vec<u8>>,
+        drained: Vec<Vec<u8>>,
+    }
+
+    /// One sim tick: a writer before the reader and the drainer, and one
+    /// after them, which breaks the contract every tick.
+    fn sim_tick() -> bevy_ecs::schedule::Schedule {
+        use bevy_ecs::prelude::{IntoScheduleConfigs, MessageWriter};
+        fn early(mut seen: ResMut<Seen>, mut notices: MessageWriter<Notice>, mut orders: MessageWriter<Order>) {
+            seen.tick += 1;
+            notices.write(Notice(seen.tick * 10 + 1));
+            orders.write(Order(seen.tick * 10 + 1));
+        }
+        fn read(mut reader: ReplayMessageReader<Notice>, mut seen: ResMut<Seen>) {
+            let read = reader.read().map(|n| n.0).collect();
+            seen.read.push(read);
+        }
+        fn drain(world: &mut World) {
+            let ids = held_message_ids(world.resource::<Messages<Order>>());
+            let stale = world.resource_mut::<InTickWindow<Order>>().admit_drained(&"drain", ids);
+            let drained = world.resource_mut::<Messages<Order>>().drain().skip(stale).map(|o| o.0).collect();
+            world.resource_mut::<Seen>().drained.push(drained);
+        }
+        fn late(seen: Res<Seen>, mut notices: MessageWriter<Notice>, mut orders: MessageWriter<Order>) {
+            notices.write(Notice(seen.tick * 10 + 2));
+            orders.write(Order(seen.tick * 10 + 2));
+        }
+        let mut schedule = bevy_ecs::schedule::Schedule::default();
+        schedule.add_systems(
+            (
+                (mark_in_tick_head::<Notice>, mark_in_tick_head::<Order>),
+                early,
+                (read, drain),
+                late,
+                (mark_in_tick_tail::<Notice>, mark_in_tick_tail::<Order>),
+            )
+                .chain(),
+        );
+        schedule
+    }
+
+    fn sim_world() -> World {
+        let mut world = World::new();
+        world.init_resource::<Messages<Notice>>();
+        world.init_resource::<Messages<Order>>();
+        world.init_resource::<InTickWindow<Notice>>();
+        world.init_resource::<InTickWindow<Order>>();
+        world.init_resource::<Seen>();
+        world
+    }
+
+    fn take_seen(world: &mut World, tick: u8) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
+        let mut seen = world.resource_mut::<Seen>();
+        seen.tick = tick;
+        (std::mem::take(&mut seen.read), std::mem::take(&mut seen.drained))
+    }
+
+    /// A LIVE RUN, ITS RESIMULATION AFTER A WHOLE-SESSION REWIND, AND A PRIVATE
+    /// REPLAY OF THE SAME TICKS READ THE SAME MESSAGES, with a writer after
+    /// its readers every tick. The replay keeps its own window and marks: the
+    /// live stream's message written between ticks, the live reader's place
+    /// and the live window come back as they were.
+    #[test]
+    fn a_live_run_its_rewind_and_a_private_replay_read_the_same_messages() {
+        let mut world = sim_world();
+        let mut schedule = sim_tick();
+        for _ in 0..4 {
+            schedule.run(&mut world);
+        }
+        let live = take_seen(&mut world, 0);
+        let own_tick = |t: u8| vec![t * 10 + 1];
+        assert_eq!(live.0, (1..=4).map(own_tick).collect::<Vec<_>>(), "each tick reads its own message only");
+        assert_eq!(live.1, live.0, "and so does the drainer");
+        let late_live = world.resource::<InTickWindow<Notice>>().late();
+        assert_eq!(late_live, 3, "the late writer is counted each tick its reader ran before");
+
+        // A whole-session rewind clears the channels and runs the ticks again.
+        world.resource_mut::<Messages<Notice>>().clear();
+        world.resource_mut::<Messages<Order>>().clear();
+        for _ in 0..4 {
+            schedule.run(&mut world);
+        }
+        assert_eq!(take_seen(&mut world, 0), live, "the resimulation read what the run read");
+
+        // A private replay of the ticks, with a live message waiting between ticks.
+        world.write_message(Notice(99));
+        isolate_messages_for_replay::<Notice>(&mut world);
+        isolate_messages_for_replay::<Order>(&mut world);
+        for _ in 0..4 {
+            schedule.run(&mut world);
+        }
+        assert_eq!(take_seen(&mut world, 4), live, "the replay read what the run read");
+        assert_eq!(world.resource::<InTickWindow<Notice>>().late(), 3, "the replay's own breaches");
+        restore_messages_after_replay::<Notice>(&mut world);
+        restore_messages_after_replay::<Order>(&mut world);
+        let late_after = world.resource::<InTickWindow<Notice>>().late();
+        assert_eq!(late_after, late_live + 3 + 3, "the live window keeps counting, with the replay's breaches");
+
+        // The live stream resumes: its between-ticks message is handed over,
+        // the late write of its last tick is dropped.
+        schedule.run(&mut world);
+        let (read, drained) = take_seen(&mut world, 0);
+        assert_eq!(read, [vec![99, 51]]);
+        assert_eq!(drained, [vec![51]]);
     }
 }

@@ -458,6 +458,14 @@ pub fn action_is_pending(world: &World, reply: Option<&ActionReply>) -> bool {
     })
 }
 
+/// The stage `reply`'s ticket stands at while it is pending; `None` once it
+/// is terminal, or when its mailbox is gone.
+pub fn pending_stage(world: &World, reply: &ActionReply) -> Option<ActionStage> {
+    let mailbox = reply.recipient.resolve(world).and_then(|entity| world.get::<ActionMailbox>(entity))?;
+    mailbox.producers.iter().flat_map(|producer| &producer.pending)
+        .find(|pending| pending.ticket == reply.ticket).map(|pending| pending.stage)
+}
+
 /// Capture a domain's live subject before publishing its result.
 pub fn object_action_subject(world: &mut World, entity: Entity) -> Option<ActionSubject> {
     ensure_object_occurrence(world, entity)?;
@@ -783,6 +791,12 @@ impl ActionMailbox {
             signature,
         );
         ActionStart::New(ticket)
+    }
+
+    /// The pending ticket `entry` asked under `request`, if it is pending.
+    pub fn pending_ticket(&self, entry: &str, request: u32) -> Option<&ActionTicket> {
+        self.producers.iter().flat_map(|producer| &producer.pending)
+            .map(|pending| &pending.ticket).find(|ticket| ticket.entry == entry && ticket.request == request)
     }
 
     pub fn is_pending(&self, ticket: &ActionTicket) -> bool {

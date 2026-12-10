@@ -542,6 +542,7 @@ fn a_pair_is_as_deep_as_it_is_asked() {
 #[test]
 fn a_pair_that_closes_on_use_closes_once_a_body_comes_out() {
     let mut app = two_phase_app();
+    app.add_systems(Sim, super::count_held_pair_crossings.after(crate::resolve_portal_links));
     let body = mover(&mut app, CLOSING);
     app.world_mut().run_schedule(Sim);
     let exit = app.world().get::<HeldPortalPairs>(body).unwrap().0[0].ends[1];
@@ -565,6 +566,7 @@ fn a_pair_that_closes_on_use_closes_once_a_body_comes_out() {
     assert_eq!(open_ends(&mut app).len(), 2, "a new slot did not open a pair");
 
     let mut app = two_phase_app();
+    app.add_systems(Sim, super::count_held_pair_crossings.after(crate::resolve_portal_links));
     let body = mover(&mut app, 1);
     app.world_mut().run_schedule(Sim);
     let exit = app.world().get::<HeldPortalPairs>(body).unwrap().0[0].ends[1];

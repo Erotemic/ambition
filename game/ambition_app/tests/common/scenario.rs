@@ -117,6 +117,16 @@ impl Scenario {
         Asked { line: line.to_owned(), caller, ticket: reply.ticket }
     }
 
+    /// Cancel `asked`'s work, as a script's `cancel_action` does, without
+    /// stepping: `Ok` when its native owner stopped it (its ticket is answered
+    /// `canceled`), `Err` with the refusal's code (`cancel_already_terminal`
+    /// when it answered first, `cancel_owner_refused` when it cannot be taken
+    /// back). Stopping to wait is not this: the work goes on.
+    pub fn cancel(&mut self, asked: &Asked) -> Result<(), &'static str> {
+        use ambition_platformer2d::platformer::action_results::cancel_action;
+        cancel_action(self.sim.world_mut(), asked.caller, &asked.ticket).map_err(|refusal| refusal.code())
+    }
+
     /// The answer to `asked`, once its owner has settled it: `Ok` carries the
     /// code of an applied or completed command; `Err` names the stage, code
     /// and message of any other ending. `None` while it runs.

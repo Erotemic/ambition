@@ -239,7 +239,15 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_condition(switch_on_descriptor(), switch_on);
         app.publish_condition(crate::world_values::value_is_descriptor(), crate::world_values::value_is);
         app.publish_condition(crate::world_values::count_at_least_descriptor(), crate::world_values::count_at_least);
-        app.publish_command(set_flag_descriptor(), set_flag);
+        app.publish_deferred_command(set_flag_descriptor(), set_flag, ambition_platformer2d_shared_tangle::authored_logic::Deferred {
+            outcomes: FLAGS_WRITTEN,
+            // The effect bus checks the ticket before it writes.
+            cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket,
+        });
         app.publish_command(sound_descriptor(), sound);
     }
 }
+
+/// What the effect bus answers a flag request it applied.
+const FLAGS_WRITTEN: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] =
+    &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("flags_written", ambition_extension_sdk::action::ActionStage::Applied, "the flags are written to the save")];

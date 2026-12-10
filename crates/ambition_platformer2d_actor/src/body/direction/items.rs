@@ -198,6 +198,19 @@ const PLACE: ParamSpec = ParamSpec {
     summary: "a name in the body's room: a sign, a placement, a prop or a zone",
 };
 
+/// What a draw answers at its grip. The gesture checks its ticket at the
+/// beat: a draw canceled before then gives the quantity back to the goods.
+const DRAW_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("item_drawn", ambition_extension_sdk::action::ActionStage::Applied, "the hand holds the drawn object"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("draw_made_nothing", ambition_extension_sdk::action::ActionStage::Failed, "the draw made nothing; the item went back to the body's goods"),
+];
+/// What a throw answers at its release. A throw canceled before then keeps
+/// the object in the hand.
+const THROW_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("item_thrown", ambition_extension_sdk::action::ActionStage::Applied, "the hand let the object go toward the aim"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("throw_let_go_of_nothing", ambition_extension_sdk::action::ActionStage::Failed, "the hand held nothing to let go of"),
+];
+
 /// Publish the `actor` item commands and conditions.
 pub(super) fn publish(app: &mut App) {
     app.publish_command(
@@ -208,13 +221,14 @@ pub(super) fn publish(app: &mut App) {
         },
         give,
     );
-    app.publish_command(
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "draw"),
             summary: "each named body reaches into its own goods and draws one of an item into its empty hand, as a physical object; wait on `actor.holds`",
             params: &[CHARACTER, ITEM],
         },
         draw,
+        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: DRAW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket },
     );
     app.publish_command(
         CommandDescriptor {
@@ -232,21 +246,23 @@ pub(super) fn publish(app: &mut App) {
         },
         hand_over,
     );
-    app.publish_command(
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "throw"),
             summary: "each named body throws what its hand holds at the nearest body of another character (or a bound `@role`); a bomb is armed by the throw",
             params: &[CHARACTER, TARGET],
         },
         throw,
+        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket },
     );
-    app.publish_command(
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "throw_at"),
             summary: "each named body throws what its hand holds on an arc that lands at a named place in its room",
             params: &[CHARACTER, PLACE],
         },
         throw_at,
+        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket },
     );
     app.publish_condition(
         ConditionDescriptor {
@@ -916,6 +932,38 @@ mod tests {
             ae::BodyKinematics::default()));
         assert!(matches!(throw(&mut world, &line(&["goblin", "goblin"]), &answered), CommandOutcome::Refused(_)),
             "two goblins cannot share one result");
+    }
+
+    /// A BODY'S DIRECTED WORK IS CANCELLED BY ITS OWNER, AS FAR AS IT CAN BE
+    /// TAKEN BACK. A walk stops (the ticket is out of the body's work); a fight
+    /// is refused, its provocation already the body's own; a reply no body
+    /// holds is not the owner's to answer.
+    #[test]
+    fn a_directed_walk_is_cancelled_by_its_owner_and_a_fight_is_not() {
+        use ambition_extension_sdk::action::ReplyTo;
+        use ambition_platformer2d_shared_tangle::action_results::{begin_action, ActionMailbox, ActionOutcomeWork};
+        use ambition_platformer2d_shared_tangle::lifecycle::{RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
+        use crate::body::direction::{cancel_directed_work, Fighting};
+        use crate::body::visit::{Visit, VisitOwner};
+        let (mut world, _) = world_with_a_goblin();
+        world.init_resource::<ActionOutcomeWork>();
+        let session = SessionScopedEntity(SessionScopeId(1));
+        let room = LiveRoomInstance::ACTIVATION;
+        world.spawn((RoomInstanceRoot, room, session));
+        let caller = world.spawn((session, InRoomInstance(room), SimId::placement("script"), ActionMailbox::default())).id();
+        let reply = |world: &mut World, request: u32| {
+            let asked = ReplyTo { request, selector: "test::story/result".into() };
+            begin_action(world, caller, "test::story/tick", "authored.command", Some(&asked), 0).reply.unwrap()
+        };
+        let (walk, fight, nobody) = (reply(&mut world, 0), reply(&mut world, 1), reply(&mut world, 2));
+        let walker = world.spawn((ae::BodyKinematics::default(), Visit::owned(ae::Vec2::new(300.0, 0.0), VisitOwner::Direction).answering(Some(walk.clone())))).id();
+        let fighter = world.spawn(Fighting { foe: SimId::placement("foe"), reply: Some(fight.clone()) }).id();
+        assert_eq!(cancel_directed_work(&mut world, &walk), Some(true));
+        let held = world.get::<Visit>(walker).expect("the body is held");
+        assert!(held.reply.is_none() && held.place == ae::Vec2::ZERO, "it is held where it stands: {held:?}");
+        assert_eq!(cancel_directed_work(&mut world, &fight), Some(false));
+        assert!(world.get::<Fighting>(fighter).is_some(), "the fight goes on");
+        assert_eq!(cancel_directed_work(&mut world, &nobody), None);
     }
 
     /// A body with none of an item cannot draw it, and the refusal changes

@@ -83,8 +83,10 @@ pub struct CommandDescriptor {
 pub enum CommandOutcome {
     /// The owning domain performed it.
     Done,
-    /// Work entered a native queue. Each consumer must check the pending ticket
-    /// before mutation and publish the result. Cancellation can stop this work.
+    /// Work entered a native queue, and its owner publishes the result when
+    /// the work ends. Only a command published with
+    /// [`PublishCommand::publish_deferred_command`] queues: its [`Deferred`]
+    /// says what it answers and what a cancellation does to it.
     Queued,
     /// Nothing happened, with a reason written for a human or an agent reading a
     /// diagnostic.
@@ -111,10 +113,57 @@ pub struct CommandContext {
 /// A domain applies a change or writes its existing typed request channel.
 pub type CommandRunner = fn(&mut World, &[AuthoredArg], &CommandContext) -> CommandOutcome;
 
+/// When a command asked for its result answers it.
+#[derive(Clone, Copy, Debug)]
+pub enum CommandAnswers {
+    /// When it runs: `applied` when it did, `rejected` when it refused.
+    AtOnce,
+    /// Later, when its native owner's work ends ([`Deferred`]).
+    Later(Deferred),
+}
+
+/// A command whose work goes on after it runs, as its native owner declares
+/// it: the results that end it, and what a cancellation does.
+///
+/// A caller that stops waiting (a scene's `Attempt` that runs out) does not
+/// cancel the work and does not settle it: the work goes on and still answers
+/// its ticket. Only a cancellation stops it ([`DeferredCancel`]).
+#[derive(Clone, Copy, Debug)]
+pub struct Deferred {
+    /// The results the owner publishes, terminal and not.
+    pub outcomes: &'static [crate::action_results::ActionOutcome],
+    pub cancel: DeferredCancel,
+}
+
+/// What a cancellation of a deferred command's ticket does.
+#[derive(Clone, Copy)]
+pub enum DeferredCancel {
+    /// The work waits in a queue whose consumer checks the pending ticket
+    /// before it changes anything: a cancellation before then stops it, and
+    /// the consumer gives back what the request held.
+    PendingTicket,
+    /// The native owner of the work answers: `None` when it holds no work for
+    /// this reply, `Some(true)` when it stopped the work and released what it
+    /// held (the caller's ticket is then answered `canceled`), `Some(false)`
+    /// when the work cannot be taken back (it committed, or it goes on by
+    /// itself).
+    Owner(fn(&mut World, &crate::action_results::ActionReply) -> Option<bool>),
+}
+
+impl std::fmt::Debug for DeferredCancel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::PendingTicket => "PendingTicket",
+            Self::Owner(_) => "Owner",
+        })
+    }
+}
+
 #[derive(Clone)]
 struct Registered {
     descriptor: CommandDescriptor,
     run: CommandRunner,
+    answers: CommandAnswers,
 }
 
 /// The composed, read-only catalog of every verb the installed engine can be
@@ -145,7 +194,7 @@ impl CommandCatalog {
     /// convenience would silently convert the waiver into a lie — and this half
     /// is the one where the lie would be expensive, because a mutable registry
     /// of verbs is a registry the simulation could rewrite mid-tick.
-    fn publish(&mut self, descriptor: CommandDescriptor, run: CommandRunner) {
+    fn publish(&mut self, descriptor: CommandDescriptor, run: CommandRunner, answers: CommandAnswers) {
         let id = descriptor.id.clone();
         if let Some(existing) = self.rows.get(&id) {
             panic!(
@@ -153,7 +202,25 @@ impl CommandCatalog {
                 existing.descriptor.summary
             );
         }
-        self.rows.insert(id, Registered { descriptor, run });
+        self.rows.insert(id, Registered { descriptor, run, answers });
+    }
+
+    /// When `id` answers a caller that asked for its result.
+    pub fn answers(&self, id: &CommandId) -> Option<CommandAnswers> {
+        self.rows.get(id).map(|row| row.answers)
+    }
+
+    /// Every native owner that can cancel deferred work, once each.
+    fn cancel_owners(&self) -> Vec<fn(&mut World, &crate::action_results::ActionReply) -> Option<bool>> {
+        let mut owners: Vec<fn(&mut World, &crate::action_results::ActionReply) -> Option<bool>> = Vec::new();
+        for row in self.rows.values() {
+            if let CommandAnswers::Later(Deferred { cancel: DeferredCancel::Owner(owner), .. }) = row.answers {
+                if !owners.iter().any(|known| std::ptr::fn_addr_eq(*known, owner)) {
+                    owners.push(owner);
+                }
+            }
+        }
+        owners
     }
 
     /// Perform one command.
@@ -223,7 +290,17 @@ impl CommandCatalog {
                 return CommandOutcome::refused(format!("`{id}` argument `{}` {why}", spec.name));
             }
         }
-        (row.run)(world, args, context)
+        let outcome = (row.run)(world, args, context);
+        if outcome == CommandOutcome::Queued && matches!(row.answers, CommandAnswers::AtOnce) {
+            // Nothing declares how this work ends or is canceled.
+            tracing::error!(
+                target: "crate::authored_logic",
+                "command `{id}` queued work but is published to answer at once; publish it with \
+                 `publish_deferred_command`"
+            );
+            debug_assert!(false, "command `{id}` queued work but is published to answer at once");
+        }
+        outcome
     }
 
     /// Every published command, in id order.
@@ -262,7 +339,13 @@ impl CommandCatalog {
 /// what makes the no-central-enum claim testable: a crate that can call this can
 /// publish a command, and it never names another domain to do so.
 pub trait PublishCommand {
+    /// Publish a command that answers when it runs.
     fn publish_command(&mut self, descriptor: CommandDescriptor, run: CommandRunner) -> &mut Self;
+
+    /// Publish a command whose work goes on after it runs (it returns
+    /// [`CommandOutcome::Queued`] when asked for a result), with what it
+    /// answers and what a cancellation does to it.
+    fn publish_deferred_command(&mut self, descriptor: CommandDescriptor, run: CommandRunner, deferred: Deferred) -> &mut Self;
 }
 
 impl PublishCommand for App {
@@ -270,9 +353,42 @@ impl PublishCommand for App {
         self.init_resource::<CommandCatalog>();
         self.world_mut()
             .resource_mut::<CommandCatalog>()
-            .publish(descriptor, run);
+            .publish(descriptor, run, CommandAnswers::AtOnce);
         self
     }
+
+    fn publish_deferred_command(&mut self, descriptor: CommandDescriptor, run: CommandRunner, deferred: Deferred) -> &mut Self {
+        self.init_resource::<CommandCatalog>();
+        self.world_mut()
+            .resource_mut::<CommandCatalog>()
+            .publish(descriptor, run, CommandAnswers::Later(deferred));
+        self
+    }
+}
+
+/// The cancellation of an `authored.command` ticket, by the work's state.
+///
+/// Not run yet: the runner skips a request whose ticket is no longer pending,
+/// so it is stopped. Run and answered at once: the ticket is terminal, and
+/// nothing reaches here. Queued: the native owner that holds the work answers
+/// ([`DeferredCancel::Owner`]); work no owner holds waits in a queue whose
+/// consumer checks the ticket ([`DeferredCancel::PendingTicket`]), and is
+/// stopped while it waits. Work that is already under way and that no owner
+/// claims is refused.
+fn cancel_authored_command(world: &mut World, reply: &crate::action_results::ActionReply) -> bool {
+    use ambition_extension_sdk::action::ActionStage;
+    match crate::action_results::pending_stage(world, reply) {
+        Some(ActionStage::Submitted) => return true,
+        Some(ActionStage::Admitted) => {}
+        _ => return false,
+    }
+    let owners = world.get_resource::<CommandCatalog>().map(CommandCatalog::cancel_owners).unwrap_or_default();
+    for owner in owners {
+        if let Some(stopped) = owner(world, reply) {
+            return stopped;
+        }
+    }
+    true
 }
 
 /// Ask for an authored command to be performed.
@@ -413,7 +529,7 @@ pub struct AuthoredCommandPlugin;
 impl Plugin for AuthoredCommandPlugin {
     fn build(&self, app: &mut App) {
         crate::action_results::register_action_domain(app, "authored.command",
-            crate::action_results::ActionCancellationPolicy::PendingTicket);
+            crate::action_results::ActionCancellationPolicy::Handler(cancel_authored_command));
         use crate::schedule::{
             GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt as _,
         };

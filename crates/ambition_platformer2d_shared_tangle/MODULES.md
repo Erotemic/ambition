@@ -25,6 +25,7 @@
 | [`gravity`](src/gravity.rs) | Shared world physics applied to every actor body. |
 | [`held_item_art`](src/held_item_art.rs) | Provider-contributed art declarations for inventory/held items (the ground pickup + in-hand icon of a `HeldItem`: an axe, a javelin, a gun-sword, a wielded-gauntlet ability prop). |
 | [`host_intents`](src/host_intents.rs) | Host intents enter the simulation on a stamped tick. |
+| [`in_tick_messages`](src/in_tick_messages.rs) | The in-tick contract of a rollback-cleared message channel, checked ([`ambition_platformer2d_core::replay_messages::InTickWindow`]). |
 | [`lifecycle`](src/lifecycle/mod.rs) | Lifecycle vocabulary for reusable platformer entities. |
 | [`markers`](src/markers.rs) | Content-free entity markers shared by reusable mechanics and presentation. |
 | [`math`](src/math.rs) | Pure portal-map vector math for platformer mechanics. |
@@ -45,7 +46,7 @@
 | [`world_log`](src/world_log.rs) | Coarse `[game-mode]` / `[world-event]` logging. |
 | [`worn_gear`](src/worn_gear.rs) | Provider-contributed declarations of worn gear: an item a body wears on an anchor of its art (a space helmet on its head). |
 
-_38 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_39 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

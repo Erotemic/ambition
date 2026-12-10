@@ -1,18 +1,20 @@
 //! A part of the durable save that one native domain owns.
 //!
-//! A domain declares a [`DurableSection`] beside its own systems: a key that
-//! names the domain, the type of its value, and the version of that type's
-//! shape. The save keeps each section as a [`SavedSection`] (the version and
-//! the RON text of the value) under its key, so a domain adds a section without
-//! an edit to this crate and without a save version bump. A build that does not
-//! know a key keeps its text and writes it back unchanged. The domain still
-//! decides when it writes the section and when it restores from it (its
-//! `DurableHorizonSet` and `DurableRestoreSet` systems).
+//! A domain declares a [`DurableSection`]: a key that names the domain, the
+//! type of its value, and the version of that type's shape. The save keeps each
+//! section as a [`SavedSection`] (the version and the RON text of the value)
+//! under its key, so a domain adds a section without an edit to this crate and
+//! without a save version bump. A build that does not know a key keeps its text
+//! and writes it back unchanged.
 //!
 //! The contract:
-//! - **One owner per key.** A composition declares each section once
-//!   ([`DeclareDurableSection::declare_durable_section`]); a second type that
-//!   claims a declared key panics while the app is built.
+//! - **One owner per key, and only the owner writes.** Declaring the section
+//!   ([`DurableSections::declare`]) is the one way to get its
+//!   [`SectionOwner`], and writing or discarding the section takes it, so a
+//!   section that is written was declared. A second type that claims a declared
+//!   key is refused. A platformer domain declares through
+//!   `DurableSectionApp::durable_section` (the durable horizon), which also
+//!   installs its mirror and restore; there is no declaration to forget.
 //! - **Missing is not unreadable.** [`AmbitionGameSaveData::section`] answers
 //!   [`SectionRead::Missing`], [`SectionRead::Read`] or
 //!   [`SectionRead::Unreadable`]. A section written by a newer shape, or one
@@ -24,11 +26,16 @@
 //! - **The domain migrates its own shape.** A changed shape raises
 //!   [`DurableSection::VERSION`] and teaches [`DurableSection::upgrade`] to read
 //!   the older text. The save's version does not move.
-//! - **The text is canonical.** It is `ron::ser::to_string` of the value with
-//!   the default options, and a value's text must be a function of the value:
-//!   no `HashMap` or `HashSet`, whose order differs between runs. The save's
-//!   RON form is part of the rollback checksum. A write whose text does not
-//!   read back to the same text is refused.
+//! - **The text is canonical: equal values write equal text, in every run.**
+//!   The save's RON form is part of the rollback checksum. A round trip cannot
+//!   show this (a `HashMap` written, read and written again can come back in
+//!   the same order, and `-0.0 == 0.0` writes two texts), so the value's type
+//!   carries it: [`DurableSection::Value`] is [`CanonicalEncoding`], which the
+//!   ordered std types have and `f32`, `f64`, `HashMap` and `HashSet` do not,
+//!   and a domain's struct claims it with [`canonical_encoding!`], which checks
+//!   every field. The text is `ron::ser::to_string` with the default options.
+//!   A write whose text does not read back to the same text (a field written
+//!   and not read) is refused as well.
 
 use std::collections::BTreeMap;
 
@@ -47,7 +54,7 @@ pub trait DurableSection: 'static {
     /// The version of `Value`'s shape this build writes, from 1. Raise it when
     /// the shape changes, and teach [`Self::upgrade`] to read the older text.
     const VERSION: u32 = 1;
-    type Value: Serialize + serde::de::DeserializeOwned;
+    type Value: Serialize + serde::de::DeserializeOwned + CanonicalEncoding + PartialEq + Send + Sync + 'static;
 
     /// Read the text of a section written at an older `version` of this
     /// domain's shape. No upgrade is the default: the older section is
@@ -55,6 +62,70 @@ pub trait DurableSection: 'static {
     fn upgrade(version: u32, text: &str) -> Result<Self::Value, String> {
         let _ = text;
         Err(format!("no upgrade from version {version} of the section's shape"))
+    }
+}
+
+/// A type whose RON text is a function of its value: two equal values write
+/// the same text, in every run, so the save's checksum does not tell equal
+/// states apart. The ordered std types have it. `f32` and `f64` do not (`-0.0`
+/// equals `0.0` and writes otherwise, and a NaN equals nothing), nor do
+/// `HashMap` and `HashSet` (their order differs between runs). A struct claims
+/// it with [`canonical_encoding!`]; another type with a hand-written
+/// `Serialize` implements it only when that encoding is canonical.
+pub trait CanonicalEncoding {}
+
+macro_rules! canonical {
+    ($($ty:ty),* $(,)?) => { $(impl CanonicalEncoding for $ty {})* };
+}
+canonical!(u8, u16, u32, u64, u128, usize, i8, i16, i32, i64, i128, isize, bool, char, String, ());
+impl<T: CanonicalEncoding> CanonicalEncoding for Option<T> {}
+impl<T: CanonicalEncoding> CanonicalEncoding for Vec<T> {}
+impl<T: CanonicalEncoding> CanonicalEncoding for std::collections::VecDeque<T> {}
+impl<T: CanonicalEncoding> CanonicalEncoding for Box<T> {}
+impl<T: CanonicalEncoding, const N: usize> CanonicalEncoding for [T; N] {}
+impl<K: CanonicalEncoding, V: CanonicalEncoding> CanonicalEncoding for BTreeMap<K, V> {}
+impl<T: CanonicalEncoding> CanonicalEncoding for std::collections::BTreeSet<T> {}
+impl<A: CanonicalEncoding, B: CanonicalEncoding> CanonicalEncoding for (A, B) {}
+impl<A: CanonicalEncoding, B: CanonicalEncoding, C: CanonicalEncoding> CanonicalEncoding for (A, B, C) {}
+
+/// Claim [`CanonicalEncoding`] for a struct with named fields, checked: every
+/// field must be named, and every field's type must have it.
+///
+/// ```
+/// #[derive(serde::Serialize, serde::Deserialize, PartialEq)]
+/// struct Tally { count: u32, names: Vec<String> }
+/// ambition_persistence::canonical_encoding!(Tally { count, names });
+/// ```
+///
+/// A field left out, or one of type `f32`, does not compile:
+///
+/// ```compile_fail
+/// struct Spot { x: f32 }
+/// ambition_persistence::canonical_encoding!(Spot { x });
+/// ```
+#[macro_export]
+macro_rules! canonical_encoding {
+    ($ty:ident { $($field:ident),* $(,)? }) => {
+        impl $crate::durable_section::CanonicalEncoding for $ty {}
+        const _: () = {
+            #[allow(dead_code, unused_variables)]
+            fn every_field_encodes_canonically(value: &$ty) {
+                fn canonical<T: $crate::durable_section::CanonicalEncoding>(_: &T) {}
+                let $ty { $($field),* } = value;
+                $(canonical($field);)*
+            }
+        };
+    };
+}
+
+/// The proof that a composition declared section `S`: only
+/// [`DurableSections::declare`] makes one, and writing or discarding the
+/// section takes it.
+pub struct SectionOwner<S: DurableSection>(std::marker::PhantomData<fn() -> S>);
+
+impl<S: DurableSection> std::fmt::Debug for SectionOwner<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "SectionOwner({})", S::KEY)
     }
 }
 
@@ -159,7 +230,22 @@ impl AmbitionGameSaveData {
 
     /// Keep `value` as section `S`, at this build's version of its shape. An
     /// unreadable section under the key is not written over.
+    #[deprecated(note = "a section written without its declaration has no owner: declare it with \
+        `DurableSectionApp::durable_section` (which installs its mirror and restore), or write it \
+        with the declaration's owner (`write_owned_section`)")]
     pub fn write_section<S: DurableSection>(&mut self, value: &S::Value) -> Result<(), SectionRefusal> {
+        self.write_owned_section(&SectionOwner::<S>(std::marker::PhantomData), value)
+    }
+
+    /// Keep `value` as section `S`, which `owner` says was declared, at this
+    /// build's version of its shape. An unreadable section under the key is
+    /// not written over.
+    pub fn write_owned_section<S: DurableSection>(
+        &mut self,
+        owner: &SectionOwner<S>,
+        value: &S::Value,
+    ) -> Result<(), SectionRefusal> {
+        let _ = owner;
         if let SectionRead::Unreadable(unreadable) = self.section::<S>() {
             return Err(SectionRefusal::KeepsUnreadable(unreadable));
         }
@@ -179,7 +265,8 @@ impl AmbitionGameSaveData {
 
     /// Remove section `S`, readable or not. The one way to drop an unreadable
     /// section: call it only when the domain means to lose what it held.
-    pub fn discard_section<S: DurableSection>(&mut self) {
+    pub fn discard_section<S: DurableSection>(&mut self, owner: &SectionOwner<S>) {
+        let _ = owner;
         self.sections.remove(S::KEY);
     }
 
@@ -196,9 +283,10 @@ pub struct DurableSections {
 }
 
 impl DurableSections {
-    /// Declare `S` as its key's owner. The same type declared twice is one
-    /// declaration; another type claiming the key is refused.
-    pub fn declare<S: DurableSection>(&mut self) -> Result<(), String> {
+    /// Declare `S` as its key's owner, and take the proof that lets it write.
+    /// The same type declared twice is one declaration; another type claiming
+    /// the key is refused.
+    pub fn declare<S: DurableSection>(&mut self) -> Result<SectionOwner<S>, String> {
         let owner = std::any::type_name::<S>();
         if !key_is_well_formed(S::KEY) {
             return Err(format!(
@@ -215,7 +303,7 @@ impl DurableSections {
                 self.owners.insert(S::KEY, previous);
                 Err(format!("durable section key `{}` is claimed by both {previous} and {owner}", S::KEY))
             }
-            _ => Ok(()),
+            _ => Ok(SectionOwner(std::marker::PhantomData)),
         }
     }
 
@@ -233,21 +321,12 @@ fn key_is_well_formed(key: &str) -> bool {
         })
 }
 
-/// Declaring a domain's section while the app is built.
-pub trait DeclareDurableSection {
-    /// Declare `S` as its key's one owner in this composition. Panics when
-    /// another type already claims the key, or the key or version is malformed.
-    fn declare_durable_section<S: DurableSection>(&mut self) -> &mut Self;
-}
-
-impl DeclareDurableSection for App {
-    fn declare_durable_section<S: DurableSection>(&mut self) -> &mut Self {
-        let mut sections = self.world_mut().get_resource_or_insert_with(DurableSections::default);
-        if let Err(problem) = sections.declare::<S>() {
-            panic!("{problem}");
-        }
-        self
-    }
+/// Declare `S` as its key's one owner in this composition, while the app is
+/// built, and take the proof that lets it write. Panics when another type
+/// already claims the key, or the key or version is malformed.
+pub fn declare_durable_section<S: DurableSection>(app: &mut App) -> SectionOwner<S> {
+    let mut sections = app.world_mut().get_resource_or_insert_with(DurableSections::default);
+    sections.declare::<S>().unwrap_or_else(|problem| panic!("{problem}"))
 }
 
 #[cfg(test)]
@@ -266,6 +345,7 @@ mod tests {
     struct Tally {
         count: u32,
     }
+    crate::canonical_encoding!(Tally { count });
     impl DurableSection for CountV2 {
         const KEY: &'static str = "test.count";
         const VERSION: u32 = 2;
@@ -285,21 +365,23 @@ mod tests {
     #[test]
     fn a_section_reads_missing_read_or_unreadable_and_an_unreadable_one_is_not_written_over() {
         let mut data = AmbitionGameSaveData::new();
+        let count = SectionOwner::<Count>(std::marker::PhantomData);
+        let count_v2 = SectionOwner::<CountV2>(std::marker::PhantomData);
         assert_eq!(data.section::<Count>(), SectionRead::Missing);
-        data.write_section::<Count>(&7).unwrap();
+        data.write_owned_section(&count, &7).unwrap();
         assert_eq!(data.section::<Count>(), SectionRead::Read(7));
         assert_eq!(data.section::<CountV2>(), SectionRead::Read(Tally { count: 7 }), "an older shape upgrades");
 
-        data.write_section::<CountV2>(&Tally { count: 8 }).unwrap();
+        data.write_owned_section(&count_v2, &Tally { count: 8 }).unwrap();
         let future = data.section::<Count>();
         assert!(matches!(future, SectionRead::Unreadable(UnreadableSection::FromTheFuture { found: 2, known: 1, .. })));
-        assert!(matches!(data.write_section::<Count>(&0), Err(SectionRefusal::KeepsUnreadable(_))));
+        assert!(matches!(data.write_owned_section(&count, &0), Err(SectionRefusal::KeepsUnreadable(_))));
         assert_eq!(data.section::<CountV2>(), SectionRead::Read(Tally { count: 8 }), "the newer section is kept");
 
         data.sections.insert("test.count".into(), SavedSection { version: 2, text: "garbled".into() });
         assert!(matches!(data.section::<CountV2>(), SectionRead::Unreadable(UnreadableSection::DoesNotRead { .. })));
-        assert!(data.write_section::<CountV2>(&Tally { count: 1 }).is_err());
-        data.discard_section::<CountV2>();
+        assert!(data.write_owned_section(&count_v2, &Tally { count: 1 }).is_err());
+        data.discard_section(&count_v2);
         assert_eq!(data.section::<CountV2>(), SectionRead::Missing);
     }
 
@@ -326,18 +408,20 @@ mod tests {
     /// value writes and does not read is the witness.
     #[test]
     fn a_value_that_does_not_read_back_to_its_text_is_refused() {
-        #[derive(Serialize, Deserialize)]
+        #[derive(PartialEq, Serialize, Deserialize)]
         struct Lossy {
             #[serde(skip_deserializing)]
             seen: u32,
         }
+        crate::canonical_encoding!(Lossy { seen });
         struct Kept;
         impl DurableSection for Kept {
             const KEY: &'static str = "test.lossy";
             type Value = Lossy;
         }
         let mut data = AmbitionGameSaveData::new();
-        assert!(data.write_section::<Kept>(&Lossy { seen: 0 }).is_ok());
-        assert!(matches!(data.write_section::<Kept>(&Lossy { seen: 3 }), Err(SectionRefusal::NotCanonical { .. })));
+        let kept = SectionOwner::<Kept>(std::marker::PhantomData);
+        assert!(data.write_owned_section(&kept, &Lossy { seen: 0 }).is_ok());
+        assert!(matches!(data.write_owned_section(&kept, &Lossy { seen: 3 }), Err(SectionRefusal::NotCanonical { .. })));
     }
 }

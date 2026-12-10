@@ -1,5 +1,13 @@
-//! The cohort of a direct crossing and the native relation effects it
-//! settles (REL3).
+//! A direct crossing: the road that takes a body into another room without
+//! a publication ([`CrossingRoad`]), the cohort that goes with it, and the
+//! native relation effects it settles (REL3).
+//!
+//! An errand's road (`errand::cross_on_errands`) and a scene's leave-through
+//! (`direction::leave_through_zones`) each decide where their body goes and
+//! when it stands in the zone. How it goes is [`CrossingRoad::cross`]: one
+//! transaction for both, so a rule of a crossing (what goes with the body,
+//! where it fits, what the ledger remembers, which rooms a rewinding host
+//! cuts) is written once.
 //!
 //! Direction and errand move a body to another live room without a
 //! publication. The bodies that go are found from the crossing's actual root:
@@ -13,7 +21,7 @@ use std::collections::BTreeSet;
 use ambition_characters::actor::limb::Limb;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::InCustodyOf;
-use bevy::prelude::{Commands, Entity, Query, World};
+use bevy::prelude::{Commands, Entity, Query, Res, ResMut, World};
 
 /// The reads that find a crossing's cohort.
 #[derive(bevy::ecs::system::SystemParam)]
@@ -403,5 +411,212 @@ mod tests {
         );
         assert!(!due(&mut world, body, &c, 13, 11));
         assert!(due(&mut world, body, &c, 14, 12), "made once the new decision's tick is confirmed");
+    }
+}
+
+/// The reads and writes of one direct crossing, for a road whose own bodies
+/// query (filtered out of these reads by `F`) holds the crossing body
+/// mutably.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct CrossingRoad<'w, 's, F: bevy::ecs::query::QueryFilter + 'static> {
+    cohort: CrossingCohort<'w, 's>,
+    seats: SeatReads<'w, 's, F>,
+    // The destination's walls as each body meets them, for its arrival.
+    collision: ambition_platformer2d_world::collision::CollisionWorld<'w, 's>,
+    occurrences: Option<ResMut<'w, ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
+    // The rooms each crossing touched, for a host that rewinds rooms alone.
+    cuts: Option<ResMut<'w, ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
+    // A replay hides the other rooms, so a destination would read as
+    // dormant: a replay only decides (again) and the crossing waits for a
+    // live tick (XR4).
+    replay: Option<Res<'w, ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    tick: Res<'w, ambition_time::SimTick>,
+    boundary: Option<Res<'w, ae::ConfirmedFrameBoundary>>,
+}
+
+/// The body a road moves, as the road's own query holds it.
+pub struct Crosser<'a, 'w, 's> {
+    pub body: Entity,
+    /// The live room it leaves.
+    pub from: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+    pub sim_id: &'a ambition_platformer2d_shared_tangle::sim_id::SimId,
+    pub origin: Option<&'a ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
+    /// It keeps durable whereabouts
+    /// (`ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts`).
+    pub durable: bool,
+    pub cluster: &'a mut ae::BodyClusterQueryDataItem<'w, 's>,
+    pub model: &'a mut ae::movement::MotionModel,
+}
+
+/// Where a crossing goes. `id` is the destination's authored room id;
+/// `authored` its authored walls, read where it has no collision view.
+pub enum CrossingInto<'a> {
+    Live { into: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, id: &'a str, authored: Option<&'a ae::World> },
+    Dormant { id: &'a str, authored: Option<&'a ae::World> },
+    /// Out of the world the scene shows: the zone leads nowhere.
+    Leaves,
+}
+
+/// Why a crossing was not made. The cohort stays, whole, where it was.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CrossingRefusal {
+    /// It does not fit whole at its arrival (XR2).
+    NoRoomToArrive,
+    /// Into a room that is not live, a durable body goes alone, and only
+    /// when the ledger can remember it and everything it holds there (XR3).
+    CannotLeaveWhole,
+}
+
+/// What a made crossing did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Crossed {
+    /// The cohort is in the live destination.
+    Moved(BTreeSet<Entity>),
+    /// The cohort left the live rooms: despawned, a durable body with its
+    /// row in the destination.
+    Left,
+}
+
+impl<F: bevy::ecs::query::QueryFilter + 'static> CrossingRoad<'_, '_, F> {
+    /// The ledger, for a road that plans with it.
+    pub fn occurrences(&self) -> Option<&ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences> {
+        self.occurrences.as_deref()
+    }
+
+    /// Whether `body`, deciding now to cross through `zone` to `destination`,
+    /// crosses this tick. Under a host that rewinds rooms alone a crossing is
+    /// made only once the tick that decided it, for this destination, is
+    /// confirmed, and never in a replay (XR4). When it is made, its decision
+    /// is forgotten.
+    pub fn due(
+        &mut self,
+        commands: &mut Commands,
+        body: Entity,
+        decided: Option<&DepartureDecided>,
+        zone: &str,
+        destination: &CrossingDestination,
+    ) -> bool {
+        let due = departure_due(
+            commands,
+            body,
+            decided,
+            zone,
+            destination,
+            self.tick.0,
+            self.boundary.as_deref(),
+            self.cuts.is_some(),
+        );
+        if !due || self.replay.is_some() {
+            return false;
+        }
+        forget_departure(commands, body, decided);
+        true
+    }
+
+    /// Make the crossing of `crosser` into `into`, whose transition arrives
+    /// at `nominal`.
+    ///
+    /// Into a live room the cohort (what is in the body's custody or
+    /// attached to it) goes whole where it fits whole: its room stamps name
+    /// the room, what its members hold goes with them (XR1), the body comes
+    /// out at the arrival and a durable body's `Placed` row follows it.
+    /// Into a room that is not live a durable body leaves through the ledger:
+    /// its row names that room at the arrival, what it holds is put down
+    /// there, and it is despawned; the room builds it when it is live again.
+    /// Any other body, and a cohort the zone leads nowhere, leaves the world.
+    pub fn cross(
+        &mut self,
+        commands: &mut Commands,
+        crosser: Crosser,
+        into: CrossingInto,
+        nominal: ae::Vec2,
+    ) -> Result<Crossed, CrossingRefusal> {
+        let Crosser { body, from, sim_id, origin, durable, cluster, model } = crosser;
+        let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure([body], &self.cohort.edges());
+        let size = cluster.kinematics.size();
+        match into {
+            CrossingInto::Live { into, id, authored } => {
+                let arrival = admit_crossing_arrival(
+                    &self.cohort,
+                    &self.seats,
+                    &self.collision,
+                    into,
+                    authored,
+                    body,
+                    &cluster.kinematics,
+                    nominal,
+                    &moving,
+                )
+                .ok_or(CrossingRefusal::NoRoomToArrive)?;
+                for member in &moving {
+                    commands.entity(*member).insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(into));
+                }
+                let held = self.cohort.held_by(&moving);
+                carry_held_items(commands, &held, into, id, arrival, self.occurrences.as_deref_mut());
+                if let Some(cuts) = self.cuts.as_deref_mut() {
+                    cuts.0.extend([from, into]);
+                }
+                let moved_by = arrival - cluster.kinematics.pos;
+                let mut clusters = cluster.as_clusters_mut();
+                ae::movement::transit_body(model, &mut clusters, arrival, ae::movement::TransitVelocity::Zero);
+                settle_crossing(commands, body, Some(moved_by), &moving);
+                if let Some(occurrences) = self.occurrences.as_deref_mut().filter(|_| durable) {
+                    let feet = ae::Vec2::new(arrival.x, arrival.y + size.y * 0.5);
+                    occurrences.note_origin_of(sim_id, origin);
+                    // A body that walks is in no custody, and a body with a
+                    // terminal row is not alive to walk.
+                    let _ = occurrences.admit_crossing(sim_id.clone(), id, feet);
+                }
+                Ok(Crossed::Moved(moving))
+            }
+            CrossingInto::Dormant { id, authored } if durable => {
+                // Its row says nothing of what goes with it, so it goes alone.
+                let held = self.cohort.held_by(&moving);
+                let Some(occurrences) = self.occurrences.as_deref_mut() else {
+                    return Err(CrossingRefusal::CannotLeaveWhole);
+                };
+                if moving.len() != 1
+                    || !held_items_can_be_placed(&held, Some(&*occurrences))
+                    || !occurrences.admits_crossing(sim_id)
+                {
+                    return Err(CrossingRefusal::CannotLeaveWhole);
+                }
+                let feet = admit_dormant_arrival(&self.collision, authored, body, size, nominal)
+                    .ok_or(CrossingRefusal::NoRoomToArrive)?;
+                occurrences.note_origin_of(sim_id, origin);
+                let admitted = occurrences.admit_crossing(sim_id.clone(), id, feet);
+                debug_assert!(admitted, "the ledger refused a crossing it admits: {sim_id:?}");
+                let centre = ae::Vec2::new(feet.x, feet.y - size.y * 0.5);
+                place_held_items_in_dormant(commands, &held, id, centre, occurrences);
+                self.leave(commands, Some(from), body, &moving);
+                Ok(Crossed::Left)
+            }
+            CrossingInto::Dormant { .. } => {
+                self.leave(commands, Some(from), body, &moving);
+                Ok(Crossed::Left)
+            }
+            CrossingInto::Leaves => {
+                self.leave(commands, None, body, &moving);
+                Ok(Crossed::Left)
+            }
+        }
+    }
+
+    /// `moving` leaves the live rooms: the splits settle, then it is
+    /// despawned. `cut` is the room a rewinding host must cut for it.
+    fn leave(
+        &mut self,
+        commands: &mut Commands,
+        cut: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        root: Entity,
+        moving: &BTreeSet<Entity>,
+    ) {
+        if let (Some(cuts), Some(cut)) = (self.cuts.as_deref_mut(), cut) {
+            cuts.0.insert(cut);
+        }
+        settle_crossing(commands, root, None, moving);
+        for gone in moving {
+            commands.entity(*gone).despawn();
+        }
     }
 }

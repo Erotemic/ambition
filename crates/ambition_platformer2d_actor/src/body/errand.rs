@@ -103,12 +103,16 @@ fn answer(commands: &mut Commands, errand: &mut Errand) {
     });
 }
 
-/// Cancel the caller's ticket of `body`'s errand, which another direction is
-/// about to replace.
+/// Cancel the caller's tickets of `body`'s errand and walk, which another
+/// direction is about to replace.
 pub(crate) fn cancel_replaced(world: &mut bevy::prelude::World, body: Entity) {
-    let Some(reply) = world.get_mut::<Errand>(body).and_then(|mut errand| errand.reply.take()) else { return };
-    ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, Some(&reply),
-        ambition_extension_sdk::action::ActionStage::Canceled, true, "errand_replaced", "", Vec::new());
+    let errand = world.get_mut::<Errand>(body).and_then(|mut errand| errand.reply.take());
+    let walk = world.get_mut::<super::visit::Visit>(body).and_then(|mut visit| visit.reply.take());
+    for (reply, code) in [(errand, "errand_replaced"), (walk, "walk_replaced")] {
+        let Some(reply) = reply else { continue };
+        ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, Some(&reply),
+            ambition_extension_sdk::action::ActionStage::Canceled, true, code, "", Vec::new());
+    }
 }
 
 /// Why an errand ended without the item.
@@ -319,7 +323,7 @@ pub fn cross_on_errands(
         &SimId,
         &ambition_held_items::ItemCustody,
     )>,
-    cohort: super::crossing::CrossingCohort,
+    mut road: super::crossing::CrossingRoad<bevy::prelude::Without<Errand>>,
     mut bodies: Query<(
         Entity,
         &mut Errand,
@@ -330,23 +334,12 @@ pub fn cross_on_errands(
         &mut ae::movement::MotionModel,
         Option<&super::crossing::DepartureDecided>,
     )>,
-    mut occurrences: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
-    // When a crossing under a room-rewinding host may be made (XR4). A
-    // replay hides the other rooms, so a destination would read as dormant:
-    // a replay only decides (again) and the crossing waits for a live tick.
-    replay: Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
-    (tick, boundary): (Res<ambition_time::SimTick>, Option<Res<ae::ConfirmedFrameBoundary>>),
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
-    // The rooms each crossing touched, for a host that rewinds rooms alone.
-    mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
-    // The destination's walls as this body meets them, for its arrival.
-    collision: ambition_platformer2d_world::collision::CollisionWorld,
-    seats: super::crossing::SeatReads<bevy::prelude::Without<Errand>>,
 ) {
+    use super::crossing::{Crossed, Crosser, CrossingDestination, CrossingInto, CrossingRefusal};
     let Some(specs) = specs else {
         return;
     };
-    let mut edges: Option<Vec<(Entity, Entity)>> = None;
     for (body, mut errand, sim_id, config, origin, mut cluster, mut model, decided) in &mut bodies {
         if errand.outcome != ErrandOutcome::Pending || !matches!(advice.of(body).errand, ErrandSight::Door(_)) {
             super::crossing::forget_departure(&mut commands, body, decided);
@@ -356,116 +349,54 @@ pub fn cross_on_errands(
             continue;
         };
         let durable = ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts(&specs, config, origin);
-        let Ok(crossing) =
-            errand_crossing(&errand, body_room, durable, &specs, occurrences.as_deref(), items.iter())
-        else {
+        let Ok(crossing) = errand_crossing(&errand, body_room, durable, &specs, road.occurrences(), items.iter()) else {
             continue;
         };
-        // The reach of the body is its collision box, as for a take.
-        if !cluster.kinematics.aabb().strict_intersects(crossing.zone) {
+        // The reach of the body is its collision box, as for a take; a shut
+        // portal holds it in the zone.
+        if !cluster.kinematics.aabb().strict_intersects(crossing.zone) || !admission.lets_through(&crossing.zone_id) {
             super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
-        if !admission.lets_through(&crossing.zone_id) {
-            super::crossing::forget_departure(&mut commands, body, decided);
-            continue;
-        }
-        // Under a host that rewinds rooms alone, made only once the tick that
-        // decided it, for this destination, is confirmed (XR4).
         let destination = match crossing.into {
-            CrossInto::Live(into) => super::crossing::CrossingDestination::Live(into),
-            CrossInto::Dormant => super::crossing::CrossingDestination::Dormant(crossing.into_id.clone()),
+            CrossInto::Live(into) => CrossingDestination::Live(into),
+            CrossInto::Dormant => CrossingDestination::Dormant(crossing.into_id.clone()),
         };
-        if !super::crossing::departure_due(
-            &mut commands,
-            body,
-            decided,
-            &crossing.zone_id,
-            &destination,
-            tick.0,
-            boundary.as_deref(),
-            cuts.is_some(),
-        ) || replay.is_some()
-        {
+        if !road.due(&mut commands, body, decided, &crossing.zone_id, &destination) {
             continue;
         }
-        super::crossing::forget_departure(&mut commands, body, decided);
-        let edges = edges.get_or_insert_with(|| cohort.edges());
-        let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure([body], edges);
+        let rooms = specs.rooms();
+        let dormant = rooms.definition_by_id(&crossing.into_id);
         let into = match crossing.into {
-            CrossInto::Live(into) => into,
-            CrossInto::Dormant => {
-                let Some(occurrences) = occurrences.as_deref_mut() else {
-                    continue;
-                };
-                // The held item is not an edge of `moving` (XR1): asked apart,
-                // and put down at the arrival when it can be remembered there.
-                let held = cohort.held_by(&moving);
-                if moving.len() != 1 || !super::crossing::held_items_can_be_placed(&held, Some(occurrences)) {
-                    errand.outcome = ErrandOutcome::Refused(ErrandRefusal::CannotLeaveWhole);
-                    continue;
+            CrossInto::Live(into) => CrossingInto::Live {
+                into,
+                id: &crossing.into_id,
+                authored: specs.definition_in(into).map(|definition| &rooms.spec(definition).world),
+            },
+            CrossInto::Dormant => CrossingInto::Dormant {
+                id: &crossing.into_id,
+                authored: dormant.as_ref().map(|definition| &definition.spec().world),
+            },
+        };
+        let crosser = Crosser { body, from: body_room, sim_id, origin, durable, cluster: &mut cluster, model: &mut model };
+        match road.cross(&mut commands, crosser, into, crossing.arrival) {
+            Ok(Crossed::Moved(_)) => {}
+            // The errand ends with the body; the room builds it from its row.
+            Ok(Crossed::Left) => {
+                if let Some(reply) = errand.reply.take() {
+                    commands.queue(move |world: &mut bevy::prelude::World| {
+                        ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, Some(&reply),
+                            ambition_extension_sdk::action::ActionStage::Canceled, true, "body_left_live_rooms", "",
+                            Vec::new());
+                    });
                 }
-                let rooms = specs.rooms();
-                let into = rooms.definition_by_id(&crossing.into_id);
-                let authored = into.as_ref().map(|definition| &definition.spec().world);
-                let size = cluster.kinematics.size();
-                let Some(feet) =
-                    super::crossing::admit_dormant_arrival(&collision, authored, body, size, crossing.arrival)
-                else {
-                    errand.outcome = ErrandOutcome::Refused(ErrandRefusal::NoRoomToArrive);
-                    continue;
-                };
-                occurrences.note_origin_of(sim_id, origin);
-                if occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet) {
-                    let centre = ae::Vec2::new(feet.x, feet.y - size.y * 0.5);
-                    super::crossing::place_held_items_in_dormant(&mut commands, &held, &crossing.into_id, centre, occurrences);
-                    commands.entity(body).despawn();
-                    if let Some(cuts) = cuts.as_deref_mut() {
-                        cuts.0.insert(body_room);
-                    }
-                }
-                continue;
             }
-        };
-        // The crossing arrives only where it fits whole (XR2).
-        let authored = specs.definition_in(into).map(|definition| &specs.rooms().spec(definition).world);
-        let admitted = super::crossing::admit_crossing_arrival(
-            &cohort,
-            &seats,
-            &collision,
-            into,
-            authored,
-            body,
-            &cluster.kinematics,
-            crossing.arrival,
-            &moving,
-        );
-        let Some(arrival) = admitted else {
-            errand.outcome = ErrandOutcome::Refused(ErrandRefusal::NoRoomToArrive);
-            continue;
-        };
-        for member in &moving {
-            commands
-                .entity(*member)
-                .insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(into));
-        }
-        let held = cohort.held_by(&moving);
-        super::crossing::carry_held_items(&mut commands, &held, into, &crossing.into_id, arrival, occurrences.as_deref_mut());
-        if let Some(cuts) = cuts.as_deref_mut() {
-            cuts.0.extend([body_room, into]);
-        }
-        let moved_by = arrival - cluster.kinematics.pos;
-        let mut clusters = cluster.as_clusters_mut();
-        ae::movement::transit_body(&mut model, &mut clusters, arrival, ae::movement::TransitVelocity::Zero);
-        super::crossing::settle_crossing(&mut commands, body, Some(moved_by), &moving);
-        if let Some(occurrences) = occurrences.as_deref_mut() {
-            if durable {
-                let feet = ae::Vec2::new(arrival.x, arrival.y + clusters.kinematics.size().y * 0.5);
-                occurrences.note_origin_of(sim_id, origin);
-                let admitted = occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet);
-                // A body that walks is in no custody, and a body with a
-                // terminal row is not alive to walk.
-                debug_assert!(admitted, "the ledger refused the crossing of {sim_id:?}");
+            Err(refusal) => {
+                errand.outcome = ErrandOutcome::Refused(match refusal {
+                    CrossingRefusal::NoRoomToArrive => ErrandRefusal::NoRoomToArrive,
+                    CrossingRefusal::CannotLeaveWhole => ErrandRefusal::CannotLeaveWhole,
+                });
+                answer(&mut commands, &mut errand);
             }
         }
     }

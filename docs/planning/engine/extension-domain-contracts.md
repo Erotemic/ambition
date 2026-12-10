@@ -65,6 +65,33 @@ of the intro raid (played and skipped under the sync test), intro training,
 the dog's errands and scripted action results pass, with a unit witness for
 a draw answered at its grip.
 
+**Second customer, landed 2026-12-10: `actor.walk_to`.** A scene that sent a
+body somewhere polled `actor.arrived` or `actor.walk_failed`. Now a walk that
+asks for a result names one body and is `Queued`. The visit keeps the ticket,
+and `settle_visits` settles it when the walk ends: `arrived` (applied),
+`no_route` or `execution_failed` (failed), or `canceled` (`walk_replaced`)
+when another direction replaces it. `errand::cancel_replaced` cancels both
+the errand's ticket and the walk's. `leave_through` and `form_up` keep their
+immediate answer: a departure ends at its crossing, and a formation moves
+several bodies. A refused crossing now settles the errand's ticket too
+(`no_room_to_arrive`, `cannot_leave_whole`), and a fetch whose body leaves
+through the ledger is `canceled` (`body_left_live_rooms`); before this, both
+left the caller waiting. The headless scenario asks the way a script does:
+`Scenario::result_of` begins its request under an installed asker module's
+entry. A reply from an entry that no module declares loses its authority at
+the next cut, and the scenario's first try, made from an invented entry,
+was dropped silently for exactly that reason. The hub dog's walk to the
+basement's NPC door answers `arrived`
+(`a_fetch_said_in_the_authors_words`).
+
+**Next customers (open).** These operations still answer at acceptance, so
+their callers poll a condition. `actor.leave_through` should answer at its
+crossing: departed, or its `LeaveRefusal` (`actor.departed` and
+`actor.departure_refused` today). `actor.fight` should answer with the
+fight's outcome (`actor.beaten` today). Same pattern: `Queued` with a reply,
+one body or one encounter, settled by the native owner at the end and
+canceled when replaced.
+
 ## Keep protocol dependencies small
 
 The portable core supplies schema/wire primitives, checked call handles, execution

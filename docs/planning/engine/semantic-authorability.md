@@ -1,8 +1,8 @@
 # Semantic authorability and local correctness
 
-**State:** selected coordinating campaign, not an implementation receipt.
-**Execution:** [the queue](../queue.md#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
-selects the next work. Focused owners retain the design and acceptance of
+**State:** DONE 2026-12-10 ([reassessment](#reassessment-sa8-2026-12-10)).
+Remaining work is at its owners. **Execution:** [the queue](../queue.md#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
+keeps the closed row's receipt. Focused owners retain the design and acceptance of
 mechanics. This page owns the shared objective, evaluation and selection of
 bounded customer slices; it is not a second execution ledger.
 **Initial source:** `7eb01ad431d4` (2026-12-10 UTC). Re-measure on the actual
@@ -148,12 +148,12 @@ to every content task.
 | SA0 — Baseline | Not run (maintainer, 2026-12-10) |
 | SA1 — Local verification | [Performance and iteration](performance-and-iteration.md) and [test rationalization](../test-suite-rationalization.md): one cheap, explicit local lane using existing selection/preflight; no silent substitution for final gates. **Landed 2026-12-10:** `./run_tests.sh --local` ([receipt](../test-suite-rationalization.md#local-edit-feedback-sa1)) |
 | SA2 — Bounded discovery | [Authoring A1/A2/A9](authoring-and-tools.md): existing task query yields a small actionable packet with corpus status and escalation; prune stale entry paths and receipts where safe. **Landed 2026-12-10:** the bounded task packet ([receipt](authoring-and-tools.md#bounded-task-discovery-sa2)) |
-| SA3 — Complete operations | [Domain contracts](extension-domain-contracts.md), [architecture](architecture.md) and the actual mechanical owner: one admitted execution/result path, used by real consumers; remove redundant semantic paths. **Landed 2026-12-10 (first customer):** item gestures and the fetch errand answer at their real outcome ([receipt](extension-domain-contracts.md#complete-native-operations-sa3)) |
+| SA3 — Complete operations | [Domain contracts](extension-domain-contracts.md), [architecture](architecture.md) and the actual mechanical owner: one admitted execution/result path, used by real consumers; remove redundant semantic paths. **Landed 2026-12-10 (first customer):** item gestures and the fetch errand answer at their real outcome; second customer `actor.walk_to` ([receipt](extension-domain-contracts.md#complete-native-operations-sa3)) |
 | SA4 — Gameplay authorability | [Script-first](script-first-ambition-gameplay.md), [fast iteration](fast-iteration-implementation.md) and game pack owners: next real feature through data/procedural composition after any necessary native improvement. **Landed 2026-12-10:** a new move file needs no Rust edit ([receipt](script-first-ambition-gameplay.md#customer-driven-authorability-sa4)) |
 | SA5 — Behavioral checks | [Headless verification](headless-verification.md): small reusable native scenario setup, execution and diagnostics; preserve required full-profile witnesses. **Landed 2026-12-10:** `common::scenario` ([receipt](headless-verification.md#focused-behavioral-scenarios-sa5)) |
-| SA6 — Structural correctness | [Composition](capability-and-runtime-composition.md) and [simulation authority](simulation-authority-and-determinism.md): single-source declarations and phase/visibility contracts for demonstrated gaps |
-| SA7 — Targeted decomposition | [Actor kernel](actor-monolith-decomposition.md), [public SDK](public-sdk-1.0.md) and other owning modules: reduce exposed obligations or measured implementation context; keep meaningful private boundaries |
-| SA8 — Reassessment | Paired model results not run (maintainer, 2026-12-10). This page routes the remaining work to owners and retires the campaign when no selected actionable slice remains |
+| SA6 — Structural correctness | [Composition](capability-and-runtime-composition.md) and [simulation authority](simulation-authority-and-determinism.md): single-source declarations and phase/visibility contracts for demonstrated gaps. **Landed 2026-12-10 (declarations):** a domain's durable save section needs no persistence edit or version bump ([receipt](capability-and-runtime-composition.md#single-source-declarations-and-causal-visibility-sa6)) |
+| SA7 — Targeted decomposition | [Actor kernel](actor-monolith-decomposition.md), [public SDK](public-sdk-1.0.md) and other owning modules: reduce exposed obligations or measured implementation context; keep meaningful private boundaries. **Landed 2026-12-10:** one crossing road for errands and scenes ([receipt](cross-room-travel-and-custody.md#one-crossing-road-sa7-2026-12-10)) |
+| SA8 — Reassessment | Paired model results not run (maintainer, 2026-12-10). **Done 2026-12-10:** [reassessment](#reassessment-sa8-2026-12-10); remaining work routed to owners |
 
 For every selected customer, locate the native owner first. Demonstrate the
 existing route and record what the author must understand or duplicate. Where
@@ -169,6 +169,43 @@ scheduling or schema design and new reusable infrastructure. Smaller models
 can implement actual authored customers, localize gaps and perform bounded
 migrations along established seams. This is a suggested division, not a
 requirement to use a particular vendor/model or to run unreviewed changes.
+
+## Reassessment (SA8), 2026-12-10
+
+Paired model results were not run, by the maintainer's ruling: there is no
+suitable GPU, and smaller-model usability is a design principle here, not a
+hypothesis to test. The reassessment is architectural. Each slice's real
+customer works, and the receipt at its owner states the evidence and
+limitations:
+
+| Slice | What an author no longer has to know or edit | Receipt |
+| --- | --- | --- |
+| SA1 | Which cargo/pytest/content check covers a changed path, and whether a zero-test step was a pass | [local feedback](../test-suite-rationalization.md#local-edit-feedback-sa1) |
+| SA2 | Where a task's owner, content, docs and tests are, without reading the whole index | [task packet](authoring-and-tools.md#bounded-task-discovery-sa2) |
+| SA3 | When a draw, throw, fetch or walk happened or failed: the owner answers the ticket instead of the scene polling a condition | [complete operations](extension-domain-contracts.md#complete-native-operations-sa3) |
+| SA4 | The Rust allowlist a new move file needed | [authorability](script-first-ambition-gameplay.md#customer-driven-authorability-sa4) |
+| SA5 | How to boot, drive and diagnose a headless scene in authored words, including a result a script would ask for | [scenarios](headless-verification.md#focused-behavioral-scenarios-sa5) |
+| SA6 | The persistence crate, save version and rollback schema a new durable fact touched | [durable sections](capability-and-runtime-composition.md#single-source-declarations-and-causal-visibility-sa6) |
+| SA7 | The XR1-XR4 crossing transaction, which each road that moves a body between rooms reimplemented | [crossing road](cross-room-travel-and-custody.md#one-crossing-road-sa7-2026-12-10) |
+
+Correctness got stronger, not weaker. The crossing road removed four
+divergences between its two copies, and a caller is no longer left waiting
+on a refused crossing or a body that left through the ledger. A fetch with a
+full hand is refused when it is asked.
+
+Limitations:
+- The routine lane reports NOT RUN on this checkout while the renderer
+  submodule pin (`4d94b4791`) is unpushed. SA1's local checks do not depend
+  on it, and the push guards ran.
+- SA6's scheduling half has no selected defect.
+
+Routed next actions:
+- [Domain contracts](extension-domain-contracts.md#complete-native-operations-sa3)
+  holds the next operations whose callers still poll.
+- [Composition](capability-and-runtime-composition.md#single-source-declarations-and-causal-visibility-sa6)
+  holds the scheduling contract.
+- [Cross-room travel](cross-room-travel-and-custody.md#one-crossing-road-sa7-2026-12-10)
+  holds any third crossing road.
 
 ## Constraints and completion
 

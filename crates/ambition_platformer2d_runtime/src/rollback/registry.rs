@@ -488,7 +488,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 584 -> 585: A live room's definition is a shared handle cloned into each
 // frame and checksummed by its address, not an encoded catalog index; the
 // room set's checksum hashes the activation and start room ids.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 585;
+// 585 -> 586: The save's serde form, which its checksum hashes, keeps native
+// domains' durable sections in one keyed map; the day clock moved into it.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 586;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

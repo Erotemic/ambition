@@ -8,6 +8,7 @@
 //! mechanics (encounter defeat, switch latch, ability flags) one canonical form
 //! shared across sandbox and any future story / editor tooling.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -370,6 +371,24 @@ impl PersistedCheckpoint {
     }
 }
 
+/// A part of the durable save that one native domain owns: its key and the
+/// type of its value, declared beside the domain's own systems.
+///
+/// The save keeps each section as the RON text of its value under its key
+/// ([`AmbitionGameSaveData::section`]), so a domain adds a section without an
+/// edit to this crate and without a save version bump: a build that does not
+/// know a key keeps its text and writes it back unchanged. The domain still
+/// owns when it writes the section and when it restores from it (its
+/// `DurableHorizonSet` and `DurableRestoreSet` systems).
+///
+/// A key names its domain (`time.day_clock`). Changing a value's shape is the
+/// domain's migration: a section that does not read is refused with a warning
+/// and read as absent.
+pub trait DurableSection {
+    const KEY: &'static str;
+    type Value: Serialize + serde::de::DeserializeOwned;
+}
+
 /// Top-level sandbox save. Versioned so a future schema change can
 /// migrate or refuse to load gracefully.
 ///
@@ -445,11 +464,14 @@ pub struct AmbitionGameSaveData {
     /// a load catches up from what it had done. See [`PersistedLife`].
     #[serde(default)]
     pub(crate) lives: Vec<PersistedLife>,
-    /// The day clock as of its last hour, so a session started from the save
-    /// goes on at the hour the saved lives planned in. See
-    /// [`PersistedDayClock`].
-    #[serde(default)]
-    pub(crate) day_clock: Option<PersistedDayClock>,
+    /// Each native domain's durable section ([`DurableSection`]), by key, as
+    /// the RON text of its value.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) sections: BTreeMap<String, String>,
+    /// A v12 save's day clock, read only so that the v13 migration moves it
+    /// into its section (`time.day_clock`). Never written.
+    #[serde(default, rename = "day_clock", skip_serializing)]
+    pub(crate) legacy_day_clock: Option<LegacyDayClock>,
     /// The hours NPC lives booked of each thing at each place, so a body
     /// that catches up after a load does not use a thing another body
     /// already took in that hour. See [`PersistedBooking`].
@@ -474,8 +496,8 @@ pub struct PersistedWorldValue {
 /// One booking of a thing by NPC lives (`body::life::LifeLedger::bookings`):
 /// the place (a room's definition id), the thing, the hour (day * 24 + hour)
 /// and how much of it is taken, in thousandths of an hour. Thousandths, for
-/// the reason [`PersistedDayClock`] keeps whole seconds: a float removes the
-/// `Eq` derive.
+/// the reason the day clock's section keeps whole seconds: a float removes
+/// the `Eq` derive.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct PersistedBooking {
     pub place: String,
@@ -484,14 +506,12 @@ pub struct PersistedBooking {
     pub taken_thousandths: u32,
 }
 
-/// The day clock (`ambition_time::DayClock`): the day, from 1, and the whole
-/// sim seconds since its midnight. Whole seconds, for the reason
-/// [`PersistedWhereabouts::Placed`] keeps integer pixels: a float removes the
-/// `Eq` derive, and the clock is written once an hour, not every tick.
+/// The day clock as v7 to v12 kept it, as its own field; read only by the
+/// v13 migration. The day clock's section has the same shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PersistedDayClock {
-    pub day: u32,
-    pub seconds: u32,
+pub(crate) struct LegacyDayClock {
+    day: u32,
+    seconds: u32,
 }
 
 /// One character's life as its body last lived it (`body::life::LifeLedger`):
@@ -535,12 +555,14 @@ pub struct PersistedBodyModuleRecord {
 /// v5 adds `module_records`. v6 adds `lives`. v7 adds `day_clock`. v8 adds
 /// `bookings`. v9 adds checkpoint material. v10 adds `body_module_records`.
 /// v11 adds `world_values`. v12 adds each minted item's canonical extent.
+/// v13 adds the native domains' durable `sections` and moves `day_clock` into
+/// its section; a new section needs no bump (see [`DurableSection`]).
 ///
 /// The bump is on an additive change. With `#[serde(default)]`, a v4 file loads
 /// with an empty list, which is the correct reading. The bump makes a v5 file
 /// `FromTheFuture` to a v4 build, so that build does not overwrite it and drop
 /// the records it cannot read.
-pub const CURRENT_SAVE_VERSION: u32 = 12;
+pub const CURRENT_SAVE_VERSION: u32 = 13;
 
 /// What a file with no `version` field actually is: written by a build from
 /// before the field existed, i.e. v1.
@@ -605,7 +627,8 @@ impl AmbitionGameSaveData {
             module_records: Vec::new(),
             body_module_records: Vec::new(),
             lives: Vec::new(),
-            day_clock: None,
+            sections: BTreeMap::new(),
+            legacy_day_clock: None,
             bookings: Vec::new(),
             world_values: Vec::new(),
         }
@@ -859,14 +882,31 @@ impl AmbitionGameSaveData {
         self.lives = lives;
     }
 
-    /// The day clock the save keeps, if any.
-    pub fn day_clock(&self) -> Option<PersistedDayClock> {
-        self.day_clock
+    /// The value of section `S`, if the save keeps it. A section that does not
+    /// read as `S::Value` is warned about and read as absent.
+    pub fn section<S: DurableSection>(&self) -> Option<S::Value> {
+        let text = self.sections.get(S::KEY)?;
+        ron::from_str(text)
+            .map_err(|error| bevy::log::warn!("the save's section `{}` does not read: {error}", S::KEY))
+            .ok()
     }
 
-    /// Replace the day clock.
-    pub fn set_day_clock(&mut self, day_clock: Option<PersistedDayClock>) {
-        self.day_clock = day_clock;
+    /// Keep `value` as section `S`, or remove the section with `None`.
+    pub fn set_section<S: DurableSection>(&mut self, value: Option<&S::Value>) {
+        match value.map(ron::ser::to_string) {
+            Some(Ok(text)) => {
+                self.sections.insert(S::KEY.to_owned(), text);
+            }
+            Some(Err(error)) => bevy::log::warn!("section `{}` cannot be written: {error}", S::KEY),
+            None => {
+                self.sections.remove(S::KEY);
+            }
+        }
+    }
+
+    /// The keys of the sections the save keeps, in order.
+    pub fn section_keys(&self) -> impl Iterator<Item = &str> {
+        self.sections.keys().map(String::as_str)
     }
 
     /// The bookings of NPC lives the save keeps, in key order.
@@ -929,7 +969,8 @@ impl AmbitionGameSaveData {
             module_records,
             body_module_records,
             lives,
-            day_clock,
+            sections,
+            legacy_day_clock: _,
             bookings,
             world_values,
         } = self;
@@ -951,7 +992,8 @@ impl AmbitionGameSaveData {
             module_records: o_module_records,
             body_module_records: o_body_module_records,
             lives: o_lives,
-            day_clock: o_day_clock,
+            sections: o_sections,
+            legacy_day_clock: _,
             bookings: o_bookings,
             world_values: o_world_values,
         } = other;
@@ -977,7 +1019,7 @@ impl AmbitionGameSaveData {
         check("module_records", module_records == o_module_records);
         check("body_module_records", body_module_records == o_body_module_records);
         check("lives", lives == o_lives);
-        check("day_clock", day_clock == o_day_clock);
+        check("sections", sections == o_sections);
         check("bookings", bookings == o_bookings);
         check("world_values", world_values == o_world_values);
         differ
@@ -1106,6 +1148,14 @@ impl AmbitionGameSaveData {
                 // v11 → v12: additive. A v11 minted row names no extent; it was
                 // rebuilt at the default minted extent, which it keeps.
                 11 => {}
+                // v12 → v13: the day clock's own field becomes its section.
+                12 => {
+                    if let Some(clock) = self.legacy_day_clock.take() {
+                        if let Ok(text) = ron::ser::to_string(&clock) {
+                            self.sections.insert("time.day_clock".to_owned(), text);
+                        }
+                    }
+                }
                 // A version bump without a migration step is an incompatibility,
                 // not a panic. The caller preserves the bytes and uses defaults.
                 other => {
@@ -1138,7 +1188,8 @@ impl AmbitionGameSaveData {
             module_records,
             body_module_records,
             lives,
-            day_clock,
+            sections,
+            legacy_day_clock,
             bookings,
             world_values,
         } = self;
@@ -1158,7 +1209,8 @@ impl AmbitionGameSaveData {
         module_records.clear();
         body_module_records.clear();
         lives.clear();
-        *day_clock = None;
+        sections.clear();
+        *legacy_day_clock = None;
         bookings.clear();
         world_values.clear();
     }
@@ -1167,6 +1219,35 @@ impl AmbitionGameSaveData {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A section a test declares, as a domain would.
+    struct TestSection;
+    impl DurableSection for TestSection {
+        const KEY: &'static str = "test.count";
+        type Value = u32;
+    }
+
+    /// A SECTION IS THE DOMAIN'S, AND THE SAVE CARRIES ONE IT DOES NOT KNOW.
+    /// A section round-trips through the save's RON; a key no build declares
+    /// is kept and written back; a v12 file's day clock becomes its section.
+    #[test]
+    fn a_section_round_trips_an_unknown_one_is_kept_and_v12s_clock_becomes_a_section() {
+        let mut data = AmbitionGameSaveData::new();
+        data.set_section::<TestSection>(Some(&7));
+        data.sections.insert("future.domain".into(), "(level: 3)".into());
+        let text = ron::ser::to_string(&data).unwrap();
+        let back: AmbitionGameSaveData = ron::from_str(&text).unwrap();
+        assert_eq!(back.section::<TestSection>(), Some(7));
+        assert_eq!(back.section_keys().collect::<Vec<_>>(), ["future.domain", "test.count"]);
+        assert_eq!(back, data);
+
+        let mut v12: AmbitionGameSaveData =
+            ron::from_str("(version: 12, day_clock: Some((day: 2, seconds: 30)))").unwrap();
+        assert_eq!(v12.migrate(), SaveCompatibility::Migrated { from: 12 });
+        assert_eq!(v12.sections.get("time.day_clock").map(String::as_str), Some("(day:2,seconds:30)"));
+        assert!(v12.legacy_day_clock.is_none());
+        assert!(!ron::ser::to_string(&v12).unwrap().contains("day_clock:"), "the old field is never written");
+    }
 
     #[test]
     fn a_checkpoint_file_keeps_material_without_float_equality() {
@@ -1219,7 +1300,7 @@ mod tests {
                     record: vec![2],
                 }])
             }),
-            (vec!["day_clock"], |d| d.set_day_clock(Some(PersistedDayClock { day: 2, seconds: 30 }))),
+            (vec!["sections"], |d| d.set_section::<TestSection>(Some(&7))),
             (vec!["world_values"], |d| { d.put_world_value("bridge", vec![1]); }),
             (vec!["bookings"], |d| {
                 d.set_bookings(vec![PersistedBooking {
@@ -1302,7 +1383,7 @@ mod tests {
             "module_records",
             "body_module_records",
             "lives",
-            "day_clock",
+            "sections",
             "bookings",
             "world_values",
         ]
@@ -1664,7 +1745,8 @@ mod tests {
             module_records,
             body_module_records,
             lives,
-            day_clock,
+            sections,
+            legacy_day_clock,
             bookings,
             world_values,
         } = &data;
@@ -1684,7 +1766,8 @@ mod tests {
                 && module_records.is_empty()
                 && body_module_records.is_empty()
                 && lives.is_empty()
-                && day_clock.is_none()
+                && sections.is_empty()
+                && legacy_day_clock.is_none()
                 && bookings.is_empty()
                 && world_values.is_empty(),
             "a new save carries no durable world facts to retract"

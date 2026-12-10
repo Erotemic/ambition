@@ -728,6 +728,36 @@ new scheduler. [Simulation authority](simulation-authority-and-determinism.md#s5
 owns the deterministic execution and replay acceptance. Preserve relevant
 profile/absence and native replay witnesses when changing ordering.
 
+**Landed 2026-12-10: a native domain's durable section.** A domain's
+durable fact had to be written into `ambition_persistence::save_data`, a
+crate the domain depends on but does not own: the day clock was a typed
+field there with its getter, setter, reset arm, diff arm, a save-version
+bump and its own migration, and, because the save's serde form is part of
+the rollback checksum, a GGRS schema bump. Now a domain declares a
+`DurableSection` (a key that names the domain and its value type) beside its
+own systems. The save keeps each section as the RON text of its value under
+its key. A build that does not know a key keeps its text and writes it back
+unchanged, and a section that does not read is warned about and read as
+absent. A new section needs no edit to `ambition_persistence`, no save
+version and no rollback schema bump, because the save's serde form does not
+change. The domain still decides when it writes and restores the section
+(its `DurableHorizonSet` and `DurableRestoreSet` systems), so persistence
+stays separate from rewind. The first consumer is the day clock
+(`DayClockSection`, `time.day_clock`, in the actor crate's `body/life.rs`).
+Save v13 moves a v12 file's `day_clock` field into that section. The field
+is read but never written.
+Evidence: the persistence library's 141 tests, including a witness that
+covers the round trip, the unknown key and the v12 migration. App tests:
+the scientist's saved clock, a bag changed mid-window, death restores the
+checkpoint, a save remembers where you left things, and the rollback schema
+baseline at v586. That one bump is for moving the day clock out of its
+field. Two of the save tests' expected rows predated the occurrence origins
+of `a2401d727` (AW4) and now name the authored room.
+
+The scheduling half of SA6 (writer, input cut and visibility contracts)
+has no selected defect yet; it stays with this section and with
+[simulation authority](simulation-authority-and-determinism.md#s5--phase-and-ownership-decomposition).
+
 ## Separation mechanisms
 
 | Mechanism | Legitimate use | Reject |

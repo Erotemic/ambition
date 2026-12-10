@@ -135,9 +135,9 @@ links to.
   — common authored/generated room resolution, deterministic identity,
   bounded residency and the parallel hotel/dungeon implementation campaign.
 - [`engine/semantic-authorability.md`](engine/semantic-authorability.md)
-  — coordinating campaign for bounded agent context, complete semantic
-  operations and cheap verification (no model evaluation: maintainer, 2026-12-10);
-  selects work through the existing queue and focused owners.
+  — done 2026-12-10: bounded agent context, complete semantic operations and
+  cheap verification (no model evaluation: maintainer, 2026-12-10); its
+  reassessment routes the follow-ups to their owners.
 - [`engine/remaining-gameplay-and-authoring-work.md`](engine/remaining-gameplay-and-authoring-work.md)
   — reconciliation of the delivered audits and chargen work, missing gameplay
   contracts, remaining pose work, and links to unfinished work at its owners.

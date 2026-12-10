@@ -51,10 +51,9 @@ calling it done, and go on to the next.
    [runtime authoring audit](engine/runtime-authoring-audit-2026-11-14/README.md)
    proposes migrations that need their own product benefit first.
 4. **Architecture and correctness.** [SEMANTIC-AUTHORABILITY](#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
-   coordinates the next bounded architecture slices: cheap local verification,
-   task discovery and complete native operations for real authored customers.
-   Start its actionable local-loop/discovery work before further
-   speculative decomposition; do not defer the earlier product priorities.
+   is done (2026-12-10); its next operations, scheduling contract and
+   crossing roads are at their owners. Do not defer the earlier product
+   priorities.
    [ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries) (the
    2026-11-21 plan), [EXECUTION-COST](#execution-cost--specialize-gameplay-work-at-its-actual-inputs), [BUILD-BOUNDARIES](#build-boundaries--share-implementation-after-typed-selection),
    [AP14](#ap14--actor-kernel-decomposition), [A7](#a7--make-item-occurrence-authority-explicit-where-it-carries-a-real-invariant) and [TEST-LANES](#test-lanes--keep-required-test-lanes-executable). The
@@ -93,43 +92,6 @@ or updating their source. Check with
 `python3 scripts/checks/check_planning_anchors_resolve.py`.
 
 ## P0 — architecture and correctness
-
-### SEMANTIC-AUTHORABILITY — make correct changes require less nonlocal knowledge
-
-**Owner:** [semantic authorability and local correctness](engine/semantic-authorability.md).
-**State:** IN PROGRESS. SA1 landed 2026-12-10 (`./run_tests.sh --local`);
-SA2 landed 2026-12-10 (the bounded `agent_query.py task` packet); SA3's
-first customer (item gestures and the fetch errand answer at their real
-outcome), SA4's (a new move file needs no Rust edit) and SA5's
-(`common::scenario`) landed 2026-12-10.
-SA0, SA8 and all model evaluation are not run (maintainer, 2026-12-10): no
-suitable GPU, and smaller-model usability is a design principle, not a
-hypothesis to validate. This row coordinates existing owners, not a parallel
-execution queue. The earlier portal, Hobford and script-first product
-priorities remain in force.
-
-**Customer:** routine content and gameplay work, and bounded native changes,
-by any author. A green routine lane or schema census does not show that a
-change is easy to localize, author and verify.
-
-**Next action:** SA6 and SA7 for demonstrated gaps, then the next real
-gameplay customer for SA3/SA4 (the `actor.walk_to` visit has the same
-accept-then-poll shape the fetch had), with SA5 alongside it. Route declaration,
-scheduling and decomposition gaps to their existing owners (SA6/SA7). Do not
-reopen the completed script-first or content-data census merely to increase
-counts.
-
-**Acceptance:** a working cheap local feedback path that names its evidence
-and outstanding final gates; bounded task orientation; and real authored
-customers using complete shared native operations with no avoidable engine
-edits. Preserve required profile/replay and routine checks. Owner-specific
-acceptance remains with
-[ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries),
-[TEST-LANES](#test-lanes--keep-required-test-lanes-executable),
-[CONTENT-AS-DATA](#content-as-data--content-still-written-as-rust),
-[I2/I3](#i2i3--finish-independent-content-authoring-and-safe-reload) and
-[AP14](#ap14--actor-kernel-decomposition). Retire this row when its selected
-cross-owner outcomes are demonstrated; route remaining work to those owners.
 
 ### ARCHITECTURE-COMPOSITION — link owned facts and preserve causal boundaries
 
@@ -3138,6 +3100,10 @@ the game draws the same at each tier.
 ## Receipts
 
 Closed rows retained only where an open row, a script or an inbound link still needs their identity.
+
+### SEMANTIC-AUTHORABILITY — make correct changes require less nonlocal knowledge
+
+Done 2026-12-10: SA1–SA7 landed, each with a real customer: `./run_tests.sh --local`, the bounded task packet, draw/throw/fetch/walk answered at their real outcome, a move file with no Rust edit, `common::scenario`, durable save sections, and one crossing road. SA0/SA8 model evaluation not run (maintainer). Follow-ups at their owners. Owner: [semantic authorability](engine/semantic-authorability.md#reassessment-sa8-2026-12-10).
 
 ### BOSS-CHARACTER — one character path for bosses — ✅ DONE 2026-11-21
 

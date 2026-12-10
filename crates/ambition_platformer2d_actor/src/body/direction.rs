@@ -335,7 +335,9 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("actor", "walk_to"),
-            summary: "send each body of a character in the asking room to a named place, to stay there",
+            summary: "send each body of a character in the asking room to a named place, to stay there; \
+                asked for a result (one body), it answers when the walk ends: `arrived`, `no_route`, \
+                `execution_failed`, or canceled `walk_replaced`",
             params: &[CHARACTER, PLACE, BRAIN],
         },
         walk_to,
@@ -722,6 +724,7 @@ fn send(
     verb: &str,
     leaving: bool,
     spacing: f32,
+    reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 ) -> CommandOutcome {
     let (Some(character), Some(place), Some(brain)) = (Who::of(&args[0]), args[1].as_name(), args[2].as_name()) else {
         return CommandOutcome::refused(format!("`actor.{verb}` takes a character, a place and a brain preset"));
@@ -732,6 +735,11 @@ fn send(
     };
     if !(spacing * (cast.len() - 1) as f32).is_finite() {
         return CommandOutcome::refused("the formation span must be finite");
+    }
+    // One ticket settles once: a walk that asks for a result names one body.
+    if reply.is_some() && cast.len() != 1 {
+        return CommandOutcome::refused(format!(
+            "`actor.{verb}` that asks for a result names one body; {character} names {}", cast.len()));
     }
     let mut sent = 0;
     for (index, (body, sim_id, at)) in cast.into_iter().enumerate() {
@@ -749,7 +757,7 @@ fn send(
         if let Some(mut life) = entity.get_mut::<super::life::Life>() {
             super::life::yield_to_direction(&mut life);
         }
-        entity.insert(Visit::owned(point, VisitOwner::Direction));
+        entity.insert(Visit::owned(point, VisitOwner::Direction).answering(reply.clone()));
         if leaving {
             entity.insert(Leaving::through(place));
         } else {
@@ -762,7 +770,7 @@ fn send(
         let what = if leaving { "loading zone" } else { "place" };
         return CommandOutcome::refused(format!("the room of {character} has no {what} named `{place}`"));
     }
-    CommandOutcome::Done
+    if reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
 
 fn bind_direction(entity: &mut bevy::ecs::world::EntityWorldMut<'_>) {
@@ -824,12 +832,12 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
 
 fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
-    send(world, args, room, "walk_to", false, 0.0)
+    send(world, args, room, "walk_to", false, 0.0, context.reply.clone())
 }
 
 fn leave_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
-    send(world, args, room, "leave_through", true, 0.0)
+    send(world, args, room, "leave_through", true, 0.0, None)
 }
 
 fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
@@ -837,7 +845,7 @@ fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     let Some(spacing) = args[2].as_number().map(|value| value as f32).filter(|value| value.is_finite()) else {
         return CommandOutcome::refused("actor.form_up needs finite spacing in pixels");
     };
-    send(world, &[args[0].clone(), args[1].clone(), args[3].clone()], room, "form_up", false, spacing)
+    send(world, &[args[0].clone(), args[1].clone(), args[3].clone()], room, "form_up", false, spacing, None)
 }
 
 fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
@@ -1561,7 +1569,7 @@ fn gone(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
 pub fn leave_through_zones(
     mut commands: Commands,
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    cohort: super::crossing::CrossingCohort,
+    mut road: super::crossing::CrossingRoad<bevy::prelude::Without<Leaving>>,
     mut bodies: Query<(
         Entity,
         &mut Leaving,
@@ -1573,27 +1581,16 @@ pub fn leave_through_zones(
         &mut ae::movement::MotionModel,
         Option<&super::crossing::DepartureDecided>,
     )>,
-    mut occurrences: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
-    // When a crossing under a room-rewinding host may be made (XR4). A
-    // replay hides the other rooms, so a destination would read as dormant:
-    // a replay only decides (again) and the crossing waits for a live tick.
-    replay: Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
-    (tick, boundary): (bevy::prelude::Res<ambition_time::SimTick>, Option<bevy::prelude::Res<ae::ConfirmedFrameBoundary>>),
     // What a player's crossing of the same zone reads (XR2): a shut gate
     // portal lets nobody through, and a dialed ring leads where it is dialed.
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     network: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GateNetworkState>>,
-    // The rooms each crossing touched, for a host that rewinds rooms alone.
-    mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
-    // The destination's walls as this body meets them, for its arrival.
-    collision: ambition_platformer2d_world::collision::CollisionWorld,
-    seats: super::crossing::SeatReads<bevy::prelude::Without<Leaving>>,
 ) {
+    use super::crossing::{Crossed, Crosser, CrossingDestination, CrossingInto, CrossingRefusal};
     use ae::AabbExt;
     let Some(specs) = specs else {
         return;
     };
-    let mut edges: Option<Vec<(Entity, Entity)>> = None;
     for (body, mut leaving, visit, sim_id, config, origin, mut cluster, mut model, decided) in &mut bodies {
         if leaving.refused.is_some() {
             continue;
@@ -1637,122 +1634,41 @@ pub fn leave_through_zones(
                 .collect()
         });
         let destination = match (&routed, live_into.as_slice()) {
-            (None, _) => super::crossing::CrossingDestination::Leaves,
-            (Some(_), [into]) => super::crossing::CrossingDestination::Live(*into),
-            (Some(transition), []) => {
-                super::crossing::CrossingDestination::Dormant(transition.target.id().to_string())
-            },
-            (Some(_), [_, _, ..]) => super::crossing::CrossingDestination::Undetermined,
+            (None, _) => CrossingDestination::Leaves,
+            (Some(_), [into]) => CrossingDestination::Live(*into),
+            (Some(transition), []) => CrossingDestination::Dormant(transition.target.id().to_string()),
+            (Some(_), [_, _, ..]) => CrossingDestination::Undetermined,
         };
-        // Under a host that rewinds rooms alone, made only once the tick that
-        // decided it, for this destination, is confirmed (XR4).
-        if !super::crossing::departure_due(
-            &mut commands,
-            body,
-            decided,
-            &leaving.zone,
-            &destination,
-            tick.0,
-            boundary.as_deref(),
-            cuts.is_some(),
-        ) || replay.is_some()
-        {
+        if !road.due(&mut commands, body, decided, &leaving.zone, &destination) {
             continue;
         }
-        super::crossing::forget_departure(&mut commands, body, decided);
-        let edges = edges.get_or_insert_with(|| cohort.edges());
-        let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure([body], edges);
-        let durable = ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts(&specs, config, origin);
-        let Some(transition) = routed else {
-            super::crossing::settle_crossing(&mut commands, body, None, &moving);
-            for gone in moving {
-                commands.entity(gone).despawn();
-            }
-            continue;
-        };
-        let into_id = transition.target.id().to_string();
-        let size = cluster.kinematics.size();
-        match live_into.as_slice() {
-            [into] => {
-                // The crossing arrives only where it fits whole (XR2).
-                let admitted = super::crossing::admit_crossing_arrival(
-                    &cohort,
-                    &seats,
-                    &collision,
-                    *into,
-                    Some(&transition.target.spec().world),
-                    body,
-                    &cluster.kinematics,
-                    transition.arrival,
-                    &moving,
-                );
-                let Some(arrival) = admitted else {
-                    leaving.refused = Some(LeaveRefusal::NoRoomToArrive);
-                    continue;
-                };
-                let feet = ae::Vec2::new(arrival.x, arrival.y + size.y * 0.5);
-                for moving in &moving {
-                    commands
-                        .entity(*moving)
-                        .insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(*into))
-                        .remove::<(Leaving, Visit)>();
-                }
-                commands.entity(body).insert(Departed { zone: leaving.zone.clone(), from: body_room });
-                let held = cohort.held_by(&moving);
-                super::crossing::carry_held_items(&mut commands, &held, *into, &into_id, arrival, occurrences.as_deref_mut());
-                if let Some(cuts) = cuts.as_deref_mut() {
-                    cuts.0.extend([body_room, *into]);
-                }
-                let moved_by = arrival - cluster.kinematics.pos;
-                let mut clusters = cluster.as_clusters_mut();
-                ae::movement::transit_body(&mut model, &mut clusters, arrival, ae::movement::TransitVelocity::Zero);
-                super::crossing::settle_crossing(&mut commands, body, Some(moved_by), &moving);
-                if durable {
-                    if let Some(occurrences) = occurrences.as_deref_mut() {
-                        occurrences.note_origin_of(&sim_id, origin);
-                        let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);
-                    }
-                }
-            }
+        let into_id = routed.as_ref().map(|transition| transition.target.id().to_string()).unwrap_or_default();
+        let authored = routed.as_ref().map(|transition| &transition.target.spec().world);
+        let into = match (&routed, live_into.as_slice()) {
+            (None, _) => CrossingInto::Leaves,
+            (Some(_), [into]) => CrossingInto::Live { into: *into, id: &into_id, authored },
+            (Some(_), []) => CrossingInto::Dormant { id: &into_id, authored },
             // Several live instances of the destination: no one of them is
             // the destination, and this is not a dormant room. The body waits
             // in the zone, whole, until one instance remains.
-            [_, _, ..] => {}
-            // A durable body is rebuilt in the room it went to from its row.
-            // Its row says nothing of what goes with it, so it goes alone;
-            // what it holds is put down at its arrival there, when every
-            // item can be remembered there. Otherwise it stays, whole, and
-            // says why.
-            [] if durable
-                && (moving.len() != 1
-                    || !super::crossing::held_items_can_be_placed(&cohort.held_by(&moving), occurrences.as_deref())) =>
-            {
-                leaving.refused = Some(LeaveRefusal::CannotLeaveWhole);
+            (Some(_), [_, _, ..]) => continue,
+        };
+        let nominal = routed.as_ref().map_or(ae::Vec2::ZERO, |transition| transition.arrival);
+        let durable = ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts(&specs, config, origin);
+        let crosser = Crosser { body, from: body_room, sim_id, origin, durable, cluster: &mut cluster, model: &mut model };
+        match road.cross(&mut commands, crosser, into, nominal) {
+            Ok(Crossed::Moved(moving)) => {
+                for member in &moving {
+                    commands.entity(*member).remove::<(Leaving, Visit)>();
+                }
+                commands.entity(body).insert(Departed { zone: leaving.zone.clone(), from: body_room });
             }
-            [] => {
-                if durable {
-                    let authored = Some(&transition.target.spec().world);
-                    let Some(feet) =
-                        super::crossing::admit_dormant_arrival(&collision, authored, body, size, transition.arrival)
-                    else {
-                        leaving.refused = Some(LeaveRefusal::NoRoomToArrive);
-                        continue;
-                    };
-                    if let Some(occurrences) = occurrences.as_deref_mut() {
-                        occurrences.note_origin_of(&sim_id, origin);
-                        let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);
-                        let held = cohort.held_by(&moving);
-                        let centre = ae::Vec2::new(feet.x, feet.y - size.y * 0.5);
-                        super::crossing::place_held_items_in_dormant(&mut commands, &held, &into_id, centre, occurrences);
-                    }
-                }
-                if let Some(cuts) = cuts.as_deref_mut() {
-                    cuts.0.insert(body_room);
-                }
-                super::crossing::settle_crossing(&mut commands, body, None, &moving);
-                for gone in moving {
-                    commands.entity(gone).despawn();
-                }
+            Ok(Crossed::Left) => {}
+            Err(refusal) => {
+                leaving.refused = Some(match refusal {
+                    CrossingRefusal::NoRoomToArrive => LeaveRefusal::NoRoomToArrive,
+                    CrossingRefusal::CannotLeaveWhole => LeaveRefusal::CannotLeaveWhole,
+                });
             }
         }
     }

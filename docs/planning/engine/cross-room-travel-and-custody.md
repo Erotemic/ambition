@@ -661,6 +661,40 @@ the trip, including a dormant booking control. Keep room C correcting
 while the operation waits and commits. A hand-stamped membership test
 does not exercise the faulty boundary.
 
+## One crossing road (SA7, 2026-12-10)
+
+The errand's road (`errand::cross_on_errands`) and a scene's leave-through
+(`direction::leave_through_zones`) each wrote the direct-crossing transaction
+out in full: the XR4 confirmation gate, the cohort (XR1), live and dormant
+arrival admission (XR2), the membership writes, the held items, the history
+cut, the transit, the REL3 settlement and the ledger rows. Each XR slice had
+to change both, and the copies had drifted:
+
+- With no ledger, a durable body leaving for a room that is not live was
+  despawned without a row; an errand waited in the zone forever.
+- A ledger that refused the dormant row was ignored by one road and retried
+  every tick by the other.
+- Only the leave-through settled the splits (rides, captures) before the
+  despawn.
+- A refused crossing ended the errand without settling its caller's ticket.
+
+`crossing::CrossingRoad` (one system parameter) now owns how a body goes:
+`due` is the XR4 gate and `cross` is the transaction. A road decides only
+where its body goes and when it stands in the zone. Where the copies
+differed, one rule now applies. Into a room that is not live, a durable body
+goes alone, and only when the ledger remembers it and what it holds there;
+otherwise the crossing is `CannotLeaveWhole` and the cohort stays whole. Any
+other body, and a cohort the zone leads nowhere, leaves the world after its
+splits settle. A third road (a life's cross-room walk, for instance) calls
+`cross` and does not reimplement it. No third road exists yet; when a
+customer selects one, it is this section's next action.
+
+Evidence: the actor crate's 572 unit tests, and 130 `app_it` tests covering
+the dog's errands, a rider leaving with its mount, rooms that rewind alone,
+a character left elsewhere, the gate network, the raid brute and intro
+scenes (played, skipped and under the sync test), a broken wall, a carried
+item crossing rooms, two players in two live rooms and room occupants.
+
 ## Execution order and cost
 
 First establish XR1's complete native cohort and XR4's accepted publication

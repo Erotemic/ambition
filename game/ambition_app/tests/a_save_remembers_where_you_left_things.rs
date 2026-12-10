@@ -310,7 +310,8 @@ fn an_object_left_in_another_room_is_lying_there_after_a_load() {
                 x: dropped.0.round() as i32,
                 y: dropped.1.round() as i32,
             },
-        )],
+        )
+        .from_origin(Some(SOURCE_ROOM.to_string()))],
         "⭐⭐ NON-VACUITY: the file must actually SAY where the object is, and say \
          it about exactly one occurrence. A save that wrote nothing here would \
          make both loads below pass for the reason this slice exists to remove"
@@ -399,7 +400,8 @@ fn a_weapon_in_your_hands_is_still_in_your_hands_after_a_load() {
         vec![PersistedOccurrence::new(
             reward.as_str(),
             PersistedWhereabouts::InCustody
-        )],
+        )
+        .from_origin(Some(TWO_ITEM_ROOM.to_string()))],
         "⭐ NON-VACUITY: the file must record the object as carried. Anything else \
          and the load below is not being asked the question this fixture is about"
     );

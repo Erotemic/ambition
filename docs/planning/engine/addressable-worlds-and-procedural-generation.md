@@ -1,0 +1,270 @@
+# Addressable worlds and procedural generation
+
+**State:** selected for implementation with Hylbert's Hotel as the first
+production customer. Design and acceptance, not an implementation receipt.
+**Execution:** [ADDRESSABLE-WORLDS](../queue.md#addressable-worlds--resolve-rooms-without-enumerating-the-world)
+selects this campaign. Follow the ordered slices below and update the queue
+with the next incomplete slice. The [hotel](../game/hylberts-hotel.md) owns
+product details and provides the entry point for a hotel task.
+**Initial source:** `1f32baefaba8` (2026-12-10 UTC). The observations below
+are static source findings, not build, runtime or timing results. Re-measure
+on the assigned checkout before edits.
+
+## Goal and scope
+
+A world need not be finite, and its complete topology need not be known at
+session admission. Resolve a logical room address into an immutable room
+definition and its outgoing connections. Construct, publish, transfer,
+retire and restore that room through the existing native operations.
+Authored worlds and generated worlds use one path. A finite explicit graph
+remains a valid world definition, but not a requirement for every world.
+
+The hotel requires direct access to positive integer room addresses with
+hundreds of digits, bounded materialization, and ordinary persistent object
+behavior. A second customer is a small seeded playable dungeon with a
+planned finite topology. Together they test implicit and explicit generation.
+The engine does not need to know what a hotel or a roguelike is.
+
+Engine responsibilities are address resolution, definition lifetime,
+construction, transitions, residency, persistence and exact content admission.
+Game providers own topology, numerical addressing, generation rules, seed
+selection, encounter and reward policy, run progression and death rules.
+Extract small general utilities (stable seed derivation, template operations,
+weighted selection) only when an actual consumer needs them. Do not select
+an additional scripting backend, a generic constraint solver, a new editor,
+a universal procedural grammar, or a new crate without evidence. A roguelike
+run policy is not a native simulation policy.
+
+## Existing contracts and first inspection points
+
+Keep the [architecture owner](architecture.md),
+[construction](construction-and-reconstitution.md),
+[immutable content](immutable-content-and-transactional-construction.md),
+[room transitions](room-transition-loading.md),
+[checkpoint restoration](checkpoint-restoration-protocol.md),
+[residency](open-world-runtime-and-residency.md),
+[provenance](instance-lifetime-provenance-and-persistence.md),
+[readiness](readiness-driven-room-transitions.md) and
+[peer room commits](peer-room-commit-protocol.md) contracts. These plans own
+their domains; this plan selects only the necessary generalization.
+Preserve [ADR 0021](../../adr/0021-authoring-backend-agnostic-world-ir.md),
+[ADR 0026](../../adr/0026-immutable-prepared-content-and-exact-session-identity.md),
+[ADR 0030](../../adr/0030-spawn-provenance-is-data.md),
+[ADR 0039](../../adr/0039-evidence-based-crate-boundaries.md), and
+[ADR 0040](../../adr/0040-correctness-by-construction-and-permissive-composition.md).
+
+| Source entry point at the initial revision | Question for AW0 |
+| --- | --- |
+| `crates/ambition_platformer2d_world/src/rooms/room_graph.rs` | `RoomSet` owns shared finite rooms, a graph, initial selections and the live-instance mint; `LiveRoomDefinition` is an index. Which readers require a finite catalog, and which need only a definition? |
+| `crates/ambition_platformer2d_session/src/lifecycle_commit.rs` | `RoomTransitionIntent` names a target string, but ordinary `RoomArrival` positions can depend on destination geometry. Where can destination anchors become prepared facts without changing the commit contract? |
+| `crates/ambition_platformer2d_publication/src/construction/mod.rs` | `OccurrenceContinuity` takes a slice of every room; the foreign-placement reconstruction loop searches it for records. How can construction resolve only the explicit origins it requires? |
+| `crates/ambition_platformer2d_provider/src/world_identity.rs` | The current fingerprint enumerates rooms, canonical links and the LDtk runtime index. How can finite admitted inputs define an implicit graph with exact identity? |
+
+Use the current source and generated task index to find all consumers,
+including codecs, replay hashes, scripts, debug UI, navigation, preparation,
+asset demand, hot reload, authored link validation and checkpoint restoration.
+Do not treat this table as a complete census or a prescribed API. Record the
+actual owner and a baseline witness for each affected contract.
+
+## Target contracts
+
+### Address, definition, and instance
+
+The logical address names a room within an admitted world/run namespace. It
+is stable, comparable, serializable and opaque to the engine. Preserve the
+existing authored string identity where it already serves this purpose.
+Hotel integer arithmetic belongs to the game. No floating-point conversion,
+fixed-width truncation or hash-only address can define hotel identity.
+Canonicalize before admission. Reject unsupported input without side effects.
+
+A resolved definition includes the address, immutable room IR and outgoing
+link/arrival information. Its revision identifies the exact admitted inputs.
+A live instance has its own identity and retirement lifetime. Two live roots
+can instantiate the same definition, or different definitions. Neither live
+roots nor rollback frames may depend on a slot that a cache can reuse.
+Use ownership of immutable definitions (for example, shared Rust values) or
+an equivalent revision-bound reference; retain exact versions while needed.
+Keep the existing authoritative instance mint and snapshot semantics.
+
+### One room source and one construction path
+
+The operation is conceptually `resolve(address) -> definition or refusal`.
+An authored catalog implements the same contract as a generated region. A
+room's outgoing links can be obtained without constructing its neighbors.
+A finite catalog can keep local indices and efficient enumeration internally.
+Any caller that really needs a complete finite graph must express that
+requirement and handle its absence. Do not turn absence into an empty graph.
+Use explicit work/visit limits for searches of an implicit graph; preserve
+existing bounded navigation behavior and local navigation within rooms.
+
+A provider owns a nonoverlapping address domain, or a defined override rule
+within that domain. Resolve collisions at admission, not by registration
+order. Static and generated outputs must use the same `RoomSpec`/world IR,
+recipe admission and publication; no generated-room ECS spawn path. Prefer
+ordinary Rust/data composition over a general provider registry until actual
+consumers require one. Preserve the [level-data ownership rule](../queue.md#level-truth--authored-level-data-in-the-map-submodule-one-owner-per-room).
+An authored template is not a second authoritative definition of each
+materialized room. Do not write generated rooms back to an LDtk project.
+
+A travel request names a destination and its arrival intent (for example, an
+entry zone). Resolve geometry and required dependencies during preparation,
+then publish the exact prepared facts through the existing lifecycle cut.
+Preserve native point, pose and near-body arrivals where they are required.
+Preserve source, body/custody cohort, readiness, succession, cancellation and
+peer authorization semantics. A refused or stale destination must not retire
+the source, move the cohort, consume a reward or expose a partial result.
+Use the same path for eager/headless, ordinary travel, restore and applicable
+rollback-host consumers. Do not add a hotel-specific teleport or new commit
+protocol. Generation must not execute in a per-tick hot path or depend on
+presentation readiness to decide the authoritative result.
+
+### Deterministic definitions and exact identity
+
+Treat generation as a pure function of the admitted source definition,
+configuration, world/run seed and canonical address. No global RNG, entity
+allocation, wall clock, traversal order, cache state or thread order selects
+the result. Derive independent random streams from a specified stable hash
+and PRNG with unambiguous input encoding and domain separation. Pin test
+vectors and stable output ordering. Keep floats and platform-dependent
+operations out of choices that must match across supported targets. A hash
+used to select content is not logical room or occurrence identity.
+
+Fingerprint the finite inputs to a generated world: provider/generator
+implementation identity, canonical configuration, seed, exact template and
+content dependencies, and schema/algorithm revisions as appropriate. Retain
+all current finite-source fingerprint obligations. A revision label alone
+is not proof that two executables use the same generator. Integrate with the
+existing content/session admission and prepared-plan identity. No enumeration
+of all possible rooms. A prepared plan pins its resolved inputs through
+commit/replay; reject stale results under existing reload/restore rules.
+Do not put cache hits, eviction order or pointer identity into authoritative
+hashes. Do not claim network/profile support from a headless test alone.
+
+### Persistence and bounded work
+
+Use existing domain occurrence authority and explicit spawn provenance. A
+procedural placement has stable semantic identity and an explicit source
+address and placement key (or an admitted native recipe when appropriate).
+Never parse `SimId` or use a truncated address hash to recover provenance.
+Use a finite origin index for authored placements if necessary. Reconstruction
+asks for origins named by the existing ledger, not a world-wide enumeration.
+Preserve the disjoint authored/provider and dynamically minted reconstruction
+populations and the rules for custody, disposition and live captures. Do
+not create a second save ledger or change the policy for item ownership.
+
+Separate disposable materialized definitions/plans from live roots, pending
+transactions, replay-retained versions and durable changes. Bound retained
+derived data, including per-address metadata, prefetch work and caches. Pin
+only the definitions needed by admitted consumers. A visit with no durable
+change does not require a permanent definition or visit record. An intentionally
+recorded discovery or changed occurrence may consume durable storage. Do not
+promise constant space for an unbounded number of actual changes. Account for
+address byte length, live count and history when measuring bounds. Prefer no
+cache over an unbounded cache; add reuse where a measurement warrants it.
+
+Support current-version save/load, direct restore of an address that is not
+yet materialized in the new process, and exact same-session replay. The queue's 2027 deferral of cross-version
+saved-content compatibility remains in force. Do not silently restore an
+old placement into a different definition; use the existing incompatibility
+or explicit migration boundary. Run namespaces must prevent two runs of a
+seeded dungeon from sharing durable occurrence state by accident.
+
+### Validation and authoring
+
+Validate finite templates, dependencies and generator configuration during
+normal authoring/preparation. Use construction-by-contract and cheap local
+checks of requested rooms/anchors. Distinguish an unresolvable room from a
+nonfatal authoring diagnostic. Do not validate an entire generated universe,
+re-run unchanged content validation at player startup, or add a second
+validator. See [prevalidated content](prevalidated-content-artifacts.md) and
+[reusable authored composition](reusable-authored-world-composition.md).
+Keep [first-class procedural game authoring](first-class-procedural-game-authoring.md)
+for gameplay composition; it is not an instruction to add script execution
+to the room resolver. Game content should express changes through existing
+prepared data and native operations where available.
+
+## Parallel execution and integration boundary
+
+The maintainer selected this task for a second agent on a different machine.
+[SEMANTIC-AUTHORABILITY](semantic-authorability.md) is independently selected;
+it is not a prerequisite and this campaign is not a replacement for it.
+The [queue](../queue.md) remains the only selection ledger. Keep its other
+product priorities unchanged for other agents.
+
+| Boundary | Assignment |
+| --- | --- |
+| Logical room identity, address resolver, room graph, generated definition lifetime | ADDRESSABLE-WORLDS owns the necessary migration. |
+| Room construction/transition/prefetch/restore | ADDRESSABLE-WORLDS owns the destination-resolution changes only. Existing domain operations and authorization remain authoritative. |
+| Persistent placement origin lookup, A7 custody | ADDRESSABLE-WORLDS owns removal of finite-world lookup. [A7](../queue.md#a7--make-item-occurrence-authority-explicit-where-it-carries-a-real-invariant) and [item continuity](item-recipes-and-live-continuity.md) own inventory, recipe, disposition and custody policy. Preserve their accepted operations. |
+| Test selector, agent discovery, model evaluation, general feedback infrastructure | SEMANTIC-AUTHORABILITY owns its SA0–SA2/SA5 work. Use current infrastructure and add focused hotel/world witnesses; do not replace shared tooling. |
+| Native customer composition, actor decomposition | SEMANTIC-AUTHORABILITY selects SA3–SA7 with existing owners. Do not select the in-flight room resolver or provenance seam as a separate migration. Do not extend hotel work into actors, inventory presentation, general scripts or unrelated architecture. |
+| Rollback/network authority, assets and unrelated product work | Existing owners. Adapt identity and readiness to the world contract; no broad rewrite. |
+
+Follow [agent coordination](../../recipes/coordinator-and-worker-sessions.md),
+AGENTS.md and the submodule policy. Work in the assigned checkout. Inspect
+status and integrate published changes with `git merge`, not rebase. Commit
+and push each independently usable slice with the required model attribution;
+verify the resulting source and relevant submodule revisions at every slice
+boundary. Do not stage another agent's changes, reset their work, or replace
+a shared owner document to resolve a merge. Do not assume a clean merge
+preserves semantics. SA0 benchmark revisions remain pinned: do not count
+concurrent hotel work as a measured SA improvement.
+
+AW0–AW3 may proceed immediately. Before AW4 (foreign-placement reconstruction)
+and AW5 (content admission and persistence integration), integrate current
+main and check the current SA/A7 changes against the named contract. If an
+unpublished concurrent edit is known to affect the same operation, coordinate
+that narrow cut through the agents/maintainer. Until resolved, defer only
+that cut; continue independent hotel data, tests and pure generation work.
+Do not start a duplicate owner or ship a temporary second authority to avoid
+a conflict. Record an actual blocked dependency in the queue. Do not stop
+for ordinary reversible design choices or await a whole unrelated campaign.
+
+## Implementation order and acceptance
+
+Complete the smallest native vertical slice first. Each slice must leave the
+existing authored path usable. The names below are design/acceptance slices,
+not separate queue rows. Re-measure before each; skip already proven work
+with a receipt, not a duplicate implementation. Use existing targeted tests
+and the routine selector, with full affected profile/replay gates at the
+appropriate integration cut. A static audit, a zero-test filter, a mock-only
+construction or a green compile is not a runtime acceptance.
+
+| Slice | Ordered work and independent acceptance |
+| --- | --- |
+| AW0 | Audit all finite enumeration/index assumptions by domain, including snapshots, codecs, navigation, foreign origin lookup and admission. Select existing regression witnesses and measure actual baseline costs. Make a small source-backed map of owners and cuts. Do not spend this slice designing a second engine or conducting the SA model benchmark. |
+| AW1 | Decouple live definition identity/lifetime from permanent vector membership; retain stable room address, exact definition and live-instance semantics. Preserve authored activation, multiple live roots, replacement, snapshot round-trip and replay, including two instances of one definition. Remove superseded index assumptions, not useful local catalog indices. |
+| AW2 | Introduce the common resolver, first with the authored catalog. Resolve starting rooms, ordinary lookups and explicit graph queries through it; introduce a minimal test source whose destination is not in a finite catalog. Prove cold direct resolution and refusal. Keep prepared-world consumers working; do not yet expose generated content that bypasses admission. |
+| AW3 | Resolve destination anchors and required geometry during the normal prepare/authorize/commit path. Verify real travel into the test source and back (cold and warm), same-room rebuild, canceled/unresolvable travel with no partial mutation, multi-seat succession and the existing ordinary peer-travel contract. Use a bounded fixture for any unimplemented generated persistence. |
+| AW4 | Replace world-slice foreign placement reconstruction with explicit origin lookup; integrate at the current A7/continuity boundary. Prove an object from a generated room can be left in an authored room, reconstructed with its home unloaded, and not duplicated at home. Preserve native minted items, custody, disposition and ordinary authored relocation; no second ledger. |
+| AW5 | Complete exact generated-source/session identity, checkpoint and reload handling, bounded definition/residency/prefetch work and search budgets. Prove direct save/reload of a cold generated address, replay across travel, identical results with different cache/order, stale plan refusal, distinct run namespaces, and bounded derived storage over a long no-change traversal. Validate the relevant eager and rollback/profile paths. AW3–AW5 may share one small test source and reuse witnesses; do not build separate fixture frameworks. |
+| AW6 | Ship the minimal real hotel path in Ambition: canonical arbitrary-precision addresses, numbered corridors, actual guest rooms, express travel, stable objects, authored integration and direct return. Implement the hotel acceptance in its [product owner](../game/hylberts-hotel.md). Include 10-, 100-, 500- and 1,000-digit addresses with native travel/restore evidence, not only integer parsing. |
+| AW7 | Add a small playable seeded dungeon using the same resolver and construction. Generate a connected finite topology and bounded room population. Exercise two seeds and repeated runs with isolation from campaign persistence. Prefer data and existing mechanics; no independent roguelike engine or full permadeath campaign. If a concrete missing primitive appears, implement the smallest common fix at its owner. |
+| AW8 | Build out the hotel experience (templates, guests, Girdle and discovery) and complete its product acceptance. Measure, integrate and remove migration scaffolding. The second customer is evidence for generality, not a reason to delay hotel art/content work or generalize every dungeon mechanic. |
+
+After AW6, hotel content that depends only on the admitted contract can
+proceed alongside AW7. Do not block the campaign on a Qwen evaluation: offer
+the small dungeon or a further generated-content variant as an independent
+SA evaluation only when its baseline and evaluator are ready. No hosted
+model or GPU is required for routine acceptance.
+
+## Evidence at closure
+
+Use cheap local pure tests for canonical addresses, deterministic generation,
+link arithmetic, namespace isolation and template contracts. Use actual
+native publication witnesses for travel, persistence, rejection and replay.
+Reuse existing integration modules, and add only cases not covered there.
+Check the exact selected tests and record counts and unrun lanes. Measure
+at least 10,000 distinct no-change resolutions/transitions in a suitable
+bounded test (cheap resolver test plus representative native transition
+stress); report actual cache entries/bytes, live roots, durable records and
+retained history after warm-up. A 10,000-step full graphical run is not a
+required routine test. Verify two concurrent live addresses of 500 digits,
+1,000-digit save/restore, origin reconstruction, finite authored regressions,
+and stable fingerprints under cold/warm execution and changed admitted inputs.
+Verify supported input paths and perform a real hotel playthrough; report
+platforms or assets that are unavailable, without treating them as passes.
+
+At completion update affected owner documents with concise receipts, retire
+the queue row under its existing policy, and leave unrelated campaigns in
+place. Preserve the focused hotel product owner for future content work.

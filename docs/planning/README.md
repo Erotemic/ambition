@@ -96,6 +96,7 @@ links to.
 - [`game/goblin-combat-progression.md`](game/goblin-combat-progression.md) — enemy capabilities, fighter move selection and encounter validation.
 - [`game/goblin-movement-attacks.md`](game/goblin-movement-attacks.md) — movement attack candidates and authored contact clocks.
 - [`game/kobold-settlement.md`](game/kobold-settlement.md) — kobolds as a Fantasy-dimension population: proposed settlement direction.
+- [`game/hylberts-hotel.md`](game/hylberts-hotel.md) — agent entry point and product acceptance for the addressable infinite hotel.
 - [`game/history-dimension.md`](game/history-dimension.md) — History dimension world concept.
 - [`game/history-dimension-long-range-roadmap.md`](game/history-dimension-long-range-roadmap.md) — longer-term History work, not an execution queue.
 - [`game/history-atlas-report.md`](game/history-atlas-report.md) — dated History coverage and worldbuilding inventory.
@@ -130,6 +131,9 @@ links to.
 
 ### Engine: architecture
 
+- [`engine/addressable-worlds-and-procedural-generation.md`](engine/addressable-worlds-and-procedural-generation.md)
+  — common authored/generated room resolution, deterministic identity,
+  bounded residency and the parallel hotel/dungeon implementation campaign.
 - [`engine/semantic-authorability.md`](engine/semantic-authorability.md)
   — coordinating campaign for bounded agent context, complete semantic
   operations, cheap verification and paired implementation evaluations;

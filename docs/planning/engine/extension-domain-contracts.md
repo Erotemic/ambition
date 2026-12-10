@@ -120,8 +120,7 @@ for one body and is `Queued`.
   `foe_gone`/`fighter_gone`.
 
 `errand::cancel_replaced` cancels all four answered directions
-(`leave_replaced`, `fight_replaced`), and `actor.release` drops a fight. The
-task packet shows each of them as "answers a result when asked".
+(`leave_replaced`, `fight_replaced`), and `actor.release` drops a fight.
 Evidence: the actor's 572 unit tests and 227 `app_it` tests (departures,
 fights, the boss stage, the raid, riders, gates, fetches, walks and
 scenarios). Four Hylbert's Hotel tests first failed on a stale map
@@ -129,6 +128,59 @@ checkout; they pass with the submodule at its pin.
 In the composed game, the hub dog's exit with the Blink (XR3) is asked
 through the scenario harness's non-blocking `ask` and answers `departed` at
 the crossing.
+
+**What each operation answers, and what a cancellation does, declared where
+it is published (2026-12-10).** A review found two gaps. The results a
+command answers were prose in its summary, and the task packet guessed
+"answers a result" from the word `reply` in the handler's body. And
+cancelling an `authored.command` ticket was `PendingTicket` for every
+command, which publishes `canceled` while the ticket is submitted or
+admitted. A queued walk, departure, errand or fight is admitted the whole
+time it runs, and its owner never checks the ticket. So a script's
+`cancel_action` answered `canceled` while the dog walked on and later
+arrived. A scene's `Attempt` that ran out took `otherwise` and left the work
+running, whether the scene wanted that or not.
+- A command whose work goes on after it runs is published with
+  `publish_deferred_command(descriptor, run, Deferred { outcomes, cancel })`.
+  `outcomes` are the `ActionOutcome`s its owner publishes. `cancel` is
+  `DeferredCancel::PendingTicket` (its consumer checks the ticket before
+  acting: draw, throw, `throw_at`, `world.set_flag`, the room-look cycle,
+  `encounter.start`/`signal`) or `DeferredCancel::Owner(fn)`. A command
+  published to answer at once that queues work is an error (logged, and a
+  debug assertion).
+- `authored.command` cancels through `cancel_authored_command`. A request not
+  yet run is stopped. Queued work is offered to each declared owner:
+  `cancel_directed_work` stops a walk, a departure not yet across or an
+  errand. The body is sent to where it stands, with no one to answer, and
+  its brain preset is started again (a new direction does the same, and the
+  old preset was still on its route leg), so the walk ends there as if it had
+  arrived. What the body does after that is its preset's, as after any
+  arrival; it stays held by the scene until `actor.release`. It refuses
+  a fight (`cancel_owner_refused`), because the provocation is the body's own
+  and it fights on. Work no owner holds is in a ticket-checking queue, and is stopped.
+- A caller that stops waiting does not cancel. The cutscene `Attempt` beat
+  says what happens when it runs out: `if_late: Abandon` (the default; the
+  work goes on and still answers its ticket) or `if_late: Cancel` (the
+  playback cancels through the owner, then takes `otherwise`; an answer that
+  came in the meantime decides the branch; a refusal is logged and the work
+  goes on). The intro's draws, throws and the breacher's walk cancel, so a
+  breacher who did not reach his mark throws from where he stands, and a
+  throw that did not happen keeps the charge for the scene's stow. The beat's
+  choice is in its snapshot (rollback schema bumped).
+- Two more production scenes ask instead of polling: `boss_leaves_the_stage`
+  asks the boss's departure (`Attempt`, answered at the crossing or refused
+  at once), and the intro brute's last walk is an `Attempt` instead of an
+  unbounded `actor.arrived` wait.
+- Discovery reads the declarations: `operation_reference` (app tools)
+  generates `docs/sdk/authored-operations.{md,json}` from the assembled
+  game's catalogs, and the task packet reads that.
+
+Evidence: `a_wait_that_runs_out_is_not_a_cancellation` (a cancelled walk
+ends where the dog stood and answers `caller_canceled`, an abandoned one goes on to `arrived`, a
+late cancel is refused, and a scene's `Attempt` leaves or cancels as it says),
+the actor witness that a walk is cancelled and a fight is not, and the cutscene
+witness that a cancelling `Attempt` holds for the cancellation, survives a
+rewind, and then takes `otherwise`.
 
 **The hand's mechanics moved to their owner, 2026-12-10.** A review found
 the result protocol complete but the mechanics still in the caller. The

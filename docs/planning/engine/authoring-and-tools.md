@@ -190,6 +190,22 @@ result. "walk a character to a place" leads with `command actor.walk_to
 <character> <place> <brain>; answers a result when asked`. A full packet
 takes about 6.5 s, up from about 4 s.
 
+**Authoritative operations (2026-12-10).** "Answers a result" was a guess:
+the word `reply` in the handler's body. The results themselves were prose in
+the summary. Now each command declares when it answers, the results it
+answers with and its cancellation where it is published
+([domain contracts](extension-domain-contracts.md#complete-native-operations-sa3)).
+`operation_reference` (app tools) writes `docs/sdk/authored-operations.md`
+and `.json` from the assembled game's catalogs, and the packet reads the
+JSON. `command actor.walk_to <character> <place> <brain>` is followed by
+`answers later: arrived, no_route, execution_failed, walk_replaced; cancel:
+its native owner stops it, ...`. The source descriptors are now only the
+check on that reference. An id published in source and missing from it is
+reported with the command that regenerates it, and a missing reference is
+said, not shown as an empty list. A git search that exits with an error is
+printed as a failed search, never read as no match. The packet's tests
+cover each of these on a scratch repository.
+
 ## A3 - intent-level mutation and reviewable plans
 
 Direct edits are appropriate for simple source formats. Fragile formats such as

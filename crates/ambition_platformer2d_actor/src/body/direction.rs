@@ -80,7 +80,8 @@
 use ambition_characters::actor::CharacterForm;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::authored_logic::{
-    AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome,
+    AuthoredArg, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, Deferred,
+    DeferredCancel,
     ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveBodyId, LiveRoomInstance};
@@ -392,6 +393,122 @@ impl Posed {
     }
 }
 
+/// What the directed operations answer: the results their native owners
+/// publish ([`Visit`], [`Leaving`], [`Errand`], [`Fighting`]). A cancellation
+/// adds `caller_canceled`.
+pub mod outcomes {
+    use ambition_extension_sdk::action::ActionStage::{Applied, Canceled, Failed};
+    use ambition_platformer2d_shared_tangle::action_results::ActionOutcome;
+
+    const NO_ROUTE: ActionOutcome =
+        ActionOutcome::ends("no_route", Failed, "no surface or route the body can use leads there");
+    const EXECUTION_FAILED: ActionOutcome =
+        ActionOutcome::ends("execution_failed", Failed, "the body could not complete the route after its retries");
+    const NO_ROOM_TO_ARRIVE: ActionOutcome =
+        ActionOutcome::ends("no_room_to_arrive", Failed, "the body does not fit where the zone puts it; it stays, whole");
+    const CANNOT_LEAVE_WHOLE: ActionOutcome = ActionOutcome::ends("cannot_leave_whole", Failed,
+        "the zone leads to a room nobody holds, and something goes with the body that building the room again would not put back");
+    pub const WALK: &[ActionOutcome] = &[
+        ActionOutcome::ends("arrived", Applied, "the body stands at the place"),
+        NO_ROUTE,
+        EXECUTION_FAILED,
+        ActionOutcome::ends("walk_replaced", Canceled, "another direction of the body replaced the walk"),
+    ];
+    pub const LEAVE: &[ActionOutcome] = &[
+        ActionOutcome::ends("departed", Applied, "the body went through the zone"),
+        NO_ROOM_TO_ARRIVE,
+        CANNOT_LEAVE_WHOLE,
+        NO_ROUTE,
+        EXECUTION_FAILED,
+        ActionOutcome::ends("leave_replaced", Canceled, "another direction of the body replaced the departure"),
+    ];
+    pub const FETCH: &[ActionOutcome] = &[
+        ActionOutcome::ends("item_fetched", Applied, "the body holds the item"),
+        NO_ROUTE,
+        EXECUTION_FAILED,
+        ActionOutcome::ends("item_gone", Failed, "another body holds the item, or nothing has it"),
+        ActionOutcome::ends("hand_full", Failed, "the body holds something already"),
+        CANNOT_LEAVE_WHOLE,
+        NO_ROOM_TO_ARRIVE,
+        ActionOutcome::ends("errand_replaced", Canceled, "another direction of the body replaced the errand"),
+    ];
+    pub const FIGHT: &[ActionOutcome] = &[
+        ActionOutcome::ends("foe_beaten", Applied, "the foe is at its beaten floor or down"),
+        ActionOutcome::ends("fighter_beaten", Failed, "the fighter is at its beaten floor or down"),
+        ActionOutcome::ends("foe_gone", Canceled, "the foe is no longer there to fight"),
+        ActionOutcome::ends("fighter_gone", Canceled, "the fighter is no longer there"),
+        ActionOutcome::ends("fight_replaced", Canceled, "another direction of the body replaced the fight"),
+    ];
+}
+
+/// The native owner of a body's directed work, asked to cancel `reply`'s
+/// ([`DeferredCancel::Owner`]). A walk, a departure not yet across, or an
+/// errand ends where the body stands, as if it had arrived there; the body
+/// stays the scene's (`actor.release` gives it back), and nothing else was
+/// taken for it. A fight
+/// cannot be taken back: the provocation is the body's own now, and it fights
+/// on. `None` when no body holds work for `reply`.
+pub fn cancel_directed_work(
+    world: &mut World,
+    reply: &ambition_platformer2d_shared_tangle::action_results::ActionReply,
+) -> Option<bool> {
+    enum Work {
+        Walk,
+        Leave,
+        Errand,
+        Fight,
+    }
+    let mut bodies = world.query::<(Entity, Option<&Visit>, Option<&Leaving>, Option<&Errand>, Option<&Fighting>)>();
+    let (body, work) = bodies.iter(world).find_map(|(body, visit, leaving, errand, fighting)| {
+        let holds = |held: Option<&ambition_platformer2d_shared_tangle::action_results::ActionReply>| held == Some(reply);
+        if holds(fighting.and_then(|fighting| fighting.reply.as_ref())) {
+            Some((body, Work::Fight))
+        } else if holds(leaving.and_then(|leaving| leaving.reply.as_ref())) {
+            Some((body, Work::Leave))
+        } else if holds(errand.and_then(|errand| errand.reply.as_ref())) {
+            Some((body, Work::Errand))
+        } else {
+            holds(visit.and_then(|visit| visit.reply.as_ref())).then_some((body, Work::Walk))
+        }
+    })?;
+    if matches!(work, Work::Fight) {
+        return Some(false);
+    }
+    let mut entity = world.entity_mut(body);
+    match work {
+        Work::Leave => {
+            entity.remove::<Leaving>();
+        }
+        Work::Errand => {
+            entity.remove::<Errand>();
+        }
+        Work::Walk | Work::Fight => {}
+    }
+    // Held where it stands: sent to the place it is at, with no one to
+    // answer. A body with no place would go back to its brain's own pursuits
+    // (a companion follows its player), and a visit already ended would not
+    // turn the brain from the goal it was walking to.
+    if let Some(here) = entity.get::<ae::BodyKinematics>().map(|body| body.pos) {
+        entity.insert(Visit::owned(here, VisitOwner::Direction));
+    } else {
+        entity.remove::<Visit>();
+    }
+    // Its brain is still on the leg it was walking: its preset again starts
+    // it fresh, as a new direction does.
+    use ambition_characters::control::brain_binding::{AutonomousSource, BrainBinding};
+    let fresh = match entity.get::<BrainBinding>().map(|binding| &binding.source) {
+        Some(AutonomousSource::CatalogPreset(preset)) => entity.get::<SimId>().map(|id| {
+            let at = entity.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>().map(|room| room.0);
+            BrainCommand::use_preset(LiveBodyId::new(id.clone(), at), preset.clone())
+        }),
+        _ => None,
+    };
+    if let Some(fresh) = fresh {
+        world.write_message(fresh);
+    }
+    Some(true)
+}
+
 /// Publish the `actor` commands and conditions.
 pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     items::publish(app);
@@ -403,26 +520,25 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         },
         form_up,
     );
-    app.publish_command(
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "walk_to"),
             summary: "send each body of a character in the asking room to a named place, to stay there; \
-                asked for a result (one body), it answers when the walk ends: `arrived`, `no_route`, \
-                `execution_failed`, or canceled `walk_replaced`",
+                asked for a result (one body), it answers when the walk ends",
             params: &[CHARACTER, PLACE, BRAIN],
         },
         walk_to,
+        Deferred { outcomes: outcomes::WALK, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
-    app.publish_command(
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "leave_through"),
             summary: "send each body of a character in the asking room out through a loading zone; \
-                asked for a result (one body), it answers at the crossing: `departed`, or failed \
-                `no_room_to_arrive`, `cannot_leave_whole`, `no_route`, `execution_failed`, or canceled \
-                `leave_replaced`",
+                asked for a result (one body), it answers at the crossing",
             params: &[CHARACTER, ZONE, BRAIN],
         },
         leave_through,
+        Deferred { outcomes: outcomes::LEAVE, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
     app.publish_command(
         CommandDescriptor {
@@ -464,15 +580,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         },
         push,
     );
-    app.publish_command(
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "fight"),
             summary: "set each body of a character on the nearest body of another character, as a provocation does; \
-                asked for a result (one body), it answers when the fight ends: `foe_beaten`, or failed \
-                `fighter_beaten`, or canceled `foe_gone`, `fighter_gone` or `fight_replaced`",
+                asked for a result (one body), it answers when the fight ends",
             params: &[CHARACTER, TARGET],
         },
         fight,
+        Deferred { outcomes: outcomes::FIGHT, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
     app.publish_command(
         CommandDescriptor {
@@ -506,13 +622,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         },
         depart,
     );
-    app.publish_command(
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "fetch"),
-            summary: "send a body with an empty hand to pick up an item by its placement id; a result (a script's reply) settles when the errand ends",
+            summary: "send a body with an empty hand to pick up an item by its placement id; asked for a result, \
+                it answers when the errand ends",
             params: &[CHARACTER, ITEM_PLACEMENT, BRAIN],
         },
         fetch,
+        Deferred { outcomes: outcomes::FETCH, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
     app.publish_condition(
         ConditionDescriptor {

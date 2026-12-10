@@ -329,7 +329,6 @@ fn lower_held_portal_pairs<L: LowersIn>(
     mut portals: Query<(Entity, &HeldPortalOf, &mut PlacedPortal, &mut PortalLook)>,
     rooms: Query<&InRoomInstance>,
     others: Query<(Entity, &PlacedPortal), Without<HeldPortalOf>>,
-    mut transits: ReplayMessageReader<crate::PortalBodyTransited>,
     straddlers: Query<(Entity, &crate::PortalTransit)>,
     cooling: Query<(Entity, &crate::PortalTransitCooldown)>,
 ) {
@@ -350,7 +349,6 @@ fn lower_held_portal_pairs<L: LowersIn>(
             && !foreign(owner, r)
             && submitted.iter().any(|s| s.scope == owner && module_of(&s.entry) == &*r.module && s.value.slot == r.slot)
     };
-    let exits: Vec<_> = transits.read().map(|transit| (live.of(transit.body), transit.transfer.exit_channel)).collect();
     for (owner, mut held) in &mut holders {
         // A refusal is this phase's last answer, not a hold: its slot's next
         // ask is judged again.
@@ -358,23 +356,6 @@ fn lower_held_portal_pairs<L: LowersIn>(
             && matches!(r.outcome, HeldPairOutcome::RefusedInvalid | HeldPairOutcome::RefusedNoRoom);
         if held.0.iter().any(refused) {
             held.0.retain(|r| !refused(r));
-        }
-        for record in held.0.iter_mut().filter(|kept| kept.phase == L::PHASE && kept.closes_on_use && !kept.spent()) {
-            let used = record.ends.iter().any(|end| {
-                portals.get(*end).is_ok_and(|(_, _, portal, _)| {
-                    if !portal.is_open() { return false; }
-                    exits.contains(&(live.of(owner), portal.channel))
-                })
-            });
-            if used {
-                for end in record.ends {
-                    if let Ok(mut e) = commands.get_entity(end) {
-                        e.try_despawn();
-                    }
-                }
-                retiring.extend(record.ends);
-                record.outcome = HeldPairOutcome::ClosedOnUse;
-            }
         }
         if held.0.iter().all(|r| r.phase != L::PHASE || asked(owner, r)) {
             continue;
@@ -737,13 +718,15 @@ fn fizzles(
 mod tests;
 
 /// Count each transit out of a held pair on the pair's record: the holder's
-/// own (and the end it came out of) or another body's. In
-/// `PortalSet::Transited`, the tick of the transit, so the holder's next
-/// invocation reads it (`ambition.portal.held_pairs`).
+/// own (and the end it came out of) or another body's, and close a pair that
+/// closes on use. In `PortalSet::Transited`, the tick of the transit, so the
+/// holder's next invocation reads it (`ambition.portal.held_pairs`): the
+/// transit message lives one tick, and the lowering runs before the transit.
 ///
 /// A transit names the pair by the channel it came out of, which is unique
 /// in its room; the record's room is its lease.
 pub(crate) fn count_held_pair_crossings(
+    mut commands: Commands,
     mut transits: ReplayMessageReader<crate::PortalBodyTransited>,
     live: PortalRooms,
     mut holders: Query<(Entity, &mut HeldPortalPairs)>,
@@ -766,6 +749,14 @@ pub(crate) fn count_held_pair_crossings(
                 record.out_end = Some(end as u8);
             } else {
                 record.visits = record.visits.wrapping_add(1);
+            }
+            if record.closes_on_use {
+                for end in record.ends {
+                    if let Ok(mut end) = commands.get_entity(end) {
+                        end.try_despawn();
+                    }
+                }
+                record.outcome = HeldPairOutcome::ClosedOnUse;
             }
             break;
         }

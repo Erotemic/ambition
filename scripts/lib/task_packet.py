@@ -17,14 +17,20 @@ match `keyboard`). `git grep` only finds the identifiers that contain a form;
 [`matches`] decides each one. Common words are dropped.
 
 It also lists the published operations (authored commands and conditions)
-whose id or summary carries the words, read from their descriptors in
-source: the id and parameters an author writes, the summary that is the
-contract, where it is published, and whether the command settles a caller's
-result. Extension request ports (`story_command`, `play_cutscene`) are not
-listed; their vocabulary is the operations they carry.
+whose id or summary carries the words, read from the reference the assembled
+game's own catalogs generate (`docs/sdk/authored-operations.json`, by
+`operation_reference`): the id and parameters an author writes, the summary,
+whether a command answers at once or later and with which results, and what a
+cancellation does. The descriptors found in source are used only to check
+that reference: an id published in source and absent from it is reported as
+missing coverage, and a missing reference is said, not shown as no
+operations. A git search that fails is reported, never read as no match.
+Extension request ports (`story_command`, `play_cutscene`) are not listed;
+their vocabulary is the operations they carry.
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import tomllib
@@ -94,8 +100,15 @@ class Owner:
     files: list[tuple[float, str, set[str]]] = field(default_factory=list)
 
 
+#: Each git search of this build that failed: its command and its error. A
+#: failed search is not an empty one (`git grep` exits 1 for no match).
+FAILED: list[str] = []
+
+
 def git_lines(root: Path, *args: str) -> list[str]:
     done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, errors="replace")
+    if done.returncode not in ((0, 1) if args[:1] == ("grep",) else (0,)):
+        FAILED.append(f"git {' '.join(args[:3])} ... exited {done.returncode}: {done.stderr.strip()[:200]}")
     return [line for line in done.stdout.splitlines() if line]
 
 
@@ -171,46 +184,59 @@ DESCRIPTOR = re.compile(
     r'summary:\s*"((?:[^"\\]|\\[\s\S])*)",\s*params:\s*&\[([^\]]*)\],?\s*\}(?:,\s*([a-z_][a-z0-9_]*)\s*,)?')
 
 
-def operations(root: Path, query: list[tuple[str, set[str]]], limit: int) -> list[dict]:
-    """The published commands and conditions whose id or summary carries the
-    most concepts, read from their descriptors in source: the contract an
-    author calls (`actor.walk_to <character> <place> <brain>`), its owner, and
-    whether its handler settles a caller's result (it reads the request's
-    reply). Test fixtures are left out."""
-    found = []
+#: The published operations, generated from the assembled game's catalogs.
+REFERENCE = "docs/sdk/authored-operations.json"
+REGENERATE = "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk"
+
+
+def published_in_source(root: Path) -> dict[str, str]:
+    """Each operation id a descriptor in source publishes, with where: the
+    check on the reference, not the source of truth. Test fixtures are left
+    out."""
+    found: dict[str, str] = {}
     for path in git_lines(root, "grep", "-l", "-E", r"(Command|Condition)Id::new\(", "--", "*.rs"):
         if "/tests/" in path or path.endswith(("tests.rs", "_tests.rs")) or not path.startswith(CORPUS):
             continue
         text = (root / path).read_text(errors="replace")
         consts = dict(re.findall(r'const ([A-Z_]+): &(?:\'static )?str = "([a-z0-9_]+)";', text))
         for m in DESCRIPTOR.finditer(text):
-            kind, domain, name, summary, params, handler = m.groups()
+            _, domain, name = m.groups()[:3]
             domain = domain.strip('"') if domain.startswith('"') else consts.get(domain, domain.lower())
-            summary = re.sub(r"\\\n\s*", "", summary).replace('\\"', '"')
-            words = parts(f"{domain} {name}") + parts(summary)
-            hit = matched(query, words)
-            if not hit:
-                continue
-            body = ""
-            if handler:
-                start = re.search(rf"\nfn {handler}\(|\npub fn {handler}\(|\npub\(crate\) fn {handler}\(", text)
-                if start:
-                    end = re.search(r"\n(pub(\([a-z]+\))? )?fn ", text[start.end():])
-                    body = text[start.end(): start.end() + end.start() if end else len(text)]
-            in_id = matched(query, parts(f"{domain} {name}"))
-            found.append({
-                "kind": kind.lower(), "id": f"{domain}.{name}", "params": [p.strip().lower() for p in params.split(",") if p.strip()],
-                "summary": summary, "at": f"{path}:{text.count(chr(10), 0, m.start()) + 1}",
-                "answers": kind == "Command" and "reply" in body, "score": 2 * len(in_id) + len(hit),
-            })
+            found[f"{domain}.{name}"] = f"{path}:{text.count(chr(10), 0, m.start()) + 1}"
+    return found
+
+
+def operations(root: Path, query: list[tuple[str, set[str]]], limit: int) -> dict:
+    """The published commands and conditions whose id or summary carries the
+    most concepts, from the generated reference: the contract an author calls
+    (`actor.walk_to <character> <place> <brain>`), where it is published, when
+    it answers and with what, and what a cancellation does. With it, what
+    the reference does not cover: ids published in source and absent from it,
+    or the reference itself missing."""
+    source = published_in_source(root)
+    path = root / REFERENCE
+    if not path.exists():
+        return {"rows": [], "missing": sorted(source), "reference": None}
+    reference = json.loads(path.read_text())
+    found = []
+    for op in reference["operations"]:
+        words = parts(op["id"]) + parts(op["summary"])
+        hit = matched(query, words)
+        if not hit:
+            continue
+        in_id = matched(query, parts(op["id"]))
+        found.append({**op, "params": [param["name"] for param in op["params"]], "at": source.get(op["id"]),
+                      "score": 2 * len(in_id) + len(hit)})
     found.sort(key=lambda row: (-row["score"], row["id"]))
-    return found[:limit]
+    listed = {op["id"] for op in reference["operations"]}
+    return {"rows": found[:limit], "missing": sorted(set(source) - listed), "reference": REFERENCE}
 
 
 def build(root: Path, query_text: str, limit: int = 5) -> dict:
     query = concepts(query_text)
+    FAILED.clear()
     if not query:
-        return {"query": query_text, "concepts": [], "owners": [], "content": [], "docs": [], "tests": [], "operations": [],
+        return {"query": query_text, "concepts": [], "owners": [], "content": [], "docs": [], "tests": [], "operations": {"rows": [], "missing": [], "reference": REFERENCE},
                 "searched": {"paths": 0, "untracked": 0, "submodules": [], "under": list(CORPUS)}}
     packages = members(root)
     dirs = sorted(((d, p) for p, (d, _) in packages.items()), key=lambda item: -len(item[0]))
@@ -265,7 +291,8 @@ def build(root: Path, query_text: str, limit: int = 5) -> dict:
         "tests": [(n, loc) for _, n, loc in tests_named(root, query, limit)],
         "operations": operations(root, query, limit),
         "head": (git_lines(root, "rev-parse", "--short", "HEAD") or ["?"])[0],
-        "searched": {"paths": len(tracked), "untracked": untracked, "submodules": modules, "under": list(CORPUS)},
+        "searched": {"paths": len(tracked), "untracked": untracked, "submodules": modules, "under": list(CORPUS),
+                     "failed": list(FAILED)},
     }
 
 
@@ -278,13 +305,27 @@ def render(packet: dict, index_note: str | None) -> str:
     out.append(f"  searched: {searched['paths']} files at {packet['head']} ({searched['untracked']} untracked), "
                f"under {' '.join(searched['under'])}, with submodule(s) {', '.join(searched['submodules']) or 'none'}; "
                "not searched: ignored files, scripts/, tools/ and vendored trees")
-    if packet["operations"]:
-        out.append("\nOperations an author calls (published descriptors; the contract, not a guess)")
-        for op in packet["operations"]:
-            answers = "; answers a result when asked" if op["answers"] else ""
-            out.append(f"  {op['kind']} {op['id']} <{'> <'.join(op['params'])}> — {op['at']}{answers}")
+    for failure in searched.get("failed", []):
+        out.append(f"  ⛔ A SEARCH FAILED, so a list below can be short: {failure}")
+    ops = packet["operations"]
+    if ops["reference"] is None:
+        out.append(f"\nOperations: ⛔ the reference {REFERENCE} is missing, so none are listed "
+                   f"({len(ops['missing'])} are published in source); generate it: {REGENERATE}")
+    elif ops["rows"] or ops["missing"]:
+        out.append(f"\nOperations an author calls (from {ops['reference']}, generated from the published catalogs)")
+        for op in ops["rows"]:
+            where = f" — {op['at']}" if op["at"] else ""
+            out.append(f"  {op['kind']} {op['id']} <{'> <'.join(op['params'])}>{where}")
             summary = op["summary"] if len(op["summary"]) <= 150 else op["summary"][:147].rsplit(" ", 1)[0] + " ..."
             out.append(f"     {summary}")
+            if op["kind"] == "command":
+                codes = ", ".join(outcome["code"] for outcome in op.get("outcomes", []))
+                answers = f"answers later: {codes}" if op.get("answers") == "later" else "answers at once"
+                out.append(f"     {answers}; cancel: {op.get('cancel')}")
+        if ops["missing"]:
+            shown = ", ".join(ops["missing"][:6]) + (" ..." if len(ops["missing"]) > 6 else "")
+            out.append(f"  ⛔ {len(ops['missing'])} id(s) published in source are not in the reference, so a match "
+                       f"can be missing above: {shown}; regenerate: {REGENERATE}")
     out.append("\nLikely owners")
     if not packet["owners"]:
         out.append("  none: no crate names enough of these words. Try fewer or more specific words.")

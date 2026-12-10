@@ -85,6 +85,14 @@ the dog's exit through the hub's door is asked as a scene would ask it and
 answers `departed` at the crossing, where the test used to send an unanswered
 message and watch for the body to vanish.
 
+`cancel(&asked)` cancels the work as a script's `cancel_action` does; a
+scenario that only stops waiting leaves it running.
+`a_wait_that_runs_out_is_not_a_cancellation` holds the three apart: a walk
+cancelled mid-way ends where the dog stands and answers `caller_canceled`,
+one whose caller stopped waiting goes on and answers `arrived`, a cancel after
+the answer is refused, and a scene's `Attempt` that runs out leaves or
+cancels the walk as its `if_late` says.
+
 ## Test invariants, not tuned values
 
 The strongest tests are symmetry and covariance under the relativity

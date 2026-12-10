@@ -225,6 +225,38 @@ its owner:
 This supersedes the limitation "SA6's scheduling half has no selected
 defect" above.
 
+### Third iteration, after review (2026-12-10)
+
+The second review kept the held-item operations, the `Attempt` beat, the
+boss yield port and the message lifetime contract. It asked for their
+guarantees to hold everywhere they apply:
+
+| Finding (confirmed first) | What changed | Receipt |
+| --- | --- | --- |
+| A private room replay skipped the in-tick window: confirmed in source. The head and tail marks and the reader's check all stood down while `SuspendedMessages` existed, so a replayed tick handed a late message to the next one | A replay sets the live window aside and runs on its own, with a replay mark per reader. One witness compares live, rewind and replay. The room-replay filters found one more late reader (the held portal pair), now closed in the transit tick | [in-tick boundary](simulation-authority-and-determinism.md#the-in-tick-boundary-of-a-rewind-cleared-message-done-2026-12-10) |
+| Section ownership was a separate, optional obligation (the hotel lift writes an undeclared section) | Only the declaration makes the `SectionOwner` that a write takes; `durable_section::<S>(mirror, restore)` declares and installs a section's only writer and reader. Canonical text is a property of the value type (`CanonicalEncoding`, `canonical_encoding!`), because a round trip does not prove it | [durable sections](capability-and-runtime-composition.md#single-source-declarations-and-causal-visibility-sa6) |
+| An `Attempt` that ran out left its work running, and `cancel_action` answered `canceled` for a walk that walked on: confirmed, since a queued walk, departure, errand or fight is admitted while it runs and its owner never checked the ticket | A command that answers later declares its results and its cancellation where it is published. Cancellation goes to the native owner (a walk stops, a fight is refused). Stopping to wait is not cancelling, and `Attempt` says which it wants (`if_late`). The intro's draws, throws and walk cancel | [complete operations](extension-domain-contracts.md#complete-native-operations-sa3) |
+| The task packet inferred "answers" from the word `reply` | It reads `docs/sdk/authored-operations.json`, generated from the published catalogs. It reports ids missing from that reference, a missing reference, and failed searches | [task packet](authoring-and-tools.md#bounded-task-discovery-sa2) |
+
+The mailbox and the travel work's receipt book (`Receipts<K, V>`) were
+compared, and they are not merged. Both settle once, refuse rather than
+evict when full, and keep a settled answer for a while. But the mailbox is
+the caller's: its results are delivered into a script's handler, with
+retries and module authority. The book is the owner's, polled by key by a
+native requester (the lift), with nothing to deliver. A merged type would
+carry delivery and authority to the lift, and per-key polling to scripts,
+without either gaining a guarantee. If travel requests ever come from
+scripts, they should be action tickets (a `Deferred` command), not a second
+book.
+
+Remaining, and owned elsewhere:
+- The hotel lift still writes its section through the deprecated undeclared
+  path. Its migration is written out at the
+  [durable sections receipt](capability-and-runtime-composition.md#single-source-declarations-and-causal-visibility-sa6)
+  for the hotel's owner.
+- `two_peers_agree_in_the_rooms_that_carry_the_float_rows` fails a sync
+  test on `PendingLifecycleCommit`, in the travel work.
+
 ## Constraints and completion
 
 - Prefer unconstructible invalid states, then local typed/preparation errors,

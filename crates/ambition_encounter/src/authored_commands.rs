@@ -31,23 +31,38 @@ const KEY: ParamSpec = ParamSpec {
 /// Publish this domain's authored verbs. Called by
 /// [`EncounterRegistryPlugin`](crate::EncounterRegistryPlugin).
 pub(crate) fn publish_authored_commands(app: &mut App) {
-    app.publish_command(
+    // The encounter's reducer takes each command later in the tick, and
+    // checks its ticket first.
+    let deferred = ambition_platformer2d_shared_tangle::authored_logic::Deferred {
+        outcomes: ENCOUNTER_COMMAND,
+        cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket,
+    };
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("encounter", "signal"),
             summary: "record a stable signal key against a live encounter's objective",
             params: &[TARGET, KEY],
         },
         signal,
+        deferred,
     );
-    app.publish_command(
+    app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("encounter", "start"),
             summary: "start a live encounter that is inactive; any other phase ignores it",
             params: &[START_TARGET],
         },
         start,
+        deferred,
     );
 }
+
+/// What the encounter's reducer answers a command it takes.
+const ENCOUNTER_COMMAND: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("encounter_applied", ambition_extension_sdk::action::ActionStage::Applied, "the encounter took the command"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("encounter_phase_refused", ambition_extension_sdk::action::ActionStage::Rejected, "the encounter's phase refuses the command"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("encounter_gone", ambition_extension_sdk::action::ActionStage::Failed, "the encounter left before the command was applied"),
+];
 
 const START_TARGET: ParamSpec = ParamSpec {
     name: "encounter",

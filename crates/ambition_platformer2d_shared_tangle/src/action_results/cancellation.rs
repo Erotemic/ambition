@@ -31,6 +31,11 @@ impl ActionOutcome {
     pub const fn refusal(code: &'static str, meaning: &'static str) -> Self {
         Self { code, stage: ActionStage::Rejected, terminal: true, subjects: &[], meaning }
     }
+
+    /// A terminal result at `stage`, naming nothing.
+    pub const fn ends(code: &'static str, stage: ActionStage, meaning: &'static str) -> Self {
+        Self { code, stage, terminal: true, subjects: &[], meaning }
+    }
 }
 
 /// What an action domain declares: its cancellation policy and, where its

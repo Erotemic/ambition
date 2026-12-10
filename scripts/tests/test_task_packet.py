@@ -53,11 +53,46 @@ def test_a_door_lock_task_finds_its_owner_content_docs_and_tests():
     assert "submodule(s) " in tp.render(packet, None)
 
 
-def test_a_walk_task_names_the_published_command_and_says_it_answers_a_result():
+def test_a_walk_task_names_the_published_command_and_what_it_answers():
+    """From the reference the published catalogs generate, not from the
+    handler's text."""
     packet = tp.build(REPO, "walk a character to a place")
-    walk = next(op for op in packet["operations"] if op["id"] == "actor.walk_to")
-    assert walk["kind"] == "command" and walk["params"] == ["character", "place", "brain"] and walk["answers"]
-    assert "command actor.walk_to <character> <place> <brain>" in tp.render(packet, None)
+    walk = next(op for op in packet["operations"]["rows"] if op["id"] == "actor.walk_to")
+    assert walk["kind"] == "command" and walk["params"] == ["character", "place", "brain"]
+    assert walk["answers"] == "later" and "arrived" in [outcome["code"] for outcome in walk["outcomes"]]
+    assert walk["at"] and walk["at"].startswith("crates/ambition_platformer2d_actor/")
+    text = tp.render(packet, None)
+    assert "command actor.walk_to <character> <place> <brain>" in text and "answers later: arrived" in text
+    assert packet["operations"]["missing"] == [], "the generated reference is stale"
+
+
+def _repo_with_a_published_walk(root: Path) -> None:
+    source = root / "crates" / "c" / "src" / "lib.rs"
+    source.parent.mkdir(parents=True)
+    source.write_text('fn publish() { app.publish_command(CommandDescriptor {\n'
+                      '    id: CommandId::new("actor", "walk_to"),\n    summary: "walk a body to a place",\n'
+                      '    params: &[CHARACTER, PLACE],\n}, walk_to); }\n')
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+
+
+def test_a_missing_reference_is_said_and_not_shown_as_no_operations(tmp_path):
+    _repo_with_a_published_walk(tmp_path)
+    ops = tp.operations(tmp_path, tp.concepts("walk"), 5)
+    assert ops == {"rows": [], "missing": ["actor.walk_to"], "reference": None}
+
+
+def test_an_id_published_in_source_and_absent_from_the_reference_is_reported(tmp_path):
+    _repo_with_a_published_walk(tmp_path)
+    (tmp_path / "docs" / "sdk").mkdir(parents=True)
+    (tmp_path / tp.REFERENCE).write_text('{"operations": []}')
+    assert tp.operations(tmp_path, tp.concepts("walk"), 5)["missing"] == ["actor.walk_to"]
+
+
+def test_a_failed_search_is_recorded_not_read_as_no_match(tmp_path):
+    tp.FAILED.clear()
+    assert tp.git_lines(tmp_path, "ls-files") == []
+    assert tp.FAILED and "exited" in tp.FAILED[0]
 
 
 def test_a_query_of_only_common_words_says_so_instead_of_listing_everything():

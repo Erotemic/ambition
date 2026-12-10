@@ -330,6 +330,36 @@ late request reaches nothing. Limits: the census covers the filtered set, not
 all of `app_it`; a channel's breach outside it is logged when it happens, and
 counted only when its reader ran the tick before.
 
+**The same contract in a private room replay (2026-12-10).** A room replay
+runs the sim schedule several times on private message streams
+(`isolate_messages_for_replay`). The window's marks and the readers' checks
+were skipped while a replay held the channel, so a replayed tick handed a
+late message to the next replayed tick, which the live tick had dropped: a
+replay and its live run read different messages. Now
+`isolate_messages_for_replay` sets the live window aside with the live
+stream and starts the replay on a window of its own, and each reader keeps a
+replay mark beside its live one, begun with each replay. A replayed tick
+drops what the live tick dropped. The live window, the live reader's place
+and a message waiting between ticks come back untouched, and the replay's
+breaches are added to the live count.
+Witness: `a_live_run_its_rewind_and_a_private_replay_read_the_same_messages`
+(`ambition_replay_messages`) runs four ticks with a writer after its readers
+(a reader and a drainer) live, after a whole-session rewind, and in a
+private replay, and requires the same reads from all three, then resumes the
+live stream.
+
+The room-replay filters (two peers, two live rooms, the seam, carried and
+respawned items across rooms, input-stream replay, retraction) in report
+mode found one more breach: `lower_held_portal_pairs` (the boss-conduct and
+technique held pair) read `PortalBodyTransited`, which the portal transit
+writes later in the tick, so a pair that closes on use never closed.
+`count_held_pair_crossings`, which already runs in `PortalSet::Transited`,
+closes it now, in the tick of the use. The run's one failure,
+`two_peers_agree_in_the_rooms_that_carry_the_float_rows`, is a GGRS
+sync-test mismatch on frame 1 in `PendingLifecycleCommit`, the travel
+work's lifecycle commit row; it is not a message row and is left to its
+owner.
+
 ### S6 — move session-owned state toward session ownership
 
 The census identifies App-stored resources whose semantic lifetime is a gameplay

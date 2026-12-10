@@ -503,7 +503,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 590 -> 591: The hotel lift's panel has one holder, a body releases it by a
 // cleared message (`LiftPanelReleased`), and a receipt book keeps the keys
 // a full book refused.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 591;
+// 591 -> 592: A script's `Attempt` beat encodes what it does when it runs
+// out (`if_late`: abandon or cancel its work).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 592;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

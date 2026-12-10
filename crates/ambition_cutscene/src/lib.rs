@@ -157,6 +157,9 @@ pub enum CutsceneBeat {
     /// it is accepted decides at once. A skip still tries it and waits on
     /// it. It replaces the `Command`, `WaitFor` and `Branch` that polled a
     /// stand-in condition for the same outcome. Shows nothing.
+    ///
+    /// Running out is not an answer: `if_late` says what the scene does with
+    /// the work when it stops waiting ([`AttemptLate`]).
     Attempt {
         line: String,
         seconds_at_most: f32,
@@ -164,7 +167,26 @@ pub enum CutsceneBeat {
         then: Vec<CutsceneBeat>,
         #[serde(default)]
         otherwise: Vec<CutsceneBeat>,
+        #[serde(default)]
+        if_late: AttemptLate,
     },
+}
+
+/// What an `Attempt` beat does with its command's work when `seconds_at_most`
+/// runs out with no answer. Either way the scene goes on with `otherwise`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AttemptLate {
+    /// Stop waiting, and leave the work alone: it goes on, and its owner
+    /// still answers it (to no one watching). For a walk the scene does not
+    /// need to see the end of.
+    #[default]
+    Abandon,
+    /// Ask the work's native owner to stop it, as a script's `cancel_action`
+    /// does, and go on once it answered: canceled, it stopped and gave back
+    /// what it held; answered in the meantime, its answer decides the branch
+    /// as if it came in time; refused (it committed, or cannot be taken back,
+    /// as a fight cannot), it goes on, and the scene is told so in the log.
+    Cancel,
 }
 
 /// Everything a cutscene is SHOWING right now, derived from where it is.
@@ -630,6 +652,20 @@ impl CutsceneRuntime {
         }
     }
 
+    /// The request of the current `Attempt` beat when it ran out unanswered
+    /// and cancels its work ([`AttemptLate::Cancel`]): the playback cancels
+    /// it, then settles the beat.
+    pub fn attempt_to_cancel(&self) -> Option<u32> {
+        match self.current_beat() {
+            Some(CutsceneBeat::Attempt { seconds_at_most, if_late: AttemptLate::Cancel, .. })
+                if self.elapsed >= *seconds_at_most && !self.finished =>
+            {
+                self.attempt
+            }
+            _ => None,
+        }
+    }
+
     /// The current `Attempt` beat's answer came, between ticks: its `then`
     /// beats play next when it `succeeded`, else its `otherwise` beats. The
     /// next tick enters the first of them, or completes the scene when the
@@ -731,9 +767,11 @@ impl CutsceneRuntime {
             }
             // Its answer is settled before the tick (`settle_attempt`); here
             // it only runs out.
-            CutsceneBeat::Attempt { seconds_at_most, .. } => {
+            // One that cancels its work when it runs out waits for the
+            // playback to cancel it (`attempt_to_cancel`).
+            CutsceneBeat::Attempt { seconds_at_most, if_late, .. } => {
                 self.elapsed += dt;
-                if self.elapsed >= *seconds_at_most && self.take_branch(false) {
+                if self.elapsed >= *seconds_at_most && *if_late == AttemptLate::Abandon && self.take_branch(false) {
                     out.push(CutsceneEvent::Completed);
                 }
                 return out;
@@ -776,13 +814,13 @@ impl CutsceneRuntime {
             }
             // An attempt is asked between ticks: one the skip reaches waits
             // for the next tick, and one asked before runs out here.
-            if let CutsceneBeat::Attempt { seconds_at_most, .. } = &beat {
+            if let CutsceneBeat::Attempt { seconds_at_most, if_late, .. } = &beat {
                 if self.beat_index != answered_beat || answered || self.attempt.is_none() {
                     return out;
                 }
                 answered = true;
                 self.elapsed += dt;
-                if self.elapsed < *seconds_at_most {
+                if self.elapsed < *seconds_at_most || *if_late == AttemptLate::Cancel {
                     return out;
                 }
                 if self.take_branch(false) {
@@ -1576,6 +1614,38 @@ mod tests {
     /// within its hold is `otherwise`. A skip waits for it too, and a choice
     /// of no beats at the end completes the scene. It survives a snapshot.
     #[test]
+    fn an_attempt_that_cancels_its_work_waits_for_the_cancellation_and_survives_a_rewind() {
+        use ambition_platformer2d_core::snapshot::{Reader, SnapshotState};
+        for skip in [false, true] {
+            let mut runtime = CutsceneRuntime::new(CutsceneScript::composed("walk", r#"(beats: [
+                Attempt(line: "actor.walk_to @a b c", seconds_at_most: 0.3, if_late: Cancel,
+                    otherwise: [Command(line: "gave_up")]),
+            ])"#).expect("reads"));
+            if skip {
+                runtime.begin_skip();
+            }
+            runtime.tick_asking(0.1, false, |_| false);
+            runtime.asked(3);
+            for _ in 0..10 {
+                runtime.tick_asking(0.1, false, |_| false);
+            }
+            assert_eq!(runtime.attempt_to_cancel(), Some(3), "skip {skip}: it ran out and holds for the cancellation");
+            assert!(!runtime.finished, "skip {skip}: running out alone does not choose a branch");
+            let mut bytes = Vec::new();
+            ActiveCutscene::playing(runtime.clone(), Some(1)).encode(&mut bytes);
+            let restored = ActiveCutscene::decode(&mut Reader::new(&bytes)).expect("decodes");
+            assert_eq!(
+                restored.iter().next().map(|playing| playing.runtime.attempt_to_cancel()),
+                Some(Some(3)),
+                "the choice to cancel survives a rewind"
+            );
+            runtime.settle_attempt(false);
+            let heard = runtime.tick_asking(0.1, false, |_| false);
+            assert!(heard.iter().any(|event| matches!(event, CutsceneEvent::CommandAsked { line } if line == "gave_up")));
+        }
+    }
+
+    #[test]
     fn an_attempt_plays_then_on_success_and_otherwise_on_refusal_or_silence() {
         use ambition_platformer2d_core::snapshot::{Reader, SnapshotState};
         let scene = || CutsceneRuntime::new(CutsceneScript::composed("draw", r#"(beats: [
@@ -1800,10 +1870,11 @@ mod snapshot {
                         for beat in beats { beat.encode(out); }
                     }
                 }
-                Self::Attempt { line, seconds_at_most, then, otherwise } => {
+                Self::Attempt { line, seconds_at_most, then, otherwise, if_late } => {
                     put_u32(out, ATTEMPT);
                     put_str(out, line);
                     put_f32(out, *seconds_at_most);
+                    put_bool(out, *if_late == AttemptLate::Cancel);
                     for beats in [then, otherwise] {
                         put_u32(out, beats.len() as u32);
                         for beat in beats { beat.encode(out); }
@@ -1878,6 +1949,7 @@ mod snapshot {
                 ATTEMPT => Self::Attempt {
                     line: reader.str()?.to_owned(),
                     seconds_at_most: reader.f32()?,
+                    if_late: if reader.bool()? { AttemptLate::Cancel } else { AttemptLate::Abandon },
                     then: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
                     otherwise: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
                 },

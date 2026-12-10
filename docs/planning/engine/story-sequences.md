@@ -656,6 +656,14 @@ makes the existing failure-policy obligation concrete:
   but the unique bound boss remains alive there, so gone stays false.
   Conversely, death can satisfy gone without proving that crossing.
 
+  **Done 2026-12-10:** `boss_leaves_the_stage` asks the departure with an
+  `Attempt`. It answers at the accepted crossing (`departed`), and a refused
+  crossing (`no_room_to_arrive`, `cannot_leave_whole`) or a failed walk says
+  so at once instead of holding the scene for 24 s. The intro's brute walk to
+  his departure mark, which waited on `actor.arrived` with no limit, is an
+  `Attempt` too, so a walk that cannot end there no longer holds the scene
+  forever.
+
 Receive the result of the admitted operation, including the reason it
 ended. [Visit ownership](radiant-npc-planning.md#live-task-ownership-under-authored-direction)
 prevents replacement work, including an equal destination, from answering

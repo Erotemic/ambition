@@ -770,9 +770,9 @@ Now:
 - The text is `ron::ser::to_string` with default options. A write whose text
   does not read back to the same text is refused, and the module docs forbid
   hash-ordered values.
-- A composition declares each section once
-  (`app.declare_durable_section::<S>()`): a second type claiming a key, or a
-  malformed key, panics while the app is built.
+- A composition declares each section once: a second type claiming a key,
+  or a malformed key, panics while the app is built (superseded below: the
+  declaration is now the only way to write).
 
 Save v14 moves v13's unversioned sections to `durable_sections` at version 1.
 The rollback schema goes to 587 for that move. The day clock keeps an
@@ -782,9 +782,51 @@ a write refused over a newer and over a garbled section, the discard, the
 upgrade, the key clash and the canonical-text refusal. 99 save, checkpoint,
 clock and schema app tests also passed.
 
-The scheduling half of SA6 (writer, input cut and visibility contracts)
-has no selected defect yet; it stays with this section and with
-[simulation authority](simulation-authority-and-determinism.md#s5--phase-and-ownership-decomposition).
+**Owned by construction 2026-12-10.** Declaring a section was a second
+obligation beside using it: a domain could read and write a section it never
+declared, and then no clash with another domain's key was ever checked. The
+hotel lift's `HotelLiftSection` (`hotel.lift`) is written that way. Now:
+- `DurableSections::declare::<S>()` is the one way to get a `SectionOwner<S>`,
+  and `write_owned_section` and `discard_section` take it. A section that is
+  written was declared, and its key's clash was checked while the app was
+  built.
+- A platformer domain declares with
+  `app.durable_section::<S>(mirror, restore)` (`lifecycle::DurableSectionApp`),
+  which also installs the section's only writer and reader. The domain
+  supplies two small systems: `mirror` is handed the saved value and returns
+  the value to keep, and `restore` is handed `Missing`, `Read` or
+  `Unreadable`. The horizon gates both (the loaded save applied, the primary
+  player there). An equal value writes nothing, so the save is not marked
+  changed. An unreadable section is kept and logged once per restore tick.
+  `RestoreSection::of::<S>()` orders a domain's other restores after it.
+  The day clock moved to it, and its two guard-laden systems became
+  `mirror_day_clock` and `restore_day_clock`.
+- Canonical text is a property of the value's type, not of one round trip.
+  A round trip cannot show that equal values write equal text: a `HashMap`
+  can come back in the same order, and `-0.0 == 0.0` writes two texts. So
+  `DurableSection::Value` must be `CanonicalEncoding` (and `PartialEq`). The
+  ordered std types have it; `f32`, `f64`, `HashMap` and `HashSet` do not.
+  A struct claims it with `canonical_encoding!(Type { field, .. })`, which
+  names every field (a missing one does not compile) and requires each to
+  be canonical. The round-trip refusal stays, for a field written and not
+  read.
+
+The undeclared `write_section` is deprecated, not removed, while the hotel
+lift still calls it. ⛔ **Migration for the hotel's owner:** replace
+`persist_lift_to_save`, `restore_lift_from_save` and their two `add_systems`
+with `app.durable_section::<HotelLiftSection, _, _>(mirror_lift, restore_lift)`,
+where `mirror_lift(In(_saved): In<Option<String>>, lift: Res<HotelLift>) -> Option<String>`
+returns `Some(lift.settled_floor().digits())`, and
+`restore_lift(In(saved): In<SectionRead<String>>, mut lift: ResMut<HotelLift>)`
+does the current restore's body for `SectionRead::Read`. Then delete
+`write_section`.
+Evidence: the persistence library's tests (each read state, the owner-only
+write, the `canonical_encoding!` doc tests, one of which must not compile),
+the day clock's app tests and the save round trips.
+
+The scheduling half of SA6 is carried by the
+[in-tick boundary](simulation-authority-and-determinism.md#the-in-tick-boundary-of-a-rewind-cleared-message-done-2026-12-10)
+with [simulation authority](simulation-authority-and-determinism.md#s5--phase-and-ownership-decomposition).
 
 ## Separation mechanisms
 

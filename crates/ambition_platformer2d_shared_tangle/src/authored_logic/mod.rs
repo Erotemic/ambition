@@ -17,8 +17,8 @@ pub mod commands;
 pub mod prepared;
 
 pub use commands::{
-    AuthoredCommandPlugin, AuthoredCommandSet, CommandCatalog, CommandDescriptor, CommandId,
-    CommandContext, CommandOutcome, CommandRunner, PublishCommand, RunAuthoredCommand,
+    AuthoredCommandPlugin, AuthoredCommandSet, CommandAnswers, CommandCatalog, CommandDescriptor, CommandId,
+    CommandContext, CommandOutcome, CommandRunner, Deferred, DeferredCancel, PublishCommand, RunAuthoredCommand,
 };
 pub use prepared::{prepare_authored_arg, PreparationError, PreparedCommand, PreparedCondition};
 

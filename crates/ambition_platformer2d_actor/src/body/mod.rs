@@ -395,18 +395,20 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         // The lives in the durable save: mirrored like every other durable
         // family, restored on the tick a loaded save is applied, and cleared
         // by a New Game.
-        ambition_persistence::save_data::DeclareDurableSection::declare_durable_section::<
+        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
             crate::body::life::DayClockSection,
-        >(app);
+            _,
+            _,
+        >(app, crate::body::life::mirror_day_clock, crate::body::life::restore_day_clock);
         app.add_systems(
             sim,
-            (crate::body::life::persist_lives_to_save, crate::body::life::persist_day_clock_to_save)
+            crate::body::life::persist_lives_to_save
                 .in_set(ambition_platformer2d_shared_tangle::lifecycle::DurableHorizonSet::DomainMirror),
         );
         app.add_systems(
             sim,
-            (crate::body::life::restore_day_clock_from_save, crate::body::life::restore_lives_from_save)
-                .chain()
+            crate::body::life::restore_lives_from_save
+                .after(ambition_platformer2d_shared_tangle::lifecycle::RestoreSection::of::<crate::body::life::DayClockSection>())
                 .in_set(ambition_platformer2d_shared_tangle::lifecycle::DurableRestoreSet::Domains),
         );
         app.add_systems(

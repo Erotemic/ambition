@@ -38,6 +38,9 @@ ambition_sim_schedule = { path = "../ambition_sim_schedule" }
 # The registration protocol the construction registry answers (identity meta,
 # new/idempotent/conflict, canonical rows). Dependency-free.
 ambition_registry_core = { path = "../ambition_registry_core" }
+# The durable save, for a domain's section (`lifecycle::DurableSectionApp`):
+# the declaration that owns a section is the one that writes it.
+ambition_persistence = { path = "../ambition_persistence" }
 
 # Logging facade (bevy logs through tracing). The binding report is the ONE sink
 # for "content named something that does not exist", so it emits here rather than

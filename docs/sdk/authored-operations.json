@@ -1,0 +1,1363 @@
+{
+  "operations": [
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.depart",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "retire a body that reached its last mark"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "id": "actor.draw",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "item_drawn",
+          "meaning": "the hand holds the drawn object",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "draw_made_nothing",
+          "meaning": "the draw made nothing; the item went back to the body's goods",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
+        }
+      ],
+      "summary": "each named body reaches into its own goods and draws one of an item into its empty hand, as a physical object; wait on `actor.holds`"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.face",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "way",
+          "summary": "`left`, `right`, a character id to face toward, or `@role`: one bound body"
+        }
+      ],
+      "summary": "turn each body of a character in the asking room left, right, or toward another character"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it, or refuses when it cannot be taken back",
+      "id": "actor.fetch",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "item_fetched",
+          "meaning": "the body holds the item",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "item_gone",
+          "meaning": "another body holds the item, or nothing has it",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "hand_full",
+          "meaning": "the body holds something already",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "cannot_leave_whole",
+          "meaning": "the zone leads to a room nobody holds, and something goes with the body that building the room again would not put back",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "no_room_to_arrive",
+          "meaning": "the body does not fit where the zone puts it; it stays, whole",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "errand_replaced",
+          "meaning": "another direction of the body replaced the errand",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "the stable placement id of a physical item"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "summary": "send a body with an empty hand to pick up an item by its placement id; asked for a result, it answers when the errand ends"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it, or refuses when it cannot be taken back",
+      "id": "actor.fight",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "foe_beaten",
+          "meaning": "the foe is at its beaten floor or down",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "fighter_beaten",
+          "meaning": "the fighter is at its beaten floor or down",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "foe_gone",
+          "meaning": "the foe is no longer there to fight",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fighter_gone",
+          "meaning": "the fighter is no longer there",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fight_replaced",
+          "meaning": "another direction of the body replaced the fight",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "summary": "set each body of a character on the nearest body of another character, as a provocation does; asked for a result (one body), it answers when the fight ends"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.form_up",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Number",
+          "name": "spacing",
+          "summary": "horizontal pixels between bodies, in simulation identity order; negative goes left"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "summary": "walk bodies to separate points from a named place, in simulation identity order"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.give",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many, a whole number of at least 1"
+        }
+      ],
+      "summary": "give each named body this many of an item, into its own goods (no participant's bag pays); `actor.draw` takes one out"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.hand_over",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "recipient",
+          "summary": "`@role`: the one body that takes it, or a character id with one live body in the room"
+        }
+      ],
+      "summary": "a body gives the object in its hand to another body's empty hand"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.launch",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Number",
+          "name": "vx",
+          "summary": "the speed to the right, in room pixels a second (negative is left)"
+        },
+        {
+          "kind": "Number",
+          "name": "vy",
+          "summary": "the speed down, in room pixels a second (negative is up)"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it flies before it leaves the world"
+        }
+      ],
+      "summary": "knock a body clean out: it flies and spins through the room's solids, then leaves the scene in a knockout blast"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it, or refuses when it cannot be taken back",
+      "id": "actor.leave_through",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "departed",
+          "meaning": "the body went through the zone",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_room_to_arrive",
+          "meaning": "the body does not fit where the zone puts it; it stays, whole",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "cannot_leave_whole",
+          "meaning": "the zone leads to a room nobody holds, and something goes with the body that building the room again would not put back",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "leave_replaced",
+          "meaning": "another direction of the body replaced the departure",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "a loading zone of the body's room (an edge or a door)"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "summary": "send each body of a character in the asking room out through a loading zone; asked for a result (one body), it answers at the crossing"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.plane",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "plane",
+          "summary": "`playable`, where the fight is, or `behind`, the backdrop plane behind it"
+        }
+      ],
+      "summary": "move a body into the playable plane or the backdrop plane behind it (a prize steps out of its alcove)"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.pose",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "row",
+          "summary": "a named row of the body's sheet"
+        },
+        {
+          "kind": "Name",
+          "name": "mode",
+          "summary": "`loop` the row, or `hold` its last frame"
+        }
+      ],
+      "summary": "draw each body of a character in the asking room with a named row of its sheet, until released"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.push",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Number",
+          "name": "vx",
+          "summary": "horizontal world velocity in pixels per second"
+        },
+        {
+          "kind": "Number",
+          "name": "vy",
+          "summary": "vertical world velocity in pixels per second"
+        }
+      ],
+      "summary": "push the named bodies at a specified velocity without damage or hitstun"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.release",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "give each body of a character in the asking room its own brain again, and no errand of place"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.shove",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Number",
+          "name": "radius",
+          "summary": "pixels from the body: every other body this near is thrown back"
+        }
+      ],
+      "summary": "throw back every other body near each body of a character in the asking room"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stow",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "each named body puts the object in its hand away into its own goods"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.talk_to",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "node",
+          "summary": "the dialogue node the conversation enters"
+        }
+      ],
+      "summary": "the nearest player in the room talks to this body, entering a dialogue node"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "id": "actor.throw",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "item_thrown",
+          "meaning": "the hand let the object go toward the aim",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "throw_let_go_of_nothing",
+          "meaning": "the hand held nothing to let go of",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "summary": "each named body throws what its hand holds at the nearest body of another character (or a bound `@role`); a bomb is armed by the throw"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "id": "actor.throw_at",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "item_thrown",
+          "meaning": "the hand let the object go toward the aim",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "throw_let_go_of_nothing",
+          "meaning": "the hand held nothing to let go of",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        }
+      ],
+      "summary": "each named body throws what its hand holds on an arc that lands at a named place in its room"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it, or refuses when it cannot be taken back",
+      "id": "actor.walk_to",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "arrived",
+          "meaning": "the body stands at the place",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "walk_replaced",
+          "meaning": "another direction of the body replaced the walk",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "summary": "send each body of a character in the asking room to a named place, to stay there; asked for a result (one body), it answers when the walk ends"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "conversation.join",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the catalog character id the body wears or was placed as (`npc_alice`)"
+        }
+      ],
+      "summary": "bring the nearest body of this character, within earshot, into the live conversation"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "conversation.leave",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the catalog character id the body wears or was placed as (`npc_alice`)"
+        }
+      ],
+      "summary": "take the body of this character out of the live conversation"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "id": "encounter.signal",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "encounter_applied",
+          "meaning": "the encounter took the command",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "encounter_phase_refused",
+          "meaning": "the encounter's phase refuses the command",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "encounter_gone",
+          "meaning": "the encounter left before the command was applied",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "encounter",
+          "summary": "the encounter occurrence to signal, as `encounter:<id>`"
+        },
+        {
+          "kind": "Name",
+          "name": "key",
+          "summary": "the stable signal key its objective consumes"
+        }
+      ],
+      "summary": "record a stable signal key against a live encounter's objective"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "id": "encounter.start",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "encounter_applied",
+          "meaning": "the encounter took the command",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "encounter_phase_refused",
+          "meaning": "the encounter's phase refuses the command",
+          "stage": "Rejected",
+          "terminal": true
+        },
+        {
+          "code": "encounter_gone",
+          "meaning": "the encounter left before the command was applied",
+          "stage": "Failed",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "encounter",
+          "summary": "the encounter occurrence to start, as `encounter:<id>`"
+        }
+      ],
+      "summary": "start a live encounter that is inactive; any other phase ignores it"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "id": "look.cycle",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "flags_written",
+          "meaning": "the flags are written to the save",
+          "stage": "Applied",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the id of the room whose state changes"
+        }
+      ],
+      "summary": "move a two-state room to its next state: balanced, corrupt, pure"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.blink",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Number",
+          "name": "period",
+          "summary": "the seconds between turning on and off"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it blinks: 0 stops it, a negative number blinks until stopped"
+        }
+      ],
+      "summary": "turn the room's props of a name on and off, as stage lights flash"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.scroll",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Name",
+          "name": "axis",
+          "summary": "x for right or y for down"
+        },
+        {
+          "kind": "Number",
+          "name": "distance",
+          "summary": "the offset along the axis, in room pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "pitch",
+          "summary": "the positive distance between repeats, in room pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "summary": "move a repeating prop along one axis with a wrapped offset"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.show",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Truth",
+          "name": "shown",
+          "summary": "whether the props are drawn"
+        }
+      ],
+      "summary": "draw or hide the room's props of a name"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.slide",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Number",
+          "name": "dx",
+          "summary": "the offset right of the authored place, in room pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "dy",
+          "summary": "the offset down from the authored place, in room pixels"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "summary": "slide the room's props of a name to an offset from their authored place, eased"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "set_piece.turn",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "name",
+          "summary": "the name of the room's props that move together"
+        },
+        {
+          "kind": "Number",
+          "name": "angle",
+          "summary": "the clockwise angle from the authored pose, in degrees"
+        },
+        {
+          "kind": "Number",
+          "name": "seconds",
+          "summary": "how long it takes, in seconds of the room"
+        }
+      ],
+      "summary": "rotate a room prop about its center"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "workshop.ship_case",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "summary": "send the case in the brute's custody to the freight siding"
+    },
+    {
+      "answers": "later",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "id": "world.set_flag",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "flags_written",
+          "meaning": "the flags are written to the save",
+          "stage": "Applied",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "flag",
+          "summary": "the world-fact flag id, as the save layer spells it"
+        },
+        {
+          "kind": "Truth",
+          "name": "on",
+          "summary": "true to record the fact, false to unrecord it"
+        }
+      ],
+      "summary": "record or unrecord the named world-fact flag in the save"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "world.sound",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "cue",
+          "summary": "the sound cue id, as the sound bank spells it"
+        }
+      ],
+      "summary": "play the named sound cue in the asking room"
+    },
+    {
+      "id": "actor.arrived",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "every live body of the character stands where it was sent, and one lives"
+    },
+    {
+      "id": "actor.beaten",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "a live body of the character is down to the health its character stops at"
+    },
+    {
+      "id": "actor.carries",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many, a whole number of at least 1"
+        }
+      ],
+      "summary": "a named body's own goods hold at least this many of an item"
+    },
+    {
+      "id": "actor.count_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many live bodies of the character"
+        }
+      ],
+      "summary": "exactly this many bodies of the character are live"
+    },
+    {
+      "id": "actor.departed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "the body a scene sent out through a zone went through it: into a live room, where it lives on, or out of the live rooms"
+    },
+    {
+      "id": "actor.departure_refused",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "the body a scene sent out through a zone stays: it cannot leave whole, or does not fit where the zone puts it"
+    },
+    {
+      "id": "actor.fallen_in",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many live bodies of the character"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "a room's id (`intro_wake_room`): only bodies in that live room count"
+        }
+      ],
+      "summary": "exactly this many bodies of the character have fallen in the named room"
+    },
+    {
+      "id": "actor.fallen_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many live bodies of the character"
+        }
+      ],
+      "summary": "exactly this many bodies of the character have fallen and lie where they fell"
+    },
+    {
+      "id": "actor.gone",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "no body of the character is live"
+    },
+    {
+      "id": "actor.group_arrived",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        }
+      ],
+      "summary": "each live body of the character in the role's room reached its mark"
+    },
+    {
+      "id": "actor.group_count",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the bodies counted"
+        },
+        {
+          "kind": "Number",
+          "name": "count",
+          "summary": "how many live bodies of the character"
+        },
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        }
+      ],
+      "summary": "exactly this many bodies of the character are live in the role's room"
+    },
+    {
+      "id": "actor.holds",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
+        }
+      ],
+      "summary": "a named body's hand holds an item of this definition (a catalog id such as `bomb`, or a held-item id)"
+    },
+    {
+      "id": "actor.holds_item",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "item",
+          "summary": "`@role` bound to one physical item, or the stable placement id of a physical item"
+        }
+      ],
+      "summary": "the named body has custody of this exact physical item"
+    },
+    {
+      "id": "actor.walk_ended",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "every live body of the character has an answer for the walk a scene sent it on: it arrived, no route gets there, or its tries ran out; and one lives"
+    },
+    {
+      "id": "actor.walk_failed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "summary": "a live body of the character did not get where a scene sent it: no route gets there, or its tries ran out"
+    },
+    {
+      "id": "body.can",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "verb",
+          "summary": "an `AbilitySet` field name, spelled exactly (`wall_climb`, `double_jump`, `fly`)"
+        }
+      ],
+      "summary": "true while the body the player is driving has this ability GRANTED — a capability, so it does not change with what the body is doing"
+    },
+    {
+      "id": "body.fits",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Number",
+          "name": "height",
+          "summary": "the vertical opening in world units; the body fits when it is no taller"
+        }
+      ],
+      "summary": "true while the body the player is driving is no taller than this opening RIGHT NOW — posture, so crouching changes the answer"
+    },
+    {
+      "id": "boss.at_rest",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "summary": "true while the named boss sleeps or once it has been defeated: false from its intro to its fall"
+    },
+    {
+      "id": "boss.cleared",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "summary": "true once the named boss has been defeated, as the save records it"
+    },
+    {
+      "id": "boss.engaged",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "summary": "true once the named boss fights (it has left its sleep and its intro) or has been defeated"
+    },
+    {
+      "id": "boss.past_first_phase",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "summary": "true once the named boss fights its second phase or later, or has been defeated"
+    },
+    {
+      "id": "custody.is_held",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "occurrence",
+          "summary": "the authored occurrence being asked about"
+        }
+      ],
+      "summary": "true while the named occurrence is carried by any body"
+    },
+    {
+      "id": "encounter.cleared",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "encounter",
+          "summary": "the encounter id, as the authored level and the save spell it"
+        }
+      ],
+      "summary": "true once the named encounter has been cleared, as the save records it"
+    },
+    {
+      "id": "inventory.holds",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "item",
+          "summary": "the item kind, spelled loosely (`HealthPotion`, `health_potion`, `healthcell`)"
+        }
+      ],
+      "summary": "true while the player's bag holds at least one of the named item kind"
+    },
+    {
+      "id": "quest.active",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "quest",
+          "summary": "the quest id, as the authored roster and the save spell it"
+        }
+      ],
+      "summary": "true while the named quest is in progress, as the save records it"
+    },
+    {
+      "id": "wallet.can_afford",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Number",
+          "name": "price",
+          "summary": "the cost in coins, as the authored shop line spells it"
+        }
+      ],
+      "summary": "true while the player's wallet holds at least the named price"
+    },
+    {
+      "id": "workshop.raid_in_progress",
+      "kind": "condition",
+      "params": [],
+      "summary": "the raiders have been called and the case is still in the workshop"
+    },
+    {
+      "id": "world.count_at_least",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "key",
+          "summary": "the world value's key, as `set_world_value` writes it"
+        },
+        {
+          "kind": "Number",
+          "name": "at_least",
+          "summary": "the threshold"
+        }
+      ],
+      "summary": "true once the named world count is at least the given number (an absent count is 0)"
+    },
+    {
+      "id": "world.flag_set",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "flag",
+          "summary": "the world-fact flag id, as the save layer spells it"
+        }
+      ],
+      "summary": "true once the named world-fact flag has been set in the save"
+    },
+    {
+      "id": "world.switch_on",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "switch",
+          "summary": "the latched switch id, as the save layer and the authored level spell it"
+        }
+      ],
+      "summary": "true while the named world mechanism is latched on in the save"
+    },
+    {
+      "id": "world.value_is",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "key",
+          "summary": "the world value's key, as `set_world_value` writes it"
+        },
+        {
+          "kind": "Name",
+          "name": "value",
+          "summary": "the value, written as text: `lowered`, `3`, `true`"
+        }
+      ],
+      "summary": "true while the named world value is the given text, whole number or truth"
+    }
+  ],
+  "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk"
+}

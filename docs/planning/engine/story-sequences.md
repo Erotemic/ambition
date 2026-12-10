@@ -236,6 +236,10 @@ Each piece it needed is general, so a later scene uses the same ones:
   scene (`scene_refused`). A queued scene goes over the wire with its beats.
 - **Beats.** `Sound { cue, at }` plays a cue (a skip plays nothing).
   `Branch { condition, then, otherwise }` decides when it is reached.
+  `Attempt { line, seconds_at_most, then, otherwise }` (2026-12-10) asks a
+  command for its result and decides on the answer: `then` when it was
+  applied or completed, `otherwise` when it was refused, failed, canceled
+  or silent for `seconds_at_most`.
   `CameraPan` takes `zoom: Some(z)`: the view is z times the player's own
   until a release.
 - **Commands.**

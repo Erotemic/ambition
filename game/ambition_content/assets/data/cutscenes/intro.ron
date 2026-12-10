@@ -14,6 +14,10 @@
 // WaitUntil(condition), which requires the named result in normal and skipped
 // play, and WaitFor(condition, seconds_at_most), which waits on it no longer
 // than its longest hold (for staging, such as an arrival before a line).
+// Attempt(line, seconds_at_most, then, otherwise) asks a command for its
+// result and plays `then` when it was done (a walk ended where it was sent,
+// a draw gripped, a throw let go), `otherwise` when it was refused or failed
+// or did not answer in time.
 // BeforeFact runs its beats when the saved result is absent at entry.
 // A room plays a script on entry when its `entry_cutscene` level field names
 // it; a `CutsceneTrigger` volume plays one when a player body stands in it.
@@ -66,22 +70,21 @@
                 WaitUntil(condition: "actor.arrived @brute"),
                 Command(line: "actor.face @brute @dennis"),
                 Command(line: "actor.face @dennis @brute"),
-                // He reaches into his pouch and brings out a charge. A draw
-                // that cannot happen (no charge, a full hand) leaves the
-                // scene to go on without the throw.
-                Command(line: "actor.draw @brute bomb"),
-                WaitFor(condition: "actor.holds @brute bomb", seconds_at_most: 1.0),
-                Dialogue(speaker_character_id: "npc_creator",
-                    text: "Scout, down! He's got another one."),
-                Branch(condition: "actor.holds @brute bomb", then: [
+                // He reaches into his pouch and brings out a charge. The draw
+                // answers at its grip; one that cannot happen (no charge, a
+                // full hand) leaves the scene to go on without the throw.
+                Attempt(line: "actor.draw @brute bomb", seconds_at_most: 1.0, then: [
+                    Dialogue(speaker_character_id: "npc_creator",
+                        text: "Scout, down! He's got another one."),
                     Command(line: "actor.fight @dennis @brute"),
                     AllowDamage(role: "dennis", minimum_health: Some(1)),
-                    // The throw lets go at its release beat; the bomb is armed
+                    // The throw answers at its release beat; the bomb is armed
                     // by the throw and goes off where it lands.
-                    Command(line: "actor.throw @brute @dennis"),
-                    WaitFor(condition: "world.flag_set intro_dennis_wounded", seconds_at_most: 6.0),
-                    Wait(seconds: 0.3),
-                ], otherwise: []),
+                    Attempt(line: "actor.throw @brute @dennis", seconds_at_most: 2.0, then: [
+                        WaitFor(condition: "world.flag_set intro_dennis_wounded", seconds_at_most: 6.0),
+                        Wait(seconds: 0.3),
+                    ]),
+                ]),
             ]),
             // A charge still in his hand (a throw that could not happen) goes
             // back in his pouch, so his hand is free for the case.
@@ -121,16 +124,16 @@
             WaitUntil(condition: "actor.group_count npc_lab_raider 3 @dennis"),
             BeforeFact(flag: "intro_barn_door_broken", beats: [
                 // One raider steps up to the door, draws the breach charge
-                // from its pouch and throws it.
-                Command(line: "actor.walk_to @breacher intro_breach_throw runs_where_sent"),
-                WaitFor(condition: "actor.arrived @breacher", seconds_at_most: 4.0),
+                // from its pouch and throws it. Its walk answers when it
+                // ends; a walk that cannot end there still throws from where
+                // it stands.
+                Attempt(line: "actor.walk_to @breacher intro_breach_throw runs_where_sent", seconds_at_most: 4.0),
                 Command(line: "actor.face @breacher left"),
-                Command(line: "actor.draw @breacher bomb"),
-                WaitFor(condition: "actor.holds @breacher bomb", seconds_at_most: 1.0),
-                Branch(condition: "actor.holds @breacher bomb", then: [
-                    Command(line: "actor.throw_at @breacher intro_barn_door_aim"),
-                    WaitFor(condition: "world.flag_set intro_barn_door_broken", seconds_at_most: 6.0),
-                ], otherwise: []),
+                Attempt(line: "actor.draw @breacher bomb", seconds_at_most: 1.0, then: [
+                    Attempt(line: "actor.throw_at @breacher intro_barn_door_aim", seconds_at_most: 2.0, then: [
+                        WaitFor(condition: "world.flag_set intro_barn_door_broken", seconds_at_most: 6.0),
+                    ]),
+                ]),
             ]),
             Command(line: "actor.form_up npc_lab_raider intro_raider_station -48 runs_where_sent"),
             // Where they stand when they speak is staging, not a result the

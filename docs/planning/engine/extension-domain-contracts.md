@@ -84,6 +84,26 @@ was dropped silently for exactly that reason. The hub dog's walk to the
 basement's NPC door answers `arrived`
 (`a_fetch_said_in_the_authors_words`).
 
+**The production scenes use the results, 2026-12-10.** The intro raid
+scenes polled a stand-in: `Command` a draw, `WaitFor` `actor.holds`, then
+`Branch` on the same condition, and a throw followed by a six-second wait
+whether it let go or not. A cutscene could not ask for a result, because
+replies were for script modules. Now the cutscene beat
+`Attempt(line, seconds_at_most, then, otherwise)` asks its line for a result
+under a native caller entry (`native::cutscene/<script>`) in its room root's
+mailbox. `action_results::NATIVE_ENTRY_PREFIX` exempts that entry from
+source retirement, and delivery retires its rows as unbound, because no
+module handles them. The beat plays `then` on `applied` or `completed`, and
+`otherwise` on any other ending or on silence for its hold. The open request
+number is kept in the cutscene's runtime (rollback schema 588), so a rewind
+puts the question back with the mailbox that holds its answer. Both raid
+scenes now draw, throw and (for the breacher) walk through `Attempt`, and
+"He's got another one" is said only when he drew one.
+Evidence: the cutscene witness (each answer, silence, skip, a choice that
+ends the scene, the snapshot) and 35 `app_it` tests: the brute scene played,
+skipped and with Dennis behind him, the barn door, the Creator's lines, the
+rollback schema and scripted action results.
+
 **Next customers (open).** These operations still answer at acceptance, so
 their callers poll a condition. `actor.leave_through` should answer at its
 crossing: departed, or its `LeaveRefusal` (`actor.departed` and

@@ -145,6 +145,26 @@ pub enum CutsceneBeat {
         #[serde(default)]
         otherwise: Vec<CutsceneBeat>,
     },
+    /// Try a prepared command line and decide on its answer: the beats of
+    /// `then` play next when the command was applied or completed, those of
+    /// `otherwise` when it was refused, failed or canceled, or gave no
+    /// answer within `seconds_at_most`. The line is asked for its result, as
+    /// a script's `story_command` with a reply is, so a command that answers
+    /// at its real outcome (`actor.walk_to` when the walk ends, `actor.draw`
+    /// at the grip, `actor.throw` at the release, `actor.fetch` when the item
+    /// is in hand; `agent_query.py task` marks them) holds the scene until
+    /// then, and a refusal is told from slowness. A command that answers when
+    /// it is accepted decides at once. A skip still tries it and waits on
+    /// it. It replaces the `Command`, `WaitFor` and `Branch` that polled a
+    /// stand-in condition for the same outcome. Shows nothing.
+    Attempt {
+        line: String,
+        seconds_at_most: f32,
+        #[serde(default)]
+        then: Vec<CutsceneBeat>,
+        #[serde(default)]
+        otherwise: Vec<CutsceneBeat>,
+    },
 }
 
 /// Everything a cutscene is SHOWING right now, derived from where it is.
@@ -261,7 +281,8 @@ impl CutsceneRuntime {
             | CutsceneBeat::AllowDamage { .. }
             | CutsceneBeat::BeforeFact { .. }
             | CutsceneBeat::Sound { .. }
-            | CutsceneBeat::Branch { .. } => CutscenePresentation {
+            | CutsceneBeat::Branch { .. }
+            | CutsceneBeat::Attempt { .. } => CutscenePresentation {
                 fade_alpha: standing,
                 ..Default::default()
             },
@@ -335,7 +356,7 @@ pub fn authored_beats(beats: &[CutsceneBeat]) -> Vec<&CutsceneBeat> {
             result.push(beat);
             match beat {
                 CutsceneBeat::BeforeFact { beats, .. } => add(beats, result),
-                CutsceneBeat::Branch { then, otherwise, .. } => {
+                CutsceneBeat::Branch { then, otherwise, .. } | CutsceneBeat::Attempt { then, otherwise, .. } => {
                     add(then, result);
                     add(otherwise, result);
                 }
@@ -531,6 +552,8 @@ pub fn beat_problem(beat: &CutsceneBeat) -> Option<String> {
             .then(|| "the sound needs a cue and a finite point".to_string()),
         CutsceneBeat::Branch { condition, .. } =>
             condition.trim().is_empty().then(|| "the branch's condition line is empty".to_string()),
+        CutsceneBeat::Attempt { line, seconds_at_most, .. } => duration(*seconds_at_most)
+            .or_else(|| line.trim().is_empty().then(|| "the attempt's command line is empty".to_string())),
         CutsceneBeat::Fade {
             from_alpha,
             to_alpha,
@@ -573,6 +596,10 @@ pub struct CutsceneRuntime {
     /// still waits for its answer or its longest hold. The scene's gameplay
     /// work keeps its order and its dependencies.
     pub skipping: bool,
+    /// The request the current `Attempt` beat was asked under, while it waits
+    /// for its answer; `None` before it is asked. The playback asks it and
+    /// reads its answer ([`Self::attempt_to_ask`], [`Self::settle_attempt`]).
+    pub attempt: Option<u32>,
 }
 
 impl CutsceneRuntime {
@@ -584,6 +611,32 @@ impl CutsceneRuntime {
             elapsed: 0.0,
             finished: false,
             skipping: false,
+            attempt: None,
+        }
+    }
+
+    /// The line of the current `Attempt` beat, when it is not asked yet.
+    pub fn attempt_to_ask(&self) -> Option<&str> {
+        match self.current_beat() {
+            Some(CutsceneBeat::Attempt { line, .. }) if self.attempt.is_none() && !self.finished => Some(line),
+            _ => None,
+        }
+    }
+
+    /// The current `Attempt` beat was asked under `request`.
+    pub fn asked(&mut self, request: u32) {
+        if matches!(self.current_beat(), Some(CutsceneBeat::Attempt { .. })) {
+            self.attempt = Some(request);
+        }
+    }
+
+    /// The current `Attempt` beat's answer came, between ticks: its `then`
+    /// beats play next when it `succeeded`, else its `otherwise` beats. The
+    /// next tick enters the first of them, or completes the scene when the
+    /// choice was its last beat.
+    pub fn settle_attempt(&mut self, succeeded: bool) {
+        if matches!(self.current_beat(), Some(CutsceneBeat::Attempt { .. })) {
+            self.splice_choice(succeeded);
         }
     }
 
@@ -636,8 +689,11 @@ impl CutsceneRuntime {
                 });
             }
         }
+        // Past the last beat without having completed: an attempt settled
+        // between ticks chose no beats at the end of the scene.
         let Some(beat) = self.script.beats.get(self.beat_index).cloned() else {
             self.finished = true;
+            out.push(CutsceneEvent::Completed);
             return out;
         };
         let want_advance = match &beat {
@@ -672,6 +728,15 @@ impl CutsceneRuntime {
             CutsceneBeat::WaitFor { condition, seconds_at_most } => {
                 self.elapsed += dt;
                 holds(condition) || self.elapsed >= *seconds_at_most
+            }
+            // Its answer is settled before the tick (`settle_attempt`); here
+            // it only runs out.
+            CutsceneBeat::Attempt { seconds_at_most, .. } => {
+                self.elapsed += dt;
+                if self.elapsed >= *seconds_at_most && self.take_branch(false) {
+                    out.push(CutsceneEvent::Completed);
+                }
+                return out;
             }
             CutsceneBeat::Banner { seconds, .. } => {
                 self.elapsed += dt;
@@ -709,6 +774,23 @@ impl CutsceneRuntime {
                 }
                 continue;
             }
+            // An attempt is asked between ticks: one the skip reaches waits
+            // for the next tick, and one asked before runs out here.
+            if let CutsceneBeat::Attempt { seconds_at_most, .. } = &beat {
+                if self.beat_index != answered_beat || answered || self.attempt.is_none() {
+                    return out;
+                }
+                answered = true;
+                self.elapsed += dt;
+                if self.elapsed < *seconds_at_most {
+                    return out;
+                }
+                if self.take_branch(false) {
+                    out.push(CutsceneEvent::Completed);
+                    return out;
+                }
+                continue;
+            }
             if let Some((condition, timeout)) = beat.condition() {
                 if self.beat_index != answered_beat || answered {
                     return out;
@@ -735,15 +817,23 @@ impl CutsceneRuntime {
     /// Replace the branch at the cursor with the beats it chose. True when
     /// that ends the scene (it chose no beats and was the last).
     fn take_branch(&mut self, holds: bool) -> bool {
+        self.splice_choice(holds);
+        self.finished = self.beat_index >= self.script.beats.len();
+        self.finished
+    }
+
+    /// Replace the branch or attempt at the cursor with the beats it chose.
+    fn splice_choice(&mut self, holds: bool) {
         let script = std::sync::Arc::make_mut(&mut self.script);
-        let CutsceneBeat::Branch { then, otherwise, .. } = script.beats.remove(self.beat_index) else {
-            unreachable!("take_branch is called at a branch");
+        let (CutsceneBeat::Branch { then, otherwise, .. } | CutsceneBeat::Attempt { then, otherwise, .. }) =
+            script.beats.remove(self.beat_index)
+        else {
+            unreachable!("take_branch is called at a branch or an attempt");
         };
         let chosen = if holds { then } else { otherwise };
         script.beats.splice(self.beat_index..self.beat_index, chosen);
         self.elapsed = 0.0;
-        self.finished = self.beat_index >= script.beats.len();
-        self.finished
+        self.attempt = None;
     }
 }
 
@@ -1481,6 +1571,64 @@ mod tests {
         assert!(CutsceneScript::composed("x", r#"(beats: [Branch(condition: " ")])"#).is_err());
     }
 
+    /// AN ATTEMPT WAITS FOR ITS ANSWER, NOT A STAND-IN CONDITION. It is asked
+    /// between ticks; the answer chooses `then` or `otherwise`, and no answer
+    /// within its hold is `otherwise`. A skip waits for it too, and a choice
+    /// of no beats at the end completes the scene. It survives a snapshot.
+    #[test]
+    fn an_attempt_plays_then_on_success_and_otherwise_on_refusal_or_silence() {
+        use ambition_platformer2d_core::snapshot::{Reader, SnapshotState};
+        let scene = || CutsceneRuntime::new(CutsceneScript::composed("draw", r#"(beats: [
+            Attempt(line: "actor.draw @brute bomb", seconds_at_most: 1.0,
+                then: [Command(line: "throw")], otherwise: [Command(line: "stow")]),
+        ])"#).expect("the composed scene reads"));
+        let asked = |events: &[CutsceneEvent]| -> Vec<String> {
+            events.iter().filter_map(|event| match event {
+                CutsceneEvent::CommandAsked { line } => Some(line.clone()),
+                CutsceneEvent::Completed => Some("completed".into()),
+                _ => None,
+            }).collect()
+        };
+        for (answer, skip, expected) in [
+            (Some(true), false, ["throw", "completed"]),
+            (Some(false), false, ["stow", "completed"]),
+            (None, false, ["stow", "completed"]),
+            (Some(true), true, ["throw", "completed"]),
+            (None, true, ["stow", "completed"]),
+        ] {
+            let mut runtime = scene();
+            if skip {
+                runtime.begin_skip();
+            }
+            let mut heard = asked(&runtime.tick_asking(0.1, false, |_| false));
+            assert_eq!(runtime.attempt_to_ask(), Some("actor.draw @brute bomb"), "asked between ticks");
+            runtime.asked(7);
+            let mut bytes = Vec::new();
+            ActiveCutscene::playing(runtime.clone(), Some(1)).encode(&mut bytes);
+            let restored = ActiveCutscene::decode(&mut Reader::new(&bytes)).expect("decodes");
+            assert_eq!(restored.iter().next().map(|playing| playing.runtime.attempt), Some(Some(7)));
+            for _ in 0..30 {
+                if let Some(succeeded) = answer {
+                    runtime.settle_attempt(succeeded);
+                }
+                heard.extend(asked(&runtime.tick_asking(0.1, false, |_| false)));
+                if runtime.finished {
+                    break;
+                }
+            }
+            assert_eq!(heard, expected, "answer {answer:?}, skip {skip}");
+        }
+        let lone = || CutsceneRuntime::new(CutsceneScript::composed("lone", r#"(beats: [
+            Attempt(line: "actor.walk_to @a b c", seconds_at_most: 1.0),
+        ])"#).expect("reads"));
+        let mut runtime = lone();
+        runtime.tick_asking(0.1, false, |_| false);
+        runtime.asked(1);
+        runtime.settle_attempt(true);
+        assert_eq!(asked(&runtime.tick_asking(0.1, false, |_| false)), ["completed"], "no beats chosen at the end");
+        assert!(CutsceneScript::composed("x", r#"(beats: [Attempt(line: " ", seconds_at_most: 1.0)])"#).is_err());
+    }
+
     #[test]
     fn auto_advances_predicate_distinguishes_dialogue_from_others() {
         // Dialogue waits for player input.
@@ -1549,6 +1697,7 @@ mod snapshot {
     const BEFORE_FACT: u32 = 13;
     const SOUND: u32 = 14;
     const BRANCH: u32 = 15;
+    const ATTEMPT: u32 = 16;
 
     impl SnapshotState for CutsceneBeat {
         fn encode(&self, out: &mut Vec<u8>) {
@@ -1651,6 +1800,15 @@ mod snapshot {
                         for beat in beats { beat.encode(out); }
                     }
                 }
+                Self::Attempt { line, seconds_at_most, then, otherwise } => {
+                    put_u32(out, ATTEMPT);
+                    put_str(out, line);
+                    put_f32(out, *seconds_at_most);
+                    for beats in [then, otherwise] {
+                        put_u32(out, beats.len() as u32);
+                        for beat in beats { beat.encode(out); }
+                    }
+                }
             }
         }
 
@@ -1714,6 +1872,12 @@ mod snapshot {
                 },
                 BRANCH => Self::Branch {
                     condition: reader.str()?.to_owned(),
+                    then: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
+                    otherwise: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
+                },
+                ATTEMPT => Self::Attempt {
+                    line: reader.str()?.to_owned(),
+                    seconds_at_most: reader.f32()?,
                     then: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
                     otherwise: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
                 },
@@ -1872,6 +2036,8 @@ mod snapshot {
         put_bool(out, runtime.finished);
         put_bool(out, runtime.skipping);
         put_f32(out, runtime.settings.skip_hold_seconds);
+        put_bool(out, runtime.attempt.is_some());
+        put_u32(out, runtime.attempt.unwrap_or(0));
     }
 
     fn runtime_state(reader: &mut Reader<'_>, script: std::sync::Arc<CutsceneScript>) -> Option<CutsceneRuntime> {
@@ -1882,6 +2048,10 @@ mod snapshot {
             finished: reader.bool()?,
             skipping: reader.bool()?,
             settings: CutsceneSettings { skip_hold_seconds: reader.f32()? },
+            attempt: match (reader.bool()?, reader.u32()?) {
+                (true, request) => Some(request),
+                (false, _) => None,
+            },
         })
     }
 

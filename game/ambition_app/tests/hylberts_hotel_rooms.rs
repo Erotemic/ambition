@@ -1155,3 +1155,128 @@ mod input_roads {
         assert_eq!(room(&mut app), super::LIFT, "the lift does not move the player out of the cabin");
     }
 }
+
+/// The lift under rollback and in the save.
+mod lift_state {
+    use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
+    use ambition_content::hotel::lift::{HotelLift, HotelLiftSection, LiftPhase, LiftRequested};
+    use ambition_content::hotel::number::FloorIndex;
+    use ambition_platformer2d::engine_core as ae;
+    use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
+
+    const LIFT: &str = "math_hotel_lift";
+
+    fn lift(sim: &Platformer2dSimHarness) -> HotelLift {
+        sim.world().resource::<HotelLift>().clone()
+    }
+
+    /// The primary body, placed at the panel at rest.
+    fn stand_at_the_panel(sim: &mut Platformer2dSimHarness) -> LiveBodyId {
+        use ambition_platformer2d::engine_core::AabbExt as _;
+        let panel = {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
+            definition
+                .spec()
+                .placements
+                .iter()
+                .find(|record| record.id.as_str().contains("hotel_lift_panel") || record.name == "the lift panel")
+                .expect("the cabin has its panel")
+                .aabb
+                .center()
+        };
+        let body = crate::neighbor_prefetch_prepares_rooms::alice(sim.app_mut());
+        let world = sim.world_mut();
+        let mut state = bevy::ecs::system::SystemState::<
+            bevy::prelude::Query<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>,
+        >::new(world);
+        let mut bodies = state.get_mut(world).expect("the body query is valid");
+        let (mut clusters, mut model) = bodies.get_mut(body).expect("the primary body has a motion model");
+        let mut clusters = clusters.as_clusters_mut();
+        ae::movement::transit_body(&mut model, &mut clusters, panel, ae::movement::TransitVelocity::Zero);
+        state.apply(world);
+        LiveBodyId::of_entity(sim.world(), body).expect("the body has an ID")
+    }
+
+    /// A journey in a sync-test session, which rewinds and replays every
+    /// frame: each phase (doors closing, moving, arriving, opening) is
+    /// replayed and agrees with itself. While the cabin moves, the save
+    /// keeps the floor it goes to; when it stops, it is there.
+    #[test]
+    fn a_journey_replays_in_every_phase_and_the_save_keeps_where_it_goes() {
+        let mut sim = Platformer2dSimHarness::new_with_options(
+            crate::common::fixed_60hz_room_options(LIFT).with_sync_test_rollback_settings(4, 10),
+        )
+        .expect("a sync-test session in the cabin");
+        let body = stand_at_the_panel(&mut sim);
+        for frame in 0..40 {
+            sim.step(AgentAction { interact: frame % 4 == 0, ..AgentAction::default() });
+            if lift(&sim).holder.is_some() {
+                break;
+            }
+        }
+        assert_eq!(lift(&sim).holder.as_ref(), Some(&body), "Interact at the panel takes it");
+        let to = FloorIndex::from_u64(7).unwrap();
+        ambition_platformer2d::platformer::host_intents::write_host_intent(
+            sim.world_mut(),
+            LiftRequested { body: body.clone(), to: to.clone(), sought: None, ticket: 1 },
+        );
+        let mut phases = Vec::new();
+        let mut saved_while_moving = None;
+        for _ in 0..600 {
+            sim.step(AgentAction::default());
+            sim.rollback_health().unwrap_or_else(|why| panic!("the journey replays the same in {phases:?}: {why}"));
+            let now = lift(&sim);
+            if let Some(journey) = &now.journey {
+                if phases.last() != Some(&journey.phase) {
+                    phases.push(journey.phase);
+                }
+                if journey.phase == LiftPhase::Moving && saved_while_moving.is_none() {
+                    let save = sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
+                    saved_while_moving = save.data().section::<HotelLiftSection>().value();
+                }
+            } else if !phases.is_empty() {
+                break;
+            }
+        }
+        assert_eq!(phases, [LiftPhase::Closing, LiftPhase::Moving, LiftPhase::Arriving, LiftPhase::Opening]);
+        assert_eq!(saved_while_moving.as_deref(), Some("7"), "a save taken under way keeps where the cabin goes");
+        assert_eq!((lift(&sim).stop, lift(&sim).journey), (to, None));
+        assert_eq!(lift(&sim).holder, None, "the end of the journey frees the panel");
+    }
+
+    /// A save made with the cabin at a floor of a thousand digits starts a
+    /// session with the cabin there, its doors open, its doors leading to
+    /// that floor's landing.
+    #[test]
+    fn a_save_at_a_distant_floor_finds_the_lift_there() {
+        use ambition_platformer2d::persistence::save_data::PersistedCheckpoint;
+        let digits: String = std::iter::once('3').chain(std::iter::repeat_n('1', 999)).collect();
+        let floor = FloorIndex::parse(&digits).expect("a floor in budget");
+        let mut data = ambition_platformer2d::session::AmbitionGameSaveData::default();
+        data.set_checkpoint(PersistedCheckpoint::new(LIFT, 160, 330));
+        data.write_section::<HotelLiftSection>(&digits).expect("the section is written");
+        let text = ron::ser::to_string_pretty(&data, ron::ser::PrettyConfig::default()).expect("the save writes");
+        let data: ambition_platformer2d::session::AmbitionGameSaveData = ron::from_str(&text).expect("the save reads");
+        let mut sim = Platformer2dSimHarness::new_with_options(
+            crate::common::fixed_60hz_room_options(super::LOBBY).with_save(data),
+        )
+        .expect("the session boots");
+        for _ in 0..900 {
+            if sim.step(AgentAction::default()).active_room == LIFT {
+                break;
+            }
+        }
+        for _ in 0..30 {
+            sim.step(AgentAction::default());
+        }
+        assert_eq!(sim.observation().active_room, LIFT);
+        assert_eq!((lift(&sim).stop, lift(&sim).journey), (floor.clone(), None), "the cabin is where the save left it");
+        let routes = sim.world().resource::<ambition_platformer2d::world::rooms::ZoneRoutes>();
+        let (landing, zone) = ambition_content::hotel::source::landing(&floor);
+        assert_eq!(
+            routes.route(LIFT, "math_hotel_lift_door"),
+            Some(&ambition_platformer2d::world::rooms::ZoneRoute::To { room: landing, zone }),
+            "the doors lead to that floor's landing"
+        );
+    }
+}

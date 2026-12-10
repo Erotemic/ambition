@@ -187,7 +187,15 @@ pub fn room_census_row<'a>(
         // `active` is the live room root's definition (OW1 cut 5e). A root
         // with none prints `?`: no room is seated, which is not room 0.
         let active = live_room.and_then(|(_, definition)| definition);
-        let active_label = active.map_or_else(|| "?".to_string(), |definition| definition.id().to_string());
+        // A catalog room prints its index (`blink_run[7]`); a room a source
+        // resolved has none, and prints its address alone.
+        let active_label = active.map_or_else(
+            || "?".to_string(),
+            |definition| match definition.catalog_index() {
+                Some(index) => format!("{}[{index}]", definition.id()),
+                None => definition.id().to_string(),
+            },
+        );
         row.push_str(&format!(
             " [scope={scope} rooms={} active={active_label} start={}[{}] live={live}",
             room_set.rooms.len(),

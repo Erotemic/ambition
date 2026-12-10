@@ -76,6 +76,8 @@ fn a_script_opens_and_shuts_a_gated_wall_through_a_world_value() {
             size: ambition_platformer2d::engine_core::Vec2::new(16.0, 64.0),
         });
     }
+    // The live room holds its own definition: seat the edited one.
+    crate::common::reseat_quietly(world);
     world.resource_mut::<ambition_platformer2d::session::AmbitionGameSave>().data_mut().set_flag("gate_probe_begin", true);
     sim.rebase_rollback_history().unwrap();
     sim.step_n(AgentAction::default(), 50);

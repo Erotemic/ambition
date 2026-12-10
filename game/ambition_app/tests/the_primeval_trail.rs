@@ -125,6 +125,8 @@ pub(crate) fn shorten_the_first_coconuts_regrowth(sim: &mut Platformer2dSimHarne
         .expect("the trailhead places its first coconut");
     assert!(item.regrow_seconds.is_some(), "premise: the palm's coconut regrows");
     item.regrow_seconds = Some(REGROW_SECONDS);
+    // The live room holds its own definition: seat the edited one.
+    crate::common::reseat_quietly(sim.world_mut());
 }
 
 /// A palm grows its coconut again (`regrow_seconds`): once nothing of its

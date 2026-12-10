@@ -1064,6 +1064,18 @@ fn every_component_in_a_live_match_is_registered_derived_or_waived() {
 /// [`WAIVED`] apply here too; this list holds the resource-specific remainder.
 const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
+        "ambition_content::hotel::express::HotelExpress",
+        "Hylbert's express keypad: one seat's local UI state (digits typed, cursor, scroll), written by its own input in Update. The simulation never reads it; GO sends it a stamped `RoomTravelRequested` host intent, which the ledger replays.",
+    ),
+    (
+        "ambition_content::hotel::express::ExpressPresses",
+        "the keypad keys a mouse or finger clicked this frame, queued by the presentation and taken whole by the keypad's Update drive the same frame; host input, not simulation state.",
+    ),
+    (
+        "ambition_content::hotel::express::ExpressDisplayLines",
+        "how many lines the keypad's display shows, set by the presentation from the screen; read only by the keypad's local scrolling.",
+    ),
+    (
         "ambition_platformer2d_shared_tangle::lifecycle::held_save_writes::HeldSaveWrites",
         "CW3: save flag and switch writes from rooms that rewind alone, held until their tick is confirmed. Installed with a single rollback authority too, where nothing is ever held; where rooms rewind alone a rewind drops a room's own held writes through its retractor, and what settles applies once, at a confirmed tick that no rewind reaches.",
     ),

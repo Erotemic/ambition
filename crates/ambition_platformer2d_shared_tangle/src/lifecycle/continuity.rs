@@ -231,6 +231,12 @@ pub struct AuthoredOccurrences {
     /// it makes again. Bookkeeping for a rewind, not a fact of the world: not
     /// compared, hashed or saved, and forgotten at a commit and at an adoption.
     entered: Arc<Vec<(super::RoomWrite, SimId)>>,
+    /// The room whose authored record makes each occurrence, by its address:
+    /// PROVENANCE beside the row, as `mints` is. Noted from the occurrence's
+    /// `SpawnOrigin` when it leaves its room (carried, or crossed), so a room
+    /// it lies in later resolves that one record by address and searches no
+    /// other room. Rollback and save state; a mark outlives only its row.
+    origins: Arc<BTreeMap<SimId, String>>,
 }
 
 /// Equal rows, with the same allocation first: a snapshot and the live ledger
@@ -240,6 +246,7 @@ impl PartialEq for AuthoredOccurrences {
         (Arc::ptr_eq(&self.rows, &other.rows) || self.rows == other.rows)
             && (Arc::ptr_eq(&self.custody, &other.custody) || self.custody == other.custody)
             && (Arc::ptr_eq(&self.mints, &other.mints) || self.mints == other.mints)
+            && (Arc::ptr_eq(&self.origins, &other.origins) || self.origins == other.origins)
     }
 }
 
@@ -370,6 +377,11 @@ impl AuthoredOccurrences {
             if self.mints.iter().any(|sim_id| !rows.contains_key(sim_id)) {
                 self.mints = Arc::new(self.mints.iter().filter(|sim_id| rows.contains_key(*sim_id)).cloned().collect());
             }
+            if self.origins.keys().any(|sim_id| !rows.contains_key(sim_id)) {
+                self.origins = Arc::new(
+                    self.origins.iter().filter(|(sim_id, _)| rows.contains_key(*sim_id)).map(|(id, room)| (id.clone(), room.clone())).collect(),
+                );
+            }
             self.rows = Arc::new(rows);
         }
     }
@@ -381,6 +393,44 @@ impl AuthoredOccurrences {
         if *self.mints != marked {
             self.mints = Arc::new(marked);
         }
+    }
+
+    /// Adopt the origins a save file remembered: only for an id this ledger
+    /// holds a row for (call it after [`Self::adopt_rows`]).
+    pub fn adopt_origins(&mut self, origins: impl IntoIterator<Item = (SimId, String)>) {
+        let kept: BTreeMap<SimId, String> = origins.into_iter().filter(|(sim_id, _)| self.rows.contains_key(sim_id)).collect();
+        if *self.origins != kept {
+            self.origins = Arc::new(kept);
+        }
+    }
+
+    /// Note the room address whose record makes each occurrence. Only a new
+    /// or changed origin writes.
+    pub fn note_origins(&mut self, origins: impl IntoIterator<Item = (SimId, String)>) {
+        for (sim_id, room) in origins {
+            if self.origins.get(&sim_id) != Some(&room) {
+                Arc::make_mut(&mut self.origins).insert(sim_id, room);
+            }
+        }
+    }
+
+    /// Note the origin an entity's provenance states, when it is an authored
+    /// record's.
+    pub fn note_origin_of(&mut self, sim_id: &SimId, origin: Option<&crate::construction::SpawnOrigin>) {
+        if let Some(crate::construction::SpawnOrigin::Authored { source, .. }) = origin {
+            self.note_origins([(sim_id.clone(), source.clone())]);
+        }
+    }
+
+    /// The room address whose record makes `sim_id`, when it was noted.
+    pub fn origin_of(&self, sim_id: &SimId) -> Option<&str> {
+        self.origins.get(sim_id).map(String::as_str)
+    }
+
+    /// Every noted origin, in identity order — for the writer that puts this
+    /// value on disk.
+    pub fn origins(&self) -> impl Iterator<Item = (&SimId, &String)> {
+        self.origins.iter()
     }
 
     /// Whether this id is recorded as a runtime mint.
@@ -1171,6 +1221,8 @@ pub struct AwayFromAuthoredRoom(pub BTreeSet<SimId>);
 /// and that is recoverable today only by reading a filter two crates away.
 pub fn project_custody_onto_authored_occurrences(
     carried: Query<&SimId, (With<InCustodyOf>, With<RoomScopedEntity>)>,
+    // The record each carried occurrence comes from (`SpawnOrigin`).
+    origins: Query<(&SimId, &crate::construction::SpawnOrigin), (With<InCustodyOf>, With<RoomScopedEntity>)>,
     // During a room replay the other rooms' entities are disabled, and what
     // they carry is still carried: the replay does not run their rooms.
     hidden: Query<&SimId, (With<InCustodyOf>, With<RoomScopedEntity>, With<bevy::ecs::entity_disabling::Disabled>)>,
@@ -1187,7 +1239,16 @@ pub fn project_custody_onto_authored_occurrences(
         .cloned()
         .collect();
     if *occurrences.in_custody() != alive {
+        let newly: Vec<(SimId, String)> = origins
+            .iter()
+            .filter(|(sim_id, _)| !occurrences.in_custody().contains(*sim_id))
+            .filter_map(|(sim_id, origin)| match origin {
+                crate::construction::SpawnOrigin::Authored { source, .. } => Some((sim_id.clone(), source.clone())),
+                _ => None,
+            })
+            .collect();
         occurrences.republish_custody(alive);
+        occurrences.note_origins(newly);
     }
 }
 

@@ -1700,6 +1700,7 @@ pub fn leave_through_zones(
                 super::crossing::settle_crossing(&mut commands, body, Some(moved_by), &moving);
                 if durable {
                     if let Some(occurrences) = occurrences.as_deref_mut() {
+                        occurrences.note_origin_of(&sim_id, origin);
                         let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);
                     }
                 }
@@ -1729,6 +1730,7 @@ pub fn leave_through_zones(
                         continue;
                     };
                     if let Some(occurrences) = occurrences.as_deref_mut() {
+                        occurrences.note_origin_of(&sim_id, origin);
                         let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);
                         let held = cohort.held_by(&moving);
                         let centre = ae::Vec2::new(feet.x, feet.y - size.y * 0.5);

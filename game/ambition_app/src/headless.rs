@@ -117,7 +117,7 @@ pub fn run_headless(max_ticks: u32) -> Result<HeadlessReport, String> {
     // error and a second time to count the rooms — building the ENTIRE room set
     // twice on every headless boot, which every test and the RL harness pays.
     // The `Result` already carries the room set the count needs.
-    let room_count = match project.to_room_set(&world_manifest, &crate::composed_ldtk_vocabulary())
+    let room_count = match project.to_room_set_with_sources(&world_manifest, &crate::composed_ldtk_vocabulary(), ambition_content::hotel::room_sources())
     {
         Ok(rooms) => rooms.rooms.len(),
         Err(errors) => return Err(errors.join("; ")),

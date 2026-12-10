@@ -1384,7 +1384,7 @@ pub fn begin_room_transition_load_system(
                     selected_ledger.map(|remembered| {
                         ambition_platformer2d_publication::construction::OccurrenceContinuity {
                             remembered,
-                            world: &room_set.rooms().rooms,
+                            world: room_set.rooms(),
                             minted: selected_minted,
                         }
                     }),

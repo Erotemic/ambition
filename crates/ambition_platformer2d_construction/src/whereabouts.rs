@@ -49,10 +49,8 @@ pub fn keeps_durable_whereabouts(
     match origin {
         Some(ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Authored { source, instance }) => room_set
             .rooms()
-            .rooms
-            .iter()
-            .find(|home| &home.id == source)
-            .is_some_and(|home| home.placements.iter().any(|record| record.id.as_str() == instance)),
+            .definition_by_id(source)
+            .is_some_and(|home| home.spec().placements.iter().any(|record| record.id.as_str() == instance)),
         _ => false,
     }
 }
@@ -107,6 +105,7 @@ pub fn record_placed_bodies(
         std::collections::BTreeMap<ambition_platformer2d_shared_tangle::sim_id::SimId, ambition_platformer2d_core::Vec2>,
     > = std::collections::BTreeMap::new();
     let mut spec_of = room_set.specs_for_subjects();
+    let mut origins = Vec::new();
     for (entity, sim_id, kinematics, config, origin, stamp) in &bodies {
         let Some(whereabouts @ (OccurrenceWhereabouts::InCustody | OccurrenceWhereabouts::Placed { .. })) =
             occurrences.whereabouts(sim_id)
@@ -135,7 +134,11 @@ pub fn record_placed_bodies(
         // body at home and build it nowhere (`keeps_durable_whereabouts`).
         if write {
             rooms.entry(room.clone()).or_default().insert(sim_id.clone(), feet);
+            origins.push((sim_id.clone(), origin.cloned()));
         }
+    }
+    for (sim_id, origin) in origins {
+        occurrences.note_origin_of(&sim_id, origin.as_ref());
     }
     for (room, placed) in rooms {
         let refused = occurrences.republish_placements(&room, placed);

@@ -364,6 +364,7 @@ pub fn cross_on_errands(
                     errand.outcome = ErrandOutcome::Refused(ErrandRefusal::NoRoomToArrive);
                     continue;
                 };
+                occurrences.note_origin_of(sim_id, origin);
                 if occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet) {
                     let centre = ae::Vec2::new(feet.x, feet.y - size.y * 0.5);
                     super::crossing::place_held_items_in_dormant(&mut commands, &held, &crossing.into_id, centre, occurrences);
@@ -409,6 +410,7 @@ pub fn cross_on_errands(
         if let Some(occurrences) = occurrences.as_deref_mut() {
             if durable {
                 let feet = ae::Vec2::new(arrival.x, arrival.y + clusters.kinematics.size().y * 0.5);
+                occurrences.note_origin_of(sim_id, origin);
                 let admitted = occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet);
                 // A body that walks is in no custody, and a body with a
                 // terminal row is not alive to walk.

@@ -239,6 +239,35 @@ Regression witnesses selected: the world crate's room graph tests,
 tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
 `neighbor_prefetch_prepares_rooms` and `hall_transition_cover`.
 
+## AW1–AW4 receipts (2026-12-10)
+
+- **AW1/AW2** (`40018c7fbf`): `LiveRoomDefinition` is a shared handle to an
+  immutable definition (catalog version or resolved room) with its exits;
+  identity is the address. `RoomSet::resolve` is the one address lookup:
+  catalog id, else the `RoomSource` that owns the domain (admission refuses
+  overlapping domains and a catalog room inside a domain). Plans, pending
+  publications, transition loads and peer authorizations carry definitions;
+  `TargetRoomUnresolved` refuses before retirement. Rollback clones the handle
+  (schema v585). Neighbour queries return addresses without resolving, so
+  per-frame prefetch and residency never generate a room. Routes and layout
+  warnings stay catalog-local. `rooms::seed` (BLAKE3 derive, SplitMix64,
+  pinned vectors) and `RoomSpec::instantiated_at` (per-address durable ids).
+  World tests: cold resolution, refusal, catalog↔source doors, activation by
+  address, admission refusals, held-version retention.
+- **AW3**: no protocol change was needed: a crossing resolves its target in
+  the sim at the crossing tick, and the transaction resolves the intent's
+  address again during preparation (`TARGET_LOOKUP_WORK`). Native witnesses
+  (`app_it hylberts_hotel_rooms`): lobby → sections 0–2 and guest rooms 6
+  and 7 across the section boundary and back to the same door; cold native
+  travel into a 1,000-digit room, out to its section, service lift home.
+- **AW4**: the occurrence ledger notes each authored occurrence's origin
+  address from its `SpawnOrigin` when it is carried or crosses (rollback,
+  save: `PersistedOccurrence.origin`). Reconstruction and checkpoint custody
+  resolve only the noted origin; a row without one (older current-version
+  save) falls back to the catalog under `TODO(compat-remove)`. Witness: an
+  apple of `hotel/guest/1` carried to the lobby comes back there once, and
+  its home does not make a second one.
+
 ## Implementation order and acceptance
 
 Complete the smallest native vertical slice first. Each slice must leave the

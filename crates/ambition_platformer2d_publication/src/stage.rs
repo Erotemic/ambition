@@ -3089,9 +3089,10 @@ mod tests {
             features::ActorConstructionContext::new(&sprite_content, &recipes, &catalog, &sheets, ContentBinding::content_unstated(Default::default()),
         )
                 .with_prepared(fixture_cast());
+        let set = RoomSet::from_parts_or_panic(&world[index].id, world.to_vec(), Vec::new());
         construction.continuity = Some(features::OccurrenceContinuity {
             remembered,
-            world,
+            world: &set,
             minted,
         });
         RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(world[index].clone()),

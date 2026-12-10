@@ -126,10 +126,11 @@ pub struct OccurrenceContinuity<'a> {
     /// Horizon 1: where the occurrences this world has already minted actually
     /// are. THE authority; nothing else may hold a second opinion.
     pub remembered: &'a ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences,
-    /// Every room's authored records — the world DEFINITIONS the ledger's rows
-    /// refer to. A room being built reaches into these only for identities the
-    /// ledger says are lying in it and that its own records do not produce.
-    pub world: &'a [ambition_platformer2d_world::rooms::RoomSpec],
+    /// The world the ledger's rows refer to. A room being built resolves from
+    /// it only the rooms whose records make the occurrences the ledger says
+    /// are lying in it: each row's noted origin
+    /// ([`AuthoredOccurrences::origin_of`](ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences::origin_of)).
+    pub world: &'a ambition_platformer2d_world::rooms::RoomSet,
     /// THE SECOND DESCRIBER — how to rebuild what no record can.
     ///
     /// a RUNTIME-MINTED occurrence has no authored record in any room, so the reinstatement above
@@ -755,7 +756,32 @@ impl RoomFeatureConstructionPlan {
             for request in &requests {
                 owed.remove(&request.sim_id);
             }
-            for foreign in continuity.world {
+            // The rooms whose records make what is owed: each owed row's noted
+            // origin, resolved by address. No other room is read.
+            let mut origins: Vec<&str> = owed.keys().filter_map(|id| continuity.remembered.origin_of(id)).collect();
+            origins.sort_unstable();
+            origins.dedup();
+            let noted: Vec<ambition_platformer2d_world::rooms::LiveRoomDefinition> = origins
+                .into_iter()
+                .filter_map(|origin| match continuity.world.resolve(origin) {
+                    Ok(home) => Some(home),
+                    Err(why) => {
+                        bevy::log::warn!(
+                            target: "ambition_platformer2d::construction",
+                            "room `{}` owes occurrences from `{origin}`, which does not resolve: {why}",
+                            room.id,
+                        );
+                        None
+                    }
+                })
+                .collect();
+            // TODO(compat-remove): a row a current-version save wrote before
+            // origins were noted has none; the authored catalog is searched
+            // for its record. Delete when saved-content compatibility is
+            // reconsidered (2027) and every such row has an origin.
+            let unnoted = owed.keys().any(|id| continuity.remembered.origin_of(id).is_none());
+            let catalog = continuity.world.rooms.iter().filter(|_| unnoted);
+            for foreign in noted.iter().map(|home| home.spec()).chain(catalog) {
                 if owed.is_empty() {
                     break;
                 }

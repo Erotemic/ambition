@@ -214,6 +214,9 @@ title: georg_canter
 title: davy_hylbert
 ---
 Davy Hylbert: Sorry, we're full tonight.
+-> Can the lift take me to a room?
+    Davy Hylbert: Any room. Give me the whole number, every digit. The lift does not round.
+    <<hotel_express>>
 -> I thought you always had room.
     Davy Hylbert: In the infinite hotel, yes. This one's got twelve rooms.
     Davy Hylbert: I might have a cot. Depends if Hypatia needs it.

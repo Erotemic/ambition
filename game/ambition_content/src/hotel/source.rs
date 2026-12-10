@@ -123,7 +123,8 @@ pub fn corridor_address(section: &SectionIndex) -> String {
     HotelAddress::Corridor(section.clone()).address()
 }
 
-fn guest_door(door: u32) -> String {
+/// The id of the corridor zone at door `door` (0 to 5) of a section.
+pub fn guest_door(door: u32) -> String {
     format!("{}{door}", authored::GUEST_DOOR)
 }
 

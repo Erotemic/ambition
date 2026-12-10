@@ -208,6 +208,15 @@ impl LiveRoomDefinition {
     pub fn exit_through(&self, zone: &str) -> Option<&RoomExit> {
         self.exits().iter().find(|exit| exit.zone == zone)
     }
+
+    /// The point where a body arrives through the zone `zone` of this room,
+    /// by the same rule as a transition into that zone. `None` when the room
+    /// has no such zone.
+    pub fn arrival_at(&self, zone: &str) -> Option<ambition_platformer2d_core::Vec2> {
+        let spec = self.spec();
+        let zone = spec.loading_zones.iter().find(|candidate| candidate.id == zone)?;
+        Some(super::spawn::arrival_from_target_zone(&spec.world, zone))
+    }
 }
 
 impl PartialEq for LiveRoomDefinition {

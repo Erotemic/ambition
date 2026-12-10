@@ -9,8 +9,8 @@
 //!   `npc_gnu_ton`: it plays the move his conductor chose on his body.
 //! * [`portals`] — the portals of the fight, opened where his conductor's
 //!   record says each line is.
-//! * [`at_rest`] — beaten, he yields at the end of his finale, and the
-//!   player can talk to him.
+//! * Beaten, he yields at the end of his finale and the player can talk to
+//!   him: his conductor asks the boss domain (`ambition.boss.yield`).
 //! * This file — the arena's exit gating.
 //!
 //! ## Exit gating
@@ -30,7 +30,6 @@ use bevy::prelude::*;
 use ambition_boss_encounter::BossClusterRef;
 use ambition_platformer2d_core::RoomGeometry;
 
-pub mod at_rest;
 pub mod conductor;
 pub mod duel;
 pub mod prelude;
@@ -38,6 +37,8 @@ pub mod prelude;
 pub mod fist_lines;
 
 pub use conductor::{birth, conductor_of, Arm, Blow, Exit, GnuTonView, Move, GNU_TON_ID};
+/// The Yarn node his talk after the fight enters (his conductor asks for it).
+pub use ambition_content_modules::gnu_ton::conductor::AT_REST_DIALOGUE;
 
 /// LDtk level identifier of the arena room whose ladder this system
 /// gates (`sandbox.ldtk`; LDtk-owned).
@@ -187,3 +188,15 @@ fn gate_one_arena(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod at_rest {
+    /// Interact after his defeat enters a node that exists: an unknown node
+    /// opens no talk.
+    #[test]
+    fn his_talk_after_the_fight_has_a_yarn_node() {
+        let node = super::AT_REST_DIALOGUE;
+        let known = crate::dialogue::yarn::known_dialogue_ids();
+        assert!(known.iter().any(|id| id == node), "no `title: {node}` in the game's Yarn");
+    }
+}

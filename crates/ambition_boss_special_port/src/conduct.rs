@@ -1094,6 +1094,60 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(BossDrivePort);
 
+/// The request port marker for a beaten boss's yield: it lives on, out of the
+/// fight, and talks.
+///
+/// Port card:
+///
+/// * **Operation** — the boss yields
+///   (`ambition_boss_encounter::yield_boss`): its body lives again at full
+///   health and takes no blows, strikes no more, talks as the character
+///   `character`, and Interact enters the Yarn node `dialogue`. Its encounter
+///   stays beaten and its placement stays cleared, so the arena stays open.
+///   The yield waits for the boss's defeat to be recorded: until its
+///   placement reads cleared (in its room's held save where rooms rewind
+///   alone), a request does nothing, so a script asks on each tick it wants
+///   the yield (the end of a finale) and the first one after the record
+///   yields. A yielded boss is not changed again, and asking again is not an
+///   error.
+/// * **Owner** — `ambition_boss_encounter::yielding`.
+/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
+///   is refused, and so is one that is alive and not yielded (a boss yields
+///   only from its defeat).
+/// * **Time** — `boss_conduct`; the body is changed when the tick's commands
+///   apply.
+pub struct BossYieldPort;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BossYield {
+    pub character: String,
+    pub dialogue: String,
+}
+
+impl Port for BossYieldPort {
+    const KEY: PortKey = PortKey::new("ambition.boss.yield", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = BossYield;
+
+    fn encode(v: &BossYield, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v, out)
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<BossYield, WireError> {
+        ambition_extension_sdk::structure::read(r)
+    }
+}
+
+ambition_extension_sdk::port_record! {
+    BossYield {
+        /// The character the yielded body talks as (its catalog id).
+        character: String,
+        /// The Yarn node Interact enters.
+        dialogue: String,
+    }
+}
+ambition_extension_sdk::script_port!(BossYieldPort);
+
 /// The request port marker for a launch of the body a boss fights.
 ///
 /// Port card:

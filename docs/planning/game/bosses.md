@@ -968,6 +968,14 @@ See [encounter debts](gnu-ton-fight-debts.md) for work on the art and its
 attachment points. The defeat sequence retains the giant's response, the
 last apple, and its return of the scholar to the saddle.
 
+At the end of the defeat sequence he yields, and the player can talk to him
+(`gnu_ton_at_rest`). His conductor asks for it through the boss domain's
+`boss_yield` port (`ambition.boss.yield`, 2026-12-10): the boss domain waits
+for his defeat to be recorded, then makes his body the scholar's, alive and out
+of the fight, with his encounter beaten and his placement cleared. The fight's
+content keeps no native system for it; any boss script can end its defeat
+this way.
+
 ## The Smirking Behemoth — its eye beam (2026-10-13, Jon)
 
 Jon: "his eyes glow, but they should shoot some sort of laser beam or

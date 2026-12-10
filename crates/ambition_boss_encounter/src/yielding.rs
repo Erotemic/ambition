@@ -69,3 +69,56 @@ pub fn yield_boss(commands: &mut Commands, boss: Entity, character_id: &str, dia
         ));
     });
 }
+
+/// The `ambition.boss.yield` requests of this tick, for [`yield_bosses`].
+pub fn drain_boss_yields(
+    mut outbox: ResMut<ambition_extension_host::ExtensionOutbox>,
+) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::BossYield>> {
+    outbox.drain::<ambition_boss_special_port::BossYieldPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT)
+}
+
+/// Lower `ambition.boss.yield`: a beaten boss whose defeat is recorded yields
+/// ([`yield_boss`]). Until its placement reads cleared, in its room's held
+/// save where rooms rewind alone or in the save, a request does nothing; a
+/// yielded boss is left as it is.
+#[allow(clippy::type_complexity)]
+pub fn yield_bosses(
+    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::BossYield>>>,
+    mut commands: Commands,
+    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+    held_save: ambition_platformer2d_shared_tangle::lifecycle::HeldSaveView,
+    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    bosses: Query<(
+        &crate::BossConfig,
+        &crate::BossEncounter,
+        &ambition_characters::actor::BodyHealth,
+        Option<&ActorAggression>,
+    )>,
+) {
+    for submitted in requests {
+        let Ok((config, encounter, health, aggression)) = bosses.get(submitted.scope) else {
+            warn!("extension entry {} asked {:?} to yield, which is not a boss; refused", submitted.entry, submitted.scope);
+            continue;
+        };
+        if has_yielded(aggression) {
+            continue;
+        }
+        if health.alive() || encounter.encounter_phase() != crate::BossEncounterPhase::Death {
+            warn!("extension entry {} asked boss `{}` to yield before its defeat; refused", submitted.entry, config.id);
+            continue;
+        }
+        let cleared = save.as_ref().is_some_and(|save| {
+            held_save.read_in(
+                live.of(submitted.scope),
+                &ambition_platformer2d_shared_tangle::lifecycle::SaveBit::BossCleared {
+                    placement: config.id.clone(),
+                    defeat_quest: None,
+                },
+                crate::placement_is_cleared(save.data(), &config.id),
+            )
+        });
+        if cleared {
+            yield_boss(&mut commands, submitted.scope, &submitted.value.character, &submitted.value.dialogue);
+        }
+    }
+}

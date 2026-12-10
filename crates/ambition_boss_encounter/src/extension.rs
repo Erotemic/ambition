@@ -133,6 +133,11 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::drain_boss_drives.pipe(crate::conduct::drive_bosses),
     );
+    app.install_extension_submitted_request::<ambition_boss_special_port::BossYieldPort, _>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        crate::yielding::drain_boss_yields.pipe(crate::yielding::yield_bosses),
+    );
     app.install_extension_submitted_request::<ambition_boss_special_port::FoeLaunchPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",

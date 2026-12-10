@@ -985,25 +985,38 @@ mod carried {
 /// address afterwards.
 #[test]
 fn ten_thousand_addresses_resolve_and_the_world_keeps_none_of_them() {
-    let world = ambition_platformer2d::platformer::lifecycle::session_world_component::<
-        ambition_platformer2d::world::rooms::RoomSet,
-    >(a_session_in(LOBBY).world())
-    .expect("a room set")
-    .clone();
-    let before = format!("{world:?}").len();
+    let world_of = || {
+        ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::world::rooms::RoomSet>(
+            a_session_in(LOBBY).world(),
+        )
+        .expect("a room set")
+        .clone()
+    };
+    // Two worlds built apart, as two peers or a restore build theirs.
+    let (first, second) = (world_of(), world_of());
+    let alive = (first.resolved_alive(), second.resolved_alive());
     let address = |n: u64| match n % 3 {
         0 => format!("hotel/floor/{}", n * 7919),
         1 => format!("hotel/guest/{}", n * 104_729 + 1),
         _ => format!("hotel/courtyard/{n}"),
     };
-    let fingerprint = |n: u64| {
-        let room = world.resolve(&address(n)).expect("resolves");
-        (room.id().to_string(), room.spec().metadata.title.clone(), room.spec().placements.len(), room.exits().to_vec())
+    // The complete definition: every field of the spec and the exits.
+    let digest = |world: &ambition_platformer2d::world::rooms::RoomSet, n: u64| {
+        world.resolve(&address(n)).expect("resolves").canonical_digest()
     };
-    let forward: Vec<_> = (0..10_000).map(fingerprint).collect();
-    let backward: Vec<_> = (0..10_000).rev().map(fingerprint).collect();
-    assert!(forward.iter().eq(backward.iter().rev()), "a room does not depend on the order it was resolved in");
-    assert_eq!(format!("{world:?}").len(), before, "the set stores nothing per address resolved");
+    let forward: Vec<u64> = (0..10_000).map(|n| digest(&first, n)).collect();
+    let backward: Vec<u64> = (0..10_000).rev().map(|n| digest(&second, n)).collect();
+    assert!(
+        forward.iter().eq(backward.iter().rev()),
+        "a room is the same in two worlds and does not depend on the order it was resolved in"
+    );
+    let distinct: std::collections::BTreeSet<_> = forward.iter().collect();
+    assert_eq!(distinct.len(), forward.len(), "ten thousand addresses are ten thousand rooms");
+    assert_eq!(
+        (first.resolved_alive(), second.resolved_alive()),
+        alive,
+        "no resolved room outlives its caller: the set keeps none of them"
+    );
 }
 
 /// AW5: a long walk through rooms that changes nothing leaves nothing
@@ -1023,7 +1036,14 @@ fn a_long_walk_through_unchanged_rooms_leaves_nothing_behind() {
             .iter(app.world())
             .count();
         let plans = app.world().get_resource::<ambition_platformer2d::load::LoadCoordinator>().map_or(0, |loads| loads.len());
-        (save.flags().len(), ledger, roots, plans)
+        // Every resolved definition still alive: in live roots, rollback
+        // frames, prepared plans and pending loads.
+        let definitions = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+            ambition_platformer2d::world::rooms::RoomSet,
+        >(app.world())
+        .expect("a room set")
+        .resolved_alive();
+        (save.flags().len(), ledger, roots, plans, definitions)
     };
     let addresses: Vec<String> = (0..40u64)
         .map(|n| if n % 2 == 0 { format!("hotel/floor/{}", 1_000 + n * 37) } else { format!("hotel/guest/{}", 90_000 + n * 101) })
@@ -1037,7 +1057,7 @@ fn a_long_walk_through_unchanged_rooms_leaves_nothing_behind() {
         assert_eq!(live_room(&mut app), *address);
     }
     let after = measure(&mut app);
-    eprintln!("[aw5] save flags, ledger rows, live roots, load plans: warm {warm:?} after {after:?}");
+    eprintln!("[aw5] save flags, ledger rows, live roots, load plans, resolved definitions alive: warm {warm:?} after {after:?}");
     assert_eq!(after, warm, "thirty-six more rooms that changed nothing left something behind");
     assert_eq!(after.2, 1, "one live room");
 }

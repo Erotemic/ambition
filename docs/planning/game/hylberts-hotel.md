@@ -140,8 +140,14 @@ In order; each item ends with its evidence.
    stays moved to `wing_stays.rs` so they are not part of it; test
    `a_room_source_with_other_generator_code_is_another_generation`), and
    template diagnostics (`RoomSpec::instantiation_problems`, refused by
-   `hotel::validate`). Next: catalog invariant by construction,
-   10,000-address canonical identity and measured retention.
+   `hotel::validate`). Catalog invariant: the catalog changes only through
+   `RoomSet::edit_room` (ids kept), no fallback scan, and a source's address
+   skips the catalog. Determinism: 10,000 addresses give the same complete
+   `canonical_digest` in two worlds built apart, forward and backward, and
+   10,000 distinct rooms. Retention: `RoomSet::resolved_alive` counts every
+   resolved definition still held (live roots, rollback frames, plans); a
+   walk through 36 more rooms keeps it at 3, with save flags, ledger rows,
+   live roots and load plans unchanged. Done.
 4. **Verification:** shared cabin with two players, competing requests,
    companions and objects in the cabin, rollback in each phase, save at a
    distant floor and during a journey, death and seat changes.

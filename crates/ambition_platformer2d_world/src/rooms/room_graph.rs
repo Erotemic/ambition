@@ -533,6 +533,9 @@ pub struct RoomSet {
     /// so a retired live room's identity is never reused. Read through
     /// [`RoomSet::next_live_room`], moved by [`RoomSet::mint_live_room`].
     pub(crate) next_live_room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+    /// How many definitions this set (or a clone) resolved are alive: see
+    /// [`RoomSet::resolved_alive`]. Not simulation state.
+    pub(crate) minted: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
 /// The room a set activates into: a catalog room, read from the current

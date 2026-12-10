@@ -165,7 +165,16 @@ impl RoomSet {
             start: active,
             // The activation room is #0, so the first publication mints #1.
             next_live_room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION.next(),
+            minted: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         })
+    }
+
+    /// How many rooms this set's sources resolved are alive now, anywhere
+    /// (a live root, a rollback frame, a prepared plan, a caller's copy): a
+    /// measure of what the world retains of the addresses it resolved.
+    /// Shared by every clone of the set.
+    pub fn resolved_alive(&self) -> usize {
+        self.minted.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// The set's room sources.
@@ -199,7 +208,7 @@ impl RoomSet {
                 reason: format!("the source named the room `{}`", room.spec.id),
             });
         }
-        Ok(LiveRoomDefinition::resolved(room))
+        Ok(LiveRoomDefinition::resolved(room, Some(&self.minted)))
     }
 
     /// Canonical directed links of the catalog, for fingerprinting and

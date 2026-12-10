@@ -280,8 +280,9 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   and web.
 - **AW6**: a travel request may name the zone it arrives through
   (`RoomTravelRequested::arrive_through`, `LiveRoomDefinition::arrival_at`).
-  Hylbert's express lift (`hotel::express`, opened by `<<hotel_express>>`)
-  takes the full number by menu keys/d-pad, keyboard digits and
+  The express keypad (`hotel::express`; first opened by Hylbert's talk,
+  since 2026-12-10 by the panel of the lift room, Jon's ruling) takes the
+  full number by menu keys/d-pad, keyboard digits and
   mouse/touch, shows every digit in scrollable lines, refuses empty, zero,
   leading-zero and over-budget input, and sends one travel request to the
   room's section at its door. Witnesses: 10-, 100-, 500- and 1,000-digit
@@ -320,7 +321,10 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   1600x900 and, compact, at 800x480. The ten hotel dev checks pass
   (2026-12-10: haunted wing from the landing, Reaper and treasury, the
   ballroom show, guests, lift, corridor walk, express lift and wing by
-  dialogue). Input roads: a gamepad's d-pad and South in the visible host
+  dialogue). The lift room replaced the looping lift shaft (Jon,
+  2026-12-10); witness `the_lift_panel_opens_the_keypad` walks lobby ->
+  lift -> panel -> 42 -> section 6 -> service lift back to the lift.
+  Input roads: a gamepad's d-pad and South in the visible host
   (real gamepad events, `input_roads`); touch taps through Bevy picking in
   the capture host (`--press touch:...` enters 73 and travels to section
   12); keyboard digits (`express`). Rollback and peers: a sync-test

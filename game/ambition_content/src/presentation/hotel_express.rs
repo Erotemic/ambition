@@ -155,7 +155,7 @@ fn draw_hotel_express(
                 panel
                     .spawn(Node { flex_direction: FlexDirection::Column, row_gap: Val::Px(4.0), ..default() })
                     .with_children(|side| {
-                        side.spawn((Text::new("Hylbert's Express Lift"), font(18.0, UiFontWeight::Semibold), TextColor(INK)));
+                        side.spawn((Text::new("The lift: which room?"), font(18.0, UiFontWeight::Semibold), TextColor(INK)));
                         side.spawn((
                             Node {
                                 flex_direction: FlexDirection::Column,

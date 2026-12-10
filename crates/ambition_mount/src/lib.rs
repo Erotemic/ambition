@@ -308,6 +308,11 @@ impl BackLedge {
         }
     }
 
+    /// The length (s) of the row [`Self::follow_drawing`] reads for `rows`.
+    pub fn drawn_row_seconds(&self, rows: &[String]) -> Option<f32> {
+        self.surfaces.as_deref()?.row_seconds(rows)
+    }
+
     /// Does any ledge or slope of this back follow its art?
     pub fn follows_drawing(&self) -> bool {
         !self.drawn.is_empty() || self.slope_drawn.is_some()

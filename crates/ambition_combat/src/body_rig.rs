@@ -322,10 +322,7 @@ pub fn resolve_body_rig_poses(
         let pinned_frame = pinned.filter(|pinned| pinned.is_pinned()).and_then(|pinned| {
             let name = pinned.rows.iter().find_map(|row| rig.stored_name(row))?;
             let clip = rig.clip(name)?;
-            let count = clip.frames.len().max(1);
-            let step = (pinned.elapsed.max(0.0) / clip.frame_duration_s).floor();
-            let step = if step.is_finite() { step as usize } else { 0 };
-            Some((name, if pinned.looping { step % count } else { step.min(count - 1) }))
+            Some((name, pinned.frame_in(clip.frames.len(), clip.frame_duration_s)))
         });
         let active_move = playback.map(|playback| (&playback.spec.clip, playback.phase()));
         let pose_input = pose_clock.map(|clock| (clock.pose.as_str(), clock.elapsed_s));

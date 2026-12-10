@@ -38,8 +38,8 @@ pub use trail_snapshot::{TrailSnapshot, TrailStrip, TrailStripState};
 pub use trail_snapshot::snapshot_emitted_trails;
 
 pub use anim_index::{
-    rebuild_boss_frame_index, ActorAnimFrame, ActorAnimIndex, BossFrameIndex, BossFrameView,
-    ClipRequest, ClipTime, HazardLaneFact, SMASH_CHARGE_CLIP,
+    rebuild_boss_frame_index, ActorAnimFrame, ActorRoadBody, ActorRoadBodyItem, ActorAnimIndex, BossFrameIndex, BossFrameView,
+    ClipRequest, ClipTime, HazardLaneFact, ACTOR_ROAD_WRITER, SMASH_CHARGE_CLIP,
 };
 pub use combat_geometry_view::{
     rebuild_combat_strikes_view, CombatBodyGeometry, CombatBodyGeometryView, CombatGeometryView,

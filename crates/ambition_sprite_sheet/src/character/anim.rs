@@ -358,6 +358,81 @@ impl CharacterAnim {
         })
     }
 
+    /// The generator's name for this pose: [`Self::from_name`] gives the pose
+    /// back. A road that draws by row names (a pin) asks for a pose by it.
+    pub const fn row_name(self) -> &'static str {
+        use CharacterAnim::*;
+        match self {
+            Idle => "idle",
+            Walk => "walk",
+            Run => "run",
+            Sprint => "sprint",
+            Teeter => "teeter",
+            Jump => "jump",
+            Fall => "fall",
+            Slash => "slash",
+            Punch => "punch",
+            Special => "special",
+            Hit => "hit",
+            Grow => "grow",
+            Shrink => "shrink",
+            BigShrink => "big_shrink",
+            Transform => "transform",
+            Death => "death",
+            Bark => "bark",
+            SitDown => "sit_down",
+            SitIdle => "sit_idle",
+            StandUp => "stand_up",
+            BlinkOut => "blink_out",
+            BlinkIn => "blink_in",
+            Dash => "dash",
+            Fly => "fly",
+            Taunt => "taunt",
+            LedgeGrab => "ledge_grab",
+            LedgeClimb => "ledge_climb",
+            LedgeGetup => "ledge_getup",
+            WallGrab => "wall_grab",
+            WallClimb => "wall_climb",
+            WallSlide => "wall_slide",
+            WallLand => "wall_land",
+            FloatGlide => "float_glide",
+            LandHard => "land_hard",
+            LandRecovery => "land_recovery",
+            DashStartup => "dash_startup",
+            AttackSide => "attack_side",
+            AttackUp => "attack_up",
+            AttackDown => "attack_down",
+            AirNeutral => "air_neutral",
+            AirForward => "air_forward",
+            AirBack => "air_back",
+            AirDown => "air_down",
+            AirUp => "air_up",
+            LedgeRoll => "ledge_roll",
+            LedgeGetupAttack => "ledge_getup_attack",
+            Crouch => "crouch",
+            CrouchWalk => "crouch_walk",
+            CrouchJump => "crouch_jump",
+            Crawl => "crawl",
+            Slide => "slide",
+            LadderClimb => "ladder_climb",
+            Swim => "swim",
+            Shoot => "shoot",
+            Aim => "aim",
+            Charge => "charge",
+            Block => "block",
+            DodgeRoll => "roll",
+            Roll => "ball",
+            Skid => "skid",
+            Retreat => "retreat",
+            ShellIdle => "boxed_idle",
+            Peek => "peek",
+            Emerge => "emerge",
+            Hiss => "hiss",
+            WallJump => "wall_jump",
+            Interact => "interact",
+        }
+    }
+
     /// The next less specific pose, or `None` at `Idle`.
     ///
     /// This is a taxonomy, not a list of which poses an actor has. The actor's
@@ -641,6 +716,11 @@ pub struct PinnedRow {
     pub elapsed: f32,
     /// Loop the row (a daze), or hold its last frame (a buck, a fall).
     pub looping: bool,
+    /// `elapsed` is the phase of the row's owner, `0.0` to `1.0`, and not
+    /// seconds: the row is fit to the owner's length, as a move's row is
+    /// fit to the move ([`Self::pin_phase`]). Every reader of the pin's
+    /// time reads it through [`Self::frame_in`] or [`Self::seconds_in`].
+    pub phase: bool,
     /// The system that wrote this pin, when it names itself ([`Self::pin_as`]).
     /// `None` for a pin written with [`Self::pin`]. A fallback writer asks
     /// this, and not the row, whether the pin is still its own: a conductor
@@ -684,8 +764,30 @@ impl PinnedRow {
         }
         self.elapsed = elapsed;
         self.looping = looping;
+        self.phase = false;
         self.writer = None;
         self.over_legs = false;
+    }
+
+    /// [`Self::pin`] on `phase` (`0.0` to `1.0`) of the owner of the rows: a
+    /// move's row drawn whole over the move, whatever its authored length.
+    pub fn pin_phase(&mut self, rows: &[&str], phase: f32) {
+        self.pin(rows, phase, false);
+        self.phase = true;
+    }
+
+    /// Seconds into a row `row_s` long that the pin draws.
+    pub fn seconds_in(&self, row_s: f32) -> f32 {
+        if self.phase { self.elapsed.clamp(0.0, 1.0) * row_s } else { self.elapsed }
+    }
+
+    /// The frame of a row of `count` frames, `frame_s` each, that the pin
+    /// draws: looping or held on its last frame.
+    pub fn frame_in(&self, count: usize, frame_s: f32) -> usize {
+        let count = count.max(1);
+        let step = (self.seconds_in(count as f32 * frame_s).max(0.0) / frame_s.max(1e-3)).floor();
+        let step = if step.is_finite() { step as usize } else { 0 };
+        if self.looping { step % count } else { step.min(count - 1) }
     }
 
     /// [`Self::pin`], the row drawn above the hips over the pose the body's
@@ -714,6 +816,34 @@ impl PinnedRow {
 
     pub fn is_pinned(&self) -> bool {
         !self.rows.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod pin_tests {
+    use super::{CharacterAnim, PinnedRow};
+
+    /// A pin on its owner's phase draws the row whole, whatever the row's
+    /// length: its first frame at the start, its last at the end.
+    #[test]
+    fn a_phase_pin_fits_the_row_to_its_owner() {
+        let mut pin = PinnedRow::default();
+        for (phase, frame) in [(0.0, 0), (0.55, 4), (0.99, 7), (1.0, 7)] {
+            pin.pin_phase(&["jab"], phase);
+            assert_eq!(pin.frame_in(8, 0.05), frame, "phase {phase}");
+            assert_eq!(pin.frame_in(8, 0.5), frame, "phase {phase}, a row ten times as long");
+        }
+        pin.pin(&["jab"], 0.5, false);
+        assert_eq!(pin.frame_in(8, 0.05), 7, "a pin in seconds is not a phase pin");
+    }
+
+    /// A pose's row name gives the pose back.
+    #[test]
+    fn a_pose_row_name_gives_the_pose() {
+        use CharacterAnim::*;
+        for pose in [Idle, Jump, Fall, Block, DodgeRoll, Roll, ShellIdle, LandHard] {
+            assert_eq!(CharacterAnim::from_name(pose.row_name()), Some(pose));
+        }
     }
 }
 

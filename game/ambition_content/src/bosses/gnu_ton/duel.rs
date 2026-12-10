@@ -132,13 +132,24 @@ fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
     spec
 }
 
+/// The verbs of the fighter's table that he fights with on the giant: his
+/// strikes, his smashes, and the specials whose blows are volumes that
+/// [`duel_spec`] makes. Not his grab, pummel and throws, nor `special_down`
+/// (a counter): their damage is in their effects' parameters, in the
+/// fighter's own units, and the duel does not make it. Not `special_forward`:
+/// a dash with no stop at a ledge, longer than the giant's back. Not his taunt.
+fn duels_with(verb: &str) -> bool {
+    verb == "attack"
+        || verb.starts_with("attack_")
+        || verb.starts_with("smash_")
+        || matches!(verb, "special" | "special_up" | "special_air_down")
+}
+
 /// The duel moves, made from the fighter's table in the pack this App plays.
 fn duel_specs(pack: &crate::pack::SelectedContentPack, tuning: &GnuTonDuelRules) -> Vec<MoveSpec> {
     let table = fighter_kit(pack);
-    let mut selected: std::collections::BTreeSet<&str> = table.verbs.iter().filter_map(|(verb, id)| {
-        (verb == "attack" || verb.starts_with("attack_") || matches!(verb.as_str(), "smash_forward" | "special_up"))
-            .then_some(id.as_str())
-    }).collect();
+    let mut selected: std::collections::BTreeSet<&str> =
+        table.verbs.iter().filter_map(|(verb, id)| duels_with(verb).then_some(id.as_str())).collect();
     let mut followups: Vec<_> = selected.iter().copied().collect();
     while let Some(id) = followups.pop() {
         if let Some(spec) = table.move_by_id(id) {
@@ -494,15 +505,51 @@ pub fn duel_gnu_ton(
             }
             None => intent.clear(),
         }
-        // He is drawn in the move: its row, at its time.
         if let (Some(pb), Some(mut row)) = (playback.as_ref(), row) {
-            let mut names: Vec<&str> = vec![pb.spec.clip.clip.as_str()];
-            names.extend(pb.spec.clip.fallbacks.iter().map(String::as_str));
-            // The rows of the sheet he wears now, until it has the fighter's.
-            names.push("point");
-            row.pin(&names, pb.t, false);
+            pin_move(&mut row, pb);
         }
     }
+}
+
+/// The length of a tick, for the clock of a row with no clock of its own (s).
+const TICK_S: f32 = 1.0 / 60.0;
+
+/// Under the shared fighter he is drawn as a fighter body is: in his move,
+/// else in the rows the actor road draws his body in
+/// ([`ambition_sim_view::ActorRoadBody`]). His conductor draws him in its own
+/// rows in its scripted beats, and asks for no row while he fights.
+pub fn draw_fighter_gnu_ton(
+    tick: Res<ambition_time::SimTick>,
+    mut scholars: Query<(
+        &BossConfig,
+        &ambition_extension_host::BodyRecords,
+        Option<&MovePlayback>,
+        &mut PinnedRow,
+        ambition_sim_view::ActorRoadBody,
+    )>,
+) {
+    for (config, records, playback, mut row, body) in &mut scholars {
+        let fighting = config.behavior.id == GNU_TON_ID
+            && body.health.alive()
+            && records.get(&Conductor::KEY)
+                .and_then(|record| Conductor::from_record(record).ok())
+                .is_some_and(|conductor| conductor.fighter_duel());
+        if !fighting {
+            continue;
+        }
+        match playback.filter(|pb| !pb.settled()) {
+            Some(pb) => pin_move(&mut row, pb),
+            None => body.pin_as_actor(&mut row, tick.get() as f32 * TICK_S),
+        }
+    }
+}
+
+/// He is drawn in the move: its row or a fallback, on the move's phase, as
+/// the actor road draws a move (`ClipRequest::for_move`).
+fn pin_move(row: &mut PinnedRow, pb: &MovePlayback) {
+    let mut names: Vec<&str> = vec![pb.spec.clip.clip.as_str()];
+    names.extend(pb.spec.clip.fallbacks.iter().map(String::as_str));
+    row.pin_phase(&names, pb.phase());
 }
 
 #[cfg(test)]

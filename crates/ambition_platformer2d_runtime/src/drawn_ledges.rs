@@ -40,7 +40,10 @@ pub fn follow_drawn_ledges(mut mounts: Query<(&mut BackLedge, Option<&mut Mounta
             continue;
         }
         match pinned.filter(|pinned| pinned.is_pinned()) {
-            Some(pinned) => back.follow_drawing(&pinned.rows, pinned.elapsed, pinned.looping),
+            Some(pinned) => {
+                let elapsed = pinned.seconds_in(back.drawn_row_seconds(&pinned.rows).unwrap_or_default());
+                back.follow_drawing(&pinned.rows, elapsed, pinned.looping)
+            }
             None => back.follow_drawing(&[], 0.0, true),
         }
         if let Some(mut mountable) = mountable {
@@ -71,10 +74,12 @@ pub fn follow_drawn_saddles(
         }
         let pinned_point = pinned.filter(|row| row.is_pinned()).and_then(|row| {
             let chain: Vec<&str> = row.rows.iter().map(String::as_str).collect();
-            landmarks.in_rig_space(
-                entity, Landmark::Saddle,
-                LandmarkPose::Row { chain: &chain, elapsed_s: row.elapsed, looping: row.looping },
-            )
+            let pose = if row.phase {
+                LandmarkPose::Clip { chain: &chain, phase: row.elapsed }
+            } else {
+                LandmarkPose::Row { chain: &chain, elapsed_s: row.elapsed, looping: row.looping }
+            };
+            landmarks.in_rig_space(entity, Landmark::Saddle, pose)
         });
         let point = pinned_point.or_else(|| {
             landmarks.in_rig_space(entity, Landmark::Saddle, LandmarkPose::ThisTick)

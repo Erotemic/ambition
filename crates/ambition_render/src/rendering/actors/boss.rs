@@ -241,17 +241,21 @@ pub fn animate_bosses(
 ///    Its hit feedback is the flash overlay, in the pose it has. A boss drawn
 ///    from parts does not draw it either: it keeps its pose and wears the
 ///    `Hit` row's face ([`hurt_face`]; Jon, 2026-10-24: the jump to the hurt
-///    row "makes a disjointed movement").
+///    row "makes a disjointed movement"). A boss the actor road draws by its
+///    pin ([`ambition_sim_view::ACTOR_ROAD_WRITER`]: under the shared fighter)
+///    does not draw it either: it is struck as an actor is, in the recoil
+///    rows its pin names.
 /// 2. A PINNED row (content's `PinnedRow`: a scholar's tumble), when this
 ///    sheet has one of its names.
 /// 3. The cursor's slot row.
 pub fn drawn_cell(animator: &BossAnimator, view: &ambition_sim_view::BossFrameView) -> (usize, usize) {
-    match hit_reaction(&animator.spec, view.posed_by_rig, view.hit_flash_secs) {
+    let actor_drawn = view.pinned.as_ref().is_some_and(|pin| pin.written_by(ambition_sim_view::ACTOR_ROAD_WRITER));
+    match hit_reaction(&animator.spec, view.posed_by_rig, view.hit_flash_secs).filter(|_| !actor_drawn) {
         Some((anim, frame)) => (animator.record_row(anim), frame),
         None => view
             .pinned
             .as_ref()
-            .and_then(|pin| animator.pinned_cell(pin.rows.iter().map(String::as_str), pin.elapsed, pin.looping))
+            .and_then(|pin| animator.pin_cell(pin))
             .unwrap_or((animator.record_row(view.cursor_anim), view.cursor_frame)),
     }
 }

@@ -3329,3 +3329,65 @@ fn beaten_in_his_prelude_gnu_ton_leaves_by_the_door_and_does_not_die() {
     );
     assert_eq!(death_row, 0.0, "going through the door played a death row");
 }
+
+/// Under the shared fighter he is drawn as a fighter body is (the
+/// maintainer, 2026-12-09: "a relatively limited repertoire of fighting
+/// animations"). His pin is the move he plays, on its phase; else the rows
+/// the actor road draws his body in. The boss's slot rows (`rest`, `invoke`)
+/// are not what he is drawn in.
+#[test]
+fn under_the_shared_fighter_he_is_drawn_in_what_his_body_does() {
+    use ambition_platformer2d::characters::actor::LimbBondStart;
+    use ambition_platformer2d::combat::moveset::MovePlayback;
+    use ambition_platformer2d::sim_view::ACTOR_ROAD_WRITER;
+    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    let mut sim = arena();
+    untouchable_player(&mut sim);
+    place_player(&mut sim, ae::Vec2::new(900.0, 1200.0));
+    scholar_health_to(&mut sim, 0.5);
+    step_until(&mut sim, 600, "the clamp has connected both fists", |sim| {
+        let world = sim.world_mut();
+        world.query::<(&Limb, &LimbBondStart)>().iter(world)
+            .filter(|(limb, bond)| is_fist(limb) && bond.0.is_some()).count() == 2
+    });
+    let scholar = gnu_ton_bodies(&mut sim)[0];
+    let fighter = |sim: &Platformer2dSimHarness| {
+        sim.world().get::<ambition_platformer2d::boss_encounter::ConductedSequence>(scholar).is_some()
+    };
+    let mut fighter_ticks = 0;
+    let mut heads = std::collections::BTreeSet::new();
+    let (mut moves_drawn, mut bodies_drawn) = (0, 0);
+    for tick in 0..60 * 30 {
+        // Beside him on the back for four seconds, then away for four: he
+        // strikes, and he moves.
+        if !fighter(&sim) || (tick / 240) % 2 == 0 {
+            let s = scene(&mut sim);
+            let back = s.giant_back.aabb(&s.giant, s.giant_unmirrored);
+            place_player(&mut sim, ae::Vec2::new(s.scholar.pos.x - 43.0, back.min.y - 40.0));
+        }
+        sim.step(AgentAction::default());
+        if !fighter(&sim) || conductor_of(sim.world(), scholar).is_some_and(|view| view.reels) {
+            continue;
+        }
+        fighter_ticks += 1;
+        let world = sim.world();
+        let pin = world.get::<PinnedRow>(scholar).expect("his pin").clone();
+        assert!(pin.is_pinned(), "tick {tick}: under the fighter he was drawn in a slot row of the boss sheet");
+        heads.insert(pin.rows[0].clone());
+        match world.get::<MovePlayback>(scholar).filter(|pb| !pb.settled()) {
+            Some(playback) => {
+                assert_eq!(pin.rows[0], playback.spec.clip.clip, "tick {tick}: his move {} is not drawn", playback.spec.id);
+                assert!(pin.phase && (pin.elapsed - playback.phase()).abs() < 1e-4, "tick {tick}: his move is not drawn on its phase");
+                moves_drawn += 1;
+            }
+            None => {
+                assert!(pin.written_by(ACTOR_ROAD_WRITER), "tick {tick}: with no move he was drawn in {:?}, not by the actor road", pin.rows);
+                bodies_drawn += 1;
+            }
+        }
+    }
+    assert!(fighter_ticks > 300, "the premise: the shared fighter held him ({fighter_ticks} ticks)");
+    assert!(moves_drawn > 0 && bodies_drawn > 0, "the premise: he struck ({moves_drawn}) and moved ({bodies_drawn})");
+    assert!(heads.len() >= 4 && heads.iter().any(|row| row == "jump" || row == "fall"),
+        "under the fighter he was drawn in only {heads:?}");
+}

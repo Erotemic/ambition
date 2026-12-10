@@ -838,6 +838,16 @@ impl BossAnimator {
         Some((slot, if looping { step % count } else { step.min(count - 1) }))
     }
 
+    /// The record `(row, frame)` `pin` draws: [`Self::pinned_cell`] on the
+    /// pin's own clock ([`PinnedRow::frame_in`]).
+    ///
+    /// [`PinnedRow::frame_in`]: crate::character::PinnedRow::frame_in
+    pub fn pin_cell(&self, pin: &crate::character::PinnedRow) -> Option<(usize, usize)> {
+        let slot = self.record.first_bound_row(pin.rows.iter().map(String::as_str))?.slot();
+        let row = self.record.rows.get(slot)?;
+        Some((slot, pin.frame_in(row.frame_count as usize, row.duration_secs)))
+    }
+
     /// Page-local flat atlas index of record `(row, frame)`.
     pub fn flat_index_at(&self, row: usize, frame: usize) -> usize {
         self.record.flat_index_in_page(row, frame)

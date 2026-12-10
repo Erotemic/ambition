@@ -35,6 +35,15 @@ pub struct SurfaceTable {
 }
 
 impl SurfaceTable {
+    /// The length (s) of the row [`Self::segment`] reads for `rows`.
+    pub fn row_seconds(&self, rows: &[String]) -> Option<f32> {
+        let row = rows
+            .iter()
+            .find_map(|row| self.rows.get(row))
+            .or_else(|| self.rest_row.as_ref().and_then(|rest| self.rows.get(rest)))?;
+        Some(row.frame_duration_s * row.frames.len() as f32)
+    }
+
     /// Surface `name` at `elapsed_s` seconds into the first of `rows` this
     /// table has (the rest row when `rows` is empty or names none of them).
     ///

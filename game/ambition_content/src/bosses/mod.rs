@@ -459,6 +459,12 @@ impl Plugin for AmbitionBossContentPlugin {
                     .run_if(any_with_component::<ambition_boss_encounter::BossConfig>)
                     .after(ambition_extension_host::ExtensionSet::Lower(ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE))
                     .before(ambition_platformer2d_shared_tangle::schedule::CombatSet::Trigger),
+                // Drawn as his body is at the end of the tick's combat: the
+                // move that started, played or ended in it.
+                gnu_ton::duel::draw_fighter_gnu_ton
+                    .run_if(any_with_component::<ambition_boss_encounter::BossConfig>)
+                    .after(gnu_ton::duel::duel_gnu_ton)
+                    .after(ambition_platformer2d_shared_tangle::schedule::CombatSet::Settle),
             ),
         );
         // Beaten, GNU-ton yields at the end of his finale (its record is

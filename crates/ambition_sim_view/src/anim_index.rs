@@ -314,7 +314,11 @@ impl ClipRequest {
         let Some(pin) = pin.filter(|pin| pin.is_pinned()) else { return base; };
         let rows = pin.rows.iter().map(|row| ambition_sprite_sheet::character::stance_row(row, crouched)).collect();
         let mut pinned = ClipCandidate::new(ClipRows::Pin(rows));
-        pinned.time = Some(ClipTime::Seconds { elapsed: pin.elapsed, looping: pin.looping });
+        pinned.time = Some(if pin.phase {
+            ClipTime::Phase(pin.elapsed)
+        } else {
+            ClipTime::Seconds { elapsed: pin.elapsed, looping: pin.looping }
+        });
         pinned.legs = legs.filter(|legs| pin.over_legs && legs_go_on_under(*legs));
         let mut candidates = base.map_or_else(Vec::new, |base| base.candidates);
         candidates.insert(0, pinned);
@@ -802,30 +806,158 @@ fn pick_actor_pose(a: &ActorPoseDataItem<'_, '_>) -> CharacterAnim {
         a.abilities,
         a.shield,
         swing.as_ref(),
-        ambition_character_sprites::ActorAnimState {
-            alive: a.health.alive(),
-            hit_flash: a.combat.hit_flash > 0.0 || a.combat.hitstun_timer > 0.05,
-            // Gravity-free FLIGHT archetype (parrot / shark): the locomotion
-            // tail reads Fly/Idle and the airborne gate is suppressed.
-            aerial: a.config.tuning.is_aerial,
-            // Movement overlays from the shared BodyAnimFacts (None → all off).
-            wall_jump: a.anim.is_some_and(|f| f.wall_jump_anim_timer > 0.0),
-            dash_startup: a.anim.is_some_and(|f| f.dash_startup_timer > 0.0),
-            landing: a
-                .anim
-                .filter(|f| f.land_anim_timer > 0.0)
-                .map(|f| f.land_anim_hard),
-            shooting: a.anim.is_some_and(|f| f.shoot_anim_timer > 0.0),
-            aiming: a.anim.is_some_and(|f| f.aim_anim_active),
-            rolling: a.anim.is_some_and(|f| f.rolling),
-            held: a.anim.is_some_and(|f| f.held),
-        },
+        // Gravity-free FLIGHT archetype (parrot / shark): the locomotion
+        // tail reads Fly/Idle and the airborne gate is suppressed.
+        actor_anim_state(a.health, a.combat, a.anim, a.config.tuning.is_aerial),
         a.frame.map_or_else(
             || ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR),
             |f| f.basis(),
         ),
         ambition_character_sprites::MotionSpeeds::of(a.model),
     )
+}
+
+/// The actor road's overlays on a body's pose, read off its sim state.
+fn actor_anim_state(
+    health: &ambition_characters::actor::BodyHealth,
+    combat: &ambition_characters::actor::BodyCombat,
+    anim: Option<&ambition_characters::actor::BodyAnimFacts>,
+    aerial: bool,
+) -> ambition_character_sprites::ActorAnimState {
+    ambition_character_sprites::ActorAnimState {
+        alive: health.alive(),
+        hit_flash: combat.hit_flash > 0.0 || combat.hitstun_timer > 0.05,
+        aerial,
+        // Movement overlays from the shared BodyAnimFacts (None → all off).
+        wall_jump: anim.is_some_and(|f| f.wall_jump_anim_timer > 0.0),
+        dash_startup: anim.is_some_and(|f| f.dash_startup_timer > 0.0),
+        landing: anim.filter(|f| f.land_anim_timer > 0.0).map(|f| f.land_anim_hard),
+        shooting: anim.is_some_and(|f| f.shoot_anim_timer > 0.0),
+        aiming: anim.is_some_and(|f| f.aim_anim_active),
+        rolling: anim.is_some_and(|f| f.rolling),
+        held: anim.is_some_and(|f| f.held),
+    }
+}
+
+/// The body-state rungs of the actor road, in its order: the state's own
+/// clip (held, the floor game, a guard break, a launch, a dodge, a recoil),
+/// its landing, then its gait by distance. `pose` is the body's pose; `free`
+/// is true when no move and no override draws the body.
+#[allow(clippy::too_many_arguments)]
+fn body_state_request(
+    facts: &ae::BodyMotionFacts,
+    kin: &BodyKinematics,
+    ground: &ae::BodyGroundState,
+    shield: &ae::BodyShieldState,
+    combat: &ambition_characters::actor::BodyCombat,
+    anim: Option<&ambition_characters::actor::BodyAnimFacts>,
+    clocks: (Option<&BodyReactionClock>, Option<&ambition_combat::hurtbox_resolution::BodyPoseClock>),
+    gravity_dir: ae::Vec2,
+    pose: CharacterAnim,
+    free: bool,
+) -> Option<ClipRequest> {
+    // Hitstun can outlast the color flash.
+    let recoil = (combat.hitstun_timer > 0.05 || combat.hit_flash > 0.0).then(|| {
+        ambition_character_sprites::Recoil::of(
+            combat.struck_height,
+            ambition_character_sprites::extent_along(kin.size(), gravity_dir),
+            !ground.on_ground,
+        )
+    });
+    ClipRequest::from_body_state(
+        facts,
+        FighterClipFacts {
+            held: anim.is_some_and(|f| f.held),
+            holding: anim.is_some_and(|f| f.holding),
+            recoil,
+            ..Default::default()
+        }
+        .with_gestures(anim),
+        Some(shield),
+        combat.struck_occurrence,
+        clocks.0,
+    )
+    // Below every body state: a body knocked down, held or recoiling
+    // on landing draws that, not its landing.
+    .or_else(|| ClipRequest::landing(anim, pose, free, ground.on_ground))
+    .or_else(|| ClipRequest::distance_gait(clocks.1, pose, free))
+}
+
+/// The writer of a pin made by [`ActorRoadBodyItem::pin_as_actor`]
+/// ([`PinnedRow::pin_as`](ambition_sprite_sheet::character::PinnedRow::pin_as)).
+pub const ACTOR_ROAD_WRITER: &str = "actor_road";
+
+/// The sim state the actor road draws a body from, for a body that another
+/// road draws by its [`PinnedRow`](ambition_sprite_sheet::character::PinnedRow):
+/// a boss under the shared fighter brain.
+#[derive(bevy::ecs::query::QueryData)]
+pub struct ActorRoadBody {
+    pub kin: &'static BodyKinematics,
+    pub health: &'static ambition_characters::actor::BodyHealth,
+    pub combat: &'static ambition_characters::actor::BodyCombat,
+    pub ground: &'static ae::BodyGroundState,
+    pub motion_facts: &'static ae::BodyMotionFacts,
+    pub flight: &'static ae::BodyFlightState,
+    pub body_mode: &'static ae::BodyModeState,
+    pub env_contact: &'static ae::BodyEnvironmentContact,
+    pub abilities: &'static ae::BodyAbilities,
+    pub shield: &'static ae::BodyShieldState,
+    pub model: Option<&'static ae::MotionModel>,
+    pub anim: Option<&'static ambition_characters::actor::BodyAnimFacts>,
+    pub frame: Option<&'static ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
+    pub reaction_clock: Option<&'static BodyReactionClock>,
+    pub pose_clock: Option<&'static ambition_combat::hurtbox_resolution::BodyPoseClock>,
+}
+
+impl ActorRoadBodyItem<'_, '_> {
+    /// Pin the rows the actor road draws this body in when no move draws it:
+    /// its body-state rungs ([`body_state_request`]), then its pose
+    /// (`pick_actor_anim`) and the less specific poses under it. The pin
+    /// keeps the first rung's clock; a row with no clock of its own loops on
+    /// `clock`, a clock of the tick (the pin is a function of sim state, so a
+    /// rewind draws the same frame). The view's stop and turn clocks are not
+    /// sim state, so a pin does not draw them.
+    pub fn pin_as_actor(&self, pin: &mut ambition_sprite_sheet::character::PinnedRow, clock: f32) {
+        let basis = self.frame.map_or_else(|| ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR), |f| f.basis());
+        let pose = ambition_character_sprites::pick_actor_anim(
+            self.kin,
+            self.ground,
+            self.motion_facts,
+            self.flight,
+            self.body_mode,
+            self.env_contact,
+            self.abilities,
+            self.shield,
+            None,
+            // Not the flyer archetype of an actor's tuning: a boss's tuning
+            // is its own pattern's. Its flight state says whether it flies.
+            actor_anim_state(self.health, self.combat, self.anim, false),
+            basis,
+            ambition_character_sprites::MotionSpeeds::of(self.model),
+        );
+        let request = body_state_request(
+            self.motion_facts,
+            self.kin,
+            self.ground,
+            self.shield,
+            self.combat,
+            self.anim,
+            (self.reaction_clock, self.pose_clock),
+            self.frame.map_or(ae::DEFAULT_GRAVITY_DIR, |f| f.down()),
+            pose,
+            true,
+        );
+        let (elapsed, looping) = match request.as_ref().and_then(|request| request.head().time) {
+            Some(ClipTime::Seconds { elapsed, looping }) => (elapsed, looping),
+            Some(ClipTime::ActionSeconds(elapsed)) => (elapsed, false),
+            _ => (clock, true),
+        };
+        let mut rows: Vec<&str> = request.iter().flat_map(ClipRequest::chain).collect();
+        for pose in std::iter::successors(Some(pose), |pose| pose.base_pose()) {
+            rows.push(pose.row_name());
+        }
+        pin.pin_as(ACTOR_ROAD_WRITER, &rows, elapsed, looping);
+    }
 }
 
 fn free_pose(
@@ -869,33 +1001,10 @@ pub(crate) fn rebuild_actor_anim_index(
             .or_else(|| ClipRequest::movement_blink(anim, a.anim))
             .or_else(|| frame.turn.clip(anim, free))
             .or_else(|| frame.stop.clip(anim, free && distance_gait.is_none()))
-            .or_else(|| {
-                // Hitstun can outlast the color flash.
-                let recoil = (a.combat.hitstun_timer > 0.05 || a.combat.hit_flash > 0.0).then(|| {
-                    ambition_character_sprites::Recoil::of(
-                        a.combat.struck_height,
-                        ambition_character_sprites::extent_along(a.kin.size(), frame.gravity_dir),
-                        !a.ground.on_ground,
-                    )
-                });
-                ClipRequest::from_body_state(
-                    a.motion_facts,
-                    FighterClipFacts {
-                        held: a.anim.is_some_and(|f| f.held),
-                        holding: a.anim.is_some_and(|f| f.holding),
-                        recoil,
-                        ..Default::default()
-                    }
-                    .with_gestures(a.anim),
-                    Some(a.shield),
-                    a.combat.struck_occurrence,
-                    a.clocks.0,
-                )
-            })
-            // Below every body state: a body knocked down, held or recoiling
-            // on landing draws that, not its landing.
-            .or_else(|| ClipRequest::landing(a.anim, anim, free, a.ground.on_ground))
-            .or(distance_gait)
+            .or_else(|| body_state_request(
+                a.motion_facts, a.kin, a.ground, a.shield, a.combat, a.anim, a.clocks,
+                frame.gravity_dir, anim, free,
+            ))
             .or_else(|| engaged_clip(anim, free, a.kin.pos, a.target))
             .map(|chain| match charge {
                 Some(_) => chain.ahead_of(SMASH_CHARGE_CLIP),

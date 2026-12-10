@@ -91,10 +91,15 @@ before and after alternated; medians.
 | Full `app_it` with the vendored `bevy_ecs` (`c204fa7a5`, since reverted) | | 4772 s, 1366 passed, 0 failed, 28,282 test-seconds (the vendored crate ran simulation slower; see the schedule build below) |
 | Full `app_it` after the revert (`ceb8c7aa8`, same mean load 8.05 as the run above) | | 3983 s, 1366 passed, 0 failed, 23,626 test-seconds |
 | Full `app_it` after K45 (`200fc324d`, mean load 8.37) | | 3988 s, 1366 passed, 0 failed, 23,661 test-seconds |
+| Full `app_it` after the routine-tier lane fixes (`ba192abe0`, mean load 8.25) | | 4012 s, 1366 passed, 0 failed, 23,778 test-seconds |
+| Full `app_it` with the published sheet-text pack (`432a1de86`, mean load 8.33) | | 4086 s, 1364 passed, 3 failed, 24,233 test-seconds. The three `gnu_ton_fight` tests fail from `e41968329`, which opens phase 2 with a stomp that moves the player (bisected; fixed in the tests, `d6b7703ba`) |
+| Full `app_it` at `d6b7703ba` | | 4039 s, 1359 passed, 8 failed, 23,964 test-seconds. All eight are example projects whose `rules.ron` lacked the `fighter_level` field `7e5554368` made required (fixed, `53668d65a`) |
+| Full `app_it` at `43c9c8ec1` (mean load 8.27) | | 3987 s, 1367 passed, 0 failed, 23,655 test-seconds |
 | Debug test boot at `200fc324d` (two runs, three boots each) | | first App 15.29 and 15.54 s; later boots 3.58 to 3.76 s; first update 0.02 s; then 11.7 to 12.3 ms per update |
 | Debug test boot (`boot_budget::probe_what_one_boot_costs`, one process) | first App about 20 s; each later boot 3.1 to 4.0 s | first App 14.9 s; each later boot 3.6 to 3.7 s (`346279d8d`) |
 | Release launch to title (`--headless-acceptance-cycle`, its `title ready` line: the launcher route ready, no session) | 16.9 s median (17.4, 16.9, 16.8): today's tree with P3/P6's parallel sheet preparation and Yarn precompile reverted, since older binaries refuse today's content | 13.3 s median (13.3, 13.4, 13.3), alternated in one session |
 | Release launch to title, P4 alone (`afddb76d8` with and without a one-line patch that builds Ambition's world at registration, as before P4; alternated, three runs each after a warm-up) | 14.40 s median (14.45, 14.38, 14.40) | 13.97 s median (13.97, 14.34, 13.95): the world's LDtk load and room set (about 0.4 s) leave a title-only launch |
+| Release launch to title with the published sheet-text pack (`43c9c8ec1`: one binary, with the pack deleted before each "before" run; alternated, three runs each after a warm-up) | 13.43 s median (14.24, 13.43, 13.24) | 5.29 s median (5.46, 5.29, 5.24); app construction 2.37 s, 3.45 s before the first frame |
 
 P1 removed real passes (a second portrait parse, the whole-world audit, the
 schedule inventories) but none was where launch time went. A `perf --call-graph
@@ -209,6 +214,26 @@ services' mechanics digest (the prepared character registry's canonical
 encode, computed once per process), the world fingerprint (every room spec
 serialized to RON, which names the world's identity, so its encoding is not
 changed here) and the first room's publication.
+
+**The sheet texts were file opens (2026-12-09).** Off-CPU time explains what
+the on-CPU profiles above did not. A process's first sprite library read opens
+every published sheet record: 15,712 RON files (about 62 MB, since each sheet
+is published in four tiers), 18,876 `openat` calls at about 1.1 ms each on
+the virtiofs checkout. `perf` with frame-pointer call graphs billed that wait
+to its callers as "RON parse". Published files are named by their sha256 in
+the publication record, so their texts are content-addressed. The library now
+keeps the texts a set of digests reads as one pack in the temporary
+directory (`published_cache::packed_texts` and `keep_texts`, `879c17749`). A
+process whose set has a pack reads one file; one whose set has changed takes
+the matching texts from the newest pack and opens only the rest. Four packs
+are kept. In debug tests the shared sprite fixture fell from 9.1 s to 2.2 s.
+A release launch to title fell from 13.43 s to 5.29 s (table above).
+
+P5 is not run. The cost P3 attributed to parsing was mostly these opens. With
+the pack, all of app construction takes 2.37 s, the sheet table included, and
+the sheet table already parses on every core. A prepared-metadata format would
+remove part of that 2.37 s, and would need its own compiler road and identity
+policy.
 
 ## Starting point
 

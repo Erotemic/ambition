@@ -117,68 +117,6 @@ impl RoomSpec {
         }
     }
 
-    /// This room as a template instantiated at `address`: the same content,
-    /// with the address as its id and each durable authored identity in the
-    /// address's namespace (`<address>#<id>`), so two rooms made from one
-    /// template keep separate saved state.
-    ///
-    /// Rewritten: placement, ground item, shrine, enemy, boss, encounter
-    /// trigger, lock wall and switch ids, and the room-level references to
-    /// them (mounts, boss successions, presence and wakes, cutscene
-    /// encounters). A lock wall's `gated_by` is a condition, not an id. Render-only ids (props, lights, labels, paths)
-    /// and loading zone ids, which are local to the room, are kept. A
-    /// reference inside a placement's own schema is not rewritten: a
-    /// template must not use one.
-    pub fn instantiated_at(&self, address: &str) -> RoomSpec {
-        let named = |id: &str| format!("{address}#{id}");
-        let mut room = self.clone();
-        room.id = address.to_string();
-        for record in &mut room.placements {
-            record.id = ae::PlacementId::new(named(record.id.as_str()));
-        }
-        for item in &mut room.ground_items {
-            item.id = named(&item.id);
-        }
-        for shrine in &mut room.shrines {
-            shrine.id = named(&shrine.id);
-        }
-        for spawn in &mut room.enemy_spawns {
-            spawn.id = named(&spawn.id);
-        }
-        for spawn in &mut room.boss_spawns {
-            spawn.id = named(&spawn.id);
-        }
-        for trigger in &mut room.encounter_triggers {
-            trigger.id = named(&trigger.id);
-        }
-        for wall in room.lock_walls.iter_mut().filter(|wall| !wall.id.is_empty()) {
-            wall.id = named(&wall.id);
-        }
-        for command in &mut room.switch_commands {
-            command.switch_id = named(&command.switch_id);
-        }
-        for trigger in &mut room.cutscene_triggers {
-            if let Some(encounter) = &mut trigger.after_encounter {
-                *encounter = named(encounter);
-            }
-        }
-        for (rider, mount) in &mut room.mount_links {
-            *rider = named(rider);
-            *mount = named(mount);
-        }
-        for (successor, predecessor) in &mut room.boss_successions {
-            *successor = named(successor);
-            *predecessor = named(predecessor);
-        }
-        for (boss, _) in room.boss_presence.iter_mut().chain(room.boss_wakes.iter_mut()) {
-            *boss = named(boss);
-        }
-        for boss in &mut room.bosses_arriving_behind {
-            *boss = named(boss);
-        }
-        room
-    }
-
     /// The condition the boss `id` sleeps until, if it has one
     /// ([`Self::boss_wakes`]). It replaces the boss's wake radius.
     pub fn boss_wake_of(&self, id: &str) -> Option<&crate::placements::PresenceCondition> {

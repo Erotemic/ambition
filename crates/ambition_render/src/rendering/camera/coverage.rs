@@ -377,7 +377,7 @@ fn card_footprint(
     pixels: UVec2,
     scale_factor: f32,
 ) -> Option<OutputFootprint> {
-    let mut projection = settings.lens(frame.orthographic_scale);
+    let mut projection = settings.lens(orbit.plane_scale(frame.orthographic_scale));
     projected_footprint(
         &mut *projection,
         pixels,

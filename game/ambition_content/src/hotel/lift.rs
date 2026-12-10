@@ -474,11 +474,17 @@ pub fn persist_lift_to_save(
         return;
     }
     let floor = lift.settled_floor().digits();
-    if save.data().section::<HotelLiftSection>().as_deref() == Some(floor.as_str()) {
-        return;
+    use ambition_persistence::save_data::SectionRead;
+    match save.data().section::<HotelLiftSection>() {
+        SectionRead::Read(saved) if saved == floor => return,
+        // A section this build cannot read is kept, not written over.
+        SectionRead::Unreadable(_) => return,
+        SectionRead::Read(_) | SectionRead::Missing => {}
     }
     // `data_mut` only past the guard: it marks the save changed.
-    save.data_mut().set_section::<HotelLiftSection>(Some(&floor));
+    if let Err(refusal) = save.data_mut().write_section::<HotelLiftSection>(&floor) {
+        bevy::log::warn!("the save keeps no lift floor: {refusal:?}");
+    }
 }
 
 /// Put the cabin at its saved floor, its doors open, on the tick a loaded
@@ -493,7 +499,7 @@ pub fn restore_lift_from_save(
     if restored.0 || ready.single().is_err() {
         return;
     }
-    let Some(saved) = save.data().section::<HotelLiftSection>() else { return };
+    let Some(saved) = save.data().section::<HotelLiftSection>().value() else { return };
     let stop = FloorIndex::parse_canonical(&saved).unwrap_or_else(FloorIndex::ground);
     let settled = HotelLift { stop, ..HotelLift::default() };
     if *lift != settled {

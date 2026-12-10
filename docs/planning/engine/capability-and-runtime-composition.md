@@ -754,6 +754,34 @@ baseline at v586. That one bump is for moving the day clock out of its
 field. Two of the save tests' expected rows predated the occurrence origins
 of `a2401d727` (AW4) and now name the authored room.
 
+**Hardened 2026-12-10: the section contract** (`ambition_persistence::durable_section`).
+A review found the first form unsafe for progression: a section that did not
+read was read as absent, so the domain started from defaults and its next
+write destroyed the old value; a write that did not encode was only logged;
+two domains could claim one key; and a changed shape had no migration path.
+Now:
+- `section::<S>()` answers `Missing`, `Read(value)` or `Unreadable(why)`
+  (a newer shape, or text that does not read).
+- `write_section` refuses to write over an unreadable section and returns
+  its refusal. Only `discard_section` removes one, on purpose.
+- Each section stores the version of its domain's shape (`S::VERSION`), and
+  `S::upgrade` reads an older one. The save version does not move for a
+  domain's own change.
+- The text is `ron::ser::to_string` with default options. A write whose text
+  does not read back to the same text is refused, and the module docs forbid
+  hash-ordered values.
+- A composition declares each section once
+  (`app.declare_durable_section::<S>()`): a second type claiming a key, or a
+  malformed key, panics while the app is built.
+
+Save v14 moves v13's unversioned sections to `durable_sections` at version 1.
+The rollback schema goes to 587 for that move. The day clock keeps an
+unreadable section and starts fresh with a warning.
+Evidence: the persistence library's 144 tests, which cover each read state,
+a write refused over a newer and over a garbled section, the discard, the
+upgrade, the key clash and the canonical-text refusal. 99 save, checkpoint,
+clock and schema app tests also passed.
+
 The scheduling half of SA6 (writer, input cut and visibility contracts)
 has no selected defect yet; it stays with this section and with
 [simulation authority](simulation-authority-and-determinism.md#s5--phase-and-ownership-decomposition).

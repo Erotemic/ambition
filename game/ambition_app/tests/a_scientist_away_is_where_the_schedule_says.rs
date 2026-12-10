@@ -136,6 +136,7 @@ fn a_saved_life_comes_back_in_a_session_started_from_the_save() {
     // not at the cycle's start hour.
     let saved_clock = save
         .section::<ambition_platformer2d::actors::body::life::DayClockSection>()
+        .value()
         .expect("the save keeps the day clock");
     assert!(saved_clock.day == 1 && saved_clock.seconds > 0, "premise: a clock of day 1: {saved_clock:?}");
     let saved_hour = {

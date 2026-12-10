@@ -29,6 +29,8 @@
 
 pub mod conditions;
 mod release;
+mod hand;
+pub use hand::{draw_into_hand, DrawRefusal, HandLetGo, LetGoFailure};
 mod motion;
 pub use motion::ground_item_physics;
 pub use release::{HeldMaterialBasis, ItemReleaseWorld, PreparedItemRelease, put_down, release_carried_item};
@@ -1832,20 +1834,14 @@ pub fn throw_held_item_system(
         ),
         With<HeldItem>,
     >,
-    // The object this body is CARRYING, found by the custody it records rather
-    // than by the hand remembering an entity handle.
-    mut carried: Query<(Entity, &GroundItem, &BodyKinematics, &mut ItemCustody, &HeldMaterialBasis)>,
-    release_world: ItemReleaseWorld,
-    // The thrower's identity stream, for the one case that genuinely mints a new
-    // object (see below). N3.1: a dynamically-spawned sim entity takes
-    // `(spawner SimId, per-spawner counter)`, never a global counter.
-    mut materials: HandMaterials,
+    // The hand's let-go: the object it carries, where it can go, and what a
+    // hand with no object makes.
+    mut hands: HandLetGo,
 ) {
-    // The session that owns an item this system mints. With no session there
-    // is no driven body, so there is nothing to release.
-    let Some(scope) = commands.spawn_scope() else {
+    // With no session there is no driven body, so there is nothing to release.
+    if commands.spawn_scope().is_none() {
         return;
-    };
+    }
     for player in driven.entities() {
         let Ok((mut control, kin, mut repertoire, room, (gesture, tuning, ground))) = bodies.get_mut(player) else {
             continue;
@@ -1879,7 +1875,6 @@ pub fn throw_held_item_system(
             // ⛔⛔ `continue`, NOT `return`: this loop is over every DRIVEN body.
             continue;
         };
-        let source = held.source;
         let facing = if kin.facing >= 0.0 { 1.0 } else { -1.0 };
         let reference = ae::AccelerationFrame::new(gravity.dir_for(room.map(|stamp| stamp.0), kin.aabb()));
         let control_facing = kin.material.project_facing(facing, reference.side);
@@ -1914,42 +1909,10 @@ pub fn throw_held_item_system(
             // ⭐ WHERE THE BODY IS, WITH NOTHING ADDED: a drop lands where you are.
             Release::Drop => (kin.pos, Vec2::ZERO),
         };
-        // ⭐ THE HAND SAYS WHAT IT HOLDS, and so what letting go makes. An
-        // object is put down; a bag's quantity is spent and becomes an
-        // object; the body's own equipment becomes an object. A release never
-        // decides that from whether an object can be found.
-        if source == HeldSource::Occurrence {
-            // RETURN THE OBJECT, do not manufacture a replacement.
-            match release_carried_item(&mut commands, player, &mut repertoire, &mut carried, kin, &release_world, throw_pos, throw_vel, release) {
-                Ok(true) => {}
-                Ok(false) => {
-                    // The hand says it holds an object and no object is in its
-                    // custody. Nothing is made: the hand empties.
-                    warn!("a hand that held an object has none in its custody; it lets go of nothing");
-                    unequip_held(&mut commands, player, &mut repertoire);
-                }
-                Err(refusal) => warn!(?refusal, "held item release refused"),
-            }
-            continue;
-        }
-        let stored = BodyKinematics { canonical_size: MINTED_ITEM_HALF_EXTENT * 2.0, ..Default::default() };
-        let released = match release_world.prepare_release(player, None, kin, &stored, HeldMaterialBasis::default(), throw_pos, throw_vel) {
-            Ok(body) => body,
-            Err(refusal) => { warn!(?refusal, "item mint refused"); continue; }
-        };
-        let held = held.clone();
-        match materials.settle(player, &held, room, release) {
-            Ok(settled) => {
-                unequip_held(&mut commands, player, &mut repertoire);
-                if settled.rearm {
-                    equip_held_spec(&mut commands, player, &mut repertoire, HeldItem::stored(held.spec.clone()));
-                }
-                spawn_let_go(&mut commands, scope, held.spec, released, release, settled.minted, room.copied());
-            }
-            Err(refusal) => {
-                warn!("a hand let go of nothing: {}", refusal.code());
-                unequip_held(&mut commands, player, &mut repertoire);
-            }
+        // The hand says what it holds, and so what letting go makes
+        // (`HandLetGo::let_go`). A refusal for want of room keeps the hand.
+        if let Err(failure) = hands.let_go(&mut commands, player, &mut repertoire, kin, room, throw_pos, throw_vel, release) {
+            warn!("a hand let go of nothing: {}", failure.code());
         }
     }
 }

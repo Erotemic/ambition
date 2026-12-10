@@ -387,6 +387,9 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         // The lives in the durable save: mirrored like every other durable
         // family, restored on the tick a loaded save is applied, and cleared
         // by a New Game.
+        ambition_persistence::save_data::DeclareDurableSection::declare_durable_section::<
+            crate::body::life::DayClockSection,
+        >(app);
         app.add_systems(
             sim,
             (crate::body::life::persist_lives_to_save, crate::body::life::persist_day_clock_to_save)

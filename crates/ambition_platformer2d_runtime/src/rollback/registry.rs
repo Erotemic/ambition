@@ -490,10 +490,12 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // room set's checksum hashes the activation and start room ids.
 // 585 -> 586: The save's serde form, which its checksum hashes, keeps native
 // domains' durable sections in one keyed map; the day clock moved into it.
-// 586 -> 587: A crossing's arrival can be symbolic (`RoomArrival::Through`, a
+// 586 -> 587: Each durable section keeps the version of its domain's shape
+// (save v14, `durable_sections`).
+// 587 -> 588: A crossing's arrival can be symbolic (`RoomArrival::Through`, a
 // zone of the destination found at preparation), and a door passage's
 // arrival records whether its far door is still to be read.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 587;
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 588;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

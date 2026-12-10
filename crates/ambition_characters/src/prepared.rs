@@ -2726,6 +2726,19 @@ impl PreparedCharacterRegistry {
         self.definitions.digest()
     }
 
+    /// Start computing [`Self::mechanics_digest`] on another thread. The digest
+    /// is cached on the shared version, so a reader that asks before the thread
+    /// is done waits for it instead of encoding again.
+    pub fn mechanics_digest_in_background(&self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let definitions = self.definitions.clone();
+            let _ = std::thread::Builder::new()
+                .name("character-digest".into())
+                .spawn(move || drop(definitions.digest()));
+        }
+    }
+
     pub fn get(&self, id: &str) -> Option<&PreparedCharacterDefinition> {
         self.definitions.by_id.get(id)
     }
@@ -3545,6 +3558,10 @@ fn finalize_prepared_cast(
         );
     }
     world.insert_resource(AuthoredAdmissionRefusals(admitted.refusals));
+    // The first room's construction plan names this digest. Encoding every
+    // definition took about 110 ms of the first session frame; the boot has
+    // time to spare before that frame.
+    admitted.registry.mechanics_digest_in_background();
     world.insert_resource(admitted.registry);
 }
 

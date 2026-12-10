@@ -215,6 +215,27 @@ encode, computed once per process), the world fingerprint (every room spec
 serialized to RON, which names the world's identity, so its encoding is not
 changed here) and the first room's publication.
 
+**The first long frame (2026-12-09).** A DWARF profile of a release direct
+entry (`--headless --direct`) attributes the first frame the census reports,
+about 320 ms: the first room's publication 133 samples, nearly all of it the
+construction services' mechanics digest (127), which is the prepared
+character registry's canonical encode of every definition (113). Then come
+Ambition's world preparation (84: LDtk load 44, room conversion 39), the
+platformer content preparation (57) and the world fingerprint (39). The
+digest was the largest part. It is cached on the registry's shared version,
+and the registry is built when the preparation barrier closes, seconds before
+the session. The barrier now starts the encode on its own thread
+(`PreparedCharacterRegistry::mechanics_digest_in_background`), and the first
+room finds it done. The second long frame is the hub's navigation graph
+(142 of about 200 samples). An NPC's first navigation query builds it during
+a simulation tick, so moving it is a determinism change and is not done here.
+
+| Comparison (release `--headless --direct --headless-ticks 600`, alternated in one session) | Before | After |
+| --- | --- | --- |
+| First long frame | 330.5, 311.9, 335.5, 313.9 ms (median about 322) | 198.4, 201.4, 194.3, 199.8 ms (median about 199) |
+| Second long frame (navigation graph, unchanged) | 177.6 to 201.3 ms | 167.6 to 187.8 ms |
+| Launch to title (`--headless-acceptance-cycle`, three runs each) | 5.11 s median | 5.10 s median |
+
 **The sheet texts were file opens (2026-12-09).** Off-CPU time explains what
 the on-CPU profiles above did not. A process's first sprite library read opens
 every published sheet record: 15,712 RON files (about 62 MB, since each sheet

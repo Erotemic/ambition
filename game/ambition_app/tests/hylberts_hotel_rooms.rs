@@ -75,6 +75,61 @@ fn a_room_of_a_thousand_digits_is_a_room_with_a_way_home() {
     go(&mut app, LOBBY, Some("service_lift"));
 }
 
+/// The characters an address's room places (its `NpcSpawn`s).
+fn characters_in(rooms: &ambition_platformer2d::world::rooms::RoomSet, address: &str) -> Vec<String> {
+    use ambition_platformer2d::world::rooms::InteractionKindSpec;
+    let room = rooms.resolve(address).unwrap_or_else(|why| panic!("`{address}`: {why:?}"));
+    room.spec()
+        .placements
+        .iter()
+        .filter_map(|record| match &record.schema {
+            ambition_platformer2d::entity_catalog::placements::PlacementSchema::Interactable(spec) => match &spec.kind {
+                InteractionKindSpec::Npc { character_id, .. } => character_id.clone(),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+fn label_text(rooms: &ambition_platformer2d::world::rooms::RoomSet, address: &str, name: &str) -> Option<String> {
+    let room = rooms.resolve(address).ok()?;
+    room.spec().debug_labels.iter().find(|label| label.name == name).map(|label| label.payload.text.clone())
+}
+
+/// Ordinary rooms hold no named guest: each named guest has one room
+/// (Girdle his apartment). Occupancy and the number's pattern are a
+/// function of the number: the same each time, and both kinds occur.
+#[test]
+fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
+    use ambition_content::hotel::number::RoomNumber;
+    use ambition_content::hotel::source::{guest_address, HylbertHotel};
+    let mut app = crate::alices_reading_reaches_bob::the_shipped_session();
+    let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+        ambition_platformer2d::world::rooms::RoomSet,
+    >(app.world_mut())
+    .expect("the session keeps its room set")
+    .clone();
+    let mut states = std::collections::BTreeMap::<String, usize>::new();
+    for n in 1..=300u64 {
+        let address = guest_address(&RoomNumber::from_u64(n).unwrap());
+        assert!(characters_in(&rooms, &address).is_empty(), "`{address}` places {:?}", characters_in(&rooms, &address));
+        if let Some(state) = label_text(&rooms, &address, "guest_room_state") {
+            let luggage = rooms.resolve(&address).unwrap().spec().props.iter().any(|prop| prop.name == "guest_luggage");
+            assert_eq!(luggage, state == "Do not disturb", "`{address}`: {state}, luggage {luggage}");
+            assert_eq!(label_text(&rooms, &address, "guest_room_state").as_deref(), Some(state.as_str()));
+            *states.entry(state).or_default() += 1;
+        }
+    }
+    assert_eq!(states.len(), 2, "both occupied and vacant rooms: {states:?}");
+    let girdle = guest_address(&HylbertHotel::girdle_room());
+    assert_eq!(characters_in(&rooms, &girdle), ["npc_girdle"]);
+    let sign = |n: &str| label_text(&rooms, &guest_address(&RoomNumber::parse(n).unwrap()), "guest_room_sign").unwrap();
+    assert!(sign("12321").ends_with("(a palindrome)"), "{}", sign("12321"));
+    assert!(sign("1000").ends_with("(a round number)"), "{}", sign("1000"));
+    assert_eq!(sign("1729"), "Room 1729");
+}
+
 /// Express travel, as Hylbert's keypad sends it.
 mod express {
     use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress};
@@ -194,6 +249,205 @@ mod express {
         go(&mut app, "hotel/courtyard/1", Some("courtyard_east"));
         go(&mut app, "hotel/courtyard/0", Some("courtyard_west"));
         go(&mut app, &guest_address(&girdle), Some("courtyard_door"));
+    }
+}
+
+/// The shifting wing: a small seeded dungeon of the same resolver (AW7).
+mod shifting_wing {
+    use ambition_content::hotel::shifting_wing::{authored, WingAddress, WingLayout};
+
+    use super::*;
+    use crate::common::world::{clear_the_foes, go_to};
+
+    /// Send the primary body to the entry of a stay, as Hylbert does: by an
+    /// ordinary travel request, arriving at the exit door.
+    fn begin_stay(app: &mut bevy::prelude::App, seed: u64, stay: u64) {
+        use ambition_platformer2d::platformer::host_intents::write_host_intent;
+        use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
+        use ambition_platformer2d::session::rooms::passage::ZonePassage;
+        use ambition_platformer2d::session::rooms::RoomTravelRequested;
+        for _ in 0..240 {
+            let body = primary_body(app);
+            if app.world().get::<ZonePassage>(body).is_none() {
+                break;
+            }
+            app.update();
+        }
+        let body = primary_body(app);
+        let subject = LiveBodyId::of_entity(app.world(), body).expect("the body has an ID");
+        write_host_intent(app.world_mut(), RoomTravelRequested {
+            body: subject,
+            destination: WingAddress::entry(seed, stay).address(),
+            arrive_through: Some(authored::EXIT.into()),
+        });
+        settle(app);
+        assert_eq!(live_room(app), WingAddress::entry(seed, stay).address());
+        came_out_of(app, authored::EXIT);
+    }
+
+    fn invulnerable(app: &mut bevy::prelude::App) {
+        use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability};
+        let world = app.world_mut();
+        let mut q = world.query_filtered::<&mut BodyHealth, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>();
+        for mut health in q.iter_mut(world) {
+            health.health.invulnerable.set(Invulnerability::SCRIPTED, true);
+        }
+    }
+
+    fn balance(app: &mut bevy::prelude::App) -> i64 {
+        let world = app.world_mut();
+        world
+            .query_filtered::<&ambition_platformer2d::characters::actor::BodyWallet, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+            .single(world)
+            .map_or(0, |wallet| wallet.balance as i64)
+    }
+
+    /// Open the checkout chest by Interact; what it gave.
+    fn open_the_checkout_chest(app: &mut bevy::prelude::App) -> i64 {
+        clear_the_foes(app);
+        let before = balance(app);
+        go_to(app, ae::Vec2::new(898.0, 560.0), "the checkout chest");
+        crate::alices_reading_reaches_bob::tap(app, bevy::prelude::KeyCode::KeyF);
+        for _ in 0..30 {
+            app.update();
+        }
+        balance(app) - before
+    }
+
+    /// Go through the main line from the entry, room by room, by its side
+    /// exits, to checkout: through the doors the seed put there.
+    fn walk_to_checkout(app: &mut bevy::prelude::App, seed: u64, stay: u64) -> usize {
+        let layout = WingLayout::of_seed(seed);
+        let mut room = 0;
+        while layout.rooms[room].template != authored::CHECKOUT {
+            let (_, next, _) = *layout.rooms[room]
+                .links
+                .iter()
+                .find(|(zone, _, _)| *zone == authored::EAST)
+                .expect("the main line goes east");
+            let address = WingAddress { seed, stay, room: next }.address();
+            let body = primary_body(app);
+            cross(app, body, PlayerSlot(0), &address);
+            settle(app);
+            assert_eq!(live_room(app), address);
+            room = next;
+        }
+        room
+    }
+
+    /// Two seeds make two different wings of the same templates; each is
+    /// entered from the lobby, gone through to checkout, and left by the
+    /// checkout door to the lobby. A side room is entered by its door and
+    /// left by it.
+    #[test]
+    fn two_seeds_make_two_wings_each_with_a_way_through() {
+        let mut app = a_session_in(LOBBY);
+        invulnerable(&mut app);
+        let mut seen = Vec::new();
+        for seed in ambition_content::hotel::SHIFTING_WING_SEEDS {
+            begin_stay(&mut app, seed, 0);
+            let layout = WingLayout::of_seed(seed);
+            // A side room off the main line, by its door and back.
+            let (closet, (door, room)) = layout
+                .rooms
+                .iter()
+                .enumerate()
+                .find_map(|(index, room)| {
+                    (room.template == authored::CLOSET).then(|| (index, (room.links[0].2, room.links[0].1)))
+                })
+                .expect("a wing has a side room");
+            if room != 0 {
+                let body = primary_body(&mut app);
+                cross(&mut app, body, PlayerSlot(0), &WingAddress { seed, stay: 0, room }.address());
+                settle(&mut app);
+            }
+            go(&mut app, &WingAddress { seed, stay: 0, room: closet }.address(), Some(door));
+            go(&mut app, &WingAddress { seed, stay: 0, room }.address(), Some(authored::DOOR_A));
+            came_out_of(&mut app, door);
+            walk_to_checkout(&mut app, seed, 0);
+            go(&mut app, LOBBY, Some(authored::EXIT));
+            seen.push(layout);
+        }
+        assert_ne!(seen[0], seen[1], "the two seeds made the same wing");
+    }
+
+    /// A chest opened in one stay is open when that stay is visited again,
+    /// and shut in the next stay of the same seed: each stay keeps its own
+    /// durable state, apart from every other stay's.
+    #[test]
+    fn each_stay_keeps_its_own_chests() {
+        let mut app = a_session_in(LOBBY);
+        invulnerable(&mut app);
+        begin_stay(&mut app, 1, 0);
+        let checkout = walk_to_checkout(&mut app, 1, 0);
+        assert_eq!(open_the_checkout_chest(&mut app), 80, "the checkout chest gives its money");
+        go(&mut app, LOBBY, Some(authored::EXIT));
+        begin_stay(&mut app, 1, 1);
+        walk_to_checkout(&mut app, 1, 1);
+        assert_eq!(open_the_checkout_chest(&mut app), 80, "the next stay's chest is shut, and gives again");
+        let body = primary_body(&mut app);
+        let first = WingAddress { seed: 1, stay: 0, room: checkout }.address();
+        cross(&mut app, body, PlayerSlot(0), &first);
+        settle(&mut app);
+        assert_eq!(live_room(&mut app), first);
+        assert_eq!(open_the_checkout_chest(&mut app), 0, "the first stay's chest stays open");
+    }
+}
+
+/// Two seats, each in a different room of 500 digits, at the same time.
+mod two_live {
+    use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
+    use ambition_content::hotel::number::RoomNumber;
+    use ambition_content::hotel::source::guest_address;
+    use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveBodyId};
+    use ambition_platformer2d::session::rooms::RoomTravelRequested;
+    use bevy::prelude::Entity;
+
+    use crate::a_second_seat_joins_the_session::{bodies_of_the_seat, join, the_primary};
+    use crate::common::fixed_60hz_room_options;
+
+    fn travel(sim: &mut Platformer2dSimHarness, body: Entity, destination: &str) {
+        let subject = LiveBodyId::of_entity(sim.world(), body).expect("the body has an ID");
+        ambition_platformer2d::platformer::host_intents::write_host_intent(
+            sim.world_mut(),
+            RoomTravelRequested { body: subject, destination: destination.into(), arrive_through: None },
+        );
+        for _ in 0..240 {
+            sim.step(AgentAction::default());
+            let rooms = crate::two_players_two_live_rooms::live_rooms(sim);
+            let here = sim.world().get::<InRoomInstance>(body).copied();
+            if rooms.iter().any(|(live, id)| Some(InRoomInstance(*live)) == here && id == destination) {
+                return;
+            }
+        }
+        panic!("the body did not reach `{destination}`");
+    }
+
+    /// The primary goes to one room of 500 digits and seat 1 to another;
+    /// both rooms are live at once, each with its own body, and each body
+    /// plays on in its own room.
+    #[test]
+    fn two_rooms_of_five_hundred_digits_are_live_at_once() {
+        let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(super::LOBBY))
+            .unwrap_or_else(|error| panic!("the lobby boots: {error:?}"));
+        sim.step_n(AgentAction::default(), 10);
+        let (seat, _) = join(&mut sim, 4).expect("seat 1 joined");
+        sim.drive_seat(1, Default::default());
+        let digits = |lead: char| -> String { std::iter::once(lead).chain(std::iter::repeat_n('7', 499)).collect() };
+        let first = guest_address(&RoomNumber::parse(&digits('5')).unwrap());
+        let second = guest_address(&RoomNumber::parse(&digits('8')).unwrap());
+        let primary = the_primary(&mut sim);
+        travel(&mut sim, primary, &first);
+        let seat = bodies_of_the_seat(&mut sim).first().copied().unwrap_or(seat);
+        travel(&mut sim, seat, &second);
+        sim.step_n(AgentAction::default(), 30);
+        let rooms: Vec<String> = crate::two_players_two_live_rooms::live_rooms(&mut sim).into_iter().map(|(_, id)| id).collect();
+        assert!(rooms.contains(&first) && rooms.contains(&second), "the live rooms: {rooms:?}");
+        let primary = the_primary(&mut sim);
+        let seat = bodies_of_the_seat(&mut sim).first().copied().unwrap_or(seat);
+        assert_ne!(sim.world().get::<InRoomInstance>(primary), sim.world().get::<InRoomInstance>(seat));
+        assert_eq!(sim.world().get::<DrivingParticipant>(seat).map(|driver| driver.0), Some(PlayerSlot(1)));
     }
 }
 

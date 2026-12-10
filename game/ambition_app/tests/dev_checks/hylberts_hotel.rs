@@ -163,25 +163,7 @@ fn the_corridor_of_hylberts_hotel_always_has_one_more_room() {
 fn hylbert_offers_the_express_lift() {
     use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress};
     let mut app = a_session_in(LOBBY);
-    let at = {
-        let body = npc(&mut app, "npc_davy_hylbert");
-        app.world().get::<ae::BodyKinematics>(body).expect("Hylbert stands at the desk").pos
-    };
-    go_to(&mut app, at, "Hylbert");
-    tap(&mut app, KeyCode::KeyF);
-    for _ in 0..30 {
-        if dialog_active(&app) {
-            break;
-        }
-        app.update();
-    }
-    choose(&mut app, "Can the lift take me to a room?");
-    for _ in 0..40 {
-        if app.world().resource::<HotelExpress>().open.is_some() {
-            break;
-        }
-        tap(&mut app, KeyCode::Space);
-    }
+    ask_hylbert(&mut app, &["Can the lift take me to a room?"]);
     assert!(app.world().resource::<HotelExpress>().open.is_some(), "the choice opened the keypad");
     for _ in 0..10 {
         app.update();
@@ -193,6 +175,51 @@ fn hylbert_offers_the_express_lift() {
     }
     crate::common::world::settle(&mut app);
     assert_eq!(live_room(&mut app), "hotel/corridor/6");
+}
+
+/// Talk to Hylbert at the desk and take the choice `choice`; press on
+/// through his answer.
+fn ask_hylbert(app: &mut bevy::prelude::App, choices: &[&str]) {
+    let at = {
+        let body = npc(app, "npc_davy_hylbert");
+        app.world().get::<ae::BodyKinematics>(body).expect("Hylbert stands at the desk").pos
+    };
+    go_to(app, at, "Hylbert");
+    tap(app, KeyCode::KeyF);
+    for _ in 0..30 {
+        if dialog_active(app) {
+            break;
+        }
+        app.update();
+    }
+    for choice in choices {
+        choose(app, choice);
+    }
+    for _ in 0..40 {
+        if !dialog_active(app) {
+            break;
+        }
+        tap(app, KeyCode::Space);
+    }
+}
+
+/// Hylbert sends the player to the shifting wing by the stairs chosen; a
+/// second stay of the same stairs is a new stay, recorded in the save.
+#[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
+fn hylbert_sends_the_player_to_a_new_stay_of_the_shifting_wing() {
+    use ambition_content::hotel::shifting_wing::{authored, stay_flag, WingAddress};
+    let mut app = a_session_in(LOBBY);
+    for stay in 0..2 {
+        ask_hylbert(&mut app, &["What's behind the staff door?", "The north stairs."]);
+        for _ in 0..30 {
+            app.update();
+        }
+        crate::common::world::settle(&mut app);
+        assert_eq!(live_room(&mut app), WingAddress::entry(1, stay).address());
+        assert!(flag(&app, &stay_flag(1, stay)), "the save records stay {stay}");
+        go(&mut app, LOBBY, Some(authored::EXIT));
+    }
 }
 
 /// The lift only goes up: its car carries the rider out of the top of the

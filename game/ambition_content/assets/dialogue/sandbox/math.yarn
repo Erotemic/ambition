@@ -217,6 +217,27 @@ Davy Hylbert: Sorry, we're full tonight.
 -> Can the lift take me to a room?
     Davy Hylbert: Any room. Give me the whole number, every digit. The lift does not round.
     <<hotel_express>>
+-> What's behind the staff door?
+    Davy Hylbert: The shifting wing. Housekeeping moves the rooms every night, so nobody stays the same night twice.
+    Davy Hylbert: North stairs or south stairs? They don't come out in the same place.
+    -> The north stairs.
+        Davy Hylbert: Mind the sheets. They fold themselves.
+        <<shifting_wing 1>>
+    -> The south stairs.
+        Davy Hylbert: Checkout's at the far end. Leave your key.
+        <<shifting_wing 2>>
+    -> Not tonight.
+        Davy Hylbert: Sensible.
+-> Where does Girdle live?
+    <<if boss_cleared_verdict("hylbert_hotel.gram_reaper") == "satisfied">>
+        Davy Hylbert: You got rid of the Reaper, so I owe you one. Room 46138310684631787371750.
+        Davy Hylbert: Type the whole number into the lift. He did not ask for a short one.
+    <<elseif boss_cleared_verdict("hylbert_hotel.gram_reaper") == "not_satisfied">>
+        Davy Hylbert: Girdle asked for a formula, not a number. It's in the register: one prime for each symbol, raised to the symbol's code.
+        Davy Hylbert: Clear the spectral wing of the Reaper and I'll save you the arithmetic.
+    <<else>>
+        Davy Hylbert: Girdle asked for a formula, not a number. It's in the register.
+    <<endif>>
 -> I thought you always had room.
     Davy Hylbert: In the infinite hotel, yes. This one's got twelve rooms.
     Davy Hylbert: I might have a cot. Depends if Hypatia needs it.
@@ -402,6 +423,20 @@ Monty Carlo: A goat. Lovely animal. And the car was behind door number {$monty_c
     Monty Carlo: You stayed. Two times in three, staying finds a goat. The goat does not mind.
 <<endif>>
 Monty Carlo: Come back for the next show!
+===
+
+title: hotel_girdle
+---
+Girdle: You found the number. Most people stop at the second prime.
+-> What is the formula on the wall?
+    Girdle: Necessarily, there exists a God-like x. It follows from my axioms. It does not follow that the axioms are true.
+    Girdle: It does not say who. People keep asking me if it is the Creator, or the noodle thing. The proof does not say.
+-> Can it take me anywhere?
+    Girdle: It is a theorem, not a gate address. I checked. Twice.
+-> Are those oranges?
+    Girdle: The courtyard goes on for as long as there are numbers. I have not counted the trees. Take one.
+-> I'll let you think.
+    Girdle: Thank you. Nobody ever lets me.
 ===
 
 title: hotel_paradox_barber

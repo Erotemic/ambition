@@ -1,0 +1,231 @@
+//! Room definitions by address: the authored catalog and the game's room
+//! sources answer one question, "which room is at this address".
+//!
+//! A [`LiveRoomDefinition`] owns the immutable definition it names. It does
+//! not index a table that a later resolution can change, so a live root and
+//! a saved rollback frame keep the exact version they were built from for as
+//! long as they hold it.
+
+use std::sync::Arc;
+
+use super::{RoomSet, RoomSpec, SharedRooms};
+
+/// A directed exit of a room: a body that leaves through `zone` arrives at
+/// the zone `to_zone` of the room at the address `to_room`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub struct RoomExit {
+    pub zone: String,
+    pub to_room: String,
+    pub to_zone: String,
+}
+
+/// What a [`RoomSource`] gives for an address: the room, in the same IR as an
+/// authored room, and its exits.
+///
+/// The exits are the room's complete outgoing links. A source states them
+/// without resolving the rooms they lead to.
+#[derive(Clone, Debug)]
+pub struct ResolvedRoom {
+    pub spec: RoomSpec,
+    pub exits: Vec<RoomExit>,
+}
+
+/// Why an address names no room.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RoomRefusal {
+    /// No catalog room has this id, and no source owns the address.
+    Unknown { address: String },
+    /// The source that owns the address refused it, with its reason.
+    Refused { address: String, reason: String },
+}
+
+impl std::fmt::Display for RoomRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unknown { address } => write!(f, "no room is at the address `{address}`"),
+            Self::Refused { address, reason } => write!(f, "the room `{address}` was refused: {reason}"),
+        }
+    }
+}
+
+impl std::error::Error for RoomRefusal {}
+
+/// A game's provider of rooms that the authored catalog does not list.
+///
+/// A source owns every address that starts with its [`Self::domain`]. The
+/// set refuses, at admission, two sources whose domains overlap and a
+/// catalog room whose id is in a domain, so one address has one owner.
+///
+/// ⛔ `resolve` is a pure function of the admitted inputs that
+/// [`Self::identity`] states and of the address. It must not read a global
+/// RNG, the clock, the visit order or a cache, because two peers, a replay
+/// and a restore resolve the same address independently and must get the same
+/// room.
+pub trait RoomSource: Send + Sync + 'static {
+    /// The address prefix this source owns, e.g. `hotel/`.
+    fn domain(&self) -> &str;
+
+    /// The canonical statement of everything `resolve` depends on, except the
+    /// address and the catalog: implementation identity and revision,
+    /// configuration and seed. The world fingerprint hashes it.
+    fn identity(&self) -> String;
+
+    /// The room at `address`, which starts with [`Self::domain`]. `world` is
+    /// the set that asks: its authored catalog holds the templates and their
+    /// exits ([`RoomSet::definition_by_id`]).
+    fn resolve(&self, address: &str, world: &RoomSet) -> Result<ResolvedRoom, String>;
+}
+
+/// The room sources of a set, in no meaningful order (domains do not overlap).
+#[derive(Clone, Default)]
+pub struct RoomSources(Arc<[Arc<dyn RoomSource>]>);
+
+impl std::fmt::Debug for RoomSources {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.0.iter().map(|source| source.domain())).finish()
+    }
+}
+
+impl RoomSources {
+    pub fn new(sources: Vec<Arc<dyn RoomSource>>) -> Self {
+        Self(sources.into())
+    }
+
+    /// The source that owns `address`, if any.
+    pub fn owner_of(&self, address: &str) -> Option<&Arc<dyn RoomSource>> {
+        self.0.iter().find(|source| address.starts_with(source.domain()))
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &Arc<dyn RoomSource>> {
+        self.0.iter()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The domains that overlap: a pair where one domain is a prefix of the
+    /// other. Empty for an admissible list.
+    pub(crate) fn overlaps(&self) -> Option<(String, String)> {
+        for (index, a) in self.0.iter().enumerate() {
+            for b in self.0.iter().skip(index + 1) {
+                if a.domain().starts_with(b.domain()) || b.domain().starts_with(a.domain()) {
+                    return Some((a.domain().to_string(), b.domain().to_string()));
+                }
+            }
+        }
+        None
+    }
+}
+
+#[derive(Clone)]
+enum Definition {
+    /// A room of an authored catalog, with the catalog version it came from.
+    Catalog {
+        rooms: SharedRooms,
+        exits: Arc<Vec<Vec<RoomExit>>>,
+        index: usize,
+    },
+    /// A room a source resolved.
+    Resolved(Arc<ResolvedRoom>),
+}
+
+/// Which room definition one live room instantiates.
+///
+/// A component on the live room root, beside its geometry (OW1 cut 5e). It is
+/// the one authority for "which room is this": two live rooms of one session
+/// can be two different rooms, or two instances of one. A set mints it by
+/// resolving an address ([`super::RoomSet::resolve`]).
+///
+/// Identity is the address. The value also owns the exact definition, so a
+/// holder reads the version it was given even after the set that minted it is
+/// replaced.
+///
+/// Rollback state (`root.live_room_definition`): a rewind across a
+/// publication returns the root to the room it was.
+#[derive(bevy_ecs::component::Component, Clone)]
+pub struct LiveRoomDefinition(Definition);
+
+impl LiveRoomDefinition {
+    pub(crate) fn catalog(rooms: SharedRooms, exits: Arc<Vec<Vec<RoomExit>>>, index: usize) -> Self {
+        debug_assert!(index < rooms.len());
+        Self(Definition::Catalog { rooms, exits, index })
+    }
+
+    pub(crate) fn resolved(room: ResolvedRoom) -> Self {
+        Self(Definition::Resolved(Arc::new(room)))
+    }
+
+    /// A definition no set resolves: `spec` with no exits. For a direct host
+    /// or a fixture that needs a room identity without a world.
+    pub fn standalone(spec: RoomSpec) -> Self {
+        Self::resolved(ResolvedRoom { spec, exits: Vec::new() })
+    }
+
+    /// A standalone definition of an empty room at `id`. Fixture use only.
+    pub fn empty_room(id: &str) -> Self {
+        let world = ambition_platformer2d_core::World::new(
+            id,
+            ambition_platformer2d_core::Vec2::splat(64.0),
+            ambition_platformer2d_core::Vec2::ZERO,
+            Vec::new(),
+        );
+        Self::standalone(RoomSpec::new(id, world))
+    }
+
+    /// The room's address: its authored id, or the address a source resolved.
+    pub fn id(&self) -> &str {
+        &self.spec().id
+    }
+
+    /// The room definition.
+    pub fn spec(&self) -> &RoomSpec {
+        match &self.0 {
+            Definition::Catalog { rooms, index, .. } => &rooms[*index],
+            Definition::Resolved(room) => &room.spec,
+        }
+    }
+
+    /// The room's outgoing exits.
+    pub fn exits(&self) -> &[RoomExit] {
+        match &self.0 {
+            Definition::Catalog { exits, index, .. } => &exits[*index],
+            Definition::Resolved(room) => &room.exits,
+        }
+    }
+
+    /// The room's index in the authored catalog it came from; `None` for a
+    /// room a source resolved. A local index for catalog-only questions
+    /// (routes over authored rooms), not an identity.
+    pub fn catalog_index(&self) -> Option<usize> {
+        match &self.0 {
+            Definition::Catalog { index, .. } => Some(*index),
+            Definition::Resolved(_) => None,
+        }
+    }
+
+    /// The exit through `zone`, if the room has one.
+    pub fn exit_through(&self, zone: &str) -> Option<&RoomExit> {
+        self.exits().iter().find(|exit| exit.zone == zone)
+    }
+}
+
+impl PartialEq for LiveRoomDefinition {
+    fn eq(&self, other: &Self) -> bool {
+        self.id() == other.id()
+    }
+}
+
+impl Eq for LiveRoomDefinition {}
+
+impl std::hash::Hash for LiveRoomDefinition {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.id().hash(state);
+    }
+}
+
+impl std::fmt::Debug for LiveRoomDefinition {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("LiveRoomDefinition").field(&self.id()).finish()
+    }
+}

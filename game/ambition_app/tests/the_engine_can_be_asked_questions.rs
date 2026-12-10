@@ -1130,7 +1130,7 @@ fn the_room_census_names_the_room_the_session_is_actually_in() {
 
     let (active_id, active_index, room_count) = {
         let live_definition =
-            ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world())
+            ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).cloned()
                 .expect("the composed session seats its live room's definition");
         let mut query = sim
             .world_mut()
@@ -1141,8 +1141,8 @@ fn the_room_census_names_the_room_the_session_is_actually_in() {
             .next()
             .expect("the composed session root carries a RoomSet");
         (
-            room_set.spec(live_definition).id.clone(),
-            live_definition.index(),
+            room_set.spec(&live_definition).id.clone(),
+            live_definition.catalog_index().expect("an authored room"),
             room_set.rooms.len(),
         )
     };
@@ -1273,7 +1273,7 @@ fn the_room_census_names_the_room_the_session_is_actually_in() {
             .and_then(|index| room_set.definition(index))
             .expect("this session was built with one room, so `active` and \
                      `start` can never differ and this arm cannot run");
-        let id = room_set.spec(elsewhere).id.clone();
+        let id = room_set.spec(&elsewhere).id.clone();
         let mut query = sim
             .world_mut()
             .query_filtered::<&mut LiveRoomDefinition, With<RoomInstanceRoot>>();

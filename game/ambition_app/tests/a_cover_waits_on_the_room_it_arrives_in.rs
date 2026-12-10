@@ -54,14 +54,14 @@ fn a_committed_crossing_names_the_live_room_it_arrived_in() {
     };
     {
         let world = app.world_mut();
-        let live = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+        let live = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
             .expect("the session has a live room");
         let door = world
             .query::<&ambition_platformer2d::world::rooms::RoomSet>()
             .iter(world)
             .next()
             .expect("a live room set")
-            .spec(live)
+            .spec(&live)
             .loading_zones
             .iter()
             .find(|zone| zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door)

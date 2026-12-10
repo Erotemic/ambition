@@ -625,7 +625,7 @@ fn authorized_loading_plan(world: &mut World, operation: &PendingIntent) -> Auth
     }
     let authorization = crate::room_promises::AuthorizedRoomPlan {
         plan, preparation,
-        source_room: active.source_room,
+        source_room: active.source_room.clone(),
     };
     if !authorization.matches_world(world) {
         return AuthorizedPlan::Wait;
@@ -777,21 +777,8 @@ fn commit_transition(
     >,
     intent: &LifecycleIntent,
 ) -> CommitOutcome {
-    let target_room = intent.target_room();
-    let Some(target_index) = ({
-        let mut rooms = world.query::<&ambition_platformer2d_world::rooms::RoomSet>();
-        rooms
-            .iter(world)
-            .next()
-            .and_then(|set| set.rooms.iter().position(|room| room.id == target_room))
-    }) else {
-        error!(
-            "Track B: the recorded transition names room '{target_room}', which the \
-             session's RoomSet does not contain; cancelling the crossing"
-        );
-        return CommitOutcome::Cancelled;
-    };
-
+    // The plan carries the definition it builds; the authorization checked it
+    // against this session (`AuthorizedRoomPlan::matches_world`).
     //  stale spawn requests first. A speculative frame may have enqueued
     // `SpawnActorRequest`s that its rollback never un-enqueued, and this path DRAINS the queue
     // below rather than leaving it to a scheduled system.
@@ -822,7 +809,7 @@ fn commit_transition(
         let mut application = state
             .get_mut(world)
             .expect("RoomTransitionApplication params are the ones RoomTransitionPlugin installs");
-        application.stage(plan, intent, target_index, restart, checkpoint_operation)
+        application.stage(plan, intent, restart, checkpoint_operation)
     };
     //  unconditionally, before any early return. `SystemState` holds the
     // command queue the application wrote into; dropping it without applying
@@ -836,7 +823,7 @@ fn commit_transition(
             // the world is still whole and the crossing is simply void.
             error!("Track B: {error}; cancelling the crossing");
             if !matches!(error, ambition_platformer2d_runtime::room_transition::RoomTransitionApplyError::NoSessionWorld) {
-                ambition_platformer2d_runtime::room_transition::CrossingRefusal::of(world, intent, &target_room, &error)
+                ambition_platformer2d_runtime::room_transition::CrossingRefusal::of(world, intent, intent.target_room(), &error)
                     .publish(world);
             }
             return CommitOutcome::Cancelled;
@@ -1072,9 +1059,9 @@ mod tests {
             sequence: 1,
             content_epoch: 1,
             session_scope: None,
-            source_room: 0,
+            source_room: ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("a"),
             source_room_id: "a".to_string(),
-            target_room: 1,
+            target_room: Some(ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("b")),
             intent,
             recorded_on: 0,
             arrived_in: None,

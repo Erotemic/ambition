@@ -20,15 +20,15 @@ pub(crate) fn retire_departed_parallax_themes(
     // The live rooms of the last run: the keep-set is a function of them and
     // the room set, so it is built only when either changes. Building it each
     // frame looked up every live room's neighbours and their themes.
-    mut last_live: Local<Vec<usize>>,
+    mut last_live: Local<Vec<String>>,
     mut last_themes: Local<crate::sprite_sheet::game_assets::RoomThemes>,
 ) {
-    let live_unchanged = rooms.live_rooms().map(|(_, definition)| definition.index()).eq(last_live.iter().copied());
+    let live_unchanged = rooms.live_rooms().map(|(_, definition)| definition.id()).eq(last_live.iter().map(String::as_str));
     if live_unchanged && !rooms.set_is_changed() && *last_themes == assets.room_themes {
         return;
     }
-    let live: Vec<usize> = rooms.live_rooms().map(|(_, definition)| definition.index()).collect();
-    last_live.clone_from(&live);
+    let live: Vec<crate::world::rooms::LiveRoomDefinition> = rooms.live_rooms().map(|(_, definition)| definition.clone()).collect();
+    *last_live = live.iter().map(|definition| definition.id().to_string()).collect();
     last_themes.clone_from(&assets.room_themes);
     let keep = parallax_keep_set(&assets.room_themes, rooms.rooms(), &live);
     // ⛔ Only on a change. Running every frame would call `retain` on a map that
@@ -54,11 +54,7 @@ pub(crate) fn retire_departed_parallax_themes(
         .filter(|theme| !keep.contains(theme))
         .map(ParallaxTheme::key)
         .collect::<Vec<_>>();
-    let live_ids = live
-        .iter()
-        .filter_map(|&index| rooms.rooms().rooms.get(index))
-        .map(|room| room.id.as_str())
-        .collect::<Vec<_>>();
+    let live_ids = live.iter().map(|room| room.id()).collect::<Vec<_>>();
     bevy::log::info!(
         target: "crate::assets",
         "[parallax] retired {retired} layers of themes [{}] — keeping [{}] for live room(s) [{}] and their neighbours",
@@ -68,16 +64,17 @@ pub(crate) fn retire_departed_parallax_themes(
     );
 }
 
-/// The themes to keep: each live room's (`live` are indices into `rooms`),
-/// then each one's one-hop neighbours', each once, in that order.
+/// The themes to keep: each live room's, then each one's one-hop
+/// neighbours', each once, in that order.
 pub(crate) fn parallax_keep_set(
     themes: &crate::sprite_sheet::game_assets::RoomThemes,
     rooms: &crate::world::rooms::RoomSet,
-    live: &[usize],
+    live: &[crate::world::rooms::LiveRoomDefinition],
 ) -> Vec<ParallaxTheme> {
     let mut keep = Vec::new();
-    let mut add = |index: usize| {
-        if let Some(room) = rooms.rooms.get(index) {
+    let mut add = |definition: &crate::world::rooms::LiveRoomDefinition| {
+        {
+            let room = definition.spec();
             for (theme, composition) in themes.backdrops_for_room(&room.metadata) {
                 for source in std::iter::once(theme).chain(composition.source_layers().map(|(source, _)| source)) {
                     if !keep.contains(&source) { keep.push(source); }
@@ -96,12 +93,14 @@ pub(crate) fn parallax_keep_set(
             }
         }
     };
-    for &index in live {
-        add(index);
+    for room in live {
+        add(room);
     }
-    for &index in live {
-        for neighbour in rooms.neighboring_room_indices_of(index) {
-            add(neighbour);
+    for room in live {
+        for neighbour in rooms.neighbors_of(room) {
+            if let Ok(neighbour) = rooms.resolve(&neighbour) {
+                add(&neighbour);
+            }
         }
     }
     keep
@@ -174,12 +173,12 @@ mod tests {
             vec![link("a", "b"), link("c", "d")],
         );
         assert_eq!(
-            parallax_keep_set(&themes(), &rooms, &[0]),
+            parallax_keep_set(&themes(), &rooms, &[rooms.definition(0).unwrap()]),
             vec![ParallaxTheme::new("hub"), ParallaxTheme::new("cave")],
             "control: one live room keeps its theme and its neighbour's"
         );
         assert_eq!(
-            parallax_keep_set(&themes(), &rooms, &[0, 2]),
+            parallax_keep_set(&themes(), &rooms, &[rooms.definition(0).unwrap(), rooms.definition(2).unwrap()]),
             vec![ParallaxTheme::new("hub"), ParallaxTheme::new("lab"), ParallaxTheme::new("cave"), ParallaxTheme::new("basement")],
             "two live rooms keep both themes and both neighbourhoods, and not Boss"
         );
@@ -192,7 +191,7 @@ mod tests {
         spec.metadata.visual_profile.backdrop_layers.near_background = Some("bamboo".into());
         let themes = serde_json::from_str(r#"{"backdrops":{"grove":{"base":"forest"}}}"#).unwrap();
         let rooms = RoomSet::from_parts_or_panic("a", vec![spec], vec![]);
-        let keep = parallax_keep_set(&themes, &rooms, &[0]);
+        let keep = parallax_keep_set(&themes, &rooms, &[rooms.definition(0).unwrap()]);
         for key in ["forest", "bamboo", "hub"] {
             assert!(keep.contains(&ParallaxTheme::new(key)));
         }
@@ -208,9 +207,9 @@ mod tests {
             vec![link("a", "b")],
         );
         assert_eq!(
-            parallax_keep_set(&themes(), &rooms, &[0]),
+            parallax_keep_set(&themes(), &rooms, &[rooms.definition(0).unwrap()]),
             vec![ParallaxTheme::new("hub_clean"), ParallaxTheme::new("hub_corrupt"), ParallaxTheme::new("hub")],
         );
-        assert_eq!(parallax_keep_set(&themes(), &rooms, &[1])[0], ParallaxTheme::new("hub"));
+        assert_eq!(parallax_keep_set(&themes(), &rooms, &[rooms.definition(1).unwrap()])[0], ParallaxTheme::new("hub"));
     }
 }

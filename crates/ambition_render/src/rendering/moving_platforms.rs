@@ -462,7 +462,7 @@ pub(super) fn sync_moving_platform_visuals(
         .map(|(room, world, platform_set, definition)| {
             let air_x = definition
                 .zip(room_specs.as_ref())
-                .and_then(|(definition, specs)| specs.rooms().spec(*definition).metadata.visual_profile.sky_scroll_px_s)
+                .and_then(|(definition, specs)| specs.rooms().spec(definition).metadata.visual_profile.sky_scroll_px_s)
                 .map_or(0.0, |px_s| px_s as f32);
             (*room, &world.0, platform_set.map_or(&[][..], |set| &set.0[..]), air_x)
         })

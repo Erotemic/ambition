@@ -36,7 +36,7 @@ fn options(rollback: bool) -> Platformer2dSimHarnessOptions {
 
 fn ready(sim: &mut Platformer2dSimHarness) {
     assert!(
-        ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).is_some(),
+        ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).cloned().is_some(),
         "the project session did not start: {:?}",
         sim.world().resource::<ambition_platformer2d::game_shell::ShellFailureLog>().reasons(),
     );
@@ -274,7 +274,7 @@ fn a_project_world_loads_draws_and_keeps_the_live_room_when_reload_fails() {
         app.update();
         let drawn = app.world_mut().query_filtered::<Entity, bevy::prelude::With<RoomVisual>>()
             .iter(app.world()).count();
-        if sole_live_room_definition(app.world()).is_some() && drawn > 0 {
+        if sole_live_room_definition(app.world()).cloned().is_some() && drawn > 0 {
             break;
         }
         assert!(started.elapsed().as_secs() < 15, "the project world did not draw: {:?}",
@@ -284,7 +284,7 @@ fn a_project_world_loads_draws_and_keeps_the_live_room_when_reload_fails() {
     let rooms = session_world_component::<RoomSet>(app.world()).unwrap();
     assert_eq!(rooms.rooms.len(), 1, "the host's rooms are not added");
     assert_eq!(rooms.rooms[0].id, "pulse_forge_drill");
-    let before = sole_live_room_definition(app.world()).unwrap();
+    let before = sole_live_room_definition(app.world()).cloned().unwrap();
     let watch = app.world().resource::<WorldSourceHotReload>();
     assert_eq!(watch.watch_path.as_ref(), Some(&path));
     let applied = watch.applied_count;
@@ -297,7 +297,7 @@ fn a_project_world_loads_draws_and_keeps_the_live_room_when_reload_fails() {
     let watch = app.world().resource::<WorldSourceHotReload>();
     assert_eq!(watch.applied_count, applied);
     assert!(!watch.last_errors.is_empty());
-    assert_eq!(sole_live_room_definition(app.world()).unwrap(), before);
+    assert_eq!(sole_live_room_definition(app.world()).cloned().unwrap(), before);
     assert_eq!(app.world().resource::<ActiveLdtkProject>().0.levels.len(), 1);
 
     std::fs::write(&path, original).unwrap();

@@ -203,7 +203,7 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                 );
                 let owners = RoomResidencyOwners::for_room(
                     room_set,
-                    room_set.activation(),
+                    &room_set.activation_definition(),
                     &staged_actor_names,
                     &worn,
                     claimed.iter().map(String::as_str),

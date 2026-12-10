@@ -766,7 +766,7 @@ fn resolve_authored(world: &mut World) {
                 .ok_or(("room_without_definition", String::new()))?;
             let room_set = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<ambition_platformer2d_world::rooms::RoomSet>(world)
                 .ok_or(("room_without_definition", String::new()))?;
-            let source = &room_set.spec(*definition).id;
+            let source = &room_set.spec(definition).id;
             request.placements.iter().map(|key| {
                 objects.resolve(session, room, source, key).map(|object| ActionSubject {key: key.clone(), object: Some(object)})
                     .map_err(|problem| (match problem {

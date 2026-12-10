@@ -11,7 +11,7 @@
 //! that entry cannot disagree after a restore.
 
 use ambition_platformer2d_core::snapshot::{
-    checksum_bytes, put_str, put_u64, Reader, RollbackRegistrar, SnapshotState,
+    checksum_bytes, put_str, put_u64, RollbackRegistrar,
 };
 
 /// Named to match `GATE_PORTAL_ROLLBACK_OWNER` beside it rather than derived
@@ -27,12 +27,20 @@ const OWNER: &str = "ambition_platformer2d_world";
 /// not change, so hashing them would cost a full walk and detect nothing.
 fn room_set_checksum(rooms: &super::RoomSet) -> u64 {
     let mut bytes = Vec::new();
-    put_u64(&mut bytes, rooms.activation as u64);
-    put_u64(&mut bytes, rooms.start as u64);
     put_str(&mut bytes, &rooms.activation_spec().id);
+    put_str(&mut bytes, rooms.start_id());
     // The next live room this session mints: a peer that has published one
     // more room mints a different identity next.
     put_u64(&mut bytes, u64::from(rooms.next_live_room.ordinal()));
+    checksum_bytes(&bytes)
+}
+
+/// A live room's definition by its address. The saved frame keeps the
+/// definition itself (a clone shares it), so a restore returns the exact
+/// version without resolving the address again.
+fn live_room_definition_checksum(definition: &super::LiveRoomDefinition) -> u64 {
+    let mut bytes = Vec::new();
+    put_str(&mut bytes, definition.id());
     checksum_bytes(&bytes)
 }
 
@@ -76,9 +84,11 @@ where
     );
     // Which definition a live room instantiates, on its own root (OW1 cut 5e).
     // A rewind across a publication returns the root to the room it was.
-    registrar.rollback_component_canonical::<crate::rooms::LiveRoomDefinition>(
+    registrar.rollback_component_clone_checksum::<crate::rooms::LiveRoomDefinition>(
         OWNER,
         "root.live_room_definition",
+        "the address of the definition the live room instantiates",
+        live_room_definition_checksum,
     );
     // A live room's moving platforms, on its own root beside its geometry.
     // Their kinematics advance every frame, so a rewind restores them.
@@ -93,15 +103,4 @@ where
         "derived.composed_solids",
         "the walls composed from each room's parts, keyed by their change ticks",
     );
-}
-
-/// The index of the definition in the session's `RoomSet`. Room order is
-/// authored content, so the index is the same on every peer.
-impl SnapshotState for crate::rooms::LiveRoomDefinition {
-    fn encode(&self, out: &mut Vec<u8>) {
-        put_u64(out, self.index() as u64);
-    }
-    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
-        Some(Self::from_index(usize::try_from(reader.u64()?).ok()?))
-    }
 }

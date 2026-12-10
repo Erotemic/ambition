@@ -40,9 +40,9 @@ pub(crate) fn door_for_body(
     let index = rooms.rooms.iter().position(|spec| spec.id == room.id).unwrap();
     room.loading_zones.iter().find(|zone| {
         zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door
-            && rooms.transition_for_player(rooms.definition(index).unwrap(), zone.aabb,
+            && rooms.transition_for_player(&rooms.definition(index).unwrap(), zone.aabb,
                 ambition_platformer2d::engine_core::Vec2::ZERO, true)
-                .is_some_and(|transition| rooms.rooms[transition.target_room].id == target)
+                .is_some_and(|transition| transition.target.spec().id == target)
     }).cloned().expect("the body's room has a door to the requested room")
 }
 
@@ -694,12 +694,12 @@ fn bring_the_door_to(sim: &mut Platformer2dSimHarness, body: Entity) {
         .expect("the body has kinematics")
         .pos;
     let world = sim.world_mut();
-    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
         .expect("the session has a live room");
     let mut q = world.query::<&mut RoomSet>();
     let mut set = q.iter_mut(world).next().expect("a room set");
-    let active = live_definition.index();
-    let here = set.spec(live_definition).id.clone();
+    let active = live_definition.catalog_index().expect("an authored room");
+    let here = set.spec(&live_definition).id.clone();
     // A door that LEAVES: some of a hall's doors lead back into the hall.
     let leads_elsewhere = |zone: &str| {
         set.canonical_links().iter().any(|link| {
@@ -730,6 +730,7 @@ fn bring_the_door_to(sim: &mut Platformer2dSimHarness, body: Entity) {
             zone.aabb = Aabb::new(Vec2::splat(-100_000.0), zone.aabb.half_size());
         }
     }
+    crate::common::reseat_quietly(sim.world_mut());
 }
 
 fn place_body(sim: &mut Platformer2dSimHarness, body: Entity, at: (f32, f32)) {
@@ -1138,11 +1139,11 @@ fn the_whole_attachment_closure_is_recorded_as_being_in_custody() {
         let before = sim.observation().active_room.clone();
         let has_door = {
             let world = sim.world_mut();
-            let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+            let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
                 .expect("the session has a live room");
             let mut q = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
             let set = q.iter(world).next().expect("a room set");
-            set.spec(live_definition).loading_zones.iter().any(|zone| {
+            set.spec(&live_definition).loading_zones.iter().any(|zone| {
                 zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door
             })
         };
@@ -1623,6 +1624,7 @@ fn a_captured_body_crossing_from_a_kept_room_leaves_its_captor_and_the_hold_behi
             }
         }
     }
+    crate::common::reseat_quietly(sim.world_mut());
 
     let mut crossed = false;
     for _ in 0..90 {

@@ -273,7 +273,7 @@ pub fn place_death_parcels(
     for parcel in ledger.parcels.iter().filter(|parcel| !present.contains(&parcel.serial)) {
         let live = roots
             .iter()
-            .find(|(_, definition)| specs.rooms().spec(**definition).id == parcel.room)
+            .find(|(_, definition)| specs.rooms().spec(definition).id == parcel.room)
             .map(|(live, _)| *live);
         let Some(live) = live else { continue };
         let feature_id = parcel_feature_id(parcel.serial);

@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v584
+ggrs-rollback-schema-v585
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -636,7 +636,7 @@ room.presence	component-clone	RoomPresence	bevy_ggrs clone snapshot; value-probe
 room.set_pieces	component-clone	RoomSetPieces	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 root.encounter_music_request	component-clone-custom-checksum	EncounterMusicRequest	bevy_ggrs clone snapshot + each room's source, tier, attempt, start tick, and optional track, in key order
 root.geometry	component-clone	RoomGeometry	bevy_ggrs clone snapshot; not in the session checksum
-root.live_room_definition	component-canonical	LiveRoomDefinition	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+root.live_room_definition	component-clone-custom-checksum	LiveRoomDefinition	bevy_ggrs clone snapshot + the address of the definition the live room instantiates
 root.live_room_instance	component-canonical	LiveRoomInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 root.moving_platform_set	component-canonical	MovingPlatformSet	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 root.room_instance	component-canonical	RoomInstanceRoot	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

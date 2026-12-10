@@ -79,14 +79,14 @@ fn a_door_still_opens_with_the_touch_overlay_installed() {
     let before = {
         let door = {
             let world = app.world_mut();
-            let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+            let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
                 .expect("the session has a live room");
             let mut rooms = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
             let zone = rooms
                 .iter(world)
                 .next()
                 .expect("a live session room set")
-                .spec(live_definition).loading_zones
+                .spec(&live_definition).loading_zones
                 .iter()
                 .find(|zone| {
                     zone.activation

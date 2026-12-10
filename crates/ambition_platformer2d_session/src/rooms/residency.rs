@@ -126,7 +126,14 @@ pub fn room_transfer_plan(
 #[cfg(test)]
 mod transfer_tests {
     use super::*;
-    use ambition_platformer2d_world::rooms::LiveRoomDefinition;
+    use ambition_platformer2d_world::rooms::{LiveRoomDefinition, RoomSpec};
+
+    /// A room identity with no world, named by `index`.
+    fn definition(index: usize) -> LiveRoomDefinition {
+        let id = format!("room-{index}");
+        let world = ambition_platformer2d_core::World::new(&id, ambition_platformer2d_core::Vec2::splat(100.0), ambition_platformer2d_core::Vec2::ZERO, Vec::new());
+        LiveRoomDefinition::standalone(RoomSpec::new(id, world))
+    }
 
     #[test]
     fn a_roster_releases_only_sources_without_an_unselected_claim() {
@@ -134,7 +141,6 @@ mod transfer_tests {
         let (second, target) = (first.next(), first.next().next());
         let body = |index| Entity::from_raw_u32(index).unwrap();
         let (a, b, c) = (body(1), body(2), body(3));
-        let definition = |index| LiveRoomDefinition::from_index(index);
         let plan = room_transfer_plan(
             [(Some(a), Some(PlayerSlot(0)), Some(first)), (Some(b), Some(PlayerSlot(1)), Some(second))],
             [(a, PlayerSlot(0), Some(first)), (b, PlayerSlot(1), Some(second)), (c, PlayerSlot(2), Some(second))],
@@ -152,8 +158,8 @@ mod transfer_tests {
         let first = LiveRoomInstance::ACTIVATION;
         let second = first.next();
         let plan = room_transfer_plan([], [],
-            [(first, Some(LiveRoomDefinition::from_index(0))), (second, Some(LiveRoomDefinition::from_index(1)))],
-            Some(LiveRoomDefinition::from_index(1)), true, false);
+            [(first, Some(definition(0))), (second, Some(definition(1)))],
+            Some(definition(1)), true, false);
         assert_eq!(plan.departing, Some(second));
         assert_eq!(plan.retiring, [second].into_iter().collect());
         assert_eq!(plan.joins, None);
@@ -162,11 +168,11 @@ mod transfer_tests {
     #[test]
     fn ordinary_same_room_travel_joins_but_an_explicit_rebuild_retires_it() {
         let room = LiveRoomInstance::ACTIVATION;
-        let definition = ambition_platformer2d_world::rooms::LiveRoomDefinition::from_index(0);
+        let room_definition = definition(0);
         let body = Entity::from_raw_u32(1).unwrap();
         for rebuild in [false, true] {
             let plan = room_transfer_plan([(Some(body), Some(PlayerSlot(0)), Some(room))],
-                [(body, PlayerSlot(0), Some(room))], [(room, Some(definition))], Some(definition), rebuild, false);
+                [(body, PlayerSlot(0), Some(room))], [(room, Some(room_definition.clone()))], Some(room_definition.clone()), rebuild, false);
             assert_eq!(plan.joins, if rebuild { None } else { Some(room) });
             assert_eq!(plan.retiring.contains(&room), rebuild);
         }

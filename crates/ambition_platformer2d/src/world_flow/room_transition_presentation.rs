@@ -481,8 +481,8 @@ fn drive_room_transition_presentation(
         if update_serial <= observed { continue; }
         let targets = cover_rooms(
             active_snapshot.arrived_in,
-            active_snapshot.target_room,
-            live_rooms.iter().map(|(instance, definition)| (*instance, *definition)),
+            active_snapshot.target_room.as_ref(),
+            live_rooms.iter().map(|(instance, definition)| (*instance, definition)),
         );
         let waiting = settling.pending_for(&targets);
         let unsettled = waiting.len();
@@ -674,13 +674,13 @@ fn handle_room_transition_presentation_events(
 /// one definition, and the art of the one nobody arrived in held the cover.
 /// Only a transaction that does not know its room (before its commit, or a
 /// commit that could not tell) asks the definition.
-fn cover_rooms(
+fn cover_rooms<'a>(
     arrived_in: Option<crate::platformer::lifecycle::LiveRoomInstance>,
-    target_room: usize,
+    target_room: Option<&crate::world::rooms::LiveRoomDefinition>,
     live_rooms: impl IntoIterator<
         Item = (
             crate::platformer::lifecycle::LiveRoomInstance,
-            crate::world::rooms::LiveRoomDefinition,
+            &'a crate::world::rooms::LiveRoomDefinition,
         ),
     >,
 ) -> Vec<crate::platformer::lifecycle::LiveRoomInstance> {
@@ -688,7 +688,7 @@ fn cover_rooms(
         Some(room) => vec![room],
         None => live_rooms
             .into_iter()
-            .filter(|(_, definition)| definition.index() == target_room)
+            .filter(|(_, definition)| Some(*definition) == target_room)
             .map(|(instance, _)| instance)
             .collect(),
     }
@@ -709,10 +709,14 @@ mod tests {
         use crate::world::rooms::LiveRoomDefinition;
         let first = LiveRoomInstance::ACTIVATION;
         let (second, third) = (first.next(), first.next().next());
-        let (hub, lab) = (LiveRoomDefinition::from_index(1), LiveRoomDefinition::from_index(2));
-        let live = [(first, hub), (second, hub), (third, lab)];
-        assert_eq!(cover_rooms(Some(second), 1, live), vec![second]);
-        assert_eq!(cover_rooms(None, 1, live), vec![first, second], "control: the definition");
+        let room = |id: &str| LiveRoomDefinition::standalone(crate::world::rooms::RoomSpec::new(
+            id,
+            ambition_platformer2d_core::World::new(id, ambition_platformer2d_core::Vec2::splat(100.0), ambition_platformer2d_core::Vec2::ZERO, Vec::new()),
+        ));
+        let (hub, lab) = (room("hub"), room("lab"));
+        let live = [(first, &hub), (second, &hub), (third, &lab)];
+        assert_eq!(cover_rooms(Some(second), Some(&hub), live), vec![second]);
+        assert_eq!(cover_rooms(None, Some(&hub), live), vec![first, second], "control: the definition");
     }
 
     #[test]

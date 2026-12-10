@@ -185,6 +185,7 @@ fn a_bench_that_is_gone_is_a_plan_to_read_notes() {
             }
         }
         assert_eq!(removed, 1, "premise: the lab named its bench once, and now does not");
+        crate::common::reseat_quietly(world);
     }
     set_the_clock(&mut sim, 9.5);
     let reading = until(&mut sim, nikobolt, 120, |life| life.task().is_some_and(|step| step.task == "read_notes"))

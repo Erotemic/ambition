@@ -62,9 +62,9 @@ impl CurrentRoom<'_, '_> {
 
     /// A live room's reading from the definition its root seats; `NoRoom`
     /// with no definition or no room set.
-    fn mode_of(&self, definition: Option<&crate::rooms::LiveRoomDefinition>) -> ActiveRoom<'_> {
+    fn mode_of<'a>(&'a self, definition: Option<&'a crate::rooms::LiveRoomDefinition>) -> ActiveRoom<'a> {
         match (self.rooms.as_ref(), definition) {
-            (Some(rooms), Some(definition)) => ActiveRoom::live(rooms.spec(*definition).metadata.mode.as_deref()),
+            (Some(rooms), Some(definition)) => ActiveRoom::live(rooms.spec(definition).metadata.mode.as_deref()),
             _ => ActiveRoom::NoRoom,
         }
     }

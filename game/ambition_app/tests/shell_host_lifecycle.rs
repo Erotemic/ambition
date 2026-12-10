@@ -423,13 +423,13 @@ fn assert_in_game(
         Some(world_entity),
         "{context}: the active session owns the unique canonical world root"
     );
-    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
         .unwrap_or_else(|| panic!("{context}: the live room root carries its definition"));
     let session_room = app
         .world()
         .get::<RoomSet>(world_entity)
         .unwrap_or_else(|| panic!("{context}: the live root carries RoomSet authority"))
-        .spec(live_definition)
+        .spec(&live_definition)
         .id
         .clone();
     let prepared = app
@@ -734,8 +734,8 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
                 let definition = room_set
                     .definition_by_id(&alternate_room_for_edit)
                     .expect("alternate authored room exists");
+                geometry.0 = definition.spec().world.clone();
                 **live = definition;
-                geometry.0 = room_set.spec(definition).world.clone();
             },
         )
         .expect("session-world mutation system runs");
@@ -745,13 +745,13 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
         .resource::<ActiveGameplaySession>()
         .active_world_entity()
         .expect("Ambition world remains active");
-    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
         .expect("the live room root carries its definition");
     assert_eq!(
         app.world()
             .get::<RoomSet>(live_entity)
             .expect("canonical live RoomSet")
-            .spec(live_definition)
+            .spec(&live_definition)
             .id,
         alternate_room,
         "a room change is recorded on the live room root and read through the session's room set",
@@ -1042,11 +1042,11 @@ fn stand_in_an_overlap_transition(app: &mut App) -> String {
 
     let before = active_room(app).expect("a live session room");
     let zone = {
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
             .expect("the session has a live room");
         let rooms = session_world_component::<RoomSet>(app.world()).expect("a live session room");
         rooms
-            .spec(live_definition).loading_zones
+            .spec(&live_definition).loading_zones
             .iter()
             .find(|zone| {
                 matches!(

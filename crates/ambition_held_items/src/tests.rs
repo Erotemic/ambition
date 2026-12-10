@@ -2049,7 +2049,7 @@ fn each_item_put_down_is_placed_in_its_own_live_room() {
         .expect("the set has `chapel`");
         for (room, id) in &rooms {
             if *room == second {
-                app.world_mut().spawn((RoomInstanceRoot, second, chapel));
+                app.world_mut().spawn((RoomInstanceRoot, second, chapel.clone()));
             }
             app.world_mut().spawn((
                 SimId::placement(*id),

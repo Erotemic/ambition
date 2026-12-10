@@ -679,8 +679,7 @@ fn fallen_count(world: &World, character: &str) -> Option<usize> {
 /// How many fallen bodies wear `character` in the live room whose id is
 /// `room`.
 fn fallen_count_in(world: &World, character: &str, room: &str) -> Option<usize> {
-    use ambition_platformer2d_shared_tangle::lifecycle::{session_world_component, InRoomInstance};
-    let rooms = session_world_component::<ambition_platformer2d_world::rooms::RoomSet>(world)?;
+    use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
     let mut bodies =
         world.try_query::<(&CharacterForm, Option<&ambition_characters::actor::BodyHealth>, Option<&InRoomInstance>)>()?;
     Some(
@@ -689,7 +688,7 @@ fn fallen_count_in(world: &World, character: &str, room: &str) -> Option<usize> 
             .filter(|(worn, health, _)| worn.0.as_str() == character && !alive(*health))
             .filter(|(_, _, in_room)| {
                 ambition_platformer2d_world::rooms::live_room_definition_in(world, in_room.map(|in_room| in_room.0))
-                    .is_some_and(|definition| rooms.rooms[definition.index()].id == room)
+                    .is_some_and(|definition| definition.id() == room)
             })
             .count(),
     )
@@ -1624,7 +1623,7 @@ pub fn leave_through_zones(
         let live_into: Vec<LiveRoomInstance> = routed.as_ref().map_or_else(Vec::new, |transition| {
             specs
                 .live_rooms()
-                .filter(|(_, definition)| definition.index() == transition.target_room)
+                .filter(|(_, definition)| **definition == transition.target)
                 .map(|(live, _)| live)
                 .collect()
         });
@@ -1632,7 +1631,7 @@ pub fn leave_through_zones(
             (None, _) => super::crossing::CrossingDestination::Leaves,
             (Some(_), [into]) => super::crossing::CrossingDestination::Live(*into),
             (Some(transition), []) => {
-                super::crossing::CrossingDestination::Dormant(rooms.rooms[transition.target_room].id.clone())
+                super::crossing::CrossingDestination::Dormant(transition.target.id().to_string())
             },
             (Some(_), [_, _, ..]) => super::crossing::CrossingDestination::Undetermined,
         };
@@ -1662,7 +1661,7 @@ pub fn leave_through_zones(
             }
             continue;
         };
-        let into_id = rooms.rooms[transition.target_room].id.clone();
+        let into_id = transition.target.id().to_string();
         let size = cluster.kinematics.size();
         match live_into.as_slice() {
             [into] => {
@@ -1672,7 +1671,7 @@ pub fn leave_through_zones(
                     &seats,
                     &collision,
                     *into,
-                    Some(&rooms.rooms[transition.target_room].world),
+                    Some(&transition.target.spec().world),
                     body,
                     &cluster.kinematics,
                     transition.arrival,
@@ -1722,7 +1721,7 @@ pub fn leave_through_zones(
             }
             [] => {
                 if durable {
-                    let authored = Some(&rooms.rooms[transition.target_room].world);
+                    let authored = Some(&transition.target.spec().world);
                     let Some(feet) =
                         super::crossing::admit_dormant_arrival(&collision, authored, body, size, transition.arrival)
                     else {

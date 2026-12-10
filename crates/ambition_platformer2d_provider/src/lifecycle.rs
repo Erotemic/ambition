@@ -2671,7 +2671,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                         ),
                     ),
                     facts: horizon.first_room_fates(),
-                    room: &room_set.rooms[room_set.activation()],
+                    room: room_set.activation_spec(),
                     bosses: bosses.map(|bosses| bosses as &dyn ambition_platformer2d_construction::RoleRowPlanner),
                 },
             });

@@ -408,8 +408,8 @@ pub(crate) struct PendingWorldReplacement {
     /// A room SET replacement (a hot reload re-reads content); `None` when the
     /// caller walks within the set it already has.
     next_rooms: Option<ambition_platformer2d_world::rooms::RoomSet>,
-    /// Which room in that set becomes active.
-    target_index: usize,
+    /// The room this publication seats: its root takes this definition.
+    target: ambition_platformer2d_world::rooms::LiveRoomDefinition,
     /// The geometry the session collides against afterwards.
     geometry: ambition_platformer2d_core::World,
     /// The moving-platform bodies' starting state.
@@ -582,14 +582,14 @@ impl PendingWorldReplacement {
     pub(crate) fn new(
         outgoing: Vec<(bevy::ecs::entity::Entity, bool)>,
         next_rooms: Option<ambition_platformer2d_world::rooms::RoomSet>,
-        target_index: usize,
+        target: ambition_platformer2d_world::rooms::LiveRoomDefinition,
         geometry: ambition_platformer2d_core::World,
         moving_platforms: Vec<ambition_platformer2d_world::platforms::MovingPlatformState>,
     ) -> Self {
         Self {
             outgoing,
             next_rooms,
-            target_index,
+            target,
             geometry,
             moving_platforms,
             arrivals: Vec::new(),
@@ -659,9 +659,9 @@ pub enum StagedWorldViolation {
     SubjectCannotArrive { subject: bevy::ecs::entity::Entity },
     /// One publication must place each body once.
     DuplicateArrival { subject: bevy::ecs::entity::Entity },
-    /// The staged room index is outside the room set. Refuse before
-    /// retiring the outgoing room; a later clamp is not safe.
-    TargetRoomOutOfRange { target: usize, rooms: usize },
+    /// The staged room does not resolve in the set the session will hold.
+    /// Refuse before retiring the outgoing room.
+    TargetRoomUnresolved { room: String },
     /// The staged geometry is not the geometry of the staged room.
     ///
     /// The two travel together from one plan, so this is a caller pairing a plan
@@ -725,11 +725,11 @@ impl std::fmt::Display for StagedWorldViolation {
         match self {
             Self::SubjectCannotArrive { subject } => write!(f, "arrival body {subject:?} has no complete movement state"),
             Self::DuplicateArrival { subject } => write!(f, "arrival body {subject:?} occurs more than once"),
-            Self::TargetRoomOutOfRange { target, rooms } => write!(
+            Self::TargetRoomUnresolved { room } => write!(
                 f,
-                "this room would become active room {target} of a set holding \
-                 {rooms}; there is no such room, and by the time the setter could \
-                 say so the outgoing world would already be gone"
+                "this room would become the room `{room}`, which the session's set \
+                 does not resolve, and by the time a setter could say so the \
+                 outgoing world would already be gone"
             ),
             Self::GeometryIsNotTheTargetRoom { target, geometry } => write!(
                 f,
@@ -810,11 +810,7 @@ pub(crate) fn verify_staged_world(
     // on the session root when this transaction replaces only the active room.
     let staged_rooms = pending.next_rooms.as_ref();
     let live_rooms = publishing_into.and_then(|root| world.get::<RoomSet>(root));
-    let rooms = match (staged_rooms, live_rooms) {
-        (Some(next), _) => Some(&next.rooms),
-        (None, Some(live)) => Some(&live.rooms),
-        (None, None) => None,
-    };
+    let rooms = staged_rooms.or(live_rooms);
     // ⛔ ASKED SEPARATELY FROM THE SET, because a replacement that BRINGS its own
     // room set still needs a root to put it on.
     if publishing_into.is_none() {
@@ -851,7 +847,7 @@ pub(crate) fn verify_staged_world(
                 Some(LiveRoomSuccession::Replace { replaces, .. }) => Some(Some(replaces)),
                 _ => None,
             };
-            let target = world.get::<RoomSet>(root).and_then(|rooms| target_in_live_set(rooms, pending));
+            let target = world.get::<RoomSet>(root).map(|_| pending.target.clone());
             if let (Some(replaces), Some(target), Some(scope)) = (built, target, scope_of_root(world, root)) {
                 // A room this publication retires beside the replaced one does
                 // not stay live, so it does not hold the definition.
@@ -863,7 +859,7 @@ pub(crate) fn verify_staged_world(
             }
             // A live room that this publication keeps must have its room in
             // the set the publication brings: see `LiveRoomNotInNextSet`.
-            if let (Some(next), Some(rooms), Some(scope)) =
+            if let (Some(next), Some(_), Some(scope)) =
                 (pending.next_rooms.as_ref(), world.get::<RoomSet>(root), scope_of_root(world, root))
             {
                 let replaced = match pending.succession {
@@ -874,9 +870,9 @@ pub(crate) fn verify_staged_world(
                     if Some(live) == replaced || pending.retires_beside.contains(&live) {
                         continue;
                     }
-                    let room = &rooms.spec(definition).id;
+                    let room = definition.id();
                     if next.definition_by_id(room).is_none() {
-                        violations.push(StagedWorldViolation::LiveRoomNotInNextSet { live, room: room.clone() });
+                        violations.push(StagedWorldViolation::LiveRoomNotInNextSet { live, room: room.to_string() });
                     }
                 }
             }
@@ -888,13 +884,11 @@ pub(crate) fn verify_staged_world(
                 // A joined room is the sink of nothing, but it must still be
                 // the live room of the target room that the crossing enters.
                 (Some(LiveRoomSuccession::Join { joins, .. }), Some(scope)) => {
-                    let target = world
-                        .get::<RoomSet>(root)
-                        .and_then(|rooms| target_in_live_set(rooms, pending));
+                    let target = world.get::<RoomSet>(root).map(|_| pending.target.clone());
                     let joined = live_room_root_for(world, scope, joins).and_then(|room_root| {
                         world.get::<ambition_platformer2d_world::rooms::LiveRoomDefinition>(room_root)
                     });
-                    if target.is_none() || joined.copied() != target {
+                    if target.is_none() || joined.cloned() != target {
                         violations.push(StagedWorldViolation::StaleJoinedRoom { joins });
                     }
                 }
@@ -919,18 +913,14 @@ pub(crate) fn verify_staged_world(
         None => {}
     }
     if let Some(rooms) = rooms {
-        match rooms.get(pending.target_index) {
-            None => violations.push(StagedWorldViolation::TargetRoomOutOfRange {
-                target: pending.target_index,
-                rooms: rooms.len(),
-            }),
-            Some(spec) if spec.world.name != pending.geometry.name => {
-                violations.push(StagedWorldViolation::GeometryIsNotTheTargetRoom {
-                    target: spec.world.name.clone(),
-                    geometry: pending.geometry.name.clone(),
-                })
-            }
-            Some(_) => {}
+        let spec = pending.target.spec();
+        if rooms.resolve(spec.id.as_str()).is_err() {
+            violations.push(StagedWorldViolation::TargetRoomUnresolved { room: spec.id.clone() });
+        } else if spec.world.name != pending.geometry.name {
+            violations.push(StagedWorldViolation::GeometryIsNotTheTargetRoom {
+                target: spec.world.name.clone(),
+                geometry: pending.geometry.name.clone(),
+            });
         }
     }
     if violations.is_empty() {
@@ -1110,14 +1100,13 @@ pub(crate) fn apply_world_replacement(
     };
     use ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut_at;
     if let Some(mut next) = pending.next_rooms.take() {
-        // Each live room's room, by id. A definition is an index into the
-        // set, and the same room can have another index in the next one, so
-        // the index is carried across the replacement by the id.
+        // Each live room's room, by address. A live root keeps the version
+        // it was built from, so each is re-resolved in the next set.
         let carried: Vec<(bevy::ecs::entity::Entity, String)> =
             match (world.get::<ambition_platformer2d_world::rooms::RoomSet>(root), scope_of_root(world, root)) {
-                (Some(rooms), Some(scope)) => live_rooms_of_scope(world, scope)
+                (Some(_), Some(scope)) => live_rooms_of_scope(world, scope)
                     .into_iter()
-                    .map(|(entity, _, definition)| (entity, rooms.spec(definition).id.clone()))
+                    .map(|(entity, _, definition)| (entity, definition.id().to_string()))
                     .collect(),
                 _ => Vec::new(),
             };
@@ -1149,31 +1138,13 @@ pub(crate) fn apply_world_replacement(
             }
         }
     }
-    // Which definition the published room is, resolved against the set the
-    // session holds now (a hot reload replaced it above). It is written onto
-    // the new room root, beside that root's geometry, and not
-    // onto the session: two live rooms can be two rooms (OW1 cut 5e).
+    // Which definition the published room is: the plan's own, which the
+    // staged verifier resolved in the set the session holds now (a hot
+    // reload replaced it above). It is written onto the new room root,
+    // beside that root's geometry, and not onto the session: two live rooms
+    // can be two rooms (OW1 cut 5e).
     let definition = match session_world_component_mut_at::<ambition_platformer2d_world::rooms::RoomSet>(world, root) {
-        Some(rooms) => {
-            // ⛔⛤ **A HARD FAILURE, BECAUSE THE PUBLICATION IS ALREADY
-            // DESTRUCTIVE BY THE TIME WE ARE HERE.** The staged verifier refuses
-            // `TargetRoomOutOfRange` before anything is torn down, so reaching
-            // this arm means the verifier and the set disagree about the same
-            // set. Logging and carrying on would leave the live room seated in
-            // the OLD room while the geometry, platforms and staged population
-            // below become the NEW one -- the exact silent split the violation
-            // exists to prevent, only now with the old world already gone.
-            let rooms_len = rooms.rooms.len();
-            let definition = rooms.definition(pending.target_index);
-            assert!(
-                definition.is_some(),
-                "published room {} of a set holding {rooms_len}: the staged \
-                 verifier passed a target the room set refuses, so the live room \
-                 would keep its old definition under the new geometry",
-                pending.target_index,
-            );
-            definition
-        }
+        Some(_) => Some(pending.target.clone()),
         None => {
             bevy::log::error!(
                 target: "ambition_platformer2d::construction",
@@ -1383,20 +1354,6 @@ fn live_room_of_definition(
     live.into_iter().next()
 }
 
-/// The publication's target in the set the session holds now, which is the
-/// set that each live room's definition indexes. A publication that brings
-/// its own set names the target in that set, and the same room has the same
-/// id in both.
-fn target_in_live_set(
-    rooms: &ambition_platformer2d_world::rooms::RoomSet,
-    pending: &PendingWorldReplacement,
-) -> Option<ambition_platformer2d_world::rooms::LiveRoomDefinition> {
-    match &pending.next_rooms {
-        Some(next) => rooms.definition_by_id(&next.rooms.get(pending.target_index)?.id),
-        None => rooms.definition(pending.target_index),
-    }
-}
-
 /// Each live room root of `scope`, in instance order.
 fn live_rooms_of_scope(
     world: &World,
@@ -1418,7 +1375,7 @@ fn live_rooms_of_scope(
     let mut live: Vec<_> = roots
         .iter(world)
         .filter(|(.., owner)| owner.is_none_or(|owner| owner.0 == scope))
-        .map(|(entity, instance, definition, _)| (entity, *instance, *definition))
+        .map(|(entity, instance, definition, _)| (entity, *instance, definition.clone()))
         .collect();
     live.sort_by_key(|(_, instance, _)| *instance);
     live

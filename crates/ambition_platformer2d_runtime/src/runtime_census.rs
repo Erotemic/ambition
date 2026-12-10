@@ -186,11 +186,8 @@ pub fn room_census_row<'a>(
         let live = live_room.map_or_else(|| "?".to_string(), |(live, _)| live.to_string());
         // `active` is the live room root's definition (OW1 cut 5e). A root
         // with none prints `?`: no room is seated, which is not room 0.
-        let active = live_room.and_then(|(_, definition)| definition).map(|d| d.index());
-        let active_label = active.map_or_else(
-            || "?".to_string(),
-            |index| format!("{}[{index}]", id_at(index)),
-        );
+        let active = live_room.and_then(|(_, definition)| definition);
+        let active_label = active.map_or_else(|| "?".to_string(), |definition| definition.id().to_string());
         row.push_str(&format!(
             " [scope={scope} rooms={} active={active_label} start={}[{}] live={live}",
             room_set.rooms.len(),
@@ -202,9 +199,7 @@ pub fn room_census_row<'a>(
         // metadata read goes through `get` for the same reason, so a world
         // broken in exactly the way that makes somebody run this prints
         // `active=<out-of-range>[73]` rather than killing the instrument.
-        if let Some(biome) = active
-            .and_then(|index| room_set.rooms.get(index))
-            .and_then(|room| room.metadata.biome.as_deref())
+        if let Some(biome) = active.and_then(|definition| definition.spec().metadata.biome.as_deref())
         {
             row.push_str(&format!(" biome={biome}"));
         }
@@ -223,11 +218,10 @@ pub fn room_census_row<'a>(
                 .target_room()
                 .to_string();
             row.push_str(&format!(
-                " crossing={}[{}]->{}[{}] seq={} epoch={} scope={} cover={} opened_this_pass={} plan={}",
+                " crossing={}->{}{} seq={} epoch={} scope={} cover={} opened_this_pass={} plan={}",
                 active.source_room_id,
-                active.source_room,
                 target,
-                active.target_room,
+                if active.target_room.is_some() { "" } else { "(unresolved)" },
                 active.sequence,
                 active.content_epoch,
                 active

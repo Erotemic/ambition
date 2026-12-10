@@ -153,7 +153,7 @@ pub(crate) fn errand_crossing<'a>(
     let live_of = |index: usize| -> Vec<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> {
         specs
             .live_rooms()
-            .filter(|(_, definition)| definition.index() == index)
+            .filter(|(_, definition)| definition.catalog_index() == Some(index))
             .map(|(live, _)| live)
             .collect()
     };
@@ -183,24 +183,27 @@ pub(crate) fn errand_crossing<'a>(
                 return Err(Gone);
             };
             let to = rooms.definition_by_id(room).ok_or(Gone)?;
-            if !live_of(to.index()).is_empty() {
+            if to.catalog_index().is_some_and(|index| !live_of(index).is_empty()) {
                 return Err(Gone);
             }
             (to, None)
         }
         [item_room] => {
             let item_room = item_room.ok_or(Gone)?;
-            (specs.definition_in(item_room).ok_or(Gone)?, Some(item_room))
+            (specs.definition_in(item_room).ok_or(Gone)?.clone(), Some(item_room))
         }
         // Lying in two other rooms: no rule says which one the errand
         // names, and the first one found is not an answer.
         _ => return Err(NoRoute),
     };
     // Another live instance of the body's own room: no door leads there.
-    if to == from {
+    if to == *from {
         return Err(NoRoute);
     }
-    let route = rooms.route(from.index(), to.index()).ok_or(NoRoute)?;
+    // A route over the authored catalog: a room no catalog lists has none.
+    let route = rooms
+        .route(from.catalog_index().ok_or(NoRoute)?, to.catalog_index().ok_or(NoRoute)?)
+        .ok_or(NoRoute)?;
     // The live room the hop into `index` enters, or `None` for a room that
     // is not live. The last hop of a route to a live item enters the item's
     // room; any other hop enters the definition's one live room.
@@ -352,7 +355,8 @@ pub fn cross_on_errands(
                     continue;
                 }
                 let rooms = specs.rooms();
-                let authored = rooms.definition_by_id(&crossing.into_id).map(|definition| &rooms.spec(definition).world);
+                let into = rooms.definition_by_id(&crossing.into_id);
+                let authored = into.as_ref().map(|definition| &definition.spec().world);
                 let size = cluster.kinematics.size();
                 let Some(feet) =
                     super::crossing::admit_dormant_arrival(&collision, authored, body, size, crossing.arrival)

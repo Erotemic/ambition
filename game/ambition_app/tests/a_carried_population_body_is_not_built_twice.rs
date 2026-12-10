@@ -103,13 +103,13 @@ fn live_room_ids(sim: &mut Platformer2dSimHarness) -> Vec<String> {
             bevy::prelude::With<ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot>,
         >()
         .iter(world)
-        .copied()
+        .cloned()
         .collect();
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
         ambition_platformer2d::world::rooms::RoomSet,
     >(world)
     .expect("the session keeps its room set");
-    let mut named: Vec<String> = definitions.into_iter().map(|definition| rooms.spec(definition).id.clone()).collect();
+    let mut named: Vec<String> = definitions.into_iter().map(|definition| rooms.spec(&definition).id.clone()).collect();
     named.sort();
     named
 }

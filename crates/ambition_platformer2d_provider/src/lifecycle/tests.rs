@@ -1294,7 +1294,7 @@ fn ordinary_room_movement_does_not_change_prepared_identity() {
         .expect("the fixture set holds `second-room`");
 
     assert_eq!(
-        content.source().room_set().spec(live_room.definition).id,
+        content.source().room_set().spec(&live_room.definition).id,
         "second-room"
     );
     assert_eq!(content.identity(), before);

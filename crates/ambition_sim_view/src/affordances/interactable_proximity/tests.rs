@@ -71,7 +71,7 @@ fn prompt(arm: Arm) -> InteractVariant {
     ambition_platformer2d_world::rooms::insert_room_set(app.world_mut(), set);
     let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
     for room in rooms {
-        app.world_mut().spawn((RoomInstanceRoot, room, definition));
+        app.world_mut().spawn((RoomInstanceRoot, room, definition.clone()));
     }
     app.init_resource::<NearestInteractable>()
         .init_resource::<ambition_platformer2d_interaction::InteractSelection>();

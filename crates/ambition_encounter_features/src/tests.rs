@@ -1361,7 +1361,7 @@ fn two_live_rooms_of_one_room_run_their_encounters_apart() {
     .and_then(|rooms| rooms.definition_by_id("goblin_encounter"))
     .expect("the set has the encounter's room");
     for room in [first, second] {
-        app.world_mut().spawn((RoomInstanceRoot, room, goblin));
+        app.world_mut().spawn((RoomInstanceRoot, room, goblin.clone()));
     }
     let player = |app: &mut App, room: LiveRoomInstance| {
         app.world_mut()
@@ -1518,7 +1518,7 @@ fn liveness_by_room(dead: usize,
     .and_then(|set| set.definition_by_id("goblin_encounter"))
     .expect("the set has the encounter's room");
     for room in rooms {
-        app.world_mut().spawn((RoomInstanceRoot, room, goblin));
+        app.world_mut().spawn((RoomInstanceRoot, room, goblin.clone()));
         app.world_mut().spawn((
             ambition_platformer2d_shared_tangle::markers::PlayerEntity,
             ambition_platformer2d_core::BodyKinematics { material: Default::default(),

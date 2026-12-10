@@ -509,22 +509,21 @@ pub struct RoomResidencyOwners(pub(crate) std::collections::BTreeSet<String>);
 impl RoomResidencyOwners {
     pub(crate) fn for_room<'a>(
         room_set: &RoomSet,
-        room_index: usize,
+        room: &crate::world::rooms::LiveRoomDefinition,
         staged_actor_names: &[String],
         worn: &[String],
         claimed: impl IntoIterator<Item = &'a str>,
         encounter_waves: Option<&EncounterWaveBook>,
     ) -> Self {
-        let mut tokens: Vec<String> = match room_set.rooms.get(room_index) {
-            Some(room) => room_character_tokens(room, staged_actor_names),
-            None => Vec::new(),
-        };
+        let mut tokens: Vec<String> = room_character_tokens(room.spec(), staged_actor_names);
         tokens.extend(worn.iter().cloned());
         tokens.extend(claimed.into_iter().map(str::to_string));
-        for index in room_set.neighboring_room_indices_of(room_index) {
-            let neighbor = &room_set.rooms[index];
-            tokens.extend(room_character_tokens(neighbor, &[]));
-            tokens.extend(room_encounter_characters(neighbor, encounter_waves));
+        for address in room_set.neighbors_of(room) {
+            let Ok(neighbor) = room_set.resolve(&address) else {
+                continue;
+            };
+            tokens.extend(room_character_tokens(neighbor.spec(), &[]));
+            tokens.extend(room_encounter_characters(neighbor.spec(), encounter_waves));
         }
         Self(tokens.into_iter().collect())
     }
@@ -1107,9 +1106,10 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
         .cloned()
         .unwrap_or_default();
 
-    let Some(target_spec) = room_set.rooms.get(active.target_room) else {
+    let Some(target) = active.target_room.as_ref() else {
         return;
     };
+    let target_spec = target.spec();
 
     // the browser recorded NOTHING here, and this is the burst that most
     // needed measuring: `build_room_asset_manifest` STAGES the whole cast
@@ -1124,7 +1124,7 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
     additional_characters.extend(room_encounter_characters(target_spec, waves));
     let owners = RoomResidencyOwners::for_room(
         &room_set,
-        active.target_room,
+        target,
         &additional_characters,
         &worn,
         claimed.iter().map(String::as_str),
@@ -1355,15 +1355,14 @@ const NEIGHBOR_PREFETCH_ROOM_BUDGET: usize = 4;
 /// The rooms the neighbour prefetch prepares, in the order it prepares them.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct NeighbourPrefetchSet {
-    /// A room to prepare, and the live rooms it is a neighbour of. All are
-    /// indices into the room set.
-    pub(crate) rooms: Vec<(usize, Vec<usize>)>,
+    /// A room to prepare, and the live rooms it is a neighbour of, by
+    /// address.
+    pub(crate) rooms: Vec<(String, Vec<String>)>,
     /// The neighbours that the budget left out.
     pub(crate) skipped: usize,
 }
 
-/// Divide `budget` rooms between the live rooms (`live` are indices into
-/// `rooms`), in turn: the first neighbour of each live room, then the second
+/// Divide `budget` rooms between the live rooms, in turn: the first neighbour of each live room, then the second
 /// of each, until the budget is used. A live room's neighbours are taken
 /// nearest door first from where its players stand (`standing`, by live room:
 /// `RoomSet::neighbors_nearest_first`), so the room a player walks toward is
@@ -1379,16 +1378,16 @@ pub(crate) struct NeighbourPrefetchSet {
 /// (`a_live_neighbour_gets_no_prefetched_plan`).
 pub(crate) fn neighbour_prefetch_set(
     rooms: &RoomSet,
-    live: &[usize],
+    live: &[crate::world::rooms::LiveRoomDefinition],
     budget: usize,
-    standing: &BTreeMap<usize, Vec<crate::engine_core::Vec2>>,
+    standing: &BTreeMap<String, Vec<crate::engine_core::Vec2>>,
 ) -> NeighbourPrefetchSet {
     let neighbours = live
         .iter()
-        .map(|&room| {
-            let at = standing.get(&room).map_or(&[][..], Vec::as_slice);
+        .map(|room| {
+            let at = standing.get(room.id()).map_or(&[][..], Vec::as_slice);
             let mut neighbours = rooms.neighbors_nearest_first(room, at);
-            neighbours.retain(|neighbour| !live.contains(neighbour));
+            neighbours.retain(|neighbour| !live.iter().any(|live| live.id() == neighbour));
             neighbours
         })
         .collect::<Vec<_>>();
@@ -1399,18 +1398,19 @@ pub(crate) fn neighbour_prefetch_set(
     };
     let mut left_out = BTreeSet::new();
     for rank in 0..deepest {
-        for (&source, neighbours) in live.iter().zip(&neighbours) {
-            let Some(&target) = neighbours.get(rank) else {
+        for (source, neighbours) in live.iter().zip(&neighbours) {
+            let Some(target) = neighbours.get(rank) else {
                 continue;
             };
-            if let Some((_, sources)) = set.rooms.iter_mut().find(|(room, _)| *room == target) {
+            let source = source.id().to_string();
+            if let Some((_, sources)) = set.rooms.iter_mut().find(|(room, _)| room == target) {
                 if !sources.contains(&source) {
                     sources.push(source);
                 }
             } else if set.rooms.len() < budget {
-                set.rooms.push((target, vec![source]));
+                set.rooms.push((target.clone(), vec![source]));
             } else {
-                left_out.insert(target);
+                left_out.insert(target.clone());
             }
         }
     }
@@ -1545,14 +1545,10 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     let rooms = room_set.rooms();
     // Sorted, and each definition one time: the order divides the budget, so
     // it must not come from the order of a query.
-    let live_rooms = room_set
-        .live_definitions()
-        .map(|definition| definition.index())
-        .filter(|&index| index < rooms.rooms.len())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>();
-    let Some(&first_live_room) = live_rooms.first() else {
+    let mut live_rooms = room_set.live_definitions().cloned().collect::<Vec<_>>();
+    live_rooms.sort_by(|a, b| a.id().cmp(b.id()));
+    live_rooms.dedup();
+    let Some(first_live_room) = live_rooms.first() else {
         cache.selected_targets.clear();
         // No live room: nothing to be a neighbour of. The entries stay, as
         // they did while this system did not run without a live room.
@@ -1576,10 +1572,8 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     //
     // One identity for each live room: the world is the same in all of them,
     // and the source room is the key of the entries of that room.
-    let identity_of = |source: usize| {
-        PrefetchIdentity::new(content_epoch.get(), session_scope, &rooms.rooms[source].id)
-    };
-    let world_changed = cache.entries.adopt(&identity_of(first_live_room));
+    let identity_of = |source: &str| PrefetchIdentity::new(content_epoch.get(), session_scope, source);
+    let world_changed = cache.entries.adopt(&identity_of(first_live_room.id()));
     let refresh_manifests = world_changed
         || room_set.is_changed()
         || placement_lowering.is_changed()
@@ -1593,15 +1587,14 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     // THE NEIGHBOURHOOD IS BOUNDED, and the reason is the shape of this
     // world rather than a general principle about prefetching. See
     // [`NEIGHBOR_PREFETCH_ROOM_BUDGET`].
-    let mut standing: BTreeMap<usize, Vec<crate::engine_core::Vec2>> = BTreeMap::new();
+    let mut standing: BTreeMap<String, Vec<crate::engine_core::Vec2>> = BTreeMap::new();
     for (body, kinematics) in &drivers {
         if let Some(definition) = room_set.definition_of(body) {
-            standing.entry(definition.index()).or_default().push(kinematics.pos);
+            standing.entry(definition.id().to_string()).or_default().push(kinematics.pos);
         }
     }
     let prefetch = neighbour_prefetch_set(rooms, &live_rooms, NEIGHBOR_PREFETCH_ROOM_BUDGET, &standing);
-    cache.selected_targets = prefetch.rooms.iter()
-        .map(|(index, _)| rooms.rooms[*index].id.clone()).collect();
+    cache.selected_targets = prefetch.rooms.iter().map(|(target, _)| target.clone()).collect();
     if prefetch.skipped > 0 {
         // NOT silent. A cap that quietly drops work reads as "everything is
         // prefetched" to the next person measuring a transition. Information,
@@ -1614,7 +1607,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
              fan-out is the case this budget exists for — see NEIGHBOR_PREFETCH_ROOM_BUDGET.",
             live_rooms
                 .iter()
-                .map(|&room| rooms.rooms[room].id.as_str())
+                .map(|room| room.id())
                 .collect::<Vec<_>>()
                 .join(", "),
             prefetch.rooms.len(),
@@ -1629,12 +1622,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         .rooms
         .iter()
         .flat_map(|(target, sources)| {
-            sources.iter().map(|&source| {
-                (
-                    rooms.rooms[source].id.as_str(),
-                    rooms.rooms[*target].id.as_str(),
-                )
-            })
+            sources.iter().map(|source| (source.as_str(), target.as_str()))
         })
         .collect::<BTreeSet<_>>();
     cache
@@ -1643,7 +1631,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     plan_prefetch.retain(|source, target| wanted.contains(&(source, target)));
 
     if refresh_manifests {
-        cache.stale = prefetch.rooms.iter().map(|(index, _)| rooms.rooms[*index].id.clone()).collect();
+        cache.stale = prefetch.rooms.iter().map(|(target, _)| target.clone()).collect();
     }
     // ⭐ ONE NEIGHBOUR A FRAME. A plan and a manifest are 10 ms and more for a
     // room with a cast, and a room with four neighbours prepared them all in
@@ -1653,17 +1641,13 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
     // toward is ready first; a door taken before its room's turn takes the
     // ordinary covered transition, as a door with no prefetch does.
     let mut prepared_this_frame = false;
-    for (index, sources) in &prefetch.rooms {
-        let index = *index;
-        let Some(room) = rooms.rooms.get(index) else {
-            continue;
-        };
-        let stale = cache.stale.contains(&room.id);
+    for (target, sources) in &prefetch.rooms {
+        let stale = cache.stale.contains(target);
         if !stale
-            && sources.iter().all(|&source| {
+            && sources.iter().all(|source| {
                 cache
                     .entries
-                    .peek(&rooms.rooms[source].id, &room.id)
+                    .peek(source, target)
                     .is_some_and(|entry| entry.plan_published)
             })
         {
@@ -1673,12 +1657,16 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
             break;
         }
         prepared_this_frame = true;
-        cache.stale.remove(&room.id);
+        cache.stale.remove(target);
+        // The one room this frame prepares is the one this frame resolves.
+        let Ok(definition) = rooms.resolve(target) else {
+            continue;
+        };
+        let room = definition.spec();
         cache.preparations = cache.preparations.saturating_add(1);
         let construction_plan =
-            match crate::publication::RoomConstructionPlan::prepare_from_parts(
-                rooms,
-                index,
+            match crate::publication::RoomConstructionPlan::prepare_definition(
+                definition.clone(),
                 &placement_lowering,
                 &content_staging,
                 mechanics.bosses(),
@@ -1742,8 +1730,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
             ) {
                 Ok(plan) => plan,
                 Err(error) => {
-                    for &source in sources {
-                        let source = &rooms.rooms[source].id;
+                    for source in sources {
                         cache.entries.remove(source, &room.id);
                         plan_prefetch.forget(source, &room.id);
                     }
@@ -1782,7 +1769,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         // ONE plan and ONE manifest for the room, published for each live room
         // it is a neighbour of.
         let construction_plan = Arc::new(construction_plan);
-        for &source in sources {
+        for source in sources {
             let identity = identity_of(source);
             let replace = stale
                 || cache
@@ -1907,7 +1894,7 @@ mod tests {
         assert_eq!(claims, vec!["npc_pirate_admiral".to_string()]);
         let owners = RoomResidencyOwners::for_room(
             &room_set,
-            0,
+            &room_set.definition(0).unwrap(),
             &[],
             &["worn_one".to_string()],
             claims.iter().map(String::as_str),
@@ -2537,18 +2524,8 @@ mod tests {
             .chain(side_doors.iter().map(|to| link("side", to)))
             .collect();
         let rooms = RoomSet::from_parts_or_panic("hub", rooms, links);
-        let index = |id: &str| rooms.room_index_by_id(id).expect("the fixture has the room");
-        let named = |set: &NeighbourPrefetchSet| -> Vec<(String, Vec<String>)> {
-            set.rooms
-                .iter()
-                .map(|(target, sources)| {
-                    (
-                        rooms.rooms[*target].id.clone(),
-                        sources.iter().map(|&source| rooms.rooms[source].id.clone()).collect(),
-                    )
-                })
-                .collect()
-        };
+        let index = |id: &str| rooms.definition_by_id(id).expect("the fixture has the room");
+        let named = |set: &NeighbourPrefetchSet| -> Vec<(String, Vec<String>)> { set.rooms.clone() };
         let of = |pairs: &[(&str, &[&str])]| -> Vec<(String, Vec<String>)> {
             pairs
                 .iter()
@@ -2594,7 +2571,7 @@ mod tests {
         // first, then the doors nearest it. Without the ranking `f` is never
         // prepared from the hub, as the hall of characters was not (the 15th
         // of the central hub's 21 doors).
-        let beside_f = BTreeMap::from([(index("hub"), vec![crate::engine_core::Vec2::new(510.0, 10.0)])]);
+        let beside_f = BTreeMap::from([("hub".to_string(), vec![crate::engine_core::Vec2::new(510.0, 10.0)])]);
         let walking = neighbour_prefetch_set(&rooms, &[index("hub")], 4, &beside_f);
         assert_eq!(
             named(&walking),

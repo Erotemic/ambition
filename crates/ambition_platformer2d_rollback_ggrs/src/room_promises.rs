@@ -15,7 +15,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, Session
 pub(crate) struct AuthorizedRoomPlan {
     pub plan: Arc<RoomConstructionPlan>,
     pub preparation: RoomPreparation,
-    pub source_room: usize,
+    pub source_room: ambition_platformer2d_world::rooms::LiveRoomDefinition,
 }
 
 impl AuthorizedRoomPlan {
@@ -41,7 +41,7 @@ impl AuthorizedRoomPlan {
             return false;
         }
         ambition_platformer2d_world::rooms::live_room_definition_left_by(world, self.operation().kind.subject())
-            .is_some_and(|definition| definition.index() == self.source_room)
+            .is_some_and(|definition| *definition == self.source_room)
     }
 }
 
@@ -154,10 +154,9 @@ mod tests {
         let preparation = app.world().get::<CapturedRoomPreparation>(root).unwrap()
             .for_operation(&operation).unwrap().clone();
         let binding = ContentBinding::content(ae::ContentEpoch(1), ae::PeerContentIdentity::from_bytes([1; 32]));
-        let plan = RoomConstructionPlan::prepare_spec(
-            0, ambition_platformer2d_world::rooms::RoomSpec::new("east", ae::World::new(
+        let plan = RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(ambition_platformer2d_world::rooms::RoomSpec::new("east", ae::World::new(
                 "east", ae::Vec2::new(640.0, 480.0), ae::Vec2::new(96.0, 96.0), Vec::new(),
-            )),
+            ))),
             &Default::default(), &Default::default(), None, SessionSpawnScope::UNSCOPED,
             ambition_platformer2d_publication::construction::ActorConstructionContext::new(
                 &Default::default(), &Default::default(),
@@ -168,7 +167,7 @@ mod tests {
         app.init_resource::<PromisedRoomPlans>();
         app.add_systems(crate::SaveWorld, collect_after_save.after(crate::SaveWorldSystems::Snapshot));
         (app, AuthorizedRoomPlan { plan: Arc::new(plan), preparation,
-            source_room: 0 })
+            source_room: ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("a") })
     }
 
     fn save(app: &mut App, frame: i32, confirmed: i32) {

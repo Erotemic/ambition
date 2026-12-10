@@ -280,7 +280,7 @@ mod tests {
         use ambition_platformer2d_shared_tangle::lifecycle::{
             insert_live_room_component, spawn_live_room, InRoomInstance, LiveRoomInstance,
         };
-        use ambition_platformer2d_world::rooms::{insert_room_set, LiveRoomDefinition, RoomSet, RoomSpec};
+        use ambition_platformer2d_world::rooms::{insert_room_set, RoomSet, RoomSpec};
         use ambition_sim_view::{FeatureView, FeatureViewIndex};
         use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
@@ -320,7 +320,7 @@ mod tests {
         let world = app.world_mut();
         insert_room_set(world, RoomSet::from_parts_or_panic("arena", vec![spec], Vec::new()));
         insert_live_room_component(world, near);
-        let west_root = spawn_live_room(world, west, LiveRoomDefinition::from_index(0));
+        let west_root = { let definition = ambition_platformer2d_world::rooms::session_catalog_definition(&*world, 0).expect("the set has room 0"); spawn_live_room(world, west, definition) };
         world.entity_mut(west_root).insert(far);
         let image = world.resource_mut::<Assets<Image>>().add(Image::new_fill(
             Extent3d { width: 8, height: 4, depth_or_array_layers: 1 },

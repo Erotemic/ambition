@@ -209,11 +209,11 @@ fn ship_case(world: &mut World, _: &[AuthoredArg], context: &CommandContext) -> 
     let Some(destination) = specs.rooms().definition_by_id(SIDING) else {
         return CommandOutcome::refused("the freight siding is absent");
     };
-    let Some(mark) = specs.rooms().spec(destination).debug_labels.iter().find(|mark| mark.name == RECOVERY_MARK) else {
+    let Some(mark) = destination.spec().debug_labels.iter().find(|mark| mark.name == RECOVERY_MARK) else {
         return CommandOutcome::refused("the freight siding has no case mark");
     };
     let at: Vec2 = mark.payload.position;
-    let live_targets: Vec<_> = specs.live_rooms().filter(|(_, definition)| *definition == destination).map(|(id, _)| id).collect();
+    let live_targets: Vec<_> = specs.live_rooms().filter(|(_, definition)| **definition == destination).map(|(id, _)| id).collect();
     let case = SimId::placement(CASE);
     let Some((entity, _, mut custody, mut body)) = items.iter_mut().find(|(_, id, custody, _)| {
         *id == &case && matches!(**custody, ItemCustody::Held { holder } if specs.live().of(holder) == Some(room))

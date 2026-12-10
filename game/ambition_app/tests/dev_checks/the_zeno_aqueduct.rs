@@ -88,8 +88,8 @@ fn the_tower_of_hanoi_has_sixty_four_disks_never_a_larger_on_a_smaller() {
     use crate::common::{base, fixed_60hz_room_sim};
 
     let mut sim = fixed_60hz_room_sim("math_tower_of_hanoi");
-    let live = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).expect("a live room");
-    let spec = session_world_component::<RoomSet>(sim.world()).expect("a room set").spec(live).clone();
+    let live = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).cloned().expect("a live room");
+    let spec = session_world_component::<RoomSet>(sim.world()).expect("a room set").spec(&live).clone();
     let needles: Vec<f32> = spec.props.iter().filter(|p| p.kind == "hanoi_needle").map(|p| p.pos.x).collect();
     assert_eq!(needles.len(), 3, "the tower has three needles");
     // (size, centre, top, bottom) of each disk.

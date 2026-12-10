@@ -396,7 +396,7 @@ mod tests {
         use ambition_platformer2d_core as ae;
         use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, PARALLAX_BACKGROUND_LAYER};
         use ambition_platformer2d_shared_tangle::lifecycle::{spawn_live_room, InRoomInstance};
-        use ambition_platformer2d_world::rooms::{insert_room_set, LiveRoomDefinition, RoomSet};
+        use ambition_platformer2d_world::rooms::{insert_room_set, RoomSet};
         use ambition_sim_view::{LocalView, LocalViewId, PresentsView};
         use bevy::camera::{visibility::RenderLayers, RenderTargetInfo};
         use crate::rendering::{PresentedViewFrame, PresentedViewFrames};
@@ -425,8 +425,8 @@ mod tests {
         let east = LiveRoomInstance::ACTIVATION;
         let west = east.next();
         let yard = west.next();
-        spawn_live_room(world, west, LiveRoomDefinition::from_index(1));
-        spawn_live_room(world, yard, LiveRoomDefinition::from_index(2));
+        { let definition = ambition_platformer2d_world::rooms::session_catalog_definition(&*world, 1).expect("the set has room 1"); spawn_live_room(world, west, definition) };
+        { let definition = ambition_platformer2d_world::rooms::session_catalog_definition(&*world, 2).expect("the set has room 2"); spawn_live_room(world, yard, definition) };
         let frame = |room| PresentedViewFrame { room, plane_center: Vec2::ZERO, roll_radians: 0.0, orthographic_scale: 1.0 };
         let [(first, first_camera), (second, second_camera)] = [(0, east, -80.0), (1, west, 120.0)].map(|(id, room, x)| {
             let pose = BodyPoseView { pos: Vec2::new(500.0 + x, 500.0), ..default() };

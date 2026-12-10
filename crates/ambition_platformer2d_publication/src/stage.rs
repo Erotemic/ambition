@@ -202,7 +202,8 @@ pub(crate) fn construct_room_candidate(
 pub struct RoomConstructionPlan {
     id: RoomConstructionPlanId,
     data_digest: u64,
-    target_index: usize,
+    /// The room this plan builds: the definition the published root seats.
+    pub(crate) definition: ambition_platformer2d_world::rooms::LiveRoomDefinition,
     features: RoomFeatureConstructionPlan,
     platform_states: Vec<MovingPlatformState>,
     session_scope: SessionSpawnScope,
@@ -212,7 +213,7 @@ impl std::fmt::Debug for RoomConstructionPlan {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("RoomConstructionPlan")
             .field("id", &self.id)
-            .field("target_index", &self.target_index)
+            .field("definition", &self.definition)
             .field("room", &self.features.room().id)
             .field(
                 "expected_authoritative_ids",
@@ -225,38 +226,12 @@ impl std::fmt::Debug for RoomConstructionPlan {
 }
 
 impl RoomConstructionPlan {
-    /// Prepare from already-borrowed services. This is the system-facing seam
-    /// used by activation, reset, transition, and hot reload.
-    pub fn prepare_from_parts(
-        rooms: &RoomSet,
-        target_index: usize,
-        placement_lowering: &PlacementLoweringRegistry,
-        content_staging: &features::RoomContentStagingRegistry,
-        boss_rows: Option<&dyn ambition_platformer2d_construction::RoleRowPlanner>,
-        session_scope: SessionSpawnScope,
-        construction: features::ActorConstructionContext<'_>,
-    ) -> Result<Self, RoomConstructionError> {
-        let spec = rooms.rooms.get(target_index).cloned().ok_or_else(|| {
-            RoomConstructionError::UnknownRoom {
-                room: format!("<room-index-{target_index}>"),
-            }
-        })?;
-        Self::prepare_spec(
-            target_index,
-            spec,
-            placement_lowering,
-            content_staging,
-            boss_rows,
-            session_scope,
-            construction,
-        )
-    }
-
-    /// Prepare a room whose containing `RoomSet` is itself a candidate artifact,
-    /// as in transactional LDtk hot reload.
-    pub fn prepare_spec(
-        target_index: usize,
-        spec: RoomSpec,
+    /// Prepare the room `definition` from already-borrowed services. This is
+    /// the system-facing seam used by activation, reset, transition, hot
+    /// reload and prefetch. A hot reload passes a definition of its candidate
+    /// set; a definition a source resolved needs no set at all.
+    pub fn prepare_definition(
+        definition: ambition_platformer2d_world::rooms::LiveRoomDefinition,
         placement_lowering: &PlacementLoweringRegistry,
         content_staging: &features::RoomContentStagingRegistry,
         boss_rows: Option<&dyn ambition_platformer2d_construction::RoleRowPlanner>,
@@ -268,8 +243,9 @@ impl RoomConstructionPlan {
         // [`features::ActorConstructionContext::characters`].
         construction: features::ActorConstructionContext<'_>,
     ) -> Result<Self, RoomConstructionError> {
+        let spec = definition.spec();
         let feature_plan = RoomFeatureConstructionPlan::prepare(
-            &spec,
+            spec,
             placement_lowering,
             content_staging,
             boss_rows,
@@ -280,13 +256,13 @@ impl RoomConstructionPlan {
             reason,
         })?;
         let platform_states =
-            ambition_platformer2d_world::platforms::moving_platforms_for_room(&spec);
-        let data_digest = construction_data_digest(&spec, &feature_plan, &platform_states);
+            ambition_platformer2d_world::platforms::moving_platforms_for_room(spec);
+        let data_digest = construction_data_digest(spec, &feature_plan, &platform_states);
         let id = construction_plan_id(&feature_plan, data_digest);
         Ok(Self {
             id,
             data_digest,
-            target_index,
+            definition,
             features: feature_plan,
             platform_states,
             session_scope,
@@ -305,8 +281,9 @@ impl RoomConstructionPlan {
         Some(PeerRoomConstructionIdentity { incoming, expected, data: self.data_digest })
     }
 
-    pub fn target_index(&self) -> usize {
-        self.target_index
+    /// The room this plan builds.
+    pub fn definition(&self) -> &ambition_platformer2d_world::rooms::LiveRoomDefinition {
+        &self.definition
     }
 
     pub fn content_scope(&self) -> &ambition_platformer2d_shared_tangle::construction::ConstructionScope {
@@ -620,7 +597,7 @@ impl RoomConstructionPlan {
         let mut pending = transaction::PendingWorldReplacement::new(
             outgoing,
             next_rooms,
-            self.target_index,
+            self.definition.clone(),
             self.spec().world.clone(),
             self.platform_states.clone(),
         );
@@ -778,9 +755,7 @@ mod tests {
         let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
         let sheets = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
         let schemas = ambition_platformer2d_shared_tangle::construction::ConstructionSchemaCatalog::default();
-        RoomConstructionPlan::prepare_spec(
-            0,
-            spec,
+        RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(spec),
             &PlacementLoweringRegistry::default(),
             &features::RoomContentStagingRegistry::default(),
             None,
@@ -827,8 +802,7 @@ mod tests {
                     },
                 }]
             }).unwrap();
-            RoomConstructionPlan::prepare_spec(
-                0, spec.clone(), &PlacementLoweringRegistry::default(), &staging,
+            RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(spec.clone()), &PlacementLoweringRegistry::default(), &staging,
                 Some(bosses), SessionSpawnScope::UNSCOPED,
                 features::ActorConstructionContext::new(
                     &sprites, &recipes, &catalog, &sheets,
@@ -881,9 +855,7 @@ mod tests {
         let recipes = ambition_platformer2d_construction::engine_construction_registry();
         let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
         let sheets = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
-        RoomConstructionPlan::prepare_spec(
-            0,
-            spec,
+        RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(spec),
             &PlacementLoweringRegistry::default(),
             &features::RoomContentStagingRegistry::default(),
             None,
@@ -1255,9 +1227,7 @@ mod tests {
         let recipes = ambition_platformer2d_construction::engine_construction_registry();
         let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
         let sheets = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
-        let plan = RoomConstructionPlan::prepare_spec(
-            0,
-            spec,
+        let plan = RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(spec),
             &PlacementLoweringRegistry::default(),
             &staging,
             None,
@@ -1439,9 +1409,7 @@ mod tests {
         let recipes = ambition_platformer2d_construction::engine_construction_registry();
         let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
         let sheets = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
-        RoomConstructionPlan::prepare_spec(
-            1,
-            candidate_spec(),
+        RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(candidate_spec()),
             &PlacementLoweringRegistry::default(),
             &staging,
             None,
@@ -1455,7 +1423,7 @@ mod tests {
 
     /// What the live world holds right now, in the four places
     /// `replace_live_world` used to write before anyone had verified anything.
-    fn live_world(app: &mut bevy::prelude::App) -> (String, usize, usize, Vec<String>) {
+    fn live_world(app: &mut bevy::prelude::App) -> (String, String, usize, Vec<String>) {
         let geometry = ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<
             ambition_platformer2d_core::RoomGeometry,
         >(app.world())
@@ -1465,7 +1433,8 @@ mod tests {
         .clone();
         let active = ambition_platformer2d_world::rooms::sole_live_room_definition(app.world())
             .expect("the live room root carries its definition")
-            .index();
+            .id()
+            .to_string();
         let platforms = ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<
             ambition_platformer2d_world::collision::MovingPlatformSet,
         >(app.world())
@@ -1921,7 +1890,7 @@ mod tests {
             before,
             (
                 "n".to_string(),
-                0,
+                "n".to_string(),
                 1,
                 vec![
                     "placement:n_body_a".to_string(),
@@ -2006,7 +1975,7 @@ mod tests {
     /// answer left is a panic. What this test pins is that the plan never gets
     /// that far.
     #[test]
-    fn a_room_that_would_seat_the_session_out_of_range_is_refused() {
+    fn a_room_the_live_set_does_not_resolve_is_refused() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
         let platform = MovingPlatformState::from_authored(
             ae::Vec2::new(10.0, 20.0),
@@ -2017,9 +1986,11 @@ mod tests {
         let (mut app, outgoing) = last_good_world(platform);
         let before = live_world(&mut app);
 
-        // A plan whose target index is past the end of the live set of two.
+        // A plan for a room the live set of two does not resolve.
         let mut plan = candidate_plan(&sprite_content);
-        plan.target_index = 7;
+        let mut elsewhere = plan.spec().clone();
+        elsewhere.id = "a_room_of_another_world".to_string();
+        plan.definition = ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(elsewhere);
         stage_the_candidate(&mut app, plan, outgoing);
 
         let verification = app
@@ -2032,9 +2003,8 @@ mod tests {
         );
         assert_eq!(
             verification.staged_violations,
-            vec![super::transaction::StagedWorldViolation::TargetRoomOutOfRange {
-                target: 7,
-                rooms: 2,
+            vec![super::transaction::StagedWorldViolation::TargetRoomUnresolved {
+                room: "a_room_of_another_world".to_string(),
             }]
         );
         assert_eq!(
@@ -2355,13 +2325,13 @@ mod tests {
         ),
             bevy::prelude::With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot,
         >>();
-        let definitions: Vec<_> = roots.iter(world).map(|(live, definition)| (*live, *definition)).collect();
+        let definitions: Vec<_> = roots.iter(world).map(|(live, definition)| (*live, definition.clone())).collect();
         let rooms = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<RoomSet,
         >(world)
             .expect("the session keeps its room set");
         let mut named: Vec<_> = definitions
             .into_iter()
-            .map(|(live, definition)| (live, rooms.spec(definition).id.clone()))
+            .map(|(live, definition)| (live, rooms.spec(&definition).id.clone()))
             .collect();
         named.sort();
         named
@@ -2776,13 +2746,11 @@ mod tests {
         };
         let first = LiveRoomInstance::ACTIVATION;
         let (second, third) = (first.next(), first.next().next());
-        let plan_of = |index: usize, spec: RoomSpec| {
+        let plan_of = |definition: ambition_platformer2d_world::rooms::LiveRoomDefinition| {
             let recipes = ambition_platformer2d_construction::engine_construction_registry();
             let catalog = ambition_characters::actor::character_catalog::CharacterCatalog::empty();
             let sheets = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
-            RoomConstructionPlan::prepare_spec(
-                index,
-                spec,
+            RoomConstructionPlan::prepare_definition(definition,
                 &PlacementLoweringRegistry::default(),
                 &features::RoomContentStagingRegistry::default(),
                 None,
@@ -2823,9 +2791,7 @@ mod tests {
                 ))
                 .insert(candidate);
             let next = RoomSet::from_parts_or_panic(room, next, Vec::new());
-            let index = next.definition_by_id(room).expect("the reloaded set has the room").index();
-            let plan = plan_of(index, next.spec(next.definition_by_id(room).expect("it is there")).clone(),
-            );
+            let plan = plan_of(next.definition_by_id(room).expect("the reloaded set has the room"));
             bevy::ecs::system::RunSystemOnce::run_system_once(app.world_mut(), move |mut commands: Commands| {
                 plan.replace_live_world(
                     &mut commands,
@@ -2937,9 +2903,11 @@ mod tests {
         let (mut app, outgoing) = last_good_world(platform);
         let before = live_world(&mut app);
 
-        // Index 0 is `n`; the plan still carries the candidate room's geometry.
+        // The plan seats room `n` and still carries the candidate room's geometry.
         let mut plan = candidate_plan(&sprite_content);
-        plan.target_index = 0;
+        plan.definition = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<RoomSet>(app.world())
+            .and_then(|rooms| rooms.definition_by_id("n"))
+            .expect("the live set has room `n`");
         stage_the_candidate(&mut app, plan, outgoing);
 
         let verification = app
@@ -2998,7 +2966,7 @@ mod tests {
 
         let (geometry, active, platforms, ids) = live_world(&mut app);
         assert_eq!(geometry, "candidate", "the geometry never became the candidate's");
-        assert_eq!(active, 1, "the session is still pointed at the old room");
+        assert_eq!(active, "candidate", "the session is still pointed at the old room");
         assert_eq!(platforms, 1, "the candidate's platform state never published");
         assert_eq!(
             ids,
@@ -3126,9 +3094,7 @@ mod tests {
             world,
             minted,
         });
-        RoomConstructionPlan::prepare_spec(
-            index,
-            world[index].clone(),
+        RoomConstructionPlan::prepare_definition(ambition_platformer2d_world::rooms::LiveRoomDefinition::standalone(world[index].clone()),
             &PlacementLoweringRegistry::default(),
             &features::RoomContentStagingRegistry::default(),
             None,

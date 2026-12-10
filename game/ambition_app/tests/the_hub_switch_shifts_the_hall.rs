@@ -23,10 +23,8 @@ fn the_hub_authors_a_state_switch_the_engine_can_run() {
         let world = sim.world_mut();
         let mut query = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
         let rooms = query.iter(world).next().expect("the session has a room set");
-        let hub = rooms
-            .definition_by_id(HUB)
-            .map(|definition| rooms.spec(definition))
-            .expect("the hub is a room of the shipped world");
+        let hub = rooms.definition_by_id(HUB).expect("the hub is a room of the shipped world");
+        let hub = hub.spec();
         hub.switch_commands
             .iter()
             .find(|command| command.switch_id == "hub_state_switch")

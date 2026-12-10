@@ -124,7 +124,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut assets: ResMut<GameAssets>,
     dynamic: Option<Res<ambition_sim_view::DynamicFeatureViews>>,
-    mut seen: Local<Option<(Vec<usize>, Vec<String>, Vec<String>, Option<String>)>>,
+    mut seen: Local<Option<(Vec<String>, Vec<String>, Vec<String>, Option<String>)>>,
     mut pending: Local<HashMap<String, CharacterSpriteAsset>>,
 ) {
     if config.no_assets {
@@ -132,8 +132,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     }
     let provider = provider.as_ref().map(|catalogs| catalogs.world_provider.as_str());
     let set = rooms.rooms();
-    let index_of = |id: &str| set.rooms.iter().position(|room| room.id == id);
-    let mut reach: Vec<usize> = rooms.live_specs().into_iter().filter_map(|(_, spec)| index_of(&spec.id)).collect();
+    let mut reach: Vec<String> = rooms.live_specs().into_iter().map(|(_, spec)| spec.id.clone()).collect();
     reach.sort_unstable();
     reach.dedup();
     let mut far: Vec<String> = network
@@ -158,14 +157,21 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     }
     let (live, far, _, _) = signature.clone();
     *seen = Some(signature);
-    let mut near: Vec<usize> = live.clone();
-    for &room in &live {
-        near.extend(set.neighboring_room_indices_of(room));
-    }
-    near.extend(far.iter().filter_map(|room| index_of(room)));
+    // The live rooms, their neighbours and the far rooms of the network:
+    // each resolved once, so a room a source resolves is read like an
+    // authored one.
+    let mut near: Vec<crate::world::rooms::LiveRoomDefinition> =
+        live.iter().filter_map(|room| set.resolve(room).ok()).collect();
+    let neighbours: Vec<_> = near
+        .iter()
+        .flat_map(|room| set.neighbors_of(room))
+        .filter_map(|address| set.resolve(&address).ok())
+        .collect();
+    near.extend(neighbours);
+    near.extend(far.iter().filter_map(|room| set.resolve(room).ok()));
     let placed: std::collections::BTreeSet<&str> = set.rooms.iter().flat_map(room_prop_kinds).collect();
-    let in_reach: std::collections::BTreeSet<&str> =
-        near.iter().filter_map(|&room| set.rooms.get(room)).flat_map(room_prop_kinds).collect();
+    let in_reach: std::collections::BTreeSet<String> =
+        near.iter().flat_map(|room| room_prop_kinds(room.spec())).map(str::to_owned).collect();
     let quality = ambition_persistence::settings::ResolvedVisualQuality::current(quality.as_deref(), settings.as_deref())
         .budget
         .clone();
@@ -173,7 +179,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     let needed: Vec<_> = sheets
         .iter()
         .filter(|(kind, source)| {
-            in_reach.contains(kind) || requested.contains(kind)
+            in_reach.contains(*kind) || requested.contains(kind)
                 || (!placed.contains(kind)
                     && source.world_provider.as_deref().is_none_or(|owner| Some(owner) == provider))
         })

@@ -96,7 +96,7 @@ pub fn the_gnu_ton_arena_is_live(
         >,
     >,
 ) -> bool {
-    room_set.is_some_and(|rooms| arenas.iter().any(|definition| rooms.spec(*definition).id == ARENA_ROOM_NAME))
+    room_set.is_some_and(|rooms| arenas.iter().any(|definition| rooms.spec(definition).id == ARENA_ROOM_NAME))
 }
 
 pub fn gate_gnu_ton_arena_ladder(
@@ -129,7 +129,7 @@ pub fn gate_gnu_ton_arena_ladder(
         // The room's identity is its spec id (the LDtk level identifier).
         // The geometry's name is a display name ("Ambition: gnu ton arena"):
         // a gate that compared it never ran in the shipped game.
-        let spec = rooms.spec(*definition);
+        let spec = rooms.spec(definition);
         if spec.id != ARENA_ROOM_NAME {
             continue;
         }

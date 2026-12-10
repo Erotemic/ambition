@@ -151,12 +151,12 @@ fn result() {
     let root = world.query_filtered::<Entity, With<RoomInstanceRoot>>().single(world).unwrap();
     let owner = *world.get::<SessionScopedEntity>(root).unwrap();
     let geometry = world.get::<RoomGeometry>(root).unwrap().clone();
-    let definition = *world.get::<LiveRoomDefinition>(root).unwrap();
+    let definition = world.get::<LiveRoomDefinition>(root).unwrap().clone();
     for n in 1..4 {
         let room = LiveRoomInstance::from_ordinal(n);
         assert!(session_world_component_mut::<RoomSet>(world).unwrap().mint_live_room(room));
         let extra = spawn_live_room(world, room, geometry.clone());
-        world.entity_mut(extra).insert(definition);
+        world.entity_mut(extra).insert(definition.clone());
     }
     let a = world.spawn((owner, InRoomInstance(LiveRoomInstance::ACTIVATION), SimId::placement("repeated_object"))).id();
     let b = world.spawn((owner, InRoomInstance(LiveRoomInstance::from_ordinal(1)), SimId::placement("repeated_object"))).id();

@@ -946,11 +946,13 @@ fn an_ambient_gravity_request_raised_outside_the_simulation_survives_the_rewind(
 // Q136 / SetFlagsRequested: a message whose producer is ordered after its own
 // consumer, so it straddles a tick boundary.
 //
-// `emit_intro_flag_chains` runs after `Platformer2dSimulationPhase::GameplayEffects`
-// and its consumer `apply_flag_effects` runs inside it, so a request raised on
-// tick N is read on tick N+1, and `clear_message_on_rollback` empties the
-// buffer on a rewind in between. The arms ask the mechanism, with stand-in
-// producers, rather than the intro chain itself.
+// The channel is cleared on a rewind, so a request raised after its consumer
+// on tick N would be read on tick N+1 by the first run and never by a replay
+// of N+1. The in-tick contract (`in_tick_messages`) keeps the two runs equal:
+// a reader is never handed a message of an earlier tick, and one a writer left
+// after its reader is counted. The arms ask the mechanism, with stand-in
+// producers; `emit_intro_flag_chains`, which sat in the late slot, now runs
+// before its consumer.
 
 /// Not a shipped flag id. A shipped one can be set by the world itself, and the
 /// arm would be reading somebody else's write.
@@ -976,28 +978,10 @@ fn request_the_flag_once(
     }
 }
 
-/// ⛔ THE CONTROL THAT SEPARATES THE POSITION FROM THE PAYLOAD. Same schedule
-/// slot, same `MessageWriter<SetFlagsRequested>` parameter, same `SimTick` read —
-/// and it never writes. If a system merely PRESENT after `GameplayEffects`
-/// desyncs, the finding is about the slot and has nothing to do with straddling
-/// messages. Every distinguishing feature measured only on the accused is
-/// distinguishing by construction of the search.
-fn request_nothing(
-    _tick: bevy::prelude::Res<ambition_platformer2d::time::SimTick>,
-    mut _requests: bevy::prelude::MessageWriter<
-        ambition_platformer2d::combat::events::SetFlagsRequested,
-    >,
-) {
-}
-
-/// ⛤ **THE REAL PRODUCER'S SHAPE, WHICH THE ARMS ABOVE DELIBERATELY DO NOT
-/// HAVE.** `emit_intro_flag_chains` is not an unconditional writer: it is
-/// registered `run_if(resource_exists_and_changed::<AmbitionGameSave>)` and it
-/// skips any target flag already present, so it is a DERIVATION over the save
-/// rather than an edge. The plugin's argument for why the straddle is safe
-/// rests entirely on that gate re-arming when a rewind restores the resource.
-/// This reproduces both halves: gated on the same condition, and idempotent on
-/// the target.
+/// The real producer's shape: `emit_intro_flag_chains` is registered
+/// `run_if(resource_exists_and_changed::<AmbitionGameSave>)` and skips any
+/// target flag already present, so it is a DERIVATION over the save rather
+/// than an edge, and a restore re-arms its gate. This reproduces both halves.
 fn derive_the_flag_from_the_save(
     save: bevy::prelude::Res<AmbitionGameSave>,
     mut requests: bevy::prelude::MessageWriter<
@@ -1048,74 +1032,46 @@ fn witness_flag_is_set(sim: &Platformer2dSimHarness) -> bool {
         .is_some_and(|save| save.data().flag(WITNESS_FLAG))
 }
 
-/// The witness composition, parameterised on the producer's slot and on whether
-/// a rollback session runs.
-fn witness_sim(after_consumer: bool, rollback: bool) -> Platformer2dSimHarness {
-    witness_sim_with(after_consumer, rollback, true)
-}
-
-/// The gated derivation, always AFTER its consumer — which is the shipped
-/// registration's exact shape. `gate` exists so the two things that differ from
-/// the one-shot arms can be separated: the `run_if` and the idempotent
-/// derivation shape.
-fn gated_witness_sim(rollback: bool) -> Platformer2dSimHarness {
-    gated_witness_sim_with(rollback, true)
-}
-
-fn gated_witness_sim_with(rollback: bool, gate: bool) -> Platformer2dSimHarness {
+/// The gated derivation BEFORE its consumer — the shipped registration's exact
+/// shape (`emit_intro_flag_chains`).
+fn gated_witness_sim() -> Platformer2dSimHarness {
     use ambition_platformer2d::sim::SimScheduleExt;
     use bevy::prelude::IntoScheduleConfigs;
-    let mut options = crate::common::sandbox_options()
+    let options = crate::common::sandbox_options()
         .with_timestep(TimestepMode::fixed_60hz())
-        .with_required_start_room(ROOM);
-    if rollback {
-        options = options.with_sync_test_rollback_settings(4, 10);
-    }
+        .with_required_start_room(ROOM)
+        .with_sync_test_rollback_settings(4, 10);
     Platformer2dSimHarness::build(options, move |app, options| {
         ambition_app::rl_sim::ambition_sim_composition(app, options)?;
         let label = app.sim_schedule();
         let phase =
             ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects;
         app.add_systems(label, prime_the_save_once.before(phase));
-        if gate {
-            app.add_systems(
-                label,
-                derive_the_flag_from_the_save
-                    .after(phase)
-                    .run_if(bevy::prelude::resource_exists_and_changed::<AmbitionGameSave>),
-            );
-        } else {
-            app.add_systems(label, derive_the_flag_from_the_save.after(phase));
-        }
+        app.add_systems(
+            label,
+            derive_the_flag_from_the_save
+                .before(phase)
+                .run_if(bevy::prelude::resource_exists_and_changed::<AmbitionGameSave>),
+        );
         Ok(())
     })
     .expect("the gated witness harness builds")
 }
 
-fn witness_sim_with(
-    after_consumer: bool,
-    rollback: bool,
-    raise: bool,
-) -> Platformer2dSimHarness {
+/// The stand-in producer AFTER its consumer, on a rollback session.
+fn late_witness_sim() -> Platformer2dSimHarness {
     use ambition_platformer2d::sim::SimScheduleExt;
     use bevy::prelude::IntoScheduleConfigs;
-    let mut options = crate::common::sandbox_options()
+    let options = crate::common::sandbox_options()
         .with_timestep(TimestepMode::fixed_60hz())
-        .with_required_start_room(ROOM);
-    if rollback {
-        options = options.with_sync_test_rollback_settings(4, 10);
-    }
+        .with_required_start_room(ROOM)
+        .with_sync_test_rollback_settings(4, 10);
     Platformer2dSimHarness::build(options, move |app, options| {
         ambition_app::rl_sim::ambition_sim_composition(app, options)?;
         let label = app.sim_schedule();
         let phase =
             ambition_platformer2d::sim::Platformer2dSimulationPhase::GameplayEffects;
-        match (after_consumer, raise) {
-            (true, true) => app.add_systems(label, request_the_flag_once.after(phase)),
-            (true, false) => app.add_systems(label, request_nothing.after(phase)),
-            (false, true) => app.add_systems(label, request_the_flag_once.before(phase)),
-            (false, false) => app.add_systems(label, request_nothing.before(phase)),
-        };
+        app.add_systems(label, request_the_flag_once.after(phase));
         Ok(())
     })
     .expect("the witness harness builds")
@@ -1127,84 +1083,29 @@ fn drive(sim: &mut Platformer2dSimHarness, frames: usize) {
     }
 }
 
-/// Step `frames` frames, or until the harness refuses a step because the
-/// timeline desynced. For an arm whose subject is the desync: it reads the
-/// verdict, and the world as it was when the timeline diverged.
-fn drive_until_refused(sim: &mut Platformer2dSimHarness, frames: usize) {
-    for _ in 0..frames {
-        if sim.try_step(AgentAction::default()).is_err() {
-            return;
-        }
-    }
-}
-
-/// A request raised AFTER its consumer, in `emit_intro_flag_chains`'s slot, is
-/// a pending past across the tick boundary: a rollback landing between raise
-/// and read replays N+1 with the buffer already cleared, the flag is not
-/// written on the replay, and the hashed `AmbitionGameSave` diverges. The result
-/// is a checksum mismatch, not a quietly lost flag. It pins the frame and the
-/// reporter, so it describes today's rollback host rather than a contract.
+/// A request raised AFTER its consumer is dropped, by the first run as by the
+/// replay: the timeline stays in sync and the flag is never written. Before
+/// the in-tick contract the first run read it a tick late and a replay never
+/// did, and the hashed save diverged. (Its consumer runs only when a request
+/// waits, so it did not run on the tick before and cannot count the breach;
+/// `AMBITION_STRICT_IN_TICK=report` names it.)
 #[test]
-#[ignore = "playtest: demonstrates a desync mechanism with pinned frame numbers and reporter wording; expected to change as the rollback host evolves"]
-fn a_flag_requested_after_its_consumer_desyncs_the_timeline() {
-    let mut sim = witness_sim(true, true);
-    drive_until_refused(&mut sim, 240);
-
-    let verdict = health(&sim);
-    let Err(report) = verdict else {
-        panic!(
-            "the straddling request no longer desyncs. If `clear_message_on_rollback` \
-             or the schedule changed, this arm has been REPAIRED and should be \
-             rewritten to assert the clean outcome — do not delete it, the intro \
-             chain still sits in this slot"
-        );
-    };
-    // The rewind that loses the request loads frame `RAISE_AT - 1` and runs the
-    // next four frames again (the check distance of this sim). Two reporters
-    // name that one replay:
-    //
-    // - The first-run witness of the rollback host, on that step. It names
-    //   the newest frame of the replay, `RAISE_AT + 3`: the first run of that
-    //   frame has the flag in the save, and its first resimulation does not.
-    // - GGRS, one step later. It names the frames that were saved again,
-    //   `RAISE_AT..=RAISE_AT + 2`.
-    //
-    // The witness is first, and the harness does not step a session that is
-    // not healthy, so the report is the witness's. A desync at another frame
-    // is a different defect wearing this arm's name.
-    let reported = RAISE_AT + 3;
-    assert!(
-        report.contains(&format!("[{reported}]")),
-        "the timeline desynced, but not on the step this arm is about \
-         (expected frame {reported}, the newest frame of the first replay \
-         whose consumer finds the cleared buffer): {report}"
-    );
-    let reason = sim
-        .world()
-        .resource::<ambition_platformer2d::rollback::RollbackDiagnosticHistory>()
-        .last()
-        .map(|diagnostic| diagnostic.reason.clone());
-    assert!(
-        reason.as_deref().is_some_and(|reason| reason.contains("only the first run")),
-        "the reporter is not the first-run witness, so the frame above is \
-         another reporter's frame: {reason:?}"
-    );
-    assert!(
-        !witness_flag_is_set(&sim),
-        "the flag IS set after the desync, which would mean the divergence is \
-         not the missing write this arm attributes it to"
-    );
+fn a_flag_requested_after_its_consumer_is_dropped_without_a_desync() {
+    let mut sim = late_witness_sim();
+    drive(&mut sim, 80);
+    assert_eq!(health(&sim), Ok(()), "the straddling request desynced the timeline");
+    assert!(!witness_flag_is_set(&sim), "a request read a tick after it was raised reached the save");
 }
 
-/// The shipped intro chain's shape survives the straddle: a derivation over the
+/// The shipped intro chain's shape survives a rewind: a derivation over the
 /// save, gated on `resource_exists_and_changed::<AmbitionGameSave>` and skipping
-/// a flag already present, in the slot after its consumer. A restore marks the
-/// resource changed, which re-arms the gate, so the replayed tick re-raises the
-/// message. A desync here makes `emit_intro_flag_chains` a live desync; a clean
+/// a flag already present, before its consumer. A restore marks the resource
+/// changed, which re-arms the gate, so the replayed tick raises the message
+/// again. A desync here makes `emit_intro_flag_chains` a live desync; a clean
 /// timeline with no flag means the chain is lost quietly.
 #[test]
 fn the_gated_derivation_survives_the_straddle_that_desyncs_without_it() {
-    let mut sim = gated_witness_sim(true);
+    let mut sim = gated_witness_sim();
     // The primer lands at tick 40 and the check distance is 4: 80 frames covers
     // the derivation and every replay of it.
     drive(&mut sim, 80);
@@ -1213,39 +1114,15 @@ fn the_gated_derivation_survives_the_straddle_that_desyncs_without_it() {
     assert_eq!(
         verdict,
         Ok(()),
-        "the GATED derivation desynced in the same slot where the ungated one \
-         does. The plugin's argument — that a restore re-arms \
-         `resource_exists_and_changed` and so re-raises the message on the \
-         replayed tick — does not hold, which makes the shipped \
-         `emit_intro_flag_chains` a live desync rather than a repaired road"
+        "the gated derivation desynced. The plugin's argument — that a restore \
+         re-arms `resource_exists_and_changed` and so raises the message again \
+         on the replayed tick — does not hold, which makes the shipped \
+         `emit_intro_flag_chains` a live desync"
     );
     assert!(
         witness_flag_is_set(&sim),
         "the timeline stayed in sync but the derived flag never reached the \
          save across the window, so the chain is lost quietly instead of loudly"
-    );
-}
-
-/// Which half survives the rewind, the `run_if` gate or the idempotent
-/// derivation: the same derivation with the gate removed. Either outcome is a
-/// finding about Q136's escape three, not a defect.
-#[test]
-#[ignore = "playtest: research question for Q136 (either outcome is a finding, neither a defect); not a gate"]
-fn separating_the_gate_from_the_derivation_shape() {
-    let mut sim = gated_witness_sim_with(true, false);
-    drive(&mut sim, 240);
-    let verdict = health(&sim);
-    assert!(
-        witness_flag_is_set(&sim),
-        "the ungated derivation never set the flag, so this arm separated \
-         nothing"
-    );
-    assert_eq!(
-        verdict,
-        Ok(()),
-        "the UNGATED derivation desyncs while the gated one does not, so the \
-         `run_if` is load-bearing rather than a cost optimisation, and `Q136`'s \
-         escape three is incomplete without it"
     );
 }
 

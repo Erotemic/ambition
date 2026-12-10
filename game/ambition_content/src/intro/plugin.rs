@@ -56,19 +56,18 @@ impl Plugin for IntroPlugin {
         // timeline did not. That is harmless: the system skips any target already
         // present, so an extra run writes nothing.
         //
-        // After `GameplayEffects`, where `apply_flag_effects` runs
-        // (`ambition_platformer2d_actor/src/body/mod.rs`), because the
-        // behaviour is next-tick: a target flows through the ordinary flag-effect
-        // path on the following tick, with its quest notification. Ordering it
-        // before would collapse a chain into one tick and change when notifications
-        // fire.
+        // Before `GameplayEffects`, where `apply_flag_effects` runs: the channel
+        // is cleared on a rewind, so a request is read in the tick that raised
+        // it or never (the in-tick contract, `in_tick_messages`). A chain still
+        // takes one tick a link: the gate sees the save a flag moved on the
+        // tick before, and the target is applied on this one.
         use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
         let sim = app.sim_schedule();
         super::workshop::install(app, sim);
         app.add_systems(
             sim,
             super::route_state::emit_intro_flag_chains
-                .after(
+                .before(
                     ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects,
                 )
                 .run_if(

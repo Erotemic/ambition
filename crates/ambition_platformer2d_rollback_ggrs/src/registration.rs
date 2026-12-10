@@ -1177,6 +1177,8 @@ impl AmbitionRollbackApp for App {
         ambition_platformer2d_shared_tangle::lifecycle::clear_message_at_session_activation::<T>(
             self,
         );
+        // Nor a tick: its readers check that no writer runs after them.
+        ambition_platformer2d_shared_tangle::in_tick_messages::watch_in_tick_message::<T>(self);
         if should_install_backend(
             self,
             descriptor::<T>(

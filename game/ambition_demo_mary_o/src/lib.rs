@@ -1667,26 +1667,13 @@ impl Plugin for MaryORulesPlugin {
         )
             .chain()
             .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::FeatureInteraction);
-        // The two systems that deliberately react AFTER the empowerment ends,
-        // saying so against the engine's set instead of by sitting next to
-        // `run_empowerments` in the chain above.
-        //
-        // Contact harm must not flatten anything on the frame the star expires,
-        // and the star's theme must be released on the frame `Empowered` leaves
-        // the body rather than one frame later. Both were expressed as
-        // adjacency; the clock they depended on is the engine's now, so they
-        // follow `EmpowermentExpiry` — which puts them in `GameplayEffects`
-        // instead of `FeatureInteraction`.
-        //
-        // and that costs nothing observable. The `HitEvent` contact harm
-        // writes is consumed by `apply_feature_hit_events` in
-        // `CombatSet::Resolve`, inside `CoreSimulation` — which precedes BOTH
-        // phases, so the hit lands on the next frame either way.
+        // The star's theme is released on the frame `Empowered` leaves the
+        // body rather than one frame later, so it follows the engine's
+        // `EmpowermentExpiry` (in `GameplayEffects`).
         let after_the_star = (
             // The quasar's own clock first: a star that burns out this tick
-            // has withdrawn its grant before contact harm reads it.
+            // has withdrawn its grant before the theme looks.
             star::burn_pocket_quasars,
-            ambition_platformer2d::combat::empowerment::apply_contact_harm,
             // Before the theme is decided, not after: victory ENDS the quasar,
             // so by the time `play_star_music` looks there is one claimant
             // rather than two racing for one slot. See
@@ -1697,6 +1684,17 @@ impl Plugin for MaryORulesPlugin {
             .chain()
             .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::GameplayEffects)
             .after(ambition_platformer2d::combat::empowerment::EmpowermentExpiry);
+        // Contact harm in the combat phase, before `CombatSet::Resolve` reads
+        // its hit: the hit channel is cleared on a rewind, so a hit is read in
+        // the tick that wrote it or never (the in-tick contract). It reads the
+        // grant as the tick before left it, after that tick's expiry and the
+        // quasar's burn, so the frame a star ends flattens nothing.
+        app.add_scoped_systems(
+            sim,
+            self.scope,
+            ambition_platformer2d::combat::empowerment::apply_contact_harm
+                .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Materialize),
+        );
         // Mary-O's locomotion POLICY and her spark's press edge. Both read the
         // `run` technique edge, which the control gate routes (in `WorldPrep`,
         // after both control publications), so they sit after the gate and

@@ -316,7 +316,9 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   room, Girdle's apartment, a courtyard row and the wing rendered. The
   captures found and fixed: undrawn numbered doors (now the interior door
   skin), a 1,000-digit sign in one line (now abbreviated; the lift shows
-  every digit), and wing templates without wallpaper or floor art. Not run:
+  every digit), and wing templates without wallpaper or floor art. The
+  keypad (`capture_scene --hotel-express DIGITS --include-ui`) renders at
+  1600x900 and, compact, at 800x480. Not run:
   an interactive windowed session with a person's input, a gamepad,
   touch hardware, Android and web. A travel request is dropped when
   another lifecycle operation holds the slot (as before AW6); the

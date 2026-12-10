@@ -95,7 +95,7 @@ pub const TAKE_REACH: f32 = 32.0;
 ///   with `velocity`. It leaves from under the body, or from under the
 ///   middle of a shared carry, and the sling ends.
 /// * **Owner** — `ambition_abilities::group`, through
-///   `ambition_held_items::release_carried_item`.
+///   `ambition_held_items::HandLetGo::let_go`.
 /// * **Time** — `actor_think`, applied before the control gate this tick.
 /// * **Result** — with a `reply`: `applied` (`item_released`, naming the
 ///   body) or `rejected` with the refusal's code. Without one, a refusal is

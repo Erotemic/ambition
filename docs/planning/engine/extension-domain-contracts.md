@@ -92,6 +92,30 @@ fight's outcome (`actor.beaten` today). Same pattern: `Queued` with a reply,
 one body or one encounter, settled by the native owner at the end and
 canceled when replaced.
 
+**The hand's mechanics moved to their owner, 2026-12-10.** A review found
+the result protocol complete but the mechanics still in the caller. The
+scene's draw (`make_drawn_object` in the actor's direction) allocated the
+object's identity, spawned it into the session and room, recorded its
+custody and refolded the body's repertoire. Letting go was written three
+times, in the player's throw press, the ability group's release and the
+scene's throw, and the copies differed on what a refused let-go does to the
+hand. Now `ambition_held_items` owns both:
+- `draw_into_hand(world, body, item)` mints an object straight into an
+  empty hand, with identity, session, room, custody, material and
+  repertoire set together, or returns a `DrawRefusal` that changes nothing.
+- `HandLetGo::let_go(...)` is the one let-go. The hand's `HeldSource` decides
+  what it makes: an object is returned, a stock is spent (and re-arms on a
+  throw), the body's own equipment is minted, and a prop is not let go. A
+  `LetGoFailure` names whether the hand emptied, and its codes are the ones a
+  script's release reads (`nothing_held`, `no_room_to_release`).
+
+The actor's direction now only times the gesture and aims the arc. The press
+only reads the gesture, and the ability release only places the sling's
+anchor.
+Evidence: the held-items (63), abilities (64) and actor (572) unit tests,
+and 142 `app_it` tests that throw, drop, draw, release, carry, stow and
+fetch, including the intro raid scenes.
+
 ## Keep protocol dependencies small
 
 The portable core supplies schema/wire primitives, checked call handles, execution

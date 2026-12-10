@@ -659,7 +659,7 @@ pub fn advance_item_gestures(world: &mut World) {
                 continue;
             }
             match &gesture.act {
-                ItemAct::Draw { item } => match make_drawn_object(world, body, *item) {
+                ItemAct::Draw { item } => match ambition_held_items::draw_into_hand(world, body, *item).map_err(|refusal| refusal.reason()) {
                     Ok(object) => {
                         let subjects = object_action_subject(world, object).into_iter().collect();
                         publish_action_result(world, reply, ActionStage::Applied, true, "item_drawn", "", subjects);
@@ -707,53 +707,6 @@ fn give_back(world: &mut World, body: Entity, item: ambition_items::Item) {
     }
 }
 
-/// Make the drawn object in `body`'s hand: identity under the body, its room,
-/// its session, its canonical extent, and custody, all at once. The object
-/// never lies in the room, so no place for it is looked for.
-fn make_drawn_object(world: &mut World, body: Entity, item: ambition_items::Item) -> Result<Entity, &'static str> {
-    if world.get::<HeldItem>(body).is_some() {
-        return Err("the hand filled before the grip");
-    }
-    let spec = ambition_held_items::held_spec_for_item(ambition_items::item_catalog(world), item).ok_or("no held form")?;
-    let kin = *world.get::<ae::BodyKinematics>(body).ok_or("the body has no place")?;
-    let room = world.get::<InRoomInstance>(body).copied();
-    let minted = {
-        let mut entity = world.entity_mut(body);
-        let id = entity.get::<SimId>().cloned().ok_or("the body has no identity")?;
-        let sequence = entity.get_mut::<ambition_platformer2d_shared_tangle::sim_id::SimIdCounter>().ok_or("the body has no identity")?.next();
-        (
-            SimId::spawned(&id, sequence),
-            ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent: id, sequence },
-        )
-    };
-    let mut state: SystemState<ambition_platformer2d_shared_tangle::lifecycle::SessionCommands> = SystemState::new(world);
-    let object = {
-        use ambition_platformer2d_shared_tangle::lifecycle::SpawnSessionScopedExt as _;
-        let mut commands = state.get_mut(world).map_err(|_| "no commands")?;
-        let scope = commands.spawn_scope().ok_or("no gameplay session")?;
-        let mut object = commands.spawn_room_in_session(
-            scope,
-            (
-                GroundItem::at_rest(spec.clone(), kin.pos, ambition_held_items::MINTED_ITEM_HALF_EXTENT),
-                ItemCustody::Held { holder: body },
-                ambition_held_items::HeldMaterialBasis(kin.material),
-                minted.0,
-                minted.1,
-                bevy::prelude::Name::new("Ground item: drawn"),
-            ),
-        );
-        if let Some(room) = room {
-            object.insert(room);
-        }
-        object.id()
-    };
-    state.apply(world);
-    let held = HeldItem::occurrence(spec);
-    ambition_combat::hand::refold_in_world_with_held(world, body, Some(&held));
-    world.entity_mut(body).insert(held);
-    Ok(object)
-}
-
 /// How long a scene's throw flies, from its shortest to its longest: a near
 /// mark is lobbed, a far one is not slower than its longest flight.
 const THROW_FLIGHT_S: (f32, f32) = (0.45, 0.85);
@@ -764,7 +717,7 @@ const THROW_PACE: f32 = 380.0;
 /// Let go of what `body` holds on an arc that lands at `aim`.
 fn let_go_toward(world: &mut World, body: Entity, aim: &Aim) -> Result<(), &'static str> {
     use ambition_combat::hand::RepertoireQuery;
-    use ambition_held_items::{release_carried_item, HandMaterials, HeldMaterialBasis, ItemBody, ItemReleaseWorld, Release};
+    use ambition_held_items::{HandLetGo, ItemBody, Release};
 
     let target = match aim {
         Aim::Point(at) => *at,
@@ -773,21 +726,20 @@ fn let_go_toward(world: &mut World, body: Entity, aim: &Aim) -> Result<(), &'sta
             bodies.iter(world).find(|(sim, _)| *sim == id).map(|(_, kin)| kin.pos).ok_or("the target is gone")?
         }
     };
-    let held = world.get::<HeldItem>(body).cloned().ok_or("the hand is empty")?;
     let room = world.get::<InRoomInstance>(body).copied();
     let mut state: SystemState<(
         ambition_platformer2d_shared_tangle::lifecycle::SessionCommands,
-        ItemReleaseWorld,
+        HandLetGo,
         Query<(&mut ae::BodyKinematics, RepertoireQuery), bevy::prelude::Without<GroundItem>>,
-        Query<(Entity, &GroundItem, &ae::BodyKinematics, &mut ItemCustody, &HeldMaterialBasis)>,
         Query<&ItemBody>,
-        HandMaterials,
     )> = SystemState::new(world);
-    let Ok((mut commands, release_world, mut bodies, mut items, item_physics, mut materials)) = state.get_mut(world) else {
+    let Ok((mut commands, mut hands, mut bodies, item_physics)) = state.get_mut(world) else {
         return Err("the item release system is absent");
     };
     let (mut kin, mut repertoire) = bodies.get_mut(body).map_err(|_| "the body has no hand")?;
-    let object = items.iter().find(|(_, _, _, custody, _)| custody.held_by(body)).map(|(entity, _, body, _, basis)| (entity, *body, *basis));
+    // The arc is sized for what is let go: the carried object at the hand's
+    // material, or a minted one.
+    let object = hands.carried.iter().find(|(_, _, _, custody, _)| custody.held_by(body)).map(|(entity, _, body, _, basis)| (entity, *body, *basis));
     let (item_size, gravity_scale) = match object {
         Some((entity, stored, basis)) => (
             stored.canonical_size * basis.present(stored.material, kin.material).map(|m| m.scale()).unwrap_or(1.0),
@@ -802,38 +754,10 @@ fn let_go_toward(world: &mut World, body: Entity, aim: &Aim) -> Result<(), &'sta
     let flight = (gap.x.abs() / THROW_PACE).clamp(THROW_FLIGHT_S.0, THROW_FLIGHT_S.1);
     let gravity = ambition_held_items::GROUND_ITEM_GRAVITY * gravity_scale;
     let vel = ae::Vec2::new(gap.x / flight, (gap.y - 0.5 * gravity * flight * flight) / flight);
-    let result = match held.source {
-        HeldSource::Prop => Err("a prop is not thrown"),
-        HeldSource::Occurrence => match release_carried_item(&mut commands, body, &mut repertoire, &mut items, &kin, &release_world, from, vel, Release::Throw) {
-            Ok(true) => Ok(()),
-            Ok(false) => {
-                ambition_held_items::unequip_held(&mut commands, body, &mut repertoire);
-                Err("the hand had no object in its custody")
-            }
-            Err(_) => Err("there is no room to let it go"),
-        },
-        HeldSource::Stored | HeldSource::Own => {
-            let stored = ae::BodyKinematics { canonical_size: ambition_held_items::MINTED_ITEM_HALF_EXTENT * 2.0, ..Default::default() };
-            match (commands.spawn_scope(), release_world.prepare_release(body, None, &kin, &stored, HeldMaterialBasis::default(), from, vel)) {
-                (Some(scope), Ok(prepared)) => match materials.settle(body, &held, room.as_ref(), Release::Throw) {
-                    Ok(settled) => {
-                        ambition_held_items::unequip_held(&mut commands, body, &mut repertoire);
-                        if settled.rearm {
-                            ambition_held_items::equip_held_spec(&mut commands, body, &mut repertoire, HeldItem::stored(held.spec.clone()));
-                        }
-                        ambition_held_items::spawn_let_go(&mut commands, scope, held.spec.clone(), prepared, Release::Throw, settled.minted, room);
-                        Ok(())
-                    }
-                    Err(refusal) => {
-                        ambition_held_items::unequip_held(&mut commands, body, &mut repertoire);
-                        Err(refusal.code())
-                    }
-                },
-                (None, _) => Err("no gameplay session"),
-                (_, Err(_)) => Err("there is no room to let it go"),
-            }
-        }
-    };
+    let holder = *kin;
+    let result = hands
+        .let_go(&mut commands, body, &mut repertoire, &holder, room.as_ref(), from, vel, Release::Throw)
+        .map_err(|failure| failure.code());
     if result.is_ok() {
         kin.facing = side;
     }

@@ -21,7 +21,7 @@ use ambition_extension_host::{AdmittedExtensions, ExtensionAppExt, ExtensionInvo
 use ambition_extension_sdk::phases::ACTOR_THINK;
 use ambition_extension_sdk::Port;
 use ambition_held_items::{
-    release_carried_item, take_ground_item, GroundItem, HeldMaterialBasis, ItemCustody, ItemReleaseWorld, Release,
+    take_ground_item, GroundItem, HeldMaterialBasis, ItemCustody, Release,
     SettledItem, SupportedCarry,
 };
 use ambition_platformer2d_core as ae;
@@ -334,12 +334,11 @@ fn release_one(
     In((scope, release)): In<(Entity, ambition_combat_port::ReleaseItem)>,
     mut commands: ambition_platformer2d_shared_tangle::lifecycle::SessionCommands,
     mut bodies: CustodyBodies,
-    mut items: CarriedItems,
+    mut hands: ambition_held_items::HandLetGo,
     slings: Query<&SupportedCarry>,
     kins: Query<&ae::BodyKinematics>,
-    release_world: ItemReleaseWorld,
     rooms: LiveRooms,
-    (mut materials, stamps): (ambition_held_items::HandMaterials, Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
+    stamps: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
 ) -> Result<Entity, &'static str> {
     let room = rooms.of(scope);
     let body = body_named(&bodies, &rooms, room, &release.body).ok_or("no_such_body")?;
@@ -355,42 +354,17 @@ fn release_one(
         SupportedCarry::anchor(&kin, other, Vec2::Y)
     });
     let way = if release.thrown { Release::Throw } else { Release::Drop };
-    // The hand says what it holds. An object is put down; the body's own
-    // equipment becomes an object; a bag's quantity is the bag's (`stow`
-    // puts it away) and a prop is the move's, so neither is released here
-    // and the refusal changes nothing.
-    let Some(held) = hand.held.cloned() else { return Err("nothing_held") };
-    match held.source {
-        ambition_combat::held_items::HeldSource::Occurrence => {
-            match release_carried_item(&mut commands, body, &mut hand, &mut items, &kin, &release_world, from, Vec2::from(release.velocity), way) {
-                Err(refusal) => {
-                    debug!(?refusal, "the item owner has no room to release {:?}'s item", release.body);
-                    return Err("no_room_to_release");
-                }
-                Ok(false) => {
-                    // A hand that names an object none is in custody of: it
-                    // empties, and nothing is made.
-                    ambition_held_items::empty_hand(&mut commands, body, &mut hand);
-                    return Err("nothing_held");
-                }
-                Ok(true) => {}
-            }
-        }
-        ambition_combat::held_items::HeldSource::Own => {
-            let Some(session) = commands.spawn_scope() else { return Err("item_owner_unavailable") };
-            let stored = ae::BodyKinematics { canonical_size: ambition_held_items::MINTED_ITEM_HALF_EXTENT * 2.0, ..Default::default() };
-            let prepared = release_world
-                .prepare_release(body, None, &kin, &stored, ambition_held_items::HeldMaterialBasis::default(), from, Vec2::from(release.velocity))
-                .map_err(|_| "no_room_to_release")?;
-            let room_stamp = stamps.get(body).ok().copied();
-            let settled = materials.settle(body, &held, room_stamp.as_ref(), way).map_err(|refusal| refusal.code())?;
-            ambition_held_items::unequip_held(&mut commands, body, &mut hand);
-            ambition_held_items::spawn_let_go(&mut commands, session, held.spec, prepared, way, settled.minted, room_stamp);
-        }
-        ambition_combat::held_items::HeldSource::Stored | ambition_combat::held_items::HeldSource::Prop => {
-            return Err("nothing_held");
-        }
+    // A bag's quantity is the bag's (`stow` puts it away) and a prop is the
+    // move's, so neither is released here and the refusal changes nothing.
+    // An object is put down; the body's own equipment becomes an object.
+    let Some(held) = hand.held else { return Err("nothing_held") };
+    if matches!(held.source, ambition_combat::held_items::HeldSource::Stored | ambition_combat::held_items::HeldSource::Prop) {
+        return Err("nothing_held");
     }
+    let room_stamp = stamps.get(body).ok().copied();
+    hands
+        .let_go(&mut commands, body, &mut hand, &kin, room_stamp.as_ref(), from, Vec2::from(release.velocity), way)
+        .map_err(|failure| failure.code())?;
     commands.entity(body).remove::<SupportedCarry>();
     Ok(body)
 }

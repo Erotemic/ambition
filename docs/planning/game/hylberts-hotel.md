@@ -148,9 +148,15 @@ In order; each item ends with its evidence.
    resolved definition still held (live roots, rollback frames, plans); a
    walk through 36 more rooms keeps it at 3, with save flags, ledger rows,
    live roots and load plans unchanged. Done.
-4. **Verification:** shared cabin with two players, competing requests,
-   companions and objects in the cabin, rollback in each phase, save at a
-   distant floor and during a journey, death and seat changes.
+4. **Verification.** Landed: two players and one panel
+   (`the_panel_has_one_user_…`), competing and duplicate requests and a full
+   book (`a_request_with_no_receipt_…`), an object left in the cabin rides
+   and stays one (`an_apple_left_in_the_lift_…`), a journey replayed in
+   every phase in a sync-test session with the save keeping its destination
+   (`a_journey_replays_in_every_phase_…`), a save at a floor of a thousand
+   digits (`a_save_at_a_distant_floor_…`), a holder's death
+   (`a_holder_that_dies_…`), a stale keypad. Open: a companion in the cabin,
+   a controller change at the panel.
 5. **Mechanical presentation:** door motion and timing, panel and call
    button feedback, indicator animation, departure/arrival feel, sound and
    camera, 2D and 2.5D.

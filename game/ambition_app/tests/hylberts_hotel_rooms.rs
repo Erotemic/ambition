@@ -413,6 +413,21 @@ mod lift {
         assert_eq!(lift(&app).journey, None, "only a body at the panel asks for a journey");
     }
 
+    /// A holder that dies lets the panel go, and its keypad closes: no keypad
+    /// outlives its body. The cabin stays where it stands.
+    #[test]
+    fn a_holder_that_dies_lets_the_panel_go() {
+        let mut app = a_session_in(LOBBY);
+        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        press_the_panel(&mut app);
+        press(&mut app, digits_of("5"));
+        let stop = lift(&app).stop.clone();
+        crate::a_playthrough_of_the_persistent_world::die(&mut app);
+        assert!(app.world().resource::<HotelExpress>().open.is_none(), "the keypad closes with its body");
+        assert_eq!(lift(&app).holder, None, "the panel is free");
+        assert_eq!((lift(&app).stop, lift(&app).journey), (stop, None), "nothing moved the lift");
+    }
+
     /// Requests the panel takes no receipt for change nothing: a second
     /// request with a ticket in use, and any request when the book is full
     /// (the keypad says so). Two requests in one step are answered in order.
@@ -879,6 +894,94 @@ mod carried {
     fn pos(sim: &Platformer2dSimHarness, item: Entity) -> (f32, f32) {
         let kinematics = sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(item).expect("a body");
         (kinematics.pos.x, kinematics.pos.y)
+    }
+
+    /// An apple put down on the cabin's floor rides a journey: it is where it
+    /// was put down when the cabin stops, one apple. A body that walks out
+    /// leaves it in the cabin, and finds it there, once, on coming back.
+    #[test]
+    fn an_apple_left_in_the_lift_rides_and_stays_one_apple() {
+        use ambition_content::hotel::lift::{HotelLift, LiftRequested};
+        use ambition_content::hotel::number::FloorIndex;
+        const LIFT: &str = "math_hotel_lift";
+        let mut sim = fixed_60hz_room_sim(super::LOBBY);
+        settle(&mut sim, 10);
+        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "guest_door_0"), "hotel/guest/1");
+        let (item, authored) = {
+            let mut query = sim.world_mut().query::<(Entity, &SimId, &ambition_platformer2d::held_items::ItemCustody)>();
+            query
+                .iter(sim.world())
+                .find(|(_, id, custody)| custody.in_world() && id.as_str().contains("guest%2F1#") && id.as_str().ends_with("_apple"))
+                .map(|(entity, id, _)| (entity, id.clone()))
+                .expect("room 1 has its apple")
+        };
+        sim.teleport_player(pos(&sim, item));
+        sim.step(AgentAction { attack: true, ..base() });
+        sim.step(base());
+        assert!(matches!(custody(&sim, item), Some(ambition_platformer2d::held_items::ItemCustody::Held { .. })), "picked up");
+        assert_eq!(through(&mut sim, "guest_room_door"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "corridor_west"), super::LOBBY);
+        assert_eq!(through(&mut sim, "math_hotel_lobby_lift"), LIFT);
+        // Put down in the middle of the cabin.
+        let middle = {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
+            let size = definition.spec().world.size;
+            (size.x * 0.5, size.y * 0.5)
+        };
+        sim.teleport_player(middle);
+        settle(&mut sim, 30);
+        sim.step_frame(ControlFrame { attack_pressed: true, shield_held: true, ..ControlFrame::default() });
+        settle(&mut sim, 60);
+        let item = occurrences(&mut sim, &authored)[0];
+        assert!(custody(&sim, item).is_some_and(|custody| custody.in_world()), "put down in the cabin");
+        let dropped = pos(&sim, item);
+        // Take the panel, and ask for floor 4.
+        let panel = {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
+            definition
+                .spec()
+                .placements
+                .iter()
+                .find(|record| record.id.as_str().contains("hotel_lift_panel") || record.name == "the lift panel")
+                .expect("the cabin has its panel")
+                .aabb
+                .center()
+        };
+        sim.teleport_player((panel.x, panel.y));
+        for frame in 0..40 {
+            sim.step(AgentAction { interact: frame % 4 == 0, ..base() });
+            if sim.world().resource::<HotelLift>().holder.is_some() {
+                break;
+            }
+        }
+        let holder = sim.world().resource::<HotelLift>().holder.clone().expect("the panel is taken");
+        let to = FloorIndex::from_u64(4).unwrap();
+        ambition_platformer2d::platformer::host_intents::write_host_intent(
+            sim.world_mut(),
+            LiftRequested { body: holder, to: to.clone(), sought: None, ticket: 1 },
+        );
+        settle(&mut sim, 5);
+        assert!(sim.world().resource::<HotelLift>().journey.is_some(), "the journey starts");
+        for _ in 0..600 {
+            if sim.world().resource::<HotelLift>().journey.is_none() {
+                break;
+            }
+            sim.step(base());
+        }
+        assert_eq!(sim.world().resource::<HotelLift>().stop, to);
+        let riding = occurrences(&mut sim, &authored);
+        assert_eq!(riding.len(), 1, "one apple after the journey");
+        let after = pos(&sim, riding[0]);
+        assert!((after.0 - dropped.0).abs() < 2.0 && (after.1 - dropped.1).abs() < 8.0, "where it was put down: {after:?} vs {dropped:?}");
+        // Out onto floor 4 and back: the apple stayed in the cabin.
+        assert_eq!(through(&mut sim, "math_hotel_lift_door"), "hotel/floor/4");
+        assert_eq!(occurrences(&mut sim, &authored), Vec::<Entity>::new(), "the apple is not on the landing");
+        assert_eq!(through(&mut sim, "lift_landing"), LIFT);
+        let back = occurrences(&mut sim, &authored);
+        assert_eq!(back.len(), 1, "the cabin builds the apple again, once");
+        let again = pos(&sim, back[0]);
+        assert!((again.0 - dropped.0).abs() < 2.0 && (again.1 - dropped.1).abs() < 8.0, "where it was put down: {again:?} vs {dropped:?}");
     }
 
     /// AW4: an apple of a guest room, carried to the lobby and put down,

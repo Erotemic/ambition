@@ -115,6 +115,8 @@ struct SceneCaptureConfig {
     switches: Vec<(String, u64)>,
     /// Gate zone, destination address and simulation tick to dial.
     gate_dials: Vec<(String, String, u64)>,
+    /// `--hotel-express DIGITS`: Hylbert's express keypad, open with these digits typed.
+    hotel_express: Option<String>,
     /// The hour of the day to set the clock to, on its sim tick
     /// (`--hour H[@TICK]`), to photograph a room at a time of day.
     hour: Option<(f32, u64)>,
@@ -1057,6 +1059,27 @@ fn turn_on_switches(
     }
 }
 
+/// `--hotel-express`: open Hylbert's keypad for the primary seat once its
+/// body exists, with the digits typed, as `<<hotel_express>>` and the keys do.
+fn open_hotel_express(
+    config: Res<SceneCaptureConfig>,
+    players: Query<(), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
+    mut express: ResMut<ambition_content::hotel::express::HotelExpress>,
+    mut done: Local<bool>,
+) {
+    let Some(digits) = config.hotel_express.as_deref() else { return; };
+    if *done || players.is_empty() {
+        return;
+    }
+    *done = true;
+    express.open(0);
+    let open = express.open.as_mut().expect("just opened");
+    for digit in digits.bytes().filter(u8::is_ascii_digit) {
+        open.keypad.type_digit(digit - b'0');
+    }
+    eprintln!("capture_scene: opened the hotel express keypad with {} digits", open.keypad.digits.len());
+}
+
 /// Dial through the network before progression consumes terminal requests.
 fn dial_gates(
     config: Res<SceneCaptureConfig>,
@@ -1941,6 +1964,9 @@ fn install_room_capture(app: &mut App) {
     if !app.world().resource::<SceneCaptureConfig>().gate_dials.is_empty() {
         app.add_systems(sim, dial_gates.before(ambition_platformer2d::session::rooms::gate_network::run_gate_network));
     }
+    if app.world().resource::<SceneCaptureConfig>().hotel_express.is_some() {
+        app.add_systems(Update, open_hotel_express);
+    }
     install_capture_controls(app);
     if app.world().resource::<SceneCaptureConfig>().device.is_some() {
         app.init_resource::<ambition_platformer2d::input::SeatActiveDevices>();
@@ -2186,6 +2212,7 @@ impl SceneCaptureConfig {
         let mut save_flags: Vec<String> = Vec::new();
         let mut switches: Vec<(String, u64)> = Vec::new();
         let mut gate_dials = Vec::new();
+        let mut hotel_express: Option<String> = None;
         let mut hour: Option<(f32, u64)> = None;
         let mut wears: Vec<(String, String, u64)> = Vec::new();
         let mut portal_shots: Vec<PortalShotAt> = Vec::new();
@@ -2442,6 +2469,11 @@ impl SceneCaptureConfig {
                         .ok_or("--dial-gate requires ZONE:ADDRESS[@TICK]")?;
                     if address.is_empty() { return Err("the gate address is empty".to_owned()); }
                     gate_dials.push((zone.to_owned(), address.to_owned(), tick));
+                    2
+                }
+                "--hotel-express" => {
+                    let value = args.get(i + 1).ok_or("--hotel-express requires DIGITS")?;
+                    hotel_express = Some(value.clone());
                     2
                 }
                 "--save-flag" => {
@@ -2972,6 +3004,7 @@ impl SceneCaptureConfig {
                 save_flags: Vec::new(),
                 switches: Vec::new(),
                 gate_dials: Vec::new(),
+                hotel_express: None,
                 hour: None,
                 wears: Vec::new(),
                 player_at,
@@ -3093,6 +3126,7 @@ impl SceneCaptureConfig {
             save_flags,
             switches,
             gate_dials,
+            hotel_express,
             hour,
             wears,
             player_at,

@@ -71,17 +71,25 @@ fn draw_hotel_express(
     mut commands: Commands,
     express: Res<HotelExpress>,
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    roots: Query<Entity, With<HotelExpressRoot>>,
+    roots: Query<(Entity, &ComputedNode), With<HotelExpressRoot>>,
     fonts: Option<Res<UiFonts>>,
     mut lines: ResMut<ExpressDisplayLines>,
     mut shown: Local<Option<(OpenExpress, bool)>>,
 ) {
-    let compact = windows.single().is_ok_and(|window| window.height() < COMPACT_BELOW);
+    // The screen is the size the root was laid out at (it fills the
+    // screen); an offscreen target or a UI scale does not share the
+    // window's. Before the first layout, the window's.
+    let height = roots
+        .iter()
+        .map(|(_, node)| node.size().y * node.inverse_scale_factor())
+        .find(|height| *height > 0.0)
+        .or_else(|| windows.single().ok().map(Window::height));
+    let compact = height.is_some_and(|height| height < COMPACT_BELOW);
     let wanted = express.open.clone().map(|open| (open, compact));
     if *shown == wanted {
         return;
     }
-    for root in &roots {
+    for (root, _) in &roots {
         commands.entity(root).despawn();
     }
     *shown = wanted.clone();

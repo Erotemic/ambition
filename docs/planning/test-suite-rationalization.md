@@ -47,13 +47,15 @@ content crate declares the shipped-pack compile and content-graph
 validation), the `scripts/tests` modules that name a script, the link and
 anchor checks for docs. It then prints what `--changed` would still run. A
 step that ran no test, or a path no rule places (the workspace manifest, an
-`app_it` helper, a script no test names), is NOT VERIFIED and exits 3.
+`app_it` helper, a script no test names), is NOT VERIFIED and exits 3, and
+so is a Cargo step while the lane's content precondition fails (a content
+checkout without its pinned commit).
 
 Measured 2026-12-10 on this machine, wall time including Cargo:
 
 | Edit | First local run of the crate | Warm, after a one-line edit | The routine lane for the same edit |
 |---|---|---|---|
-| `crates/ambition_combat/src/damage_types.rs` | `cargo check -p`: 54.5 s; test build: 59.7 s | `cargo check -p`: 2.1 s; test build 5.6 s | 989 to 1166 s |
+| `crates/ambition_combat/src/damage_types.rs` | `cargo check -p`: 54.5 s; test build: 59.7 s | `cargo check -p`: 2.1 s; test build 5.6 s; `--local` ran the crate's 930 unit tests in 8.3 s, build included | 989 to 1166 s |
 | `game/ambition_content/assets/data/door_locks.ron` | test build: 534 s (the crate's own feature set, once) | content check 5.4 s: dev builds read the pack from disk, so nothing rebuilds | 4 crates and 111 `app_it` modules, about 24 min of tests with six threads before the build |
 | `scripts/run_tests.py` | — | its 32 named pytest modules: 60 s on six workers (345 s serially) | the whole repo tooling job |
 

@@ -28,9 +28,10 @@ still run. Rules, one per kind of path:
 
 A check that ran no test is NOT VERIFIED, not green, and so is a path no
 rule places (the workspace manifest, an `app_it` helper, a script no test
-names). The exit code is 0 only when every step passed with at least one
-test and every path was placed; 1 when a step failed; 3 when nothing failed
-but something was not verified.
+names, and a Cargo step while a content checkout lacks its pinned commit,
+the lane's content precondition). The exit code is 0 only when every step
+passed with at least one test and every path was placed; 1 when a step
+failed; 3 when nothing failed but something was not verified.
 """
 from __future__ import annotations
 
@@ -232,8 +233,14 @@ def count_tests(output: str) -> int | None:
     return None
 
 
-def run(plan: Plan, remaining: ts.Selection, root: Path, list_only: bool, estimate: float | None) -> int:
+def run(plan: Plan, remaining: ts.Selection, root: Path, list_only: bool, estimate: float | None,
+        blockers: list[str] = ()) -> int:
+    """Run the plan. `blockers` are the content preconditions the lane reads
+    (`run_tests.content_preconditions`): the checks still run, since their
+    output helps the edit, but nothing they say is verified."""
     print(f"local: {len(plan.steps)} step(s); not the routine lane.")
+    for blocker in blockers:
+        print(f"  ⚠ content precondition: {blocker}. A Cargo step's result is NOT VERIFIED until it holds.")
     for step in plan.steps:
         shown = step.argv if len(step.argv) <= 12 else [*step.argv[:9], f"... (+{len(step.argv) - 9})"]
         print(f"  {step.name}: {' '.join(shown)}\n      because {'; '.join(step.reasons[:3])}"
@@ -264,7 +271,9 @@ def run(plan: Plan, remaining: ts.Selection, root: Path, list_only: bool, estima
     report_rest(plan, remaining, estimate)
     if any(verdict == "FAIL" for _, verdict, _, _ in results):
         return 1
-    if plan.unverified or any(verdict != "PASS" for _, verdict, _, _ in results):
+    for blocker in blockers:
+        print(f"  NOT VERIFIED{'':<14} content precondition: {blocker}")
+    if blockers or plan.unverified or any(verdict != "PASS" for _, verdict, _, _ in results):
         return 3
     return 0
 

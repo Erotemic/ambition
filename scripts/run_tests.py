@@ -3498,7 +3498,8 @@ def main() -> int:
         estimate = (test_selection.estimate(REPO, remaining, skip=set(read_tier(ROUTINE)))
                     if remaining.everything is None and ROUTINE.exists() else None)
         os.environ.setdefault("CARGO_INCREMENTAL", "1")
-        return local_check.run(plan, remaining, REPO, args.list, estimate)
+        blockers = content_preconditions(REPO)[0] if any(s.argv[0] == local_check.CARGO for s in plan.steps) else []
+        return local_check.run(plan, remaining, REPO, args.list, estimate, blockers)
 
     if args.changed is not None:
         if args.package or args.k or args.heavy or args.run_everything or args.with_slow:

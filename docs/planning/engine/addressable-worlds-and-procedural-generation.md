@@ -363,8 +363,14 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   final tree: passes. On 2026-12-10 the host's virtiofs intermittently
   refused cargo's walk of `ambition_content_library` (412k files, "Too many
   open files") and the `target/` bind dropped three times; jobs were
-  retried until the share answered. Not done: a person's playthrough on
-  real hardware with keyboard, gamepad and touch. A travel request is dropped when
+  retried until the share answered. Driven run in the windowed host
+  (`capture_scene math_hotel_lobby ... --player-at 620,489 --press
+  "wait:120,f,wait:60,enter,wait:60,enter,wait:60,down,down,enter,up,up,right,right,enter,down,down,down,enter,wait:300,f"`):
+  F talks to Hylbert, Enter takes "Can the lift take me to a room?", the
+  arrow keys and Enter enter 73 and GO, the lift arrives at
+  `hotel/corridor/12`, and F at the door enters `hotel/guest/73`. Not
+  done: a person's playthrough on real hardware with keyboard, gamepad and
+  touch. A travel request is dropped when
   another lifecycle operation holds the slot (as before AW6); the
   witnesses wait for an idle slot.
 

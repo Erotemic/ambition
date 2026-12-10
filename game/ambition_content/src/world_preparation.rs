@@ -307,6 +307,10 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
     if let Some(start_room) = resource_override {
         if room_set.set_start_by_id(&start_room) {
             eprintln!("[ambition] start room: {start_room}");
+        } else if room_set.set_activation_by_id(&start_room).is_some() {
+            // A room a source resolves (a hotel address): the session
+            // activates into it. A fresh sandbox's authored start is kept.
+            eprintln!("[ambition] start room (resolved address): {start_room}");
         } else if strict_start_room {
             // NAME WHAT IS AVAILABLE. The ids this resolves against are runtime
             // room ids, which are NOT the LDtk level identifiers — reading the

@@ -80,8 +80,13 @@ pub const GIRDLE_FORMULA: [(u32, u32); 7] = [(2, 1), (3, 2), (5, 3), (7, 4), (11
 pub const GIRDLE_ROOM: &str = "46138310684631787371750";
 
 /// The most characters of a room number a door sign shows before it
-/// abbreviates. The room's own sign and the lift show it whole.
+/// abbreviates.
 pub const DOOR_SIGN_CHARS: usize = 14;
+
+/// The most characters of the number a room's own sign shows. A longer
+/// number shows its first and last digits and its length; the express
+/// lift's display shows every digit.
+pub const ROOM_SIGN_CHARS: usize = 32;
 
 /// A hotel address, parsed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -219,7 +224,7 @@ impl HylbertHotel {
         let template = Self::template(world, template_id)?;
         let address = guest_address(room);
         let mut spec = template.spec().instantiated_at(&address);
-        sign(&mut spec, ROOM_SIGN, format!("Room {}{}", room.sign_text(MAX_ROOM_NUMBER_DIGITS), pattern_note(room)));
+        sign(&mut spec, ROOM_SIGN, format!("Room {}{}", room.sign_text(ROOM_SIGN_CHARS), pattern_note(room)));
         if GUEST_ROOMS.contains(&template_id) {
             let occupied = self.occupied(room);
             sign(&mut spec, STATE_SIGN, if occupied { "Do not disturb" } else { "Vacant" }.to_string());

@@ -311,6 +311,16 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   would drop objects from saves written before AW4; it goes with the 2027
   saved-content decision. `RoomSet::room_index_by_id` keeps its stale-index
   scan for tests that rewrite the public catalog.
+  Visible host (`capture_scene` at quality `low`, `--start-room` now also
+  takes a resolvable address): section 288, the landing, a 1,000-digit
+  room, Girdle's apartment, a courtyard row and the wing rendered. The
+  captures found and fixed: undrawn numbered doors (now the interior door
+  skin), a 1,000-digit sign in one line (now abbreviated; the lift shows
+  every digit), and wing templates without wallpaper or floor art. Not run:
+  an interactive windowed session with a person's input, a gamepad,
+  touch hardware, Android and web. A travel request is dropped when
+  another lifecycle operation holds the slot (as before AW6); the
+  witnesses wait for an idle slot.
 
 ## Implementation order and acceptance
 

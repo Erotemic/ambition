@@ -151,8 +151,9 @@ finite-room indices, graph enumeration, foreign-placement lookup and world
 fingerprinting require generalization. Use the existing authored IR and
 native construction/transition/occurrence path, not a parallel engine.
 
-**Next action:** AW0–AW8 have landed (receipts in the owner). Remaining:
-a graphical hotel playthrough in the visible host, then retire this row. See the owner for the ordered acceptance and integration cuts.
+**Next action:** AW0–AW8 have landed (receipts in the owner), with
+captures from the visible host. Remaining: an interactive windowed
+playthrough by a person (keyboard, gamepad, touch), then retire this row. See the owner for the ordered acceptance and integration cuts.
 Commit usable slices, merge current main between slices, and re-check shared
 contracts before AW4/AW5. Defer only an actually conflicting cut; continue
 independent work. Keep semantic-authorability's test/discovery infrastructure,

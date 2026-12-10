@@ -266,9 +266,15 @@ mod shifting_wing {
         use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
         use ambition_platformer2d::session::rooms::passage::ZonePassage;
         use ambition_platformer2d::session::rooms::RoomTravelRequested;
+        // Travel is admitted only to a body out of any passage, when no other
+        // lifecycle operation holds the slot (a player at Hylbert's desk is).
         for _ in 0..240 {
             let body = primary_body(app);
-            if app.world().get::<ZonePassage>(body).is_none() {
+            let idle = app
+                .world()
+                .get_resource::<ambition_platformer2d::session::lifecycle_commit::PendingLifecycleCommit>()
+                .is_none_or(|pending| pending.peek().is_none());
+            if app.world().get::<ZonePassage>(body).is_none() && idle {
                 break;
             }
             app.update();

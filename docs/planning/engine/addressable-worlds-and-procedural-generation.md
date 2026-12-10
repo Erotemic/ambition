@@ -342,7 +342,21 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   `engine_policies` failed on a virtiofs read error and passes on rerun,
   and `pulse_forge_host` found a real regression (hotel validation ran on
   a project world without the hotel and held its content reload; the
-  validator now skips a world without the lobby), now passing. A travel request is dropped when
+  validator now skips a world without the lobby), now passing. Workspace
+  unit tests (libtest, every crate): pass. `app_it` (the full module, slow
+  tier skipped): 1,300 passed, 8 failed, all 8 fixed and passing: the
+  census lost a catalog room's index (AW1), three tests edited the catalog
+  in place without seating the edit (AW1's held definitions), the keypad's
+  three local resources lacked rollback waivers, and one test chose its NPC
+  by ECS query order. Audits: doc links, LDtk policy and planning citations
+  pass; math.ldtk's uid leak (17, from the generator runs) is reclaimed;
+  the other worlds' uid leaks and props-over-walks findings predate this
+  work and touch no hotel room. Not run: doctests, clippy, the no-warnings
+  check, external consumers, the render acceptance captures and the slow
+  tier: the bound store is full (3 GB free after removing this work's
+  own artifacts; reclaiming more is the maintainer's call), and the
+  wasm check of the final tree hit the virtiofs file-listing error (the
+  release web bundle built at `6d16f254b7`). A travel request is dropped when
   another lifecycle operation holds the slot (as before AW6); the
   witnesses wait for an idle slot.
 

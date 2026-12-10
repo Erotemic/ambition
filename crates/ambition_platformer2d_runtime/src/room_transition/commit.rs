@@ -176,7 +176,7 @@ pub struct RoomTransitionApplication<'w, 's> {
         &'static ambition_platformer2d_session::participants::SessionParticipants,
     ), With<ambition_platformer2d_shared_tangle::lifecycle::SessionRoot>>,
     network: Res<'w, world_rooms::GateNetworkState>,
-    zone_routes: Res<'w, world_rooms::ZoneRoutes>,
+    zone_routes: Option<Res<'w, world_rooms::ZoneRoutes>>,
     subject_room: Query<'w, 's, (Entity, &'static ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance)>,
     collision: ambition_platformer2d_world::collision::CollisionWorld<'w, 's>,
     /// The bodies players drive, and the live room each is in: a room a
@@ -353,7 +353,8 @@ impl RoomTransitionApplication<'_, '_> {
         ) else { return base; };
         let definition = plan.definition();
         // Incoming bodies may have no wall contribution in an already-live room.
-        let mut walls = ambition_platformer2d_session::rooms::party_exit_walls(party, admitted, driver.0, rooms, definition, &self.network, &self.zone_routes);
+        let mut walls = ambition_platformer2d_session::rooms::party_exit_walls(party, admitted, driver.0, rooms, definition, &self.network,
+            self.zone_routes.as_deref().unwrap_or(&world_rooms::NO_ZONE_ROUTES));
         walls.retain(|block| !base.blocks.iter().any(|existing| existing.id == block.id));
         if walls.is_empty() { return base; }
         let mut result = base.into_owned();
@@ -416,7 +417,17 @@ impl RoomTransitionApplication<'_, '_> {
         let transfers: Vec<_> = intent.transfers().collect();
         let mut resolved = vec![false; members.len()];
         for (index, transfer) in transfers.iter().enumerate() {
-            if let Some(at) = transfer.arrival.point() {
+            // A symbolic arrival is found here, in the prepared destination.
+            let through = match transfer.arrival.through_zone() {
+                Some(zone) => Some(plan.definition().arrival_at(zone).ok_or(
+                    RoomTransitionApplyError::SubjectCannotTransit {
+                        subject: members[index].subject,
+                        missing: "arrival zone in the destination",
+                    },
+                )?),
+                None => None,
+            };
+            if let Some(at) = transfer.arrival.point().or(through) {
                 if let ambition_platformer2d_session::lifecycle_commit::RoomArrival::Pose { material, .. } = transfer.arrival {
                     let body = self.bodies.clusters.get(members[index].subject).expect("the member was checked");
                     let desired = ae::BodyKinematics { material, pos: at,
@@ -539,6 +550,7 @@ impl RoomTransitionApplication<'_, '_> {
             publication, scope: CrossingScope { retiring: retiring.into_iter().collect(), other_rooms_stay },
             members, target_room_id: plan.room_id().to_owned(), edge_exit: intent.edge_exit(), door_sfx,
             target_world: plan.spec().world.clone(),
+            target_zones: plan.spec().loading_zones.clone(),
             resets_clock: intent.rebuilds_source_room(),
         })
     }
@@ -566,6 +578,9 @@ pub struct StagedRoomTransition {
     /// the transit.
     pub door_sfx: Option<(String, ae::Vec2)>,
     pub target_world: ae::World,
+    /// The destination's zones: a passage into a room a source resolved
+    /// learns the door it comes out of from them.
+    pub target_zones: Vec<world_rooms::LoadingZone>,
     resets_clock: bool,
 }
 
@@ -650,6 +665,14 @@ impl RoomTransitionFinalize<'_, '_> {
             }
             let through_a_passage = match self.passages.get_mut(subject) {
                 Ok(mut passage) => {
+                    // The far door of a passage into a room a source
+                    // resolved is read here, from the prepared room.
+                    let far = passage.arrival.as_ref().and_then(|arrival| {
+                        staged.target_zones.iter().find(|zone| zone.id == arrival.zone)
+                    });
+                    if let Some(far) = far.filter(|_| passage.arrival.as_ref().is_some_and(|arrival| arrival.unresolved)) {
+                        passage.resolve_arrival(far);
+                    }
                     let facing = self.bodies.clusters.get(subject).map(|body| body.kinematics.facing).unwrap_or(1.0);
                     passage.arrived(facing, Some(arrival_pos));
                     true

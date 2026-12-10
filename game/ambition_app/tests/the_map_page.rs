@@ -156,6 +156,7 @@ fn a_named_room_travel_request_reaches_another_dimension() {
     let destination = "pirate_port_gate_plaza";
     assert_ne!(room_of(&app, body).as_deref(), Some(destination));
     write_host_intent(app.world_mut(), RoomTravelRequested {
+        ticket: None,
         body: initial.clone(),
         destination: destination.into(),
         arrive_through: None,

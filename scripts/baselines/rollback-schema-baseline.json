@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v586",
+    "version": "ggrs-rollback-schema-v587",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -89,6 +89,7 @@
       "component.construction_transaction_id\tcomponent-canonical-custom-checksum\tTransactionId",
       "content.cut_rope_heavy_object_cycle\tresource-clone-custom-checksum\tCutRopeHeavyObjectCycle\tbevy_ggrs clone snapshot + heavy-object cycle index",
       "content.gnu_ton_duel\tcomponent-clone-cursor\tGnuTonDuel",
+      "content.hotel_lift\tresource-clone-custom-checksum\tHotelLift\tbevy_ggrs clone snapshot + the cabin's stop, journey, arrivals, sought room and last answer",
       "content.mary_o_broken_bricks\tresource-clone-custom-checksum\tBrokenBricks\tbevy_ggrs clone snapshot + an order-independent checksum over the broken names",
       "content.mary_o_spent_power_blocks\tresource-clone-custom-checksum\tSpentPowerBlocks\tbevy_ggrs clone snapshot + an order-independent checksum over the spent ids",
       "content.pending_cut_rope_room_replay\tresource-clone-custom-checksum\tPendingCutRopeRoomReplay\tthe dialogue-authored room replay, latched until the conversation ends",
@@ -181,6 +182,7 @@
       "resource.stocks_match_settled\tresource-canonical-custom-checksum\tStocksMatchSettled\tbevy_ggrs canonical codec snapshot + checksum over the verdict and the peer match ordinal, excluding the host-local session and activation-tick stamps",
       "resource.sudden_death_entered\tresource-canonical-custom-checksum\tSuddenDeathEntered\tbevy_ggrs canonical codec snapshot + checksum over whether a match is latched and the peer match ordinal, excluding the host-local session and activation-tick stamps",
       "resource.switch_activation_queue\tcomponent-clone-custom-checksum\tSwitchActivationQueue\tbevy_ggrs clone snapshot + queued switch activations with acting bodies and live rooms, in order",
+      "resource.travel_outcomes\tresource-clone-custom-checksum\tTravelOutcomes\tbevy_ggrs clone snapshot + the outcome of each ticketed travel request, and the requests that wait for the lifecycle slot",
       "resource.versus_match\tresource-clone-custom-checksum\tVersusMatch\tbevy_ggrs clone snapshot + a checksum over the round, the phase and the per-team wins",
       "resource.world_time\tresource-canonical\tWorldTime\tbevy_ggrs canonical codec snapshot + identical canonical checksum projection",
       "root.encounter_music_request\tcomponent-clone-custom-checksum\tEncounterMusicRequest\tbevy_ggrs clone snapshot + each room's source, tier, attempt, start tick, and optional track, in key order",

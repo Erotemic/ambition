@@ -39,4 +39,4 @@ pub use metadata::*;
 pub use room_graph::*;
 pub use spawn::{arrival_feet, body_fits, spawn_near_body, validated_spawn};
 pub use specs::*;
-pub use zone_routes::{ZoneRoute, ZoneRouteRefused, ZoneRouteSet, ZoneRoutes};
+pub use zone_routes::{ZoneRoute, ZoneRouteRefused, ZoneRouteSet, ZoneRoutes, NO_ZONE_ROUTES};

@@ -76,6 +76,10 @@ impl Plugin for RoomTransitionSchedulePlugin {
                     .in_set(Platformer2dSimulationPhase::RoomTransition)
                     .after(RoomTransitionSet::Detect)
                     .before(RoomTransitionSet::Apply),
+                // Each admitted ticket learns whether its crossing applied.
+                ambition_platformer2d_session::rooms::settle_travel_outcomes
+                    .in_set(Platformer2dSimulationPhase::RoomTransition)
+                    .after(RoomTransitionSet::Apply),
                 ambition_platformer2d_session::rooms::retire_the_previous_attempt
                     .run_if(ambition_combat::events::a_replay_is_admitted)
                     .in_set(RoomTransitionSet::Reset),

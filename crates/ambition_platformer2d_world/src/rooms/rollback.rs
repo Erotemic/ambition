@@ -59,6 +59,7 @@ where
         "derived.zone_routes",
         "each owner states its zones' routes again on every step from its own registered state",
     );
+    registrar.clear_message_on_rollback::<super::ZoneRouteRefused>(OWNER, "message.zone_route_refused");
     registrar.require_rollback::<super::RoomSet>(OWNER, "root:room_set");
     // What scenes did to a live room's props: a panel raised, a bulb
     // blinking. On the room root, so the room rewinds it alone.

@@ -513,7 +513,8 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for HotelLiftDomain
                 "the cabin's stop, journey, arrivals, sought room and last answer",
                 HotelLift::checksum,
             )
-            .clear_message_on_rollback::<LiftRequested>(OWNER, "message.hotel_lift_requested");
+            .clear_message_on_rollback::<LiftRequested>(OWNER, "message.hotel_lift_requested")
+            .clear_message_on_rollback::<super::express::LiftPanelPressed>(OWNER, "message.hotel_lift_panel_pressed");
     }
 
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {

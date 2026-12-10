@@ -100,6 +100,7 @@ impl LifecycleIntent {
                             put_vec2(&mut bytes, *at);
                             ambition_platformer2d_core::snapshot::SnapshotState::encode(material, &mut bytes);
                         }
+                        RoomArrival::Through(zone) => { put_u8(&mut bytes, 3); put_str(&mut bytes, zone); }
                     }
                     put_bool(&mut bytes, participant.is_some());
                     put_u8(&mut bytes, participant.map_or(0, |slot| slot.0));
@@ -234,19 +235,62 @@ pub enum RoomArrival {
     At(Vec2),
     Pose { at: Vec2, material: ambition_platformer2d_core::frame::BodyMaterial },
     NearBody(LiveBodyId),
+    /// Through the zone of this id of the destination, as if the body came
+    /// in by it. Symbolic: the destination's preparation finds the zone and
+    /// its arrival point, so the room a source resolves from an address is
+    /// made once, there, and not when the crossing is detected.
+    Through(String),
 }
 
 impl RoomArrival {
     pub fn point(&self) -> Option<Vec2> {
-        match self { Self::At(at) | Self::Pose { at, .. } => Some(*at), Self::NearBody(_) => None }
+        match self {
+            Self::At(at) | Self::Pose { at, .. } => Some(*at),
+            Self::NearBody(_) | Self::Through(_) => None,
+        }
     }
 
     pub fn is_finite(&self) -> bool {
-        match self { Self::At(at) | Self::Pose { at, .. } => at.is_finite(), Self::NearBody(_) => true }
+        match self {
+            Self::At(at) | Self::Pose { at, .. } => at.is_finite(),
+            Self::NearBody(_) | Self::Through(_) => true,
+        }
+    }
+
+    /// The zone of a [`Self::Through`] arrival.
+    pub fn through_zone(&self) -> Option<&str> {
+        match self {
+            Self::Through(zone) => Some(zone),
+            _ => None,
+        }
     }
 }
 
 impl RoomTransitionIntent {
+    /// Move a body into the room at `address`, through its zone `zone`
+    /// (a symbolic arrival: the room's preparation finds the zone).
+    pub fn through_zone(
+        body: LiveBodyId,
+        participant: Option<ambition_characters::control::PlayerSlot>,
+        address: &str,
+        zone: &str,
+    ) -> Self {
+        Self {
+            disposition: RoomTransitionDisposition::Travel,
+            source_zone: None,
+            initiator: RoomBodyTransfer {
+                requirement: BodyTransferRequirement::InPlay,
+                subject: body,
+                arrival: RoomArrival::Through(zone.to_string()),
+                participant,
+            },
+            companions: Vec::new(),
+            target_room: address.to_string(),
+            edge_exit: false,
+            zone_sfx: None,
+        }
+    }
+
     /// Move a body to the destination room's spawn point.
     pub fn to_room_spawn(
         body: LiveBodyId,

@@ -328,7 +328,6 @@ mod lift {
     /// request while it moves is refused with words.
     #[test]
     fn the_doors_do_not_open_while_the_lift_moves() {
-        use ambition_platformer2d::engine_core::AabbExt as _;
         let mut app = a_session_in(LOBBY);
         go(&mut app, LIFT, Some(LOBBY_LIFT));
         press_the_panel(&mut app);
@@ -458,6 +457,7 @@ mod shifting_wing {
         let body = primary_body(app);
         let subject = LiveBodyId::of_entity(app.world(), body).expect("the body has an ID");
         write_host_intent(app.world_mut(), RoomTravelRequested {
+            ticket: None,
             body: subject,
             destination: WingAddress::entry(seed, stay).address(),
             arrive_through: Some(authored::EXIT.into()),
@@ -593,7 +593,7 @@ mod two_live {
         let subject = LiveBodyId::of_entity(sim.world(), body).expect("the body has an ID");
         ambition_platformer2d::platformer::host_intents::write_host_intent(
             sim.world_mut(),
-            RoomTravelRequested { body: subject, destination: destination.into(), arrive_through: None },
+            RoomTravelRequested { ticket: None, body: subject, destination: destination.into(), arrive_through: None },
         );
         for _ in 0..240 {
             sim.step(AgentAction::default());

@@ -35,6 +35,9 @@ pub struct ZoneRoutes {
 }
 
 impl ZoneRoutes {
+    /// No routes: a composition with no owner of a mechanism's zones.
+    pub const NONE: Self = Self { routes: BTreeMap::new() };
+
     /// Replace every route of `owner` with `routes`.
     pub fn restate(&mut self, owner: &'static str, routes: impl IntoIterator<Item = ((String, String), ZoneRoute)>) {
         self.routes.retain(|_, (by, _)| *by != owner);
@@ -57,6 +60,9 @@ impl ZoneRoutes {
         matches!(self.route(room, zone), Some(ZoneRoute::Closed))
     }
 }
+
+/// No routes, for a reader whose composition has no [`ZoneRoutes`].
+pub static NO_ZONE_ROUTES: ZoneRoutes = ZoneRoutes::NONE;
 
 /// A body pressed to go through a door whose live route is closed. The press
 /// is spent; the zone's owner answers it.

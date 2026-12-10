@@ -330,6 +330,7 @@ impl MapTravel<'_, '_> {
             return false;
         };
         requests.write(RoomTravelRequested {
+            ticket: None,
             body: subject,
             destination: target.to_owned(),
             arrive_through: None,

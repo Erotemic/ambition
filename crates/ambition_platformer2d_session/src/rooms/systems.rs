@@ -159,26 +159,42 @@ const _: () = assert!(
         == ambition_characters::control::SlotControls::MAX_SLOTS
 );
 
-/// The far side of the zone `zone` of `definition` now: a gate ring's live
-/// link, else the zone's live route ([`ZoneRoutes`]), else its authored exit.
+/// A crossing through a zone, described without making the room it leads
+/// to: the source-side facts, the destination address and its arrival.
+struct ZoneCrossing {
+    zone: ambition_platformer2d_world::rooms::LoadingZone,
+    target_room: String,
+    target_zone: String,
+    arrival: crate::lifecycle_commit::RoomArrival,
+    /// The far zone, when the destination is an authored room of the
+    /// catalog (read, not made). A room a source resolves is made once, by
+    /// the crossing's preparation, which finds the arrival zone there.
+    far: Option<ambition_platformer2d_world::rooms::LoadingZone>,
+}
+
+/// The crossing through the zone `zone` of `definition` now: a gate ring's
+/// live link, else the zone's live route ([`ZoneRoutes`]), else its authored
+/// exit. `None` when it leads nowhere the set knows.
 ///
 /// [`ZoneRoutes`]: ambition_platformer2d_world::rooms::ZoneRoutes
-fn route_zone(
+fn crossing_through(
     rooms: &RoomSet,
     definition: &ambition_platformer2d_world::rooms::LiveRoomDefinition,
     zone: &str,
     network: &ambition_platformer2d_world::rooms::GateNetworkState,
     routes: &ambition_platformer2d_world::rooms::ZoneRoutes,
-) -> Option<ambition_platformer2d_world::rooms::RoomTransition> {
-    use ambition_platformer2d_world::rooms::ZoneRoute;
-    if let Some(link) = network.route_from(zone) {
-        return rooms.transition_into(definition, zone, &link.far_room, &link.far);
-    }
-    match routes.route(definition.id(), zone) {
-        Some(ZoneRoute::To { room, zone: far }) => rooms.transition_into(definition, zone, room, far),
-        Some(ZoneRoute::Closed) => None,
-        None => rooms.transition_through(definition, zone),
-    }
+) -> Option<ZoneCrossing> {
+    let (target_room, target_zone) = routed_exit(rooms, definition, zone, network, routes)?;
+    let zone = definition.spec().loading_zones.iter().find(|candidate| candidate.id == zone)?.clone();
+    let catalog = rooms.room_index_by_id(&target_room).and_then(|index| rooms.definition(index));
+    let (arrival, far) = match catalog {
+        Some(target) => {
+            let far = target.spec().loading_zones.iter().find(|far| far.id == target_zone)?.clone();
+            (crate::lifecycle_commit::RoomArrival::At(target.arrival_at(&target_zone)?), Some(far))
+        }
+        None => (crate::lifecycle_commit::RoomArrival::Through(target_zone.clone()), None),
+    };
+    Some(ZoneCrossing { zone, target_room, target_zone, arrival, far })
 }
 
 /// Where the zone `zone` of `definition` leads, `(room address, zone)`, read
@@ -227,7 +243,7 @@ pub fn detect_room_transition_system(
     // A mechanism's zone (a lift's doors) supplies its live route.
     (mut network, zone_routes): (
         ResMut<ambition_platformer2d_world::rooms::GateNetworkState>,
-        Res<ambition_platformer2d_world::rooms::ZoneRoutes>,
+        Option<Res<ambition_platformer2d_world::rooms::ZoneRoutes>>,
     ),
     // The transition subjects are the DRIVEN bodies, one per seat: if a driven
     // body (home avatar or possessed actor) enters an exit/door, THAT body
@@ -275,6 +291,7 @@ pub fn detect_room_transition_system(
 ) {
     use ambition_platformer2d_core::party_controls::PartyTravelMode;
 use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
+    let zone_routes = zone_routes.as_deref().unwrap_or(&ambition_platformer2d_world::rooms::NO_ZONE_ROUTES);
     let mut party = parties.single_mut().ok();
     let members = party.as_ref().filter(|(party, _)| party.rules().mode != PartyTravelMode::Independent)
         .map(|(party, admitted)| party.members(admitted)).unwrap_or_default();
@@ -293,7 +310,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 .find(|zone| zone.id == vote.exit.zone) else { return false; };
             if !kin.aabb().strict_intersects(zone.aabb)
                 || !admission.lets_through(&zone.id) { return false; }
-            routed_exit(rooms.rooms(), definition, &zone.id, &network, &zone_routes).is_some_and(|(room, to_zone)|
+            routed_exit(rooms.rooms(), definition, &zone.id, &network, zone_routes).is_some_and(|(room, to_zone)|
                 to_zone == vote.exit.target_zone && room == vote.exit.target_room)
         }); }
     }
@@ -364,7 +381,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             }
             continue;
         }
-        let routed = source_zone.and_then(|zone| route_zone(rooms.rooms(), definition, &zone.id, &network, &zone_routes));
+        let routed = source_zone.and_then(|zone| crossing_through(rooms.rooms(), definition, &zone.id, &network, zone_routes));
         let Some(zone) = routed else {
             // `warn_once`: a stuck body re-enters this branch every tick, and the
             // situation is a standing one — the first report is the whole message.
@@ -486,7 +503,6 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         // failure here leaves the press buffered on purpose (the transition is still
         // wanted; we just cannot describe it yet), so this system re-runs every tick
         // the body stays on the exit — `_once` keeps a stuck exit out of the log.
-        let target_spec = zone.target.spec();
         let selection = if members.contains(&seat) {
             if subject.room.is_none() { continue; }
             if party.as_ref().unwrap().0.rules().mode == PartyTravelMode::AllMembers {
@@ -494,7 +510,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 if !kin.aabb().strict_intersects(zone.zone.aabb) { continue; }
             }
             let vote = PartyVote { body: subject.clone(), exit: PartyExit {
-                zone: zone.zone.id.clone(), target_room: target_spec.id.clone(), target_zone: zone.target_zone.clone(),
+                zone: zone.zone.id.clone(), target_room: zone.target_room.clone(), target_zone: zone.target_zone.clone(),
             }};
             party.as_mut().expect("a group has session rules").0.consider(seat, vote, &members)
         } else { PartyAdmission::Independent };
@@ -531,10 +547,10 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             disposition: Default::default(), source_zone: Some(zone.zone.id.clone()),
             initiator: crate::lifecycle_commit::RoomBodyTransfer {
                 requirement: crate::lifecycle_commit::BodyTransferRequirement::InPlay,
-                subject: subject.clone(), arrival: crate::lifecycle_commit::RoomArrival::At(zone.arrival),
+                subject: subject.clone(), arrival: zone.arrival.clone(),
                 participant: driver.map(|driver| driver.0),
             },
-            companions, target_room: target_spec.id.clone(),
+            companions, target_room: zone.target_room.clone(),
             edge_exit: matches!(zone.zone.activation, LoadingZoneActivation::EdgeExit),
             zone_sfx: zone_sfx.as_ref().map(|id| id.as_str().to_string()),
         };
@@ -550,26 +566,12 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             } else {
                 super::passage::PassageKind::Door
             };
-            let Some(far) = target_spec.loading_zones.iter().find(|far| far.id == zone.target_zone) else {
-                bevy::log::error_once!(
-                    "the far zone `{}` of `{}` is not in its room; the door is crossed with no passage",
-                    zone.target_zone,
-                    zone.zone.id
-                );
-                continue;
-            };
             crossing.zone_sfx = None;
-            let arrival = super::passage::PassageArrival {
-                kind: if admission.is_portal(&far.id) {
-                    Some(super::passage::PassageKind::Gate)
-                } else if matches!(far.activation, LoadingZoneActivation::Door) {
-                    Some(super::passage::PassageKind::Door)
-                } else {
-                    None
-                },
-                zone: far.id.clone(),
-                foot: far.aabb.center() + ae::Vec2::new(0.0, far.aabb.half_size().y),
-                heart: far.aabb.center(),
+            // The far door of a room a source resolves is read when the
+            // crossing commits, from the room its preparation made.
+            let arrival = match &zone.far {
+                Some(far) => super::passage::PassageArrival::through(far, admission.is_portal(&far.id)),
+                None => super::passage::PassageArrival::unresolved(&zone.target_zone),
             };
             network.used(&zone.zone.id);
             commands.entity(subject_entity).try_insert(super::passage::ZonePassage::enter(
@@ -651,7 +653,7 @@ pub fn contribute_party_exit_barriers(
     >,
     drivers: Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
     network: Res<ambition_platformer2d_world::rooms::GateNetworkState>,
-    zone_routes: Res<ambition_platformer2d_world::rooms::ZoneRoutes>,
+    zone_routes: Option<Res<ambition_platformer2d_world::rooms::ZoneRoutes>>,
     mut overlays: ambition_platformer2d_shared_tangle::feature_overlay::RoomOverlays,
 ) {
     let Ok((party, admitted)) = parties.single() else { return; };
@@ -663,7 +665,8 @@ pub fn contribute_party_exit_barriers(
         let Some(definition) = rooms.definition_of(entity) else { continue; };
         let stamp = rooms.live().of(entity).map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
         let Some(mut overlay) = overlays.for_room(stamp.as_ref()) else { continue; };
-        for block in party_exit_walls(party, admitted, slot, rooms.rooms(), definition, &network, &zone_routes) {
+        for block in party_exit_walls(party, admitted, slot, rooms.rooms(), definition, &network,
+            zone_routes.as_deref().unwrap_or(&ambition_platformer2d_world::rooms::NO_ZONE_ROUTES)) {
             overlay.body_barriers.push(ambition_platformer2d_shared_tangle::feature_overlay::BodyBarrier {
                 block, bodies: vec![entity],
             });

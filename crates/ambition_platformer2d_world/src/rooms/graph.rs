@@ -165,7 +165,16 @@ impl RoomSet {
             start: active,
             // The activation room is #0, so the first publication mints #1.
             next_live_room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION.next(),
+            minted: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         })
+    }
+
+    /// How many rooms this set's sources resolved are alive now, anywhere
+    /// (a live root, a rollback frame, a prepared plan, a caller's copy): a
+    /// measure of what the world retains of the addresses it resolved.
+    /// Shared by every clone of the set.
+    pub fn resolved_alive(&self) -> usize {
+        self.minted.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// The set's room sources.
@@ -181,11 +190,13 @@ impl RoomSet {
     /// set stores nothing per address. The caller holds the definition for as
     /// long as it needs it.
     pub fn resolve(&self, address: &str) -> Result<LiveRoomDefinition, RoomRefusal> {
-        if let Some(index) = self.room_index_by_id(address) {
-            return Ok(LiveRoomDefinition::catalog(self.rooms.clone(), self.exits.clone(), index));
-        }
+        // An address in a source's domain is never a catalog room (the set
+        // refuses one at construction): it goes to its source alone.
         let Some(source) = self.sources.owner_of(address) else {
-            return Err(RoomRefusal::Unknown { address: address.to_string() });
+            return match self.room_index_by_id(address) {
+                Some(index) => Ok(LiveRoomDefinition::catalog(self.rooms.clone(), self.exits.clone(), index)),
+                None => Err(RoomRefusal::Unknown { address: address.to_string() }),
+            };
         };
         let room = source.resolve(address, self).map_err(|reason| RoomRefusal::Refused {
             address: address.to_string(),
@@ -197,7 +208,7 @@ impl RoomSet {
                 reason: format!("the source named the room `{}`", room.spec.id),
             });
         }
-        Ok(LiveRoomDefinition::resolved(room))
+        Ok(LiveRoomDefinition::resolved(room, Some(&self.minted)))
     }
 
     /// Canonical directed links of the catalog, for fingerprinting and
@@ -237,13 +248,35 @@ impl RoomSet {
     /// key, compares raw `target_room()` values. If a room had two names, two
     /// intents for one room would open two transactions into it.
     pub fn room_index_by_id(&self, id: &str) -> Option<usize> {
-        // The index is built at construction; a test that rewrote the
-        // catalog through `&mut` is answered by a scan.
-        self.by_id
-            .get(id)
-            .copied()
-            .filter(|&index| self.rooms.get(index).is_some_and(|room| room.id == id))
-            .or_else(|| self.rooms.iter().position(|room| room.id == id))
+        // The index is built at construction, and no room's id changes after
+        // it ([`Self::edit_room`] refuses one): it is the answer.
+        self.by_id.get(id).copied()
+    }
+
+    /// Change the catalog room `id` in place, for authoring tools and tests.
+    /// The rooms are copied once, away from every clone of the set, so a
+    /// saved frame keeps the rooms it saved. Refused, with nothing changed,
+    /// for an unknown id or an edit that changes the room's id: the id index
+    /// and the exits are built once, from the ids. An edit to a room's
+    /// loading zones does not change its exits, which come from the links.
+    pub fn edit_room(&mut self, id: &str, edit: impl FnOnce(&mut RoomSpec)) -> Result<(), String> {
+        let index = self.room_index_by_id(id).ok_or_else(|| format!("the catalog has no room `{id}`"))?;
+        let mut room = self.rooms[index].clone();
+        edit(&mut room);
+        if room.id != id {
+            return Err(format!("an edit of the room `{id}` may not change its id (to `{}`)", room.id));
+        }
+        self.rooms.replace(index, room);
+        Ok(())
+    }
+
+    /// [`Self::edit_room`] for every catalog room, in catalog order.
+    pub fn edit_rooms(&mut self, mut edit: impl FnMut(&mut RoomSpec)) -> Result<(), String> {
+        let ids: Vec<String> = self.rooms.iter().map(|room| room.id.clone()).collect();
+        for id in ids {
+            self.edit_room(&id, &mut edit)?;
+        }
+        Ok(())
     }
 
     /// `#[must_use]`: false means the start room was not set. A caller that

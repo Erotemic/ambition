@@ -133,12 +133,30 @@ In order; each item ends with its evidence.
 2. **Player-facing lift mechanics** — landed: Call/Shut prompts, call lamps
    and words, travel bar, sought door, HERE. Clipboard paste and copy are not
    wanted (maintainer, 2026-12-10).
-3. **Addressable-world contracts:** exact generator identity, template
-   instantiation diagnostics, catalog invariant by construction, 10,000-address
-   canonical identity and measured retention.
-4. **Verification:** shared cabin with two players, competing requests,
-   companions and objects in the cabin, rollback in each phase, save at a
-   distant floor and during a journey, death and seat changes.
+3. **Addressable-world contracts.** Landed: exact generator identity (each
+   source states its algorithm version, its configuration and an
+   `implementation_digest` of the files `resolve` reads, plus the engine's
+   `ENGINE_GENERATION_DIGEST` of `seed.rs` and `instantiation.rs`; the wing's
+   stays moved to `wing_stays.rs` so they are not part of it; test
+   `a_room_source_with_other_generator_code_is_another_generation`), and
+   template diagnostics (`RoomSpec::instantiation_problems`, refused by
+   `hotel::validate`). Catalog invariant: the catalog changes only through
+   `RoomSet::edit_room` (ids kept), no fallback scan, and a source's address
+   skips the catalog. Determinism: 10,000 addresses give the same complete
+   `canonical_digest` in two worlds built apart, forward and backward, and
+   10,000 distinct rooms. Retention: `RoomSet::resolved_alive` counts every
+   resolved definition still held (live roots, rollback frames, plans); a
+   walk through 36 more rooms keeps it at 3, with save flags, ledger rows,
+   live roots and load plans unchanged. Done.
+4. **Verification.** Landed: two players and one panel
+   (`the_panel_has_one_user_…`), competing and duplicate requests and a full
+   book (`a_request_with_no_receipt_…`), an object left in the cabin rides
+   and stays one (`an_apple_left_in_the_lift_…`), a journey replayed in
+   every phase in a sync-test session with the save keeping its destination
+   (`a_journey_replays_in_every_phase_…`), a save at a floor of a thousand
+   digits (`a_save_at_a_distant_floor_…`), a holder's death
+   (`a_holder_that_dies_…`), a stale keypad. Open: a companion in the cabin,
+   a controller change at the panel.
 5. **Mechanical presentation:** door motion and timing, panel and call
    button feedback, indicator animation, departure/arrival feel, sound and
    camera, 2D and 2.5D.

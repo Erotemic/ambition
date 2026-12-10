@@ -127,7 +127,23 @@ enum Definition {
         index: usize,
     },
     /// A room a source resolved.
-    Resolved(Arc<ResolvedRoom>),
+    Resolved(Arc<Minted>),
+}
+
+/// A room a source resolved, counted while it is alive by the set that
+/// resolved it ([`super::RoomSet::resolved_alive`]): live roots, rollback
+/// frames, prepared plans and any other holder keep it alive.
+struct Minted {
+    room: ResolvedRoom,
+    alive: Option<Arc<std::sync::atomic::AtomicUsize>>,
+}
+
+impl Drop for Minted {
+    fn drop(&mut self) {
+        if let Some(alive) = &self.alive {
+            alive.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
 }
 
 /// Which room definition one live room instantiates.
@@ -152,14 +168,18 @@ impl LiveRoomDefinition {
         Self(Definition::Catalog { rooms, exits, index })
     }
 
-    pub(crate) fn resolved(room: ResolvedRoom) -> Self {
-        Self(Definition::Resolved(Arc::new(room)))
+    /// A resolved room, counted in `alive` while any clone of it lives.
+    pub(crate) fn resolved(room: ResolvedRoom, alive: Option<&Arc<std::sync::atomic::AtomicUsize>>) -> Self {
+        if let Some(alive) = alive {
+            alive.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        Self(Definition::Resolved(Arc::new(Minted { room, alive: alive.cloned() })))
     }
 
     /// A definition no set resolves: `spec` with no exits. For a direct host
     /// or a fixture that needs a room identity without a world.
     pub fn standalone(spec: RoomSpec) -> Self {
-        Self::resolved(ResolvedRoom { spec, exits: Vec::new() })
+        Self::resolved(ResolvedRoom { spec, exits: Vec::new() }, None)
     }
 
     /// A standalone definition of an empty room at `id`. Fixture use only.
@@ -182,7 +202,7 @@ impl LiveRoomDefinition {
     pub fn spec(&self) -> &RoomSpec {
         match &self.0 {
             Definition::Catalog { rooms, index, .. } => &rooms[*index],
-            Definition::Resolved(room) => &room.spec,
+            Definition::Resolved(minted) => &minted.room.spec,
         }
     }
 
@@ -190,7 +210,7 @@ impl LiveRoomDefinition {
     pub fn exits(&self) -> &[RoomExit] {
         match &self.0 {
             Definition::Catalog { exits, index, .. } => &exits[*index],
-            Definition::Resolved(room) => &room.exits,
+            Definition::Resolved(minted) => &minted.room.exits,
         }
     }
 
@@ -202,6 +222,16 @@ impl LiveRoomDefinition {
             Definition::Catalog { index, .. } => Some(*index),
             Definition::Resolved(_) => None,
         }
+    }
+
+    /// A digest of the complete definition: every field of its spec and its
+    /// exits, in their canonical serialized form. Two definitions with one
+    /// digest are the same room; the address alone ([`Self::id`]) does not
+    /// say that.
+    pub fn canonical_digest(&self) -> u64 {
+        let spec = ron::ser::to_string(self.spec()).expect("a room spec serializes");
+        let exits = ron::ser::to_string(self.exits()).expect("room exits serialize");
+        super::implementation_digest(&[spec.as_bytes(), exits.as_bytes()])
     }
 
     /// The exit through `zone`, if the room has one.

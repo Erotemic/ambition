@@ -178,10 +178,13 @@ fn a_bench_that_is_gone_is_a_plan_to_read_notes() {
         let mut sets = world.query::<&mut ambition_platformer2d::world::rooms::RoomSet>();
         let mut removed = 0;
         for mut set in sets.iter_mut(world) {
-            for room in set.rooms.iter_mut().filter(|room| room.id == LAB) {
-                let before = room.debug_labels.len();
-                room.debug_labels.retain(|label| label.name != BENCH);
-                removed += before - room.debug_labels.len();
+            if set.room_index_by_id(LAB).is_some() {
+                set.edit_room(LAB, |room| {
+                    let before = room.debug_labels.len();
+                    room.debug_labels.retain(|label| label.name != BENCH);
+                    removed += before - room.debug_labels.len();
+                })
+                .expect("the lab is a catalog room");
             }
         }
         assert_eq!(removed, 1, "premise: the lab named its bench once, and now does not");

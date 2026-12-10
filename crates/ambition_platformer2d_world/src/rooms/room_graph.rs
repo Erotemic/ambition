@@ -117,68 +117,6 @@ impl RoomSpec {
         }
     }
 
-    /// This room as a template instantiated at `address`: the same content,
-    /// with the address as its id and each durable authored identity in the
-    /// address's namespace (`<address>#<id>`), so two rooms made from one
-    /// template keep separate saved state.
-    ///
-    /// Rewritten: placement, ground item, shrine, enemy, boss, encounter
-    /// trigger, lock wall and switch ids, and the room-level references to
-    /// them (mounts, boss successions, presence and wakes, cutscene
-    /// encounters). A lock wall's `gated_by` is a condition, not an id. Render-only ids (props, lights, labels, paths)
-    /// and loading zone ids, which are local to the room, are kept. A
-    /// reference inside a placement's own schema is not rewritten: a
-    /// template must not use one.
-    pub fn instantiated_at(&self, address: &str) -> RoomSpec {
-        let named = |id: &str| format!("{address}#{id}");
-        let mut room = self.clone();
-        room.id = address.to_string();
-        for record in &mut room.placements {
-            record.id = ae::PlacementId::new(named(record.id.as_str()));
-        }
-        for item in &mut room.ground_items {
-            item.id = named(&item.id);
-        }
-        for shrine in &mut room.shrines {
-            shrine.id = named(&shrine.id);
-        }
-        for spawn in &mut room.enemy_spawns {
-            spawn.id = named(&spawn.id);
-        }
-        for spawn in &mut room.boss_spawns {
-            spawn.id = named(&spawn.id);
-        }
-        for trigger in &mut room.encounter_triggers {
-            trigger.id = named(&trigger.id);
-        }
-        for wall in room.lock_walls.iter_mut().filter(|wall| !wall.id.is_empty()) {
-            wall.id = named(&wall.id);
-        }
-        for command in &mut room.switch_commands {
-            command.switch_id = named(&command.switch_id);
-        }
-        for trigger in &mut room.cutscene_triggers {
-            if let Some(encounter) = &mut trigger.after_encounter {
-                *encounter = named(encounter);
-            }
-        }
-        for (rider, mount) in &mut room.mount_links {
-            *rider = named(rider);
-            *mount = named(mount);
-        }
-        for (successor, predecessor) in &mut room.boss_successions {
-            *successor = named(successor);
-            *predecessor = named(predecessor);
-        }
-        for (boss, _) in room.boss_presence.iter_mut().chain(room.boss_wakes.iter_mut()) {
-            *boss = named(boss);
-        }
-        for boss in &mut room.bosses_arriving_behind {
-            *boss = named(boss);
-        }
-        room
-    }
-
     /// The condition the boss `id` sleeps until, if it has one
     /// ([`Self::boss_wakes`]). It replaces the boss's wake radius.
     pub fn boss_wake_of(&self, id: &str) -> Option<&crate::placements::PresenceCondition> {
@@ -501,15 +439,23 @@ pub struct RoomLoaded {
 /// plain vector copied every room of the world: 12% of a sync test's time,
 /// measured 2026-12-03. A clone of this shares the rooms.
 ///
-/// It reads as a `Vec<RoomSpec>`. A write through `&mut` copies the rooms
-/// once, away from every clone, so a saved frame keeps the rooms it saved. Only
-/// construction and tests write rooms.
-#[derive(Clone, Debug, Default)]
+/// It reads as a `Vec<RoomSpec>`, and only its set writes it: through
+/// [`RoomSet::edit_room`], which keeps each room's id. A write copies the
+/// rooms once, away from every clone, so a saved frame keeps the rooms it
+/// saved. It has no public constructor, so a set's catalog is the one built
+/// with its id index and exits.
+#[derive(Clone, Debug)]
 pub struct SharedRooms(std::sync::Arc<Vec<RoomSpec>>);
 
 impl SharedRooms {
-    pub fn new(rooms: Vec<RoomSpec>) -> Self {
+    pub(crate) fn new(rooms: Vec<RoomSpec>) -> Self {
         Self(std::sync::Arc::new(rooms))
+    }
+
+    /// Put `room` at `index`. Only [`RoomSet::edit_room`] calls this, with
+    /// the room's id unchanged.
+    pub(crate) fn replace(&mut self, index: usize, room: RoomSpec) {
+        std::sync::Arc::make_mut(&mut self.0)[index] = room;
     }
 
     /// The rooms, owned: moved out when no clone shares them, copied otherwise.
@@ -518,23 +464,11 @@ impl SharedRooms {
     }
 }
 
-impl From<Vec<RoomSpec>> for SharedRooms {
-    fn from(rooms: Vec<RoomSpec>) -> Self {
-        Self::new(rooms)
-    }
-}
-
 impl std::ops::Deref for SharedRooms {
     type Target = Vec<RoomSpec>;
 
     fn deref(&self) -> &Vec<RoomSpec> {
         &self.0
-    }
-}
-
-impl std::ops::DerefMut for SharedRooms {
-    fn deref_mut(&mut self) -> &mut Vec<RoomSpec> {
-        std::sync::Arc::make_mut(&mut self.0)
     }
 }
 
@@ -556,15 +490,6 @@ impl<'a> IntoIterator for &'a SharedRooms {
     }
 }
 
-impl<'a> IntoIterator for &'a mut SharedRooms {
-    type Item = &'a mut RoomSpec;
-    type IntoIter = std::slice::IterMut<'a, RoomSpec>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        std::ops::DerefMut::deref_mut(self).iter_mut()
-    }
-}
-
 /// The session's world of rooms: an authored catalog, and the room sources
 /// that resolve addresses the catalog does not list.
 ///
@@ -573,9 +498,9 @@ impl<'a> IntoIterator for &'a mut SharedRooms {
 /// over authored rooms, layout warnings); no live identity depends on them.
 #[derive(Component, Clone, Debug)]
 pub struct RoomSet {
-    /// The authored catalog. Still public, which limits the invariant below:
-    /// a caller with `&mut RoomSet` can change rooms under the private exits
-    /// and id index. No caller mutates it after construction except tests.
+    /// The authored catalog, read-only: a room changes only through
+    /// [`RoomSet::edit_room`], which keeps its id, so the id index and the
+    /// exits stay the catalog's.
     ///
     /// Shared between clones: see [`SharedRooms`].
     pub rooms: SharedRooms,
@@ -608,6 +533,9 @@ pub struct RoomSet {
     /// so a retired live room's identity is never reused. Read through
     /// [`RoomSet::next_live_room`], moved by [`RoomSet::mint_live_room`].
     pub(crate) next_live_room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+    /// How many definitions this set (or a clone) resolved are alive: see
+    /// [`RoomSet::resolved_alive`]. Not simulation state.
+    pub(crate) minted: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
 /// The room a set activates into: a catalog room, read from the current

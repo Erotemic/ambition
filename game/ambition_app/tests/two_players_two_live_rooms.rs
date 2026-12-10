@@ -1914,8 +1914,7 @@ fn a_room_cutscene_plays_when_its_room_becomes_live_beside_another() {
             // The room names its entry cutscene, as a world file does.
             let mut sets = world.query::<&mut RoomSet>();
             let mut set = sets.iter_mut(world).next().expect("a room set");
-            let hub = set.rooms.iter_mut().find(|spec| spec.id == HUB).expect("the hub is a room");
-            hub.metadata.entry_cutscene = Some(CUTSCENE.to_string());
+            set.edit_room(HUB, |hub| hub.metadata.entry_cutscene = Some(CUTSCENE.to_string())).expect("the hub is a room");
             drop(set);
             crate::common::reseat_quietly(world);
         });
@@ -3410,10 +3409,11 @@ use ambition_platformer2d::session::party_travel::{PartyTravel, PartyTravelRules
             let route = rooms.spec(&definition).loading_zones.iter()
                 .filter_map(|zone| rooms.transition_through(&definition, &zone.id))
                 .find(|route| route.target.id() == HUB).unwrap();
-            let index = rooms.room_index_by_id(ROOM).unwrap();
-            let exit = rooms.rooms[index].loading_zones.iter_mut().find(|zone| zone.id == route.zone.id).unwrap();
-            exit.activation = ambition_platformer2d::world::rooms::LoadingZoneActivation::Walk;
-            exit.aabb = ambition_platformer2d::engine_core::Aabb::new(at, ambition_platformer2d::engine_core::Vec2::splat(50.0));
+            rooms.edit_room(ROOM, |room| {
+                let exit = room.loading_zones.iter_mut().find(|zone| zone.id == route.zone.id).unwrap();
+                exit.activation = ambition_platformer2d::world::rooms::LoadingZoneActivation::Walk;
+                exit.aabb = ambition_platformer2d::engine_core::Aabb::new(at, ambition_platformer2d::engine_core::Vec2::splat(50.0));
+            }).unwrap();
             drop(rooms);
             crate::common::reseat_quietly(world);
         }
@@ -3645,11 +3645,12 @@ fn party_follower_hits_an_exit_wall_and_can_cross_after_the_policy_changes() {
         let world = sim.world_mut();
         let mut rooms = ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<
             ambition_platformer2d::world::rooms::RoomSet>(world).unwrap();
-        let index = rooms.room_index_by_id(ROOM).unwrap();
-        let height = rooms.rooms[index].world.size.y;
-        let zone = rooms.rooms[index].loading_zones.iter_mut().find(|zone| zone.id == exit_id).unwrap();
-        zone.activation = ambition_platformer2d::world::rooms::LoadingZoneActivation::Walk;
-        zone.aabb = ae::Aabb::new(ae::Vec2::new(wall_x, height * 0.5), ae::Vec2::new(8.0, height * 0.5));
+        rooms.edit_room(ROOM, |room| {
+            let height = room.world.size.y;
+            let zone = room.loading_zones.iter_mut().find(|zone| zone.id == exit_id).unwrap();
+            zone.activation = ambition_platformer2d::world::rooms::LoadingZoneActivation::Walk;
+            zone.aabb = ae::Aabb::new(ae::Vec2::new(wall_x, height * 0.5), ae::Vec2::new(8.0, height * 0.5));
+        }).unwrap();
     }
     crate::common::reseat_quietly(sim.world_mut());
     sim.rebase_rollback_history().unwrap();

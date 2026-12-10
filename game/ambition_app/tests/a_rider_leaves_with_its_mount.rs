@@ -49,9 +49,11 @@ fn bring_the_door_to(sim: &mut ambition_app::Platformer2dSimHarness, body: Entit
     let mut sets = world.query::<&mut RoomSet>();
     let mut set = sets.iter_mut(world).next().expect("a room set");
     let set = bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut set);
-    let arena = set.definition_by_id(ARENA).expect("the arena is authored").catalog_index().expect("an authored room");
-    let zone = set.rooms[arena].loading_zones.iter_mut().find(|zone| zone.id == door).expect("the door");
-    zone.aabb = ae::Aabb::new(at, zone.aabb.half_size());
+    set.edit_room(ARENA, |arena| {
+        let zone = arena.loading_zones.iter_mut().find(|zone| zone.id == door).expect("the door");
+        zone.aabb = ae::Aabb::new(at, zone.aabb.half_size());
+    })
+    .expect("the arena is authored");
     crate::common::reseat_quietly(sim.world_mut());
 }
 

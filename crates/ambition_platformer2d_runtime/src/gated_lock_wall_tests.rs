@@ -257,9 +257,7 @@ fn swapping_the_room_set_alone_invalidates_the_cached_walls() {
             .iter_mut(app.world_mut())
             .next()
             .expect("the fixture installs a room set");
-        for room in &mut set.rooms {
-            room.lock_walls.clear();
-        }
+        set.edit_rooms(|room| room.lock_walls.clear()).expect("an edit keeps each room's id");
     }
     ambition_platformer2d_world::rooms::reseat_live_rooms(app.world_mut());
     app.update();
@@ -780,9 +778,7 @@ fn a_room_with_no_gated_walls_retracts_the_previous_rooms_verdicts() {
             .iter_mut(app.world_mut())
             .next()
             .expect("the fixture installs a room set");
-        for room in &mut set.rooms {
-            room.lock_walls.clear();
-        }
+        set.edit_rooms(|room| room.lock_walls.clear()).expect("an edit keeps each room's id");
     }
     ambition_platformer2d_world::rooms::reseat_live_rooms(app.world_mut());
     app.update();

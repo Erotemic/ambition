@@ -6,6 +6,8 @@ pub mod lift;
 pub mod number;
 pub mod shifting_wing;
 pub mod source;
+#[cfg(feature = "ui")]
+pub mod wing_stays;
 
 use ambition_platformer2d::world::rooms::{RoomSet, RoomSources};
 
@@ -60,9 +62,13 @@ pub fn validate(world: &RoomSet) -> Vec<String> {
     }
     let templates: Vec<&str> = source::authored::TEMPLATES.into_iter().chain(shifting_wing::authored::TEMPLATES).collect();
     let mut problems = Vec::new();
-    // A template is copied to its addresses; it authors no exit of its own.
+    // A template is copied to its addresses; it authors no exit of its own,
+    // and no reference that instantiation does not rewrite.
     for template in &templates {
         if let Some(definition) = world.definition_by_id(template) {
+            for problem in definition.spec().instantiation_problems() {
+                problems.push(format!("Hylbert's Hotel: the template `{template}`: {problem}"));
+            }
             for exit in definition.exits() {
                 problems.push(format!(
                     "Hylbert's Hotel: the template `{template}` authors an exit `{}` to `{}`; its source states its exits",
@@ -111,6 +117,18 @@ pub fn validate(world: &RoomSet) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn each_source_states_the_digest_of_its_code() {
+        use ambition_platformer2d::world::rooms::{RoomSource as _, ENGINE_GENERATION_DIGEST};
+        let hotel = super::source::HylbertHotel::new(super::HOTEL_SEED).identity();
+        let wing = super::shifting_wing::ShiftingWing.identity();
+        for (identity, own) in [(&hotel, super::source::IMPLEMENTATION), (&wing, super::shifting_wing::IMPLEMENTATION)] {
+            assert!(identity.contains(&format!("implementation {own:016x}")), "{identity}");
+            assert!(identity.contains(&format!("engine {ENGINE_GENERATION_DIGEST:016x}")), "{identity}");
+        }
+        assert_ne!(super::source::IMPLEMENTATION, super::shifting_wing::IMPLEMENTATION);
+    }
+
     use super::number::RoomNumber;
     use super::source::{GIRDLE_FORMULA, GIRDLE_ROOM};
     use num_bigint::BigUint;

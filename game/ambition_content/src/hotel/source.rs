@@ -312,15 +312,27 @@ fn sign(spec: &mut RoomSpec, name: &str, text: String) {
     }
 }
 
+/// The digest of the hotel's generator code: this file and the numbers.
+/// List every file `resolve` reads, and no other.
+pub const IMPLEMENTATION: u64 = ambition_platformer2d::world::rooms::implementation_digest(&[
+    include_bytes!("source.rs"),
+    include_bytes!("number.rs"),
+]);
+
 impl RoomSource for HylbertHotel {
     fn domain(&self) -> &str {
         DOMAIN
     }
 
+    /// The algorithm's version (a deliberate compatibility decision), its
+    /// configuration and seed, the digest of the code `resolve` runs (this
+    /// file, the numbers, and the engine's seeding and instantiation) and the
+    /// seed context. The templates are catalog rooms, hashed by the world.
     fn identity(&self) -> String {
         format!(
-            "hylbert_hotel v2; seed {}; rooms per floor {ROOMS_PER_FLOOR}; digits {MAX_ROOM_NUMBER_DIGITS}; girdle {GIRDLE_ROOM}; {}",
+            "hylbert_hotel v2; seed {}; rooms per floor {ROOMS_PER_FLOOR}; digits {MAX_ROOM_NUMBER_DIGITS}; girdle {GIRDLE_ROOM}; implementation {IMPLEMENTATION:016x}; engine {:016x}; {}",
             self.seed,
+            ambition_platformer2d::world::rooms::ENGINE_GENERATION_DIGEST,
             ambition_platformer2d::world::rooms::seed::SEED_CONTEXT,
         )
     }

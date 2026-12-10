@@ -1381,3 +1381,62 @@ fn packed_bank_readiness_completes_only_the_matching_streamable_transaction() {
     assert!(!readiness.pending_packed_sfx.contains_key(&load_id));
     assert!(readiness.pending_packed_sfx.contains_key(&other_load_id));
 }
+
+/// A room source whose identity names another implementation (its code
+/// digest) is another content generation: two peers or a prepared plan with
+/// different generator code do not share a fingerprint. The same identity
+/// twice does (the control).
+#[test]
+fn a_room_source_with_other_generator_code_is_another_generation() {
+    use ambition_platformer2d_world::rooms::{ResolvedRoom, RoomSet, RoomSource, RoomSources};
+    struct Generated(u64);
+    impl RoomSource for Generated {
+        fn domain(&self) -> &str {
+            "gen/"
+        }
+        fn identity(&self) -> String {
+            format!("gen v1; implementation {:016x}", self.0)
+        }
+        fn resolve(&self, address: &str, _world: &RoomSet) -> Result<ResolvedRoom, String> {
+            Err(format!("`{address}` is not made in this test"))
+        }
+    }
+    let characters = character_registry(false, CHARACTER_B);
+    let staging = staging_registry(false);
+    let authored = AuthoredCatalogFragments::new("alpha", "same-provider");
+    let snapshot_schema =
+        ambition_platformer2d_runtime::rollback::RollbackRegistry::default().schema_fingerprint();
+    let mut epochs = ContentEpochSequence::default();
+    let mut prepare = |code: &[u8]| {
+        let digest = ambition_platformer2d_world::rooms::implementation_digest(&[code]);
+        let fixture = fixture_source(128.0);
+        let room_set = RoomSet::try_from_parts_with_sources(
+            "same-room",
+            fixture.room_set().rooms.to_vec(),
+            Vec::new(),
+            RoomSources::new(vec![std::sync::Arc::new(Generated(digest))]),
+        )
+        .unwrap();
+        let source = PreparedPlatformerSource::new(
+            "same-provider",
+            room_set.clone(),
+            ambition_platformer2d_core::RoomGeometry(room_set.activation_spec().world.clone()),
+            ambition_platformer2d_session::initial_body::StartingCharacter::new("alpha"),
+        );
+        prepare_platformer_content(
+            source,
+            &authored,
+            Some(&characters),
+            None,
+            Some(&staging),
+            MechanicalRegistries::default(),
+            snapshot_schema,
+            &mut epochs,
+        )
+        .unwrap()
+        .fingerprint()
+    };
+    let first = prepare(b"fn resolve() { one() }");
+    assert_eq!(first, prepare(b"fn resolve() { one() }"), "the same generator code is the same generation");
+    assert_ne!(first, prepare(b"fn resolve() { two() }"), "other generator code did not reach the identity");
+}

@@ -236,9 +236,9 @@ impl Plugin for AmbitionContentPlugin {
             app.world_mut()
                 .resource_mut::<ambition_dialog::YarnContentBindings>()
                 .installers
-                .push(super::hotel::shifting_wing::install_shifting_wing_yarn_binding);
-            app.init_resource::<super::hotel::shifting_wing::PendingWingStays>();
-            app.add_systems(Update, super::hotel::shifting_wing::record_begun_wing_stays);
+                .push(super::hotel::wing_stays::install_shifting_wing_yarn_binding);
+            app.init_resource::<super::hotel::wing_stays::PendingWingStays>();
+            app.add_systems(Update, super::hotel::wing_stays::record_begun_wing_stays);
             // the game's OWN vocabulary, pushed through the same seam as the two content
             // installers beside it.
             app.world_mut()

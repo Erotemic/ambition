@@ -116,15 +116,16 @@ pub(crate) fn shorten_the_first_coconuts_regrowth(sim: &mut Platformer2dSimHarne
     let world = sim.world_mut();
     let mut sets = world.query::<&mut ambition_platformer2d::world::rooms::RoomSet>();
     let mut set = sets.single_mut(world).expect("one session room set");
-    let item = set
-        .rooms
-        .iter_mut()
-        .filter(|room| room.id == "primeval_trailhead")
-        .flat_map(|room| room.ground_items.iter_mut())
-        .find(|item| item.id == "primeval_trailhead_coconut_1")
-        .expect("the trailhead places its first coconut");
-    assert!(item.regrow_seconds.is_some(), "premise: the palm's coconut regrows");
-    item.regrow_seconds = Some(REGROW_SECONDS);
+    set.edit_room("primeval_trailhead", |room| {
+        let item = room
+            .ground_items
+            .iter_mut()
+            .find(|item| item.id == "primeval_trailhead_coconut_1")
+            .expect("the trailhead places its first coconut");
+        assert!(item.regrow_seconds.is_some(), "premise: the palm's coconut regrows");
+        item.regrow_seconds = Some(REGROW_SECONDS);
+    })
+    .expect("the trailhead is a catalog room");
     // The live room holds its own definition: seat the edited one.
     crate::common::reseat_quietly(sim.world_mut());
 }

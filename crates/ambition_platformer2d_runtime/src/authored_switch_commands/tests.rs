@@ -344,9 +344,7 @@ fn swapping_the_room_set_alone_invalidates_the_prepared_calls() {
             .iter_mut(app.world_mut())
             .next()
             .expect("the fixture installs a room set");
-        for room in &mut set.rooms {
-            room.switch_commands.clear();
-        }
+        set.edit_rooms(|room| room.switch_commands.clear()).expect("an edit keeps each room's id");
     }
     ambition_platformer2d_world::rooms::reseat_live_rooms(app.world_mut());
     app.update();

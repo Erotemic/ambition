@@ -717,19 +717,23 @@ fn bring_the_door_to(sim: &mut Platformer2dSimHarness, body: Entity) {
         .expect("the room authors a door that leads out of it");
     // ⚠ Without change detection: a changed `RoomSet` reloads the room, which
     // puts every zone back where it was authored.
-    let zones = &mut bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut set).rooms[active].loading_zones;
+    let set = bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut set);
+    let active_id = set.rooms[active].id.clone();
     let under = Aabb::new(at, Vec2::splat(120.0));
-    for (i, zone) in zones.iter_mut().enumerate() {
-        if i == door {
-            zone.aabb = Aabb::new(at, zone.aabb.half_size());
-        } else if zone.aabb.min.x < under.max.x
-            && zone.aabb.max.x > under.min.x
-            && zone.aabb.min.y < under.max.y
-            && zone.aabb.max.y > under.min.y
-        {
-            zone.aabb = Aabb::new(Vec2::splat(-100_000.0), zone.aabb.half_size());
+    set.edit_room(&active_id, |room| {
+        for (i, zone) in room.loading_zones.iter_mut().enumerate() {
+            if i == door {
+                zone.aabb = Aabb::new(at, zone.aabb.half_size());
+            } else if zone.aabb.min.x < under.max.x
+                && zone.aabb.max.x > under.min.x
+                && zone.aabb.min.y < under.max.y
+                && zone.aabb.max.y > under.min.y
+            {
+                zone.aabb = Aabb::new(Vec2::splat(-100_000.0), zone.aabb.half_size());
+            }
         }
-    }
+    })
+    .expect("the active room is a catalog room");
     crate::common::reseat_quietly(sim.world_mut());
 }
 
@@ -1609,20 +1613,22 @@ fn a_captured_body_crossing_from_a_kept_room_leaves_its_captor_and_the_hold_behi
         let mut set = q.iter_mut(world).next().expect("a room set");
         // ⚠ Without change detection: a changed `RoomSet` reloads its rooms.
         let set = bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut set);
-        let home = set.rooms.iter_mut().find(|spec| spec.id == HOME).expect("the shaft's spec");
         let under = Aabb::new(at, Vec2::splat(120.0));
-        for zone in home.loading_zones.iter_mut() {
-            if zone.id == door.id {
-                zone.activation = LoadingZoneActivation::Walk;
-                zone.aabb = Aabb::new(at, zone.aabb.half_size());
-            } else if zone.aabb.min.x < under.max.x
-                && zone.aabb.max.x > under.min.x
-                && zone.aabb.min.y < under.max.y
-                && zone.aabb.max.y > under.min.y
-            {
-                zone.aabb = Aabb::new(Vec2::splat(-100_000.0), zone.aabb.half_size());
+        set.edit_room(HOME, |home| {
+            for zone in home.loading_zones.iter_mut() {
+                if zone.id == door.id {
+                    zone.activation = LoadingZoneActivation::Walk;
+                    zone.aabb = Aabb::new(at, zone.aabb.half_size());
+                } else if zone.aabb.min.x < under.max.x
+                    && zone.aabb.max.x > under.min.x
+                    && zone.aabb.min.y < under.max.y
+                    && zone.aabb.max.y > under.min.y
+                {
+                    zone.aabb = Aabb::new(Vec2::splat(-100_000.0), zone.aabb.half_size());
+                }
             }
-        }
+        })
+        .expect("the shaft's spec");
     }
     crate::common::reseat_quietly(sim.world_mut());
 

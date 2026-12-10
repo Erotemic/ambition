@@ -413,6 +413,21 @@ mod lift {
         assert_eq!(lift(&app).journey, None, "only a body at the panel asks for a journey");
     }
 
+    /// A holder that dies lets the panel go, and its keypad closes: no keypad
+    /// outlives its body. The cabin stays where it stands.
+    #[test]
+    fn a_holder_that_dies_lets_the_panel_go() {
+        let mut app = a_session_in(LOBBY);
+        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        press_the_panel(&mut app);
+        press(&mut app, digits_of("5"));
+        let stop = lift(&app).stop.clone();
+        crate::a_playthrough_of_the_persistent_world::die(&mut app);
+        assert!(app.world().resource::<HotelExpress>().open.is_none(), "the keypad closes with its body");
+        assert_eq!(lift(&app).holder, None, "the panel is free");
+        assert_eq!((lift(&app).stop, lift(&app).journey), (stop, None), "nothing moved the lift");
+    }
+
     /// Requests the panel takes no receipt for change nothing: a second
     /// request with a ticket in use, and any request when the book is full
     /// (the keypad says so). Two requests in one step are answered in order.
@@ -881,6 +896,94 @@ mod carried {
         (kinematics.pos.x, kinematics.pos.y)
     }
 
+    /// An apple put down on the cabin's floor rides a journey: it is where it
+    /// was put down when the cabin stops, one apple. A body that walks out
+    /// leaves it in the cabin, and finds it there, once, on coming back.
+    #[test]
+    fn an_apple_left_in_the_lift_rides_and_stays_one_apple() {
+        use ambition_content::hotel::lift::{HotelLift, LiftRequested};
+        use ambition_content::hotel::number::FloorIndex;
+        const LIFT: &str = "math_hotel_lift";
+        let mut sim = fixed_60hz_room_sim(super::LOBBY);
+        settle(&mut sim, 10);
+        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "guest_door_0"), "hotel/guest/1");
+        let (item, authored) = {
+            let mut query = sim.world_mut().query::<(Entity, &SimId, &ambition_platformer2d::held_items::ItemCustody)>();
+            query
+                .iter(sim.world())
+                .find(|(_, id, custody)| custody.in_world() && id.as_str().contains("guest%2F1#") && id.as_str().ends_with("_apple"))
+                .map(|(entity, id, _)| (entity, id.clone()))
+                .expect("room 1 has its apple")
+        };
+        sim.teleport_player(pos(&sim, item));
+        sim.step(AgentAction { attack: true, ..base() });
+        sim.step(base());
+        assert!(matches!(custody(&sim, item), Some(ambition_platformer2d::held_items::ItemCustody::Held { .. })), "picked up");
+        assert_eq!(through(&mut sim, "guest_room_door"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "corridor_west"), super::LOBBY);
+        assert_eq!(through(&mut sim, "math_hotel_lobby_lift"), LIFT);
+        // Put down in the middle of the cabin.
+        let middle = {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
+            let size = definition.spec().world.size;
+            (size.x * 0.5, size.y * 0.5)
+        };
+        sim.teleport_player(middle);
+        settle(&mut sim, 30);
+        sim.step_frame(ControlFrame { attack_pressed: true, shield_held: true, ..ControlFrame::default() });
+        settle(&mut sim, 60);
+        let item = occurrences(&mut sim, &authored)[0];
+        assert!(custody(&sim, item).is_some_and(|custody| custody.in_world()), "put down in the cabin");
+        let dropped = pos(&sim, item);
+        // Take the panel, and ask for floor 4.
+        let panel = {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
+            definition
+                .spec()
+                .placements
+                .iter()
+                .find(|record| record.id.as_str().contains("hotel_lift_panel") || record.name == "the lift panel")
+                .expect("the cabin has its panel")
+                .aabb
+                .center()
+        };
+        sim.teleport_player((panel.x, panel.y));
+        for frame in 0..40 {
+            sim.step(AgentAction { interact: frame % 4 == 0, ..base() });
+            if sim.world().resource::<HotelLift>().holder.is_some() {
+                break;
+            }
+        }
+        let holder = sim.world().resource::<HotelLift>().holder.clone().expect("the panel is taken");
+        let to = FloorIndex::from_u64(4).unwrap();
+        ambition_platformer2d::platformer::host_intents::write_host_intent(
+            sim.world_mut(),
+            LiftRequested { body: holder, to: to.clone(), sought: None, ticket: 1 },
+        );
+        settle(&mut sim, 5);
+        assert!(sim.world().resource::<HotelLift>().journey.is_some(), "the journey starts");
+        for _ in 0..600 {
+            if sim.world().resource::<HotelLift>().journey.is_none() {
+                break;
+            }
+            sim.step(base());
+        }
+        assert_eq!(sim.world().resource::<HotelLift>().stop, to);
+        let riding = occurrences(&mut sim, &authored);
+        assert_eq!(riding.len(), 1, "one apple after the journey");
+        let after = pos(&sim, riding[0]);
+        assert!((after.0 - dropped.0).abs() < 2.0 && (after.1 - dropped.1).abs() < 8.0, "where it was put down: {after:?} vs {dropped:?}");
+        // Out onto floor 4 and back: the apple stayed in the cabin.
+        assert_eq!(through(&mut sim, "math_hotel_lift_door"), "hotel/floor/4");
+        assert_eq!(occurrences(&mut sim, &authored), Vec::<Entity>::new(), "the apple is not on the landing");
+        assert_eq!(through(&mut sim, "lift_landing"), LIFT);
+        let back = occurrences(&mut sim, &authored);
+        assert_eq!(back.len(), 1, "the cabin builds the apple again, once");
+        let again = pos(&sim, back[0]);
+        assert!((again.0 - dropped.0).abs() < 2.0 && (again.1 - dropped.1).abs() < 8.0, "where it was put down: {again:?} vs {dropped:?}");
+    }
+
     /// AW4: an apple of a guest room, carried to the lobby and put down,
     /// stays in the lobby when the lobby is built again, and its own room
     /// does not make a second one: the lobby resolves the apple's record from
@@ -985,25 +1088,38 @@ mod carried {
 /// address afterwards.
 #[test]
 fn ten_thousand_addresses_resolve_and_the_world_keeps_none_of_them() {
-    let world = ambition_platformer2d::platformer::lifecycle::session_world_component::<
-        ambition_platformer2d::world::rooms::RoomSet,
-    >(a_session_in(LOBBY).world())
-    .expect("a room set")
-    .clone();
-    let before = format!("{world:?}").len();
+    let world_of = || {
+        ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::world::rooms::RoomSet>(
+            a_session_in(LOBBY).world(),
+        )
+        .expect("a room set")
+        .clone()
+    };
+    // Two worlds built apart, as two peers or a restore build theirs.
+    let (first, second) = (world_of(), world_of());
+    let alive = (first.resolved_alive(), second.resolved_alive());
     let address = |n: u64| match n % 3 {
         0 => format!("hotel/floor/{}", n * 7919),
         1 => format!("hotel/guest/{}", n * 104_729 + 1),
         _ => format!("hotel/courtyard/{n}"),
     };
-    let fingerprint = |n: u64| {
-        let room = world.resolve(&address(n)).expect("resolves");
-        (room.id().to_string(), room.spec().metadata.title.clone(), room.spec().placements.len(), room.exits().to_vec())
+    // The complete definition: every field of the spec and the exits.
+    let digest = |world: &ambition_platformer2d::world::rooms::RoomSet, n: u64| {
+        world.resolve(&address(n)).expect("resolves").canonical_digest()
     };
-    let forward: Vec<_> = (0..10_000).map(fingerprint).collect();
-    let backward: Vec<_> = (0..10_000).rev().map(fingerprint).collect();
-    assert!(forward.iter().eq(backward.iter().rev()), "a room does not depend on the order it was resolved in");
-    assert_eq!(format!("{world:?}").len(), before, "the set stores nothing per address resolved");
+    let forward: Vec<u64> = (0..10_000).map(|n| digest(&first, n)).collect();
+    let backward: Vec<u64> = (0..10_000).rev().map(|n| digest(&second, n)).collect();
+    assert!(
+        forward.iter().eq(backward.iter().rev()),
+        "a room is the same in two worlds and does not depend on the order it was resolved in"
+    );
+    let distinct: std::collections::BTreeSet<_> = forward.iter().collect();
+    assert_eq!(distinct.len(), forward.len(), "ten thousand addresses are ten thousand rooms");
+    assert_eq!(
+        (first.resolved_alive(), second.resolved_alive()),
+        alive,
+        "no resolved room outlives its caller: the set keeps none of them"
+    );
 }
 
 /// AW5: a long walk through rooms that changes nothing leaves nothing
@@ -1023,7 +1139,14 @@ fn a_long_walk_through_unchanged_rooms_leaves_nothing_behind() {
             .iter(app.world())
             .count();
         let plans = app.world().get_resource::<ambition_platformer2d::load::LoadCoordinator>().map_or(0, |loads| loads.len());
-        (save.flags().len(), ledger, roots, plans)
+        // Every resolved definition still alive: in live roots, rollback
+        // frames, prepared plans and pending loads.
+        let definitions = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+            ambition_platformer2d::world::rooms::RoomSet,
+        >(app.world())
+        .expect("a room set")
+        .resolved_alive();
+        (save.flags().len(), ledger, roots, plans, definitions)
     };
     let addresses: Vec<String> = (0..40u64)
         .map(|n| if n % 2 == 0 { format!("hotel/floor/{}", 1_000 + n * 37) } else { format!("hotel/guest/{}", 90_000 + n * 101) })
@@ -1037,7 +1160,7 @@ fn a_long_walk_through_unchanged_rooms_leaves_nothing_behind() {
         assert_eq!(live_room(&mut app), *address);
     }
     let after = measure(&mut app);
-    eprintln!("[aw5] save flags, ledger rows, live roots, load plans: warm {warm:?} after {after:?}");
+    eprintln!("[aw5] save flags, ledger rows, live roots, load plans, resolved definitions alive: warm {warm:?} after {after:?}");
     assert_eq!(after, warm, "thirty-six more rooms that changed nothing left something behind");
     assert_eq!(after.2, 1, "one live room");
 }
@@ -1133,5 +1256,130 @@ mod input_roads {
         let lift = app.world().resource::<ambition_content::hotel::lift::HotelLift>().clone();
         assert_eq!((lift.stop.digits().as_str(), lift.doors_open()), ("42", true));
         assert_eq!(room(&mut app), super::LIFT, "the lift does not move the player out of the cabin");
+    }
+}
+
+/// The lift under rollback and in the save.
+mod lift_state {
+    use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
+    use ambition_content::hotel::lift::{HotelLift, HotelLiftSection, LiftPhase, LiftRequested};
+    use ambition_content::hotel::number::FloorIndex;
+    use ambition_platformer2d::engine_core as ae;
+    use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
+
+    const LIFT: &str = "math_hotel_lift";
+
+    fn lift(sim: &Platformer2dSimHarness) -> HotelLift {
+        sim.world().resource::<HotelLift>().clone()
+    }
+
+    /// The primary body, placed at the panel at rest.
+    fn stand_at_the_panel(sim: &mut Platformer2dSimHarness) -> LiveBodyId {
+        use ambition_platformer2d::engine_core::AabbExt as _;
+        let panel = {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
+            definition
+                .spec()
+                .placements
+                .iter()
+                .find(|record| record.id.as_str().contains("hotel_lift_panel") || record.name == "the lift panel")
+                .expect("the cabin has its panel")
+                .aabb
+                .center()
+        };
+        let body = crate::neighbor_prefetch_prepares_rooms::alice(sim.app_mut());
+        let world = sim.world_mut();
+        let mut state = bevy::ecs::system::SystemState::<
+            bevy::prelude::Query<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>,
+        >::new(world);
+        let mut bodies = state.get_mut(world).expect("the body query is valid");
+        let (mut clusters, mut model) = bodies.get_mut(body).expect("the primary body has a motion model");
+        let mut clusters = clusters.as_clusters_mut();
+        ae::movement::transit_body(&mut model, &mut clusters, panel, ae::movement::TransitVelocity::Zero);
+        state.apply(world);
+        LiveBodyId::of_entity(sim.world(), body).expect("the body has an ID")
+    }
+
+    /// A journey in a sync-test session, which rewinds and replays every
+    /// frame: each phase (doors closing, moving, arriving, opening) is
+    /// replayed and agrees with itself. While the cabin moves, the save
+    /// keeps the floor it goes to; when it stops, it is there.
+    #[test]
+    fn a_journey_replays_in_every_phase_and_the_save_keeps_where_it_goes() {
+        let mut sim = Platformer2dSimHarness::new_with_options(
+            crate::common::fixed_60hz_room_options(LIFT).with_sync_test_rollback_settings(4, 10),
+        )
+        .expect("a sync-test session in the cabin");
+        let body = stand_at_the_panel(&mut sim);
+        for frame in 0..40 {
+            sim.step(AgentAction { interact: frame % 4 == 0, ..AgentAction::default() });
+            if lift(&sim).holder.is_some() {
+                break;
+            }
+        }
+        assert_eq!(lift(&sim).holder.as_ref(), Some(&body), "Interact at the panel takes it");
+        let to = FloorIndex::from_u64(7).unwrap();
+        ambition_platformer2d::platformer::host_intents::write_host_intent(
+            sim.world_mut(),
+            LiftRequested { body: body.clone(), to: to.clone(), sought: None, ticket: 1 },
+        );
+        let mut phases = Vec::new();
+        let mut saved_while_moving = None;
+        for _ in 0..600 {
+            sim.step(AgentAction::default());
+            sim.rollback_health().unwrap_or_else(|why| panic!("the journey replays the same in {phases:?}: {why}"));
+            let now = lift(&sim);
+            if let Some(journey) = &now.journey {
+                if phases.last() != Some(&journey.phase) {
+                    phases.push(journey.phase);
+                }
+                if journey.phase == LiftPhase::Moving && saved_while_moving.is_none() {
+                    let save = sim.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
+                    saved_while_moving = save.data().section::<HotelLiftSection>().value();
+                }
+            } else if !phases.is_empty() {
+                break;
+            }
+        }
+        assert_eq!(phases, [LiftPhase::Closing, LiftPhase::Moving, LiftPhase::Arriving, LiftPhase::Opening]);
+        assert_eq!(saved_while_moving.as_deref(), Some("7"), "a save taken under way keeps where the cabin goes");
+        assert_eq!((lift(&sim).stop, lift(&sim).journey), (to, None));
+        assert_eq!(lift(&sim).holder, None, "the end of the journey frees the panel");
+    }
+
+    /// A save made with the cabin at a floor of a thousand digits starts a
+    /// session with the cabin there, its doors open, its doors leading to
+    /// that floor's landing.
+    #[test]
+    fn a_save_at_a_distant_floor_finds_the_lift_there() {
+        use ambition_platformer2d::persistence::save_data::PersistedCheckpoint;
+        let digits: String = std::iter::once('3').chain(std::iter::repeat_n('1', 999)).collect();
+        let floor = FloorIndex::parse(&digits).expect("a floor in budget");
+        let mut data = ambition_platformer2d::session::AmbitionGameSaveData::default();
+        data.set_checkpoint(PersistedCheckpoint::new(LIFT, 160, 330));
+        data.write_section::<HotelLiftSection>(&digits).expect("the section is written");
+        let text = ron::ser::to_string_pretty(&data, ron::ser::PrettyConfig::default()).expect("the save writes");
+        let data: ambition_platformer2d::session::AmbitionGameSaveData = ron::from_str(&text).expect("the save reads");
+        let mut sim = Platformer2dSimHarness::new_with_options(
+            crate::common::fixed_60hz_room_options(super::LOBBY).with_save(data),
+        )
+        .expect("the session boots");
+        for _ in 0..900 {
+            if sim.step(AgentAction::default()).active_room == LIFT {
+                break;
+            }
+        }
+        for _ in 0..30 {
+            sim.step(AgentAction::default());
+        }
+        assert_eq!(sim.observation().active_room, LIFT);
+        assert_eq!((lift(&sim).stop, lift(&sim).journey), (floor.clone(), None), "the cabin is where the save left it");
+        let routes = sim.world().resource::<ambition_platformer2d::world::rooms::ZoneRoutes>();
+        let (landing, zone) = ambition_content::hotel::source::landing(&floor);
+        assert_eq!(
+            routes.route(LIFT, "math_hotel_lift_door"),
+            Some(&ambition_platformer2d::world::rooms::ZoneRoute::To { room: landing, zone }),
+            "the doors lead to that floor's landing"
+        );
     }
 }

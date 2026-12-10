@@ -235,6 +235,11 @@ The older statement that netplay is "not a goal this year" is no longer a reliab
 
 ## Current execution
 
+[Semantic authorability](engine/semantic-authorability.md) coordinates the
+next architecture slices around real authoring customers, local verification
+and bounded discovery. It retains the existing product order, owner plans and
+routine verification gates; the initial implementation evaluation is pending.
+
 Read the rows in `queue.md` before you pick up work; the queue is the only list
 of selected executable rows, and this page does not copy it. The active queue
 currently uses one P0 section; the numbered **Current order and selection**

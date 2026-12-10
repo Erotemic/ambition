@@ -162,6 +162,21 @@ explicit refusals and unsupported cases in the census.
 There is no required port count or demonstration count. A feature slice
 proves its own composition. It does not prove that these groups are complete.
 
+### Customer-driven authorability (SA4)
+
+The [semantic authorability campaign](semantic-authorability.md) selects the
+next actual gameplay composition task, not a renewed census. The later
+[capability census](script-first-capability-census.md) records its original
+P0/P1 gaps as closed. Keep completed mechanics and acceptance. For a new
+customer, first try the existing authored data and native operations through
+the prebuilt host. Where the feature needs a reusable missing operation,
+complete it at the native owner and compose it through the established
+interface. If already expressible, do not add a Rust adapter or another port.
+Measure whether the customer can be authored without unnecessary engine
+changes, with actionable rejection and actual native outcomes. Existing game
+plans own encounter design and feel; do not change product requirements to
+fit the evaluation. No port or schema count is an acceptance criterion.
+
 ## First-slice receipt (2026-11-17)
 
 - The new flagship feature is the Boss of the Game's encore stage jets

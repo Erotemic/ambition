@@ -17,6 +17,15 @@ Record the active writer, installer, caller, lifetime, generation and the
 cheapest existing behavioral test for that seam. Do not regenerate the whole
 repository index or run the whole workspace suite to begin this work.
 
+The [semantic authorability campaign](semantic-authorability.md) selects
+I2/I3 or CONTENT-AS-DATA follow-ups when a real authored task still requires
+an avoidable native build or lacks a truthful preparation/activation result.
+Keep the shipped schema census and existing reload contracts; restart is
+acceptable for world manifests under the current rule. Do not migrate
+engine-owned defaults or reopen completed reload families to improve counts.
+Use the existing built-host edit loop and report preparation, activation and
+local validation latency separately from native compile costs.
+
 ## Dependency graph and delivery cuts
 
 ```text

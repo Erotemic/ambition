@@ -1,0 +1,189 @@
+# Semantic authorability and local correctness
+
+**State:** selected coordinating campaign, not an implementation receipt.
+**Execution:** [the queue](../queue.md#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
+selects the next work. Focused owners retain the design and acceptance of
+mechanics. This page owns the shared objective, evaluation and selection of
+bounded customer slices; it is not a second execution ledger.
+**Initial source:** `7eb01ad431d4` (2026-12-10 UTC). Re-measure on the actual
+working head. No new model, build, gameplay or timing results are claimed.
+
+## Objective
+
+Make a correct change require less nonlocal knowledge, fewer decisions and
+less time to learn whether it worked. A roughly 27B-class model is a useful
+stress test, not a constraint on the architecture or the target model size.
+The desirable outcome is an engine that smaller models and human authors can
+use to build games, not an engine rewritten around a particular agent.
+
+Keep three kinds of work distinct:
+
+- **Content:** edit authored definitions, maps, movesets, dialogue and tuning
+  through existing schema, preparation and publication paths.
+- **Composition:** orchestrate existing native capabilities through authored
+  flows, cutscenes, Rhai, WASM or linked Rust as appropriate; the caller
+  expresses intent and observes native outcomes.
+- **Native mechanics:** improve the domain-owned operation when a real
+  customer needs a new semantic primitive or an invariant cannot be expressed
+  safely. Do not force a scripted solution where native ownership is correct.
+
+Optimize for semantic locality, not file length, port count, crate count,
+number of guards or amount of documentation. Preserve Bevy-native authority,
+optional profiles, fixed-step and replay semantics, explicit identity and
+lifetime, transactional publication and the independent game consumers.
+The goal is a narrow, complete consumer contract, not a simpler-looking API
+that conceals additional caller obligations.
+
+## Current starting point
+
+Preserve the landed content migration and script-first capability census:
+[CONTENT-AS-DATA](../queue.md#content-as-data--content-still-written-as-rust)
+records the November 30 census (43 schemas in Ambition's shipped pack, only
+`world_manifest` requiring a restart rather than reload), and the
+[script-first capability census](script-first-capability-census.md) closes its
+original P0/P1 gaps. Neither proves that every new feature is authorable.
+Find an actual feature that needs an unnecessary native edit rather than
+reopening a census or introducing another scripting backend.
+
+The routine [test lane](../test-suite-rationalization.md) and existing
+`select_tests.py` already select changed packages, dependents and integration
+modules. That is a final verification lane, not necessarily a cheap edit
+loop. `agent_query.py task` already gathers task evidence; improve its
+precision and boundedness rather than replacing it. The existing retrieval
+evaluations explicitly do not test gameplay correctness.
+
+## Evaluation contract (SA0 and SA8)
+
+Before changing the architecture, pin a small representative baseline and
+collect results. Establish the smallest useful suite first; do not postpone
+all engineering until a large model benchmark infrastructure exists. A
+benchmark may replay a real historical change from its pre-change revision if
+the source, assets and acceptance can be reconstructed, or use a fresh task
+with independently specified behavior. Do not revert production code merely
+to create a benchmark. Reuse actual domain witnesses where sufficient.
+
+Record the exact repo and submodule revisions, asset availability, task
+prompt, starting state, model/checkpoint and quantization, context and
+reasoning settings, harness/tool permissions, token/time budgets, machine,
+cache state and validation commands. Use the same model configuration,
+prompts, budgets and equivalent starting behavior for before/after pairs.
+Keep evaluator details separate from the agent prompt where possible. Record
+failed, blocked, timed-out and partially correct attempts as such; do not
+count a patch, a green zero-test filter, a plausible explanation or a skipped
+verification as success. Separate infrastructure failure from model failure.
+Repeat enough paired tasks to expose variability; report raw outcomes and
+sample size rather than implying statistical certainty from a handful of runs.
+Do not require hosted-model tokens or GPU availability to run ordinary CI.
+
+Measure task success (independent behavior and regression checks), elapsed
+wall time, input/output tokens when observable, source inspected or retrieved,
+files changed, unnecessary native edits, wrong-owner attempts, time to first
+useful diagnostic, verification time and human intervention. Retain failures
+with the first missing fact, misleading path, unowned invariant or slow
+feedback step. Missing telemetry is missing, not zero. Reuse the existing
+measurement ledger and retrieval suite; keep implementation evaluations
+separate from `.agent/retrieval_evals.yaml`. Keep expensive/repeated model
+trials out of the routine test lane. Store compact reproducible receipts in
+`dev/` and link them here; do not make the plan a run log.
+
+Initial customer candidates (select a few reproducible cases, not all at once):
+
+| Task | What independently proves the change |
+| --- | --- |
+| NPC draws and throws an inventory bomb | Native custody, item identity, debit and launch/aftermath; no staged ground bomb or presentation-owned inventory mutation |
+| Add a variant of a working fighter attack or hazard | Authored definition selects the real mechanism; admission, contact/outcome and interruption as relevant |
+| Condition-controlled door or puzzle reward | Native mechanism and authoritative condition; refusal and once-only reward/persistence where relevant |
+| Compose an encounter phase using installed attacks, portals and signals | Real encounter transition and outcomes, including refusal/retirement; no fake boss-specific mechanical path |
+| Diagnose a portal or action failure | Find the actual owner and cut, reproduce the defect, apply and verify the smallest correction |
+| Add a character/loadout variant using existing art | Prepared references and supported capabilities resolve; appearance does not become mechanical authority |
+
+Include at least one content-only, one composition and one native task. Use
+real customer work such as the [GNU-ton encounter](../game/gnu-ton-fight-debts.md)
+when its product requirements call for it; the campaign does not authorize
+changing boss choreography to fit an abstraction. No new art or pose work is
+required by the benchmark when existing assets suffice.
+
+## Proposed working targets
+
+These are initial hypotheses, not measurements or mandatory timeout floors.
+Time from edit to a useful result includes startup, preparation, compile/link
+and test as applicable. Report warm and cold costs separately; do not hide a
+slow cache fill, an expensive dependency build or the work of selecting tests.
+
+| Edit/decision loop | Initial target |
+| --- | --- |
+| Bounded initial task orientation | Under 5k tokens |
+| Routine content / composition task source context | Under 10k / 25k tokens respectively, with opt-in expansion |
+| Content/schema/script validation, built host | 1-5 s |
+| Focused local rule / headless behavior witness, warm | 5-30 s |
+| Focused native edit verification, warm | Under 2 min |
+| Routine verification | Existing under-20-min objective; unchanged coverage policy |
+| New independent registration obligations for one semantic fact | Prefer one owner declaration, derived consumers |
+| Native files changed for an already-supported content edit | Zero |
+
+Failure to meet a target identifies work to measure; it does not authorize
+removing coverage or discarding required diagnostics. Separate source-only,
+prepared-content, local-native, assembled-profile and hosted/replay evidence.
+
+## Delivery slices and their owners
+
+The queue holds selection and the following IDs name cross-owner outcomes,
+not independent migrations. SA0, SA1 and SA2 can proceed concurrently when
+checkouts and measurements are coordinated. Obtain the baseline before
+claiming gains. SA3/SA4 choose the next concrete customer, with SA5 alongside
+that customer. SA6/SA7 are driven by the remaining failures, not prerequisites
+to every content task.
+
+| Slice | Owner and deliverable |
+| --- | --- |
+| SA0 — Baseline | This page: pinned tasks, independent acceptance and first comparable runs |
+| SA1 — Local verification | [Performance and iteration](performance-and-iteration.md) and [test rationalization](../test-suite-rationalization.md): one cheap, explicit local lane using existing selection/preflight; no silent substitution for final gates |
+| SA2 — Bounded discovery | [Authoring A1/A2/A9](authoring-and-tools.md): existing task query yields a small actionable packet with corpus status and escalation; prune stale entry paths and receipts where safe |
+| SA3 — Complete operations | [Domain contracts](extension-domain-contracts.md), [architecture](architecture.md) and the actual mechanical owner: one admitted execution/result path, used by real consumers; remove redundant semantic paths |
+| SA4 — Gameplay authorability | [Script-first](script-first-ambition-gameplay.md), [fast iteration](fast-iteration-implementation.md) and game pack owners: next real feature through data/procedural composition after any necessary native improvement |
+| SA5 — Behavioral checks | [Headless verification](headless-verification.md): small reusable native scenario setup, execution and diagnostics; preserve required full-profile witnesses |
+| SA6 — Structural correctness | [Composition](capability-and-runtime-composition.md) and [simulation authority](simulation-authority-and-determinism.md): single-source declarations and phase/visibility contracts for demonstrated gaps |
+| SA7 — Targeted decomposition | [Actor kernel](actor-monolith-decomposition.md), [public SDK](public-sdk-1.0.md) and other owning modules: reduce exposed obligations or measured implementation context; keep meaningful private boundaries |
+| SA8 — Reassessment | This page: paired task results, remaining failures routed to owners; retire the campaign when no selected actionable slice remains |
+
+For every selected customer, locate the native owner first. Demonstrate the
+existing route and record what the author must understand or duplicate. Where
+necessary, change the native owner and migrate the real consumers, then prove
+the authored operation works using a built host. Document the public operation,
+preconditions, accepted/refused/terminal outcomes, scope, ownership and
+verification entry point at the owner. Record whether the task needed a
+native change, which invariant moved behind the boundary and whether the
+local feedback became cheaper. Retire the duplicate path, not just a helper.
+
+When assigning models, use a stronger model for ownership, protocol,
+scheduling or schema design and new reusable infrastructure. Smaller models
+can implement actual authored customers, localize gaps and perform bounded
+migrations along established seams. This is a suggested division, not a
+requirement to use a particular vendor/model or to run unreviewed changes.
+
+## Constraints and completion
+
+- Prefer unconstructible invalid states, then local typed/preparation errors,
+  then focused native witnesses, then global guards where genuinely global
+  properties need them. Delete a guard only after equivalent enforcement is
+  demonstrated; no broad anti-guard campaign.
+- No arbitrary file size ratchet, blanket module split, speculative framework,
+  new ECS/service locator, second simulation, universal scenario DSL or
+  parallel gameplay implementation. No repository split as a prerequisite.
+- No reopen of completed packets without a reproduced gap. No port-count,
+  test-count, schema-count or token-count-only success claims. Keep required
+  replay, profile, absence, visual and platform checks where the change needs
+  them; local green is not final green.
+- Keep the execution queue singular; archive completed receipts per the
+  existing planning/link contracts, not by discarding inbound anchors or
+  maintainer decisions. Do not enlarge cold-start reading to explain this
+  campaign. Use compact source-backed references and generated discovery.
+
+A slice completes when its real customer works, its owner contract and
+appropriate validation are updated, and the receipt states the evidence and
+limitations. Campaign completion requires paired implementation results,
+working cheap feedback and evidence that the chosen authoring tasks need
+less nonlocal knowledge or fewer native edits without weakened correctness.
+Unmet targets and other discoveries belong at their existing owners with
+concrete next actions; do not keep this coordinating row alive indefinitely
+for general engine improvement.

@@ -20,6 +20,29 @@ Procedural power means arbitrary computation and new owned state. It does not me
 arbitrary mutation of other owners. A missing reusable service is engine work;
 subsequent algorithms using that service remain module-only edits.
 
+### Complete native operations (SA3)
+
+The [semantic authorability campaign](semantic-authorability.md) selects
+customer-driven improvements to this contract. A semantic operation must
+encapsulate its mechanical invariants behind the appropriate native owner or
+explicit cross-domain admission boundary. A caller should not have to assemble
+a correct state by independently changing inventory, custody, entity identity,
+combat state, room membership or presentation. A shared helper that leaves
+those obligations to each caller is not completion.
+
+Start with an actual authoring operation (for example, drawing and throwing
+an owned item, or requesting a combat action). Trace admission, execution,
+refusal, completion, lifetime and replay in source and native witnesses.
+Determine which obligations are truly mechanical and which are orchestration
+or presentation. Migrate overlapping input, AI, direction and procedural
+paths to the same native execution where their semantics match. Distinct
+semantics or genuine policy differences remain explicit; no universal command
+bus is selected. Presentation observes admitted facts and owns depiction,
+not inventory accounting or custody. Expose the operation using existing
+ports/data/SDK, and prove a real caller no longer has to reproduce its hidden
+protocol. Preserve the contract card below and existing positive, negative
+and replay evidence where applicable.
+
 ## Keep protocol dependencies small
 
 The portable core supplies schema/wire primitives, checked call handles, execution

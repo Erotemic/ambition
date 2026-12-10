@@ -700,6 +700,34 @@ admission in `PlayerInput`; startup checkpoint restoration can run before
 gameplay is enabled; item capture observes settled custody. Empty optional
 phases must not stop required phases.
 
+### Single-source declarations and causal visibility (SA6)
+
+The [semantic authorability campaign](semantic-authorability.md) selects
+bounded extensions where a new domain fact still requires independent manual
+registration. Start from the landed `DomainDeclaration` and installer-local
+session lifetime declarations above. Trace actual duplication for save codec,
+phase membership or content registration before choosing a packet; do not
+assume those three meanings have identical owners or lifetimes. Derive
+consumers from the authoritative declaration when they describe the same
+fact, preserve optional profiles and independent providers, and keep
+persistence distinct from rewind where their contracts differ. No umbrella
+descriptor that imports every domain or replaces Bevy plugin composition.
+
+Prefer construction/typing that makes a missing contribution impossible;
+otherwise provide local diagnostics with the missing declaration's owner and
+profile. A guard becomes redundant only when the relevant failure is actually
+unconstructible or otherwise equivalently detected. Prove one real consumer
+and its omission/invalid case before retiring any corresponding guard.
+
+For scheduling, extend the public milestone contract above with the writer,
+required input cut, output visibility (including deferred flush), rollback
+scope, run conditions and meaningful within-phase dependencies. Start at a
+concrete ordering defect or high-authority boundary; distinguish causal edges
+from incidental ordering. Use the existing named phases and sets, not a flat
+new scheduler. [Simulation authority](simulation-authority-and-determinism.md#s5--phase-and-ownership-decomposition)
+owns the deterministic execution and replay acceptance. Preserve relevant
+profile/absence and native replay witnesses when changing ordering.
+
 ## Separation mechanisms
 
 | Mechanism | Legitimate use | Reject |

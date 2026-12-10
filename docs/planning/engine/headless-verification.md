@@ -36,6 +36,33 @@ headless from some state, fix that first. Do not build a proxy.
 Headless runs decode art. A headless run is a real asset consumer, so
 residency, ownership and draw-stage claims can be asserted without a window.
 
+## Focused behavioral scenarios (SA5)
+
+The [semantic authorability campaign](semantic-authorability.md) selects the
+smallest reusable scenario interface needed by actual gameplay authors. Build
+on the existing simulation harness, setup/observation APIs and focused owner
+fixtures. First exercise one inventory/action or encounter customer through
+real admission, execution and outcomes; reuse the next customer to establish
+what is genuinely general. Prefer named fixtures and parameterized setup to
+another universal scenario language or hand-built simulated proxy.
+
+A scenario should name its selected profile, starting state/subject identity,
+inputs or admitted requests, bounded tick progression and authoritative
+observable assertions. Use explicit predicates and bounded waits; report the
+first refused or missing operation, phase/subject and observed result where
+available. Distinguish asset/setup failure from mechanic failure and assertion
+failure. Do not use private state injection to bypass the admission being
+tested. Test native failure and success where the invariant requires both;
+replay and cross-profile witnesses remain required when the claim depends on
+them. A minimal composition does not replace hosted integration, and headless
+mechanical success does not prove visual quality.
+
+Aim for a useful warm result in 5-30 s including setup. Retain the smallest
+stable invariant witness rather than accumulating tests for individual
+choreographies. Use existing trace/capture tools for richer diagnostics and
+record which actual systems and assets the scenario exercises. Coordinate
+local lane selection with [test rationalization](../test-suite-rationalization.md).
+
 ## Test invariants, not tuned values
 
 The strongest tests are symmetry and covariance under the relativity

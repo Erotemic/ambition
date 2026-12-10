@@ -130,6 +130,10 @@ links to.
 
 ### Engine: architecture
 
+- [`engine/semantic-authorability.md`](engine/semantic-authorability.md)
+  — coordinating campaign for bounded agent context, complete semantic
+  operations, cheap verification and paired implementation evaluations;
+  selects work through the existing queue and focused owners.
 - [`engine/remaining-gameplay-and-authoring-work.md`](engine/remaining-gameplay-and-authoring-work.md)
   — reconciliation of the delivered audits and chargen work, missing gameplay
   contracts, remaining pose work, and links to unfinished work at its owners.

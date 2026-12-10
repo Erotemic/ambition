@@ -145,6 +145,15 @@ Examples should be complete enough to compile, prepare content, advance behavior
 and explain a deliberate failure. A one-line API sample with hidden global
 initialization is insufficient for an external author.
 
+For [semantic authorability](semantic-authorability.md) (SA3/SA7), choose
+the next public surface improvement from a real consumer's unnecessary
+knowledge or competing execution paths. A narrow complete native operation,
+with its admission and result contract, is more useful than exposing a
+smaller-looking namespace that still requires manual registration or custody
+work. Reuse the selected profile and authoring projections above. Demonstrate
+the consumer with existing production interfaces and its failure case; avoid
+blanket facade renaming or crate extraction for size alone.
+
 ## Failure and compatibility contracts
 
 Preparation errors report provider, definition, field/reference, expected kind

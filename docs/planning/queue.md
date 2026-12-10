@@ -50,7 +50,12 @@ calling it done, and go on to the next.
    proves A1–A10 on desktop Linux (`9c1ccf62d`); keep its fixtures. The older
    [runtime authoring audit](engine/runtime-authoring-audit-2026-11-14/README.md)
    proposes migrations that need their own product benefit first.
-4. **Architecture and correctness.** [ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries) (the
+4. **Architecture and correctness.** [SEMANTIC-AUTHORABILITY](#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
+   coordinates the next bounded architecture slices: cheap local verification,
+   task discovery and complete native operations for real authored customers.
+   Start its actionable baseline/local-loop/discovery work before further
+   speculative decomposition; do not defer the earlier product priorities.
+   [ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries) (the
    2026-11-21 plan), [EXECUTION-COST](#execution-cost--specialize-gameplay-work-at-its-actual-inputs), [BUILD-BOUNDARIES](#build-boundaries--share-implementation-after-typed-selection),
    [AP14](#ap14--actor-kernel-decomposition), [A7](#a7--make-item-occurrence-authority-explicit-where-it-carries-a-real-invariant) and [TEST-LANES](#test-lanes--keep-required-test-lanes-executable). The
    [reassessment](engine/architecture-reassessment-and-composable-multiplayer.md)
@@ -88,6 +93,44 @@ or updating their source. Check with
 `python3 scripts/checks/check_planning_anchors_resolve.py`.
 
 ## P0 — architecture and correctness
+
+### SEMANTIC-AUTHORABILITY — make correct changes require less nonlocal knowledge
+
+**Owner:** [semantic authorability and local correctness](engine/semantic-authorability.md).
+**State:** SELECTED; initial baseline and implementation pending. This row
+coordinates existing owners, not a parallel execution queue. The earlier
+portal, Hobford and script-first product priorities remain in force.
+
+**Customer:** routine content/gameplay work by smaller models (roughly 27B
+class), and bounded native changes by any author. The current built-host
+script/data paths and routine test selector exist, but a successful routine
+lane or schema census does not show that a particular change is easy to
+localize, author and verify. Re-measure rather than copying historical counts.
+
+**Next action:** SA0: select and pin a few representative implementation tasks
+(content, composition and native), their independent acceptance and model/run
+configuration. SA1: use the existing test selector and build preflight to
+measure a warm local-edit path and implement the smallest useful local lane.
+SA2: extend the existing task query with a bounded, source-backed packet and
+explicit corpus availability. These three can proceed concurrently; establish
+baseline results before claiming gains. Then choose the next real gameplay
+customer for SA3/SA4 (native ownership and authored composition), with SA5
+(focused behavior) alongside it. Route declaration/scheduling and decomposition
+failures to their existing owners (SA6/SA7). Do not reopen the completed
+script-first or content-data census merely to increase counts.
+
+**Acceptance:** recorded before/after implementation evaluations (SA8),
+including failures and infrastructure limits; a working cheap local feedback
+path that names its evidence and outstanding final gates; bounded task
+orientation; and real authored customers using complete shared native
+operations with no avoidable engine edits. Preserve required profile/replay
+and routine checks. Owner-specific acceptance remains with
+[ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries),
+[TEST-LANES](#test-lanes--keep-required-test-lanes-executable),
+[CONTENT-AS-DATA](#content-as-data--content-still-written-as-rust),
+[I2/I3](#i2i3--finish-independent-content-authoring-and-safe-reload) and
+[AP14](#ap14--actor-kernel-decomposition). Retire this row when its selected
+cross-owner outcomes are demonstrated; route remaining work to those owners.
 
 ### ARCHITECTURE-COMPOSITION — link owned facts and preserve causal boundaries
 

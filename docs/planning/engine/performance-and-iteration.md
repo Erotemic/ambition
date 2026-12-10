@@ -300,6 +300,17 @@ Measure and improve:
 A new test/measurement script that invokes Cargo repeatedly must use the shared
 preflight rather than becoming a second unguarded build road.
 
+The [semantic authorability campaign](semantic-authorability.md) selects
+local edit feedback as distinct from the routine verification lane. The
+[test owner](../test-suite-rationalization.md#local-edit-feedback-sa1) owns
+selection and coverage. Measure end-to-end wall time (including selection,
+cache invalidation, compile/link and setup) and time to first actionable
+result for a real paired edit. Proposed warm targets: content validation
+1-5 s, focused behavior 5-30 s, native local check under two minutes. Report
+cold/no-op costs separately and which profile actually ran. Do not claim
+improvement from moving cost to an unmeasured preparation step or silently
+replacing the final gate.
+
 ### P1 — population scaling
 
 Re-run throughput curves when architecture or brain/perception work changes the

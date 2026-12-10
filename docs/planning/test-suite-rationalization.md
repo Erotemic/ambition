@@ -10,6 +10,34 @@ contracts. Confidence per unit of engineering cost, not test count.
 asked for a written record before each probe deletion. This effort replaces
 that rule with the grouped record below.
 
+## Local edit feedback (SA1)
+
+The [semantic authorability campaign](engine/semantic-authorability.md) adds
+an edit-loop objective alongside, not instead of, the routine under-20-minute
+lane. Extend the existing `select_tests.py` / `scripts/lib/test_selection.py`
+and established runner/preflight. First measure a no-op and a small real
+native edit with the actual feature selection; package-only Cargo builds can
+invalidate a warm workspace cache (see the selection receipt below).
+
+Provide a deliberately local mode: changed paths or an explicit owner select
+its cheapest relevant validation (content preflight, package check, focused
+rule tests or tooling checks). Prefer tests that exercise the owner directly
+without an App boot when the invariant is truly local. Where a behavior
+needs installed systems, select the smallest real native composition instead.
+Report commands, reasons, actual matching test count, unavailable inputs and
+what remains untested; never treat an empty match or unknown owner as green.
+A proposed warm target is under two minutes for native feedback. Preserve
+shared Cargo target/headroom policy, feature/profile truth, and existing
+assembled, Smash, replay and architecture checks when applicable.
+
+Move an integration assertion to a cheaper owner test only when it proves the
+same rule; keep an independent composition witness for integration-sensitive
+behavior. Reuse fixtures and remove genuinely redundant cases instead of
+adding a permanent test for every content variant. Local feedback is not
+permission to weaken the final verification policy or silently change
+`--changed`. Record edit-to-first-diagnostic and edit-to-result costs at the
+[performance owner](engine/performance-and-iteration.md).
+
 ## Baseline
 
 The per-test ledger (`dev/ambition_dev_measurements/test_cost.jsonl`,
@@ -287,9 +315,8 @@ runs whenever a crate is selected; the 991 s row above did not count it.
 | 2026-12-09, `ba192abe0`: the same edit, warm (same failure) | 176 s | 242 s | 303 s | 165 s | 298 s | 1210 s |
 | 2026-12-09, `432a1de86`: the combat edit with the published sheet-text pack and the dependency removed (51 crates, 149 modules) | 168 s | 210 s | 177 s | 129 s | 291 s | 989 s |
 | 2026-12-09, `432a1de86`: the same edit, run again | 164 s | 196 s | 178 s | 130 s | 299 s | 989 s |
-| 2026-12-09, `ac5312192`: the combat edit after the digest change and a day of merges | 167 s | 391 s | 176 s | 126 s | 293 s | 1166 s |
 
-Every job passed in each run from `c06992546` on, except the two `ba192abe0` runs. At `432a1de86` the unit job fell from 303 s to 178 s and the demo apps from 165 s to 130 s, because each process that builds a sprite library reads one pack of sheet texts instead of opening 15,712 files on the virtiofs checkout (see prevalidated-content-artifacts.md). The lane passes in 989 s, under 20 minutes. At `ac5312192` it took 1166 s, still under 20 minutes; the integration job rebuilt the crates a day of merges had changed (391 s against 210 s), and the other jobs matched `432a1de86`. The warm combat edit at `4cacc1a5d` is 18 s slower than at `3358732e0`, from the tests merged in the day between, and is 7 s under 20 minutes. Its jobs run one after another and the unit job runs its 127 libtest binaries one at a time, so a binary's single-threaded tail is the next lever; refreshing the routine tier from the `ceb8c7aa8` full run would not be (it puts 737 `app_it` tests at 10 s or more against the 888 the tier skips now). The core edit selects 89 of 127 crates,
+Every job passed in each run from `c06992546` on, except the two `ba192abe0` runs. At `432a1de86` the unit job fell from 303 s to 178 s and the demo apps from 165 s to 130 s, because each process that builds a sprite library reads one pack of sheet texts instead of opening 15,712 files on the virtiofs checkout (see prevalidated-content-artifacts.md). The lane passes in 989 s, under 20 minutes. The warm combat edit at `4cacc1a5d` is 18 s slower than at `3358732e0`, from the tests merged in the day between, and is 7 s under 20 minutes. Its jobs run one after another and the unit job runs its 127 libtest binaries one at a time, so a binary's single-threaded tail is the next lever; refreshing the routine tier from the `ceb8c7aa8` full run would not be (it puts 737 `app_it` tests at 10 s or more against the 888 the tier skips now). The core edit selects 89 of 127 crates,
 so it runs under the wide tier (every test of 6 s or more goes to the full
 run) and finishes sooner than the narrower combat edit; with the rollback
 adapter at opt-level 0, rebuilding under a deep crate no longer pushes the

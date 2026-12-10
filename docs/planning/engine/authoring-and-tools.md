@@ -127,6 +127,32 @@ The domain contracts in
 remain the main source of comprehension; a more complete index cannot
 repair an operation that discards its own meaning.
 
+### Bounded task discovery (SA2)
+
+The [semantic authorability campaign](semantic-authorability.md) selects this
+refinement of A1/A2/A9. `agent_query.py task` already returns tools, docs,
+files, symbols, ECS evidence and tests; make its initial result a small
+ranked packet, not six independent large search lists. Aim for under 5k
+tokens for initial orientation, with explicit expansion by owner or question.
+
+For an identifiable task, return likely owner(s), a reason/source pointer,
+module map or public operation/schema, one relevant production example,
+applicable invariants and the cheapest sufficient verification command plus
+any remaining gates. For a cross-domain operation, locate the authoritative
+writer, callers, installation/phase, identity and lifetime evidence as needed;
+do not imply a static search proves completeness or execution. Report ties,
+missing/stale/partial indexes and what to inspect next. Reuse the source
+coverage work above, the existing test selector and module packets. No new
+manual graph or separate agent navigation service.
+
+Keep root orientation focused on rules, commands and task-specific pointers.
+Measure the actual reading burden before rewriting AGENTS.md; retain standing
+policy and necessary warnings, do not impose an arbitrary line ceiling.
+Reduce queue/plan history only where the existing planning contracts allow it;
+preserve cited receipts, headings and provenance. Test the existing retrieval
+cases plus a few task cards across native, content and submodule owners;
+implementation success is assessed separately in SA0/SA8.
+
 ## A3 - intent-level mutation and reviewable plans
 
 Direct edits are appropriate for simple source formats. Fragile formats such as

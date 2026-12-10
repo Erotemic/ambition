@@ -220,6 +220,66 @@ Do not start a duplicate owner or ship a temporary second authority to avoid
 a conflict. Record an actual blocked dependency in the queue. Do not stop
 for ordinary reversible design choices or await a whole unrelated campaign.
 
+## AW0 receipt (2026-12-10, source `3e1a47408436`)
+
+Static census; no build or runtime timing. Warm `cargo check -p ambition_app --tests`: 1 min 28 s.
+
+| Domain | Finite assumption | Cut |
+| --- | --- | --- |
+| Live identity | `LiveRoomDefinition(usize)` indexes `RoomSet.rooms`; one canonical rollback codec (`rooms/rollback.rs`) stores the index; `room_set_checksum` hashes `activation`/`start` indices. Checkpoints, party travel and peer plan identity already use string ids. | AW1 |
+| Graph | Private petgraph in `rooms/graph.rs`; links to rooms outside the set are dropped at construction. `RoomTransition.target_room`, `ActiveRoomTransitionLoad.{source,target}_room`, `StagedRoomTransition.target_room`, `RoomConstructionPlan.target_index` and the pending publication carry catalog indices. | AW2/AW3 |
+| Routes and prefetch | `route`, `neighboring_room_indices_of`, `neighbors_nearest_first`, errands, autoplay, parallax/sprite residency and music preparation use indices. Route search is a whole-catalog BFS. | AW2/AW3/AW5 |
+| Foreign origins | `OccurrenceContinuity.world: &[RoomSpec]` (construction/mod.rs) and `authored_occurrence_request` (construction/lib.rs, from pickup) scan every room. | AW4 |
+| Fingerprint | `world_identity.rs` serializes every room, the canonical links and the LDtk runtime index. | AW5 |
+| Presentation | Painted LDtk layers use `level_set_for(spec.id)`; the map/minimap are built from LDtk levels; music bindings, story triggers and content stagers match exact ids. Parallax, props, lights, asset manifest and default music read the `RoomSpec`. | AW6 (template area field; map node policy) |
+| Persistence | Placement `SimId` excludes the room id, so every clone of a template shares saved placement state unless the generator namespaces placement ids. | AW4/AW6 |
+
+Regression witnesses selected: the world crate's room graph tests,
+`ambition_platformer2d_session` rooms/checkpoint tests, publication `stage`
+tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
+`neighbor_prefetch_prepares_rooms` and `hall_transition_cover`.
+
+## AW1–AW4 receipts (2026-12-10)
+
+- **AW1/AW2** (`40018c7fbf`): `LiveRoomDefinition` is a shared handle to an
+  immutable definition (catalog version or resolved room) with its exits;
+  identity is the address. `RoomSet::resolve` is the one address lookup:
+  catalog id, else the `RoomSource` that owns the domain (admission refuses
+  overlapping domains and a catalog room inside a domain). Plans, pending
+  publications, transition loads and peer authorizations carry definitions;
+  `TargetRoomUnresolved` refuses before retirement. Rollback clones the handle
+  (schema v585). Neighbour queries return addresses without resolving, so
+  per-frame prefetch and residency never generate a room. Routes and layout
+  warnings stay catalog-local. `rooms::seed` (BLAKE3 derive, SplitMix64,
+  pinned vectors) and `RoomSpec::instantiated_at` (per-address durable ids).
+  World tests: cold resolution, refusal, catalog↔source doors, activation by
+  address, admission refusals, held-version retention.
+- **AW3**: no protocol change was needed: a crossing resolves its target in
+  the sim at the crossing tick, and the transaction resolves the intent's
+  address again during preparation (`TARGET_LOOKUP_WORK`). Native witnesses
+  (`app_it hylberts_hotel_rooms`): lobby → sections 0–2 and guest rooms 6
+  and 7 across the section boundary and back to the same door; cold native
+  travel into a 1,000-digit room, out to its section, service lift home.
+- **AW4**: the occurrence ledger notes each authored occurrence's origin
+  address from its `SpawnOrigin` when it is carried or crosses (rollback,
+  save: `PersistedOccurrence.origin`). Reconstruction and checkpoint custody
+  resolve only the noted origin; a row without one (older current-version
+  save) falls back to the catalog under `TODO(compat-remove)`. Witness: an
+  apple of `hotel/guest/1` carried to the lobby comes back there once, and
+  its home does not make a second one.
+
+- **AW5**: checkpoint resume, checkpoint restore, map travel and level
+  departures resolve their room by address. Map visit flags are written for
+  authored rooms only (a resolved room has no map node). Witnesses
+  (`hylberts_hotel_rooms`): a save naming a 1,000-digit room, written to RON
+  and read back, resumes there in a new process; a restore returns to a
+  1,000-digit checkpoint; 10,000 distinct addresses resolve identically in
+  both orders and the set's state does not grow; 40 distinct rooms entered
+  natively leave save flags, ledger rows, live roots and load plans at their
+  warm values (2, 0, 1, 2). Not run: a rollback/peer crossing into a resolved
+  room (the peer path is unchanged and covered for catalog rooms), Android
+  and web.
+
 ## Implementation order and acceptance
 
 Complete the smallest native vertical slice first. Each slice must leave the

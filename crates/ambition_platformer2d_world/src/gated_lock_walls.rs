@@ -230,7 +230,7 @@ fn gated_lock_walls_to_publish(
     let live = live.get_or_insert_with(|| LiveRoomQuery::new(world));
     let live_rooms: Vec<(Entity, crate::rooms::LiveRoomDefinition)> = live
         .iter(world)
-        .map(|(root, definition)| (root, *definition))
+        .map(|(root, definition)| (root, definition.clone()))
         .collect();
 
     // ⭐ THE ROOMS' WALLS ARE READ ONLY WHEN THE CACHE IS ACTUALLY BEING
@@ -245,7 +245,7 @@ fn gated_lock_walls_to_publish(
         };
         let ids: Vec<(Entity, crate::rooms::LiveRoomDefinition, String)> = live_rooms
             .iter()
-            .map(|(root, definition)| (*root, *definition, set.spec(*definition).id.clone()))
+            .map(|(root, definition)| (*root, definition.clone(), definition.id().to_string()))
             .collect();
         (ids, set.is_changed())
     };
@@ -298,7 +298,7 @@ fn gated_lock_walls_to_publish(
                     let Some(set) = rooms.iter(world).next() else {
                         return None;
                     };
-                    authored_gated_lock_walls(set.spec(*definition))
+                    authored_gated_lock_walls(set.spec(definition))
                         .into_iter()
                         .map(|wall| CachedWall {
                             question: prepare_question(id, &catalog, &wall),

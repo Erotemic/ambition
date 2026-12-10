@@ -28,7 +28,7 @@ use super::surfaces::{
 };
 use ambition_platformer2d_world::rooms::{
     CameraClampMode, CameraZoneSpec, KinematicPathSpec, LoadingZone, LoadingZoneActivation,
-    PropSpec, RoomLink, RoomSet, RoomSpec,
+    PropSpec, RoomLink, RoomSet, RoomSources, RoomSpec,
 };
 
 mod prop_grounding;
@@ -46,7 +46,18 @@ impl LdtkProject {
     ) -> Result<RoomSet, Vec<String>> {
         // The caller's WorldManifest names where play starts and which baked
         // `ron-room` docs join the graph.
-        self.build_room_set(&manifest.entry_room, &manifest.ron_rooms, vocabulary)
+        self.build_room_set(&manifest.entry_room, &manifest.ron_rooms, vocabulary, RoomSources::default())
+    }
+
+    /// [`Self::to_room_set`] with the game's room sources: the rooms the game
+    /// resolves from their address, which a door of this project may lead to.
+    pub fn to_room_set_with_sources(
+        &self,
+        manifest: &ambition_platformer2d_world::world_manifest::WorldManifest,
+        vocabulary: &LdtkVocabulary,
+        sources: RoomSources,
+    ) -> Result<RoomSet, Vec<String>> {
+        self.build_room_set(&manifest.entry_room, &manifest.ron_rooms, vocabulary, sources)
     }
 
     /// Convert a self-contained project (a game crate's own embedded world file).
@@ -57,7 +68,7 @@ impl LdtkProject {
         entry_room: &str,
         vocabulary: &LdtkVocabulary,
     ) -> Result<RoomSet, Vec<String>> {
-        self.build_room_set(entry_room, &[], vocabulary)
+        self.build_room_set(entry_room, &[], vocabulary, RoomSources::default())
     }
 
     /// The rooms and the links that [`Self::to_room_set`] builds its set from,
@@ -80,11 +91,12 @@ impl LdtkProject {
         entry_room: &str,
         ron_rooms: &[ambition_platformer2d_world::ron_room::RonRoomSource],
         vocabulary: &LdtkVocabulary,
+        sources: RoomSources,
     ) -> Result<RoomSet, Vec<String>> {
         let (start_room, rooms, links) = self.build_room_parts(entry_room, ron_rooms, vocabulary)?;
         // `start_room` already resolves against the composed areas. This refusal
         // is for the empty project, where the fallback has no room to use.
-        RoomSet::try_from_parts(start_room, rooms, links).map_err(|why| vec![why.to_string()])
+        RoomSet::try_from_parts_with_sources(start_room, rooms, links, sources).map_err(|why| vec![why.to_string()])
     }
 
     /// The start room, the rooms and the links of this project, with the baked

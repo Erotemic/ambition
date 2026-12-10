@@ -161,7 +161,7 @@ const _: () = assert!(
 
 fn route_zone(
     rooms: &RoomSet,
-    definition: ambition_platformer2d_world::rooms::LiveRoomDefinition,
+    definition: &ambition_platformer2d_world::rooms::LiveRoomDefinition,
     zone: &str,
     network: &ambition_platformer2d_world::rooms::GateNetworkState,
 ) -> Option<ambition_platformer2d_world::rooms::RoomTransition> {
@@ -169,6 +169,22 @@ fn route_zone(
         Some(link) => rooms.transition_into(definition, zone, &link.far_room, &link.far),
         None => rooms.transition_through(definition, zone),
     }
+}
+
+/// Where the zone `zone` of `definition` leads, `(room address, zone)`, read
+/// without resolving the room: what a per-tick reader asks. `None` when the
+/// zone leads nowhere the set can resolve.
+fn routed_exit(
+    rooms: &RoomSet,
+    definition: &ambition_platformer2d_world::rooms::LiveRoomDefinition,
+    zone: &str,
+    network: &ambition_platformer2d_world::rooms::GateNetworkState,
+) -> Option<(String, String)> {
+    let (room, to_zone) = match network.route_from(zone) {
+        Some(link) => (link.far_room.to_string(), link.far.to_string()),
+        None => definition.exit_through(zone).map(|exit| (exit.to_room.clone(), exit.to_zone.clone()))?,
+    };
+    (rooms.room_index_by_id(&room).is_some() || rooms.sources().owner_of(&room).is_some()).then_some((room, to_zone))
 }
 
 /// Detect a loading-zone overlap and RECORD the crossing it describes. The host
@@ -259,9 +275,8 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 .find(|zone| zone.id == vote.exit.zone) else { return false; };
             if !kin.aabb().strict_intersects(zone.aabb)
                 || !admission.lets_through(&zone.id) { return false; }
-            route_zone(rooms.rooms(), definition, &zone.id, &network).is_some_and(|route|
-                route.target_zone == vote.exit.target_zone
-                    && rooms.rooms().spec_at(route.target_room).is_some_and(|target| target.id == vote.exit.target_room))
+            routed_exit(rooms.rooms(), definition, &zone.id, &network).is_some_and(|(room, to_zone)|
+                to_zone == vote.exit.target_zone && room == vote.exit.target_room)
         }); }
     }
     // Each seat's driven body crosses the doors of its own live room, in slot
@@ -430,13 +445,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         // failure here leaves the press buffered on purpose (the transition is still
         // wanted; we just cannot describe it yet), so this system re-runs every tick
         // the body stays on the exit — `_once` keeps a stuck exit out of the log.
-        let Some(target_spec) = rooms.rooms().spec_at(zone.target_room) else {
-            bevy::log::error_once!(
-                "transition target {:?} has no room spec; leaving input buffered",
-                zone.target_room
-            );
-            continue;
-        };
+        let target_spec = zone.target.spec();
         let selection = if members.contains(&seat) {
             if subject.room.is_none() { continue; }
             if party.as_ref().unwrap().0.rules().mode == PartyTravelMode::AllMembers {
@@ -626,14 +635,14 @@ pub fn party_exit_walls(
     admitted: &crate::participants::SessionParticipants,
     slot: ambition_characters::control::PlayerSlot,
     rooms: &RoomSet,
-    definition: ambition_platformer2d_world::rooms::LiveRoomDefinition,
+    definition: &ambition_platformer2d_world::rooms::LiveRoomDefinition,
     network: &ambition_platformer2d_world::rooms::GateNetworkState,
 ) -> Vec<ae::Block> {
     use ae::AabbExt as _;
     if party.rules().mode != ambition_platformer2d_core::party_controls::PartyTravelMode::Leader
         || slot == party.rules().leader || !party.members(admitted).contains(&slot) { return Vec::new(); }
     rooms.spec(definition).loading_zones.iter().filter(|zone|
-        zone.activation != LoadingZoneActivation::Door && route_zone(rooms, definition, &zone.id, network).is_some())
+        zone.activation != LoadingZoneActivation::Door && routed_exit(rooms, definition, &zone.id, network).is_some())
         .map(|zone| zone_wall("party-exit", zone)).collect()
 }
 

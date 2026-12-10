@@ -81,7 +81,7 @@ fn cross_inside_the_rollback_schedule(world: &mut bevy::prelude::World) {
                 participant: Some(ambition_platformer2d::characters::control::PlayerSlot(0)) },
             companions: Vec::new(), target_room: plan.spec().id.clone(), edge_exit: false, zone_sfx: None,
         });
-        application.stage(&plan, &intent, plan.target_index(), false, None,
+        application.stage(&plan, &intent, false, None,
         ).expect("the room crossing stages")
     };
     state.apply(world);

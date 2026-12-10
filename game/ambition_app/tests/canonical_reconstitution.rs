@@ -493,7 +493,7 @@ fn walk_to(sim: &mut Platformer2dSimHarness, target: &str) -> String {
     let before = sim.observation().active_room.clone();
     let zone = {
         let world = sim.world_mut();
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
             .expect("the session has a live room");
         let mut q = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
         let room_set = q
@@ -502,17 +502,15 @@ fn walk_to(sim: &mut Platformer2dSimHarness, target: &str) -> String {
             .expect("the session has an active room set");
         let mut reachable: Vec<String> = Vec::new();
         let mut chosen = None;
-        for zone in &room_set.spec(live_definition).loading_zones {
+        for zone in &room_set.spec(&live_definition).loading_zones {
             // The zone's own box as the body's box: a zero-length path from the
             // centre of a rectangle is inside that rectangle, so this asks the
             // resolver about exactly this zone.
-            let Some(transition) = room_set.transition_for_player(live_definition, zone.aabb, ae::Vec2::ZERO, true)
+            let Some(transition) = room_set.transition_for_player(&live_definition, zone.aabb, ae::Vec2::ZERO, true)
             else {
                 continue;
             };
-            let Some(destination) = room_set.rooms.get(transition.target_room) else {
-                continue;
-            };
+            let destination = transition.target.spec();
             reachable.push(destination.id.clone());
             if destination.id == target {
                 chosen = Some(zone.clone());
@@ -548,19 +546,20 @@ fn walk_to(sim: &mut Platformer2dSimHarness, target: &str) -> String {
 /// hard-coded, so re-authoring the level moves this test instead of breaking it.
 fn a_neighbour_of_the_room(sim: &mut Platformer2dSimHarness) -> String {
     let world = sim.world_mut();
-    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
         .expect("the session has a live room");
     let mut q = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
     let room_set = q
         .iter(world)
         .next()
         .expect("the session has an active room set");
-    for zone in &room_set.spec(live_definition).loading_zones {
-        let Some(transition) = room_set.transition_for_player(live_definition, zone.aabb, ae::Vec2::ZERO, true)
+    for zone in &room_set.spec(&live_definition).loading_zones {
+        let Some(transition) = room_set.transition_for_player(&live_definition, zone.aabb, ae::Vec2::ZERO, true)
         else {
             continue;
         };
-        if let Some(destination) = room_set.rooms.get(transition.target_room) {
+        {
+            let destination = transition.target.spec();
             if destination.id != ROOM {
                 return destination.id.clone();
             }
@@ -1179,13 +1178,13 @@ fn a_save_with_a_checkpoint_and_an_occurrence_lands_both() {
 /// The id of the room the session is standing in.
 fn active_room(sim: &mut Platformer2dSimHarness) -> String {
     let world = sim.world_mut();
-    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
         .expect("the session has a live room");
     let mut q = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
     q.iter(world)
         .next()
         .expect("the session has an active room set")
-        .spec(live_definition)
+        .spec(&live_definition)
         .id
         .clone()
 }
@@ -1232,7 +1231,7 @@ fn relocatable_occurrence() -> (
     };
     let neighbour = {
         let world = played.world_mut();
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
             .expect("the session has a live room");
         let mut q = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
         let room_set = q
@@ -1240,13 +1239,12 @@ fn relocatable_occurrence() -> (
             .next()
             .expect("the session has an active room set");
         room_set
-            .spec(live_definition).loading_zones
+            .spec(&live_definition).loading_zones
             .iter()
             .filter_map(|zone| {
                 room_set
-                    .transition_for_player(live_definition, zone.aabb, ae::Vec2::ZERO, true)
-                    .and_then(|t| room_set.rooms.get(t.target_room))
-                    .map(|spec| spec.id.clone())
+                    .transition_for_player(&live_definition, zone.aabb, ae::Vec2::ZERO, true)
+                    .map(|t| t.target.id().to_string())
             })
             .find(|id| id.as_str() != room)
             .unwrap_or_else(|| panic!("'{room}' has no authored exit"))

@@ -447,7 +447,7 @@ mod two_live_rooms_tests {
             );
             let (definition, geometry) =
                 roots.single(world).expect("the session has one live room");
-            (*definition, geometry.clone())
+            (definition.clone(), geometry.clone())
         };
         assert!(
             hud.starts_with(&format!("P1 inspector: {}  ", geometry.0.name)),
@@ -464,7 +464,7 @@ mod two_live_rooms_tests {
             let id = &rooms
                 .rooms
                 .iter()
-                .find(|spec| rooms.definition_by_id(&spec.id) != Some(definition))
+                .find(|spec| spec.id != definition.id())
                 .expect("the shipped game has two rooms")
                 .id;
             rooms.definition_by_id(id).unwrap()
@@ -475,7 +475,7 @@ mod two_live_rooms_tests {
         let second = ambition_platformer2d::platformer::lifecycle::spawn_live_room(
             app.world_mut(),
             second_room,
-            other,
+            other.clone(),
         );
         app.world_mut().entity_mut(second).insert(second_geometry);
         let primary = app
@@ -498,7 +498,7 @@ mod two_live_rooms_tests {
         );
         assert!(
             hud.starts_with("P1 inspector: the second live room  ")
-                && hud.contains(&format!(" room {}/", other.index() + 1)),
+                && hud.contains(&format!(" room {}/", other.catalog_index().expect("an authored room") + 1)),
             "two live rooms: the HUD names the primary body's room: {hud:?}"
         );
         app.world_mut()

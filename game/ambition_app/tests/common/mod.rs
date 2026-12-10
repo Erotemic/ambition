@@ -574,7 +574,7 @@ fn loading_zone_to(
         .single(world)
         .ok()
         .map(|stamp| stamp.0);
-    let live_definition = ambition_platformer2d::world::rooms::live_room_definition_in(world, stamp)
+    let live_definition = ambition_platformer2d::world::rooms::live_room_definition_in(world, stamp).cloned()
         .expect("the player is in a live room");
     let mut query = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
     let room_set = query
@@ -583,23 +583,21 @@ fn loading_zone_to(
         .expect("the session has an active room set");
     let mut reachable: Vec<String> = Vec::new();
     let mut chosen = None;
-    for zone in &room_set.spec(live_definition).loading_zones {
+    for zone in &room_set.spec(&live_definition).loading_zones {
         if doors_only
             && zone.activation != ambition_platformer2d::world::rooms::LoadingZoneActivation::Door
         {
             continue;
         }
         let Some(transition) = room_set.transition_for_player(
-            live_definition,
+            &live_definition,
             zone.aabb,
             ambition_platformer2d::engine_core::Vec2::ZERO,
             true,
         ) else {
             continue;
         };
-        let Some(destination) = room_set.rooms.get(transition.target_room) else {
-            continue;
-        };
+        let destination = transition.target.spec();
         reachable.push(destination.id.clone());
         if destination.id == target {
             chosen = Some(zone.clone());
@@ -841,4 +839,21 @@ impl ActivationWindow {
     }
 }
 
-
+/// Seat each live room on the set's current version of its room, without
+/// change detection. For a test that edits the room set in place: a live
+/// room reads the definition it holds, and a changed one rebuilds the room.
+pub fn reseat_quietly(world: &mut bevy::prelude::World) {
+    use ambition_platformer2d::world::rooms::{LiveRoomDefinition, RoomSet};
+    let Some(set) = ambition_platformer2d::platformer::lifecycle::session_world_component::<RoomSet>(world).cloned() else {
+        return;
+    };
+    let mut roots = world.query_filtered::<
+        &mut LiveRoomDefinition,
+        bevy::prelude::With<ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot>,
+    >();
+    for mut definition in roots.iter_mut(world) {
+        if let Some(current) = set.definition_by_id(definition.id()) {
+            *bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut definition) = current;
+        }
+    }
+}

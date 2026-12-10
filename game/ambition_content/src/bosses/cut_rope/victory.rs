@@ -50,7 +50,7 @@ pub fn spawn_cut_rope_victory_npc(
     }
     let arenas: Vec<_> = rooms
         .live_rooms()
-        .filter(|(_, definition)| rooms.rooms().spec(*definition).id == CUT_ROPE_ROOM_ID)
+        .filter(|(_, definition)| rooms.rooms().spec(definition).id == CUT_ROPE_ROOM_ID)
         .map(|(room, definition)| (room, rooms.rooms().spec(definition).clone()))
         .collect();
     for (room, spec) in arenas {

@@ -175,9 +175,10 @@ fn a_lap_comes_back_to_the_same_room_definition_and_a_different_live_room() {
     }
 
     let opened_in = room_id(&mut app).expect("the session opened somewhere");
-    let opening_index = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+    let opening_index = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
         .expect("the live room names its definition")
-        .index();
+        .catalog_index()
+        .expect("an authored room");
     let opening_instance = live_room(&mut app);
 
     leg(&mut app, LEVEL_1_1_ROOM_ID, LEVEL_1_2_ROOM_ID);
@@ -186,9 +187,10 @@ fn a_lap_comes_back_to_the_same_room_definition_and_a_different_live_room() {
     leg(&mut app, LEVEL_1_3_ROOM_ID, LEVEL_1_4_ROOM_ID);
     the_second_world_and_home(&mut app);
 
-    let closing_index = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+    let closing_index = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
         .expect("the live room names its definition")
-        .index();
+        .catalog_index()
+        .expect("an authored room");
     let closing_instance = live_room(&mut app);
 
     assert_eq!(

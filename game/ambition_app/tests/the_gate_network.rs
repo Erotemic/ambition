@@ -58,13 +58,13 @@ pub(crate) fn save(sim: &mut Platformer2dSimHarness) -> ambition_platformer2d::s
 /// The box of the zone `id` in the live room.
 pub(crate) fn zone(sim: &mut Platformer2dSimHarness, id: &str) -> ae::Aabb {
     let world = sim.world_mut();
-    let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).expect("one live room");
+    let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned().expect("one live room");
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
         ambition_platformer2d::world::rooms::RoomSet,
     >(world)
     .expect("the session keeps its room set");
     rooms
-        .spec(definition)
+        .spec(&definition)
         .loading_zones
         .iter()
         .find(|zone| zone.id == id)
@@ -498,13 +498,13 @@ pub(crate) fn the_visible_app_builds_its_update_schedule_with_the_gate_network()
             .get_resource::<ambition_platformer2d::world::rooms::GatePortalRegistry>()
             .cloned()
             .expect("the route registers its gates");
-        let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+        let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
             .expect("the route has a live room");
         let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
             ambition_platformer2d::world::rooms::RoomSet,
         >(world)
         .expect("the session keeps its room set");
-        rooms.spec(definition).loading_zones.iter().filter(|zone| portals.is_portal(&zone.id)).count()
+        rooms.spec(&definition).loading_zones.iter().filter(|zone| portals.is_portal(&zone.id)).count()
     };
     assert!(gates_in_the_room > 0, "the route's first room has no gate zone, so the rule above saw no gate");
     let mut names = Vec::new();

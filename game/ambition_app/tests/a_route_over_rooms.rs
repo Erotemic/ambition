@@ -63,10 +63,10 @@ fn shipped_rooms() -> RoomSet {
 /// Where the zone `zone` of room `room` takes a body, by the crossing rule.
 fn crossing(rooms: &RoomSet, room: usize, zone: &str) -> Option<usize> {
     let definition = rooms.definition(room)?;
-    let zone = rooms.spec(definition).loading_zones.iter().find(|z| z.id == zone)?;
+    let zone = rooms.spec(&definition).loading_zones.iter().find(|z| z.id == zone)?;
     rooms
-        .transition_for_player(definition, zone.aabb, ae::Vec2::ZERO, true)
-        .map(|transition| transition.target_room)
+        .transition_for_player(&definition, zone.aabb, ae::Vec2::ZERO, true)
+        .and_then(|transition| transition.target.catalog_index())
 }
 
 #[test]

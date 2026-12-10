@@ -49,9 +49,10 @@ fn bring_the_door_to(sim: &mut ambition_app::Platformer2dSimHarness, body: Entit
     let mut sets = world.query::<&mut RoomSet>();
     let mut set = sets.iter_mut(world).next().expect("a room set");
     let set = bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut set);
-    let arena = set.definition_by_id(ARENA).expect("the arena is authored").index();
+    let arena = set.definition_by_id(ARENA).expect("the arena is authored").catalog_index().expect("an authored room");
     let zone = set.rooms[arena].loading_zones.iter_mut().find(|zone| zone.id == door).expect("the door");
     zone.aabb = ae::Aabb::new(at, zone.aabb.half_size());
+    crate::common::reseat_quietly(sim.world_mut());
 }
 
 /// The arena's first door that leads to another room, and that room.
@@ -62,13 +63,13 @@ fn a_door_out(sim: &mut ambition_app::Platformer2dSimHarness) -> (String, String
         .expect("the room set");
     let from = rooms.definition_by_id(ARENA).expect("the arena");
     rooms
-        .spec(from)
+        .spec(&from)
         .loading_zones
         .iter()
         .filter(|zone| zone.activation == LoadingZoneActivation::Door)
         .find_map(|zone| {
-            let transition = rooms.transition_through(from, &zone.id)?;
-            let to = rooms.rooms.get(transition.target_room)?.id.clone();
+            let transition = rooms.transition_through(&from, &zone.id)?;
+            let to = transition.target.id().to_string();
             (to != ARENA).then(|| (zone.id.clone(), to, transition.arrival))
         })
         .expect("the arena has a door out")

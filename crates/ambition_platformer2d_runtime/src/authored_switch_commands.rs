@@ -94,7 +94,7 @@ pub fn prepare_authored_switch_commands(
     // verbs (OW1 cut 7b).
     let live: BTreeMap<String, ambition_platformer2d_world::rooms::LiveRoomDefinition> = rooms
         .live_definitions()
-        .map(|definition| (rooms.rooms().spec(definition).id.clone(), definition))
+        .map(|definition| (definition.id().to_string(), definition.clone()))
         .collect();
     // It watched `ActiveLdtkProject:is_changed`; the command lines come off the room set now,
     // so that is what has to be watched — a hot reload that rebuilds rooms under an UNCHANGED
@@ -109,7 +109,7 @@ pub fn prepare_authored_switch_commands(
     prepared.rooms.clear();
     for (room_id, definition) in live {
         let calls = prepared.rooms.entry(room_id.clone()).or_default();
-        for AuthoredSwitchCommand { switch_id, line } in authored_switch_commands(rooms.rooms().spec(definition)) {
+        for AuthoredSwitchCommand { switch_id, line } in authored_switch_commands(definition.spec()) {
             match catalog.prepare_line(&line) {
                 Ok(call) => {
                     calls.insert(switch_id, call);

@@ -246,7 +246,7 @@ fn a_shell_stays_in_its_emission_room_when_its_kicker_is_in_another_room() {
     let other = emission.next();
     let mut roots = app.world_mut().query_filtered::<(&LiveRoomInstance, &ae::RoomGeometry, &LiveRoomDefinition), With<RoomInstanceRoot>>();
     let (_, geometry, definition) = roots.iter(app.world()).find(|(room, ..)| **room == emission).unwrap();
-    let (geometry, definition) = (geometry.clone(), *definition);
+    let (geometry, definition) = (geometry.clone(), definition.clone());
     app.world_mut().spawn((RoomInstanceRoot, other, geometry, definition));
     app.world_mut().entity_mut(alice).insert(InRoomInstance(other));
     set_shell(app.world_mut(), snake, SnakeShell::Sliding { dir: 1.0, grace: 0.0 }, Some(alice));

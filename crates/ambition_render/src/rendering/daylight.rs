@@ -513,7 +513,7 @@ mod tests {
         use ambition_platformer2d_core as ae;
         use ambition_platformer2d_shared_tangle::camera_layers::{MainCamera, PARALLAX_BACKGROUND_LAYER};
         use ambition_platformer2d_shared_tangle::lifecycle::{spawn_live_room, InRoomInstance};
-        use ambition_platformer2d_world::rooms::{insert_room_set, LiveRoomDefinition, RoomSet};
+        use ambition_platformer2d_world::rooms::{insert_room_set, RoomSet};
         use ambition_sim_view::{LocalView, LocalViewId, PresentsView};
         use ambition_time::{DayClock, DayCycle};
         use bevy::camera::RenderTargetInfo;
@@ -544,7 +544,7 @@ mod tests {
         insert_room_set(world, RoomSet::from_parts_or_panic("inside", vec![room("inside"), street], Vec::new()));
         let inside = LiveRoomInstance::ACTIVATION;
         let street = inside.next();
-        spawn_live_room(world, street, LiveRoomDefinition::from_index(1));
+        { let definition = ambition_platformer2d_world::rooms::session_catalog_definition(&*world, 1).expect("the set has room 1"); spawn_live_room(world, street, definition) };
 
         let [first, second] = [LocalViewId::FIRST, LocalViewId(1)].map(|id| {
             let view = world.spawn((LocalView, id)).id();

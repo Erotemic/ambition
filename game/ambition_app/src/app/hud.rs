@@ -315,14 +315,13 @@ pub(super) fn update_hud(
     if developer_tools.compact_hud {
         let world_name = &world.0.name;
         let mode_label = mode.get().label();
-        let room_index = definition.index() + 1;
-        let room_count = room.rooms().rooms.len();
+        let room_label = hud_room_label(definition, room.rooms());
         let vx = player_vel.x;
         let vy = player_vel.y;
         let combo_symbols = hud_combo.map_or_else(|| "-".to_string(), |c| c.symbols());
         let preset_name = &preset.name;
         text.set_if_neq(Text(format!(
-            "P1 inspector: {world_name} | {mode_label} | room {room_index}/{room_count} | \
+            "P1 inspector: {world_name} | {mode_label} | room {room_label} | \
              hp {player_hp_current}/{player_hp_max} | vel ({vx:+.0},{vy:+.0}) | \
              grounded {player_on_ground} | dash {player_dash_charges} | jumps {player_air_jumps}\n\
              combo: {combo_symbols}\n\
@@ -352,12 +351,11 @@ pub(super) fn update_hud(
     // at it during play.
     let world_name = &world.0.name;
     let mode_label = mode.get().label();
-    let room_index = definition.index() + 1;
-    let room_count = room.rooms().rooms.len();
+    let room_label = hud_room_label(definition, room.rooms());
     let combo_symbols = hud_combo.map_or_else(|| "-".to_string(), |c| c.symbols());
     let preset_name = &preset.name;
     text.set_if_neq(Text(format!(
-        "P1 inspector: {world_name}  mode: {mode_label}  room {room_index}/{room_count}\n\
+        "P1 inspector: {world_name}  mode: {mode_label}  room {room_label}\n\
          hp {player_hp_current}/{player_hp_max}  dash {player_dash_charges}  \
          air_jumps {player_air_jumps}  mana {player_mana_current}  combo: {combo_symbols}\n\
          preset: {preset_name}\n\
@@ -408,5 +406,17 @@ pub fn update_quest_panel(
         text.set_if_neq(Text(String::new()));
     } else {
         text.set_if_neq(Text(format!("QUESTS\n  {}", lines.join("\n  "))));
+    }
+}
+
+/// A catalog room's place in the catalog (`3/41`), or the address of a room
+/// a source resolved, which has no place in it.
+fn hud_room_label(
+    definition: &ambition_platformer2d::world::rooms::LiveRoomDefinition,
+    rooms: &ambition_platformer2d::world::rooms::RoomSet,
+) -> String {
+    match definition.catalog_index() {
+        Some(index) => format!("{}/{}", index + 1, rooms.rooms.len()),
+        None => definition.id().to_string(),
     }
 }

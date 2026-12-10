@@ -261,6 +261,7 @@ fn swapping_the_room_set_alone_invalidates_the_cached_walls() {
             room.lock_walls.clear();
         }
     }
+    ambition_platformer2d_world::rooms::reseat_live_rooms(app.world_mut());
     app.update();
     assert_eq!(
         standing(&app),
@@ -783,6 +784,7 @@ fn a_room_with_no_gated_walls_retracts_the_previous_rooms_verdicts() {
             room.lock_walls.clear();
         }
     }
+    ambition_platformer2d_world::rooms::reseat_live_rooms(app.world_mut());
     app.update();
 
     assert_eq!(standing(&app), 0, "premise: no wall stands here");

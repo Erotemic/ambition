@@ -336,14 +336,14 @@ pub(crate) fn gates_by_live_room(app: &mut App, block: &str) -> Vec<(String, boo
     let rooms: Vec<(LiveRoomDefinition, bool)> = world
         .query_filtered::<(&LiveRoomDefinition, &ambition_platformer2d::world::FeatureEcsWorldOverlay), bevy::prelude::With<RoomInstanceRoot>>()
         .iter(world)
-        .map(|(definition, overlay)| (*definition, overlay.gate_solids.iter().any(|solid| solid.name.contains(block))))
+        .map(|(definition, overlay)| (definition.clone(), overlay.gate_solids.iter().any(|solid| solid.name.contains(block))))
         .collect();
     let set = ambition_platformer2d::platformer::lifecycle::session_world_component::<
         ambition_platformer2d::world::rooms::RoomSet,
     >(world)
     .expect("the session keeps its room set");
     let mut named: Vec<(String, bool)> =
-        rooms.into_iter().map(|(definition, stands)| (set.spec(definition).id.clone(), stands)).collect();
+        rooms.into_iter().map(|(definition, stands)| (set.spec(&definition).id.clone(), stands)).collect();
     named.sort();
     named
 }

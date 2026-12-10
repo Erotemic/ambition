@@ -639,7 +639,7 @@ fn independent_room_creators_can_use_their_own_identity_ranges() {
     let world = sim.world_mut();
     let first = world.query_filtered::<Entity, With<RoomInstanceRoot>>().single(world).unwrap();
     let geometry = world.get::<ae::RoomGeometry>(first).unwrap().clone();
-    let definition = *world.get::<LiveRoomDefinition>(first).unwrap();
+    let definition = world.get::<LiveRoomDefinition>(first).unwrap().clone();
     let second = spawn_live_room(world, LiveRoomInstance::from_ordinal(27), geometry);
     world.entity_mut(second).insert(definition);
     let mut spec = ambition_platformer2d::world::rooms::BreakableSpec::new(2);

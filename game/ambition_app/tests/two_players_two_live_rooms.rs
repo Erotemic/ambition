@@ -26,7 +26,7 @@ pub(crate) fn live_rooms(sim: &mut Platformer2dSimHarness) -> Vec<(LiveRoomInsta
             bevy::prelude::With<RoomInstanceRoot>,
         >()
         .iter(world)
-        .map(|(live, definition)| (*live, *definition))
+        .map(|(live, definition)| (*live, definition.clone()))
         .collect();
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
         ambition_platformer2d::world::rooms::RoomSet,
@@ -34,7 +34,7 @@ pub(crate) fn live_rooms(sim: &mut Platformer2dSimHarness) -> Vec<(LiveRoomInsta
     .expect("the session keeps its room set");
     let mut named: Vec<_> = definitions
         .into_iter()
-        .map(|(live, definition)| (live, rooms.spec(definition).id.clone()))
+        .map(|(live, definition)| (live, rooms.spec(&definition).id.clone()))
         .collect();
     named.sort();
     named
@@ -521,15 +521,14 @@ pub(crate) fn door_of(sim: &mut Platformer2dSimHarness, room: &str, target: &str
     .expect("the session keeps its room set");
     let definition = rooms.definition_by_id(room).expect("the room is authored");
     rooms
-        .spec(definition)
+        .spec(&definition)
         .loading_zones
         .iter()
         .filter(|zone| zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door)
         .find(|zone| {
             rooms
-                .transition_for_player(definition, zone.aabb, ambition_platformer2d::engine_core::Vec2::ZERO, true)
-                .and_then(|transition| rooms.rooms.get(transition.target_room))
-                .is_some_and(|destination| destination.id == target)
+                .transition_for_player(&definition, zone.aabb, ambition_platformer2d::engine_core::Vec2::ZERO, true)
+                .is_some_and(|transition| transition.target.id() == target)
         })
         .cloned()
         .unwrap_or_else(|| panic!("'{room}' has no Door to '{target}'"))
@@ -1917,6 +1916,8 @@ fn a_room_cutscene_plays_when_its_room_becomes_live_beside_another() {
             let mut set = sets.iter_mut(world).next().expect("a room set");
             let hub = set.rooms.iter_mut().find(|spec| spec.id == HUB).expect("the hub is a room");
             hub.metadata.entry_cutscene = Some(CUTSCENE.to_string());
+            drop(set);
+            crate::common::reseat_quietly(world);
         });
         assert_eq!(live_rooms(&mut sim).len(), rooms, "precondition ({slot:?}): the live room count");
         let playing = sim
@@ -3317,7 +3318,7 @@ fn native_roster_arrival(relative: bool) {
         let world = sim.world_mut();
         let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
             ambition_platformer2d::world::rooms::RoomSet>(world).unwrap();
-        let spawn = rooms.spec(rooms.definition_by_id(target).unwrap()).world.spawn;
+        let spawn = rooms.spec(&rooms.definition_by_id(target).unwrap()).world.spawn;
         let next = rooms.next_live_room();
         let mut bodies: Vec<_> = world.query::<(bevy::prelude::Entity, &DrivingParticipant)>()
             .iter(world).map(|(entity, driver)| (driver.0, entity)).collect();
@@ -3406,13 +3407,15 @@ use ambition_platformer2d::session::party_travel::{PartyTravel, PartyTravelRules
             let mut rooms = ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<
                 ambition_platformer2d::world::rooms::RoomSet>(world).unwrap();
             let definition = rooms.definition_by_id(ROOM).unwrap();
-            let route = rooms.spec(definition).loading_zones.iter()
-                .filter_map(|zone| rooms.transition_through(definition, &zone.id))
-                .find(|route| rooms.spec_at(route.target_room).unwrap().id == HUB).unwrap();
+            let route = rooms.spec(&definition).loading_zones.iter()
+                .filter_map(|zone| rooms.transition_through(&definition, &zone.id))
+                .find(|route| route.target.id() == HUB).unwrap();
             let index = rooms.room_index_by_id(ROOM).unwrap();
             let exit = rooms.rooms[index].loading_zones.iter_mut().find(|zone| zone.id == route.zone.id).unwrap();
             exit.activation = ambition_platformer2d::world::rooms::LoadingZoneActivation::Walk;
             exit.aabb = ambition_platformer2d::engine_core::Aabb::new(at, ambition_platformer2d::engine_core::Vec2::splat(50.0));
+            drop(rooms);
+            crate::common::reseat_quietly(world);
         }
         let intent = LifecycleIntent::Transition(RoomTransitionIntent {
             disposition: Default::default(), source_zone: None,
@@ -3454,7 +3457,7 @@ fn stage_room_transfer(
 {
     use ambition_platformer2d::runtime::room_transition::RoomTransitionApplication;
     let mut state = bevy::ecs::system::SystemState::<RoomTransitionApplication>::new(world);
-    let result = state.get_mut(world).unwrap().stage(plan, intent, plan.target_index(), false, None);
+    let result = state.get_mut(world).unwrap().stage(plan, intent, false, None);
     state.apply(world);
     result
 }
@@ -3648,6 +3651,7 @@ fn party_follower_hits_an_exit_wall_and_can_cross_after_the_policy_changes() {
         zone.activation = ambition_platformer2d::world::rooms::LoadingZoneActivation::Walk;
         zone.aabb = ae::Aabb::new(ae::Vec2::new(wall_x, height * 0.5), ae::Vec2::new(8.0, height * 0.5));
     }
+    crate::common::reseat_quietly(sim.world_mut());
     sim.rebase_rollback_history().unwrap();
     for _ in 0..90 {
         sim.drive_seat(1, ae::ControlFrame { axis_x: 1.0, ..Default::default() });
@@ -3675,7 +3679,7 @@ fn party_arrival_checks_the_incoming_followers_walls_in_a_live_room() {
     let world = sim.world_mut();
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
         ambition_platformer2d::world::rooms::RoomSet>(world).unwrap();
-    let blocked = rooms.spec(rooms.definition_by_id(ROOM).unwrap()).loading_zones.iter()
+    let blocked = rooms.spec(&rooms.definition_by_id(ROOM).unwrap()).loading_zones.iter()
         .find(|zone| zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Walk).unwrap().aabb;
     let staged = stage_room_transfer(world, &plan, &intent).expect("space exists beyond the exit zone");
     let member = &staged.members[0];
@@ -3781,7 +3785,8 @@ fn prepared_new_destination() -> (
         let body = world.query::<(bevy::prelude::Entity, &DrivingParticipant)>().iter(world)
             .find(|(_, driver)| driver.0 == PlayerSlot(0)).unwrap().0;
         let rooms = session_world_component::<ambition_platformer2d::world::rooms::RoomSet>(world).unwrap();
-        let destination = rooms.spec(rooms.definition_by_id(HUB).unwrap());
+        let destination = rooms.definition_by_id(HUB).unwrap();
+    let destination = destination.spec();
         let intent = LifecycleIntent::Transition(RoomTransitionIntent {
             disposition: Default::default(), source_zone: None,
             initiator: RoomBodyTransfer { requirement: ambition_platformer2d::session::lifecycle_commit::BodyTransferRequirement::InPlay, subject: LiveBodyId::of_entity(world, body).unwrap(),

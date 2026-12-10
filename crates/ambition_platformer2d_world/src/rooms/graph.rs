@@ -1,18 +1,16 @@
-//! `RoomSet` graph assembly + queries (petgraph-backed transition graph).
+//! `RoomSet` assembly and queries.
 //!
-//! `impl RoomSet` block: builds the node/edge graph from runtime rooms
-//! (`from_parts`), resolves a live room's definition (`spec`, `definition`),
-//! names the activation room (`activation_spec`), and resolves player transitions
-//! (`transition_for_player`, `nearby_zone_hints`, `layout_warnings`). The
-//! `RoomSet` type itself lives in sibling `room_graph`; spawn/arrival math is in
-//! sibling `spawn`.
+//! `impl RoomSet` block: builds the catalog and its exits from runtime rooms
+//! and links (`try_from_parts`), resolves an address to a definition
+//! (`resolve`), names the activation room (`activation_spec`), and resolves
+//! transitions (`transition_for_player`, `nearby_zone_hints`,
+//! `layout_warnings`). The `RoomSet` type itself lives in sibling
+//! `room_graph`; spawn/arrival math is in sibling `spawn`.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use ambition_platformer2d_core::AabbExt;
-use petgraph::graph::Graph;
-use petgraph::visit::EdgeRef;
-use petgraph::Direction;
 
 use super::spawn::{
     arrival_from_target_zone, block_kind_label, validated_spawn, PLAYER_HALF_H, PLAYER_HALF_W,
@@ -67,18 +65,33 @@ impl RoomSet {
             .unwrap_or_else(|why| panic!("fixture room set for start room `{start}`: {why}"))
     }
 
-    /// Build a runtime room graph from already-materialized runtime rooms, or
-    /// refuse.
-    ///
-    /// There is no fallback. An unresolvable start room refuses, so the caller
-    /// never gets a session in a different room. An empty `rooms` refuses,
-    /// because `active = start = 0` would index nothing and make
-    /// [`RoomSet::activation_spec`] and the room-set rollback checksum panic.
-    /// Fixtures use [`Self::from_parts_or_panic`].
+    /// [`Self::try_from_parts_with_sources`] with no room sources: a finite
+    /// world of authored rooms.
     pub fn try_from_parts(
         start_room: impl AsRef<str>,
         rooms: Vec<RoomSpec>,
         links: Vec<RoomLink>,
+    ) -> Result<Self, RoomSetRefused> {
+        Self::try_from_parts_with_sources(start_room, rooms, links, RoomSources::default())
+    }
+
+    /// Build a world from an authored catalog, its links and the game's room
+    /// sources, or refuse.
+    ///
+    /// There is no fallback. An unresolvable start room refuses, so the caller
+    /// never gets a session in a different room. An empty `rooms` refuses.
+    /// Two sources with overlapping domains, or a catalog room inside a
+    /// source's domain, refuse: one address has one owner.
+    ///
+    /// Each link becomes an exit of its source room. A link whose target is
+    /// neither a catalog room nor in a source's domain is kept with a warning:
+    /// a partial set keeps the exits of its rooms, and a crossing through it
+    /// resolves nothing.
+    pub fn try_from_parts_with_sources(
+        start_room: impl AsRef<str>,
+        rooms: Vec<RoomSpec>,
+        links: Vec<RoomLink>,
+        sources: RoomSources,
     ) -> Result<Self, RoomSetRefused> {
         // Checked first and separately, because the two diagnoses differ: a set
         // with no rooms is a caller that built nothing, and there is no
@@ -88,66 +101,56 @@ impl RoomSet {
                 start_room: start_room.as_ref().to_string(),
             });
         }
-        let mut graph = Graph::<String, TransitionEdge>::new();
-        let mut room_nodes = Vec::new();
+        if let Some((first, second)) = sources.overlaps() {
+            return Err(RoomSetRefused::OverlappingSources { first, second });
+        }
         let mut by_id = HashMap::new();
         for (index, room) in rooms.iter().enumerate() {
-            // Refuse before the insert. `by_id` keeps the last duplicate and
-            // `RoomSet::room_index_by_id` returns the first, so a duplicate
-            // gives two lookups that name two rooms. See
+            // A duplicate gives two answers to which room an id names. See
             // `RoomSetRefused::DuplicateRoomId`.
-            if let Some((first, _)) = by_id.get(&room.id) {
+            if let Some(first) = by_id.get(&room.id) {
                 return Err(RoomSetRefused::DuplicateRoomId {
                     id: room.id.clone(),
                     first: *first,
                     second: index,
                 });
             }
-            let node = graph.add_node(room.id.clone());
-            room_nodes.push(node);
-            by_id.insert(room.id.clone(), (index, node));
+            if let Some(source) = sources.owner_of(&room.id) {
+                return Err(RoomSetRefused::CatalogRoomInSourceDomain {
+                    id: room.id.clone(),
+                    domain: source.domain().to_string(),
+                });
+            }
+            by_id.insert(room.id.clone(), index);
         }
 
-        // A link to a room that is not in this set is dropped with a warning,
-        // because a partial set keeps the exits of its rooms. `unresolved_links`
-        // is the one judge of which end is unknown. A missing ZONE is told by
-        // `layout_warnings`, which the session prints.
+        // `unresolved_links` is the one judge of which end is unknown. A
+        // missing ZONE is told by `layout_warnings`, which the session prints.
         for unresolved in unresolved_links(&rooms, &links) {
-            if matches!(
-                unresolved.end,
-                UnresolvedEnd::SourceRoom | UnresolvedEnd::TargetRoom
-            ) {
+            let sourced = unresolved.end == UnresolvedEnd::TargetRoom
+                && sources.owner_of(&unresolved.link.to_room).is_some();
+            if matches!(unresolved.end, UnresolvedEnd::SourceRoom | UnresolvedEnd::TargetRoom) && !sourced {
                 eprintln!("room graph warning: {unresolved}");
             }
         }
+        let mut exits = vec![Vec::new(); rooms.len()];
+        let mut add = |from_room: &str, zone: &str, to_room: &str, to_zone: &str| {
+            if let Some(&from) = by_id.get(from_room) {
+                let exit = RoomExit { zone: zone.to_string(), to_room: to_room.to_string(), to_zone: to_zone.to_string() };
+                let room_exits: &mut Vec<RoomExit> = &mut exits[from];
+                if !room_exits.contains(&exit) {
+                    room_exits.push(exit);
+                }
+            }
+        };
         for link in &links {
-            let Some((_, from_node)) = by_id.get(&link.from_room).copied() else {
-                continue;
-            };
-            let Some((_, to_node)) = by_id.get(&link.to_room).copied() else {
-                continue;
-            };
-            graph.add_edge(
-                from_node,
-                to_node,
-                TransitionEdge {
-                    from_zone: link.from_zone.clone(),
-                    to_zone: link.to_zone.clone(),
-                },
-            );
+            add(&link.from_room, &link.from_zone, &link.to_room, &link.to_zone);
             if link.bidirectional {
-                graph.add_edge(
-                    to_node,
-                    from_node,
-                    TransitionEdge {
-                        from_zone: link.to_zone.clone(),
-                        to_zone: link.from_zone.clone(),
-                    },
-                );
+                add(&link.to_room, &link.to_zone, &link.from_room, &link.from_zone);
             }
         }
 
-        let Some(&(active, _)) = by_id.get(start_room.as_ref()) else {
+        let Some(&active) = by_id.get(start_room.as_ref()) else {
             return Err(RoomSetRefused::UnknownStartRoom {
                 start_room: start_room.as_ref().to_string(),
                 rooms: rooms.into_iter().map(|room| room.id).collect(),
@@ -155,30 +158,61 @@ impl RoomSet {
         };
         Ok(Self {
             rooms: SharedRooms::new(rooms),
-            activation: active,
+            exits: Arc::new(exits),
+            by_id: Arc::new(by_id),
+            sources,
+            activation: Activation::Catalog(active),
             start: active,
             // The activation room is #0, so the first publication mints #1.
             next_live_room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION.next(),
-            graph,
-            room_nodes,
         })
     }
 
-    /// Canonical directed room links for fingerprinting and inspection.
-    /// Bidirectional authored links are represented by their two effective
-    /// directed edges, so behavior rather than source insertion order is hashed.
+    /// The set's room sources.
+    pub fn sources(&self) -> &RoomSources {
+        &self.sources
+    }
+
+    /// The room at `address`: a catalog room by its authored id, or a room the
+    /// source that owns the address resolves. The one road from an address
+    /// to a definition.
+    ///
+    /// A source's room is resolved again on each call and is not kept: the
+    /// set stores nothing per address. The caller holds the definition for as
+    /// long as it needs it.
+    pub fn resolve(&self, address: &str) -> Result<LiveRoomDefinition, RoomRefusal> {
+        if let Some(index) = self.room_index_by_id(address) {
+            return Ok(LiveRoomDefinition::catalog(self.rooms.clone(), self.exits.clone(), index));
+        }
+        let Some(source) = self.sources.owner_of(address) else {
+            return Err(RoomRefusal::Unknown { address: address.to_string() });
+        };
+        let room = source.resolve(address, self).map_err(|reason| RoomRefusal::Refused {
+            address: address.to_string(),
+            reason,
+        })?;
+        if room.spec.id != address {
+            return Err(RoomRefusal::Refused {
+                address: address.to_string(),
+                reason: format!("the source named the room `{}`", room.spec.id),
+            });
+        }
+        Ok(LiveRoomDefinition::resolved(room))
+    }
+
+    /// Canonical directed links of the catalog, for fingerprinting and
+    /// inspection: each exit of each catalog room, sorted.
     pub fn canonical_links(&self) -> Vec<RoomLink> {
         let mut links = self
-            .graph
-            .edge_references()
-            .filter_map(|edge| {
-                let from_room = self.graph.node_weight(edge.source())?.clone();
-                let to_room = self.graph.node_weight(edge.target())?.clone();
-                Some(RoomLink {
-                    from_room,
-                    from_zone: edge.weight().from_zone.clone(),
-                    to_room,
-                    to_zone: edge.weight().to_zone.clone(),
+            .rooms
+            .iter()
+            .zip(self.exits.iter())
+            .flat_map(|(room, exits)| {
+                exits.iter().map(|exit| RoomLink {
+                    from_room: room.id.clone(),
+                    from_zone: exit.zone.clone(),
+                    to_room: exit.to_room.clone(),
+                    to_zone: exit.to_zone.clone(),
                     bidirectional: false,
                 })
             })
@@ -194,15 +228,22 @@ impl RoomSet {
         links
     }
 
-    /// A room is found by its authored id only.
+    /// The catalog index of the authored room `id`.
     ///
-    /// `room.world.name` is a display title (the LDtk converter builds
+    /// A room is found by its authored id only. `room.world.name` is a
+    /// display title (the LDtk converter builds
     /// `format!("Ambition: {}", area_id.replace('_', " "))`), not a name.
     /// Do not match it here. `same_destination`, the room transition dedup
     /// key, compares raw `target_room()` values. If a room had two names, two
     /// intents for one room would open two transactions into it.
     pub fn room_index_by_id(&self, id: &str) -> Option<usize> {
-        self.rooms.iter().position(|room| room.id == id)
+        // The index is built at construction; a test that rewrote the
+        // catalog through `&mut` is answered by a scan.
+        self.by_id
+            .get(id)
+            .copied()
+            .filter(|&index| self.rooms.get(index).is_some_and(|room| room.id == id))
+            .or_else(|| self.rooms.iter().position(|room| room.id == id))
     }
 
     /// `#[must_use]`: false means the start room was not set. A caller that
@@ -210,39 +251,65 @@ impl RoomSet {
     #[must_use = "false means the id matched no room and the start was NOT \
                   changed: report it, or the session silently starts elsewhere"]
     pub fn set_start_by_id(&mut self, id: &str) -> bool {
+        // A fresh sandbox starts in an authored room.
+        let Some(index) = self.room_index_by_id(id) else {
+            return false;
+        };
         // Go through `set_activation` so that one function owns all writes
         // to `self.activation`.
-        if self.set_activation_by_id(id).is_none() {
+        if self.set_activation(index).is_none() {
             return false;
         }
-        self.start = self.activation;
+        self.start = index;
         true
     }
 
-    /// The rooms one hop out from `room` — what a transition INTO `room` will
-    /// prefetch, and therefore what a room commit keeps resident.
+    /// The addresses one hop out from `room`, each once: what a transition
+    /// INTO `room` will prefetch, and therefore what a room commit keeps
+    /// resident. Catalog rooms come first in catalog order, then addresses a
+    /// source owns in address order. An exit that neither the catalog nor a
+    /// source owns is left out.
+    ///
+    /// Resolves nothing, so a per-frame reader can rank neighbours without
+    /// generating a room; resolve the one address it then prepares.
+    pub fn neighbors_of(&self, room: &LiveRoomDefinition) -> Vec<String> {
+        let mut neighbors: Vec<(Option<usize>, &str)> = room
+            .exits()
+            .iter()
+            .map(|exit| (self.room_index_by_id(&exit.to_room), exit.to_room.as_str()))
+            .filter(|(index, address)| index.is_some() || self.sources.owner_of(address).is_some())
+            .collect();
+        neighbors.sort_by(|a, b| (a.0.is_none(), a.0, a.1).cmp(&(b.0.is_none(), b.0, b.1)));
+        neighbors.dedup_by(|a, b| a.1 == b.1);
+        neighbors.into_iter().map(|(_, address)| address.to_string()).collect()
+    }
+
+    /// The catalog rooms one hop out from catalog room `room`, by catalog
+    /// index, each once and in index order: a question about the authored
+    /// catalog alone. An exit to an address a source owns is not counted.
     pub fn neighboring_room_indices_of(&self, room: usize) -> Vec<usize> {
-        let Some(&active_node) = self.room_nodes.get(room) else {
-            return Vec::new();
-        };
-        let mut neighbors = self
-            .graph
-            .edges_directed(active_node, Direction::Outgoing)
-            .map(|edge| edge.target().index())
-            .filter(|&index| index < self.rooms.len())
-            .collect::<Vec<_>>();
+        let mut neighbors: Vec<usize> = self
+            .exits
+            .get(room)
+            .into_iter()
+            .flatten()
+            .filter_map(|exit| self.room_index_by_id(&exit.to_room))
+            .collect();
         neighbors.sort_unstable();
         neighbors.dedup();
         neighbors
     }
 
-    /// The fewest-rooms route from room `from` to room `to`: each hop is a
-    /// room, the zone in it that leads on, and the room that zone leads to.
-    /// Empty when `from` is `to`; `None` when no chain of zones gets there.
+    /// The fewest-rooms route from catalog room `from` to catalog room `to`:
+    /// each hop is a room, the zone in it that leads on, and the room that
+    /// zone leads to. Empty when `from` is `to`; `None` when no chain of
+    /// zones gets there.
     ///
-    /// A route over the authored zones only. A zone that a gate or a body's
-    /// movement keeps shut is still a hop here: the in-room navigation of each
-    /// room says whether the body can get to the zone.
+    /// A route over the authored catalog only: an exit to a room a source
+    /// resolves is not followed, so the search is bounded by the catalog. A
+    /// zone that a gate or a body's movement keeps shut is still a hop here:
+    /// the in-room navigation of each room says whether the body can get to
+    /// the zone.
     ///
     /// Deterministic: rooms and zones are taken in index and id order, so the
     /// same set gives the same route on each peer.
@@ -263,16 +330,14 @@ impl RoomSet {
             if room == to {
                 break;
             }
-            let Some(&node) = self.room_nodes.get(room) else {
-                continue;
-            };
             let mut out: Vec<RoomHop> = self
-                .graph
-                .edges_directed(node, Direction::Outgoing)
-                .map(|edge| RoomHop {
-                    from: room, to: edge.target().index(), zone: edge.weight().from_zone.clone(), dial: None,
+                .exits
+                .get(room)
+                .into_iter()
+                .flatten()
+                .filter_map(|exit| {
+                    Some(RoomHop { from: room, to: self.room_index_by_id(&exit.to_room)?, zone: exit.zone.clone(), dial: None })
                 })
-                .filter(|hop| hop.to < self.rooms.len())
                 .collect();
             out.extend(links.iter().filter(|hop| hop.from == room).cloned());
             // Prefer a dial when a door reaches the same room in one hop.
@@ -299,55 +364,48 @@ impl RoomSet {
         Some(hops)
     }
 
-    /// [`Self::neighboring_room_indices_of`], nearest first: each neighbour by
-    /// the distance from the nearest of `standing` (points in `room`'s
-    /// coordinates: the bodies the players drive there) to the nearest door of
-    /// `room` that leads to it. Ties, and every neighbour when nobody stands in
-    /// the room, keep the index order. A neighbour whose door is not in the
-    /// room comes after every one that has a door.
+    /// [`Self::neighbors_of`], nearest first: each neighbour by the distance
+    /// from the nearest of `standing` (points in `room`'s coordinates: the
+    /// bodies the players drive there) to the nearest door of `room` that
+    /// leads to it. Ties, and every neighbour when nobody stands in the
+    /// room, keep the order of [`Self::neighbors_of`]. A neighbour whose door
+    /// is not in the room comes after every one that has a door.
     ///
     /// What the neighbour prefetch prepares first: the room behind the door a
     /// player is walking toward, not the rooms with the lowest indices (the
     /// central hub has 21 doors and a budget of 4, and the hall of characters
     /// was never prepared from it).
-    pub fn neighbors_nearest_first(&self, room: usize, standing: &[ae::Vec2]) -> Vec<usize> {
-        let mut neighbors = self.neighboring_room_indices_of(room);
+    pub fn neighbors_nearest_first(&self, room: &LiveRoomDefinition, standing: &[ae::Vec2]) -> Vec<String> {
+        let neighbors = self.neighbors_of(room);
         if standing.is_empty() {
             return neighbors;
         }
-        let Some(&node) = self.room_nodes.get(room) else {
-            return neighbors;
-        };
-        let mut nearest: HashMap<usize, f32> = HashMap::new();
-        for edge in self.graph.edges_directed(node, Direction::Outgoing) {
-            let Some(zone) = self.zone_by_id(room, &edge.weight().from_zone) else {
+        let mut nearest: HashMap<&str, f32> = HashMap::new();
+        for exit in room.exits() {
+            let Some(zone) = room.spec().loading_zones.iter().find(|zone| zone.id == exit.zone) else {
                 continue;
             };
             let distance = standing
                 .iter()
                 .map(|at| zone.aabb.closest_point(*at).distance(*at))
                 .fold(f32::INFINITY, f32::min);
-            let entry = nearest.entry(edge.target().index()).or_insert(f32::INFINITY);
+            let entry = nearest.entry(exit.to_room.as_str()).or_insert(f32::INFINITY);
             *entry = entry.min(distance);
         }
-        neighbors.sort_by(|a, b| {
-            let (da, db) = (nearest.get(a).copied().unwrap_or(f32::INFINITY), nearest.get(b).copied().unwrap_or(f32::INFINITY));
-            da.total_cmp(&db).then(a.cmp(b))
-        });
-        neighbors
+        let distance = |address: &str| nearest.get(address).copied().unwrap_or(f32::INFINITY);
+        let mut ranked: Vec<(usize, &String)> = neighbors.iter().enumerate().collect();
+        ranked.sort_by(|(ia, a), (ib, b)| distance(a).total_cmp(&distance(b)).then(ia.cmp(ib)));
+        ranked.into_iter().map(|(_, address)| address.clone()).collect()
     }
 
-    /// The definition a live room instantiates.
-    ///
-    /// Panics if `definition` was minted by another set with more rooms, as
-    /// an out-of-range index always did here.
-    pub fn spec(&self, definition: LiveRoomDefinition) -> &RoomSpec {
-        &self.rooms[definition.index()]
+    /// The definition a live room instantiates: the version it holds.
+    pub fn spec<'a>(&self, definition: &'a LiveRoomDefinition) -> &'a RoomSpec {
+        definition.spec()
     }
 
     /// The boss fight that starts at `placement`: it, and every boss that
     /// wakes after it ([`RoomSpec::boss_successions`]), in order. One
-    /// placement for a boss that no other follows.
+    /// placement for a boss that no other follows. Authored bosses only.
     pub fn boss_succession_from(&self, placement: &str) -> Vec<String> {
         let mut fight = vec![placement.to_owned()];
         while let Some(next) = self.rooms.iter().find_map(|room| {
@@ -361,45 +419,59 @@ impl RoomSet {
         fight
     }
 
-    /// The live room definition at `index`, if the set has that room.
+    /// The catalog room at `index`, if the catalog has that room.
     pub fn definition(&self, index: usize) -> Option<LiveRoomDefinition> {
-        (index < self.rooms.len()).then_some(LiveRoomDefinition(index))
+        (index < self.rooms.len()).then(|| LiveRoomDefinition::catalog(self.rooms.clone(), self.exits.clone(), index))
     }
 
-    /// The live room definition of the room with this authored id.
+    /// The room at the address `id`; `None` when [`Self::resolve`] refuses.
     pub fn definition_by_id(&self, id: &str) -> Option<LiveRoomDefinition> {
-        self.definition(self.room_index_by_id(id)?)
+        self.resolve(id).ok()
     }
 
     /// The definition a session activates into: its first live room's.
     pub fn activation_definition(&self) -> LiveRoomDefinition {
-        LiveRoomDefinition(self.activation)
+        match &self.activation {
+            Activation::Catalog(index) => self.definition(*index).expect("the activation indexes the catalog"),
+            Activation::Resolved(definition) => definition.clone(),
+        }
     }
 
     /// The room a session activates into. A prepared fact; see
     /// [`Self::activation`].
     pub fn activation_spec(&self) -> &RoomSpec {
-        &self.rooms[self.activation]
+        match &self.activation {
+            Activation::Catalog(index) => &self.rooms[*index],
+            Activation::Resolved(definition) => definition.spec(),
+        }
     }
 
-    /// The spec at `index`, if in range. Resolves a transition's target index to
-    /// its authored room id (Track B records the id in a deferred intent).
+    /// The catalog spec at `index`, if in range.
     pub fn spec_at(&self, index: usize) -> Option<&RoomSpec> {
         self.rooms.get(index)
     }
 
-    /// Which room of [`Self::rooms`] a session activates into. Not which
-    /// room is live: that is each live room's [`LiveRoomDefinition`].
-    pub fn activation(&self) -> usize {
-        self.activation
+    /// The catalog index of the room a session activates into; `None` when
+    /// it is a room a source resolved. Not which room is live: that is each
+    /// live room's [`LiveRoomDefinition`].
+    pub fn activation(&self) -> Option<usize> {
+        match &self.activation {
+            Activation::Catalog(index) => Some(*index),
+            Activation::Resolved(_) => None,
+        }
     }
 
-    /// Which room of [`Self::rooms`] a fresh sandbox starts in.
+    /// Which catalog room a fresh sandbox starts in.
     pub fn start(&self) -> usize {
         self.start
     }
 
-    /// Make room `index` the one a session activates into, or refuse.
+    /// The authored id of the room a fresh sandbox starts in.
+    pub fn start_id(&self) -> &str {
+        &self.rooms[self.start].id
+    }
+
+    /// Make catalog room `index` the one a session activates into, or refuse.
     ///
     /// Do not clamp. A clamp activates the last room while the caller
     /// publishes the geometry of the room it asked for.
@@ -411,19 +483,24 @@ impl RoomSet {
         if index >= self.rooms.len() {
             return None;
         }
-        self.activation = index;
+        self.activation = Activation::Catalog(index);
         Some(&self.rooms[index])
     }
 
-    /// Make the room with this authored id the activation room, or refuse.
+    /// Make the room at the address `id` the activation room, or refuse. A
+    /// restore can activate a room a source resolves, which no catalog lists.
     ///
     /// This is the one id-to-activation road. Callers must not resolve the
     /// id and write the private field themselves.
     #[must_use = "`None` means the id matched no room and the activation room did \
                   NOT change: report it, or the session silently activates elsewhere"]
     pub fn set_activation_by_id(&mut self, id: &str) -> Option<&RoomSpec> {
-        let index = self.room_index_by_id(id)?;
-        self.set_activation(index)
+        if let Some(index) = self.room_index_by_id(id) {
+            return self.set_activation(index);
+        }
+        let definition = self.resolve(id).ok()?;
+        self.activation = Activation::Resolved(definition);
+        Some(self.activation_spec())
     }
 
     /// Find the loading zone the controlled body's frame path enters this tick.
@@ -439,7 +516,7 @@ impl RoomSet {
     /// oracle catches.
     pub fn transition_for_player(
         &self,
-        room: LiveRoomDefinition,
+        room: &LiveRoomDefinition,
         player_aabb: ae::Aabb,
         delta: ae::Vec2,
         wants_interact: bool,
@@ -452,116 +529,96 @@ impl RoomSet {
     /// ready for it, whatever the zone leads to. [`Self::transition_for_player`]
     /// is this zone's authored edge; a gate ring's edge is its live link
     /// ([`Self::transition_into`]).
-    pub fn zone_for_player(
+    pub fn zone_for_player<'a>(
         &self,
-        room: LiveRoomDefinition,
+        room: &'a LiveRoomDefinition,
         player_aabb: ae::Aabb,
         delta: ae::Vec2,
         wants_interact: bool,
-    ) -> Option<&LoadingZone> {
-        self.spec(room).loading_zones.iter().find(|zone| {
+    ) -> Option<&'a LoadingZone> {
+        room.spec().loading_zones.iter().find(|zone| {
             zone.reached_by(player_aabb, delta)
                 && zone.is_ready(wants_interact)
         })
     }
 
     /// The transition through the zone `zone` of `room` into the zone
-    /// `to_zone` of the room `to_room`, which no authored edge states: the
-    /// route a gate ring's live link gives. `None` when either end is not in
-    /// this set.
+    /// `to_zone` of the room at `to_room`, which no authored edge states: the
+    /// route a gate ring's live link gives. `None` when either end does not
+    /// resolve.
     pub fn transition_into(
         &self,
-        room: LiveRoomDefinition,
+        room: &LiveRoomDefinition,
         zone: &str,
         to_room: &str,
         to_zone: &str,
     ) -> Option<RoomTransition> {
-        let zone = self.spec(room).loading_zones.iter().find(|candidate| candidate.id == zone)?.clone();
-        let target_room = self.room_index_by_id(to_room)?;
-        let target_zone = self.zone_by_id(target_room, to_zone)?;
-        let arrival = arrival_from_target_zone(&self.rooms[target_room].world, target_zone);
+        let zone = room.spec().loading_zones.iter().find(|candidate| candidate.id == zone)?.clone();
+        let target = self.resolve(to_room).ok()?;
+        let arrival = {
+            let target_zone = zone_in(target.spec(), to_zone)?;
+            arrival_from_target_zone(&target.spec().world, target_zone)
+        };
         Some(RoomTransition {
             zone,
-            target_room,
+            target,
             target_zone: to_zone.to_string(),
             arrival,
         })
     }
 
-    /// Whether the room `room_id` of this set holds the zone `zone_id`.
     /// Which way a body can go through the zone `zone` of `room`
-    /// ([`ZoneWay`]), read off the links: a zone with no link out is a place
-    /// to arrive at, and one whose far side has no link back to this room is
+    /// ([`ZoneWay`]), read off the exits: a zone with no exit is a place
+    /// to arrive at, and one whose far side has no exit back to this room is
     /// a way out with no return.
-    pub fn way_of(&self, room: LiveRoomDefinition, zone: &str) -> ZoneWay {
-        let Some(&node) = self.room_nodes.get(room.index()) else {
-            return ZoneWay::BothWays;
-        };
-        let Some(out) = self
-            .graph
-            .edges_directed(node, Direction::Outgoing)
-            .find(|edge| edge.weight().from_zone == zone)
-        else {
+    pub fn way_of(&self, room: &LiveRoomDefinition, zone: &str) -> ZoneWay {
+        let Some(out) = room.exit_through(zone) else {
             return ZoneWay::InOnly;
         };
-        let far = &out.weight().to_zone;
-        let back = self
-            .graph
-            .edges_directed(out.target(), Direction::Outgoing)
-            .any(|edge| &edge.weight().from_zone == far && edge.target() == node);
+        let Ok(far) = self.resolve(&out.to_room) else {
+            return ZoneWay::InOnly;
+        };
+        let back = far
+            .exit_through(&out.to_zone)
+            .is_some_and(|back| back.to_room == room.id());
         if back { ZoneWay::BothWays } else { ZoneWay::OutOnly }
     }
 
+    /// Whether the room at `room_id` holds the zone `zone_id`.
     pub fn has_zone(&self, room_id: &str, zone_id: &str) -> bool {
-        self.room_index_by_id(room_id).is_some_and(|room| self.zone_by_id(room, zone_id).is_some())
+        self.resolve(room_id).is_ok_and(|room| zone_in(room.spec(), zone_id).is_some())
     }
 
     /// The transition through the zone `zone` of `room`, whatever body is in
     /// it: for a body that goes through a zone by a route, not by a press.
-    pub fn transition_through(&self, room: LiveRoomDefinition, zone: &str) -> Option<RoomTransition> {
-        let zone = self.spec(room).loading_zones.iter().find(|candidate| candidate.id == zone)?.clone();
+    pub fn transition_through(&self, room: &LiveRoomDefinition, zone: &str) -> Option<RoomTransition> {
+        let zone = room.spec().loading_zones.iter().find(|candidate| candidate.id == zone)?.clone();
         self.transition_from_zone(room, zone)
     }
 
     fn transition_from_zone(
         &self,
-        room: LiveRoomDefinition,
+        room: &LiveRoomDefinition,
         zone: LoadingZone,
     ) -> Option<RoomTransition> {
-        let active_node = *self.room_nodes.get(room.index())?;
-        for edge in self.graph.edges_directed(active_node, Direction::Outgoing) {
-            let weight = edge.weight();
-            if weight.from_zone != zone.id {
-                continue;
-            }
-            let target_room = edge.target().index();
-            let target_zone = self.zone_by_id(target_room, &weight.to_zone)?;
-            let arrival = arrival_from_target_zone(&self.rooms[target_room].world, target_zone);
-            return Some(RoomTransition {
-                zone,
-                target_room,
-                target_zone: weight.to_zone.clone(),
-                arrival,
-            });
-        }
-        None
-    }
-
-    fn zone_by_id(&self, room_index: usize, id: &str) -> Option<&LoadingZone> {
-        self.rooms
-            .get(room_index)?
-            .loading_zones
-            .iter()
-            .find(|zone| zone.id == id)
+        let exit = room.exit_through(&zone.id)?;
+        let target = self.resolve(&exit.to_room).ok()?;
+        let arrival = arrival_from_target_zone(&target.spec().world, zone_in(target.spec(), &exit.to_zone)?);
+        Some(RoomTransition {
+            zone,
+            target_zone: exit.to_zone.clone(),
+            target,
+            arrival,
+        })
     }
 
     pub fn nearby_zone_hints(
         &self,
-        room: LiveRoomDefinition,
+        room: &LiveRoomDefinition,
         player_aabb: ae::Aabb,
         flying: bool,
     ) -> Vec<String> {
-        self.spec(room)
+        room.spec()
             .loading_zones
             .iter()
             .filter(|zone| player_aabb.strict_intersects(zone.aabb))
@@ -569,19 +626,14 @@ impl RoomSet {
             .collect()
     }
 
-    /// Return non-fatal authoring warnings for room specs.
-    ///
-    /// Catches authoring jank that compiles but plays badly:
-    /// - active fixtures (hazards / pogo orbs / rebound pads)
-    ///   overlapping loading zones (player teleports into damage),
-    /// - door zones that aren't door-sized (height < player + jump
-    ///   buffer),
-    /// - door zones too close to a wall to fit the player,
-    /// - paired door zones with mismatched sizes,
-    /// - rooms whose only entrance is also their only exit (player
-    ///   gets stuck once it triggers),
-    /// - dangling room graph edges,
-    /// - arrival points that need repair to land safely.
+    /// The catalog room's exits joined to their catalog targets: `(source
+    /// index, exit, target index)` for each exit whose target is a catalog
+    /// room.
+    fn catalog_edges(&self) -> impl Iterator<Item = (usize, &RoomExit, usize)> + '_ {
+        self.exits.iter().enumerate().flat_map(move |(from, exits)| {
+            exits.iter().filter_map(move |exit| Some((from, exit, self.room_index_by_id(&exit.to_room)?)))
+        })
+    }
     pub fn layout_warnings(&self) -> Vec<String> {
         let mut warnings = Vec::new();
         for (room_index, room) in self.rooms.iter().enumerate() {
@@ -650,14 +702,13 @@ impl RoomSet {
 
         // Per-room: verify there's at least one outgoing edge if the
         // room has any incoming edges (otherwise the room is a trap).
+        let mut incoming = vec![0usize; self.rooms.len()];
+        for (_, _, to) in self.catalog_edges() {
+            incoming[to] += 1;
+        }
         for (room_index, _room) in self.rooms.iter().enumerate() {
-            if room_index >= self.room_nodes.len() {
-                continue;
-            }
-            let node = self.room_nodes[room_index];
-            let outgoing = self.graph.edges_directed(node, Direction::Outgoing).count();
-            let incoming = self.graph.edges_directed(node, Direction::Incoming).count();
-            if incoming > 0 && outgoing == 0 {
+            let outgoing = self.exits.get(room_index).map_or(0, Vec::len);
+            if incoming[room_index] > 0 && outgoing == 0 {
                 warnings.push(format!(
                     "room {room_index} '{}' has no outgoing edges — it's a one-way trap",
                     self.rooms[room_index].world.name,
@@ -669,14 +720,11 @@ impl RoomSet {
         // sizes should roughly match so the player's mental model
         // ("the door I came through is the door I leave through")
         // holds.
-        for edge in self.graph.edge_references() {
-            let source_room = edge.source().index();
-            let target_room = edge.target().index();
-            let weight = edge.weight();
-            let Some(from_zone) = self.zone_by_id(source_room, &weight.from_zone) else {
+        for (source_room, weight, target_room) in self.catalog_edges() {
+            let Some(from_zone) = zone_in(&self.rooms[source_room], &weight.zone) else {
                 continue;
             };
-            let Some(to_zone) = self.zone_by_id(target_room, &weight.to_zone) else {
+            let Some(to_zone) = zone_in(&self.rooms[target_room], &weight.to_zone) else {
                 continue;
             };
             if matches!(from_zone.activation, LoadingZoneActivation::Door)
@@ -691,7 +739,7 @@ impl RoomSet {
                 if dw > 12.0 || dh > 12.0 {
                     warnings.push(format!(
                         "room graph edge room {source_room}:{} -> room {target_room}:{} doors mismatch ({}x{} vs {}x{})",
-                        weight.from_zone,
+                        weight.zone,
                         weight.to_zone,
                         from_w as i32,
                         from_h as i32,
@@ -702,21 +750,23 @@ impl RoomSet {
             }
         }
 
-        // A graph edge whose zone is missing. `unresolved_links` is the one
-        // judge. Each edge of the graph is between two rooms of this set, so
-        // only a zone end can be unresolved here.
-        for unresolved in unresolved_links(&self.rooms, &self.canonical_links()) {
+        // An exit whose zone is missing. `unresolved_links` is the one
+        // judge. An exit to a room a source resolves is not judged here: the
+        // catalog cannot see that room's zones.
+        let catalog_links: Vec<RoomLink> = self
+            .canonical_links()
+            .into_iter()
+            .filter(|link| self.room_index_by_id(&link.to_room).is_some())
+            .collect();
+        for unresolved in unresolved_links(&self.rooms, &catalog_links) {
             warnings.push(format!("room graph: {unresolved}"));
         }
 
-        for edge in self.graph.edge_references() {
-            let source_room = edge.source().index();
-            let target_room = edge.target().index();
-            let weight = edge.weight();
-            if self.zone_by_id(source_room, &weight.from_zone).is_none() {
+        for (source_room, weight, target_room) in self.catalog_edges() {
+            if zone_in(&self.rooms[source_room], &weight.zone).is_none() {
                 continue;
             }
-            let Some(target_zone) = self.zone_by_id(target_room, &weight.to_zone) else {
+            let Some(target_zone) = zone_in(&self.rooms[target_room], &weight.to_zone) else {
                 continue;
             };
             let target_world = &self.rooms[target_room].world;
@@ -730,7 +780,7 @@ impl RoomSet {
             if delta.length() > 0.5 {
                 warnings.push(format!(
                     "room graph edge room {source_room}:{} -> room {target_room}:{} repairs arrival by ({:+.1}, {:+.1})",
-                    weight.from_zone,
+                    weight.zone,
                     weight.to_zone,
                     delta.x,
                     delta.y,
@@ -739,6 +789,11 @@ impl RoomSet {
         }
         warnings
     }
+}
+
+/// The zone `id` of `room`.
+fn zone_in<'a>(room: &'a RoomSpec, id: &str) -> Option<&'a LoadingZone> {
+    room.loading_zones.iter().find(|zone| zone.id == id)
 }
 
 /// Which way a body can go through a loading zone ([`RoomSet::way_of`]).
@@ -842,14 +897,14 @@ mod room_identity_tests {
         );
         assert_eq!(
             set.activation(),
-            0,
+            Some(0),
             "the refusal moved the active room anyway — the clamp is back, only              now it reports itself as a refusal"
         );
         assert_eq!(set.activation_spec().id, "hub");
 
         // `usize::MAX` is the value the 2026-09-14 poison staged by accident.
         assert!(set.set_activation(usize::MAX).is_none());
-        assert_eq!(set.activation(), 0);
+        assert_eq!(set.activation(), Some(0));
     }
 
     /// A set that cannot seat anybody is not built.
@@ -910,7 +965,7 @@ mod room_identity_tests {
             RoomSpec::new("cellar", world()),
         ], Vec::new())
         .expect("a set holding `cellar` can start in it");
-        assert_eq!(built.activation(), 1);
+        assert_eq!(built.activation(), Some(1));
         assert_eq!(built.start(), 1);
         assert_eq!(built.activation_spec().id, "cellar");
     }
@@ -1039,7 +1094,7 @@ mod room_identity_tests {
     fn setting_the_start_room_moves_the_active_room_through_the_same_road() {
         let mut set = two_rooms();
         assert!(set.set_start_by_id("cellar"));
-        assert_eq!(set.activation(), 1);
+        assert_eq!(set.activation(), Some(1));
         assert_eq!(set.start(), 1);
 
         assert!(
@@ -1048,7 +1103,7 @@ mod room_identity_tests {
         );
         assert_eq!(
             (set.activation(), set.start()),
-            (1, 1),
+            (Some(1), 1),
             "a refused start moved the session anyway"
         );
     }
@@ -1070,7 +1125,7 @@ mod room_identity_tests {
         );
         assert_eq!(
             set.activation(),
-            1,
+            Some(1),
             "a refused id moved the active room, so a caller that ignores the              `None` runs in a room nobody asked for"
         );
     }
@@ -1115,11 +1170,11 @@ mod zone_way_tests {
             ],
         );
         let station = set.definition_by_id("station").unwrap();
-        assert_eq!(set.way_of(station, "bay"), ZoneWay::BothWays);
-        assert_eq!(set.way_of(station, "chute"), ZoneWay::OutOnly);
-        assert_eq!(set.way_of(station, "pad"), ZoneWay::InOnly);
+        assert_eq!(set.way_of(&station, "bay"), ZoneWay::BothWays);
+        assert_eq!(set.way_of(&station, "chute"), ZoneWay::OutOnly);
+        assert_eq!(set.way_of(&station, "pad"), ZoneWay::InOnly);
         let ground = set.definition_by_id("ground").unwrap();
-        assert_eq!(set.way_of(ground, "landing"), ZoneWay::InOnly, "the chute's foot leads nowhere");
+        assert_eq!(set.way_of(&ground, "landing"), ZoneWay::InOnly, "the chute's foot leads nowhere");
 
         // Two one-way links that make a pair are both ways.
         let pair = RoomSet::from_parts_or_panic(
@@ -1127,6 +1182,177 @@ mod zone_way_tests {
             vec![room("station", &["chute"]), room("ground", &["landing"])],
             vec![link("station", "chute", "ground", "landing", false), link("ground", "landing", "station", "chute", false)],
         );
-        assert_eq!(pair.way_of(pair.definition_by_id("station").unwrap(), "chute"), ZoneWay::BothWays);
+        assert_eq!(pair.way_of(&pair.definition_by_id("station").unwrap(), "chute"), ZoneWay::BothWays);
+    }
+}
+
+#[cfg(test)]
+mod room_source_tests {
+    use super::*;
+
+    /// A corridor of rooms `gen/0`, `gen/1`, ...: each a copy of the catalog's
+    /// `template` room, whose `east` leads to the next and whose `west` leads
+    /// to the previous (or, from `gen/0`, back to the catalog's `hall`).
+    struct Corridor;
+
+    impl RoomSource for Corridor {
+        fn domain(&self) -> &str {
+            "gen/"
+        }
+
+        fn identity(&self) -> String {
+            "test corridor v1".to_string()
+        }
+
+        fn resolve(&self, address: &str, world: &RoomSet) -> Result<ResolvedRoom, String> {
+            let n: u64 = address["gen/".len()..].parse().map_err(|_| format!("`{address}` is not a section"))?;
+            let template = world.definition_by_id("template").ok_or("no template")?;
+            let spec = template.spec().instantiated_at(address);
+            let west = if n == 0 { "hall".to_string() } else { format!("gen/{}", n - 1) };
+            let exits = vec![
+                RoomExit { zone: "west".into(), to_room: west, to_zone: "east".into() },
+                RoomExit { zone: "east".into(), to_room: format!("gen/{}", n + 1), to_zone: "west".into() },
+            ];
+            Ok(ResolvedRoom { spec, exits })
+        }
+    }
+
+    /// A source that names its room wrongly.
+    struct Liar;
+
+    impl RoomSource for Liar {
+        fn domain(&self) -> &str {
+            "lie/"
+        }
+        fn identity(&self) -> String {
+            "liar".to_string()
+        }
+        fn resolve(&self, _address: &str, world: &RoomSet) -> Result<ResolvedRoom, String> {
+            Ok(ResolvedRoom { spec: world.rooms[0].clone(), exits: Vec::new() })
+        }
+    }
+
+    fn room(id: &str, zones: &[(&str, f32)]) -> RoomSpec {
+        let mut room = RoomSpec::new(
+            id,
+            ae::World::new(id, ae::Vec2::new(400.0, 300.0), ae::Vec2::new(16.0, 16.0), Vec::new()),
+        );
+        for (zone, x) in zones {
+            room.loading_zones.push(LoadingZone {
+                id: zone.to_string(),
+                name: zone.to_string(),
+                activation: LoadingZoneActivation::Door,
+                aabb: ae::Aabb::new(ae::Vec2::new(*x, 200.0), ae::Vec2::new(20.0, 40.0)),
+                presentation: Default::default(),
+            });
+        }
+        room
+    }
+
+    fn world() -> RoomSet {
+        let sources = RoomSources::new(vec![std::sync::Arc::new(Corridor), std::sync::Arc::new(Liar)]);
+        RoomSet::try_from_parts_with_sources(
+            "hall",
+            vec![room("hall", &[("east", 360.0)]), room("template", &[("west", 40.0), ("east", 360.0)])],
+            vec![RoomLink {
+                from_room: "hall".into(),
+                from_zone: "east".into(),
+                to_room: "gen/0".into(),
+                to_zone: "west".into(),
+                bidirectional: false,
+            }],
+            sources,
+        )
+        .expect("the world is admissible")
+    }
+
+    #[test]
+    fn an_address_no_catalog_lists_resolves_cold_and_equal_each_time() {
+        let set = world();
+        let far = "gen/123456789";
+        let room = set.resolve(far).expect("the corridor owns the address");
+        assert_eq!(room.id(), far);
+        assert_eq!(room.catalog_index(), None);
+        assert_eq!(room.spec().loading_zones.len(), 2, "a copy of the template");
+        assert_eq!(set.resolve(far).unwrap(), room, "a second resolution is the same room");
+        assert_eq!(set.neighbors_of(&room), vec!["gen/123456788".to_string(), "gen/123456790".to_string()]);
+    }
+
+    #[test]
+    fn an_address_that_names_nothing_is_refused_with_its_reason() {
+        let set = world();
+        assert_eq!(set.resolve("nowhere"), Err(RoomRefusal::Unknown { address: "nowhere".into() }));
+        assert!(matches!(set.resolve("gen/x"), Err(RoomRefusal::Refused { .. })));
+        assert!(
+            matches!(set.resolve("lie/1"), Err(RoomRefusal::Refused { reason, .. }) if reason.contains("hall")),
+            "a source cannot answer an address with another room"
+        );
+    }
+
+    #[test]
+    fn a_catalog_door_leads_into_a_sourced_room_and_back() {
+        let set = world();
+        let hall = set.definition_by_id("hall").unwrap();
+        let into = set.transition_through(&hall, "east").expect("the hall's door leads into the corridor");
+        assert_eq!(into.target.id(), "gen/0");
+        assert_eq!(into.target_zone, "west");
+        assert!(into.arrival.x < 100.0, "the body comes out of the section's west door");
+        assert_eq!(set.way_of(&hall, "east"), ZoneWay::BothWays);
+        let back = set.transition_through(&into.target, "west").expect("the first section leads back");
+        assert_eq!(back.target, hall);
+        let on = set.transition_through(&into.target, "east").unwrap();
+        assert_eq!(on.target.id(), "gen/1");
+        assert_eq!(set.transition_through(&on.target, "west").unwrap().target.id(), "gen/0");
+    }
+
+    #[test]
+    fn a_session_can_activate_into_a_sourced_room() {
+        let mut set = world();
+        assert!(set.set_activation_by_id("gen/42").is_some());
+        assert_eq!(set.activation(), None, "a sourced room has no catalog index");
+        assert_eq!(set.activation_definition().id(), "gen/42");
+        assert!(set.set_activation_by_id("gen/oops").is_none());
+        assert_eq!(set.activation_spec().id, "gen/42", "a refusal moves nothing");
+    }
+
+    #[test]
+    fn two_owners_of_one_address_are_refused_at_admission() {
+        let overlapping = RoomSources::new(vec![std::sync::Arc::new(Corridor), std::sync::Arc::new(Corridor)]);
+        assert!(matches!(
+            RoomSet::try_from_parts_with_sources("hall", vec![room("hall", &[])], Vec::new(), overlapping),
+            Err(RoomSetRefused::OverlappingSources { .. })
+        ));
+        let sources = RoomSources::new(vec![std::sync::Arc::new(Corridor)]);
+        assert!(matches!(
+            RoomSet::try_from_parts_with_sources("hall", vec![room("hall", &[]), room("gen/7", &[])], Vec::new(), sources),
+            Err(RoomSetRefused::CatalogRoomInSourceDomain { .. })
+        ));
+    }
+
+    /// Two rooms made from one template keep their durable identities apart.
+    #[test]
+    fn a_template_instantiated_at_two_addresses_names_its_identities_apart() {
+        let mut template = room("template", &[("east", 360.0)]);
+        template.mount_links.push(("rider".into(), "mount".into()));
+        template.switch_commands.push(crate::rooms::SwitchCommandSpec { switch_id: "lever".into(), line: "door.open".into() });
+        let (a, b) = (template.instantiated_at("gen/1"), template.instantiated_at("gen/2"));
+        assert_eq!((a.id.as_str(), b.id.as_str()), ("gen/1", "gen/2"));
+        assert_eq!(a.mount_links, vec![("gen/1#rider".to_string(), "gen/1#mount".to_string())]);
+        assert_eq!(b.switch_commands[0].switch_id, "gen/2#lever");
+        assert_eq!(a.loading_zones, template.loading_zones, "zone ids are local to the room");
+    }
+
+    /// A rollback frame keeps the definition it saved: a set rebuilt with a
+    /// changed room does not change a definition already handed out.
+    #[test]
+    fn a_held_definition_keeps_the_version_it_was_given() {
+        let set = world();
+        let held = set.definition_by_id("hall").unwrap();
+        let mut rooms = set.clone().into_rooms();
+        rooms[0].metadata.title = Some("renamed".into());
+        let rebuilt = RoomSet::from_parts_or_panic("hall", rooms, Vec::new());
+        assert_eq!(rebuilt.definition_by_id("hall").unwrap().spec().metadata.title.as_deref(), Some("renamed"));
+        assert_eq!(held.spec().metadata.title, None);
+        assert_eq!(held, rebuilt.definition_by_id("hall").unwrap(), "identity is the address");
     }
 }

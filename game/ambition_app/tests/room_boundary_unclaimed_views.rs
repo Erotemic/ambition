@@ -199,7 +199,7 @@ fn cross_observing_with(
     let from = active_room(app);
     let (target_room, arrival) = {
         let world = app.world_mut();
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
             .expect("the session has a live room");
         let mut query = world.query::<&RoomSet>();
         let room_set = query
@@ -207,10 +207,10 @@ fn cross_observing_with(
             .next()
             .expect("gameplay has a session room set");
         let transition = room_set
-            .transition_through(live_definition, zone_id)
+            .transition_through(&live_definition, zone_id)
             .unwrap_or_else(|| panic!("no route from '{from}' through '{zone_id}'"));
         (
-            room_set.rooms[transition.target_room].id.clone(),
+            transition.target.id().to_string(),
             transition.arrival,
         )
     };

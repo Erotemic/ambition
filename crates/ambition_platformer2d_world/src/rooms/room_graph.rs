@@ -117,6 +117,68 @@ impl RoomSpec {
         }
     }
 
+    /// This room as a template instantiated at `address`: the same content,
+    /// with the address as its id and each durable authored identity in the
+    /// address's namespace (`<address>#<id>`), so two rooms made from one
+    /// template keep separate saved state.
+    ///
+    /// Rewritten: placement, ground item, shrine, enemy, boss, encounter
+    /// trigger, lock wall and switch ids, and the room-level references to
+    /// them (mounts, boss successions, presence and wakes, cutscene
+    /// encounters). A lock wall's `gated_by` is a condition, not an id. Render-only ids (props, lights, labels, paths)
+    /// and loading zone ids, which are local to the room, are kept. A
+    /// reference inside a placement's own schema is not rewritten: a
+    /// template must not use one.
+    pub fn instantiated_at(&self, address: &str) -> RoomSpec {
+        let named = |id: &str| format!("{address}#{id}");
+        let mut room = self.clone();
+        room.id = address.to_string();
+        for record in &mut room.placements {
+            record.id = ae::PlacementId::new(named(record.id.as_str()));
+        }
+        for item in &mut room.ground_items {
+            item.id = named(&item.id);
+        }
+        for shrine in &mut room.shrines {
+            shrine.id = named(&shrine.id);
+        }
+        for spawn in &mut room.enemy_spawns {
+            spawn.id = named(&spawn.id);
+        }
+        for spawn in &mut room.boss_spawns {
+            spawn.id = named(&spawn.id);
+        }
+        for trigger in &mut room.encounter_triggers {
+            trigger.id = named(&trigger.id);
+        }
+        for wall in room.lock_walls.iter_mut().filter(|wall| !wall.id.is_empty()) {
+            wall.id = named(&wall.id);
+        }
+        for command in &mut room.switch_commands {
+            command.switch_id = named(&command.switch_id);
+        }
+        for trigger in &mut room.cutscene_triggers {
+            if let Some(encounter) = &mut trigger.after_encounter {
+                *encounter = named(encounter);
+            }
+        }
+        for (rider, mount) in &mut room.mount_links {
+            *rider = named(rider);
+            *mount = named(mount);
+        }
+        for (successor, predecessor) in &mut room.boss_successions {
+            *successor = named(successor);
+            *predecessor = named(predecessor);
+        }
+        for (boss, _) in room.boss_presence.iter_mut().chain(room.boss_wakes.iter_mut()) {
+            *boss = named(boss);
+        }
+        for boss in &mut room.bosses_arriving_behind {
+            *boss = named(boss);
+        }
+        room
+    }
+
     /// The condition the boss `id` sleeps until, if it has one
     /// ([`Self::boss_wakes`]). It replaces the boss's wake radius.
     pub fn boss_wake_of(&self, id: &str) -> Option<&crate::placements::PresenceCondition> {
@@ -249,6 +311,11 @@ pub enum RoomSetRefused {
         first: usize,
         second: usize,
     },
+    /// Two room sources claim overlapping address domains.
+    OverlappingSources { first: String, second: String },
+    /// A catalog room's id is in a source's domain, so the address would
+    /// have two owners.
+    CatalogRoomInSourceDomain { id: String, domain: String },
 }
 
 impl std::fmt::Display for RoomSetRefused {
@@ -269,17 +336,20 @@ impl std::fmt::Display for RoomSetRefused {
                  would answer {first} and the link/start resolution would answer {second}, \
                  so the set holds two answers to which room this is"
             ),
+            Self::OverlappingSources { first, second } => write!(
+                f,
+                "the room sources `{first}` and `{second}` claim overlapping address domains"
+            ),
+            Self::CatalogRoomInSourceDomain { id, domain } => write!(
+                f,
+                "the authored room `{id}` is in the domain `{domain}` of a room source, \
+                 so its address would have two owners"
+            ),
         }
     }
 }
 
 impl std::error::Error for RoomSetRefused {}
-
-#[derive(Clone, Debug)]
-pub(crate) struct TransitionEdge {
-    pub(crate) from_zone: String,
-    pub(crate) to_zone: String,
-}
 
 /// Authored directed connection between loading zones in runtime rooms.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -385,11 +455,12 @@ pub struct RoomHop {
     pub dial: Option<Vec<super::gate_network::GateSymbol>>,
 }
 
-/// Resolved transition from the active room to a graph-linked destination room.
+/// Resolved transition from a room to the room its zone leads to.
 #[derive(Clone, Debug)]
 pub struct RoomTransition {
     pub zone: LoadingZone,
-    pub target_room: usize,
+    /// The room the body arrives in, resolved when the crossing is read.
+    pub target: LiveRoomDefinition,
     /// The zone of the target room the body comes out of.
     pub target_zone: String,
     pub arrival: ae::Vec2,
@@ -422,32 +493,6 @@ impl RoomSfxId {
 pub struct RoomLoaded {
     /// The staged room's id (`RoomSpec::id` — the LDtk active-area id).
     pub room_id: String,
-}
-
-/// Which definition of the session's [`RoomSet`] one live room instantiates.
-///
-/// A component on the live room root, beside its geometry (OW1 cut 5e). It is
-/// the one authority for "which room is this": two live rooms of one session
-/// can be two different rooms, or two instances of one. Minted only by the
-/// set ([`RoomSet::definition`]), so it indexes the set that minted it.
-/// Publication writes the root it replaces.
-///
-/// Rollback state (`root.live_room_definition`): a rewind across a
-/// publication returns the root to the room it was.
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct LiveRoomDefinition(pub(crate) usize);
-
-impl LiveRoomDefinition {
-    /// The index of the definition in its [`RoomSet`].
-    pub fn index(self) -> usize {
-        self.0
-    }
-
-    /// Rebuild from an index, for snapshot decode only. It restores a
-    /// definition a set already minted; it does not choose one.
-    pub fn from_index(index: usize) -> Self {
-        Self(index)
-    }
 }
 
 /// The rooms of a [`RoomSet`], shared by every clone of the set.
@@ -520,36 +565,40 @@ impl<'a> IntoIterator for &'a mut SharedRooms {
     }
 }
 
-/// Small room graph for early loading-zone tests.
+/// The session's world of rooms: an authored catalog, and the room sources
+/// that resolve addresses the catalog does not list.
+///
+/// [`RoomSet::resolve`] is the one road from an address to a definition. A
+/// finite catalog keeps local indices for catalog-only questions (routes
+/// over authored rooms, layout warnings); no live identity depends on them.
 #[derive(Component, Clone, Debug)]
 pub struct RoomSet {
-    /// Still public, which limits the invariant below: a caller with
-    /// `&mut RoomSet` can shorten this vector under the private indices. No
-    /// caller mutates it after construction. Making it private would move 94
-    /// read sites.
+    /// The authored catalog. Still public, which limits the invariant below:
+    /// a caller with `&mut RoomSet` can change rooms under the private exits
+    /// and id index. No caller mutates it after construction except tests.
     ///
     /// Shared between clones: see [`SharedRooms`].
     pub rooms: SharedRooms,
-    /// Which room of [`Self::rooms`] a session activates into, read through
-    /// [`RoomSet::activation`] and written through [`RoomSet::set_activation`]
-    /// / [`RoomSet::set_activation_by_id`].
+    /// Each catalog room's exits, by catalog index: every authored link that
+    /// starts in it, including links to addresses a source resolves.
+    pub(crate) exits: std::sync::Arc<Vec<Vec<RoomExit>>>,
+    /// Catalog index by authored id.
+    pub(crate) by_id: std::sync::Arc<std::collections::HashMap<String, usize>>,
+    /// The game's room sources, by address domain.
+    pub(crate) sources: RoomSources,
+    /// Which room a session activates into, read through
+    /// [`RoomSet::activation_definition`] and written through
+    /// [`RoomSet::set_activation`] / [`RoomSet::set_activation_by_id`].
     ///
     /// ⛔ A PREPARED FACT, NOT A LIVE ONE. Which definition a live room
     /// instantiates is that room's own [`LiveRoomDefinition`], on its root:
     /// two live rooms can instantiate two definitions (OW1 cut 5e). This
     /// field is read only when a session activates, and hot reload
     /// normalizes it to the room it reloads from (it is not `start`).
-    ///
-    /// Private because it is an invariant, not a free value: it must index
-    /// `rooms`. All writes go through the setters, which refuse an
-    /// out-of-range index instead of clamping.
-    pub(crate) activation: usize,
-    /// Index of the room the player starts in on a fresh sandbox, read through
-    /// [`RoomSet::start`] and written through [`RoomSet::set_start_by_id`].
-    /// Captured at `from_parts` time so the "reset sandbox" flow can
-    /// warp the player back without round-tripping through LDtk.
-    ///
-    /// Private for the same reason as [`Self::activation`]: it must index `rooms`.
+    pub(crate) activation: Activation,
+    /// Index of the catalog room the player starts in on a fresh sandbox,
+    /// read through [`RoomSet::start`] and written through
+    /// [`RoomSet::set_start_by_id`].
     pub(crate) start: usize,
     /// The live room the session's next publication mints (OW1 cut 5a).
     ///
@@ -559,8 +608,14 @@ pub struct RoomSet {
     /// so a retired live room's identity is never reused. Read through
     /// [`RoomSet::next_live_room`], moved by [`RoomSet::mint_live_room`].
     pub(crate) next_live_room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
-    pub(crate) graph: Graph<String, TransitionEdge>,
-    pub(crate) room_nodes: Vec<NodeIndex>,
+}
+
+/// The room a set activates into: a catalog room, read from the current
+/// catalog, or a room a source resolved.
+#[derive(Clone, Debug)]
+pub(crate) enum Activation {
+    Catalog(usize),
+    Resolved(LiveRoomDefinition),
 }
 
 /// The definition of THE live room: [`SoleLiveRoom`]'s twin for the room set.
@@ -581,12 +636,12 @@ pub struct SoleLiveRoomSpec<'w, 's> {
 impl SoleLiveRoomSpec<'_, '_> {
     /// The live room's definition.
     pub fn spec(&self) -> &RoomSpec {
-        self.rooms.spec(**self.live)
+        self.live.spec()
     }
 
     /// Which definition the live room instantiates.
-    pub fn definition(&self) -> LiveRoomDefinition {
-        **self.live
+    pub fn definition(&self) -> &LiveRoomDefinition {
+        &self.live
     }
 
     /// The session's room set.
@@ -635,18 +690,15 @@ impl<'w, 's> LiveRoomSpecs<'w, 's> {
 
     /// Which definition the live room `entity` is in instantiates. `None`
     /// when its live room cannot be told or has no definition seated.
-    pub fn definition_of(&self, entity: bevy_ecs::entity::Entity) -> Option<LiveRoomDefinition> {
+    pub fn definition_of(&self, entity: bevy_ecs::entity::Entity) -> Option<&LiveRoomDefinition> {
         let room = self.live.of(entity)?;
-        self.roots
-            .iter()
-            .find(|(live, _)| **live == room)
-            .map(|(_, definition)| *definition)
+        self.definition_in(room)
     }
 
     /// The authored spec of the live room `entity` is in. `None` when
     /// [`Self::definition_of`] is `None`.
     pub fn spec_of(&self, entity: bevy_ecs::entity::Entity) -> Option<&RoomSpec> {
-        self.definition_of(entity).map(|definition| self.rooms.spec(definition))
+        self.definition_of(entity).map(LiveRoomDefinition::spec)
     }
 
     /// Read the specs for a batch of subjects. Reuse the lookup while the
@@ -663,7 +715,7 @@ impl<'w, 's> LiveRoomSpecs<'w, 's> {
                 previous_room = room;
                 spec = room
                     .and_then(|room| self.definition_in(room))
-                    .map(|definition| self.rooms.spec(definition));
+                    .map(LiveRoomDefinition::spec);
             }
             spec
         }
@@ -720,7 +772,7 @@ impl<'w, 's> LiveRoomSpecs<'w, 's> {
     pub fn live_specs(&self) -> Vec<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, &RoomSpec)> {
         self.roots
             .iter()
-            .map(|(live, definition)| (*live, self.rooms.spec(*definition)))
+            .map(|(live, definition)| (*live, definition.spec()))
             .collect()
     }
 
@@ -729,11 +781,11 @@ impl<'w, 's> LiveRoomSpecs<'w, 's> {
     pub fn definition_in(
         &self,
         room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
-    ) -> Option<LiveRoomDefinition> {
+    ) -> Option<&LiveRoomDefinition> {
         self.roots
             .iter()
             .find(|(live, _)| **live == room)
-            .map(|(_, definition)| *definition)
+            .map(|(_, definition)| definition)
     }
 
     /// The room a crossing leaves: the live room its subject was recorded in
@@ -742,7 +794,7 @@ impl<'w, 's> LiveRoomSpecs<'w, 's> {
     pub fn left_by(
         &self,
         subject: Option<&ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
-    ) -> Option<LiveRoomDefinition> {
+    ) -> Option<&LiveRoomDefinition> {
         self.definition_named(subject.and_then(|subject| subject.room))
     }
 
@@ -751,24 +803,24 @@ impl<'w, 's> LiveRoomSpecs<'w, 's> {
     pub fn definition_named(
         &self,
         room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-    ) -> Option<LiveRoomDefinition> {
+    ) -> Option<&LiveRoomDefinition> {
         match room {
             Some(room) => self.definition_in(room),
-            None => self.roots.single().ok().map(|(_, definition)| *definition),
+            None => self.roots.single().ok().map(|(_, definition)| definition),
         }
     }
 
     /// The definition every live room instantiates, one per live room.
-    pub fn live_definitions(&self) -> impl Iterator<Item = LiveRoomDefinition> + '_ {
+    pub fn live_definitions(&self) -> impl Iterator<Item = &LiveRoomDefinition> + '_ {
         self.live_rooms().map(|(_, definition)| definition)
     }
 
     /// Every live room, and the definition it instantiates.
     pub fn live_rooms(
         &self,
-    ) -> impl Iterator<Item = (ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, LiveRoomDefinition)> + '_
+    ) -> impl Iterator<Item = (ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, &LiveRoomDefinition)> + '_
     {
-        self.roots.iter().map(|(live, definition)| (*live, *definition))
+        self.roots.iter().map(|(live, definition)| (*live, definition))
     }
 
     /// Whether the room set was replaced since this system last ran.
@@ -800,13 +852,13 @@ impl PrimaryLiveRoomSpec<'_, '_> {
     }
 
     /// The definition the primary seat's live room instantiates.
-    pub fn definition(&self) -> Option<LiveRoomDefinition> {
+    pub fn definition(&self) -> Option<&LiveRoomDefinition> {
         self.room().and_then(|room| self.specs.definition_in(room))
     }
 
     /// The authored spec of the primary seat's live room.
     pub fn spec(&self) -> Option<&RoomSpec> {
-        self.definition().map(|definition| self.specs.rooms().spec(definition))
+        self.definition().map(LiveRoomDefinition::spec)
     }
 
     /// The session's room set.
@@ -824,10 +876,10 @@ impl PrimaryLiveRoomSpec<'_, '_> {
 
 /// [`LiveRoomSpecs::left_by`] at an exclusive-world boundary: the definition
 /// of the live room a crossing by `subject` leaves.
-pub fn live_room_definition_left_by(
-    world: &bevy_ecs::world::World,
+pub fn live_room_definition_left_by<'w>(
+    world: &'w bevy_ecs::world::World,
     subject: Option<&ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
-) -> Option<LiveRoomDefinition> {
+) -> Option<&'w LiveRoomDefinition> {
     live_room_definition_in(world, subject.and_then(|subject| subject.room))
 }
 
@@ -837,7 +889,7 @@ pub fn live_room_definition_left_by(
 pub fn live_room_definition_in(
     world: &bevy_ecs::world::World,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-) -> Option<LiveRoomDefinition> {
+) -> Option<&LiveRoomDefinition> {
     let Some(room) = room else {
         return sole_live_room_definition(world);
     };
@@ -851,7 +903,7 @@ pub fn live_room_definition_in(
     roots
         .iter(world)
         .find(|(live, _)| **live == room)
-        .map(|(_, definition)| *definition)
+        .map(|(_, definition)| definition)
 }
 
 /// The live room that instantiates the room `id`, at an exclusive-world
@@ -883,10 +935,6 @@ pub fn live_room_standing_in(
 /// The ids of the rooms every live room instantiates, in instance order, at an
 /// exclusive-world boundary.
 pub fn live_room_ids(world: &bevy_ecs::world::World) -> Vec<String> {
-    let Some(rooms) = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<RoomSet>(world)
-    else {
-        return Vec::new();
-    };
     let Some(mut roots) = world.try_query_filtered::<
         (
             &ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
@@ -896,21 +944,18 @@ pub fn live_room_ids(world: &bevy_ecs::world::World) -> Vec<String> {
     >() else {
         return Vec::new();
     };
-    let mut live: Vec<_> = roots.iter(world).map(|(instance, definition)| (*instance, *definition)).collect();
+    let mut live: Vec<_> = roots.iter(world).map(|(instance, definition)| (*instance, definition.id().to_string())).collect();
     live.sort_by_key(|(instance, _)| *instance);
-    live.into_iter()
-        .map(|(_, definition)| rooms.spec(definition).id.clone())
-        .collect()
+    live.into_iter().map(|(_, id)| id).collect()
 }
 
 /// The sole live room's definition, at an exclusive-world boundary. `None`
 /// with no live session, no live room, or two live rooms. The same debt as
 /// [`SoleLiveRoomSpec`].
-pub fn sole_live_room_definition(world: &bevy_ecs::world::World) -> Option<LiveRoomDefinition> {
+pub fn sole_live_room_definition(world: &bevy_ecs::world::World) -> Option<&LiveRoomDefinition> {
     ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<LiveRoomDefinition>(
         world,
     )
-    .copied()
 }
 
 /// The spec of the live room `entity` is in, at an exclusive-world boundary:
@@ -923,17 +968,13 @@ pub fn live_room_spec_of(world: &bevy_ecs::world::World, entity: bevy_ecs::entit
     let root = world.get::<LiveRoomInstance>(entity)
         .filter(|_| world.get::<RoomInstanceRoot>(entity).is_some());
     let room = live_room_of(world.get::<InRoomInstance>(entity), root);
-    let definition = live_room_definition_in(world, room)?;
-    ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<RoomSet>(world)
-        .map(|rooms| rooms.spec(definition))
+    live_room_definition_in(world, room).map(LiveRoomDefinition::spec)
 }
 
 /// The sole live room's spec, at an exclusive-world boundary. See
 /// [`sole_live_room_definition`].
 pub fn sole_live_room_spec(world: &bevy_ecs::world::World) -> Option<&RoomSpec> {
-    let definition = sole_live_room_definition(world)?;
-    ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<RoomSet>(world)
-        .map(|rooms| rooms.spec(definition))
+    sole_live_room_definition(world).map(LiveRoomDefinition::spec)
 }
 
 /// Put `rooms` on the session root and seat its activation room as the
@@ -947,6 +988,36 @@ pub fn insert_room_set(world: &mut bevy_ecs::world::World, rooms: RoomSet) -> be
     root
 }
 
+/// The catalog room at `index` of the session's room set, for a direct host
+/// or a fixture. `None` with no room set or no room at that index.
+pub fn session_catalog_definition(world: &bevy_ecs::world::World, index: usize) -> Option<LiveRoomDefinition> {
+    ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<RoomSet>(world)?.definition(index)
+}
+
+/// Seat each live room root on the session set's current definition of its
+/// room, as the publication that replaces a set does. For a direct host or a
+/// fixture that rewrote the set in place: a live root keeps the version it
+/// was built from until it is reseated.
+pub fn reseat_live_rooms(world: &mut bevy_ecs::world::World) {
+    let Some(rooms) = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<RoomSet>(world).cloned()
+    else {
+        return;
+    };
+    let Some(mut roots) = world.try_query_filtered::<
+        (bevy_ecs::entity::Entity, &LiveRoomDefinition),
+        bevy_ecs::query::With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+    >() else {
+        return;
+    };
+    let seated: Vec<_> = roots
+        .iter(world)
+        .filter_map(|(root, definition)| Some((root, rooms.definition_by_id(definition.id())?)))
+        .collect();
+    for (root, definition) in seated {
+        world.entity_mut(root).insert(definition);
+    }
+}
+
 /// Seat the sole live room as the session's room with this authored id, for
 /// a direct host or a fixture. `None` when the session has no room set or no
 /// room with that id; nothing is written then.
@@ -957,7 +1028,7 @@ pub fn seat_sole_live_room_by_id(
     let definition =
         ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<RoomSet>(world)?
             .definition_by_id(id)?;
-    ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(world, definition);
+    ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(world, definition.clone());
     Some(definition)
 }
 
@@ -981,7 +1052,8 @@ mod live_room_lookup_tests {
         let first = LiveRoomInstance::ACTIVATION;
         let first_root = sole_live_room_entity(&world).expect("the first room is live");
         let second = first.next();
-        let second_root = spawn_live_room(&mut world, second, LiveRoomDefinition::from_index(1));
+        let second_definition = session_catalog_definition(&world, 1).expect("the set has a second room");
+        let second_root = spawn_live_room(&mut world, second, second_definition);
         let first_resident = world.spawn(InRoomInstance(first)).id();
         let second_resident = world.spawn(InRoomInstance(second)).id();
         let unscoped = world.spawn_empty().id();

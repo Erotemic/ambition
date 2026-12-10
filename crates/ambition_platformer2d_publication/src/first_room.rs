@@ -81,9 +81,8 @@ pub fn publish_first_room(
     let session_scope = session_scope.in_room(Some(
         ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION,
     ));
-    let room_plan = super::RoomConstructionPlan::prepare_from_parts(
-        room_set,
-        room_set.activation(),
+    let room_plan = super::RoomConstructionPlan::prepare_definition(
+        room_set.activation_definition(),
         placement_lowering,
         content_staging,
         boss_rows,

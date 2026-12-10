@@ -154,12 +154,7 @@ pub fn drive_departures(
             replay_this_room(&mut departure, &mut replay);
             continue;
         };
-        let Some(destination) = rooms
-            .rooms()
-            .rooms
-            .iter()
-            .find(|room| room.id == target)
-        else {
+        let Ok(destination) = rooms.rooms().resolve(&target) else {
             bevy::log::warn!(
                 target: "ambition::room_departure",
                 "the level asked to leave for room `{target}`, which this session \
@@ -188,7 +183,7 @@ pub fn drive_departures(
             LifecycleIntent::Transition(RoomTransitionIntent::to_room_spawn(
                 subject,
                 driver.map(|driver| driver.0),
-                destination,
+                destination.spec(),
             )),
         );
     }

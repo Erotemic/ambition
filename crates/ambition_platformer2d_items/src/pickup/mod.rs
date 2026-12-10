@@ -151,6 +151,8 @@ pub fn restore_custody_to_checkpoint(
     )>,
     // The live room of each holder, for an object built again into its hand.
     stamps: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    // The room each occurrence's record lives in (its noted origin).
+    occurrences: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
 ) {
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
     let Some(inputs) = inputs else {
@@ -338,7 +340,8 @@ pub fn restore_custody_to_checkpoint(
             None => match world
                 .as_deref()
                 .and_then(|world| {
-                    ambition_platformer2d_construction::authored_occurrence_request(&world.rooms, &occurrence)
+                    let origin = occurrences.as_deref().and_then(|ledger| ledger.origin_of(&occurrence));
+                    ambition_platformer2d_construction::authored_occurrence_request(world, origin, &occurrence)
                 })
                 .as_ref()
                 .map(|request| (request, &request.parameters))

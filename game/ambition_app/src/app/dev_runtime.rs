@@ -738,9 +738,8 @@ pub(super) fn reload_ldtk_world_from_disk(
         // nothing about the new ones. Rebuilt from the records alone.
         None,
     );
-    let construction_plan = publication::RoomConstructionPlan::prepare_spec(
-        transaction.next_room_set.activation(),
-        transaction.next_spec.clone(),
+    let construction_plan = publication::RoomConstructionPlan::prepare_definition(
+        transaction.next_room_set.activation_definition(),
         placement_lowering,
         content_staging,
         // ⛔ THE FROZEN BOSSES, ON THE SAME GROUNDS AS EVERY OTHER MECHANICAL
@@ -780,16 +779,15 @@ pub(super) fn reload_ldtk_world_from_disk(
                     other.room_id, other.live
                 )]
             })?;
-        let Some(index) = transaction.next_room_set.room_index_by_id(&other.room_id) else {
+        let Some(definition) = transaction.next_room_set.definition_by_id(&other.room_id) else {
             return Err(vec![format!(
                 "LDtk reload would delete the live room '{}' (live room {}). Move the \
                  player in it elsewhere or restore that activeArea before applying.",
                 other.room_id, other.live
             )]);
         };
-        let plan = publication::RoomConstructionPlan::prepare_spec(
-            index,
-            transaction.next_room_set.rooms[index].clone(),
+        let plan = publication::RoomConstructionPlan::prepare_definition(
+            definition,
             placement_lowering,
             content_staging,
             live_mechanics.bosses(),

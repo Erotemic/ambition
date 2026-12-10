@@ -348,6 +348,7 @@ fn swapping_the_room_set_alone_invalidates_the_prepared_calls() {
             room.switch_commands.clear();
         }
     }
+    ambition_platformer2d_world::rooms::reseat_live_rooms(app.world_mut());
     app.update();
     assert!(
         app.world().resource::<AuthoredSwitchCommands>().is_empty(),

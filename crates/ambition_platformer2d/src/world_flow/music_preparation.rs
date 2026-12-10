@@ -302,29 +302,33 @@ pub(super) fn prepare_room_music(
     };
     let mut resident = BTreeSet::new();
     if let Some((rooms, catalog)) = rooms.as_ref().zip(catalog) {
-        let mut indices: BTreeSet<_> = rooms
+        // The live rooms, the prefetched targets and the crossing's target,
+        // by address. A room already prepared is not resolved again, so a
+        // room a source resolves is generated once, not on every frame.
+        let mut known: std::collections::BTreeMap<String, Option<crate::world::rooms::LiveRoomDefinition>> = rooms
             .live_definitions()
-            .map(|definition| definition.index())
+            .map(|definition| (definition.id().to_string(), Some(definition.clone())))
             .collect();
         for id in &prefetch.selected_targets {
-            if let Some(index) = rooms.rooms().rooms.iter().position(|room| &room.id == id) {
-                indices.insert(index);
-            }
+            known.entry(id.clone()).or_insert(None);
         }
-        if let Some(active) = transition
+        if let Some(target) = transition
             .as_deref()
             .and_then(|transition| transition.active.as_ref())
+            .and_then(|active| active.target_room.as_ref())
         {
-            indices.insert(active.target_room);
+            known.insert(target.id().to_string(), Some(target.clone()));
         }
-        for index in indices {
-            if let Some(room) = rooms.rooms().rooms.get(index) {
-                resident.insert(room.id.clone());
-                let sources = preparation.rooms.entry(room.id.clone()).or_insert_with(|| {
-                    room_music_sources(catalog, room, bosses, waves.as_deref(), phase)
-                });
-                wanted.extend(sources.paths().map(str::to_owned));
+        for (id, definition) in known {
+            if !preparation.rooms.contains_key(&id) {
+                let Some(definition) = definition.or_else(|| rooms.rooms().resolve(&id).ok()) else {
+                    continue;
+                };
+                let sources = room_music_sources(catalog, definition.spec(), bosses, waves.as_deref(), phase);
+                preparation.rooms.insert(id.clone(), sources);
             }
+            resident.insert(id.clone());
+            wanted.extend(preparation.rooms[&id].paths().map(str::to_owned));
         }
     }
     preparation.rooms.retain(|room, _| resident.contains(room));

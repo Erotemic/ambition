@@ -1838,11 +1838,11 @@ fn entering_the_arena_the_fists_are_on_the_giants_arms() {
     }
     let door = {
         let world = sim.world_mut();
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
             .expect("the session has a live room");
         let mut rooms = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
         let set = rooms.iter(world).next().expect("a room set");
-        set.spec(live_definition).loading_zones
+        set.spec(&live_definition).loading_zones
             .iter()
             .find(|zone| zone.id == "gnu_ton_approach_to_arena")
             .cloned()

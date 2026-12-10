@@ -1,6 +1,7 @@
 # Hylbert's Hotel
 
-**State:** selected product customer; implementation pending.
+**State:** selected product customer; the room source, templates and native
+travel exist (AW6 foundation). Express travel and the build-out are next.
 **Execution:** [ADDRESSABLE-WORLDS](../queue.md#addressable-worlds--resolve-rooms-without-enumerating-the-world).
 **Architecture:** [addressable worlds and procedural generation](../engine/addressable-worlds-and-procedural-generation.md).
 
@@ -17,6 +18,24 @@ other machine's published work with merges at slice boundaries. If an actual
 shared-authority dependency blocks one cut, continue independent work and
 record the dependency. Do not take over SEMANTIC-AUTHORABILITY or reorder the
 rest of the queue. The plan is not a reason to work on unrelated architecture.
+
+## Implemented choices (2026-12-10)
+
+- Addresses: `hotel/corridor/<c>`, `hotel/guest/<n>`, `hotel/courtyard/<k>`
+  (canonical decimal). Source: `game/ambition_content/src/hotel/`; templates in
+  `math.ldtk` (`make_specs.py`), declared in `data/room_sources.ron`.
+- Work budget 4,096 digits; leading zeros trimmed on input; a number over the
+  budget, zero, empty or non-decimal is refused with a message.
+- Section 0 is the authored landing (named guests, trolley); the spectral
+  wing's door moved past room 6 so every painted door is a numbered room.
+  Every other section has a service lift to the lobby.
+- Girdle: the Gödel number of `□∃x G(x)` with □=1, ∃=2, x=3, G=4, (=5, )=6
+  and prime-power encoding: 46138310684631787371750. His apartment has a
+  kitchen and a courtyard door; every courtyard row has a gate back.
+- A perfect square is a suite; other rooms pick a template by seed (hotel
+  seed 1729). Each guest room has an apple (a durable object).
+- Asset limits: guest furniture reuses castle/household/cafe props; the
+  courtyard uses orchard trees as stand-ins for orange trees.
 
 ## Product requirements and provisional choices
 

@@ -2591,7 +2591,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                         Some(
                             ambition_platformer2d_publication::construction::OccurrenceContinuity {
                                 remembered: horizon.occurrences(),
-                                world: &room_set.rooms,
+                                world: &room_set,
                                 // ⛔⛤ B'S DESCRIPTIONS, NOT A'S — REVIEW FINDING
                                 // 2. A ledger row says WHERE a runtime mint is;
                                 // this says WHAT it is, and reading the live
@@ -2671,7 +2671,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                         ),
                     ),
                     facts: horizon.first_room_fates(),
-                    room: &room_set.rooms[room_set.activation()],
+                    room: room_set.activation_spec(),
                     bosses: bosses.map(|bosses| bosses as &dyn ambition_platformer2d_construction::RoleRowPlanner),
                 },
             });

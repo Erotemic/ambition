@@ -1183,7 +1183,7 @@ fn live_room_readings(
             bevy::prelude::With<RoomInstanceRoot>,
         >()
         .iter(world)
-        .map(|(live, definition)| (*live, *definition))
+        .map(|(live, definition)| (*live, definition.clone()))
         .collect();
     let stamps: Vec<(LiveRoomInstance, String)> = world
         .query::<(
@@ -1206,7 +1206,7 @@ fn live_room_readings(
                 .filter(|(room, _)| *room == live)
                 .map(|(_, term)| term.clone())
                 .collect();
-            (rooms.spec(definition).id.clone(), (live, terms))
+            (rooms.spec(&definition).id.clone(), (live, terms))
         })
         .collect()
 }

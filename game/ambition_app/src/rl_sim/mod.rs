@@ -57,7 +57,7 @@ pub fn ambition_sim_composition(
             report.errors.len()
         ));
     }
-    if let Err(errors) = project.to_room_set(&world_manifest, &crate::composed_ldtk_vocabulary()) {
+    if let Err(errors) = project.to_room_set_with_sources(&world_manifest, &crate::composed_ldtk_vocabulary(), ambition_content::hotel::room_sources()) {
         return Err(errors.join("; "));
     }
     // Programmatic start-room override: insert before AmbitionGameSimulationPlugin

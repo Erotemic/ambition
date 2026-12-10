@@ -144,13 +144,13 @@ pub struct ActiveRoomTransitionLoad {
     pub sequence: u64,
     pub content_epoch: u64,
     pub session_scope: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeId>,
-    pub source_room: usize,
+    /// The definition of the room the crossing leaves.
+    pub source_room: ambition_platformer2d_world::rooms::LiveRoomDefinition,
     pub source_room_id: String,
-    /// The destination's INDEX in the live `RoomSet`, resolved once from
-    /// [`Self::intent`]'s authored room id. Host-side only — the intent names the
-    /// room by id because it is rollback state and an index is not stable across
-    /// a content reload.
-    pub target_room: usize,
+    /// The destination's definition, resolved once from [`Self::intent`]'s
+    /// room address; `None` when it did not resolve. Host-side only: the
+    /// intent names the room by address because it is rollback state.
+    pub target_room: Option<ambition_platformer2d_world::rooms::LiveRoomDefinition>,
     /// What this transaction is FOR — the semantic crossing, subject
     /// included, exactly as detection recorded it.
     ///
@@ -974,16 +974,12 @@ pub fn begin_room_transition_load_system(
             state.last_failure = None;
         }
         let sequence = state.mint_sequence();
-        let source_room = source.index();
-        let source_room_id = room_set
-            .rooms().rooms
-            .get(source_room)
-            .map(|room| room.id.clone())
-            .unwrap_or_else(|| format!("<room-index-{source_room}>"));
-        // The intent names its destination by AUTHORED ID, because it is rollback
-        // state and an index is not stable across a content reload. Resolving it
-        // is this transaction's first job — and its first way to fail.
-        let target_index = room_set.rooms().room_index_by_id(intent.target_room());
+        let source_room = source.clone();
+        let source_room_id = source.id().to_string();
+        // The intent names its destination by ADDRESS, because it is rollback
+        // state. Resolving it (from the catalog, or by the source that owns the
+        // address) is this transaction's first job — and its first way to fail.
+        let target = room_set.rooms().resolve(intent.target_room());
         // ⭐ THE INTENT'S OWN ID IS THE LABEL, and that is now a fact rather than
         // a coincidence. This used to resolve the index and read `rooms[i].id`
         // back out, falling back to the intent — a round trip that CANONICALISED,
@@ -1111,7 +1107,7 @@ pub fn begin_room_transition_load_system(
             session_scope: current_session,
             source_room,
             source_room_id,
-            target_room: target_index.unwrap_or(usize::MAX),
+            target_room: target.as_ref().ok().cloned(),
             intent: intent.clone(),
             recorded_on: *recorded_on,
             arrived_in: None,
@@ -1145,11 +1141,12 @@ pub fn begin_room_transition_load_system(
             committed_at: None,
         };
 
-        let Some(target_spec) = target_index.and_then(|index| room_set.rooms().rooms.get(index)) else {
+        let target = match target {
+            Ok(target) => target,
+            Err(refusal) => {
             let detail = format!(
-                "transition from '{}' targets room '{}', which this world does not contain",
+                "transition from '{}' cannot enter: {refusal}",
                 active.source_room_id,
-                intent.target_room(),
             );
             fail_work(
                 &mut loads,
@@ -1181,9 +1178,9 @@ pub fn begin_room_transition_load_system(
             bevy::log::error!(target: "ambition_platformer2d::room_transition", "{detail}");
             state.active = Some(active);
             return;
+            }
         };
-        // Resolved above and proven present by the arm just closed.
-        let resolved_target_index = target_index.expect("target_spec resolved from this index");
+        let target_spec = target.spec();
         set_work_state(
             &mut loads,
             &mut load_events,
@@ -1335,9 +1332,8 @@ pub fn begin_room_transition_load_system(
                 publication::RoomConstructionError::LiveGenerationMechanicsMissing,
             ),
             (Some(plan), Some(_)) => Ok(plan),
-            (None, Some(mechanics)) => publication::RoomConstructionPlan::prepare_from_parts(
-                room_set.rooms(),
-                resolved_target_index,
+            (None, Some(mechanics)) => publication::RoomConstructionPlan::prepare_definition(
+                target.clone(),
                 &construction_services.0,
                 &construction_services.1,
                 mechanics.bosses(),
@@ -1388,7 +1384,7 @@ pub fn begin_room_transition_load_system(
                     selected_ledger.map(|remembered| {
                         ambition_platformer2d_publication::construction::OccurrenceContinuity {
                             remembered,
-                            world: &room_set.rooms().rooms,
+                            world: room_set.rooms(),
                             minted: selected_minted,
                         }
                     }),
@@ -1677,9 +1673,9 @@ mod tests {
             sequence: 1,
             content_epoch: 1,
             session_scope: None,
-            source_room: 0,
+            source_room: ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("a"),
             source_room_id: "a".to_string(),
-            target_room: 1,
+            target_room: Some(ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("b")),
             intent: request("b"),
             recorded_on: 0,
             arrived_in: None,
@@ -1894,9 +1890,9 @@ mod tests {
             sequence: 1,
             content_epoch: 1,
             session_scope: None,
-            source_room: 0,
+            source_room: ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("a"),
             source_room_id: "a".to_string(),
-            target_room: 1,
+            target_room: Some(ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("b")),
             intent: request("b"),
             recorded_on: 0,
             arrived_in: None,
@@ -2064,9 +2060,9 @@ mod checkpoint_failure_tests {
             sequence: 1,
             content_epoch: 0,
             session_scope: None,
-            source_room: 0,
+            source_room: ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("a"),
             source_room_id: "here".to_string(),
-            target_room: 1,
+            target_room: Some(ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("b")),
             intent: crossing(),
             recorded_on: 0,
             arrived_in: None,
@@ -2183,9 +2179,9 @@ mod checkpoint_failure_tests {
             sequence: 1,
             content_epoch: 0,
             session_scope: None,
-            source_room: 0,
+            source_room: ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("a"),
             source_room_id: "here".to_string(),
-            target_room: 1,
+            target_room: Some(ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("b")),
             intent: crossing(),
             recorded_on: 0,
             arrived_in: None,

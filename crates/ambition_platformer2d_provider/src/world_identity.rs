@@ -38,6 +38,22 @@ pub(crate) fn add_world_fingerprint_sections(
     builder
         .add_section("world.graph", links.into_bytes())
         .map_err(|error| ContentDiagnostic::new("world.graph", error.to_string()))?;
+    // The finite inputs of the rooms the world resolves from their address:
+    // each source's domain and its stated identity (implementation,
+    // configuration, seed). The templates it copies are catalog rooms,
+    // hashed above. No resolved room is enumerated.
+    let mut sources: Vec<String> = source
+        .room_set()
+        .sources()
+        .iter()
+        .map(|room_source| format!("{}\t{}", room_source.domain(), room_source.identity()))
+        .collect();
+    sources.sort();
+    if !sources.is_empty() {
+        builder
+            .add_section("world.room-sources", sources.join("\n").into_bytes())
+            .map_err(|error| ContentDiagnostic::new("world.room-sources", error.to_string()))?;
+    }
     let active_geometry = ron::ser::to_string(&source.geometry().0).map_err(|error| {
         ContentDiagnostic::new(
             "world.active-geometry",

@@ -262,10 +262,10 @@ fn the_gate_deck_receives_the_arrival_and_goes_home() {
             .single(world)
             .ok()
             .map(|stamp| stamp.0);
-        let definition = ambition_platformer2d::world::rooms::live_room_definition_in(world, stamp).expect("a live room");
+        let definition = ambition_platformer2d::world::rooms::live_room_definition_in(world, stamp).cloned().expect("a live room");
         let mut rooms = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
         let rooms = rooms.iter(world).next().expect("a room set");
-        rooms.spec(definition).loading_zones.iter().any(|zone| zone.id == "orbital_station_gate_arrival")
+        rooms.spec(&definition).loading_zones.iter().any(|zone| zone.id == "orbital_station_gate_arrival")
     };
     assert!(arrival, "the gate deck has the arrival `orbital_station_gate_arrival`");
     let catalog = sim.world().resource::<ambition_platformer2d::world::rooms::GateNetworkCatalog>();

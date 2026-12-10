@@ -61,7 +61,7 @@ impl CustodyEndingAtCommit<'_, '_> {
         let plan = rooms::room_transfer_plan(
             members.iter().map(|(entity, slot)| (*entity, *slot, entity.and_then(stamp))),
             self.drivers.iter().map(|(entity, driver)| (entity, driver.0, stamp(entity))),
-            self.roots.iter().map(|(live, definition)| (*live, definition.copied())),
+            self.roots.iter().map(|(live, definition)| (*live, definition.cloned())),
             self.room_sets.single().ok().and_then(|rooms| rooms.definition_by_id(intent.target_room())),
             intent.rebuilds_source_room(), restart,
         );
@@ -107,7 +107,7 @@ impl CustodyEndingAtCommit<'_, '_> {
         let room_plan = rooms::room_transfer_plan(
             members.iter().map(|(entity, slot)| (*entity, *slot, entity.and_then(stamp))),
             self.drivers.iter().map(|(entity, driver)| (entity, driver.0, stamp(entity))),
-            self.roots.iter().map(|(live, definition)| (*live, definition.copied())),
+            self.roots.iter().map(|(live, definition)| (*live, definition.cloned())),
             self.room_sets.single().ok().and_then(|rooms| rooms.definition_by_id(target_room)),
             rebuilds_source, restart,
         );

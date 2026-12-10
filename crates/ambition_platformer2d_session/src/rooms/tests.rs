@@ -673,8 +673,8 @@ fn active_metadata_returns_active_room_metadata() {
         Vec::new(),
     );
     let [first, second] = [0, 1].map(|index| set.definition(index).expect("the fixture set holds two rooms"));
-    assert_eq!(set.spec(first).metadata, m1);
-    assert_eq!(set.spec(second).metadata, m2);
+    assert_eq!(set.spec(&first).metadata, m1);
+    assert_eq!(set.spec(&second).metadata, m2);
 }
 
 #[test]
@@ -1140,7 +1140,7 @@ fn the_real_kernel_publishes_a_sample_that_crosses_the_zone_it_was_stopped_on() 
 
     let body_aabb = ae::Aabb::new(stopped, body_half);
     assert!(
-        set.transition_for_player(set.activation_definition(), body_aabb, sample.delta(), false)
+        set.transition_for_player(&set.activation_definition(), body_aabb, sample.delta(), false)
             .is_some(),
         "the kernel's own published segment ({:?} -> {:?}) reaches the band the \
          body was stopped against, so the transition must fire",
@@ -1152,7 +1152,7 @@ fn the_real_kernel_publishes_a_sample_that_crosses_the_zone_it_was_stopped_on() 
     // solver zeroed the axis, so this describes movement that never reaches the
     // band the body is touching.
     assert!(
-        set.transition_for_player(set.activation_definition(), body_aabb, post_vel * (1.0 / 60.0), false)
+        set.transition_for_player(&set.activation_definition(), body_aabb, post_vel * (1.0 / 60.0), false)
             .is_none(),
         "post-collision velocity {post_vel:?} still reaches the zone, so this \
          fixture no longer models the collision that makes the sample necessary"
@@ -1785,10 +1785,8 @@ fn a_crossing_leaves_its_subjects_own_live_room() {
     ));
 
     let left = |app: &mut App, subject: Option<LiveBodyId>| {
-        let id_of = |world: &World, definition: Option<LiveRoomDefinition>| {
-            definition.and_then(|definition| {
-                session_world_component::<RoomSet>(world).map(|rooms| rooms.spec(definition).id.clone())
-            })
+        let id_of = |_: &World, definition: Option<&LiveRoomDefinition>| {
+            definition.map(|definition| definition.id().to_string())
         };
         let exclusive = id_of(
             app.world(),
@@ -1798,10 +1796,10 @@ fn a_crossing_leaves_its_subjects_own_live_room() {
         let system = app
             .world_mut()
             .run_system_once(move |rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs| {
-                rooms.left_by(wanted.as_ref())
+                rooms.left_by(wanted.as_ref()).cloned()
             })
             .expect("the read runs");
-        (exclusive, id_of(app.world(), system))
+        (exclusive, id_of(app.world(), system.as_ref()))
     };
     let hero = |room| Some(LiveBodyId::new(SimId::player_slot(0), Some(room)));
 

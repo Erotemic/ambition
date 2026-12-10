@@ -68,7 +68,7 @@ fn census(rollback: bool, frames: usize) -> Census {
 
     let door = {
         let world = sim.world_mut();
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
             .expect("the session has a live room");
         let mut query = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
         let room_set = query
@@ -76,7 +76,7 @@ fn census(rollback: bool, frames: usize) -> Census {
             .next()
             .expect("the active room has a RoomSet");
         room_set
-            .spec(live_definition).loading_zones
+            .spec(&live_definition).loading_zones
             .iter()
             .find(|zone| {
                 zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door
@@ -226,7 +226,7 @@ fn the_recorded_subject_transits_rather_than_whoever_is_controlled() {
 
     let (target_room, arrival) = {
         let world = sim.world_mut();
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world)
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()
             .expect("the session has a live room");
         let mut query = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
         let room_set = query
@@ -234,7 +234,7 @@ fn the_recorded_subject_transits_rather_than_whoever_is_controlled() {
             .next()
             .expect("the active room has a RoomSet");
         let zone = room_set
-            .spec(live_definition).loading_zones
+            .spec(&live_definition).loading_zones
             .iter()
             .find(|zone| {
                 zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door
@@ -243,14 +243,14 @@ fn the_recorded_subject_transits_rather_than_whoever_is_controlled() {
             .expect("the start room authors a Door zone");
         let transition = room_set
             .transition_for_player(
-                live_definition,
+                &live_definition,
                 zone.aabb,
                 ambition_platformer2d::engine_core::Vec2::ZERO,
                 true,
             )
             .expect("the authored door resolves to a transition");
         (
-            room_set.rooms[transition.target_room].id.clone(),
+            transition.target.id().to_string(),
             transition.arrival,
         )
     };

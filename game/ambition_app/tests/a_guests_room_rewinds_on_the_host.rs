@@ -713,15 +713,14 @@ fn door_elsewhere(sim: &mut Platformer2dSimHarness, room: &str, not: &[&str]) ->
     .expect("the session keeps its room set");
     let definition = rooms.definition_by_id(room).expect("the room is authored");
     rooms
-        .spec(definition)
+        .spec(&definition)
         .loading_zones
         .iter()
         .filter(|zone| zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door)
         .find_map(|zone| {
             let to = rooms
-                .transition_for_player(definition, zone.aabb, ambition_platformer2d::engine_core::Vec2::ZERO, true)
-                .and_then(|transition| rooms.rooms.get(transition.target_room))
-                .map(|destination| destination.id.clone())?;
+                .transition_for_player(&definition, zone.aabb, ambition_platformer2d::engine_core::Vec2::ZERO, true)
+                .map(|transition| transition.target.id().to_string())?;
             (to != room && !not.contains(&to.as_str())).then(|| ((zone.aabb.center().x, zone.aabb.center().y), to))
         })
         .unwrap_or_else(|| panic!("'{room}' has no door to a third room"))
@@ -906,7 +905,7 @@ fn a_late_correction_takes_back_a_crossing_the_host_guessed() {
         >(world)
         .expect("the session keeps its room set");
         let definition = rooms.definition_by_id("central_hub_complex").expect("the hub is authored");
-        let spec = rooms.spec(definition);
+        let spec = rooms.spec(&definition);
         let zones: Vec<_> = spec.loading_zones.iter().map(|zone| (zone.activation, zone.aabb)).collect();
         let exit = spec
             .loading_zones
@@ -1690,6 +1689,7 @@ fn a_captive_crossing_from_a_kept_room_ends_its_hold_once_through_rewinds() {
             }
         }
     }
+    crate::common::reseat_quietly(host.world_mut());
 
     host.world_mut().insert_resource(RewindsGuestRooms);
     let clients = [0, 1].map(|seat| host.world_mut().spawn(GuestSeat(PlayerSlot(seat))).id());

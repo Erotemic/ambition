@@ -131,9 +131,9 @@ fn room_set(app: &mut App) -> &ambition_platformer2d::world::rooms::RoomSet {
 
 /// The id of the session's live room, if it has one.
 fn live_room_id(app: &mut App) -> Option<String> {
-    let live = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())?;
+    let live = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()?;
     let mut query = app.world_mut().query::<&ambition_platformer2d::world::rooms::RoomSet>();
-    query.iter(app.world()).next().map(|set| set.spec(live).id.clone())
+    query.iter(app.world()).next().map(|set| set.spec(&live).id.clone())
 }
 
 /// The sprite tier the user's quality setting asks for.
@@ -153,7 +153,7 @@ fn sprite_setting(app: &App) -> ambition_platformer2d::persistence::settings::Te
 /// avatar is named the way detection would name it: its live identity in the
 /// room it is in. Returns the target room's id.
 fn record_transition_through(app: &mut App, zone_id: &str) -> String {
-    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
         .expect("the session has a live room");
     record_crossing_from(app, live_definition, zone_id)
 }
@@ -169,10 +169,10 @@ fn record_crossing_from(
     let (target_room, arrival) = {
         let room_set = room_set(app);
         let transition = room_set
-            .transition_through(live_definition, zone_id)
-            .unwrap_or_else(|| panic!("no route from '{}' through '{zone_id}'", room_set.spec(live_definition).id));
+            .transition_through(&live_definition, zone_id)
+            .unwrap_or_else(|| panic!("no route from '{}' through '{zone_id}'", room_set.spec(&live_definition).id));
         (
-            room_set.rooms[transition.target_room].id.clone(),
+            transition.target.id().to_string(),
             transition.arrival,
         )
     };
@@ -627,12 +627,12 @@ fn leaving_the_gallery_keeps_the_shared_cast_and_retires_the_rest() {
     // not for nobody. Found the first time this fixture decoded real images:
     // `basement_enemies` spawns an "Ai Slop".
     let neighbour_ids: std::collections::BTreeSet<String> = {
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
             .expect("the session has a live room");
         let room_set = room_set(&mut app);
-        assert_eq!(room_set.spec(live_definition).id, HUB, "premise: the hub is active");
+        assert_eq!(room_set.spec(&live_definition).id, HUB, "premise: the hub is active");
         room_set
-            .neighboring_room_indices_of(live_definition.index())
+            .neighboring_room_indices_of(live_definition.catalog_index().expect("an authored room"))
             .into_iter()
             .flat_map(|index| room_placed_character_ids(&room_set.rooms[index]))
             .collect()

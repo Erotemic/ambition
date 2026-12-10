@@ -53,24 +53,14 @@ fn every_neighbour_of_the_starting_room_gets_a_prepared_plan(app: &mut bevy::pre
     };
 
     let (source, neighbours) = {
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
             .expect("the session has a live room");
         let room_set = ambition_platformer2d::platformer::lifecycle::session_world_component::<
             ambition_platformer2d::world::rooms::RoomSet,
         >(app.world())
         .expect("a direct-gameplay session installs one live room set");
-        let source = room_set
-            .rooms
-            .get(live_definition.index())
-            .expect("the active room index names a room")
-            .id
-            .clone();
-        let neighbours = room_set
-            .neighbors_nearest_first(live_definition.index(), &[standing])
-            .iter()
-            .filter_map(|&index| room_set.rooms.get(index))
-            .map(|room| room.id.clone())
-            .collect::<Vec<_>>();
+        let source = live_definition.id().to_string();
+        let neighbours = room_set.neighbors_nearest_first(&live_definition, &[standing]);
         (source, neighbours)
     };
 
@@ -255,16 +245,16 @@ fn cross_into_a_cached_neighbour(as_checkpoint_restore: bool) -> bool {
     }
 
     let (neighbour, checkpoint_occurrence) = {
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
             .expect("the session has a live room");
         let room_set = ambition_platformer2d::platformer::lifecycle::session_world_component::<
             ambition_platformer2d::world::rooms::RoomSet,
         >(app.world())
         .expect("a direct-gameplay session installs one live room set");
         let held = app.world().resource::<RoomConstructionPlanPrefetch>();
-        let source = &room_set.spec(live_definition).id;
+        let source = &room_set.spec(&live_definition).id;
         room_set
-            .neighboring_room_indices_of(live_definition.index())
+            .neighboring_room_indices_of(live_definition.catalog_index().expect("an authored room"))
             .iter()
             .filter_map(|&index| room_set.rooms.get(index))
             .filter(|room| held.holds(source, &room.id))
@@ -420,13 +410,13 @@ fn rebuilt_room_holds_its_ground_item(relocated: bool) -> bool {
 
     let mut app = gameplay_after_startup();
     let (target, elsewhere, item) = {
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).cloned()
             .expect("the session has a live room");
         let room_set = ambition_platformer2d::platformer::lifecycle::session_world_component::<
             ambition_platformer2d::world::rooms::RoomSet,
         >(app.world())
         .expect("a direct-gameplay session installs one live room set");
-        let active = room_set.spec(live_definition).id.clone();
+        let active = room_set.spec(&live_definition).id.clone();
         let room = room_set
             .rooms
             .iter()
@@ -550,7 +540,7 @@ pub(crate) fn live_room_ids(app: &mut bevy::prelude::App) -> Vec<String> {
             bevy::prelude::With<RoomInstanceRoot>,
         >()
         .iter(world)
-        .map(|(live, definition)| (*live, *definition))
+        .map(|(live, definition)| (*live, definition.clone()))
         .collect();
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
         ambition_platformer2d::world::rooms::RoomSet,
@@ -558,7 +548,7 @@ pub(crate) fn live_room_ids(app: &mut bevy::prelude::App) -> Vec<String> {
     .expect("the session keeps its room set");
     let mut named: Vec<_> = definitions
         .into_iter()
-        .map(|(live, definition)| (live, rooms.spec(definition).id.clone()))
+        .map(|(live, definition)| (live, rooms.spec(&definition).id.clone()))
         .collect();
     named.sort();
     named.into_iter().map(|(_, id)| id).collect()

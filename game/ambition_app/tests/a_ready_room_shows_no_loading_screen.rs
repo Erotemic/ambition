@@ -32,9 +32,7 @@ const SLOW: std::time::Duration = std::time::Duration::from_millis(250);
 
 fn live_room(app: &bevy::prelude::App) -> String {
     let live = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).expect("a live room");
-    let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::world::rooms::RoomSet>(app.world())
-        .expect("the session keeps its room set");
-    rooms.rooms.get(live.index()).expect("the live room is in the set").id.clone()
+    live.id().to_string()
 }
 
 /// What a crossing looked like, frame by frame.
@@ -198,17 +196,17 @@ pub(crate) fn stand_at_the_door_to(app: &mut bevy::prelude::App, target: &str) {
     use ambition_platformer2d::engine_core::AabbExt;
     let door = {
         let world = app.world_mut();
-        let live = ambition_platformer2d::world::rooms::sole_live_room_definition(world).expect("a live room");
+        let live = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned().expect("a live room");
         let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::world::rooms::RoomSet>(world)
             .expect("the session keeps its room set");
         rooms
-            .spec(live)
+            .spec(&live)
             .loading_zones
             .iter()
             .find(|zone| {
                 rooms
-                    .transition_for_player(live, zone.aabb, ae::Vec2::ZERO, true)
-                    .is_some_and(|transition| rooms.rooms[transition.target_room].id == target)
+                    .transition_for_player(&live, zone.aabb, ae::Vec2::ZERO, true)
+                    .is_some_and(|transition| transition.target.spec().id == target)
             })
             .unwrap_or_else(|| panic!("the live room has no door to `{target}`"))
             .aabb

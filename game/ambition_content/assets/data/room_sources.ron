@@ -1,0 +1,18 @@
+// The rooms the game resolves from their address at play time (a
+// `RoomSource`), not from a world file. Read by the LDtk validator;
+// `ambition_content::hotel` holds the source, and a test holds the two equal.
+(
+    // A door may lead to an address in one of these domains.
+    domains: ["hotel/"],
+    // The authored rooms the sources copy to each address. Their zones lead
+    // where the source says, so no authored link names them.
+    templates: [
+        "math_hotel_corridor",
+        "math_hotel_corridor_section",
+        "math_hotel_guest_room",
+        "math_hotel_guest_room_twin",
+        "math_hotel_guest_suite",
+        "math_hotel_girdle_apartment",
+        "math_hotel_courtyard",
+    ],
+)

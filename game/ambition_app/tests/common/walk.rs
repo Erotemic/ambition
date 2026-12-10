@@ -205,13 +205,9 @@ fn the_players_room(world: &World, player: Entity) -> Option<ambition_platformer
 
 /// The id of the live room the player's body is in.
 pub fn the_players_room_id(world: &World, player: Entity) -> String {
-    let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
-        ambition_platformer2d::world::rooms::RoomSet,
-    >(world)
-    .expect("the session keeps its room set");
     let live = ambition_platformer2d::world::rooms::live_room_definition_in(world, the_players_room(world, player))
         .expect("the player's room is live");
-    rooms.rooms[live.index()].id.clone()
+    live.id().to_string()
 }
 
 /// The collision overlay (the gate solids) of the live room the player is in.
@@ -281,7 +277,7 @@ fn the_players_graph(walker: &mut impl Walker, player: Entity, keep: Option<ae::
     .clone();
     let definition = rooms.definition_by_id(&room).expect("the live room is authored");
     let exits: Vec<ae::Aabb> = rooms
-        .spec(definition)
+        .spec(&definition)
         .loading_zones
         .iter()
         .filter(|zone| zone.is_ready(false) && Some(zone.aabb) != keep)
@@ -348,14 +344,14 @@ fn walk_through_the_first_exit(walker: &mut impl Walker, target: &str, zone_id: 
     .clone();
     let definition = rooms.definition_by_id(&from).expect("the live room is authored");
     let (zone, door) = rooms
-        .spec(definition)
+        .spec(&definition)
         .loading_zones
         .iter()
         .find(|zone| {
             zone_id.is_none_or(|id| zone.id == id)
                 && rooms
-                .transition_for_player(definition, zone.aabb, ae::Vec2::ZERO, true)
-                .is_some_and(|transition| rooms.rooms[transition.target_room].id == target)
+                .transition_for_player(&definition, zone.aabb, ae::Vec2::ZERO, true)
+                .is_some_and(|transition| transition.target.spec().id == target)
         })
         .map(|zone| (zone.aabb, zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door))
         .ok_or_else(|| format!("`{from}` has no exit to `{target}` (zone {zone_id:?})"))?;

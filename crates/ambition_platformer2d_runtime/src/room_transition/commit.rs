@@ -292,14 +292,14 @@ impl RoomTransitionApplication<'_, '_> {
     pub fn definition_left_by(
         &self,
         subject: Option<&ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
-    ) -> Option<world_rooms::LiveRoomDefinition> {
+    ) -> Option<&world_rooms::LiveRoomDefinition> {
         match subject.and_then(|subject| subject.room) {
             Some(room) => self
                 .definitions
                 .iter()
                 .find(|(live, _)| **live == room)
-                .map(|(_, definition)| *definition),
-            None => self.definitions.single().ok().map(|(_, definition)| *definition),
+                .map(|(_, definition)| definition),
+            None => self.definitions.single().ok().map(|(_, definition)| definition),
         }
     }
 
@@ -347,9 +347,10 @@ impl RoomTransitionApplication<'_, '_> {
             .and_then(|room| room.solids_for(subject))
             .unwrap_or(std::borrow::Cow::Borrowed(&plan.spec().world));
         let rooms = self.room_set().expect("staging checked the session room set");
-        let (Ok((party, admitted)), Ok((_, driver, _)), Some(definition)) = (
-            self.parties.single(), self.drivers.get(subject), rooms.definition(plan.target_index()),
+        let (Ok((party, admitted)), Ok((_, driver, _))) = (
+            self.parties.single(), self.drivers.get(subject),
         ) else { return base; };
+        let definition = plan.definition();
         // Incoming bodies may have no wall contribution in an already-live room.
         let mut walls = ambition_platformer2d_session::rooms::party_exit_walls(party, admitted, driver.0, rooms, definition, &self.network);
         walls.retain(|block| !base.blocks.iter().any(|existing| existing.id == block.id));
@@ -370,7 +371,6 @@ impl RoomTransitionApplication<'_, '_> {
         &mut self,
         plan: &publication::RoomConstructionPlan,
         intent: &ambition_platformer2d_session::lifecycle_commit::LifecycleIntent,
-        target_room: usize,
         restart: bool,
         restore: Option<ambition_platformer2d_session::checkpoint::CheckpointOperationKey>,
     ) -> Result<StagedRoomTransition, RoomTransitionApplyError> {
@@ -378,8 +378,7 @@ impl RoomTransitionApplication<'_, '_> {
         let Some(room_set) = self.session.iter().next() else {
             return Err(RoomTransitionApplyError::NoSessionWorld);
         };
-        debug_assert_eq!(plan.target_index(), target_room);
-        let target = room_set.definition(target_room);
+        let target = Some(plan.definition().clone());
         let mints = room_set.next_live_room();
         let mut members = Vec::new();
         let mut seen = BTreeSet::new();
@@ -391,8 +390,7 @@ impl RoomTransitionApplication<'_, '_> {
             let mut member = self.prepare_member(subject, transfer.participant)?;
             member.left = self.subject_room.get(subject).ok()
                 .and_then(|(_, room)| self.definitions.iter().find(|(live, _)| **live == room.0))
-                .and_then(|(_, definition)| room_set.rooms.get(definition.index()))
-                .map(|room| room.id.clone()).unwrap_or_default();
+                .map(|(_, definition)| definition.id().to_string()).unwrap_or_default();
             if transfer.requirement == ambition_platformer2d_session::lifecycle_commit::BodyTransferRequirement::InPlay
                 && !self.bodies.living.get(subject).is_ok_and(|(health, out_of_play)| health.alive() && out_of_play.is_none()) {
                 return Err(RoomTransitionApplyError::SubjectCannotTransit { subject, missing: "available living body" });
@@ -403,7 +401,7 @@ impl RoomTransitionApplication<'_, '_> {
             members.iter().map(|member| (Some(member.subject), member.participant,
                 self.subject_room.get(member.subject).ok().map(|(_, room)| room.0))),
             self.drivers.iter().map(|(entity, driver, room)| (entity, driver.0, room.map(|room| room.0))),
-            self.definitions.iter().map(|(live, definition)| (*live, Some(*definition))),
+            self.definitions.iter().map(|(live, definition)| (*live, Some(definition.clone()))),
             target, intent.rebuilds_source_room(), restart,
         );
         if room_plan.joins.is_none() {
@@ -538,7 +536,7 @@ impl RoomTransitionApplication<'_, '_> {
         );
         Ok(StagedRoomTransition {
             publication, scope: CrossingScope { retiring: retiring.into_iter().collect(), other_rooms_stay },
-            members, target_room, target_room_id: plan.room_id().to_owned(), edge_exit: intent.edge_exit(), door_sfx,
+            members, target_room_id: plan.room_id().to_owned(), edge_exit: intent.edge_exit(), door_sfx,
             target_world: plan.spec().world.clone(),
             resets_clock: intent.rebuilds_source_room(),
         })
@@ -560,8 +558,7 @@ pub struct StagedRoomTransition {
     /// What the crossing leaves standing.
     pub scope: CrossingScope,
     pub members: Vec<StagedRoomMember>,
-    pub target_room: usize,
-    /// The authored id of the room crossed into.
+    /// The address of the room crossed into.
     pub target_room_id: String,
     pub edge_exit: bool,
     /// The zone cue and the position to play it at: where the body stood BEFORE
@@ -613,14 +610,6 @@ pub struct RoomTransitionFinalize<'w, 's> {
     conversation: Option<ResMut<'w, ambition_conversation::ActiveConversation>>,
     carryover: RoomTransitionCombatReset<'w, 's>,
     bodies: TransitBodies<'w, 's>,
-    /// The room set AFTER publication — the landing diagnostic reports against
-    /// the room the body actually arrived in.
-    session: Query<
-        'w,
-        's,
-        &'static world_rooms::RoomSet,
-        With<ambition_platformer2d_shared_tangle::lifecycle::SessionRoot>,
-    >,
     /// The live rooms AFTER publication: the arrival effect is drawn in the
     /// live room the body arrived in.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms<'w, 's>,
@@ -691,10 +680,8 @@ impl RoomTransitionFinalize<'_, '_> {
                 self.effects.vfx.for_room(arrival_room).write(VfxMessage::ResetEffects { from: arrival_pos, to: arrival_pos });
             }
             // No arrival sound: a door's own cue above is the sound of a crossing.
-            if let Some(room_set) = self.session.iter().next() {
-                log_room_transition_landing(staged.target_room, room_set, arrival_pos,
-                    member.size, member.gravity_dir, &staged.target_world);
-            }
+            log_room_transition_landing(&staged.target_room_id, arrival_pos,
+                member.size, member.gravity_dir, &staged.target_world);
         }
         // A body the crossing takes away leaves the conversation, by the rule
         // every leaving takes (`ActiveConversation::leave`): the initiator's
@@ -1006,29 +993,28 @@ pub fn commit_ready_room_transition_system(
     };
     // The room the crossing leaves: its subject's live room's definition
     // (OW1 cut 6b), not an index on the set (5e).
-    let room_set_active = application
-        .definition_left_by(active.intent.subject())
-        .map(|definition| definition.index());
-    let target_still_matches = room_set.rooms.get(active.target_room).is_some_and(|room| {
-        room.id == active.target_room_id()
+    let room_set_active = application.definition_left_by(active.intent.subject()).cloned();
+    // The target as the session's set resolves it now: a reload that changed
+    // the room makes the prepared plan stale.
+    let target_still_matches = room_set.resolve(active.target_room_id()).is_ok_and(|room| {
+        active.target_room.as_ref() == Some(&room)
             && active
                 .construction_plan
                 .as_ref()
-                .is_some_and(|plan| plan.matches_room_spec(room))
+                .is_some_and(|plan| plan.matches_room_spec(room.spec()))
     });
     let current_session = active_session.as_deref().and_then(|scope| scope.current());
     if active.content_epoch != content_epoch.get()
         || active.session_scope != current_session
-        || room_set_active != Some(active.source_room)
+        || room_set_active.as_ref() != Some(&active.source_room)
         || !target_still_matches
     {
         let detail = format!(
-            "discarding stale room transition {}: expected epoch {}, session {:?}, source '{}' at index {}, and target '{}'; current epoch is {}, session is {:?}, live room definition is {:?}",
+            "discarding stale room transition {}: expected epoch {}, session {:?}, source '{}', and target '{}'; current epoch is {}, session is {:?}, live room definition is {:?}",
             active.sequence,
             active.content_epoch,
             active.session_scope,
             active.source_room_id,
-            active.source_room,
             active.target_room_id(),
             content_epoch.get(),
             current_session,
@@ -1056,7 +1042,7 @@ pub fn commit_ready_room_transition_system(
         );
         return;
     };
-    if construction_plan.target_index() != active.target_room
+    if active.target_room.as_ref() != Some(construction_plan.definition())
         || construction_plan.room_id() != active.target_room_id()
     {
         super::loading::fail_room_transition_commit_precondition(
@@ -1065,12 +1051,10 @@ pub fn commit_ready_room_transition_system(
             &mut load_events,
             active.sequence,
             format!(
-                "prepared construction plan {} targets '{}' at index {}, not '{}' at index {}",
+                "prepared construction plan {} targets '{}', not '{}'",
                 construction_plan.id().as_str(),
                 construction_plan.room_id(),
-                construction_plan.target_index(),
                 active.target_room_id(),
-                active.target_room,
             ),
         );
         return;
@@ -1109,7 +1093,6 @@ pub fn commit_ready_room_transition_system(
     // subject the intent DID name is a body that is gone, which is terminal.
     // Collapsing them would turn every dead-body crossing into a silent bodyless
     // rebuild of the destination room.
-    let target_room = active.target_room;
     // AMBITION_REVIEW(determinism): wall clock, and deliberately so — this
     // measures how long the commit TOOK for `commit_duration`, a write-only
     // diagnostic field on `ActiveRoomTransitionLoad`. It is never read back, and
@@ -1139,7 +1122,6 @@ pub fn commit_ready_room_transition_system(
     let staged = match application.stage(
         construction_plan,
         &intent,
-        target_room,
         restart,
         active.checkpoint_operation,
     ) {
@@ -1466,18 +1448,12 @@ pub fn terminalize_abandoned_checkpoint_restore_system(world: &mut bevy::prelude
 /// Emit one landing diagnostic for each committed room transition: the arrival
 /// room's collision coverage and the support gap below the arriving body.
 fn log_room_transition_landing(
-    target_room: usize,
-    room_set: &world_rooms::RoomSet,
+    target_id: &str,
     pos: ae::Vec2,
     size: ae::Vec2,
     gravity_dir: ae::Vec2,
     world: &ae::World,
 ) {
-    let target_id = room_set
-        .rooms
-        .get(target_room)
-        .map(|spec| spec.id.clone())
-        .unwrap_or_else(|| format!("<index {target_room}>"));
     let body = ae::Aabb::new(pos, size * 0.5);
     let overlapping_world = world
         .blocks

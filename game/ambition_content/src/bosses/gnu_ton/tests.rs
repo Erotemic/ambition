@@ -177,8 +177,11 @@ fn room_set(placements: &[&str]) -> ambition_platformer2d_world::rooms::RoomSet 
 
 const OTHER_ROOM: &str = "some_other_room";
 
-fn definition(id: &str) -> ambition_platformer2d_world::rooms::LiveRoomDefinition {
-    room_set(&[]).definition_by_id(id).expect("a room of the test set")
+/// The room `id` of the app's own session set, with the placements it holds.
+fn definition(app: &App, id: &str) -> ambition_platformer2d_world::rooms::LiveRoomDefinition {
+    ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<ambition_platformer2d_world::rooms::RoomSet>(app.world())
+        .and_then(|rooms| rooms.definition_by_id(id))
+        .expect("a room of the test set")
 }
 
 fn seat_room_set(app: &mut App, placements: &[&str]) {
@@ -194,7 +197,7 @@ fn seat_room_set(app: &mut App, placements: &[&str]) {
 fn make_app_authoring(world: ambition_platformer2d_core::RoomGeometry, placements: &[&str]) -> App {
     let mut app = App::new();
     seat_room_set(&mut app, placements);
-    let seated = definition(&world.0.name);
+    let seated = definition(&app, &world.0.name);
     ambition_platformer2d::platformer::lifecycle::insert_live_room_component(
         app.world_mut(),
         world,
@@ -472,10 +475,11 @@ fn leaving_arena_resets_state_for_next_visit() {
     assert_eq!(climbable_regions_len(&app), 1);
 
     // Leave the arena: the live room is another room now.
+    let other = definition(&app, OTHER_ROOM);
     *ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
         ambition_platformer2d_world::rooms::LiveRoomDefinition,
     >(app.world_mut())
-    .expect("the live room's definition") = definition(OTHER_ROOM);
+    .expect("the live room's definition") = other;
     ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
         ambition_platformer2d_core::RoomGeometry,
     >(app.world_mut())
@@ -489,10 +493,11 @@ fn leaving_arena_resets_state_for_next_visit() {
     app.update();
 
     // Re-enter the arena.
+    let arena = definition(&app, ARENA_ROOM_NAME);
     *ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
         ambition_platformer2d_world::rooms::LiveRoomDefinition,
     >(app.world_mut())
-    .expect("the live room's definition") = definition(ARENA_ROOM_NAME);
+    .expect("the live room's definition") = arena;
     ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
         ambition_platformer2d_core::RoomGeometry,
     >(app.world_mut())
@@ -623,10 +628,11 @@ fn each_live_arena_gates_its_ladder_by_its_own_boss() {
         (rebuild_feature_ecs_world_overlay, gate_gnu_ton_arena_ladder).chain(),
     );
     for (room, alive) in [(first, true), (second, false)] {
+        let arena = definition(&app, ARENA_ROOM_NAME);
         app.world_mut().spawn((
             RoomInstanceRoot,
             room,
-            definition(ARENA_ROOM_NAME),
+            arena,
             make_game_world_with_floor_gate(ARENA_ROOM_NAME, vec![ae::ClimbableRegion::ladder(ladder_aabb())]),
             FeatureEcsWorldOverlay::default(),
         ));

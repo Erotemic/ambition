@@ -765,7 +765,8 @@ fn prepare_alice_returning_to_bobs_fight(sim: &mut Platformer2dSimHarness) {
         let world = sim.world();
         let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
             ambition_platformer2d::world::rooms::RoomSet>(world).unwrap();
-        let room = rooms.spec(rooms.definition_by_id(ROOM).unwrap());
+        let room = rooms.definition_by_id(ROOM).unwrap();
+    let room = room.spec();
         room.world.blocks.iter().filter(|block|
             ambition_platformer2d::engine_core::collision_semantics::is_full_collision_surface(block.kind)
                 && block.aabb.width() >= 256.0 && block.aabb.height() <= 64.0
@@ -1231,8 +1232,7 @@ fn bob_prepares_different_room_data(world: &mut World) {
     );
     let mut spec = original.spec().clone();
     spec.world.name.push_str(" [different-plan]");
-    let plan = RoomConstructionPlan::prepare_spec(
-        original.target_index(), spec,
+    let plan = RoomConstructionPlan::prepare_definition(ambition_platformer2d::world::rooms::LiveRoomDefinition::standalone(spec),
         world.resource::<ambition_platformer2d::construction::placements::PlacementLoweringRegistry>(),
         world.resource::<ambition_platformer2d::publication::construction::RoomContentStagingRegistry>(),
         mechanics.bosses(), original.session_scope(),

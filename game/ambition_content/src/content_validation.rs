@@ -203,11 +203,32 @@ fn validate_room_links(
     links: &[ambition_platformer2d::world::rooms::RoomLink],
     report: &mut ContentValidationReport,
 ) {
+    use ambition_platformer2d::world::rooms::{RoomSet, UnresolvedEnd};
+    let sources = crate::hotel::room_sources();
+    let owned = |room: &str| sources.owner_of(room).is_some();
+    // A link into a source's domain is judged by resolving it below.
     report.extend_errors(
         ambition_platformer2d::world::rooms::unresolved_links(rooms, links)
             .into_iter()
+            .filter(|unresolved| !(unresolved.end == UnresolvedEnd::TargetRoom && owned(&unresolved.link.to_room)))
             .map(|unresolved| unresolved.to_string()),
     );
+    let Some(start) = rooms.first() else { return };
+    let world = match RoomSet::try_from_parts_with_sources(&start.id, rooms.to_vec(), links.to_vec(), sources.clone()) {
+        Ok(world) => world,
+        Err(why) => return report.extend_errors([format!("the world's room sources are not admissible: {why}")]),
+    };
+    for link in links.iter().filter(|link| owned(&link.to_room)) {
+        match world.resolve(&link.to_room) {
+            Ok(target) if target.spec().loading_zones.iter().any(|zone| zone.id == link.to_zone) => {}
+            Ok(_) => report.extend_errors([format!(
+                "LoadingZone '{}:{}' targets missing zone '{}:{}'",
+                link.from_room, link.from_zone, link.to_room, link.to_zone
+            )]),
+            Err(why) => report.extend_errors([format!("LoadingZone '{}:{}': {why}", link.from_room, link.from_zone)]),
+        }
+    }
+    report.extend_errors(crate::hotel::validate(&world));
 }
 
 /// A door out of the Hall of Bosses whose room has no way back to the Hall:

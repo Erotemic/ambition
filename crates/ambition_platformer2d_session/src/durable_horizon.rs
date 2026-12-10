@@ -188,6 +188,7 @@ impl CandidateDurableHorizon {
         let mut occurrences = AuthoredOccurrences::default();
         occurrences.adopt_rows(rows);
         occurrences.adopt_mints(mints);
+        occurrences.adopt_origins(origins_from_save(save));
         Self {
             occurrences,
             custody,
@@ -330,6 +331,15 @@ fn ledger_from_save(
     (ledger_rows, held, mints)
 }
 
+/// The rooms the save says each occurrence's record lives in (provenance,
+/// beside the row).
+fn origins_from_save(data: &ambition_persistence::save_data::AmbitionGameSaveData) -> Vec<(SimId, String)> {
+    data.occurrences()
+        .iter()
+        .filter_map(|row| Some((SimId::from_snapshot(row.id.clone()), row.origin.clone()?)))
+        .collect()
+}
+
 /// The save's mint rows, as recipes: how to remake each runtime mint the file
 /// describes. Pure; read beside the ledger the rows are keyed by.
 pub fn mint_recipes_from_save(
@@ -416,6 +426,7 @@ fn adopt_the_ledger(
     let (ledger_rows, held, mints) = ledger_from_save(data);
     occurrences.adopt_rows(ledger_rows);
     occurrences.adopt_mints(mints);
+    occurrences.adopt_origins(origins_from_save(data));
     if let Some(mut baseline) = occurrence_baseline {
         baseline.adopt(occurrences.clone());
     }
@@ -719,6 +730,7 @@ pub fn persist_occurrence_horizon_to_save(
                     },
                 )
                 .minted(occurrences.is_mint(sim_id))
+                .from_origin(occurrences.origin_of(sim_id).map(str::to_owned))
             })
             .collect()
     });

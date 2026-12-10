@@ -208,6 +208,7 @@ mod mary_o_lap_in_the_host;
 mod movement_axis;
 mod neighbor_prefetch_prepares_rooms;
 mod a_route_over_rooms;
+mod hylberts_hotel_rooms;
 mod a_dog_sent_for_an_item;
 mod a_fetch_said_in_the_authors_words;
 mod a_dog_sent_to_a_place;

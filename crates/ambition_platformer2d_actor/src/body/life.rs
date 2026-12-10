@@ -1293,7 +1293,7 @@ mod tests {
     #[test]
     fn an_idle_plan_observes_a_character_arriving_in_its_live_room() {
         use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, spawn_live_room};
-        use ambition_platformer2d_world::rooms::{LiveRoomDefinition, RoomSet, insert_room_set};
+        use ambition_platformer2d_world::rooms::{RoomSet, insert_room_set};
         use bevy::prelude::{App, Update};
 
         let mut app = App::new();
@@ -1321,7 +1321,7 @@ mod tests {
         insert_room_set(world, RoomSet::from_parts_or_panic("first", vec![room("first"), room("second")], Vec::new()));
         let first = LiveRoomInstance::ACTIVATION;
         let second = first.next();
-        spawn_live_room(world, second, LiveRoomDefinition::from_index(1));
+        { let definition = ambition_platformer2d_world::rooms::session_catalog_definition(&*world, 1).expect("the set has room 1"); spawn_live_room(world, second, definition) };
         let observer = world.spawn((InRoomInstance(first), CharacterForm::new("observer"), ae::BodyKinematics::default(), life)).id();
         let visitor = world.spawn((InRoomInstance(second), CharacterForm::new("visitor"))).id();
 

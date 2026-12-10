@@ -2,13 +2,13 @@
 
 use ambition_platformer2d_core as ae;
 use bevy_ecs::prelude::{Component, Message};
-use petgraph::graph::{Graph, NodeIndex};
 
 mod admission;
 pub mod binding;
 #[cfg(test)]
 mod binding_tests;
 mod camera;
+mod definition;
 mod door_lock;
 mod gate_network;
 mod gate_portal;
@@ -17,12 +17,14 @@ mod loading_zone;
 mod metadata;
 mod room_graph;
 mod rollback;
+pub mod seed;
 pub mod set_pieces;
 mod spawn;
 mod specs;
 
 pub use binding::RoomBindings;
 pub use graph::ZoneWay;
+pub use definition::{LiveRoomDefinition, ResolvedRoom, RoomExit, RoomRefusal, RoomSource, RoomSources};
 pub use admission::CrossingAdmission;
 pub use camera::*;
 pub use door_lock::*;

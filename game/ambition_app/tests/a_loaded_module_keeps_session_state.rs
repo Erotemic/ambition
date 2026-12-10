@@ -287,12 +287,12 @@ fn stated_content_terms(sim: &mut Platformer2dSimHarness) -> Vec<String> {
 fn stand_in_a_door(sim: &mut Platformer2dSimHarness) -> Option<String> {
     use ambition_platformer2d::engine_core::AabbExt;
     let world = sim.world_mut();
-    let live = ambition_platformer2d::world::rooms::sole_live_room_definition(world)?;
+    let live = ambition_platformer2d::world::rooms::sole_live_room_definition(world).cloned()?;
     let mut rooms = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
     let door = rooms
         .iter(world)
         .next()?
-        .spec(live)
+        .spec(&live)
         .loading_zones
         .iter()
         .find(|z| z.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door)

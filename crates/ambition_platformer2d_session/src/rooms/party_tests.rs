@@ -219,6 +219,7 @@ fn a_changed_route_cancels_an_agreement_to_the_old_destination() {
         to_zone: "entry".into(), bidirectional: false,
     }]);
     insert_session_world_component(app.world_mut(), set);
+    ambition_platformer2d_world::rooms::reseat_live_rooms(app.world_mut());
     at(&mut app, bodies[1], 100.0); press(&mut app, 1); app.update();
     assert!(crossing(&app).is_none());
     assert!(party(&app).vote(PlayerSlot(0)).is_none());

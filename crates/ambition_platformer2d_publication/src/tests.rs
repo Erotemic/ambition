@@ -88,7 +88,7 @@ fn a_new_room_retires_its_old_observer_and_creation_namespace() {
     let carried_id = SimId::spawned(&old_id, 0);
     let carried = world.spawn((carried_id.clone(), InRoomInstance(first))).id();
     let pending = super::transaction::PendingWorldReplacement::new(
-        Vec::new(), None, 0, empty_world("r"), Vec::new(),
+        Vec::new(), None, ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("r"), empty_world("r"), Vec::new(),
     ).replacing(Some(super::transaction::LiveRoomSuccession::replacing(first, first.next())));
     super::transaction::apply_world_replacement(&mut world, pending, Some(session));
 
@@ -151,7 +151,7 @@ fn a_replacement_refused_at_application_leaves_the_outgoing_world_standing() {
         super::transaction::PendingWorldReplacement::new(
             vec![(outgoing, false)],
             None,
-            0,
+            ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room("r"),
             empty_world("r"),
             Vec::new(),
         )
@@ -185,7 +185,7 @@ fn a_replacement_naming(room: &str) -> super::transaction::PendingWorldReplaceme
         // `None`: this transaction walks within the set the target already has,
         // which is what makes the target's OWN `RoomSet` the thing consulted.
         None,
-        0,
+        ambition_platformer2d_world::rooms::LiveRoomDefinition::empty_room(room),
         empty_world(room),
         Vec::new(),
     )
@@ -223,7 +223,7 @@ fn a_staged_world_is_verified_against_the_exact_target_it_was_given() {
             violations.iter().any(|violation| {
                 matches!(
                     violation,
-                    super::transaction::StagedWorldViolation::GeometryIsNotTheTargetRoom { .. }
+                    super::transaction::StagedWorldViolation::TargetRoomUnresolved { .. }
                 )
             })
         }),

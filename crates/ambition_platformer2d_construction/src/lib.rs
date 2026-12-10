@@ -2132,17 +2132,24 @@ pub fn reinstatable_authored_requests(
     authored_ground_item_requests(room)
 }
 
-/// Find the authored construction request that minted an occurrence.
+/// Find the authored construction request that minted an occurrence: in the
+/// room at `origin`, its noted origin, resolved by address.
 ///
 /// This supports checkpoint reconstruction for occurrences not resident in a
 /// room. It shares [`reinstatable_authored_requests`] with room reconstruction,
 /// skips rooms whose authored records cannot resolve, and returns `None` when
 /// the source record no longer exists.
 pub fn authored_occurrence_request(
-    world: &[ambition_platformer2d_world::rooms::RoomSpec],
+    world: &ambition_platformer2d_world::rooms::RoomSet,
+    origin: Option<&str>,
     occurrence: &SimId,
 ) -> Option<ActorConstructionRequest> {
-    for room in world {
+    let home = origin.and_then(|origin| world.resolve(origin).ok());
+    // TODO(compat-remove): an occurrence with no noted origin (a current-version
+    // save written before origins were noted) is searched for in the authored
+    // catalog. Delete with the 2027 saved-content compatibility decision.
+    let catalog = world.rooms.iter().filter(|_| origin.is_none());
+    for room in home.iter().map(|home| home.spec()).chain(catalog) {
         let candidates = match reinstatable_authored_requests(room) {
             Ok(candidates) => candidates,
             Err(error) => {

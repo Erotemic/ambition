@@ -46,14 +46,11 @@ pub fn admit_room_travel(
         if rooms.spec_of(entity).is_none() {
             continue;
         }
-        let Some(destination) = rooms
-            .rooms()
-            .rooms
-            .iter()
-            .find(|room| room.id == request.destination)
-        else {
+        // Resolved by address: a room a source resolves is a destination too.
+        let Ok(destination) = rooms.rooms().resolve(&request.destination) else {
             continue;
         };
+        let destination = destination.spec();
         let intent = RoomTransitionIntent::to_room_spawn(
             request.body.clone(),
             driver.map(|driver| driver.0),

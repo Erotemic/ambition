@@ -1291,7 +1291,13 @@ def validate_project(
                         )
                     )
 
+    domains = room_source_domains(path)
     for source_level, area, zone_id, target_room, target_zone in requested_links:
+        # A room the game resolves from its address at play time
+        # (`RoomSource`) is in no world file. The game's content validation
+        # resolves each such link and checks its zone.
+        if any(target_room.startswith(domain) for domain in domains):
+            continue
         if target_room not in levels_by_area:
             if target_room in secondary_index:
                 if target_zone not in secondary_index[target_room]:
@@ -1366,8 +1372,11 @@ def validate_project(
     # A targetless zone is valid only when another zone arrives through it;
     # otherwise it is dead geometry or an incompletely authored exit.
     arrived_through = {(room, zone) for _, _, _, room, zone in requested_links} | secondary_arrivals
+    # A template's zones lead where the game's room source says
+    # (`data/room_sources.ron`): no authored link names them.
+    templates = set(room_source_templates(path))
     for source_level, area, zone_id in arrival_only_zones:
-        if (area, zone_id) not in arrived_through:
+        if (area, zone_id) not in arrived_through and area not in templates:
             errors.append(
                 f"LoadingZone {zone_id!r} in {source_level!r} names no target and "
                 "nothing arrives through it; give it a target_room/target_zone or "
@@ -1436,17 +1445,41 @@ def gate_network_ring_zones(path: Path) -> set[tuple[str, str]]:
     return set()
 
 
-def gate_network_catalogs(path: Path) -> list[Path]:
+def room_sources_field(path: Path, field: str) -> list[str]:
+    """The strings of the list `field` of the content pack's
+    `data/room_sources.ron` beside `path`; none for a game with no room
+    sources."""
+    import re
+
+    for catalog in gate_network_catalogs(path, "room_sources.ron"):
+        if catalog.exists():
+            listed = re.search(rf"{field}\s*:\s*\[([^\]]*)\]", catalog.read_text())
+            return re.findall(r'"([^"]+)"', listed.group(1)) if listed else []
+    return []
+
+
+def room_source_domains(path: Path) -> list[str]:
+    """The address domains whose rooms the game resolves at play time."""
+    return room_sources_field(path, "domains")
+
+
+def room_source_templates(path: Path) -> list[str]:
+    """The authored rooms the game's room sources copy to each address."""
+    return room_sources_field(path, "templates")
+
+
+def gate_network_catalogs(path: Path, name: str = "gate_network.ron") -> list[Path]:
+    """Where a content pack data file `name` beside the world `path` is."""
     from ambition_ldtk_tools.ldtk.paths import default_content_assets_dir, default_worlds_dir
 
-    candidates = [path.parent.parent / "data" / "gate_network.ron"]
+    candidates = [path.parent.parent / "data" / name]
     try:
         # The content pack's worlds are links into the map assets: a world
         # named by either path is the pack's. So is one in the copy
         # `AMBITION_LDTK_WORLDS_DIR` names, which keeps the pack's data.
         linked = (default_worlds_dir() / path.name).resolve()
         if path.resolve().parent == default_worlds_dir().resolve() or linked == path.resolve():
-            candidates.append(default_content_assets_dir() / "data" / "gate_network.ron")
+            candidates.append(default_content_assets_dir() / "data" / name)
     except OSError:
         pass
     return candidates

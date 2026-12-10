@@ -257,6 +257,11 @@ pub struct PersistedOccurrence {
     /// had; and an unmarked row serializes exactly as it did.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub mint: bool,
+    /// The address of the room whose authored record makes this occurrence,
+    /// when it was noted (it left that room): the room it lies in resolves
+    /// that one record. Provenance, beside the row, as `mint` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
 }
 
 impl PersistedOccurrence {
@@ -265,7 +270,14 @@ impl PersistedOccurrence {
             id: id.into(),
             whereabouts,
             mint: false,
+            origin: None,
         }
+    }
+
+    /// This row, with the room address its record lives in.
+    pub fn from_origin(mut self, origin: Option<String>) -> Self {
+        self.origin = origin;
+        self
     }
 
     /// This row, marked as a runtime mint.

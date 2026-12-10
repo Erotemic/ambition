@@ -485,7 +485,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 581 -> 582: A buffered special press also stores its analog aim.
 // 582 -> 583: GNU-ton stores the body bindings across a controller handoff.
 // 583 -> 584: GNU-ton's shoulder duel stores the fighter brain it rests.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 584;
+// 584 -> 585: A live room's definition is a shared handle cloned into each
+// frame and checksummed by its address, not an encoded catalog index; the
+// room set's checksum hashes the activation and start room ids.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 585;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

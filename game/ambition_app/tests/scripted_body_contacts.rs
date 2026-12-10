@@ -309,7 +309,7 @@ fn observe() {
     let root = world.query_filtered::<Entity, With<RoomInstanceRoot>>().single(world).unwrap();
     let owner = *world.get::<SessionScopedEntity>(root).unwrap();
     let geometry = world.get::<RoomGeometry>(root).unwrap().clone();
-    let definition = *world.get::<LiveRoomDefinition>(root).unwrap();
+    let definition = world.get::<LiveRoomDefinition>(root).unwrap().clone();
     let mut probes = Vec::new();
     for room_count in [1, 2] {
         if room_count == 2 {
@@ -317,7 +317,7 @@ fn observe() {
             let world = sim.world_mut();
             assert!(session_world_component_mut::<RoomSet>(world).unwrap().mint_live_room(room));
             let extra = spawn_live_room(world, room, geometry.clone());
-            world.entity_mut(extra).insert(definition);
+            world.entity_mut(extra).insert(definition.clone());
         }
         let room = LiveRoomInstance::from_ordinal(room_count - 1);
         for index in 0..256 {

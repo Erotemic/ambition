@@ -87,7 +87,7 @@ fn the_tether_carries_a_rider_from_the_ground_to_the_station() {
     >(app.world())
     .expect("the session has a room set");
     let terminus = room_set.definition_by_id(TERMINUS).expect("the terminus is in the room set");
-    assert!(room_set.transition_through(terminus, "terminus_from_climb").is_none(), "the tether has no downward link");
+    assert!(room_set.transition_through(&terminus, "terminus_from_climb").is_none(), "the tether has no downward link");
 
     // The station, through the terminus's west side. The tether only goes
     // up: the way home is the station's gate.

@@ -172,7 +172,7 @@ pub(crate) fn scroll_drag(app: &mut App, fraction: f32) {
 pub(crate) fn two_room_map(app: &mut App) -> [ambition_platformer2d::platformer::lifecycle::LiveRoomInstance; 2] {
     use ambition_platformer2d::engine_core as ae;
     use ambition_platformer2d::platformer::lifecycle::{insert_session_world_component, spawn_live_room, LiveRoomInstance};
-    use ambition_platformer2d::world::rooms::{LiveRoomDefinition, RoomSet, RoomSpec};
+    use ambition_platformer2d::world::rooms::{RoomSet, RoomSpec};
     use ambition_platformer2d::menu::map::{MapMenuState, MapRoomNode};
     let definitions: Vec<_> = ["alpha", "beta"].into_iter().map(|id| RoomSpec::new(id, ae::World::new(
         id, ae::Vec2::splat(400.0), ae::Vec2::splat(50.0), Vec::new(),
@@ -180,7 +180,7 @@ pub(crate) fn two_room_map(app: &mut App) -> [ambition_platformer2d::platformer:
     insert_session_world_component(app.world_mut(), RoomSet::from_parts_or_panic("alpha", definitions, Vec::new()));
     let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
     for (index, room) in rooms.into_iter().enumerate() {
-        spawn_live_room(app.world_mut(), room, LiveRoomDefinition::from_index(index));
+        { let definition = ambition_platformer2d::world::rooms::session_catalog_definition(app.world(), index).expect("the set has room index"); spawn_live_room(app.world_mut(), room, definition) };
     }
     let mut map = MapMenuState::default();
     map.visited.extend(["alpha".into(), "beta".into()]);

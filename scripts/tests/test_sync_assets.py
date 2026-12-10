@@ -27,10 +27,18 @@ def publish(store, units):
     return store.publish(units, store.selected())
 
 
+def receive(source, target, plan):
+    """Fetch the manifests the destination lacks, as the CLI does over rsync."""
+    keys = [key for key in plan["units"].values() if not (target.root / "bundles" / key / "manifest.json").is_file()]
+    incoming = target.incoming_manifests(keys)
+    rsync_paths(str(source.root), incoming["stage"], incoming["paths"])
+
+
 def sync(source, dest, names=(), objects_only=False):
     plan = snapshot(source, families_for(names))
     target = Destination(dest)
     with target.session(False):
+        receive(source, target, plan)
         prepared = target.prepare(plan, objects_only=objects_only)
         rsync_paths(str(source.root), prepared["stage"], prepared["paths"])
         result = target.install()
@@ -49,6 +57,7 @@ def test_initial_repeat_and_shared_objects(stores, tmp_path):
     assert not dest.audit()
     assert dest.paths()["sprites/full/a.png"].is_symlink()
     assert dest.paths()["sprites/full/a.png"].resolve() == dest.paths()["sprites/full/b.png"].resolve()
+    assert not [path for path in (dest.root / ".sync-incoming").rglob("*")]
     repeat, _ = sync(source, dest)
     assert repeat["paths"] == []
     assert repeat["replaced"] == 0
@@ -89,11 +98,13 @@ def test_dry_run_and_interrupted_retry(stores, tmp_path):
     plan = snapshot(source, set())
     target = Destination(dest)
     with target.session(True):
-        prepared = target.prepare(plan, dry_run=True)
+        receive(source, target, plan)
+        prepared = target.prepare(plan)
     assert not dest.root.exists()
     old = accept(dest, "target:old", tmp_path, "sprites/full/old.png", b"old")
     selected = publish(dest, {"target:old": old})
     with target.session(False):
+        receive(source, target, plan)
         prepared = target.prepare(plan)
         rsync_paths(str(source.root), prepared["stage"], prepared["paths"][:1])
         # Incomplete transfer: do not try to publish, leave staging intact.
@@ -110,14 +121,18 @@ def test_bad_transfer_and_concurrent_publish_keep_selection(stores, tmp_path):
     publish(source, {"target:a": a})
     target = Destination(dest)
     with target.session(False):
-        prepared = target.prepare(snapshot(source, set()))
+        plan = snapshot(source, set())
+        receive(source, target, plan)
+        prepared = target.prepare(plan)
         rsync_paths(str(source.root), prepared["stage"], prepared["paths"])
         (Path(prepared["stage"]) / prepared["paths"][0]).write_bytes(b"bad")
         with pytest.raises(ValueError, match="integrity"):
             target.install()
     assert dest.selected()["generation"] is None
     with target.session(False):
-        prepared = target.prepare(snapshot(source, set()))
+        plan = snapshot(source, set())
+        receive(source, target, plan)
+        prepared = target.prepare(plan)
         rsync_paths(str(source.root), prepared["stage"], prepared["paths"])
         b = accept(dest, "target:b", tmp_path, "sprites/full/b.png", b"local")
         latest = publish(dest, {"target:b": b})
@@ -232,6 +247,7 @@ def test_source_selection_can_advance_after_snapshot(stores, tmp_path):
     publish(source, {"target:a": new})
     target = Destination(dest)
     with target.session(False):
+        receive(source, target, plan)
         prepared = target.prepare(plan)
         rsync_paths(str(source.root), prepared["stage"], prepared["paths"])
         target.install()
@@ -341,9 +357,11 @@ def test_authored_collision_rejected_without_overwriting(stores, tmp_path):
     target = Destination(dest, library)
     plan = snapshot(source, set())
     with target.session(True), pytest.raises(ValueError, match="collides with local authored"):
-        target.prepare(plan, dry_run=True)
+        receive(source, target, plan)
+        target.prepare(plan)
     assert not dest.root.exists()
     with target.session(False):
+        receive(source, target, plan)
         prepared = target.prepare(plan, objects_only=True)
         rsync_paths(str(source.root), prepared["stage"], prepared["paths"])
         target.install()

@@ -159,14 +159,24 @@ const _: () = assert!(
         == ambition_characters::control::SlotControls::MAX_SLOTS
 );
 
+/// The far side of the zone `zone` of `definition` now: a gate ring's live
+/// link, else the zone's live route ([`ZoneRoutes`]), else its authored exit.
+///
+/// [`ZoneRoutes`]: ambition_platformer2d_world::rooms::ZoneRoutes
 fn route_zone(
     rooms: &RoomSet,
     definition: &ambition_platformer2d_world::rooms::LiveRoomDefinition,
     zone: &str,
     network: &ambition_platformer2d_world::rooms::GateNetworkState,
+    routes: &ambition_platformer2d_world::rooms::ZoneRoutes,
 ) -> Option<ambition_platformer2d_world::rooms::RoomTransition> {
-    match network.route_from(zone) {
-        Some(link) => rooms.transition_into(definition, zone, &link.far_room, &link.far),
+    use ambition_platformer2d_world::rooms::ZoneRoute;
+    if let Some(link) = network.route_from(zone) {
+        return rooms.transition_into(definition, zone, &link.far_room, &link.far);
+    }
+    match routes.route(definition.id(), zone) {
+        Some(ZoneRoute::To { room, zone: far }) => rooms.transition_into(definition, zone, room, far),
+        Some(ZoneRoute::Closed) => None,
         None => rooms.transition_through(definition, zone),
     }
 }
@@ -179,10 +189,14 @@ fn routed_exit(
     definition: &ambition_platformer2d_world::rooms::LiveRoomDefinition,
     zone: &str,
     network: &ambition_platformer2d_world::rooms::GateNetworkState,
+    routes: &ambition_platformer2d_world::rooms::ZoneRoutes,
 ) -> Option<(String, String)> {
-    let (room, to_zone) = match network.route_from(zone) {
-        Some(link) => (link.far_room.to_string(), link.far.to_string()),
-        None => definition.exit_through(zone).map(|exit| (exit.to_room.clone(), exit.to_zone.clone()))?,
+    use ambition_platformer2d_world::rooms::ZoneRoute;
+    let (room, to_zone) = match (network.route_from(zone), routes.route(definition.id(), zone)) {
+        (Some(link), _) => (link.far_room.to_string(), link.far.to_string()),
+        (None, Some(ZoneRoute::To { room, zone })) => (room.clone(), zone.clone()),
+        (None, Some(ZoneRoute::Closed)) => return None,
+        (None, None) => definition.exit_through(zone).map(|exit| (exit.to_room.clone(), exit.to_zone.clone()))?,
     };
     (rooms.room_index_by_id(&room).is_some() || rooms.sources().owner_of(&room).is_some()).then_some((room, to_zone))
 }
@@ -210,7 +224,11 @@ pub fn detect_room_transition_system(
     // Whether a zone lets a body through now: its gate portal and its lock.
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     // Each ring supplies its current route. A crossing resets its idle timer.
-    mut network: ResMut<ambition_platformer2d_world::rooms::GateNetworkState>,
+    // A mechanism's zone (a lift's doors) supplies its live route.
+    (mut network, zone_routes): (
+        ResMut<ambition_platformer2d_world::rooms::GateNetworkState>,
+        Res<ambition_platformer2d_world::rooms::ZoneRoutes>,
+    ),
     // The transition subjects are the DRIVEN bodies, one per seat: if a driven
     // body (home avatar or possessed actor) enters an exit/door, THAT body
     // transitions. Future door restrictions gate on body properties
@@ -275,7 +293,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
                 .find(|zone| zone.id == vote.exit.zone) else { return false; };
             if !kin.aabb().strict_intersects(zone.aabb)
                 || !admission.lets_through(&zone.id) { return false; }
-            routed_exit(rooms.rooms(), definition, &zone.id, &network).is_some_and(|(room, to_zone)|
+            routed_exit(rooms.rooms(), definition, &zone.id, &network, &zone_routes).is_some_and(|(room, to_zone)|
                 to_zone == vote.exit.target_zone && room == vote.exit.target_room)
         }); }
     }
@@ -323,7 +341,30 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             Some(id) => rooms.rooms().spec(definition).loading_zones.iter().find(|zone| zone.id == id),
             None => rooms.rooms().zone_for_player(definition, path_end, delta, wants_interact),
         };
-        let routed = source_zone.and_then(|zone| route_zone(rooms.rooms(), definition, &zone.id, &network));
+        // A door whose live route is shut (a lift's doors while it moves, or
+        // a landing the cabin is not at): the press is its owner's to answer,
+        // and is spent on it, so one press has one answer.
+        if let Some(zone) = source_zone.filter(|zone| {
+            voted_zone.is_none()
+                && network.route_from(&zone.id).is_none()
+                && zone_routes.is_closed(definition.id(), &zone.id)
+        }) {
+            let pressed = matches!(zone.activation, LoadingZoneActivation::Door)
+                && wants_interact
+                && selection.as_deref().and_then(|selection| selection.of(subject_entity)).is_some_and(|selected| {
+                    selected.operation.is_for_the_door()
+                });
+            if pressed {
+                commands.write_message(ambition_platformer2d_world::rooms::ZoneRouteRefused {
+                    room: definition.id().to_string(),
+                    zone: zone.id.clone(),
+                    body: subject_entity,
+                });
+                if let Some(gestures) = slot_gestures.get_mut(seat) { gestures.clear(); }
+            }
+            continue;
+        }
+        let routed = source_zone.and_then(|zone| route_zone(rooms.rooms(), definition, &zone.id, &network, &zone_routes));
         let Some(zone) = routed else {
             // `warn_once`: a stuck body re-enters this branch every tick, and the
             // situation is a standing one — the first report is the whole message.
@@ -610,6 +651,7 @@ pub fn contribute_party_exit_barriers(
     >,
     drivers: Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
     network: Res<ambition_platformer2d_world::rooms::GateNetworkState>,
+    zone_routes: Res<ambition_platformer2d_world::rooms::ZoneRoutes>,
     mut overlays: ambition_platformer2d_shared_tangle::feature_overlay::RoomOverlays,
 ) {
     let Ok((party, admitted)) = parties.single() else { return; };
@@ -621,7 +663,7 @@ pub fn contribute_party_exit_barriers(
         let Some(definition) = rooms.definition_of(entity) else { continue; };
         let stamp = rooms.live().of(entity).map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
         let Some(mut overlay) = overlays.for_room(stamp.as_ref()) else { continue; };
-        for block in party_exit_walls(party, admitted, slot, rooms.rooms(), definition, &network) {
+        for block in party_exit_walls(party, admitted, slot, rooms.rooms(), definition, &network, &zone_routes) {
             overlay.body_barriers.push(ambition_platformer2d_shared_tangle::feature_overlay::BodyBarrier {
                 block, bodies: vec![entity],
             });
@@ -637,12 +679,13 @@ pub fn party_exit_walls(
     rooms: &RoomSet,
     definition: &ambition_platformer2d_world::rooms::LiveRoomDefinition,
     network: &ambition_platformer2d_world::rooms::GateNetworkState,
+    routes: &ambition_platformer2d_world::rooms::ZoneRoutes,
 ) -> Vec<ae::Block> {
     use ae::AabbExt as _;
     if party.rules().mode != ambition_platformer2d_core::party_controls::PartyTravelMode::Leader
         || slot == party.rules().leader || !party.members(admitted).contains(&slot) { return Vec::new(); }
     rooms.spec(definition).loading_zones.iter().filter(|zone|
-        zone.activation != LoadingZoneActivation::Door && routed_exit(rooms, definition, &zone.id, network).is_some())
+        zone.activation != LoadingZoneActivation::Door && routed_exit(rooms, definition, &zone.id, network, routes).is_some())
         .map(|zone| zone_wall("party-exit", zone)).collect()
 }
 

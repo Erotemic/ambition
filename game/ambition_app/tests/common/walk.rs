@@ -343,15 +343,22 @@ fn walk_through_the_first_exit(walker: &mut impl Walker, target: &str, zone_id: 
     .expect("the session keeps its room set")
     .clone();
     let definition = rooms.definition_by_id(&from).expect("the live room is authored");
+    // A zone a mechanism routes now (a lift's doors) leads where its live
+    // route says, not where its authored exit does.
+    let live = walker.world().get_resource::<ambition_platformer2d::world::rooms::ZoneRoutes>().cloned().unwrap_or_default();
     let (zone, door) = rooms
         .spec(&definition)
         .loading_zones
         .iter()
         .find(|zone| {
             zone_id.is_none_or(|id| zone.id == id)
-                && rooms
-                .transition_for_player(&definition, zone.aabb, ae::Vec2::ZERO, true)
-                .is_some_and(|transition| transition.target.spec().id == target)
+                && match live.route(definition.id(), &zone.id) {
+                    Some(ambition_platformer2d::world::rooms::ZoneRoute::To { room, .. }) => room == target,
+                    Some(ambition_platformer2d::world::rooms::ZoneRoute::Closed) => false,
+                    None => rooms
+                        .transition_for_player(&definition, zone.aabb, ae::Vec2::ZERO, true)
+                        .is_some_and(|transition| transition.target.spec().id == target),
+                }
         })
         .map(|zone| (zone.aabb, zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door))
         .ok_or_else(|| format!("`{from}` has no exit to `{target}` (zone {zone_id:?})"))?;

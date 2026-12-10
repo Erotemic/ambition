@@ -176,6 +176,7 @@ pub struct RoomTransitionApplication<'w, 's> {
         &'static ambition_platformer2d_session::participants::SessionParticipants,
     ), With<ambition_platformer2d_shared_tangle::lifecycle::SessionRoot>>,
     network: Res<'w, world_rooms::GateNetworkState>,
+    zone_routes: Res<'w, world_rooms::ZoneRoutes>,
     subject_room: Query<'w, 's, (Entity, &'static ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance)>,
     collision: ambition_platformer2d_world::collision::CollisionWorld<'w, 's>,
     /// The bodies players drive, and the live room each is in: a room a
@@ -352,7 +353,7 @@ impl RoomTransitionApplication<'_, '_> {
         ) else { return base; };
         let definition = plan.definition();
         // Incoming bodies may have no wall contribution in an already-live room.
-        let mut walls = ambition_platformer2d_session::rooms::party_exit_walls(party, admitted, driver.0, rooms, definition, &self.network);
+        let mut walls = ambition_platformer2d_session::rooms::party_exit_walls(party, admitted, driver.0, rooms, definition, &self.network, &self.zone_routes);
         walls.retain(|block| !base.blocks.iter().any(|existing| existing.id == block.id));
         if walls.is_empty() { return base; }
         let mut result = base.into_owned();

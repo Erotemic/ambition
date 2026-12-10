@@ -64,6 +64,7 @@ impl Plugin for AmbitionContentPlugin {
         super::gate_terminal::register(app);
         // The hotel lift's panel: the keypad's input claim and drive.
         super::hotel::express::register(app);
+        super::hotel::lift::register(app);
 
         // App-local authored audio registries.
         super::audio_registries::register(app);

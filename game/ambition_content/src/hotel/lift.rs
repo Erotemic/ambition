@@ -1,0 +1,628 @@
+//! The hotel's lift: one cabin that stops at any floor.
+//!
+//! The cabin is one authored room ([`authored::LIFT`]). [`HotelLift`] is the
+//! simulation's authority on it: the floor it stands at, the journey it makes
+//! (its doors closing, its motion, its arrival, its doors opening) and the
+//! room a passenger asked to find. The doors' zones lead where it says
+//! ([`ZoneRoutes`], stated each step): the cabin's doors to the landing of its
+//! floor while they are open; a landing's doors into the cabin while it stands
+//! there with its doors open. Presentation reads this state and decides none
+//! of it.
+//!
+//! The policy, one cabin for every player:
+//!
+//! - Whoever is in the cabin rides. A journey is asked at its panel
+//!   ([`LiftRequested`]) by a body in the cabin, and the answer is kept with
+//!   the request's ticket ([`HotelLift::answer`]).
+//! - A press on a landing's doors while the cabin stands elsewhere calls it
+//!   there, when no body is in it and it is not moving. Otherwise the call is
+//!   refused: the cabin is not taken from its passengers.
+//! - The doors do not close while a body goes through a lift door (a door
+//!   passage, or a crossing waiting to commit).
+//! - Asking for the floor the cabin stands at is no journey.
+//! - A journey has a bounded length that grows with the number of digits of
+//!   the distance, to a cap; the floors between are not simulated.
+//! - The save keeps the floor the cabin stands at or goes to. A session that
+//!   starts from it finds the cabin there with its doors open. A new session
+//!   finds it at floor 0.
+//!
+//! [`ZoneRoutes`]: ambition_platformer2d::world::rooms::ZoneRoutes
+
+use bevy::prelude::*;
+
+use super::number::{FloorIndex, RoomNumber};
+use super::source::{authored, landing, HotelAddress};
+use ambition_platformer2d::world::rooms::{ZoneRoute, ZoneRouteRefused, ZoneRouteSet, ZoneRoutes};
+use ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId;
+
+/// The owner name of the lift's zone routes and rollback rows.
+pub const OWNER: &str = "ambition_content::hotel::lift";
+
+/// Ticks of the fixed 60 Hz simulation step.
+pub const CLOSING_TICKS: u32 = 30;
+/// The slow-down to the stop, with the arrival chime at its start.
+pub const ARRIVING_TICKS: u32 = 36;
+pub const OPENING_TICKS: u32 = 30;
+/// The motion: a base, and a little more for each digit of the distance,
+/// to a cap. A journey of a thousand digits is as long as one of six.
+pub const MOVING_BASE_TICKS: u32 = 60;
+pub const MOVING_TICKS_PER_DIGIT: u32 = 15;
+pub const MOVING_MAX_DIGITS: u32 = 6;
+
+/// The phase of a journey.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LiftPhase {
+    Closing,
+    Moving,
+    /// The cabin slows and stops at its new floor. Its stop is committed at
+    /// the start of this phase.
+    Arriving,
+    Opening,
+}
+
+/// A journey from one floor to another.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct LiftJourney {
+    pub from: FloorIndex,
+    pub to: FloorIndex,
+    pub phase: LiftPhase,
+    /// Ticks spent in the phase.
+    pub ticks: u32,
+    /// The length of the moving phase of this journey.
+    pub moving_ticks: u32,
+    /// Called from a landing (no passenger asked for it).
+    pub called: bool,
+}
+
+impl LiftJourney {
+    fn new(from: FloorIndex, to: FloorIndex, called: bool) -> Self {
+        let distance = if to.value() > from.value() { to.value() - from.value() } else { from.value() - to.value() };
+        let digits = distance.to_str_radix(10).len() as u32;
+        let moving_ticks = MOVING_BASE_TICKS + MOVING_TICKS_PER_DIGIT * digits.min(MOVING_MAX_DIGITS);
+        Self { from, to, phase: LiftPhase::Closing, ticks: 0, moving_ticks, called }
+    }
+
+    /// Whether the cabin goes up.
+    pub fn going_up(&self) -> bool {
+        self.to.value() > self.from.value()
+    }
+
+    /// The length of the current phase.
+    pub fn phase_ticks(&self) -> u32 {
+        match self.phase {
+            LiftPhase::Closing => CLOSING_TICKS,
+            LiftPhase::Moving => self.moving_ticks,
+            LiftPhase::Arriving => ARRIVING_TICKS,
+            LiftPhase::Opening => OPENING_TICKS,
+        }
+    }
+
+    /// How far through the current phase, 0 to 1.
+    pub fn progress(&self) -> f32 {
+        (self.ticks as f32 / self.phase_ticks().max(1) as f32).clamp(0.0, 1.0)
+    }
+}
+
+/// The answer to one request at the panel.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum LiftAnswer {
+    /// The doors close and the cabin goes to the floor.
+    Departing { to: FloorIndex },
+    /// The cabin stands at the floor asked for: no journey.
+    AlreadyHere { floor: FloorIndex },
+    /// A journey is under way; the request is refused.
+    Moving,
+    /// A body is going through a lift door; the doors do not close on it.
+    DoorwayBusy,
+    /// The body that asked is not in the cabin (it left, or died).
+    NotInTheCabin,
+}
+
+impl LiftAnswer {
+    /// The words the panel shows.
+    pub fn words(&self) -> String {
+        use super::number::abbreviate;
+        match self {
+            Self::Departing { to } if to.is_ground() => "Going down to the lobby.".to_string(),
+            Self::Departing { to } => format!("Going to floor {}.", abbreviate(&to.digits(), 24)),
+            Self::AlreadyHere { floor } if floor.is_ground() => "This is the lobby.".to_string(),
+            Self::AlreadyHere { floor } => format!("This is floor {}.", abbreviate(&floor.digits(), 24)),
+            Self::Moving => "The lift is moving. Wait for it to stop.".to_string(),
+            Self::DoorwayBusy => "Someone is in the doorway.".to_string(),
+            Self::NotInTheCabin => "Step into the lift first.".to_string(),
+        }
+    }
+
+    /// Whether the request was taken (a journey, or nothing to do).
+    pub fn accepted(&self) -> bool {
+        matches!(self, Self::Departing { .. } | Self::AlreadyHere { .. })
+    }
+}
+
+/// Where the cabin is and what it does. Simulation state: rollback-registered,
+/// saved, and reset with each session.
+#[derive(Resource, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct HotelLift {
+    /// The floor the cabin stands at, or stood at last.
+    pub stop: FloorIndex,
+    pub journey: Option<LiftJourney>,
+    /// How many journeys have arrived: the chime of each is once.
+    pub arrivals: u32,
+    /// The room a passenger asked to find, until another is asked.
+    pub sought: Option<RoomNumber>,
+    /// The last answer to a request at the panel, with its ticket.
+    pub answer: Option<(u32, LiftAnswer)>,
+}
+
+impl Default for HotelLift {
+    fn default() -> Self {
+        Self { stop: FloorIndex::ground(), journey: None, arrivals: 0, sought: None, answer: None }
+    }
+}
+
+impl HotelLift {
+    /// Whether the doors are open: the cabin stands still with no journey.
+    pub fn doors_open(&self) -> bool {
+        self.journey.is_none()
+    }
+
+    /// How open the doors are, 0 (shut) to 1 (open), for presentation.
+    pub fn door_openness(&self) -> f32 {
+        match &self.journey {
+            None => 1.0,
+            Some(journey) => match journey.phase {
+                LiftPhase::Closing => 1.0 - journey.progress(),
+                LiftPhase::Moving | LiftPhase::Arriving => 0.0,
+                LiftPhase::Opening => journey.progress(),
+            },
+        }
+    }
+
+    /// The floor the cabin stands at or goes to: what the save keeps.
+    pub fn settled_floor(&self) -> &FloorIndex {
+        self.journey.as_ref().map_or(&self.stop, |journey| &journey.to)
+    }
+
+    /// Start a journey to `to`; `None` when it is the floor the cabin stands
+    /// at (no journey).
+    fn depart(&mut self, to: FloorIndex, called: bool) -> bool {
+        debug_assert!(self.journey.is_none());
+        if to == self.stop {
+            return false;
+        }
+        self.journey = Some(LiftJourney::new(self.stop.clone(), to, called));
+        true
+    }
+
+    /// A stable checksum for the rollback desync check.
+    pub fn checksum(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        self.hash(&mut hasher);
+        hasher.finish()
+    }
+}
+
+/// A body at the panel asks for a floor, and maybe a room on it to find. A
+/// host intent: the panel writes it, and the simulation answers it.
+#[derive(Message, Clone, Debug, PartialEq, Eq)]
+pub struct LiftRequested {
+    pub body: LiveBodyId,
+    pub to: FloorIndex,
+    pub sought: Option<RoomNumber>,
+    /// The panel's number for this request: the answer carries it back.
+    pub ticket: u32,
+}
+
+/// The floor of the landing at `(room, zone)`, if it is one.
+pub fn landing_floor(room: &str, zone: &str) -> Option<FloorIndex> {
+    if room == authored::LOBBY && zone == authored::LOBBY_LIFT {
+        return Some(FloorIndex::ground());
+    }
+    match HotelAddress::parse(room) {
+        Some(HotelAddress::Floor(floor)) if zone == authored::LIFT_LANDING && !floor.is_ground() => Some(floor),
+        _ => None,
+    }
+}
+
+/// Whether `(room, zone)` is one of the lift's doors: the cabin's, or a
+/// landing's.
+fn is_lift_door(room: &str, zone: &str) -> bool {
+    (room == authored::LIFT && zone == authored::LIFT_DOOR) || landing_floor(room, zone).is_some()
+}
+
+/// State the routes of the lift's doors in the live rooms: the cabin's doors
+/// lead to the landing of its stop while they are open; a landing's doors
+/// lead into the cabin while it stands there with its doors open.
+pub fn state_lift_routes(
+    lift: Res<HotelLift>,
+    roots: Query<
+        &ambition_platformer2d::world::rooms::LiveRoomDefinition,
+        With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+    >,
+    mut routes: ResMut<ZoneRoutes>,
+) {
+    let key = |room: &str, zone: &str| (room.to_string(), zone.to_string());
+    let cabin = ZoneRoute::To { room: authored::LIFT.to_string(), zone: authored::LIFT_DOOR.to_string() };
+    let mut stated = Vec::new();
+    stated.push((
+        key(authored::LIFT, authored::LIFT_DOOR),
+        if lift.doors_open() {
+            let (room, zone) = landing(&lift.stop);
+            ZoneRoute::To { room, zone }
+        } else {
+            ZoneRoute::Closed
+        },
+    ));
+    let open_at = |floor: &FloorIndex| lift.doors_open() && lift.stop == *floor;
+    stated.push((
+        key(authored::LOBBY, authored::LOBBY_LIFT),
+        if open_at(&FloorIndex::ground()) { cabin.clone() } else { ZoneRoute::Closed },
+    ));
+    for definition in &roots {
+        if let Some(floor) = landing_floor(definition.id(), authored::LIFT_LANDING) {
+            stated.push((
+                key(definition.id(), authored::LIFT_LANDING),
+                if open_at(&floor) { cabin.clone() } else { ZoneRoute::Closed },
+            ));
+        }
+    }
+    routes.restate(OWNER, stated);
+}
+
+/// Whether a body is going through one of the lift's doors now: in a door
+/// passage there, or in a crossing from there waiting to commit.
+fn doorway_busy(
+    passages: &Query<(Entity, &ambition_platformer2d::session::rooms::passage::ZonePassage)>,
+    rooms: &ambition_platformer2d::world::rooms::LiveRoomSpecs,
+    pending: &ambition_platformer2d::session::lifecycle_commit::PendingLifecycleCommit,
+) -> bool {
+    use ambition_platformer2d::session::lifecycle_commit::LifecycleIntent;
+    let in_passage = passages.iter().any(|(body, passage)| {
+        rooms.definition_of(body).is_some_and(|definition| is_lift_door(definition.id(), &passage.zone))
+    });
+    let crossing = pending.peek().is_some_and(|intent| match &intent.kind {
+        LifecycleIntent::Transition(crossing) => {
+            crossing.target_room == authored::LIFT
+                || crossing.source_zone.as_deref().is_some_and(|zone| {
+                    zone == authored::LIFT_DOOR || zone == authored::LOBBY_LIFT || zone == authored::LIFT_LANDING
+                })
+        }
+        _ => false,
+    });
+    in_passage || crossing
+}
+
+/// The driven bodies in the cabin.
+fn passengers(
+    drivers: &Query<Entity, With<ambition_platformer2d::characters::control::DrivingParticipant>>,
+    rooms: &ambition_platformer2d::world::rooms::LiveRoomSpecs,
+) -> usize {
+    drivers
+        .iter()
+        .filter(|body| rooms.definition_of(*body).is_some_and(|definition| definition.id() == authored::LIFT))
+        .count()
+}
+
+/// The sounds and the camera of a journey's steps.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct LiftCues<'w, 's> {
+    sfx: ambition_sfx::SfxWriter<'w>,
+    shakes: MessageWriter<'w, ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest>,
+    roots: Query<
+        'w,
+        's,
+        (
+            &'static ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+            &'static ambition_platformer2d::world::rooms::LiveRoomDefinition,
+        ),
+        With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+    >,
+    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs<'w, 's>,
+}
+
+/// The sound cues of the lift (`tools/ambition_sfx_renderer/sounds/active`).
+pub mod cues {
+    use ambition_sfx::SfxId;
+    pub const DOORS_CLOSE: SfxId = SfxId::from_static("world.lift.doors_close");
+    pub const DOORS_OPEN: SfxId = SfxId::from_static("world.lift.doors_open");
+    pub const DEPART: SfxId = SfxId::from_static("world.lift.depart");
+    pub const CHIME: SfxId = SfxId::from_static("world.lift.chime");
+    /// The motor's hum while the cabin moves (a loop, held by presentation).
+    pub const MOTOR: SfxId = SfxId::from_static("world.lift.motor");
+}
+
+impl LiftCues<'_, '_> {
+    /// Where the cabin's doors are, for a cue's position.
+    fn at_the_doors(&self) -> ambition_platformer2d::engine_core::Vec2 {
+        use ambition_platformer2d::engine_core::AabbExt as _;
+        self.rooms
+            .rooms()
+            .definition_by_id(authored::LIFT)
+            .and_then(|cabin| {
+                cabin.spec().loading_zones.iter().find(|zone| zone.id == authored::LIFT_DOOR).map(|zone| zone.aabb.center())
+            })
+            .unwrap_or_default()
+    }
+
+    fn play(&mut self, id: ambition_sfx::SfxId) {
+        let emitter = self.at_the_doors().into();
+        self.sfx.write(ambition_sfx::SfxMessage::Play { id, emitter });
+    }
+
+    /// A small shake of the cabin's views (the camera's own cap and decay
+    /// apply), when the cabin is live.
+    fn shake(&mut self, amplitude_px: f32) {
+        let cabin = self.roots.iter().find(|(_, definition)| definition.id() == authored::LIFT).map(|(live, _)| *live);
+        if let Some(room) = cabin {
+            self.shakes.write(ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest { amplitude_px, room: Some(room) });
+        }
+    }
+}
+
+/// Answer each request at the panel: a body in the cabin asks for a floor.
+#[allow(clippy::too_many_arguments)]
+pub fn answer_lift_requests(
+    mut requests: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<LiftRequested>,
+    identities: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
+    out_of_play: Query<(), With<ambition_platformer2d::combat::death_rules::OutOfPlay>>,
+    passages: Query<(Entity, &ambition_platformer2d::session::rooms::passage::ZonePassage)>,
+    pending: Res<ambition_platformer2d::session::lifecycle_commit::PendingLifecycleCommit>,
+    mut lift: ResMut<HotelLift>,
+    mut cues: LiftCues,
+) {
+    for request in requests.read() {
+        let in_the_cabin = identities.entity_of(&request.body).is_some_and(|body| {
+            out_of_play.get(body).is_err()
+                && passages.get(body).is_err()
+                && cues.rooms.definition_of(body).is_some_and(|definition| definition.id() == authored::LIFT)
+        });
+        let answer = if !in_the_cabin {
+            LiftAnswer::NotInTheCabin
+        } else if lift.journey.is_some() {
+            LiftAnswer::Moving
+        } else if request.to == lift.stop {
+            lift.sought = request.sought.clone();
+            LiftAnswer::AlreadyHere { floor: request.to.clone() }
+        } else if doorway_busy(&passages, &cues.rooms, &pending) {
+            LiftAnswer::DoorwayBusy
+        } else {
+            lift.sought = request.sought.clone();
+            lift.depart(request.to.clone(), false);
+            cues.play(cues::DOORS_CLOSE);
+            LiftAnswer::Departing { to: request.to.clone() }
+        };
+        lift.answer = Some((request.ticket, answer));
+    }
+}
+
+/// Answer a press on a lift door whose route is closed: at a landing, call
+/// the cabin there when no one is in it and it stands still. A press on the
+/// cabin's own doors while it moves does nothing (the panel says why).
+pub fn answer_lift_calls(
+    mut refused: MessageReader<ZoneRouteRefused>,
+    drivers: Query<Entity, With<ambition_platformer2d::characters::control::DrivingParticipant>>,
+    passages: Query<(Entity, &ambition_platformer2d::session::rooms::passage::ZonePassage)>,
+    pending: Res<ambition_platformer2d::session::lifecycle_commit::PendingLifecycleCommit>,
+    mut lift: ResMut<HotelLift>,
+    mut cues: LiftCues,
+) {
+    for press in refused.read() {
+        let Some(floor) = landing_floor(&press.room, &press.zone) else { continue };
+        if lift.journey.is_some()
+            || passengers(&drivers, &cues.rooms) > 0
+            || doorway_busy(&passages, &cues.rooms, &pending)
+        {
+            continue;
+        }
+        if lift.depart(floor, true) {
+            cues.play(cues::DOORS_CLOSE);
+        }
+    }
+}
+
+/// Advance the journey one step: the doors close, the cabin moves, arrives
+/// (its stop is committed and the chime sounds once) and its doors open.
+pub fn run_hotel_lift(mut lift: ResMut<HotelLift>, mut cues: LiftCues) {
+    let Some(journey) = lift.journey.as_mut() else { return };
+    journey.ticks += 1;
+    if journey.ticks < journey.phase_ticks() {
+        return;
+    }
+    journey.ticks = 0;
+    match journey.phase {
+        LiftPhase::Closing => {
+            journey.phase = LiftPhase::Moving;
+            cues.play(cues::DEPART);
+            cues.shake(2.0);
+        }
+        LiftPhase::Moving => {
+            journey.phase = LiftPhase::Arriving;
+            let to = journey.to.clone();
+            lift.stop = to;
+            lift.arrivals = lift.arrivals.wrapping_add(1);
+            cues.play(cues::CHIME);
+            cues.shake(3.0);
+        }
+        LiftPhase::Arriving => {
+            journey.phase = LiftPhase::Opening;
+            cues.play(cues::DOORS_OPEN);
+        }
+        LiftPhase::Opening => {
+            lift.journey = None;
+        }
+    }
+}
+
+/// The lift's durable section: the floor the cabin stands at or goes to, as
+/// canonical digits.
+pub struct HotelLiftSection;
+
+impl ambition_persistence::save_data::DurableSection for HotelLiftSection {
+    const KEY: &'static str = "hotel.lift";
+    type Value = String;
+}
+
+/// Keep the floor the cabin stands at or goes to in the save, when it changes.
+pub fn persist_lift_to_save(
+    restored: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>>,
+    lift: Res<HotelLift>,
+    save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
+) {
+    let (Some(restored), Some(mut save)) = (restored, save) else { return };
+    if !restored.0 {
+        return;
+    }
+    let floor = lift.settled_floor().digits();
+    if save.data().section::<HotelLiftSection>().as_deref() == Some(floor.as_str()) {
+        return;
+    }
+    // `data_mut` only past the guard: it marks the save changed.
+    save.data_mut().set_section::<HotelLiftSection>(Some(&floor));
+}
+
+/// Put the cabin at its saved floor, its doors open, on the tick a loaded
+/// save is applied. A saved floor that is no floor now leaves floor 0.
+pub fn restore_lift_from_save(
+    restored: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>>,
+    ready: Query<(), ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
+    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+    mut lift: ResMut<HotelLift>,
+) {
+    let (Some(restored), Some(save)) = (restored, save) else { return };
+    if restored.0 || ready.single().is_err() {
+        return;
+    }
+    let Some(saved) = save.data().section::<HotelLiftSection>() else { return };
+    let stop = FloorIndex::parse_canonical(&saved).unwrap_or_else(FloorIndex::ground);
+    let settled = HotelLift { stop, ..HotelLift::default() };
+    if *lift != settled {
+        *lift = settled;
+    }
+}
+
+/// The hotel's part in the rewind and the session.
+pub struct HotelLiftDomain;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for HotelLiftDomain {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        registrar
+            .rollback_resource_clone_checksum::<HotelLift>(
+                OWNER,
+                "content.hotel_lift",
+                "the cabin's stop, journey, arrivals, sought room and last answer",
+                HotelLift::checksum,
+            )
+            .clear_message_on_rollback::<LiftRequested>(OWNER, "message.hotel_lift_requested");
+    }
+
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session.reset_with_each_session::<HotelLift>();
+    }
+}
+
+pub(crate) fn register(app: &mut App) {
+    use ambition_platformer2d_shared_tangle::schedule::{
+        GameplayGated, Platformer2dSimulationPhase, RoomTransitionSet, SimScheduleExt as _,
+    };
+    app.init_resource::<HotelLift>();
+    app.add_plugins(ambition_platformer2d_shared_tangle::host_intents::HostIntentPlugin::<LiftRequested>::default());
+    ambition_platformer2d::engine::declare_domain_rows::<HotelLiftDomain>(app);
+    ambition_platformer2d_shared_tangle::lifecycle::declare_session::<HotelLiftDomain>(app);
+    let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        (
+            (answer_lift_requests, answer_lift_calls, run_hotel_lift)
+                .chain()
+                .in_set(GameplayGated)
+                .in_set(Platformer2dSimulationPhase::RoomTransition)
+                .after(RoomTransitionSet::Detect)
+                .before(RoomTransitionSet::Apply),
+            state_lift_routes.in_set(ZoneRouteSet::State),
+        ),
+    );
+    app.add_systems(
+        sim,
+        persist_lift_to_save.in_set(ambition_platformer2d_shared_tangle::lifecycle::DurableHorizonSet::DomainMirror),
+    );
+    app.add_systems(
+        sim,
+        restore_lift_from_save.in_set(ambition_platformer2d_shared_tangle::lifecycle::DurableRestoreSet::Domains),
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::source::floor_address;
+    use num_traits::Zero as _;
+
+    fn floor(n: u64) -> FloorIndex {
+        FloorIndex::from_u64(n).unwrap()
+    }
+
+    fn run_to_the_end(lift: &mut HotelLift) -> Vec<LiftPhase> {
+        let mut phases = Vec::new();
+        let mut ticks = 0;
+        while let Some(journey) = lift.journey.as_mut() {
+            if phases.last() != Some(&journey.phase) {
+                phases.push(journey.phase);
+            }
+            assert_eq!(lift.stop == journey.to, matches!(journey.phase, LiftPhase::Arriving | LiftPhase::Opening));
+            journey.ticks += 1;
+            if journey.ticks >= journey.phase_ticks() {
+                journey.ticks = 0;
+                journey.phase = match journey.phase {
+                    LiftPhase::Closing => LiftPhase::Moving,
+                    LiftPhase::Moving => {
+                        lift.stop = journey.to.clone();
+                        LiftPhase::Arriving
+                    }
+                    LiftPhase::Arriving => LiftPhase::Opening,
+                    LiftPhase::Opening => {
+                        lift.journey = None;
+                        break;
+                    }
+                };
+            }
+            ticks += 1;
+            assert!(ticks < 10_000);
+        }
+        phases
+    }
+
+    #[test]
+    fn a_journey_closes_moves_arrives_and_opens_and_its_floor_is_the_stop() {
+        let mut lift = HotelLift::default();
+        assert!(lift.doors_open());
+        assert!(!lift.depart(FloorIndex::ground(), false), "the floor it stands at is no journey");
+        assert!(lift.depart(floor(5), false));
+        assert!(!lift.doors_open());
+        assert_eq!(lift.settled_floor(), &floor(5), "the save keeps the floor it goes to");
+        let phases = run_to_the_end(&mut lift);
+        assert_eq!(phases, [LiftPhase::Closing, LiftPhase::Moving, LiftPhase::Arriving, LiftPhase::Opening]);
+        assert_eq!(lift.stop, floor(5));
+        assert!(lift.doors_open());
+    }
+
+    #[test]
+    fn a_journey_of_a_thousand_digits_is_as_long_as_one_of_six() {
+        let far = FloorIndex::parse(&"7".repeat(1000)).unwrap();
+        let long = LiftJourney::new(FloorIndex::ground(), far, false).moving_ticks;
+        let six = LiftJourney::new(FloorIndex::ground(), floor(999_999), false).moving_ticks;
+        let near = LiftJourney::new(floor(3), floor(4), false).moving_ticks;
+        assert_eq!(long, six);
+        assert!(near < six, "a near journey is shorter");
+        assert!(long + CLOSING_TICKS + ARRIVING_TICKS + OPENING_TICKS <= 5 * 60, "under five seconds");
+    }
+
+    #[test]
+    fn the_landings_are_the_lobby_and_each_floors_west_end() {
+        assert_eq!(landing_floor(authored::LOBBY, authored::LOBBY_LIFT), Some(FloorIndex::ground()));
+        assert_eq!(landing_floor(&floor_address(&floor(7)), authored::LIFT_LANDING), Some(floor(7)));
+        assert_eq!(landing_floor(&floor_address(&FloorIndex::ground()), authored::LIFT_LANDING), None);
+        assert_eq!(landing_floor(&floor_address(&floor(7)), "guest_door_0"), None);
+        assert!(FloorIndex::ground().value().is_zero());
+    }
+}

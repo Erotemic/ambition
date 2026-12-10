@@ -168,6 +168,7 @@ impl Plugin for SimCoreResourcesPlugin {
             // The gate network's live links and open terminal: rollback state
             // (`resource.gate_network_state`) that commands the dialed rings.
             .init_resource::<ambition_platformer2d_world::rooms::GateNetworkState>()
+            .init_resource::<ambition_platformer2d_world::rooms::ZoneRoutes>()
             // Door locks: the authored locks, their live phase (rollback state,
             // `resource.door_lock_phases`), and the developer bypass.
             .init_resource::<ambition_platformer2d_world::rooms::DoorLockRegistry>()

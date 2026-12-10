@@ -1,14 +1,20 @@
-//! Hylbert's express lift: enter a full decimal room number and go to its
-//! section, at its door.
+//! The lift's panel: go to a floor, or find a room.
 //!
-//! The keypad is the panel of the hotel's lift: the lift is a room off the
-//! lobby, and its panel (the switch [`LIFT_PANEL`]) opens the keypad for the
-//! seat whose body pressed it. The keypad is local state of one seat
-//! ([`HotelExpress`]): no simulation state changes until the player presses
-//! GO. GO sends one ordinary
-//! [`RoomTravelRequested`] through the host intent ledger, to the room's
-//! corridor section, arriving through the room's door. No section between
-//! the lobby and the room is resolved.
+//! The panel (the switch [`LIFT_PANEL`] in the lift's cabin) opens this
+//! keypad for the seat whose body pressed it. The keypad is local state of
+//! one seat ([`HotelExpress`]). GO asks the lift for a floor
+//! ([`LiftRequested`], a host intent); the simulation answers it
+//! ([`super::lift::HotelLift::answer`]) and the panel shows the answer. The
+//! lift never goes to a door: it stops at the floor, and the player walks.
+//!
+//! Two modes: **Floor** (floor 0 is the lobby's) and **Room** (a room number
+//! from 1; the lift goes to its floor and the panel says which door it is).
+//! The LOBBY key asks for floor 0 whatever is typed, and CLEAR removes every
+//! digit, so no player deletes a thousand digits one by one.
+//!
+//! The keypad belongs to one body in the cabin: it closes when that body
+//! leaves the cabin, dies or is no longer the seat's, so no keypad left open
+//! sends the lift from somewhere else.
 //!
 //! Input, one road for every device:
 //!
@@ -23,9 +29,9 @@
 
 use bevy::prelude::*;
 
-use super::number::{abbreviate, RoomNumber, MAX_ROOM_NUMBER_DIGITS};
-use super::source::landing;
-use ambition_platformer2d::session::rooms::RoomTravelRequested;
+use super::lift::{HotelLift, LiftAnswer, LiftRequested};
+use super::number::{abbreviate, FloorIndex, RoomNumber, MAX_ROOM_NUMBER_DIGITS};
+use super::source::authored;
 
 /// The input context of the open keypad: it takes the seat's input from
 /// gameplay and dialogue, below the pause menu.
@@ -43,20 +49,27 @@ pub enum ExpressKey {
     Digit(u8),
     /// Remove the last digit.
     Delete,
-    /// Send the lift to the room entered.
+    /// Remove every digit.
+    Clear,
+    /// Change between going to a floor and finding a room.
+    Mode,
+    /// Ask for floor 0, the lobby's.
+    Lobby,
+    /// Ask the lift for the floor (or the room's floor) entered.
     Go,
     Close,
 }
 
 /// The keypad's keys, row by row, as a telephone's. The last row is one
 /// wide key.
-pub const KEYPAD: [[ExpressKey; 3]; 5] = {
+pub const KEYPAD: [[ExpressKey; 3]; 6] = {
     use ExpressKey::*;
     [
         [Digit(1), Digit(2), Digit(3)],
         [Digit(4), Digit(5), Digit(6)],
         [Digit(7), Digit(8), Digit(9)],
         [Delete, Digit(0), Go],
+        [Mode, Clear, Lobby],
         [Close, Close, Close],
     ]
 };
@@ -64,21 +77,32 @@ pub const KEYPAD: [[ExpressKey; 3]; 5] = {
 /// Where GO is on [`KEYPAD`].
 pub const GO_AT: (usize, usize) = (3, 2);
 
-/// Where the lift goes for one room number.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ExpressTrip {
-    pub room: RoomNumber,
-    /// The landing of the room's floor.
-    pub destination: String,
-    /// The landing's lift doors.
-    pub arrive_through: String,
+/// What the digits name.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum PanelMode {
+    /// A floor: 0 is the lobby's.
+    #[default]
+    Floor,
+    /// A room number, from 1: the lift goes to its floor.
+    Room,
 }
 
-impl ExpressTrip {
-    /// The trip to `room`: the lift's landing on its floor.
-    pub fn to(room: RoomNumber) -> Self {
-        let (destination, arrive_through) = landing(&room.floor());
-        Self { destination, arrive_through, room }
+/// What GO asks the lift for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LiftAsk {
+    pub to: FloorIndex,
+    /// The room to find on that floor, in Room mode.
+    pub sought: Option<RoomNumber>,
+}
+
+impl LiftAsk {
+    /// The floor of `room`, and the room to find on it.
+    pub fn room(room: RoomNumber) -> Self {
+        Self { to: room.floor(), sought: Some(room) }
+    }
+
+    pub fn floor(floor: FloorIndex) -> Self {
+        Self { to: floor, sought: None }
     }
 }
 
@@ -88,13 +112,15 @@ pub enum ExpressEffect {
     /// Only the keypad changed.
     None,
     Close,
-    Travel(ExpressTrip),
+    Ask(LiftAsk),
 }
 
-/// The keypad's state: the digits entered, the key under the cursor, the
-/// display's scroll and the last message.
+/// The keypad's state: the mode, the digits entered, the key under the
+/// cursor, the display's scroll, the last message, and the ticket of the
+/// last request sent.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ExpressKeypad {
+    pub mode: PanelMode,
     pub digits: String,
     /// Row and column on [`KEYPAD`].
     pub cursor: (usize, usize),
@@ -102,6 +128,8 @@ pub struct ExpressKeypad {
     pub scroll: Option<usize>,
     pub message: Option<String>,
     pub refused: bool,
+    /// The ticket of the last request sent, whose answer the panel shows.
+    pub ticket: Option<u32>,
 }
 
 impl ExpressKeypad {
@@ -123,11 +151,13 @@ impl ExpressKeypad {
         self.refused = true;
     }
 
-    /// Type one digit. A room number does not start with 0, and has at most
-    /// [`MAX_ROOM_NUMBER_DIGITS`] digits.
+    /// Type one digit. A number does not start with 0 (floor 0 is the
+    /// single digit 0), and has at most [`MAX_ROOM_NUMBER_DIGITS`] digits.
     pub fn type_digit(&mut self, digit: u8) {
         debug_assert!(digit < 10);
-        if self.digits.is_empty() && digit == 0 {
+        if self.digits == "0" {
+            self.refuse("Floor 0 is the lobby's. Delete the 0 to type another floor.");
+        } else if self.digits.is_empty() && digit == 0 && self.mode == PanelMode::Room {
             self.refuse("Room numbers start with 1 to 9. There is no room 0.");
         } else if self.digits.len() >= MAX_ROOM_NUMBER_DIGITS {
             self.refuse(format!("The lift takes at most {MAX_ROOM_NUMBER_DIGITS} digits."));
@@ -153,13 +183,40 @@ impl ExpressKeypad {
                 self.scroll = None;
                 ExpressEffect::None
             }
-            ExpressKey::Go => match RoomNumber::parse(&self.digits) {
-                Ok(room) => ExpressEffect::Travel(ExpressTrip::to(room)),
-                Err(refusal) => {
-                    self.refuse(refusal.to_string());
-                    ExpressEffect::None
+            ExpressKey::Clear => {
+                self.digits.clear();
+                self.message = None;
+                self.refused = false;
+                self.scroll = None;
+                ExpressEffect::None
+            }
+            ExpressKey::Mode => {
+                self.mode = match self.mode {
+                    PanelMode::Floor => PanelMode::Room,
+                    PanelMode::Room => PanelMode::Floor,
+                };
+                if self.mode == PanelMode::Room && self.digits == "0" {
+                    self.digits.clear();
                 }
-            },
+                self.message = None;
+                self.refused = false;
+                ExpressEffect::None
+            }
+            ExpressKey::Lobby => ExpressEffect::Ask(LiftAsk::floor(FloorIndex::ground())),
+            ExpressKey::Go => {
+                let asked = match self.mode {
+                    PanelMode::Floor if self.digits.is_empty() => Err("Enter a floor. 0 is the lobby's.".to_string()),
+                    PanelMode::Floor => FloorIndex::parse(&self.digits).map(LiftAsk::floor).map_err(|why| why.to_string()),
+                    PanelMode::Room => RoomNumber::parse(&self.digits).map(LiftAsk::room).map_err(|why| why.to_string()),
+                };
+                match asked {
+                    Ok(ask) => ExpressEffect::Ask(ask),
+                    Err(refusal) => {
+                        self.refuse(refusal);
+                        ExpressEffect::None
+                    }
+                }
+            }
             ExpressKey::Close => ExpressEffect::Close,
         }
     }
@@ -201,25 +258,46 @@ impl ExpressKeypad {
         self.scroll = (first < last).then_some(first);
     }
 
-    /// The line under the display: how many digits, and where the room is.
+    /// The line under the display: what the digits name.
     pub fn summary(&self) -> String {
-        match RoomNumber::parse(&self.digits) {
-            Ok(room) => format!(
-                "{} digit{} · floor {}, door {}",
-                self.digits.len(),
-                if self.digits.len() == 1 { "" } else { "s" },
-                abbreviate(&room.floor().digits(), 23),
-                room.door() + 1,
-            ),
-            Err(_) => "Enter a room number.".to_string(),
+        let count = |digits: &str| format!("{} digit{}", digits.len(), if digits.len() == 1 { "" } else { "s" });
+        match self.mode {
+            PanelMode::Floor => match FloorIndex::parse(&self.digits) {
+                Ok(floor) if floor.is_ground() => "Floor 0: the lobby.".to_string(),
+                Ok(_) => format!("{} · floor", count(&self.digits)),
+                Err(_) => "Enter a floor. 0 is the lobby's.".to_string(),
+            },
+            PanelMode::Room => match RoomNumber::parse(&self.digits) {
+                Ok(room) => format!(
+                    "{} · floor {}, {}",
+                    count(&self.digits),
+                    abbreviate(&room.floor().digits(), 20),
+                    door_words(room.door()),
+                ),
+                Err(_) => "Enter a room number.".to_string(),
+            },
         }
     }
+}
+
+/// Which door of its floor a room has, in a player's words: counted from
+/// the lift at the corridor's west end.
+pub fn door_words(door: u32) -> String {
+    let ordinal = match door + 1 {
+        1 => "1st".to_string(),
+        2 => "2nd".to_string(),
+        3 => "3rd".to_string(),
+        n => format!("{n}th"),
+    };
+    format!("the {ordinal} door from the lift")
 }
 
 /// The open keypad, if any: the seat that uses it and its state.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct HotelExpress {
     pub open: Option<OpenExpress>,
+    /// The last ticket given.
+    pub next_ticket: u32,
 }
 
 /// One open keypad.
@@ -234,9 +312,16 @@ pub struct OpenExpress {
 }
 
 impl HotelExpress {
-    /// Open an empty keypad for `seat`.
+    /// Open an empty keypad for `seat`. Tickets go on from the last
+    /// keypad's, so an old answer is never taken for a new request.
     pub fn open(&mut self, seat: u8) {
         self.open = Some(OpenExpress { seat, keypad: ExpressKeypad::default(), fresh: true });
+    }
+
+    /// A new ticket for a request.
+    fn ticket(&mut self) -> u32 {
+        self.next_ticket = self.next_ticket.wrapping_add(1);
+        self.next_ticket
     }
 }
 
@@ -298,7 +383,21 @@ fn keyboard_digit(key: KeyCode) -> Option<u8> {
     })
 }
 
-/// Read every input road into the open keypad, and send the trip GO asks.
+/// Whether the seat's body stands in the lift's cabin.
+fn in_the_cabin(
+    subject: &ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId,
+    bodies: &ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
+    rooms: &ambition_platformer2d::world::rooms::LiveRoomSpecs,
+) -> bool {
+    bodies
+        .entity_of(subject)
+        .and_then(|body| rooms.definition_of(body))
+        .is_some_and(|definition| definition.id() == authored::LIFT)
+}
+
+/// Read every input road into the open keypad, ask the lift what GO asks,
+/// and show its answer. Close the keypad when its body leaves the cabin, and
+/// when a journey it asked for has opened its doors.
 #[allow(clippy::too_many_arguments)]
 pub fn drive_hotel_express(
     mut express: ResMut<HotelExpress>,
@@ -309,7 +408,9 @@ pub fn drive_hotel_express(
     mut keyboard: MessageReader<bevy::input::keyboard::KeyboardInput>,
     drivers: Query<(Entity, &ambition_platformer2d::characters::control::DrivingParticipant)>,
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
-    mut requests: ambition_platformer2d_shared_tangle::host_intents::HostIntentWriter<RoomTravelRequested>,
+    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
+    lift: Option<Res<HotelLift>>,
+    mut requests: ambition_platformer2d_shared_tangle::host_intents::HostIntentWriter<LiftRequested>,
 ) {
     let typed: Vec<u8> = keyboard
         .read()
@@ -323,10 +424,26 @@ pub fn drive_hotel_express(
     if std::mem::take(&mut open.fresh) {
         return;
     }
-    let Some(subject) = seat_body(open.seat, &drivers, &bodies) else {
+    let Some(subject) = seat_body(open.seat, &drivers, &bodies).filter(|subject| in_the_cabin(subject, &bodies, &rooms))
+    else {
         express.open = None;
         return;
     };
+    // The answer to the last request: words on the panel. The end of a
+    // journey it asked for closes the keypad: the doors are open.
+    if let (Some(lift), Some(ticket)) = (lift.as_deref(), open.keypad.ticket) {
+        if let Some((_, answer)) = lift.answer.as_ref().filter(|(answered, _)| *answered == ticket) {
+            if matches!(answer, LiftAnswer::Departing { .. }) && lift.doors_open() {
+                express.open = None;
+                return;
+            }
+            let words = answer.words();
+            if open.keypad.message.as_deref() != Some(words.as_str()) {
+                open.keypad.refused = !answer.accepted();
+                open.keypad.message = Some(words);
+            }
+        }
+    }
     // Only while the keypad owns the seat: a pause menu over it reads first.
     if seats
         .as_ref()
@@ -370,22 +487,20 @@ pub fn drive_hotel_express(
                 express.open = None;
                 return;
             }
-            ExpressEffect::Travel(trip) => {
+            ExpressEffect::Ask(ask) => {
+                let ticket = express.ticket();
+                let Some(open) = express.open.as_mut() else { return };
                 info!(
                     target: "ambition_content::hotel",
-                    "express lift: room {} ({} digits) -> {} at {}",
-                    trip.room.sign_text(24),
-                    trip.room.digits().len(),
-                    abbreviate(&trip.destination, 48),
-                    trip.arrive_through,
+                    "lift panel: floor {} ({} digits){} ticket {ticket}",
+                    abbreviate(&ask.to.digits(), 24),
+                    ask.to.digits().len(),
+                    ask.sought.as_ref().map(|room| format!(", room {}", room.sign_text(24))).unwrap_or_default(),
                 );
-                requests.write(RoomTravelRequested {
-                    body: subject.clone(),
-                    destination: trip.destination,
-                    arrive_through: Some(trip.arrive_through),
-                });
-                express.open = None;
-                return;
+                open.keypad.ticket = Some(ticket);
+                open.keypad.message = Some("…".to_string());
+                open.keypad.refused = false;
+                requests.write(LiftRequested { body: subject.clone(), to: ask.to, sought: ask.sought, ticket });
             }
         }
     }
@@ -482,21 +597,50 @@ mod tests {
         keypad
     }
 
-    /// GO sends the lift to the room's floor; no floor between is resolved.
+    fn room_mode(digits: &str) -> ExpressKeypad {
+        let mut keypad = ExpressKeypad::default();
+        keypad.press(ExpressKey::Mode);
+        for digit in digits.bytes() {
+            keypad.press(ExpressKey::Digit(digit - b'0'));
+        }
+        keypad
+    }
+
+    /// In Room mode GO asks for the room's floor and names the room to find;
+    /// in Floor mode it asks for the floor. No floor between is resolved.
     #[test]
-    fn go_sends_the_lift_to_the_rooms_floor() {
-        let mut keypad = typed("1729");
-        let ExpressEffect::Travel(trip) = keypad.press(ExpressKey::Go) else {
+    fn go_asks_for_the_floor_of_a_room_or_the_floor() {
+        let ExpressEffect::Ask(ask) = room_mode("1729").press(ExpressKey::Go) else {
             panic!("1729 is a room");
         };
-        assert_eq!(trip.destination, "hotel/floor/288");
-        assert_eq!(trip.arrive_through, "lift_landing");
-        let mut keypad = typed(&"9".repeat(1000));
-        let ExpressEffect::Travel(trip) = keypad.press(ExpressKey::Go) else {
+        assert_eq!(ask.to.digits(), "288");
+        assert_eq!(ask.sought.as_ref().map(RoomNumber::digits).as_deref(), Some("1729"));
+        assert_eq!(room_mode("1729").summary(), "4 digits · floor 288, the 1st door from the lift");
+        let ExpressEffect::Ask(ask) = typed("288").press(ExpressKey::Go) else {
+            panic!("288 is a floor");
+        };
+        assert_eq!((ask.to.digits().as_str(), ask.sought), ("288", None));
+        let ExpressEffect::Ask(ask) = room_mode(&"9".repeat(1000)).press(ExpressKey::Go) else {
             panic!("a 1,000-digit number is a room");
         };
-        assert_eq!(trip.room.digits().len(), 1000);
-        assert!(trip.destination.starts_with("hotel/floor/1666"));
+        assert!(ask.to.digits().starts_with("1666") && ask.to.digits().len() == 1000);
+    }
+
+    /// Floor 0 is the lobby's and is typed as 0; room 0 is not a room. The
+    /// lobby key asks for floor 0 whatever is typed; clear removes it all.
+    #[test]
+    fn floor_zero_is_the_lobby_and_room_zero_is_refused() {
+        let ExpressEffect::Ask(ask) = typed("0").press(ExpressKey::Go) else {
+            panic!("floor 0 is a floor");
+        };
+        assert!(ask.to.is_ground());
+        let mut keypad = room_mode("0");
+        assert!(keypad.digits.is_empty() && keypad.refused, "no room 0");
+        assert_eq!(keypad.press(ExpressKey::Go), ExpressEffect::None);
+        let mut long = room_mode(&"3".repeat(1000));
+        assert_eq!(long.press(ExpressKey::Lobby), ExpressEffect::Ask(LiftAsk::floor(FloorIndex::ground())));
+        long.press(ExpressKey::Clear);
+        assert!(long.digits.is_empty());
     }
 
     /// Empty and zero are refused with words; a leading zero is not typed;
@@ -506,9 +650,11 @@ mod tests {
         let mut keypad = ExpressKeypad::default();
         assert_eq!(keypad.press(ExpressKey::Go), ExpressEffect::None);
         assert!(keypad.refused);
-        assert_eq!(keypad.message.as_deref(), Some("Enter a room number."));
+        assert_eq!(keypad.message.as_deref(), Some("Enter a floor. 0 is the lobby's."));
         keypad.press(ExpressKey::Digit(0));
-        assert!(keypad.digits.is_empty() && keypad.refused);
+        keypad.press(ExpressKey::Digit(5));
+        assert_eq!(keypad.digits, "0", "no floor starts with 0 but floor 0");
+        assert!(keypad.refused);
         let mut full = typed(&"1".repeat(MAX_ROOM_NUMBER_DIGITS));
         full.press(ExpressKey::Digit(1));
         assert_eq!(full.digits.len(), MAX_ROOM_NUMBER_DIGITS);
@@ -541,18 +687,21 @@ mod tests {
         keypad.step_cursor(-1, 0);
         assert_eq!(keypad.key_under_cursor(), ExpressKey::Close);
         keypad.step_cursor(-1, 0);
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Mode);
+        keypad.step_cursor(-1, 0);
         keypad.step_cursor(0, -1);
         assert_eq!(keypad.key_under_cursor(), ExpressKey::Go);
     }
 
-    /// Girdle's number, typed in full, goes to its door with no favor.
+    /// Girdle's number, typed in full in Room mode, asks for his floor with
+    /// no favour.
     #[test]
-    fn girdles_number_is_a_trip() {
+    fn girdles_number_asks_for_his_floor() {
         let girdle = super::super::source::HylbertHotel::girdle_room();
-        let mut keypad = typed(&girdle.digits());
-        let ExpressEffect::Travel(trip) = keypad.press(ExpressKey::Go) else {
+        let ExpressEffect::Ask(ask) = room_mode(&girdle.digits()).press(ExpressKey::Go) else {
             panic!("Girdle's number is a room");
         };
-        assert_eq!(trip.room, girdle);
+        assert_eq!(ask.to, girdle.floor());
+        assert_eq!(ask.sought, Some(girdle));
     }
 }

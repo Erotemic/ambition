@@ -1,9 +1,10 @@
 # Hylbert's Hotel
 
-**State:** baseline product complete (2026-12-10): numbered sections and
-rooms, express lift, Girdle's apartment and courtyard, the shifting wing.
-Further variety, puzzles and symbolic guest moves are follow-up product
-work. The ADDRESSABLE-WORLDS queue row is retired; its receipts are in the
+**State (2026-12-10, later):** the closure and polish campaign is under
+way ([below](#closure-and-polish-2026-12-10)). The maintainer's playtest
+found the topology, the lift and the ground-floor route not yet a coherent
+place; the baseline (numbered rooms, Girdle, the shifting wing) stays. The
+ADDRESSABLE-WORLDS queue row is retired; its receipts are in the
 architecture owner.
 **Architecture:** [addressable worlds and procedural generation](../engine/addressable-worlds-and-procedural-generation.md).
 
@@ -20,6 +21,54 @@ other machine's published work with merges at slice boundaries. If an actual
 shared-authority dependency blocks one cut, continue independent work and
 record the dependency. Do not take over SEMANTIC-AUTHORABILITY or reorder the
 rest of the queue. The plan is not a reason to work on unrelated architecture.
+
+## Closure and polish (2026-12-10)
+
+The maintainer's playtest: walking right from the lobby led into an area
+with no way out, and the lift was a keypad that set the player at a door.
+The cause of the trap was measured with real key presses: the spectral
+wing's way back led into the template corridor (its door was
+`bidirectional` on a template, so the wing's entry had two exits and the
+template's won). The template's ends led nowhere.
+
+Settled choices (each supersedes the matching line of "Implemented
+choices" below):
+
+- **Floors.** Room n is on floor (n − 1) div 6, door (n − 1) mod 6, west to
+  east; address `hotel/floor/<f>`. Floor 0's corridor opens off the lobby
+  (its west end) and holds rooms 1–6 and the named residents. Every other
+  floor's corridor has the lift's landing at its west end. A corridor's east
+  end is a wall: no corridor leads to another floor; the lift does. The last
+  floor in budget holds only its rooms in budget, and its other doors are
+  not there. Courtyard rows have their own digit budget.
+- **Spectral wing.** Its door is a cold stone arch in the lobby, between the
+  street door and the ballroom; its way back leads to that door.
+- **Templates author no exits.** `check_world_graph_is_navigable.py` refuses
+  a zone with two ways out and any link into or out of a template;
+  `hotel::validate` refuses a generated zone that leads nowhere.
+- **The lift is one cabin** (`hotel::lift::HotelLift`, simulation state:
+  rollback-registered, saved as `hotel.lift`, reset with each session). It
+  has a stop, a journey (doors closing, moving, arriving with the chime,
+  doors opening), an arrival count, the room sought and the answer to the
+  last request with its ticket. The cabin's doors lead to the landing of its
+  stop while open; a landing's doors lead into the cabin while it stands
+  there with its doors open; both are shut otherwise. These are live zone
+  routes (`ZoneRoutes`, a native operation: a zone whose far side is a
+  mechanism's state), never written into a room definition.
+- **Policy.** One shared cabin. Whoever is in it rides; a journey is asked at
+  the panel by a body in the cabin. A press on a landing's shut doors calls
+  the cabin when it is empty and still; otherwise the call is refused. The
+  doors do not close while a body goes through a lift door. Asking for the
+  floor the cabin stands at is no journey. A journey is 2.25–3.5 s: longer
+  with the digits of the distance, capped at six. The save keeps the floor
+  the cabin stands at or goes to; a loaded session finds it there with its
+  doors open.
+- **Panel.** Floor mode (0 is the lobby) and Room mode (from 1; the panel
+  shows the floor and which door from the lift before the journey, and the
+  lift keeps the room sought). LOBBY asks for floor 0; CLR removes every
+  digit. The keypad belongs to the body that opened it and closes when it
+  leaves the cabin; it shows the lift's state and the answer to its request,
+  and closes when the journey it asked for opens its doors.
 
 ## Implemented choices (2026-12-10)
 

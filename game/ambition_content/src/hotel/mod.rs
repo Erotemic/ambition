@@ -2,6 +2,7 @@
 //! by address through the engine's room sources (`docs/planning/game/hylberts-hotel.md`).
 
 pub mod express;
+pub mod lift;
 pub mod number;
 pub mod shifting_wing;
 pub mod source;

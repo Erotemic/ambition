@@ -138,7 +138,7 @@ fn a_price_that_is_not_a_number_is_unanswerable() {
 fn the_question_and_the_transaction_agree_on_every_authored_price() {
     use ambition_items::shop::{authored_price, ShopSide, ShopTransactionRequested};
     use ambition_items::transaction::ExchangeRefusal;
-    use ambition_items::{Item, OwnedItems};
+    use ambition_items::OwnedItems;
 
     // The two the fork produced, the boundary, free, and a price nobody can meet.
     for price in [25.7_f64, -5.0, 25.0, 24.0, 26.0, 0.0, f64::NAN] {

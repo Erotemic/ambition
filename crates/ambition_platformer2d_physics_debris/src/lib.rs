@@ -15,7 +15,6 @@ use bevy::color::Alpha;
 
 #[cfg(feature = "physics_debris")]
 use ambition_platformer2d_shared_tangle::lifecycle::AnimatedWorldSpriteTint;
-use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
 #[cfg(feature = "physics_debris")]
 use avian2d::prelude::*;
 #[cfg(feature = "physics_debris")]
@@ -296,7 +295,7 @@ pub(crate) fn retire_physics_entity(_commands: &mut Commands, _entity: Entity) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
 
     #[test]
     fn physics_sandbox_settings_defaults_are_sensible() {

@@ -226,7 +226,6 @@ pub fn install_starting_bag(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_items::Item;
 
     fn bombs(world: &World) -> u32 {
         world.resource::<OwnedItems>().count(ambition_items::test_item("bomb"))

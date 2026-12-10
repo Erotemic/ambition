@@ -476,7 +476,7 @@ fn driven_body(participant: PlayerSlot, drivers: &Query<(Entity, &DrivingPartici
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_items::{shop::ShopSide, Item};
+    use ambition_items::shop::ShopSide;
 
     /// A grant reaches the bag through the simulation, which is the property
     /// the direct mutation could not have: this system runs inside the sim

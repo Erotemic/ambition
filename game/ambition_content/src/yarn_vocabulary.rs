@@ -774,7 +774,6 @@ pub fn register_commands(commands: &mut Commands, runner: &mut DialogueRunner) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_items::Item;
 
     // Loose item spelling is tested in the item domain's own condition.
 

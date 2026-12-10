@@ -129,6 +129,8 @@ pub fn select_interactions(
     geometry: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
     // A locked door's press is offered as what it does: "Unlock" or "Locked".
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
+    // A door shut by its mechanism is offered as what a press does there.
+    zone_routes: Option<Res<ambition_platformer2d_world::rooms::ZoneRoutes>>,
     mut out: ResMut<InteractSelection>,
 ) {
     let selected_for = |body: Entity| -> Option<InteractSelected> {
@@ -146,10 +148,18 @@ pub fn select_interactions(
         };
         let use_door = || {
             let (zone, _) = door_zone?;
-            let operation = match admission.refusing_lock(&zone.id) {
-                None => InteractOperation::Use,
-                Some(ambition_platformer2d_world::rooms::DoorLockKind::Key { .. }) => InteractOperation::Unlock,
-                Some(ambition_platformer2d_world::rooms::DoorLockKind::Bars { .. }) => InteractOperation::Locked,
+            let route = rooms
+                .as_ref()
+                .and_then(|rooms| rooms.definition_of(body))
+                .zip(zone_routes.as_deref())
+                .and_then(|(definition, routes)| routes.route(definition.id(), &zone.id));
+            use ambition_platformer2d_world::rooms::{DoorLockKind, ZoneRoute};
+            let operation = match (route, admission.refusing_lock(&zone.id)) {
+                (Some(ZoneRoute::Calls), _) => InteractOperation::Call,
+                (Some(ZoneRoute::Closed), _) => InteractOperation::Shut,
+                (_, None) => InteractOperation::Use,
+                (_, Some(DoorLockKind::Key { .. })) => InteractOperation::Unlock,
+                (_, Some(DoorLockKind::Bars { .. })) => InteractOperation::Locked,
             };
             Some(InteractSelected { operation, target: None })
         };

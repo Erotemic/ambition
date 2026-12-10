@@ -60,11 +60,15 @@ pub enum ExpressKey {
     Lobby,
     /// Ask the lift for the floor (or the room's floor) entered.
     Go,
+    /// Put the floor the lift stands at (in Room mode, the room sought, or
+    /// the first room of that floor) in the display: a long number near it
+    /// is then a few keys away.
+    Here,
     Close,
 }
 
-/// The keypad's keys, row by row, as a telephone's. The last row is one
-/// wide key.
+/// The keypad's keys, row by row, as a telephone's. A key named in two
+/// columns of a row is one wide key.
 pub const KEYPAD: [[ExpressKey; 3]; 6] = {
     use ExpressKey::*;
     [
@@ -73,7 +77,7 @@ pub const KEYPAD: [[ExpressKey; 3]; 6] = {
         [Digit(7), Digit(8), Digit(9)],
         [Delete, Digit(0), Go],
         [Mode, Clear, Lobby],
-        [Close, Close, Close],
+        [Here, Close, Close],
     ]
 };
 
@@ -116,6 +120,8 @@ pub enum ExpressEffect {
     None,
     Close,
     Ask(LiftAsk),
+    /// Put where the lift is in the display ([`ExpressKey::Here`]).
+    FillHere,
 }
 
 /// The keypad's state: the mode, the digits entered, the key under the
@@ -141,11 +147,20 @@ impl ExpressKeypad {
         KEYPAD[self.cursor.0][self.cursor.1]
     }
 
-    /// Move the cursor by one key. The wide last row keeps the column.
+    /// Move the cursor by one key. A move along a row steps over the rest
+    /// of a wide key.
     pub fn step_cursor(&mut self, rows: i32, columns: i32) {
         let row = (self.cursor.0 as i32 + rows).rem_euclid(KEYPAD.len() as i32) as usize;
-        let column = (self.cursor.1 as i32 + columns).rem_euclid(3) as usize;
-        let column = if rows == 0 && row == KEYPAD.len() - 1 { self.cursor.1 } else { column };
+        let mut column = self.cursor.1;
+        if columns != 0 {
+            let from = KEYPAD[row][column];
+            for _ in 0..3 {
+                column = (column as i32 + columns.signum()).rem_euclid(3) as usize;
+                if KEYPAD[row][column] != from {
+                    break;
+                }
+            }
+        }
         self.cursor = (row, column);
     }
 
@@ -220,7 +235,28 @@ impl ExpressKeypad {
                     }
                 }
             }
+            ExpressKey::Here => ExpressEffect::FillHere,
             ExpressKey::Close => ExpressEffect::Close,
+        }
+    }
+
+    /// Put `digits` in the display, as if each were typed.
+    pub fn fill(&mut self, digits: &str) {
+        self.digits = digits.chars().take(MAX_ROOM_NUMBER_DIGITS).collect();
+        self.message = None;
+        self.refused = false;
+        self.scroll = None;
+    }
+
+    /// What [`ExpressKey::Here`] puts in the display for `lift`.
+    pub fn here(&self, lift: &HotelLift) -> String {
+        let floor = lift.settled_floor();
+        match self.mode {
+            PanelMode::Floor => floor.digits(),
+            PanelMode::Room => match &lift.sought {
+                Some(room) if room.floor() == *floor => room.digits(),
+                _ => floor.room(0).map(|room| room.digits()).unwrap_or_default(),
+            },
         }
     }
 
@@ -497,6 +533,12 @@ pub fn drive_hotel_express(
                 express.open = None;
                 return;
             }
+            ExpressEffect::FillHere => {
+                if let (Some(lift), Some(open)) = (lift.as_deref(), express.open.as_mut()) {
+                    let here = open.keypad.here(lift);
+                    open.keypad.fill(&here);
+                }
+            }
             ExpressEffect::Ask(ask) => {
                 let ticket = express.ticket();
                 let Some(open) = express.open.as_mut() else { return };
@@ -695,12 +737,33 @@ mod tests {
     fn the_cursor_moves_round_the_keypad() {
         let mut keypad = ExpressKeypad::default();
         keypad.step_cursor(-1, 0);
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Here);
+        keypad.step_cursor(0, 1);
         assert_eq!(keypad.key_under_cursor(), ExpressKey::Close);
+        keypad.step_cursor(0, 1);
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Here, "a step along the row passes the rest of the wide key");
         keypad.step_cursor(-1, 0);
         assert_eq!(keypad.key_under_cursor(), ExpressKey::Mode);
         keypad.step_cursor(-1, 0);
         keypad.step_cursor(0, -1);
         assert_eq!(keypad.key_under_cursor(), ExpressKey::Go);
+    }
+
+    /// HERE puts the lift's floor in the display, or in Room mode the room
+    /// sought on it (else that floor's first room).
+    #[test]
+    fn here_puts_where_the_lift_is_in_the_display() {
+        let mut lift = HotelLift::default();
+        lift.stop = FloorIndex::from_u64(288).unwrap();
+        let mut keypad = typed("12");
+        assert_eq!(keypad.press(ExpressKey::Here), ExpressEffect::FillHere);
+        let here = keypad.here(&lift);
+        keypad.fill(&here);
+        assert_eq!(keypad.digits, "288");
+        keypad.press(ExpressKey::Mode);
+        assert_eq!(keypad.here(&lift), "1729", "the first room of floor 288");
+        lift.sought = Some(RoomNumber::from_u64(1732).unwrap());
+        assert_eq!(keypad.here(&lift), "1732");
     }
 
     /// Girdle's number, typed in full in Room mode, asks for his floor with

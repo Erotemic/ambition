@@ -339,13 +339,13 @@ pub fn state_lift_routes(
     let open_at = |floor: &FloorIndex| lift.doors_open() && lift.stop == *floor;
     stated.push((
         key(authored::LOBBY, authored::LOBBY_LIFT),
-        if open_at(&FloorIndex::ground()) { cabin.clone() } else { ZoneRoute::Closed },
+        if open_at(&FloorIndex::ground()) { cabin.clone() } else { ZoneRoute::Calls },
     ));
     for definition in &roots {
         if let Some(floor) = landing_floor(definition.id(), authored::LIFT_LANDING) {
             stated.push((
                 key(definition.id(), authored::LIFT_LANDING),
-                if open_at(&floor) { cabin.clone() } else { ZoneRoute::Closed },
+                if open_at(&floor) { cabin.clone() } else { ZoneRoute::Calls },
             ));
         }
     }

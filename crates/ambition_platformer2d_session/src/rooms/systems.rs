@@ -211,7 +211,7 @@ fn routed_exit(
     let (room, to_zone) = match (network.route_from(zone), routes.route(definition.id(), zone)) {
         (Some(link), _) => (link.far_room.to_string(), link.far.to_string()),
         (None, Some(ZoneRoute::To { room, zone })) => (room.clone(), zone.clone()),
-        (None, Some(ZoneRoute::Closed)) => return None,
+        (None, Some(ZoneRoute::Closed | ZoneRoute::Calls)) => return None,
         (None, None) => definition.exit_through(zone).map(|exit| (exit.to_room.clone(), exit.to_zone.clone()))?,
     };
     (rooms.room_index_by_id(&room).is_some() || rooms.sources().owner_of(&room).is_some()).then_some((room, to_zone))

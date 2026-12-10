@@ -76,7 +76,7 @@ fn a_room_of_a_thousand_digits_is_a_room_with_a_way_home() {
 }
 
 mod carried {
-    use ambition_app::{AgentAction, Platformer2dSimHarness};
+    use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
     use ambition_platformer2d::engine_core::{AabbExt as _, ControlFrame};
     use ambition_platformer2d::platformer::sim_id::SimId;
     use bevy::prelude::Entity;
@@ -179,4 +179,115 @@ mod carried {
         assert_eq!(through(&mut sim, "guest_door_0"), "hotel/guest/1");
         assert_eq!(occurrences(&mut sim, &authored), Vec::<Entity>::new(), "room 1 did not make a second apple");
     }
+
+    fn thousand_digit_room(lead: char) -> (String, String) {
+        let digits: String = std::iter::once(lead).chain(std::iter::repeat_n('7', 999)).collect();
+        let room = ambition_content::hotel::number::RoomNumber::parse(&digits).expect("a room number");
+        (ambition_content::hotel::source::guest_address(&room), digits)
+    }
+
+    /// AW5: a save whose checkpoint is a room of a thousand digits, written
+    /// to text and read back, resumes in that room in a new process: the room
+    /// is resolved cold from its address at startup, as the first room built.
+    #[test]
+    fn a_save_resumes_in_a_room_of_a_thousand_digits_in_a_new_process() {
+        use ambition_platformer2d::persistence::save_data::PersistedCheckpoint;
+        let (address, _) = thousand_digit_room('2');
+        let mut data = ambition_platformer2d::session::AmbitionGameSaveData::default();
+        data.set_checkpoint(PersistedCheckpoint::new(&address, 160, 330));
+        let text = ron::ser::to_string_pretty(&data, ron::ser::PrettyConfig::default()).expect("the save writes");
+        let data: ambition_platformer2d::session::AmbitionGameSaveData = ron::from_str(&text).expect("the save reads");
+        assert_eq!(data.checkpoint().expect("a checkpoint").room_id, address, "no digit is lost on disk");
+        let mut sim = Platformer2dSimHarness::new_with_options(
+            crate::common::fixed_60hz_room_options(super::LOBBY).with_save(data),
+        )
+        .expect("the session boots");
+        for _ in 0..900 {
+            if sim.step(base()).active_room == address {
+                break;
+            }
+        }
+        assert_eq!(sim.observation().active_room, address, "the session resumes at the checkpoint");
+        assert_eq!(through(&mut sim, "guest_room_door").len(), "hotel/corridor/".len() + 999, "out to its own section");
+    }
+
+    /// AW5: a restore to a checkpoint in a room of a thousand digits, taken
+    /// while the player is elsewhere, rebuilds that room.
+    #[test]
+    fn a_restore_returns_to_a_checkpoint_in_a_room_of_a_thousand_digits() {
+        use ambition_platformer2d::persistence::{save::AmbitionGameSave, save_data::PersistedCheckpoint};
+        let (address, _) = thousand_digit_room('5');
+        let mut sim = fixed_60hz_room_sim(super::LOBBY);
+        settle(&mut sim, 10);
+        sim.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_checkpoint(PersistedCheckpoint::new(&address, 160, 330));
+        sim.world_mut().write_message(ambition_platformer2d::platformer::lifecycle::ResetToCheckpoint);
+        for _ in 0..900 {
+            if sim.step(base()).active_room == address {
+                break;
+            }
+        }
+        assert_eq!(sim.observation().active_room, address);
+    }
+}
+
+/// AW5: ten thousand distinct addresses resolve, each a pure function of its
+/// address (two orders give the same rooms), and the world holds nothing per
+/// address afterwards.
+#[test]
+fn ten_thousand_addresses_resolve_and_the_world_keeps_none_of_them() {
+    let world = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+        ambition_platformer2d::world::rooms::RoomSet,
+    >(a_session_in(LOBBY).world())
+    .expect("a room set")
+    .clone();
+    let before = format!("{world:?}").len();
+    let address = |n: u64| match n % 3 {
+        0 => format!("hotel/corridor/{}", n * 7919),
+        1 => format!("hotel/guest/{}", n * 104_729 + 1),
+        _ => format!("hotel/courtyard/{n}"),
+    };
+    let fingerprint = |n: u64| {
+        let room = world.resolve(&address(n)).expect("resolves");
+        (room.id().to_string(), room.spec().metadata.title.clone(), room.spec().placements.len(), room.exits().to_vec())
+    };
+    let forward: Vec<_> = (0..10_000).map(fingerprint).collect();
+    let backward: Vec<_> = (0..10_000).rev().map(fingerprint).collect();
+    assert!(forward.iter().eq(backward.iter().rev()), "a room does not depend on the order it was resolved in");
+    assert_eq!(format!("{world:?}").len(), before, "the set stores nothing per address resolved");
+}
+
+/// AW5: a long walk through rooms that changes nothing leaves nothing
+/// behind: forty distinct addresses entered by the ordinary crossing add no
+/// save flag and no ledger row, keep one live room, and keep the resident
+/// load plans and resolved-room state where they were after the first few.
+#[test]
+fn a_long_walk_through_unchanged_rooms_leaves_nothing_behind() {
+    let mut app = a_session_in(LOBBY);
+    let body = primary_body(&mut app);
+    let measure = |app: &mut bevy::prelude::App| {
+        let save = app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data().clone();
+        let ledger = app.world().resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>().rows().count();
+        let roots = app
+            .world_mut()
+            .query_filtered::<(), bevy::prelude::With<ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot>>()
+            .iter(app.world())
+            .count();
+        let plans = app.world().get_resource::<ambition_platformer2d::load::LoadCoordinator>().map_or(0, |loads| loads.len());
+        (save.flags().len(), ledger, roots, plans)
+    };
+    let addresses: Vec<String> = (0..40u64)
+        .map(|n| if n % 2 == 0 { format!("hotel/corridor/{}", 1_000 + n * 37) } else { format!("hotel/guest/{}", 90_000 + n * 101) })
+        .collect();
+    for address in &addresses[..4] {
+        cross(&mut app, body, PlayerSlot(0), address);
+    }
+    let warm = measure(&mut app);
+    for address in &addresses[4..] {
+        cross(&mut app, body, PlayerSlot(0), address);
+        assert_eq!(live_room(&mut app), *address);
+    }
+    let after = measure(&mut app);
+    eprintln!("[aw5] save flags, ledger rows, live roots, load plans: warm {warm:?} after {after:?}");
+    assert_eq!(after, warm, "thirty-six more rooms that changed nothing left something behind");
+    assert_eq!(after.2, 1, "one live room");
 }

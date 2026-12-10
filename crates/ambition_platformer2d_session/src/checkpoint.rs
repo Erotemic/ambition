@@ -208,12 +208,7 @@ pub fn restore_checkpoint_on_session_start(
     // in it, and "the one place rooms are staged" is worth more than saving a
     // message.
     if checkpoint.room_id != room_set.spec().id {
-        if !room_set
-            .rooms()
-            .rooms
-            .iter()
-            .any(|room| room.id == checkpoint.room_id)
-        {
+        if room_set.rooms().resolve(&checkpoint.room_id).is_err() {
             // Not fatal and not silent: the session keeps its own starting room.
             bevy::log::warn!(
                 target: "ambition_platformer2d::shrine",
@@ -557,12 +552,7 @@ pub fn resume_at_checkpoint_on_reset(
             })
         }
         // Not fatal: fall through to rebuilding where the player actually is.
-        Some(checkpoint)
-            if room_set
-                .rooms()
-                .rooms
-                .iter()
-                .any(|room| room.id == checkpoint.room_id) =>
+        Some(checkpoint) if room_set.rooms().resolve(&checkpoint.room_id).is_ok() =>
         {
             (
                 checkpoint.room_id.clone(),

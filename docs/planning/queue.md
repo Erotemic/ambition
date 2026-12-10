@@ -147,10 +147,9 @@ finite-room indices, graph enumeration, foreign-placement lookup and world
 fingerprinting require generalization. Use the existing authored IR and
 native construction/transition/occurrence path, not a parallel engine.
 
-**Next action:** AW0–AW4 are done (receipts in the owner). Next: AW5 exact
-admission/restore/bounded work (1,000-digit save/restore, visit records,
-10,000-step bound), AW6 express travel and hotel acceptance, AW7 second
-seeded dungeon, AW8 hotel product completion. See the owner for the ordered acceptance and integration cuts.
+**Next action:** AW0–AW5 are done (receipts in the owner). Next: AW6
+express travel and hotel acceptance, AW7 second seeded dungeon, AW8 hotel
+product completion. See the owner for the ordered acceptance and integration cuts.
 Commit usable slices, merge current main between slices, and re-check shared
 contracts before AW4/AW5. Defer only an actually conflicting cut; continue
 independent work. Keep semantic-authorability's test/discovery infrastructure,

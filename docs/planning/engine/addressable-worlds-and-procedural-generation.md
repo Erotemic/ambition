@@ -268,6 +268,18 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   apple of `hotel/guest/1` carried to the lobby comes back there once, and
   its home does not make a second one.
 
+- **AW5**: checkpoint resume, checkpoint restore, map travel and level
+  departures resolve their room by address. Map visit flags are written for
+  authored rooms only (a resolved room has no map node). Witnesses
+  (`hylberts_hotel_rooms`): a save naming a 1,000-digit room, written to RON
+  and read back, resumes there in a new process; a restore returns to a
+  1,000-digit checkpoint; 10,000 distinct addresses resolve identically in
+  both orders and the set's state does not grow; 40 distinct rooms entered
+  natively leave save flags, ledger rows, live roots and load plans at their
+  warm values (2, 0, 1, 2). Not run: a rollback/peer crossing into a resolved
+  room (the peer path is unchanged and covered for catalog rooms), Android
+  and web.
+
 ## Implementation order and acceptance
 
 Complete the smallest native vertical slice first. Each slice must leave the

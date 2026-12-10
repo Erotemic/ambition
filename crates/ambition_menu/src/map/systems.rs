@@ -26,7 +26,7 @@ pub fn room_from_visited_flag(flag_id: &str) -> Option<&str> {
     flag_id.strip_prefix(ROOM_VISITED_FLAG_PREFIX)
 }
 
-/// Record each live room on the save, once per room per save.
+/// Record each live authored room on the save, once per room per save.
 ///
 /// Every live room (OW1 Cut C): a room is live while a player is in it, so
 /// each player's own room is a visit. The sole live room was read, so while
@@ -42,9 +42,13 @@ pub fn track_room_visits(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
 ) {
+    // Authored rooms only. A room a source resolves from its address has no
+    // map node, and one flag per address visited would grow the save with
+    // every visit that changed nothing.
     let mut unvisited: Vec<String> = rooms
         .live_definitions()
-        .map(|definition| room_visited_flag(&rooms.rooms().spec(definition).id))
+        .filter(|definition| definition.catalog_index().is_some())
+        .map(|definition| room_visited_flag(definition.id()))
         .filter(|flag| !save.data().flag(flag))
         .collect();
     // In sorted order, so a resimulation writes the same flags in the same

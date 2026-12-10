@@ -441,27 +441,34 @@ mod shifting_wing {
         use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
         use ambition_platformer2d::session::rooms::passage::ZonePassage;
         use ambition_platformer2d::session::rooms::RoomTravelRequested;
-        // Travel is admitted only to a body out of any passage, when no other
-        // lifecycle operation holds the slot (a player at Hylbert's desk is).
+        use ambition_platformer2d::session::rooms::{TravelOutcome, TravelOutcomes, TravelTicket};
+        // A ticketed request waits for a busy lifecycle slot (a player at
+        // Hylbert's desk holds it), and its outcome says what became of it.
         for _ in 0..240 {
             let body = primary_body(app);
-            let idle = app
-                .world()
-                .get_resource::<ambition_platformer2d::session::lifecycle_commit::PendingLifecycleCommit>()
-                .is_none_or(|pending| pending.peek().is_none());
-            if app.world().get::<ZonePassage>(body).is_none() && idle {
+            if app.world().get::<ZonePassage>(body).is_none() {
                 break;
             }
             app.update();
         }
         let body = primary_body(app);
         let subject = LiveBodyId::of_entity(app.world(), body).expect("the body has an ID");
+        let ticket = TravelTicket(0x5445_5354 ^ stay);
         write_host_intent(app.world_mut(), RoomTravelRequested {
-            ticket: None,
+            ticket: Some(ticket),
             body: subject,
             destination: WingAddress::entry(seed, stay).address(),
             arrive_through: Some(authored::EXIT.into()),
         });
+        let mut outcome = None;
+        for _ in 0..600 {
+            app.update();
+            outcome = app.world().resource::<TravelOutcomes>().of(ticket).cloned();
+            if outcome.as_ref().is_some_and(TravelOutcome::settled) {
+                break;
+            }
+        }
+        assert!(matches!(outcome, Some(TravelOutcome::Committed { .. })), "the stay's travel: {outcome:?}");
         settle(app);
         assert_eq!(live_room(app), WingAddress::entry(seed, stay).address());
         came_out_of(app, authored::EXIT);

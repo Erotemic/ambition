@@ -1300,6 +1300,10 @@ pub fn finalize_committed_room_transition(world: &mut bevy::prelude::World) {
     // either way.
     let published = finalize_room_transition(world, &crossing.staged);
     let arrived_in = published.then(|| crossing.staged.arrived_in(world)).flatten();
+    // The frame the slot's receipt names: the one admission recorded on.
+    let applied_on = world
+        .get_resource::<ambition_platformer2d_core::ConfirmedFrameBoundary>()
+        .map_or(0, |boundary| boundary.current);
 
     let mut state: bevy::ecs::system::SystemState<(
         ResMut<super::loading::RoomTransitionLoadState>,
@@ -1361,7 +1365,10 @@ pub fn finalize_committed_room_transition(world: &mut bevy::prelude::World) {
                 current.commit_duration = commit_duration;
                 current.committed_at = real_time.as_deref().map(|time| time.elapsed());
             }
-            pending_lifecycle.take();
+            // Spend the slot with a receipt: a ticketed request reads it to
+            // learn that its crossing applied.
+            let checksum = active.preparation.as_ref().map_or(0, |preparation| preparation.checksum());
+            pending_lifecycle.complete(applied_on, checksum, arrived_in);
             // ⭐ THE DOMAIN RESTORE IS OWED, AND THIS SYSTEM CANNOT PAY IT. Custody
             // materialization spawns and despawns, so it runs in an exclusive schedule
             // the confirmed host calls directly; the eager host records the debt here

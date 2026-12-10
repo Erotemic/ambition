@@ -20,6 +20,7 @@ fn pending_withdrawn_and_applied_restore_keys_survive_the_registered_snapshot_pa
         app.insert_resource(SimulationHost::Rollback);
         // The rows the session registers; the rest-point domain installs this one.
         app.init_resource::<ambition_platformer2d_session::checkpoint::PendingAuthoredCheckpoint>();
+        app.init_resource::<ambition_platformer2d_session::rooms::TravelOutcomes>();
         ambition_platformer2d_session::register_rollback_state(
             &mut crate::GgrsRollbackRegistrar::new(&mut app),
         );
@@ -106,6 +107,7 @@ fn room_preparation_inputs_survive_the_registered_snapshot_path() {
     app.insert_resource(SimulationHost::Rollback);
     // The rows the session registers; the rest-point domain installs this one.
     app.init_resource::<ambition_platformer2d_session::checkpoint::PendingAuthoredCheckpoint>();
+    app.init_resource::<ambition_platformer2d_session::rooms::TravelOutcomes>();
     ambition_platformer2d_session::register_rollback_state(
         &mut crate::GgrsRollbackRegistrar::new(&mut app),
     );

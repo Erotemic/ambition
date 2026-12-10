@@ -931,6 +931,21 @@ Measured with `measure_kernel_module_graph.py`: `body` 21,214 production
 lines (37,729 in all) before, 20,962 (37,477) after; still a DAG, and no
 single edge splits the largest component.
 
+### K45 — Movement feedback at the runtime — DONE 2026-12-09
+
+`movement_fx` turns a frame's engine events into sound and particle facts
+and arms the overlay timers they imply. It reads only core, vfx, sfx and
+characters. Its one caller is the runtime's `body_feedback` system, which
+already depended on all four, so it is
+`ambition_platformer2d_runtime::movement_fx`; the system and its schedule
+are unchanged. `landing_force`, a wrapper only its tests called, is deleted;
+they call `splat_force(_, SplatBand::FLOOR)` (`5b4e5312e`).
+
+Measured with `measure_kernel_module_graph.py`: `body` 21,744 production
+lines before (the day's merges had added 782 since K44), 20,658 after
+(20,648 at `162cedbd8`); its out-edges are unchanged and the graph is still
+a DAG.
+
 ### Migration acceptance for each packet
 
 Capture a before/after record with: removed file paths and edges, resolved

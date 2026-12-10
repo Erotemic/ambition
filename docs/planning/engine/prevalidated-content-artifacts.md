@@ -95,6 +95,7 @@ before and after alternated; medians.
 | Full `app_it` with the published sheet-text pack (`432a1de86`, mean load 8.33) | | 4086 s, 1364 passed, 3 failed, 24,233 test-seconds. The three `gnu_ton_fight` tests fail from `e41968329`, which opens phase 2 with a stomp that moves the player (bisected; fixed in the tests, `d6b7703ba`) |
 | Full `app_it` at `d6b7703ba` | | 4039 s, 1359 passed, 8 failed, 23,964 test-seconds. All eight are example projects whose `rules.ron` lacked the `fighter_level` field `7e5554368` made required (fixed, `53668d65a`) |
 | Full `app_it` at `43c9c8ec1` (mean load 8.27) | | 3987 s, 1367 passed, 0 failed, 23,655 test-seconds |
+| Full `app_it` at `ac5312192`, with the character digest encoded in the background (mean load 8.71) | | 3943 s, 1368 passed, 0 failed, 23,388 test-seconds |
 | Debug test boot at `200fc324d` (two runs, three boots each) | | first App 15.29 and 15.54 s; later boots 3.58 to 3.76 s; first update 0.02 s; then 11.7 to 12.3 ms per update |
 | Debug test boot (`boot_budget::probe_what_one_boot_costs`, one process) | first App about 20 s; each later boot 3.1 to 4.0 s | first App 14.9 s; each later boot 3.6 to 3.7 s (`346279d8d`) |
 | Release launch to title (`--headless-acceptance-cycle`, its `title ready` line: the launcher route ready, no session) | 16.9 s median (17.4, 16.9, 16.8): today's tree with P3/P6's parallel sheet preparation and Yarn precompile reverted, since older binaries refuse today's content | 13.3 s median (13.3, 13.4, 13.3), alternated in one session |

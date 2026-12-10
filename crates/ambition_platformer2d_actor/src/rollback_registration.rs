@@ -147,6 +147,12 @@ where
         "actor.departed",
         |departed| departed.probe(),
     );
+    // A body a scene set on a foe, answering when the fight ends.
+    registrar.rollback_component_clone_probed::<crate::body::direction::Fighting>(
+        OWNER,
+        "actor.fighting",
+        |fighting| fighting.probe(),
+    );
     // A body sent out through a zone (an `actor.leave_through`).
     registrar.rollback_component_clone_probed::<crate::body::direction::Leaving>(
         OWNER,

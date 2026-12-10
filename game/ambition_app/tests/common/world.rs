@@ -24,7 +24,15 @@ pub(crate) fn settle(app: &mut App) {
 
 /// The session, with the player in `room` (where a gate arrives).
 pub(crate) fn a_session_in(room: &str) -> App {
-    let mut app = the_shipped_session();
+    a_session_of(the_shipped_session(), room)
+}
+
+/// `a_session_in`, with the session holding a seat for a second player.
+pub(crate) fn a_session_accepting_joins_in(room: &str) -> App {
+    a_session_of(crate::alices_reading_reaches_bob::the_shipped_session_accepting_joins(true), room)
+}
+
+fn a_session_of(mut app: App, room: &str) -> App {
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), room);
     settle(&mut app);
@@ -35,6 +43,11 @@ pub(crate) fn a_session_in(room: &str) -> App {
 /// Place the primary body through the motion authority.
 pub(crate) fn stand_primary_at(app: &mut App, at: ae::Vec2) {
     let body = primary_body(app);
+    stand_body_at(app, body, at);
+}
+
+/// Put `body` at `at`, at rest.
+pub(crate) fn stand_body_at(app: &mut App, body: bevy::prelude::Entity, at: ae::Vec2) {
     let mut state = bevy::ecs::system::SystemState::<
         bevy::prelude::Query<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>,
     >::new(app.world_mut());

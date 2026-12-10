@@ -73,7 +73,8 @@ impl TravelOutcome {
 pub const TRAVEL_WAIT_TICKS: u32 = 180;
 
 /// The most receipts kept at once. A ticketed request when the book is full
-/// is refused (logged): no receipt is evicted.
+/// is not admitted and has no effect: no receipt is evicted, and the book
+/// notes the refusal ([`TravelOutcomes::turned_away`]).
 pub const TRAVEL_RECEIPTS_KEPT: usize = 64;
 
 /// How long a settled receipt is kept, in simulation ticks: a requester reads
@@ -119,6 +120,12 @@ impl TravelOutcomes {
     /// The outcome of `ticket`, if the book holds its receipt.
     pub fn of(&self, ticket: TravelTicket) -> Option<&TravelOutcome> {
         self.receipts.answer_of(&ticket).map(|(_, outcome)| outcome)
+    }
+
+    /// Whether the request of `ticket` was not admitted because the book was
+    /// full. Its requester treats it as refused.
+    pub fn turned_away(&self, ticket: TravelTicket) -> bool {
+        self.receipts.refusal_of(&ticket).is_some()
     }
 
     /// A stable checksum for the rollback desync check: every receipt and

@@ -409,7 +409,7 @@ model or GPU is required for routine acceptance.
 
 ## Closure follow-up: travel authority (2026-12-10)
 
-The hotel's closure campaign ([hotel owner](../game/hylberts-hotel.md#closure-and-polish-2026-12-10))
+The hotel's closure campaign ([hotel owner](../game/hylberts-hotel.md#remaining-work))
 finished two findings of the architecture review, and added one native
 operation the lift needed:
 
@@ -433,10 +433,19 @@ operation the lift needed:
   goes Waiting (the lifecycle slot is taken; a ticketed request waits up to
   180 ticks instead of being dropped) → Admitted → Committed or Withdrawn,
   or Refused with a reason. The shifting wing records a stay only when its
-  crossing commits; the lift's panel shows the answer to its own ticket.
+  crossing commits, and reserves the stay while its request is outstanding;
+  the lift's panel shows the answer to its own ticket.
+- **Receipts** (`engine_core::receipts::Receipts`), the book under both: the
+  owner opens a request's receipt before the request has an effect, so a
+  request with no receipt (a key in use, a full book) changes nothing. An
+  outstanding receipt is never evicted; a full book's refusal is noted under
+  its key for the requester to read. A requester that finds neither after
+  the keep time takes its request as lost.
 
-The schema version went 586 → 587 (the symbolic arrival and the passage's
-unresolved far door); the three rollback baselines were re-recorded.
+The schema version went to 588 (the symbolic arrival and the passage's
+unresolved far door) and 589 (the travel ticket in the lifecycle slot, and
+the symbolic spawn arrival); the three rollback baselines were re-recorded
+each time.
 
 ## Evidence at closure
 

@@ -500,7 +500,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // (`RoomArrival::Spawn`).
 // 589 -> 590: A cutscene's runtime keeps its open `Attempt` request, and a
 // script encodes the `Attempt` beat.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 590;
+// 590 -> 591: The hotel lift's panel has one holder, a body releases it by a
+// cleared message (`LiftPanelReleased`), and a receipt book keeps the keys
+// a full book refused.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 591;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -1077,7 +1077,7 @@ fn open_hotel_express(
     *done = true;
     // A capture shortcut: the body is put at the panel as a press would put
     // it (the cabin must be the start room, or the keypad closes at once).
-    lift.panel.push(body.clone());
+    lift.holder = Some(body.clone());
     express.open(0, body);
     let open = express.open.as_mut().expect("just opened");
     for digit in digits.bytes().filter(u8::is_ascii_digit) {

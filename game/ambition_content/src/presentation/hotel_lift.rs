@@ -85,7 +85,7 @@ fn hint(lift: &HotelLift, of: &DoorsOf) -> String {
     let DoorsOf::Landing(floor) = of else { return String::new() };
     let mut lines = Vec::new();
     match lift.call_status(floor) {
-        status @ (CallStatus::Waiting | CallStatus::Coming) => lines.push(status.words().to_string()),
+        status @ (CallStatus::Waiting | CallStatus::Coming | CallStatus::TooManyCalls) => lines.push(status.words().to_string()),
         CallStatus::Here | CallStatus::NotCalled => {}
     }
     if let Some(room) = lift.sought.as_ref().filter(|room| room.floor() == *floor) {

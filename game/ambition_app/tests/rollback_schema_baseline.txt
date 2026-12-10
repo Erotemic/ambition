@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v590
+ggrs-rollback-schema-v591
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -180,7 +180,7 @@ component.projectile_owner	component-clone	ProjectileOwner	bevy_ggrs clone snaps
 content.cut_rope_heavy_object_cycle	resource-clone-custom-checksum	CutRopeHeavyObjectCycle	bevy_ggrs clone snapshot + heavy-object cycle index
 content.cut_rope_victory_npc	component-clone	SmirkingBehemothVictoryNpc	bevy_ggrs clone snapshot; not in the session checksum
 content.gnu_ton_duel	component-clone-cursor	GnuTonDuel	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
-content.hotel_lift	resource-clone-custom-checksum	HotelLift	bevy_ggrs clone snapshot + the cabin's stop, journey, arrivals, sought room, panel answers, calls and the bodies at its panel
+content.hotel_lift	resource-clone-custom-checksum	HotelLift	bevy_ggrs clone snapshot + the cabin's stop, journey, arrivals, sought room, panel answers, calls and the panel's holder
 content.mary_o_broken_bricks	resource-clone-custom-checksum	BrokenBricks	bevy_ggrs clone snapshot + an order-independent checksum over the broken names
 content.mary_o_flag_sequence	component-clone	FlagSequence	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 content.mary_o_level_state	component-clone	MaryOLevelState	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -482,6 +482,7 @@ message.gate_terminal_intent	message-clear	GateTerminalIntent	clear abandoned-fu
 message.grabs_parried	message-clear	GrabsParried	clear abandoned-future message buffer in LoadWorld::Mapping
 message.hit_event	message-clear	HitEvent	clear abandoned-future message buffer in LoadWorld::Mapping
 message.hotel_lift_panel_pressed	message-clear	LiftPanelPressed	clear abandoned-future message buffer in LoadWorld::Mapping
+message.hotel_lift_panel_released	message-clear	LiftPanelReleased	clear abandoned-future message buffer in LoadWorld::Mapping
 message.hotel_lift_requested	message-clear	LiftRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.item_equip_requested	message-clear	ItemEquipRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.item_grant_requested	message-clear	ItemGrantRequested	clear abandoned-future message buffer in LoadWorld::Mapping

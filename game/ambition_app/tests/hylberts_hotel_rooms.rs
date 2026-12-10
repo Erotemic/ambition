@@ -160,21 +160,24 @@ mod lift {
         app.world().resource::<HotelLift>().clone()
     }
 
-    /// Walk to the panel and press Interact until the keypad is open.
-    pub(super) fn press_the_panel(app: &mut bevy::prelude::App) {
+    /// Where the cabin's panel is.
+    fn panel_at(app: &mut bevy::prelude::App) -> ae::Vec2 {
         use ambition_platformer2d::engine_core::AabbExt as _;
         assert_eq!(live_room(app), LIFT, "the panel is in the cabin");
-        let panel = {
-            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).unwrap().clone();
-            let switch = definition
-                .spec()
-                .placements
-                .iter()
-                .find(|record| record.id.as_str().contains("hotel_lift_panel") || record.name == "the lift panel")
-                .expect("the cabin has its panel")
-                .aabb;
-            switch.center()
-        };
+        let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).unwrap().clone();
+        let switch = definition
+            .spec()
+            .placements
+            .iter()
+            .find(|record| record.id.as_str().contains("hotel_lift_panel") || record.name == "the lift panel")
+            .expect("the cabin has its panel")
+            .aabb;
+        switch.center()
+    }
+
+    /// Walk to the panel and press Interact until the keypad is open.
+    pub(super) fn press_the_panel(app: &mut bevy::prelude::App) {
+        let panel = panel_at(app);
         crate::common::world::go_to(app, panel, "the lift panel");
         for _ in 0..4 {
             if app.world().resource::<HotelExpress>().open.is_some() {
@@ -324,8 +327,9 @@ mod lift {
     }
 
     /// While the cabin moves its doors are shut: a press on them does
-    /// nothing, and the player is in the cabin when it arrives. A second
-    /// request while it moves is refused with words.
+    /// nothing, and the player is in the cabin when it arrives. The keypad
+    /// is folded under way: it reads no digit and no GO, and Close closes it
+    /// (the journey goes on).
     #[test]
     fn the_doors_do_not_open_while_the_lift_moves() {
         let mut app = a_session_in(LOBBY);
@@ -333,9 +337,20 @@ mod lift {
         press_the_panel(&mut app);
         press(&mut app, digits_of("3").into_iter().chain([ExpressKey::Go]));
         assert!(lift(&app).journey.is_some());
-        press(&mut app, [ExpressKey::Clear, ExpressKey::Digit(4), ExpressKey::Go]);
-        assert_eq!(panel_message(&app).as_deref(), Some("The lift is moving. Wait for it to stop."));
+        let before = app.world().resource::<HotelExpress>().open.clone().unwrap();
+        assert!(before.folded(&lift(&app)), "the keypad folds into the travel bar");
+        press(&mut app, [ExpressKey::Clear, ExpressKey::Digit(4), ExpressKey::Mode, ExpressKey::Here, ExpressKey::Go]);
+        let after = app.world().resource::<HotelExpress>().open.clone().unwrap();
+        assert_eq!(
+            (&after.keypad.digits, after.keypad.ticket, after.keypad.mode),
+            (&before.keypad.digits, before.keypad.ticket, before.keypad.mode),
+            "under way the keypad reads no key but Close"
+        );
+        assert_eq!(lift(&app).journey.as_ref().map(|journey| journey.to.digits()), Some("3".to_string()));
         press(&mut app, [ExpressKey::Close]);
+        assert!(app.world().resource::<HotelExpress>().open.is_none(), "Close closes the travel bar");
+        assert!(lift(&app).journey.is_some(), "the journey goes on");
+        assert_eq!(lift(&app).holder, None, "a closed keypad lets the panel go");
         let doors = zone_centre(&mut app, LIFT_DOOR);
         crate::common::world::go_to(&mut app, doors, "the cabin's doors");
         while lift(&app).journey.as_ref().is_some_and(|journey| journey.phase != LiftPhase::Arriving) {
@@ -396,6 +411,106 @@ mod lift {
         assert_ne!(now, keypad_body, "a body that came back is in the cabin anew");
         assert_eq!(ask(&mut app, now, 901), Some(LiftAnswer::NotAtThePanel));
         assert_eq!(lift(&app).journey, None, "only a body at the panel asks for a journey");
+    }
+
+    /// Requests the panel takes no receipt for change nothing: a second
+    /// request with a ticket in use, and any request when the book is full
+    /// (the keypad says so). Two requests in one step are answered in order.
+    #[test]
+    fn a_request_with_no_receipt_changes_nothing_and_the_panel_says_so() {
+        use ambition_content::hotel::express::PANEL_BUSY;
+        use ambition_content::hotel::lift::{LiftAnswer, LiftRequested};
+        use ambition_platformer2d::platformer::host_intents::write_host_intent;
+        let mut app = a_session_in(LOBBY);
+        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        press_the_panel(&mut app);
+        let body = app.world().resource::<HotelExpress>().open.as_ref().unwrap().body.clone();
+        let floor = |n: u64| FloorIndex::from_u64(n).unwrap();
+        let ask = |app: &mut bevy::prelude::App, to: u64, ticket: u32| {
+            write_host_intent(app.world_mut(), LiftRequested { body: body.clone(), to: floor(to), sought: None, ticket });
+        };
+        // The same ticket twice in one step: the first stands.
+        ask(&mut app, 2, 7000);
+        ask(&mut app, 5, 7000);
+        // Two tickets in one step: the second finds the cabin moving.
+        ask(&mut app, 4, 7001);
+        app.update();
+        app.update();
+        assert_eq!(lift(&app).answer_to(&body, 7000), Some(&LiftAnswer::Departing { to: floor(2) }));
+        assert_eq!(lift(&app).answer_to(&body, 7001), Some(&LiftAnswer::Moving));
+        assert_eq!(lift(&app).journey.as_ref().map(|journey| journey.to.clone()), Some(floor(2)), "the duplicate moved nothing");
+        ride(&mut app);
+        assert_eq!(lift(&app).stop, floor(2));
+        // A full book (other requesters' outstanding receipts): a request
+        // gets no receipt and moves nothing.
+        press_the_panel(&mut app);
+        {
+            let other = ambition_platformer2d::platformer::lifecycle::LiveBodyId { room: None, ..body.clone() };
+            let mut lift = app.world_mut().resource_mut::<HotelLift>();
+            // As if the asker's own answers were forgotten (600 ticks on):
+            // it has none to make room from.
+            lift.answers.forget_settled(|key| key.0 == body);
+            let mut ticket = 50_000;
+            while lift.answers.open((other.clone(), ticket), LiftAnswer::Asked, false).is_ok() {
+                ticket += 1;
+            }
+        }
+        press(&mut app, [ExpressKey::Clear, ExpressKey::Digit(7), ExpressKey::Go]);
+        settle(&mut app);
+        assert_eq!(panel_message(&app).as_deref(), Some(PANEL_BUSY), "the keypad does not wait for an answer that will not come");
+        assert_eq!((lift(&app).stop, lift(&app).journey), (floor(2), None), "no receipt, no journey");
+    }
+
+    /// The panel has one user. A second player who presses it while the
+    /// first holds it opens nothing and sees why; the first player's keypad
+    /// stays as it is. When the first closes it, the second can use it.
+    #[test]
+    fn the_panel_has_one_user_and_a_second_player_waits_for_it() {
+        use crate::a_playthrough_of_the_persistent_world::{join_the_second_seat, SECOND_SEAT};
+        use ambition_content::hotel::lift::{LiftAnswer, LiftRequested, PANEL_IN_USE};
+        use ambition_platformer2d::platformer::host_intents::write_host_intent;
+        use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
+        let mut app = crate::common::world::a_session_accepting_joins_in(LOBBY);
+        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        press_the_panel(&mut app);
+        let first = app.world().resource::<HotelExpress>().open.as_ref().unwrap().body.clone();
+        let second = join_the_second_seat(&mut app);
+        let panel = panel_at(&mut app);
+        crate::common::world::stand_body_at(&mut app, second, panel);
+        settle(&mut app);
+        let second_id = LiveBodyId::of_entity(app.world(), second).unwrap();
+        assert_eq!(second_id.room, first.room, "the second player is in the cabin");
+        let second_presses = |app: &mut bevy::prelude::App| {
+            let mut shown = false;
+            for frame in 0..8 {
+                let press = ae::ControlFrame { interact_pressed: frame % 2 == 0, ..ae::ControlFrame::default() };
+                ambition_platformer2d::rollback::drive_slot_frame(app.world_mut(), SECOND_SEAT, press);
+                app.update();
+                shown |= app
+                    .world()
+                    .resource::<ambition_platformer2d::combat::events::GameplayBanner>()
+                    .shown()
+                    .any(|text| text == PANEL_IN_USE);
+            }
+            shown
+        };
+        assert!(second_presses(&mut app), "the second player sees that the panel is in use");
+        assert_eq!(lift(&app).holder.as_ref(), Some(&first), "the first player holds the panel");
+        let open = app.world().resource::<HotelExpress>().open.clone().unwrap();
+        assert_eq!((open.seat, &open.body), (0, &first), "the first player's keypad is not replaced");
+        // The second player's request is not a journey.
+        let to = FloorIndex::from_u64(8).unwrap();
+        write_host_intent(app.world_mut(), LiftRequested { body: second_id.clone(), to, sought: None, ticket: 1 });
+        settle(&mut app);
+        assert_eq!(lift(&app).answer_to(&second_id, 1), Some(&LiftAnswer::NotAtThePanel));
+        assert_eq!(lift(&app).journey, None);
+        // The first closes the keypad: the panel is the second's to take.
+        press(&mut app, [ExpressKey::Close]);
+        assert_eq!(lift(&app).holder, None);
+        second_presses(&mut app);
+        assert_eq!(lift(&app).holder.as_ref(), Some(&second_id), "the second player holds the panel");
+        let open = app.world().resource::<HotelExpress>().open.clone().expect("the second player's keypad is open");
+        assert_eq!((open.seat, &open.body), (SECOND_SEAT.0, &second_id));
     }
 
     /// At a landing the cabin is not at, a press on its doors calls it: the

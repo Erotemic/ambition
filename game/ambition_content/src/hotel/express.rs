@@ -14,10 +14,16 @@
 //!
 //! The keypad belongs to the body that pressed the panel, in the cabin as it
 //! was then (its live identity names the cabin's instance): it closes when
-//! that body leaves the cabin, dies or is no longer the seat's, so no keypad
-//! left open sends the lift from somewhere else. The simulation checks the
-//! same thing again: it answers only a body at the panel
-//! ([`super::lift::HotelLift::panel`]).
+//! that body leaves the cabin, dies, is no longer the seat's or no longer
+//! holds the panel, so no keypad left open sends the lift from somewhere
+//! else. The simulation checks the same thing again: it answers only the
+//! body that holds the panel ([`super::lift::HotelLift::holder`]). One keypad
+//! is open at a time, the holder's: a press on a held panel opens nothing.
+//! A keypad that closes lets the panel go ([`LiftPanelReleased`]).
+//!
+//! While the journey the keypad asked for is under way, the keypad is folded
+//! into a travel bar and reads only Back or Close (which close it; the
+//! journey goes on). Digits, the cursor and GO are not read.
 //!
 //! Input, one road for every device:
 //!
@@ -32,7 +38,7 @@
 
 use bevy::prelude::*;
 
-use super::lift::{HotelLift, LiftAnswer, LiftRequested};
+use super::lift::{HotelLift, LiftAnswer, LiftPanelReleased, LiftRequested};
 use super::number::{abbreviate, FloorIndex, RoomNumber, MAX_ROOM_NUMBER_DIGITS};
 use super::source::authored;
 
@@ -139,7 +145,18 @@ pub struct ExpressKeypad {
     pub refused: bool,
     /// The ticket of the last request sent, whose answer the panel shows.
     pub ticket: Option<u32>,
+    /// The lift's answer clock when that request was sent.
+    pub asked_on: Option<u32>,
 }
+
+/// Ticks of the lift's clock the panel waits for an answer to a request
+/// before it says the request is lost.
+pub const ANSWER_WAIT_TICKS: u32 = 120;
+
+/// The words when the lift's book took no receipt for a request.
+pub const PANEL_BUSY: &str = "The panel is busy. Press GO again.";
+/// The words when a request has no answer in [`ANSWER_WAIT_TICKS`].
+pub const PANEL_NO_ANSWER: &str = "The panel did not answer. Press GO again.";
 
 impl ExpressKeypad {
     /// The key under the cursor.
@@ -352,6 +369,51 @@ pub struct OpenExpress {
     pub fresh: bool,
 }
 
+impl OpenExpress {
+    /// Whether the lift took this keypad's last request and is under way:
+    /// the panel folds into a travel bar, and takes only a close (Back or
+    /// Close). The journey goes on.
+    pub fn folded(&self, lift: &HotelLift) -> bool {
+        lift.journey.is_some()
+            && self
+                .keypad
+                .ticket
+                .is_some_and(|ticket| matches!(lift.answer_to(&self.body, ticket), Some(LiftAnswer::Departing { .. })))
+    }
+
+    /// Show the answer to the last request in the message. A request the
+    /// book refused, or that has no answer in [`ANSWER_WAIT_TICKS`], is shown
+    /// as lost, and the keypad asks for nothing more. `true`: the journey
+    /// that request asked for has ended (its doors are open), and the
+    /// keypad closes.
+    pub fn read_answer(&mut self, lift: &HotelLift) -> bool {
+        let Some(ticket) = self.keypad.ticket else { return false };
+        let key = (self.body.clone(), ticket);
+        let (words, refused) = match lift.answers.answer_of(&key) {
+            Some(LiftAnswer::Departing { .. }) if lift.doors_open() => return true,
+            Some(answer) => (answer.words(), !answer.accepted()),
+            None if lift.answers.refusal_of(&key).is_some() => {
+                self.keypad.ticket = None;
+                (PANEL_BUSY.to_string(), true)
+            }
+            None if self
+                .keypad
+                .asked_on
+                .is_some_and(|on| lift.answers.clock().wrapping_sub(on) > ANSWER_WAIT_TICKS) =>
+            {
+                self.keypad.ticket = None;
+                (PANEL_NO_ANSWER.to_string(), true)
+            }
+            None => return false,
+        };
+        if self.keypad.message.as_deref() != Some(words.as_str()) {
+            self.keypad.refused = refused;
+            self.keypad.message = Some(words);
+        }
+        false
+    }
+}
+
 impl HotelExpress {
     /// Open an empty keypad for `seat`. Tickets go on from the last
     /// keypad's, so an old answer is never taken for a new request.
@@ -453,6 +515,7 @@ pub fn drive_hotel_express(
     lift: Option<Res<HotelLift>>,
     out_of_play: Query<(), With<ambition_platformer2d::combat::death_rules::OutOfPlay>>,
     mut requests: ambition_platformer2d_shared_tangle::host_intents::HostIntentWriter<LiftRequested>,
+    mut releases: ambition_platformer2d_shared_tangle::host_intents::HostIntentWriter<LiftPanelReleased>,
 ) {
     let typed: Vec<u8> = keyboard
         .read()
@@ -466,35 +529,40 @@ pub fn drive_hotel_express(
     if std::mem::take(&mut open.fresh) {
         return;
     }
-    // The keypad's body: still the seat's, in play, in the cabin it was in.
-    let still_its = seat_body(open.seat, &drivers, &bodies).as_ref() == Some(&open.body)
+    // The keypad's body: still the seat's, in play, in the cabin it was in,
+    // and still the panel's holder.
+    let holds = lift.as_deref().is_none_or(|lift| lift.holder.as_ref() == Some(&open.body));
+    let still_its = holds
+        && seat_body(open.seat, &drivers, &bodies).as_ref() == Some(&open.body)
         && in_the_cabin(&open.body, &bodies, &rooms)
         && bodies.entity_of(&open.body).is_some_and(|body| out_of_play.get(body).is_err());
     if !still_its {
+        releases.write(LiftPanelReleased { body: open.body.clone() });
         express.open = None;
         return;
     }
     let subject = open.body.clone();
     // The answer to the last request: words on the panel. The end of a
     // journey it asked for closes the keypad: the doors are open.
-    if let (Some(lift), Some(ticket)) = (lift.as_deref(), open.keypad.ticket) {
-        if let Some(answer) = lift.answer_to(&open.body, ticket) {
-            if matches!(answer, LiftAnswer::Departing { .. }) && lift.doors_open() {
-                express.open = None;
-                return;
-            }
-            let words = answer.words();
-            if open.keypad.message.as_deref() != Some(words.as_str()) {
-                open.keypad.refused = !answer.accepted();
-                open.keypad.message = Some(words);
-            }
-        }
+    if lift.as_deref().is_some_and(|lift| open.read_answer(lift)) {
+        releases.write(LiftPanelReleased { body: subject });
+        express.open = None;
+        return;
     }
     // Only while the keypad owns the seat: a pause menu over it reads first.
     if seats
         .as_ref()
         .is_some_and(|seats| seats.for_seat(open.seat).owner() != Some(HOTEL_EXPRESS_CONTEXT))
     {
+        return;
+    }
+    let menu = frames.as_ref().map(|frames| frames.for_seat(open.seat));
+    // Folded under way: only Back or Close is read, and closes the bar.
+    if lift.as_deref().is_some_and(|lift| open.folded(lift)) {
+        if queued.keys.contains(&ExpressKey::Close) || menu.is_some_and(|menu| menu.back) {
+            releases.write(LiftPanelReleased { body: subject });
+            express.open = None;
+        }
         return;
     }
     let keypad = &mut open.keypad;
@@ -510,7 +578,7 @@ pub fn drive_hotel_express(
     if queued.scroll != 0 {
         keypad.scroll_lines(queued.scroll, shown);
     }
-    if let Some(menu) = frames.as_ref().map(|frames| frames.for_seat(open.seat)) {
+    if let Some(menu) = menu {
         let rows = i32::from(menu.down) - i32::from(menu.up);
         let columns = i32::from(menu.right) - i32::from(menu.left);
         if rows != 0 || columns != 0 {
@@ -530,6 +598,7 @@ pub fn drive_hotel_express(
         match effect {
             ExpressEffect::None => {}
             ExpressEffect::Close => {
+                releases.write(LiftPanelReleased { body: subject.clone() });
                 express.open = None;
                 return;
             }
@@ -550,6 +619,7 @@ pub fn drive_hotel_express(
                     ask.sought.as_ref().map(|room| format!(", room {}", room.sign_text(24))).unwrap_or_default(),
                 );
                 open.keypad.ticket = Some(ticket);
+                open.keypad.asked_on = lift.as_deref().map(|lift| lift.answers.clock());
                 open.keypad.message = Some("…".to_string());
                 open.keypad.refused = false;
                 requests.write(LiftRequested { body: subject.clone(), to: ask.to, sought: ask.sought, ticket });
@@ -590,15 +660,21 @@ pub fn note_lift_panel_presses(
     }
 }
 
-/// Open the keypad for the body that pressed the panel. A replayed tick
-/// presses it again, and the open keypad of that body stays as it is.
+/// Open the keypad for the body that pressed the panel, when the lift gave
+/// it the panel ([`HotelLift::holder`]): a press on a panel another body
+/// holds opens nothing. A replayed tick presses it again, and the open
+/// keypad of that body stays as it is.
 pub fn open_from_the_lift_panel(
     mut pressed: MessageReader<LiftPanelPressed>,
     drivers: Query<&ambition_platformer2d::characters::control::DrivingParticipant>,
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
+    lift: Option<Res<HotelLift>>,
     mut express: ResMut<HotelExpress>,
 ) {
     for press in pressed.read() {
+        if lift.as_deref().is_some_and(|lift| lift.holder.as_ref() != Some(&press.body)) {
+            continue;
+        }
         let Some(seat) = bodies.entity_of(&press.body).and_then(|body| drivers.get(body).ok()).map(|driver| driver.0 .0)
         else {
             continue;

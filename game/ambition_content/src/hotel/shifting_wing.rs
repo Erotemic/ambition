@@ -255,13 +255,34 @@ impl RoomSource for ShiftingWing {
 
 /// The stays asked for and not yet begun, each with its travel ticket. The
 /// stay's flag is written only when the crossing commits, so a refused or
-/// withdrawn crossing consumes no stay.
+/// withdrawn crossing consumes no stay. A stay asked for is reserved while
+/// its request is outstanding: a second request takes the next stay, so two
+/// requests never begin the same stay.
 #[cfg(feature = "ui")]
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct PendingWingStays {
     pub asked: Vec<AskedStay>,
     /// How many tickets the wing has given: each request has a fresh one.
     pub given: u64,
+}
+
+#[cfg(feature = "ui")]
+impl PendingWingStays {
+    /// Reserve the next stay of `seed` that the save has not begun
+    /// (`begun`) and no outstanding request holds, with a fresh ticket.
+    /// `None` past [`MAX_STAYS`].
+    pub fn reserve(
+        &mut self,
+        seed: u64,
+        begun: impl Fn(&str) -> bool,
+    ) -> Option<(ambition_platformer2d::session::rooms::TravelTicket, u64)> {
+        let asked = |flag: &str| self.asked.iter().any(|asked| asked.seed == seed && stay_flag(seed, asked.stay) == flag);
+        let stay = next_stay(seed, |flag| begun(flag) || asked(flag))?;
+        self.given += 1;
+        let ticket = wing_ticket(self.given);
+        self.asked.push(AskedStay { ticket, seed, stay, unanswered: 0 });
+        Some((ticket, stay))
+    }
 }
 
 /// One stay asked for.
@@ -318,13 +339,10 @@ pub fn cmd_shifting_wing(
         return;
     };
     let begun = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
-    let Some(stay) = next_stay(seed, begun) else {
+    let Some((ticket, stay)) = pending.reserve(seed, begun) else {
         warn!(target: "ambition_conversation::dialog::yarn", "shifting_wing: every stay of seed {seed} is used");
         return;
     };
-    pending.given += 1;
-    let ticket = wing_ticket(pending.given);
-    pending.asked.push(AskedStay { ticket, seed, stay, unanswered: 0 });
     requests.write(ambition_platformer2d::session::rooms::RoomTravelRequested {
         body,
         destination: WingAddress::entry(seed, stay).address(),
@@ -344,6 +362,10 @@ pub fn record_begun_wing_stays(
     use ambition_platformer2d::session::rooms::TravelOutcome;
     let Some(outcomes) = outcomes else { return };
     pending.asked.retain_mut(|asked| match outcomes.of(asked.ticket) {
+        None if outcomes.turned_away(asked.ticket) => {
+            warn!(target: "ambition_content::hotel", "shifting_wing: stay {} of seed {} not begun: the travel book is full", asked.stay, asked.seed);
+            false
+        }
         Some(TravelOutcome::Committed { .. }) => {
             flags.write(ambition_combat::SetFlagsRequested {
                 changes: vec![(stay_flag(asked.seed, asked.stay), true)],
@@ -449,5 +471,20 @@ mod tests {
         assert_eq!(next_stay(1, |flag| used.iter().any(|used| used == flag)), Some(2));
         assert_eq!(next_stay(2, |flag| used.iter().any(|used| used == flag)), Some(1));
         assert_eq!(next_stay(3, |flag| used.iter().any(|used| used == flag)), Some(0));
+    }
+
+    #[cfg(feature = "ui")]
+    #[test]
+    fn two_requests_at_once_reserve_two_stays() {
+        let mut pending = PendingWingStays::default();
+        let begun = |flag: &str| flag == stay_flag(4, 0);
+        let (first_ticket, first) = pending.reserve(4, begun).unwrap();
+        let (second_ticket, second) = pending.reserve(4, begun).unwrap();
+        assert_eq!((first, second), (1, 2), "an outstanding request holds its stay");
+        assert_ne!(first_ticket, second_ticket);
+        assert_eq!(pending.reserve(5, begun).unwrap().1, 0, "another seed's stays are its own");
+        // A settled request lets its stay go.
+        pending.asked.retain(|asked| asked.ticket != first_ticket);
+        assert_eq!(pending.reserve(4, begun).unwrap().1, 1);
     }
 }

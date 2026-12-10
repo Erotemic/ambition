@@ -20,7 +20,7 @@ use crate::hotel::express::{
     drive_hotel_express, ExpressDisplayLines, ExpressKey, ExpressPresses, HotelExpress, OpenExpress, PanelMode,
     DIGITS_PER_LINE, KEYPAD,
 };
-use crate::hotel::lift::{HotelLift, LiftAnswer, LiftPhase};
+use crate::hotel::lift::{HotelLift, LiftPhase};
 use crate::hotel::number::abbreviate;
 
 const PANEL: Color = Color::srgb(0.11, 0.08, 0.06);
@@ -122,11 +122,7 @@ fn draw_hotel_express(
     let compact = height.is_some_and(|height| height < COMPACT_BELOW);
     let status = lift.as_deref().map(lift_status).unwrap_or_default();
     // Folded: the lift took this keypad's request and is under way.
-    let folded = |open: &OpenExpress| {
-        lift.as_deref().zip(open.keypad.ticket).is_some_and(|(lift, ticket)| {
-            lift.journey.is_some() && matches!(lift.answer_to(&open.body, ticket), Some(LiftAnswer::Departing { .. }))
-        })
-    };
+    let folded = |open: &OpenExpress| lift.as_deref().is_some_and(|lift| open.folded(lift));
     let wanted = express.open.clone().map(|open| {
         let folded = folded(&open);
         (open, compact, status, folded)

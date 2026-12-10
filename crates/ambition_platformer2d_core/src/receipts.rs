@@ -10,6 +10,16 @@
 //! - An outstanding receipt (the request is not settled) is never forgotten.
 //!   The book holds at most `capacity` receipts; a new request when it is full
 //!   is refused ([`ReceiptRefusal::Full`]), and no receipt is evicted.
+//! - The owner opens the receipt before the request has an effect: a request
+//!   that gets no receipt has no effect.
+//! - A [`ReceiptRefusal::Full`] refusal is noted under its key, so the
+//!   requester can read it ([`Self::refusal_of`]). A note is kept as a settled
+//!   receipt is, and the book keeps at most `capacity` notes (a new note
+//!   replaces the oldest). A requester that finds no receipt and no note for
+//!   its key after `keep_ticks` takes the request as lost.
+//! - An owner can forget a requester's settled receipts to make room for that
+//!   requester's new request ([`Self::forget_settled`]): the requester asked
+//!   again, and reads its latest.
 //! - A settled receipt is kept for `keep_ticks` simulation ticks after it
 //!   settles, so a requester that reads once a frame sees it, and is then
 //!   forgotten. A requester acts on it within that time.
@@ -47,6 +57,8 @@ pub enum ReceiptRefusal {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Receipts<K: Ord, V> {
     entries: BTreeMap<K, Receipt<V>>,
+    /// The keys refused as [`ReceiptRefusal::Full`], with the tick of each.
+    turned_away: BTreeMap<K, u32>,
     clock: u32,
     capacity: usize,
     keep_ticks: u32,
@@ -56,7 +68,7 @@ impl<K: Ord + Clone, V> Receipts<K, V> {
     /// An empty book of at most `capacity` receipts, each kept `keep_ticks`
     /// after it settles.
     pub fn new(capacity: usize, keep_ticks: u32) -> Self {
-        Self { entries: BTreeMap::new(), clock: 0, capacity, keep_ticks }
+        Self { entries: BTreeMap::new(), turned_away: BTreeMap::new(), clock: 0, capacity, keep_ticks }
     }
 
     /// Open a receipt for a new request with its first answer.
@@ -65,6 +77,14 @@ impl<K: Ord + Clone, V> Receipts<K, V> {
             return Err(ReceiptRefusal::KeyInUse);
         }
         if self.entries.len() >= self.capacity {
+            if self.turned_away.len() >= self.capacity.max(1) && !self.turned_away.contains_key(&key) {
+                let clock = self.clock;
+                let oldest = self.turned_away.iter().max_by_key(|(_, on)| clock.wrapping_sub(**on)).map(|(key, _)| key.clone());
+                if let Some(oldest) = oldest {
+                    self.turned_away.remove(&oldest);
+                }
+            }
+            self.turned_away.insert(key, self.clock);
             return Err(ReceiptRefusal::Full);
         }
         let settled_on = settled.then_some(self.clock);
@@ -96,6 +116,22 @@ impl<K: Ord + Clone, V> Receipts<K, V> {
         self.entries.get(key).map(|receipt| &receipt.answer)
     }
 
+    /// Why the request of `key` got no receipt, if the book noted it.
+    pub fn refusal_of(&self, key: &K) -> Option<ReceiptRefusal> {
+        self.turned_away.contains_key(key).then_some(ReceiptRefusal::Full)
+    }
+
+    /// Forget each settled receipt whose key `of` names: the requester asks
+    /// again and reads only its new receipt. Outstanding receipts stay.
+    pub fn forget_settled(&mut self, of: impl Fn(&K) -> bool) {
+        self.entries.retain(|key, receipt| !(receipt.settled() && of(key)));
+    }
+
+    /// The book's clock: the ticks it has advanced.
+    pub fn clock(&self) -> u32 {
+        self.clock
+    }
+
     /// The requests not yet settled, oldest key first.
     pub fn outstanding(&self) -> impl Iterator<Item = (&K, &V)> {
         self.entries.iter().filter(|(_, receipt)| !receipt.settled()).map(|(key, receipt)| (key, &receipt.answer))
@@ -104,6 +140,11 @@ impl<K: Ord + Clone, V> Receipts<K, V> {
     /// Every receipt, in key order.
     pub fn iter(&self) -> impl Iterator<Item = (&K, &Receipt<V>)> {
         self.entries.iter()
+    }
+
+    /// Whether a new request would be refused as [`ReceiptRefusal::Full`].
+    pub fn is_full(&self) -> bool {
+        self.entries.len() >= self.capacity
     }
 
     pub fn len(&self) -> usize {
@@ -120,6 +161,7 @@ impl<K: Ord + Clone, V> Receipts<K, V> {
         self.clock = self.clock.wrapping_add(1);
         let (clock, keep) = (self.clock, self.keep_ticks);
         self.entries.retain(|_, receipt| receipt.settled_on.is_none_or(|on| clock.wrapping_sub(on) <= keep));
+        self.turned_away.retain(|_, on| clock.wrapping_sub(*on) <= keep);
     }
 
     /// Feed the book's state to a checksum: the clock, then each key, answer
@@ -138,6 +180,11 @@ impl<K: Ord + Clone, V> Receipts<K, V> {
             answer(out, &receipt.answer);
             put_bool(out, receipt.settled_on.is_some());
             put_u32(out, receipt.settled_on.unwrap_or(0));
+        }
+        put_u64(out, self.turned_away.len() as u64);
+        for (k, on) in &self.turned_away {
+            key(out, k);
+            put_u32(out, *on);
         }
     }
 }
@@ -166,5 +213,31 @@ mod tests {
         assert!(book.answer(&1, "done", true));
         assert!(!book.answer(&1, "changed", true), "a settled receipt does not change");
         assert_eq!(book.answer_of(&1), Some(&"done"));
+    }
+
+    #[test]
+    fn a_full_book_notes_its_refusal_and_a_requester_forgets_its_settled_receipts() {
+        let mut book = Receipts::new(2, 3);
+        book.open((7, 1), "answered", true).unwrap();
+        book.open((8, 1), "waiting", false).unwrap();
+        assert_eq!(book.open((9, 1), "x", false), Err(ReceiptRefusal::Full));
+        assert_eq!(book.refusal_of(&(9, 1)), Some(ReceiptRefusal::Full), "the requester can read the refusal");
+        assert_eq!(book.refusal_of(&(7, 1)), None);
+        book.forget_settled(|key| key.0 == 7);
+        book.forget_settled(|key| key.0 == 8);
+        assert_eq!(book.answer_of(&(8, 1)), Some(&"waiting"), "an outstanding receipt is not forgotten");
+        book.open((7, 2), "again", true).unwrap();
+        for _ in 0..4 {
+            book.tick();
+        }
+        assert_eq!(book.refusal_of(&(9, 1)), None, "a note is kept as a settled receipt is");
+        // Notes are bounded: the oldest goes.
+        let mut full = Receipts::new(1, 100);
+        full.open(0, "a", false).unwrap();
+        for key in 1..=3 {
+            assert_eq!(full.open(key, "b", false), Err(ReceiptRefusal::Full));
+            full.tick();
+        }
+        assert_eq!((full.refusal_of(&1), full.refusal_of(&3)), (None, Some(ReceiptRefusal::Full)));
     }
 }

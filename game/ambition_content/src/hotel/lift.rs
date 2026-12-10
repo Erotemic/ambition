@@ -16,11 +16,18 @@
 //!   unattended body, a companion, an object left on its floor or held in a
 //!   hand. A body that goes out through its doors takes what it carries, as
 //!   through any door; a party that travels together goes through together.
-//! - A journey is asked at the panel ([`LiftRequested`]) by a body that
-//!   pressed the panel and has stayed in the cabin since ([`HotelLift::panel`]).
-//!   Its answer is kept under the body and the request's ticket
-//!   ([`HotelLift::answers`], a [`Receipts`] book), so two players at the panel
-//!   each get their own answer.
+//! - The panel has one user at a time ([`HotelLift::holder`]): the body that
+//!   pressed it while no other body held it. That body holds it until its
+//!   keypad closes ([`LiftPanelReleased`]), it leaves the cabin or is out of
+//!   play, or the journey it asked for ends. A press by another body while the
+//!   panel is held opens nothing, and the players in the cabin see "The panel
+//!   is in use."
+//! - A journey is asked at the panel ([`LiftRequested`]) by the body that
+//!   holds it. The receipt of a request is opened before the request has any
+//!   effect, under the body and the request's ticket ([`HotelLift::answers`],
+//!   a [`Receipts`] book): a request that gets no receipt (its ticket is in
+//!   use, or the book is full) changes nothing. When the book is full, a
+//!   body's new request first makes room from its own settled answers.
 //! - A press on a landing's doors while the cabin stands elsewhere is a call
 //!   ([`HotelLift::calls`], the landing's lamp). The cabin answers the oldest
 //!   call when it stands still with its doors open, has stood
@@ -62,8 +69,6 @@ pub const MOVING_MAX_DIGITS: u32 = 6;
 pub const DWELL_TICKS: u32 = 90;
 /// The most landings with a call at once.
 pub const MAX_CALLS: usize = 8;
-/// The most bodies at the panel at once.
-pub const MAX_AT_THE_PANEL: usize = 8;
 /// How long the panel's answers are kept after they settle (each is settled
 /// when it is given).
 pub const ANSWER_TICKS: u32 = 600;
@@ -135,6 +140,9 @@ pub enum LiftAnswer {
     DoorwayBusy,
     /// The body that asked is not in the cabin (it left, or died).
     NotInTheCabin,
+    /// The request is being answered (the answer of a receipt just opened;
+    /// the same step replaces it).
+    Asked,
     /// The body that asked did not press the panel, or left the cabin after.
     NotAtThePanel,
 }
@@ -152,6 +160,7 @@ impl LiftAnswer {
             Self::DoorwayBusy => "Someone is in the doorway.".to_string(),
             Self::NotInTheCabin => "Step into the lift first.".to_string(),
             Self::NotAtThePanel => "Press the panel first.".to_string(),
+            Self::Asked => "\u{2026}".to_string(),
         }
     }
 
@@ -179,9 +188,8 @@ pub struct HotelLift {
     pub answers: ambition_platformer2d::engine_core::receipts::Receipts<PanelTicket, LiftAnswer>,
     /// The landings that called the cabin, oldest first.
     pub calls: Vec<FloorIndex>,
-    /// The bodies that pressed the panel and have stayed in the cabin since:
-    /// the ones that may ask for a journey.
-    pub panel: Vec<LiveBodyId>,
+    /// The body that holds the panel: the one that may ask for a journey.
+    pub holder: Option<LiveBodyId>,
     /// Ticks the cabin has stood still with its doors open.
     pub still_ticks: u32,
 }
@@ -195,7 +203,7 @@ impl Default for HotelLift {
             sought: None,
             answers: ambition_platformer2d::engine_core::receipts::Receipts::new(16, ANSWER_TICKS),
             calls: Vec::new(),
-            panel: Vec::new(),
+            holder: None,
             still_ticks: 0,
         }
     }
@@ -213,6 +221,8 @@ pub enum CallStatus {
     Waiting,
     /// No call.
     NotCalled,
+    /// No call, and the lift keeps no more: [`MAX_CALLS`] landings call.
+    TooManyCalls,
 }
 
 impl CallStatus {
@@ -223,6 +233,7 @@ impl CallStatus {
             Self::Coming => "Called. The lift is coming.",
             Self::Waiting => "Called. The lift comes when it is free.",
             Self::NotCalled => "Press to call the lift.",
+            Self::TooManyCalls => "Many floors call the lift. Press again soon.",
         }
     }
 }
@@ -267,6 +278,7 @@ impl HotelLift {
             None if self.stop == *floor => CallStatus::Here,
             Some(journey) if journey.to == *floor => CallStatus::Coming,
             _ if self.calls.contains(floor) => CallStatus::Waiting,
+            _ if self.calls.len() >= MAX_CALLS => CallStatus::TooManyCalls,
             _ => CallStatus::NotCalled,
         }
     }
@@ -294,6 +306,12 @@ pub struct LiftRequested {
     pub sought: Option<RoomNumber>,
     /// The panel's number for this request: the answer carries it back.
     pub ticket: u32,
+}
+
+/// A body lets go of the panel: its keypad closed. A host intent.
+#[derive(Message, Clone, Debug, PartialEq, Eq)]
+pub struct LiftPanelReleased {
+    pub body: LiveBodyId,
 }
 
 /// The floor of the landing at `(room, zone)`, if it is one.
@@ -436,41 +454,63 @@ impl LiftCues<'_, '_> {
         self.sfx.write(ambition_sfx::SfxMessage::Play { id, emitter });
     }
 
+    /// The cabin's live room, when it is live.
+    fn cabin(&self) -> Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> {
+        self.roots.iter().find(|(_, definition)| definition.id() == authored::LIFT).map(|(live, _)| *live)
+    }
+
     /// A small shake of the cabin's views (the camera's own cap and decay
     /// apply), when the cabin is live.
     fn shake(&mut self, amplitude_px: f32) {
-        let cabin = self.roots.iter().find(|(_, definition)| definition.id() == authored::LIFT).map(|(live, _)| *live);
-        if let Some(room) = cabin {
+        if let Some(room) = self.cabin() {
             self.shakes.write(ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest { amplitude_px, room: Some(room) });
         }
     }
 }
 
-/// Admit each body that pressed the panel to it, and let go each body at
-/// the panel that is no longer in play in the cabin.
+/// Keep the panel's holder: let it go when it released the panel or is no
+/// longer in play in the cabin, then give the panel to a body that pressed
+/// it when no other body holds it. A press while another body holds it is
+/// refused, and the cabin's players see why.
 pub fn admit_panel_users(
     mut pressed: MessageReader<super::express::LiftPanelPressed>,
+    mut released: ambition_platformer2d::engine_core::replay_messages::ReplayMessageReader<LiftPanelReleased>,
     identities: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     out_of_play: Query<(), With<ambition_platformer2d::combat::death_rules::OutOfPlay>>,
-    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
+    mut banners: MessageWriter<ambition_combat::events::GameplayBannerRequested>,
     mut lift: ResMut<HotelLift>,
+    cues: LiftCues,
 ) {
     let in_the_cabin = |body: &LiveBodyId| {
         identities.entity_of(body).is_some_and(|entity| {
             out_of_play.get(entity).is_err()
-                && rooms.definition_of(entity).is_some_and(|definition| definition.id() == authored::LIFT)
+                && cues.rooms.definition_of(entity).is_some_and(|definition| definition.id() == authored::LIFT)
         })
     };
-    let kept: Vec<_> = lift.panel.iter().filter(|body| in_the_cabin(body)).cloned().collect();
-    if kept.len() != lift.panel.len() {
-        lift.panel = kept;
+    for release in released.read() {
+        if lift.holder.as_ref() == Some(&release.body) {
+            lift.holder = None;
+        }
+    }
+    if lift.holder.as_ref().is_some_and(|holder| !in_the_cabin(holder)) {
+        lift.holder = None;
     }
     for press in pressed.read() {
-        if in_the_cabin(&press.body) && !lift.panel.contains(&press.body) && lift.panel.len() < MAX_AT_THE_PANEL {
-            lift.panel.push(press.body.clone());
+        if !in_the_cabin(&press.body) {
+            continue;
+        }
+        match &lift.holder {
+            None => lift.holder = Some(press.body.clone()),
+            Some(holder) if *holder == press.body => {}
+            Some(_) => {
+                banners.write(ambition_combat::events::GameplayBannerRequested::in_room(cues.cabin(), PANEL_IN_USE, 1.5));
+            }
         }
     }
 }
+
+/// The words a press on a held panel shows.
+pub const PANEL_IN_USE: &str = "The panel is in use.";
 
 /// Answer each request at the panel: a body at the panel asks for a floor.
 #[allow(clippy::too_many_arguments)]
@@ -484,6 +524,16 @@ pub fn answer_lift_requests(
     mut cues: LiftCues,
 ) {
     for request in requests.read() {
+        let key = (request.body.clone(), request.ticket);
+        // The receipt first: a request that gets none has no effect.
+        // A full book makes room from the asker's own settled answers.
+        if lift.answers.is_full() {
+            lift.answers.forget_settled(|other| other.0 == request.body && other.1 != request.ticket);
+        }
+        if let Err(refusal) = lift.answers.open(key.clone(), LiftAnswer::Asked, false) {
+            warn!(target: "ambition_content::hotel", "lift panel: request {} of {:?} not taken: {refusal:?}", request.ticket, request.body);
+            continue;
+        }
         let in_the_cabin = identities.entity_of(&request.body).is_some_and(|body| {
             out_of_play.get(body).is_err()
                 && passages.get(body).is_err()
@@ -491,7 +541,7 @@ pub fn answer_lift_requests(
         });
         let answer = if !in_the_cabin {
             LiftAnswer::NotInTheCabin
-        } else if !lift.panel.contains(&request.body) {
+        } else if lift.holder.as_ref() != Some(&request.body) {
             LiftAnswer::NotAtThePanel
         } else if lift.journey.is_some() {
             LiftAnswer::Moving
@@ -506,9 +556,7 @@ pub fn answer_lift_requests(
             cues.play(cues::DOORS_CLOSE);
             LiftAnswer::Departing { to: request.to.clone() }
         };
-        if let Err(refusal) = lift.answers.open((request.body.clone(), request.ticket), answer, true) {
-            warn!(target: "ambition_content::hotel", "lift panel: request {} of {:?} has no answer: {refusal:?}", request.ticket, request.body);
-        }
+        lift.answers.answer(&key, answer, true);
     }
 }
 
@@ -522,7 +570,7 @@ pub fn answer_lift_calls(mut refused: MessageReader<ZoneRouteRefused>, mut lift:
             continue;
         }
         if lift.calls.len() >= MAX_CALLS {
-            warn!(target: "ambition_content::hotel", "lift: the call from floor {} is not kept: {MAX_CALLS} landings call already", floor.sign_text(24));
+            // The landing's words say so: [`CallStatus::TooManyCalls`].
             continue;
         }
         lift.calls.push(floor);
@@ -588,6 +636,10 @@ pub fn run_hotel_lift(mut lift: ResMut<HotelLift>, mut cues: LiftCues) {
             cues.play(cues::DOORS_OPEN);
         }
         LiftPhase::Opening => {
+            // The journey a passenger asked for ends: the panel is free.
+            if !journey.called {
+                lift.holder = None;
+            }
             lift.journey = None;
         }
     }
@@ -655,10 +707,11 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for HotelLiftDomain
             .rollback_resource_clone_checksum::<HotelLift>(
                 OWNER,
                 "content.hotel_lift",
-                "the cabin's stop, journey, arrivals, sought room, panel answers, calls and the bodies at its panel",
+                "the cabin's stop, journey, arrivals, sought room, panel answers, calls and the panel's holder",
                 HotelLift::checksum,
             )
             .clear_message_on_rollback::<LiftRequested>(OWNER, "message.hotel_lift_requested")
+            .clear_message_on_rollback::<LiftPanelReleased>(OWNER, "message.hotel_lift_panel_released")
             .clear_message_on_rollback::<super::express::LiftPanelPressed>(OWNER, "message.hotel_lift_panel_pressed");
     }
 
@@ -673,6 +726,7 @@ pub(crate) fn register(app: &mut App) {
     };
     app.init_resource::<HotelLift>();
     app.add_plugins(ambition_platformer2d_shared_tangle::host_intents::HostIntentPlugin::<LiftRequested>::default());
+    app.add_plugins(ambition_platformer2d_shared_tangle::host_intents::HostIntentPlugin::<LiftPanelReleased>::default());
     ambition_platformer2d::engine::declare_domain_rows::<HotelLiftDomain>(app);
     ambition_platformer2d_shared_tangle::lifecycle::declare_session::<HotelLiftDomain>(app);
     let sim = app.sim_schedule();

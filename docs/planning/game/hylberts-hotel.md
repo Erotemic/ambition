@@ -66,11 +66,19 @@ stone arch of the spectral wing, whose way back leads to the arch.
   doors lead, nothing in it moves): players, an unattended body, a
   companion, an object on its floor or in a hand. A body that goes out takes
   what it carries; a party that travels together goes together.
-- The panel answers a body that pressed it and stayed in the cabin
-  (`HotelLift::panel`); its answers are kept per body and ticket in a
-  `Receipts` book. A landing press is a kept call (its lamp lights); the
-  cabin answers the oldest call when it stands still with open doors for
-  1.5 s and no player is in it. A player in the cabin holds it.
+- The panel has one user (`HotelLift::holder`): the body that pressed it
+  while no other held it, until its keypad closes, it leaves the cabin or is
+  out of play, or the journey it asked for ends. Another body's press opens
+  nothing; the cabin's players see "The panel is in use." Only the holder's
+  requests are answered with a journey.
+- A request's receipt (per body and ticket, a `Receipts` book) is opened
+  before the request has any effect: a ticket in use or a full book changes
+  nothing, and the keypad says "The panel is busy" (a full book's refusal is
+  noted) or, after 120 ticks with no answer, "The panel did not answer".
+- A landing press is a kept call (its lamp lights); the cabin answers the
+  oldest call when it stands still with open doors for 1.5 s and no player
+  is in it. A player in the cabin holds it. With eight calls kept, a landing
+  says "Many floors call the lift. Press again soon." instead.
 - Save: the floor the cabin stands at or goes to. A loaded session finds it
   there with its doors open; a journey under way at the save is completed.
 
@@ -79,9 +87,10 @@ Floor mode (0 is the lobby) and Room mode (from 1: shows the floor and which
 door before the journey; the lift keeps the room sought). LOBBY, CLR, HERE
 (the lift's floor, or the room sought), every digit shown in numbered lines
 that scroll. Keyboard digits, the menu keys and d-pad, a mouse or a finger.
-The keypad belongs to the body that pressed the panel; it closes when that
-body leaves the cabin, dies or changes seat. Once the lift takes a request,
-it folds to a travel bar. On the floor of the room sought, the landing says
+The keypad belongs to the body that holds the panel; it closes when that
+body leaves the cabin, dies, changes seat or no longer holds the panel. Once
+the lift takes a request, it folds to a travel bar that reads only Back or
+Close (which close it; the journey goes on). On the floor of the room sought, the landing says
 which door and the door's sign is lit and marked.
 
 **Travel authority.** A crossing is admitted from source-side facts and an
@@ -90,7 +99,8 @@ the destination is made once, by preparation. A ticketed request carries its
 ticket in the lifecycle slot to its commit or withdrawal; its outcome
 (`TravelOutcomes`: waiting, admitted, committed, refused, withdrawn) is a
 receipt kept 600 ticks after it settles. The shifting wing records a stay only
-when its crossing commits.
+when its crossing commits, and reserves the stay while its request is
+outstanding, so two requests never begin the same stay.
 
 **Guest rooms.** A perfect square is a suite; other rooms pick a template by
 seed (hotel seed 1729). An ordinary room is occupied two times in three
@@ -114,8 +124,12 @@ In order; each item ends with its evidence.
 
 1. **Travel authority and lift correctness** — landed: receipts with a
    lifetime, tickets carried to the commit, symbolic spawn arrival, zone-route
-   conflicts refused by name, panel users, kept calls, passenger policy,
-   keypad bound to its body.
+   conflicts refused by name, one panel holder, kept calls, passenger policy,
+   keypad bound to its body. Review of 621ff3559e: receipts opened before any
+   effect, full-book and call-queue refusals observable, wing stays reserved,
+   folded inputs defined (tests `a_request_with_no_receipt_…`,
+   `the_panel_has_one_user_…`, `the_doors_do_not_open_…`,
+   `two_requests_at_once_reserve_two_stays`, receipts unit tests).
 2. **Player-facing lift mechanics** — landed: Call/Shut prompts, call lamps
    and words, travel bar, sought door, HERE. Clipboard paste and copy are not
    wanted (maintainer, 2026-12-10).

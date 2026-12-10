@@ -156,7 +156,7 @@ impl HylbertHotel {
         RoomNumber::parse_canonical(GIRDLE_ROOM).expect("the constant is canonical")
     }
 
-    fn template<'a>(world: &RoomSet, id: &str) -> Result<ambition_platformer2d::world::rooms::LiveRoomDefinition, String> {
+    fn template(world: &RoomSet, id: &str) -> Result<ambition_platformer2d::world::rooms::LiveRoomDefinition, String> {
         world.definition_by_id(id).ok_or_else(|| format!("the hotel's template `{id}` is not authored"))
     }
 

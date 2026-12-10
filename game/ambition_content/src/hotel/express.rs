@@ -94,7 +94,7 @@ pub enum ExpressEffect {
 
 /// The keypad's state: the digits entered, the key under the cursor, the
 /// display's scroll and the last message.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ExpressKeypad {
     pub digits: String,
     /// Row and column on [`KEYPAD`].
@@ -103,12 +103,6 @@ pub struct ExpressKeypad {
     pub scroll: Option<usize>,
     pub message: Option<String>,
     pub refused: bool,
-}
-
-impl Default for ExpressKeypad {
-    fn default() -> Self {
-        Self { digits: String::new(), cursor: (0, 0), scroll: None, message: None, refused: false }
-    }
 }
 
 impl ExpressKeypad {

@@ -15,12 +15,12 @@
 
 use ambition_platformer2d_core as ae;
 use ae::navigation::{ErrandSight, NavNext, NavigationTask};
-use bevy::prelude::{Component, Entity, Query, Res};
+use bevy::prelude::{Commands, Component, Entity, Query, Res};
 
 use super::navigation::NavigationAdvice;
 
 /// Go to `place` (a world point in the body's live room).
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
+#[derive(Component, Clone, Debug, PartialEq)]
 pub struct Visit {
     pub place: ae::Vec2,
     pub outcome: VisitOutcome,
@@ -28,6 +28,9 @@ pub struct Visit {
     /// result or takes the visit away: two requests to one place are still
     /// two requests.
     pub owner: VisitOwner,
+    /// The caller's action ticket, settled when the visit ends
+    /// ([`settle_visits`]) or is replaced (`errand::cancel_replaced`).
+    pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
 
 /// The authority a [`Visit`] was admitted for.
@@ -60,7 +63,13 @@ impl Visit {
     }
 
     pub fn owned(place: ae::Vec2, owner: VisitOwner) -> Self {
-        Self { place, outcome: VisitOutcome::Pending, owner }
+        Self { place, outcome: VisitOutcome::Pending, owner, reply: None }
+    }
+
+    /// This visit, answering `reply` when it ends.
+    pub fn answering(mut self, reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>) -> Self {
+        self.reply = reply;
+        self
     }
 
     /// The body stands where a scene sent it. A life's own walk arriving is
@@ -88,10 +97,24 @@ impl Visit {
     }
 }
 
+impl VisitOutcome {
+    /// The stage and code a caller's action result carries for an ended visit.
+    fn result(self) -> Option<(ambition_extension_sdk::action::ActionStage, &'static str)> {
+        use ambition_extension_sdk::action::ActionStage;
+        match self {
+            Self::Pending => None,
+            Self::Arrived => Some((ActionStage::Applied, "arrived")),
+            Self::NoRoute => Some((ActionStage::Failed, "no_route")),
+            Self::ExecutionFailed => Some((ActionStage::Failed, "execution_failed")),
+        }
+    }
+}
+
 /// End each pending visit the advisor answered this tick: arrived when the
 /// advice for the body's goal is that it stands there, refused when no route
-/// gets to the place.
-pub fn settle_visits(advice: Res<NavigationAdvice>, mut bodies: Query<(Entity, &mut Visit)>) {
+/// gets to the place. A visit that asked for a result settles its caller's
+/// ticket here, once.
+pub fn settle_visits(advice: Res<NavigationAdvice>, mut commands: Commands, mut bodies: Query<(Entity, &mut Visit)>) {
     for (body, mut visit) in &mut bodies {
         if visit.outcome != VisitOutcome::Pending {
             continue;
@@ -111,5 +134,11 @@ pub fn settle_visits(advice: Res<NavigationAdvice>, mut bodies: Query<(Entity, &
             // Not looked at (in the air, not stepped yet), or on the way.
             _ => {}
         }
+        let Some((stage, code)) = visit.outcome.result() else { continue };
+        let Some(reply) = visit.reply.take() else { continue };
+        commands.queue(move |world: &mut bevy::prelude::World| {
+            ambition_platformer2d_shared_tangle::action_results::publish_action_result(
+                world, Some(&reply), stage, true, code, "", Vec::new());
+        });
     }
 }

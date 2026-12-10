@@ -108,7 +108,9 @@ SA2 landed 2026-12-10 (the bounded `agent_query.py task` packet); SA3's
 first customer (item gestures and the fetch errand answer at their real
 outcome), SA4's (a new move file needs no Rust edit) and SA5's
 (`common::scenario`) landed 2026-12-10. SA6's first declaration packet (a
-domain's durable save section) landed 2026-12-10.
+domain's durable save section) landed 2026-12-10. SA3's second customer
+(`actor.walk_to` answers when the walk ends) and SA7's first packet (one
+crossing road for errands and scenes) landed 2026-12-10.
 SA0, SA8 and all model evaluation are not run (maintainer, 2026-12-10): no
 suitable GPU, and smaller-model usability is a design principle, not a
 hypothesis to validate. This row coordinates existing owners, not a parallel
@@ -119,9 +121,10 @@ priorities remain in force.
 by any author. A green routine lane or schema census does not show that a
 change is easy to localize, author and verify.
 
-**Next action:** SA6 and SA7 for demonstrated gaps, then the next real
-gameplay customer for SA3/SA4 (the `actor.walk_to` visit has the same
-accept-then-poll shape the fetch had), with SA5 alongside it. Route declaration,
+**Next action:** the next real gameplay customer for SA3/SA4 whose
+caller still polls (`actor.leave_through`'s departure, `actor.fight`'s
+outcome), with SA5 alongside it; SA6's scheduling half when an ordering
+defect selects it. Route declaration,
 scheduling and decomposition gaps to their existing owners (SA6/SA7). Do not
 reopen the completed script-first or content-data census merely to increase
 counts.

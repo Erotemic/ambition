@@ -564,8 +564,10 @@ class Peer:
 
 
 def rsync_paths(source, destination, paths):
+    # Manifests are JSON that compresses many times over; rsync's default
+    # skip list leaves already-compressed payloads such as PNG and OGG alone.
     if paths:
-        subprocess.run(["rsync", "-rt", "--copy-links", "--secluded-args", "--from0", "--files-from=-",
+        subprocess.run(["rsync", "-rtz", "--copy-links", "--secluded-args", "--from0", "--files-from=-",
                         "--partial-dir=.rsync-partial", "--info=progress2", "--", source + "/", destination + "/"],
                        input=b"".join(os.fsencode(p) + b"\0" for p in paths), check=True)
 

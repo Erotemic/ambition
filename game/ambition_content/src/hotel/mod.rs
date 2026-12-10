@@ -1,6 +1,7 @@
 //! Hylbert's Hotel: an effectively infinite hotel of numbered rooms, resolved
 //! by address through the engine's room sources (`docs/planning/game/hylberts-hotel.md`).
 
+pub mod express;
 pub mod number;
 pub mod source;
 

@@ -75,6 +75,128 @@ fn a_room_of_a_thousand_digits_is_a_room_with_a_way_home() {
     go(&mut app, LOBBY, Some("service_lift"));
 }
 
+/// Express travel, as Hylbert's keypad sends it.
+mod express {
+    use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress};
+    use ambition_content::hotel::number::RoomNumber;
+    use ambition_content::hotel::source::{corridor_address, guest_address, HylbertHotel};
+
+    use super::*;
+
+    /// Open the keypad for the primary seat, as `<<hotel_express>>` does:
+    /// once the body has finished coming through a door (travel does not
+    /// take a body that is in a passage, and nobody talks to Hylbert then).
+    fn open_the_keypad(app: &mut bevy::prelude::App) {
+        use ambition_platformer2d::session::rooms::passage::ZonePassage;
+        for _ in 0..240 {
+            let body = primary_body(app);
+            if app.world().get::<ZonePassage>(body).is_none() {
+                break;
+            }
+            app.update();
+        }
+        app.world_mut().resource_mut::<HotelExpress>().open(0);
+        app.update();
+    }
+
+    /// Press keys as a finger does on the panel.
+    fn press(app: &mut bevy::prelude::App, keys: impl IntoIterator<Item = ExpressKey>) {
+        app.world_mut().resource_mut::<ExpressPresses>().keys.extend(keys);
+        app.update();
+    }
+
+    fn digits_of(number: &str) -> Vec<ExpressKey> {
+        number.bytes().map(|digit| ExpressKey::Digit(digit - b'0')).collect()
+    }
+
+    /// Type a number on the keyboard's digit keys.
+    fn type_on_the_keyboard(app: &mut bevy::prelude::App, number: &str) {
+        use bevy::input::keyboard::{Key, KeyboardInput};
+        use bevy::input::ButtonState;
+        use bevy::prelude::KeyCode;
+        const KEYS: [KeyCode; 10] = [
+            KeyCode::Digit0, KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4,
+            KeyCode::Digit5, KeyCode::Digit6, KeyCode::Digit7, KeyCode::Digit8, KeyCode::Digit9,
+        ];
+        for digit in number.bytes() {
+            app.world_mut().write_message(KeyboardInput {
+                key_code: KEYS[usize::from(digit - b'0')],
+                logical_key: Key::Character(char::from(digit).to_string().into()),
+                state: ButtonState::Pressed,
+                text: None,
+                repeat: false,
+                window: bevy::prelude::Entity::PLACEHOLDER,
+            });
+        }
+        app.update();
+    }
+
+    /// Send the lift to `room` and arrive at its door in its section.
+    fn express_to(app: &mut bevy::prelude::App, room: &RoomNumber) {
+        open_the_keypad(app);
+        press(app, digits_of(&room.digits()).into_iter().chain([ExpressKey::Go]));
+        assert!(app.world().resource::<HotelExpress>().open.is_none(), "GO closes the keypad");
+        settle(app);
+        assert_eq!(live_room(app), corridor_address(&room.section()));
+        came_out_of(app, &format!("guest_door_{}", room.door()));
+    }
+
+    /// Numbers of 10, 100, 500 and 1,000 digits each send the lift to their
+    /// own section, at their own door; the 10- and 1,000-digit rooms are
+    /// entered, left by their door, and the service lift goes home. No
+    /// section between is resolved: the lobby's neighbour is section 0.
+    #[test]
+    fn the_keypad_sends_the_lift_to_rooms_of_every_size() {
+        let mut app = a_session_in(LOBBY);
+        for (length, enter) in [(10, true), (100, false), (500, false), (1000, true)] {
+            let digits: String = (0..length).map(|i| char::from(b'1' + ((i * 7) % 9) as u8)).collect();
+            let room = RoomNumber::parse(&digits).expect("a room number");
+            express_to(&mut app, &room);
+            let door = format!("guest_door_{}", room.door());
+            if enter {
+                go(&mut app, &guest_address(&room), Some(&door));
+                go(&mut app, &corridor_address(&room.section()), Some("guest_room_door"));
+                came_out_of(&mut app, &door);
+            }
+            go(&mut app, LOBBY, Some("service_lift"));
+        }
+    }
+
+    /// The keyboard's digits are typed, Enter-by-cursor is GO, and an empty
+    /// GO is refused with words and does not travel.
+    #[test]
+    fn the_keyboard_types_and_an_empty_number_is_refused() {
+        let mut app = a_session_in(LOBBY);
+        open_the_keypad(&mut app);
+        press(&mut app, [ExpressKey::Go]);
+        let keypad = app.world().resource::<HotelExpress>().open.clone().expect("a refusal keeps it open").keypad;
+        assert!(keypad.refused);
+        assert_eq!(keypad.message.as_deref(), Some("Enter a room number."));
+        type_on_the_keyboard(&mut app, "1729");
+        let keypad = app.world().resource::<HotelExpress>().open.clone().expect("open").keypad;
+        assert_eq!(keypad.digits, "1729");
+        assert_eq!(keypad.key_under_cursor(), ExpressKey::Go, "typed digits put the cursor on GO");
+        press(&mut app, [ExpressKey::Go]);
+        settle(&mut app);
+        assert_eq!(live_room(&mut app), "hotel/corridor/288");
+        came_out_of(&mut app, "guest_door_0");
+    }
+
+    /// Girdle's apartment is reached by its full number, on a run that has
+    /// not done Hylbert's favour, and its courtyard leads on to the next.
+    #[test]
+    fn girdles_number_reaches_the_apartment_and_its_courtyard() {
+        let mut app = a_session_in(LOBBY);
+        let girdle = HylbertHotel::girdle_room();
+        express_to(&mut app, &girdle);
+        go(&mut app, &guest_address(&girdle), Some(&format!("guest_door_{}", girdle.door())));
+        go(&mut app, "hotel/courtyard/0", Some("courtyard_door"));
+        go(&mut app, "hotel/courtyard/1", Some("courtyard_east"));
+        go(&mut app, "hotel/courtyard/0", Some("courtyard_west"));
+        go(&mut app, &guest_address(&girdle), Some("courtyard_door"));
+    }
+}
+
 mod carried {
     use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
     use ambition_platformer2d::engine_core::{AabbExt as _, ControlFrame};

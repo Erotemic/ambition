@@ -17,6 +17,7 @@ pub mod cell_fields;
 pub mod deep_dream;
 pub mod fsm_sauce;
 pub mod gate_terminal;
+pub mod hotel_express;
 pub mod inugami_field;
 pub mod mockingbird_sky;
 pub mod room_look;
@@ -56,6 +57,7 @@ impl Plugin for AmbitionPresentationPlugin {
         cell_fields::install(app);
         deep_dream::install(app);
         gate_terminal::install(app);
+        hotel_express::install(app);
         fsm_sauce::install(app);
         inugami_field::install(app);
         mockingbird_sky::install(app);

@@ -332,6 +332,7 @@ impl MapTravel<'_, '_> {
         requests.write(RoomTravelRequested {
             body: subject,
             destination: target.to_owned(),
+            arrive_through: None,
         });
         true
     }

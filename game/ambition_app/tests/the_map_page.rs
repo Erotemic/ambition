@@ -158,6 +158,7 @@ fn a_named_room_travel_request_reaches_another_dimension() {
     write_host_intent(app.world_mut(), RoomTravelRequested {
         body: initial.clone(),
         destination: destination.into(),
+        arrive_through: None,
     });
 
     for _ in 0..120 {

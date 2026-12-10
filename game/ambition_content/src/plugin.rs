@@ -62,6 +62,8 @@ impl Plugin for AmbitionContentPlugin {
         super::gate_network::register(app);
         // The gate terminal's local state and its input claim.
         super::gate_terminal::register(app);
+        // Hylbert's express lift: the keypad's input claim and drive.
+        super::hotel::express::register(app);
 
         // App-local authored audio registries.
         super::audio_registries::register(app);
@@ -230,6 +232,10 @@ impl Plugin for AmbitionContentPlugin {
                 .resource_mut::<ambition_dialog::YarnContentBindings>()
                 .installers
                 .push(super::duel_arena::install_duel_yarn_binding);
+            app.world_mut()
+                .resource_mut::<ambition_dialog::YarnContentBindings>()
+                .installers
+                .push(super::hotel::express::install_hotel_yarn_binding);
             // the game's OWN vocabulary, pushed through the same seam as the two content
             // installers beside it.
             app.world_mut()

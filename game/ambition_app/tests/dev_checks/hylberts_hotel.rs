@@ -4,8 +4,9 @@
 //! Jon (2026-10-30): "hylberts hotel is something we should build tonight".
 //! The player walks by keys (`common::walk`) from Euclid Street through the
 //! hotel's door into the lobby, east into the corridor of rooms, on east
-//! through its far end (which comes back in at its near end: there is always
-//! one more room), then west back to the lobby and out to the street.
+//! through numbered sections (each a different section of real rooms,
+//! resolved from its address: `ambition_content::hotel`), then west back to
+//! the lobby and out to the street.
 //!
 //! In the ballroom, Monty Carlo's game show (Jon, 2026-10-30: "finish the
 //! monty hall game"): the player plays rounds by talking to him. The stage
@@ -22,7 +23,8 @@ use crate::common::world::{a_session_in, clear_the_foes, go, go_to, live_room, t
 
 const STREET: &str = "math_town_street";
 const LOBBY: &str = "math_hotel_lobby";
-const CORRIDOR: &str = "math_hotel_corridor";
+/// Section 0 of the corridor: the landing beside the lobby.
+const CORRIDOR: &str = "hotel/corridor/0";
 const LIFT: &str = "math_hotel_lift";
 const SPECTRAL_LANDING: &str = "math_hotel_spectral_landing";
 const SPECTRAL_SERVICE: &str = "math_hotel_service_landing";
@@ -44,7 +46,7 @@ fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
     use ambition_platformer2d::characters::actor::CharacterForm;
     let mut app = a_session_in(CORRIDOR);
     protect_the_walker(&mut app);
-    go(&mut app, SPECTRAL_LANDING, Some("math_hotel_corridor_spectral"));
+    go(&mut app, SPECTRAL_LANDING, Some("spectral_door"));
     assert!(standing_walls(&mut app).contains("math_hotel_spectral_landing_lift_lock"));
     let mut cast = std::collections::BTreeSet::new();
     for room in [SPECTRAL_LANDING, "math_hotel_eigen_gallery", "math_hotel_spectral_gap", "math_hotel_shifted_suites", SPECTRAL_SERVICE] {
@@ -135,6 +137,8 @@ fn defeating_the_gram_reaper_opens_the_treasury_and_keeps_it_open() {
     assert!(!standing_walls(&mut app).contains("hylbert_reaper_treasury_seal"));
 }
 
+/// From the street into the lobby, east through three numbered sections
+/// (each its own section, not a loop), and back west to the street.
 #[test]
 #[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn the_corridor_of_hylberts_hotel_always_has_one_more_room() {
@@ -142,30 +146,53 @@ fn the_corridor_of_hylberts_hotel_always_has_one_more_room() {
     go(&mut app, STREET, Some("math_hotel_lobby_door"));
     go(&mut app, LOBBY, Some("math_hotel_lobby_street"));
     go(&mut app, CORRIDOR, Some("math_hotel_lobby_east"));
-    // On east through its far end, twice: each time it comes back in at its
-    // near end, and it is still the corridor.
-    for lap in 0..2 {
-        go_to(&mut app, ae::Vec2::new(1540.0, 360.0), "the corridor's far end");
-        let mut came_back_in = false;
-        {
-            let mut keys = Keys::new(&mut app);
-            for _ in 0..240 {
-                keys.step(Press { axis: 1.0, ..Press::default() });
-                let world = keys.world_mut();
-                let body = world
-                    .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
-                    .single(world)
-                    .expect("one primary player");
-                if world.get::<ae::BodyKinematics>(body).is_some_and(|kin| kin.pos.x < 400.0) {
-                    came_back_in = true;
-                    break;
-                }
-            }
-        }
-        assert!(came_back_in, "lap {lap}: walking east out of the corridor did not bring the player back in at its west end");
-        assert_eq!(live_room(&mut app), CORRIDOR, "lap {lap}: the far end led out of the corridor");
+    for section in 1..=3 {
+        go(&mut app, &format!("hotel/corridor/{section}"), Some("corridor_east"));
     }
-    go(&mut app, LOBBY, Some("math_hotel_corridor_west"));
+    for section in (0..=2).rev() {
+        go(&mut app, &format!("hotel/corridor/{section}"), Some("corridor_west"));
+    }
+    go(&mut app, LOBBY, Some("corridor_west"));
+    go(&mut app, STREET, Some("math_hotel_lobby_door"));
+}
+
+/// Hylbert's express lift is offered by his talk: the choice opens the
+/// keypad (`<<hotel_express>>`), and the number entered goes to its door.
+#[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
+fn hylbert_offers_the_express_lift() {
+    use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress};
+    let mut app = a_session_in(LOBBY);
+    let at = {
+        let body = npc(&mut app, "npc_davy_hylbert");
+        app.world().get::<ae::BodyKinematics>(body).expect("Hylbert stands at the desk").pos
+    };
+    go_to(&mut app, at, "Hylbert");
+    tap(&mut app, KeyCode::KeyF);
+    for _ in 0..30 {
+        if dialog_active(&app) {
+            break;
+        }
+        app.update();
+    }
+    choose(&mut app, "Can the lift take me to a room?");
+    for _ in 0..40 {
+        if app.world().resource::<HotelExpress>().open.is_some() {
+            break;
+        }
+        tap(&mut app, KeyCode::Space);
+    }
+    assert!(app.world().resource::<HotelExpress>().open.is_some(), "the choice opened the keypad");
+    for _ in 0..10 {
+        app.update();
+    }
+    app.world_mut().resource_mut::<ExpressPresses>().keys.extend(
+        [ExpressKey::Digit(4), ExpressKey::Digit(2), ExpressKey::Go]);
+    for _ in 0..10 {
+        app.update();
+    }
+    crate::common::world::settle(&mut app);
+    assert_eq!(live_room(&mut app), "hotel/corridor/6");
 }
 
 /// The lift only goes up: its car carries the rider out of the top of the

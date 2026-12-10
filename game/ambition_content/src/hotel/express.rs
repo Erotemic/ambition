@@ -1,9 +1,11 @@
 //! Hylbert's express lift: enter a full decimal room number and go to its
 //! section, at its door.
 //!
-//! Hylbert opens the keypad from his dialogue (`<<hotel_express>>`). The
-//! keypad is local state of one seat ([`HotelExpress`]): no simulation state
-//! changes until the player presses GO. GO sends one ordinary
+//! The keypad is the panel of the hotel's lift: the lift is a room off the
+//! lobby, and its panel (the switch [`LIFT_PANEL`]) opens the keypad for the
+//! seat whose body pressed it. The keypad is local state of one seat
+//! ([`HotelExpress`]): no simulation state changes until the player presses
+//! GO. GO sends one ordinary
 //! [`RoomTravelRequested`] through the host intent ledger, to the room's
 //! corridor section, arriving through the room's door. No section between
 //! the lobby and the room is resolved.
@@ -401,8 +403,58 @@ pub fn hotel_express_is_or_was_open(express: Res<HotelExpress>, mut was: Local<b
     run
 }
 
+/// The switch id of the lift's panel (`make_specs.py` `hotel_lift`).
+pub const LIFT_PANEL: &str = "hotel_lift_panel";
+
+/// A body pressed the lift's panel on a simulation tick.
+#[derive(Message, Clone, Debug)]
+pub struct LiftPanelPressed {
+    pub body: ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId,
+}
+
+/// Note each press of the lift's panel in this tick's switch activations.
+pub fn note_lift_panel_presses(
+    switches: Option<Res<ambition_platformer2d_interaction::switches::ResolvedSwitchActivations>>,
+    mut pressed: MessageWriter<LiftPanelPressed>,
+) {
+    for activation in switches.iter().flat_map(|switches| switches.0.iter()) {
+        if activation.id == LIFT_PANEL {
+            if let Some(body) = &activation.subject {
+                pressed.write(LiftPanelPressed { body: body.clone() });
+            }
+        }
+    }
+}
+
+/// Open the keypad for the seat whose body pressed the panel. A replayed
+/// tick presses it again, and an open keypad stays as it is.
+pub fn open_from_the_lift_panel(
+    mut pressed: MessageReader<LiftPanelPressed>,
+    drivers: Query<&ambition_platformer2d::characters::control::DrivingParticipant>,
+    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
+    mut express: ResMut<HotelExpress>,
+) {
+    for press in pressed.read() {
+        let Some(seat) = bodies.entity_of(&press.body).and_then(|body| drivers.get(body).ok()).map(|driver| driver.0 .0)
+        else {
+            continue;
+        };
+        if express.open.as_ref().is_none_or(|open| open.seat != seat) {
+            express.open(seat);
+        }
+    }
+}
+
 /// Install the keypad's state, input claim and drive.
 pub(crate) fn register(app: &mut App) {
+    use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
+    app.add_message::<LiftPanelPressed>();
+    let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        note_lift_panel_presses.after(ambition_platformer2d_interaction::switches::SwitchActivationDrained),
+    );
+    app.add_systems(Update, open_from_the_lift_panel.before(drive_hotel_express));
     app.init_resource::<HotelExpress>()
         .init_resource::<ExpressPresses>()
         .init_resource::<ExpressDisplayLines>()
@@ -419,30 +471,6 @@ pub(crate) fn register(app: &mut App) {
                     .after(ambition_platformer2d::input::MenuFrameConsume),
             ),
         );
-}
-
-/// `<<hotel_express>>`: open the keypad for the seat that talks to Hylbert.
-#[cfg(feature = "ui")]
-pub fn cmd_hotel_express(
-    conversation: ambition_conversation::RunnerConversation,
-    mut express: ResMut<HotelExpress>,
-) {
-    let seat = match conversation.input_owner() {
-        Some(ambition_input::InputOwner::Participant(id)) => id.slot(),
-        _ => ambition_platformer2d::characters::control::PlayerSlot::PRIMARY.0,
-    };
-    express.open(seat);
-}
-
-/// Install `<<hotel_express>>` on the dialogue runner.
-#[cfg(feature = "ui")]
-pub fn install_hotel_yarn_binding(
-    commands: &mut Commands,
-    runner: &mut bevy_yarnspinner::prelude::DialogueRunner,
-    _mirror: &ambition_dialog::YarnStateMirror,
-) {
-    let id = commands.register_system(cmd_hotel_express);
-    runner.commands_mut().add_command("hotel_express", id);
 }
 
 #[cfg(test)]

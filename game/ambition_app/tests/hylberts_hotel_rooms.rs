@@ -9,6 +9,8 @@ use crate::common::world::{a_session_in, go, live_room, settle};
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
 
 const LOBBY: &str = "math_hotel_lobby";
+/// The lift, a room off the lobby: its panel opens the express keypad.
+const LIFT: &str = "math_hotel_lift";
 
 /// Where the primary body stands.
 fn standing(app: &mut bevy::prelude::App) -> ae::Vec2 {
@@ -56,8 +58,8 @@ fn the_corridor_goes_on_section_by_section_and_each_door_is_its_room() {
 }
 
 /// A room of a thousand digits is entered by the ordinary crossing, cold,
-/// and left by its door into its own section, whose service lift goes down
-/// to the lobby: nobody walks back past every number before it.
+/// and left by its door into its own section, whose service lift goes back
+/// to the lift: nobody walks back past every number before it.
 #[test]
 fn a_room_of_a_thousand_digits_is_a_room_with_a_way_home() {
     let digits: String = std::iter::once('3').chain(std::iter::repeat_n('1', 999)).collect();
@@ -72,7 +74,7 @@ fn a_room_of_a_thousand_digits_is_a_room_with_a_way_home() {
     assert_eq!(live_room(&mut app), address);
     go(&mut app, &section, Some("guest_room_door"));
     came_out_of(&mut app, &door);
-    go(&mut app, LOBBY, Some("service_lift"));
+    go(&mut app, LIFT, Some("service_lift"));
 }
 
 /// The characters an address's room places (its `NpcSpawn`s).
@@ -196,6 +198,45 @@ mod express {
         came_out_of(app, &format!("guest_door_{}", room.door()));
     }
 
+    /// The lift is a room off the lobby: Interact at its panel opens the
+    /// keypad, and the number entered goes to its door.
+    #[test]
+    fn the_lift_panel_opens_the_keypad() {
+        use ambition_platformer2d::engine_core::AabbExt as _;
+        let mut app = a_session_in(LOBBY);
+        go(&mut app, LIFT, Some("math_hotel_lobby_lift"));
+        let panel = {
+            let world = app.world_mut();
+            world
+                .query::<(&ambition_platformer2d::combat::components::FeatureId, &ae::BodyKinematics)>()
+                .iter(world)
+                .find(|(feature, _)| feature.0 == ambition_content::hotel::express::LIFT_PANEL)
+                .map(|(_, kin)| kin.pos)
+        };
+        let panel = panel.unwrap_or_else(|| {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).unwrap().clone();
+            let switch = definition.spec().placements.iter().find(|record| record.id.as_str().contains("hotel_lift_panel")
+                || record.name == "the lift panel").expect("the lift has its panel").aabb;
+            switch.center()
+        });
+        crate::common::world::go_to(&mut app, panel, "the lift panel");
+        for _ in 0..4 {
+            if app.world().resource::<HotelExpress>().open.is_some() {
+                break;
+            }
+            crate::alices_reading_reaches_bob::tap(&mut app, bevy::prelude::KeyCode::KeyF);
+        }
+        assert!(app.world().resource::<HotelExpress>().open.is_some(), "Interact at the panel opens the keypad");
+        for _ in 0..4 {
+            app.update();
+        }
+        press(&mut app, digits_of("42").into_iter().chain([ExpressKey::Go]));
+        settle(&mut app);
+        assert_eq!(live_room(&mut app), "hotel/corridor/6");
+        came_out_of(&mut app, "guest_door_5");
+        go(&mut app, LIFT, Some("service_lift"));
+    }
+
     /// Numbers of 10, 100, 500 and 1,000 digits each send the lift to their
     /// own section, at their own door; the 10- and 1,000-digit rooms are
     /// entered, left by their door, and the service lift goes home. No
@@ -213,7 +254,7 @@ mod express {
                 go(&mut app, &corridor_address(&room.section()), Some("guest_room_door"));
                 came_out_of(&mut app, &door);
             }
-            go(&mut app, LOBBY, Some("service_lift"));
+            go(&mut app, LIFT, Some("service_lift"));
         }
     }
 

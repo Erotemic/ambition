@@ -214,9 +214,6 @@ title: georg_canter
 title: davy_hylbert
 ---
 Davy Hylbert: Sorry, we're full tonight.
--> Can the lift take me to a room?
-    Davy Hylbert: Any room. Give me the whole number, every digit. The lift does not round.
-    <<hotel_express>>
 -> What's behind the staff door?
     Davy Hylbert: The shifting wing. Housekeeping moves the rooms every night, so nobody stays the same night twice.
     Davy Hylbert: North stairs or south stairs? They don't come out in the same place.
@@ -231,7 +228,7 @@ Davy Hylbert: Sorry, we're full tonight.
 -> Where does Girdle live?
     <<if boss_cleared_verdict("hylbert_hotel.gram_reaper") == "satisfied">>
         Davy Hylbert: You got rid of the Reaper, so I owe you one. Room 46138310684631787371750.
-        Davy Hylbert: Type the whole number into the lift. He did not ask for a short one.
+        Davy Hylbert: Type the whole number into the lift's panel. He did not ask for a short one.
     <<elseif boss_cleared_verdict("hylbert_hotel.gram_reaper") == "not_satisfied">>
         Davy Hylbert: Girdle asked for a formula, not a number. It's in the register: one prime for each symbol, raised to the symbol's code.
         Davy Hylbert: Clear the spectral wing of the Reaper and I'll save you the arithmetic.

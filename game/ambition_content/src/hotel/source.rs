@@ -32,6 +32,10 @@ pub mod authored {
     pub const LOBBY_TO_ROOMS: &str = "math_hotel_lobby_east";
     /// The lobby's lift door: where a service lift comes out.
     pub const LOBBY_LIFT: &str = "math_hotel_lobby_lift";
+    /// The lift, a room off the lobby, and its door: every section's service
+    /// lift comes back here, where the panel takes another number.
+    pub const LIFT: &str = "math_hotel_lift";
+    pub const LIFT_DOOR: &str = "math_hotel_lift_door";
     /// Section 0: the landing, with the hotel's named residents and the
     /// haunted wing's door.
     pub const LANDING: &str = "math_hotel_corridor";
@@ -179,9 +183,9 @@ impl HylbertHotel {
             exits.push(exit(CORRIDOR_EAST, corridor_address(&east), CORRIDOR_WEST));
         }
         // The landing is the lobby's neighbour; every other section has a
-        // service lift down to the lobby.
+        // service lift back to the lift, where the panel takes another number.
         if !section.is_first() {
-            exits.push(exit(SERVICE_LIFT, LOBBY, LOBBY_LIFT));
+            exits.push(exit(SERVICE_LIFT, LIFT, LIFT_DOOR));
         }
         let rooms: Vec<RoomNumber> = (0..DOORS_PER_SECTION).filter_map(|door| section.room(door)).collect();
         for (door, room) in rooms.iter().enumerate() {

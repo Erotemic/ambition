@@ -25,7 +25,6 @@ const STREET: &str = "math_town_street";
 const LOBBY: &str = "math_hotel_lobby";
 /// Section 0 of the corridor: the landing beside the lobby.
 const CORRIDOR: &str = "hotel/corridor/0";
-const LIFT: &str = "math_hotel_lift";
 const SPECTRAL_LANDING: &str = "math_hotel_spectral_landing";
 const SPECTRAL_SERVICE: &str = "math_hotel_service_landing";
 const REAPER_HALL: &str = "math_hotel_gram_reaper";
@@ -156,27 +155,6 @@ fn the_corridor_of_hylberts_hotel_always_has_one_more_room() {
     go(&mut app, STREET, Some("math_hotel_lobby_door"));
 }
 
-/// Hylbert's express lift is offered by his talk: the choice opens the
-/// keypad (`<<hotel_express>>`), and the number entered goes to its door.
-#[test]
-#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
-fn hylbert_offers_the_express_lift() {
-    use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress};
-    let mut app = a_session_in(LOBBY);
-    ask_hylbert(&mut app, &["Can the lift take me to a room?"]);
-    assert!(app.world().resource::<HotelExpress>().open.is_some(), "the choice opened the keypad");
-    for _ in 0..10 {
-        app.update();
-    }
-    app.world_mut().resource_mut::<ExpressPresses>().keys.extend(
-        [ExpressKey::Digit(4), ExpressKey::Digit(2), ExpressKey::Go]);
-    for _ in 0..10 {
-        app.update();
-    }
-    crate::common::world::settle(&mut app);
-    assert_eq!(live_room(&mut app), "hotel/corridor/6");
-}
-
 /// Talk to Hylbert at the desk and take the choice `choice`; press on
 /// through his answer.
 fn ask_hylbert(app: &mut bevy::prelude::App, choices: &[&str]) {
@@ -220,55 +198,6 @@ fn hylbert_sends_the_player_to_a_new_stay_of_the_shifting_wing() {
         assert!(flag(&app, &stay_flag(1, stay)), "the save records stay {stay}");
         go(&mut app, LOBBY, Some(authored::EXIT));
     }
-}
-
-/// The lift only goes up: its car carries the rider out of the top of the
-/// shaft, the top comes back in at the bottom, and the car is waiting there.
-#[test]
-#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
-fn hylberts_lift_only_goes_up() {
-    let mut app = a_session_in(LOBBY);
-    go(&mut app, LIFT, Some("math_hotel_lobby_lift"));
-    go(&mut app, LOBBY, Some("math_hotel_lift_door"));
-    go(&mut app, LIFT, Some("math_hotel_lobby_lift"));
-    // Onto the car (its top 68 over the bottom of the 1600-tall shaft).
-    {
-        use ambition_platformer2d::platformer::markers::PrimaryPlayer;
-        use bevy::prelude::With;
-        let half = {
-            let mut query = app.world_mut().query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
-            query.iter(app.world()).next().expect("a primary player").size().y * 0.5
-        };
-        let mut query = app.world_mut().query_filtered::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), With<PrimaryPlayer>>();
-        let world = app.world_mut();
-        let (mut cluster_item, mut motion_model) = query.iter_mut(world).next().expect("a primary player");
-        let mut clusters = cluster_item.as_clusters_mut();
-        ae::movement::transit_body(&mut motion_model, &mut clusters, ae::Vec2::new(384.0, 1600.0 - 68.0 - half - 1.0), ae::movement::TransitVelocity::Zero);
-    }
-    // Rising, then low again (it came round), twice.
-    let mut laps = 0;
-    let mut was_high = false;
-    for _ in 0..60 * 40 {
-        app.update();
-        assert_eq!(live_room(&mut app), LIFT, "the lift let the rider out");
-        let world = app.world_mut();
-        let y = world
-            .query_filtered::<&ae::BodyKinematics, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
-            .single(world)
-            .expect("one primary player")
-            .pos
-            .y;
-        if y < 400.0 {
-            was_high = true;
-        } else if was_high && y > 1300.0 {
-            laps += 1;
-            was_high = false;
-            if laps == 2 {
-                break;
-            }
-        }
-    }
-    assert_eq!(laps, 2, "the rider did not come round the shaft twice");
 }
 
 /// The corridor's guests talk: the barber, Furrier and Python Goras, each at

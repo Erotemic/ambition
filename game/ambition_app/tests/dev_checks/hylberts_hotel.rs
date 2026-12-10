@@ -23,8 +23,8 @@ use crate::common::world::{a_session_in, clear_the_foes, go, go_to, live_room, t
 
 const STREET: &str = "math_town_street";
 const LOBBY: &str = "math_hotel_lobby";
-/// Section 0 of the corridor: the landing beside the lobby.
-const CORRIDOR: &str = "hotel/corridor/0";
+/// Floor 0's corridor, off the lobby.
+const CORRIDOR: &str = "hotel/floor/0";
 const SPECTRAL_LANDING: &str = "math_hotel_spectral_landing";
 const SPECTRAL_SERVICE: &str = "math_hotel_service_landing";
 const REAPER_HALL: &str = "math_hotel_gram_reaper";
@@ -43,9 +43,9 @@ fn protect_the_walker(app: &mut bevy::prelude::App) {
 #[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
     use ambition_platformer2d::characters::actor::CharacterForm;
-    let mut app = a_session_in(CORRIDOR);
+    let mut app = a_session_in(LOBBY);
     protect_the_walker(&mut app);
-    go(&mut app, SPECTRAL_LANDING, Some("spectral_door"));
+    go(&mut app, SPECTRAL_LANDING, Some("math_hotel_lobby_spectral"));
     assert!(standing_walls(&mut app).contains("math_hotel_spectral_landing_lift_lock"));
     let mut cast = std::collections::BTreeSet::new();
     for room in [SPECTRAL_LANDING, "math_hotel_eigen_gallery", "math_hotel_spectral_gap", "math_hotel_shifted_suites", SPECTRAL_SERVICE] {
@@ -136,21 +136,17 @@ fn defeating_the_gram_reaper_opens_the_treasury_and_keeps_it_open() {
     assert!(!standing_walls(&mut app).contains("hylbert_reaper_treasury_seal"));
 }
 
-/// From the street into the lobby, east through three numbered sections
-/// (each its own section, not a loop), and back west to the street.
+/// From the street into the lobby, east into floor 0's corridor, into its
+/// first room and out, and back west to the street.
 #[test]
 #[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
-fn the_corridor_of_hylberts_hotel_always_has_one_more_room() {
+fn the_ground_floor_of_hylberts_hotel_is_walked_from_the_street_and_back() {
     let mut app = a_session_in(LOBBY);
     go(&mut app, STREET, Some("math_hotel_lobby_door"));
     go(&mut app, LOBBY, Some("math_hotel_lobby_street"));
     go(&mut app, CORRIDOR, Some("math_hotel_lobby_east"));
-    for section in 1..=3 {
-        go(&mut app, &format!("hotel/corridor/{section}"), Some("corridor_east"));
-    }
-    for section in (0..=2).rev() {
-        go(&mut app, &format!("hotel/corridor/{section}"), Some("corridor_west"));
-    }
+    go(&mut app, "hotel/guest/1", Some("guest_door_0"));
+    go(&mut app, CORRIDOR, Some("guest_room_door"));
     go(&mut app, LOBBY, Some("corridor_west"));
     go(&mut app, STREET, Some("math_hotel_lobby_door"));
 }

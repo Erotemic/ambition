@@ -8,7 +8,7 @@
     // where the source says, so no authored link names them.
     templates: [
         "math_hotel_corridor",
-        "math_hotel_corridor_section",
+        "math_hotel_floor",
         "math_hotel_guest_room",
         "math_hotel_guest_room_twin",
         "math_hotel_guest_suite",

@@ -1430,10 +1430,10 @@ fn a_remote_leaders_party_preferences_agree_after_late_input_and_rollback() {
     assert!(differing.is_empty(), "the confirmed peer state differs: {differing:?}");
 }
 
-/// A guest room of Hylbert's Hotel and its corridor section: two rooms that
+/// A guest room of Hylbert's Hotel and its floor's corridor: two rooms that
 /// no catalog lists, resolved by address on each peer.
 const GUEST: &str = "hotel/guest/7";
-const SECTION: &str = "hotel/corridor/1";
+const SECTION: &str = "hotel/floor/1";
 
 /// Put Alice and Bob on the guest room's door to its section.
 fn each_player_on_the_guest_door(sim: &mut Platformer2dSimHarness) {

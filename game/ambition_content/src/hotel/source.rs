@@ -1,26 +1,30 @@
-//! The hotel's room source: every corridor section, guest room and courtyard
-//! section, resolved from its address and the authored templates.
+//! The hotel's room source: every floor's corridor, guest room and
+//! courtyard row, resolved from its address and the authored templates.
 //!
 //! Addresses (canonical decimal, no leading zero):
 //!
-//! - `hotel/corridor/<c>`: corridor section `c` (from 0), rooms `6c+1..=6c+6`.
+//! - `hotel/floor/<f>`: the corridor of floor `f` (from 0), rooms
+//!   `6f+1..=6f+6`. Floor 0's corridor opens off the lobby; every other
+//!   floor's corridor has the lift's landing at its west end. No corridor
+//!   leads to another floor: the lift does.
 //! - `hotel/guest/<n>`: guest room `n` (from 1).
-//! - `hotel/courtyard/<k>`: courtyard section `k` (from 0), behind Girdle's
+//! - `hotel/courtyard/<k>`: courtyard row `k` (from 0), behind Girdle's
 //!   apartment.
 //!
 //! Each room is a template of `math.ldtk` instantiated at its address
 //! ([`RoomSpec::instantiated_at`]), so the content is authored in the map,
-//! and its exits are stated here from the address alone. No section is
-//! enumerated: section `c` names its neighbours `c - 1` and `c + 1`.
+//! and its exits are stated here from the address alone. A template authors
+//! no exit of its own (`check_world_graph_is_navigable.py`). No floor is
+//! enumerated.
 
 use ambition_platformer2d::world::rooms::seed::RoomSeed;
 use ambition_platformer2d::world::rooms::{ResolvedRoom, RoomExit, RoomSet, RoomSource, RoomSpec};
 
-use super::number::{RoomNumber, SectionIndex, DOORS_PER_SECTION, MAX_ROOM_NUMBER_DIGITS};
+use super::number::{CourtyardRow, FloorIndex, RoomNumber, MAX_ROOM_NUMBER_DIGITS, ROOMS_PER_FLOOR};
 
 /// The address domain the hotel owns.
 pub const DOMAIN: &str = "hotel/";
-const CORRIDOR: &str = "hotel/corridor/";
+const FLOOR: &str = "hotel/floor/";
 const GUEST: &str = "hotel/guest/";
 const COURTYARD: &str = "hotel/courtyard/";
 
@@ -28,36 +32,38 @@ const COURTYARD: &str = "hotel/courtyard/";
 /// `game/ambition_map_assets/ambition_content/generators/math_town/make_specs.py`).
 pub mod authored {
     pub const LOBBY: &str = "math_hotel_lobby";
-    /// The lobby's way east into the rooms.
+    /// The lobby's way east into floor 0's corridor.
     pub const LOBBY_TO_ROOMS: &str = "math_hotel_lobby_east";
-    /// The lobby's lift door: where a service lift comes out.
+    /// The lobby's lift doors: floor 0's landing.
     pub const LOBBY_LIFT: &str = "math_hotel_lobby_lift";
-    /// The lift, a room off the lobby, and its door: every section's service
-    /// lift comes back here, where the panel takes another number.
+    /// The lift's cabin, and its doors.
     pub const LIFT: &str = "math_hotel_lift";
     pub const LIFT_DOOR: &str = "math_hotel_lift_door";
-    /// Section 0: the landing, with the hotel's named residents and the
-    /// haunted wing's door.
-    pub const LANDING: &str = "math_hotel_corridor";
-    /// Every other section.
-    pub const SECTION: &str = "math_hotel_corridor_section";
+    /// Floor 0's corridor, with the hotel's named residents.
+    pub const GROUND_FLOOR: &str = "math_hotel_corridor";
+    /// Every other floor's corridor.
+    pub const FLOOR: &str = "math_hotel_floor";
     /// Ordinary guest rooms, chosen by the room's seed.
     pub const GUEST_ROOMS: [&str; 2] = ["math_hotel_guest_room", "math_hotel_guest_room_twin"];
     /// A suite: the room of a perfect square.
     pub const SUITE: &str = "math_hotel_guest_suite";
     /// Girdle's apartment, with its kitchen and the door to the courtyard.
     pub const GIRDLE_APARTMENT: &str = "math_hotel_girdle_apartment";
-    /// A section of the courtyard where the orange trees grow.
+    /// A row of the courtyard where the orange trees grow.
     pub const COURTYARD: &str = "math_hotel_courtyard";
+    /// Every template the hotel copies to its addresses.
+    pub const TEMPLATES: [&str; 7] =
+        [GROUND_FLOOR, FLOOR, GUEST_ROOMS[0], GUEST_ROOMS[1], SUITE, GIRDLE_APARTMENT, COURTYARD];
 
+    /// Floor 0's corridor's way west, to the lobby.
     pub const CORRIDOR_WEST: &str = "corridor_west";
-    pub const CORRIDOR_EAST: &str = "corridor_east";
-    pub const SERVICE_LIFT: &str = "service_lift";
+    /// A floor's lift doors, at the west end of its corridor.
+    pub const LIFT_LANDING: &str = "lift_landing";
     /// `guest_door_0` .. `guest_door_5`, west to east.
     pub const GUEST_DOOR: &str = "guest_door_";
     /// A guest room's door back to its corridor.
     pub const ROOM_DOOR: &str = "guest_room_door";
-    /// The apartment's door to the courtyard, and each courtyard section's
+    /// The apartment's door to the courtyard, and each courtyard row's
     /// door back to the apartment.
     pub const COURTYARD_DOOR: &str = "courtyard_door";
     pub const COURTYARD_WEST: &str = "courtyard_west";
@@ -65,7 +71,7 @@ pub mod authored {
 
     /// The debug labels a generated room writes its numbers on.
     pub const DOOR_SIGN: &str = "guest_door_sign_";
-    pub const SECTION_SIGN: &str = "corridor_sign";
+    pub const FLOOR_SIGN: &str = "corridor_sign";
     pub const ROOM_SIGN: &str = "guest_room_sign";
     /// An ordinary room's occupancy card, and the occupant's luggage.
     pub const STATE_SIGN: &str = "guest_room_state";
@@ -95,22 +101,22 @@ pub const ROOM_SIGN_CHARS: usize = 32;
 /// A hotel address, parsed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HotelAddress {
-    Corridor(SectionIndex),
+    Floor(FloorIndex),
     Guest(RoomNumber),
-    Courtyard(SectionIndex),
+    Courtyard(CourtyardRow),
 }
 
 impl HotelAddress {
     /// Parse a canonical hotel address; `None` for any other spelling.
     pub fn parse(address: &str) -> Option<Self> {
-        if let Some(section) = address.strip_prefix(CORRIDOR) {
-            return SectionIndex::parse_canonical(section).map(Self::Corridor);
+        if let Some(floor) = address.strip_prefix(FLOOR) {
+            return FloorIndex::parse_canonical(floor).map(Self::Floor);
         }
         if let Some(number) = address.strip_prefix(GUEST) {
             return RoomNumber::parse_canonical(number).map(Self::Guest);
         }
-        if let Some(section) = address.strip_prefix(COURTYARD) {
-            return SectionIndex::parse_canonical(section).map(Self::Courtyard);
+        if let Some(row) = address.strip_prefix(COURTYARD) {
+            return CourtyardRow::parse_canonical(row).map(Self::Courtyard);
         }
         None
     }
@@ -118,9 +124,9 @@ impl HotelAddress {
     /// The canonical address.
     pub fn address(&self) -> String {
         match self {
-            Self::Corridor(section) => format!("{CORRIDOR}{}", section.digits()),
+            Self::Floor(floor) => format!("{FLOOR}{}", floor.digits()),
             Self::Guest(room) => format!("{GUEST}{}", room.digits()),
-            Self::Courtyard(section) => format!("{COURTYARD}{}", section.digits()),
+            Self::Courtyard(row) => format!("{COURTYARD}{}", row.digits()),
         }
     }
 }
@@ -130,12 +136,23 @@ pub fn guest_address(room: &RoomNumber) -> String {
     HotelAddress::Guest(room.clone()).address()
 }
 
-/// The address of corridor section `section`.
-pub fn corridor_address(section: &SectionIndex) -> String {
-    HotelAddress::Corridor(section.clone()).address()
+/// The address of floor `floor`'s corridor.
+pub fn floor_address(floor: &FloorIndex) -> String {
+    HotelAddress::Floor(floor.clone()).address()
 }
 
-/// The id of the corridor zone at door `door` (0 to 5) of a section.
+/// Where the lift's doors open at floor `floor`: `(room, zone)`. Floor 0's
+/// landing is the lobby; every other floor's is the west end of its
+/// corridor.
+pub fn landing(floor: &FloorIndex) -> (String, String) {
+    if floor.is_ground() {
+        (authored::LOBBY.to_string(), authored::LOBBY_LIFT.to_string())
+    } else {
+        (floor_address(floor), authored::LIFT_LANDING.to_string())
+    }
+}
+
+/// The id of the corridor zone at door `door` (0 to 5) of a floor.
 pub fn guest_door(door: u32) -> String {
     format!("{}{door}", authored::GUEST_DOOR)
 }
@@ -164,40 +181,39 @@ impl HylbertHotel {
         world.definition_by_id(id).ok_or_else(|| format!("the hotel's template `{id}` is not authored"))
     }
 
-    /// The template's own authored exits whose zones this room does not
-    /// state: a landing's door to the haunted wing.
-    fn authored_exits(template: &ambition_platformer2d::world::rooms::LiveRoomDefinition, stated: &[RoomExit]) -> Vec<RoomExit> {
-        template.exits().iter().filter(|exit| stated.iter().all(|own| own.zone != exit.zone)).cloned().collect()
-    }
-
-    fn corridor(&self, section: &SectionIndex, world: &RoomSet) -> Result<ResolvedRoom, String> {
+    fn floor(&self, floor: &FloorIndex, world: &RoomSet) -> Result<ResolvedRoom, String> {
         use authored::*;
-        let template = Self::template(world, if section.is_first() { LANDING } else { SECTION })?;
-        let address = corridor_address(section);
+        let template = Self::template(world, if floor.is_ground() { GROUND_FLOOR } else { FLOOR })?;
+        let address = floor_address(floor);
         let mut spec = template.spec().instantiated_at(&address);
-        let mut exits = vec![match section.west() {
-            None => exit(CORRIDOR_WEST, LOBBY, LOBBY_TO_ROOMS),
-            Some(west) => exit(CORRIDOR_WEST, corridor_address(&west), CORRIDOR_EAST),
+        // Floor 0 opens off the lobby; every other floor's corridor starts
+        // at the lift. Its doors go to the lift's cabin, whose own doors
+        // open where the cabin stops (`super::lift`).
+        let mut exits = vec![if floor.is_ground() {
+            exit(CORRIDOR_WEST, LOBBY, LOBBY_TO_ROOMS)
+        } else {
+            exit(LIFT_LANDING, LIFT, LIFT_DOOR)
         }];
-        if let Some(east) = section.east() {
-            exits.push(exit(CORRIDOR_EAST, corridor_address(&east), CORRIDOR_WEST));
-        }
-        // The landing is the lobby's neighbour; every other section has a
-        // service lift back to the lift, where the panel takes another number.
-        if !section.is_first() {
-            exits.push(exit(SERVICE_LIFT, LIFT, LIFT_DOOR));
-        }
-        let rooms: Vec<RoomNumber> = (0..DOORS_PER_SECTION).filter_map(|door| section.room(door)).collect();
+        let rooms = floor.rooms();
         for (door, room) in rooms.iter().enumerate() {
             exits.push(exit(guest_door(door as u32), guest_address(room), ROOM_DOOR));
             sign(&mut spec, &format!("{DOOR_SIGN}{door}"), room.sign_text(DOOR_SIGN_CHARS));
         }
-        if let (Some(first), Some(last)) = (rooms.first(), rooms.last()) {
-            let text = format!("Rooms {} to {}", first.sign_text(DOOR_SIGN_CHARS), last.sign_text(DOOR_SIGN_CHARS));
-            sign(&mut spec, SECTION_SIGN, text.clone());
-            spec.metadata.title = Some(format!("Hylbert's Hotel: {}", text.to_lowercase()));
+        // The last floor in budget has fewer rooms: the doors past its last
+        // number are not there (no zone, so no drawn door, and no sign).
+        for door in rooms.len() as u32..ROOMS_PER_FLOOR {
+            spec.loading_zones.retain(|zone| zone.id != guest_door(door));
+            spec.debug_labels.retain(|label| label.name != format!("{DOOR_SIGN}{door}"));
         }
-        exits.extend(Self::authored_exits(&template, &exits));
+        let (first, last) = (rooms.first().expect("a floor has a room"), rooms.last().expect("a floor has a room"));
+        let text = format!(
+            "Floor {} · rooms {} to {}",
+            floor.sign_text(DOOR_SIGN_CHARS),
+            first.sign_text(DOOR_SIGN_CHARS),
+            last.sign_text(DOOR_SIGN_CHARS)
+        );
+        sign(&mut spec, FLOOR_SIGN, text.clone());
+        spec.metadata.title = Some(format!("Hylbert's Hotel: {}", text.to_lowercase()));
         Ok(ResolvedRoom { spec, exits })
     }
 
@@ -241,34 +257,37 @@ impl HylbertHotel {
         } else {
             format!("Hylbert's Hotel: room {}", room.sign_text(DOOR_SIGN_CHARS))
         });
-        let mut exits = vec![exit(ROOM_DOOR, corridor_address(&room.section()), guest_door(room.door()))];
+        let mut exits = vec![exit(ROOM_DOOR, floor_address(&room.floor()), guest_door(room.door()))];
         if template_id == GIRDLE_APARTMENT {
-            exits.push(exit(COURTYARD_DOOR, HotelAddress::Courtyard(SectionIndex::first()).address(), COURTYARD_DOOR));
+            exits.push(exit(COURTYARD_DOOR, HotelAddress::Courtyard(CourtyardRow::first()).address(), COURTYARD_DOOR));
         }
-        exits.extend(Self::authored_exits(&template, &exits));
         Ok(ResolvedRoom { spec, exits })
     }
 
-    fn courtyard(&self, section: &SectionIndex, world: &RoomSet) -> Result<ResolvedRoom, String> {
+    fn courtyard(&self, row: &CourtyardRow, world: &RoomSet) -> Result<ResolvedRoom, String> {
         use authored::*;
         let template = Self::template(world, COURTYARD)?;
-        let address = HotelAddress::Courtyard(section.clone()).address();
+        let address = HotelAddress::Courtyard(row.clone()).address();
         let mut spec = template.spec().instantiated_at(&address);
         spec.metadata.title = Some(format!(
             "Girdle's courtyard: row {}",
-            super::number::abbreviate(&section.digits(), DOOR_SIGN_CHARS)
+            super::number::abbreviate(&row.digits(), DOOR_SIGN_CHARS)
         ));
-        // Every section has a gate back to the apartment, so no walk back
+        // Every row has a gate back to the apartment, so no walk back
         // through the rows is needed.
         let apartment = guest_address(&Self::girdle_room());
         let mut exits = vec![exit(COURTYARD_DOOR, apartment.clone(), COURTYARD_DOOR)];
-        if let Some(west) = section.west() {
+        if let Some(west) = row.west() {
             exits.push(exit(COURTYARD_WEST, HotelAddress::Courtyard(west).address(), COURTYARD_EAST));
+        } else {
+            // Row 0's west is the garden wall: no way there.
+            spec.loading_zones.retain(|zone| zone.id != COURTYARD_WEST);
         }
-        if let Some(east) = section.east() {
+        if let Some(east) = row.east() {
             exits.push(exit(COURTYARD_EAST, HotelAddress::Courtyard(east).address(), COURTYARD_WEST));
+        } else {
+            spec.loading_zones.retain(|zone| zone.id != COURTYARD_EAST);
         }
-        exits.extend(Self::authored_exits(&template, &exits));
         Ok(ResolvedRoom { spec, exits })
     }
 }
@@ -300,7 +319,7 @@ impl RoomSource for HylbertHotel {
 
     fn identity(&self) -> String {
         format!(
-            "hylbert_hotel v1; seed {}; doors {DOORS_PER_SECTION}; digits {MAX_ROOM_NUMBER_DIGITS}; girdle {GIRDLE_ROOM}; {}",
+            "hylbert_hotel v2; seed {}; rooms per floor {ROOMS_PER_FLOOR}; digits {MAX_ROOM_NUMBER_DIGITS}; girdle {GIRDLE_ROOM}; {}",
             self.seed,
             ambition_platformer2d::world::rooms::seed::SEED_CONTEXT,
         )
@@ -308,9 +327,9 @@ impl RoomSource for HylbertHotel {
 
     fn resolve(&self, address: &str, world: &RoomSet) -> Result<ResolvedRoom, String> {
         match HotelAddress::parse(address) {
-            Some(HotelAddress::Corridor(section)) => self.corridor(&section, world),
+            Some(HotelAddress::Floor(floor)) => self.floor(&floor, world),
             Some(HotelAddress::Guest(room)) => self.guest(&room, world),
-            Some(HotelAddress::Courtyard(section)) => self.courtyard(&section, world),
+            Some(HotelAddress::Courtyard(row)) => self.courtyard(&row, world),
             None => Err(format!("`{address}` is not a room of the hotel")),
         }
     }

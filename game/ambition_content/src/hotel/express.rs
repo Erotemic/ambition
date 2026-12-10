@@ -24,7 +24,7 @@
 use bevy::prelude::*;
 
 use super::number::{abbreviate, RoomNumber, MAX_ROOM_NUMBER_DIGITS};
-use super::source::{corridor_address, guest_door};
+use super::source::landing;
 use ambition_platformer2d::session::rooms::RoomTravelRequested;
 
 /// The input context of the open keypad: it takes the seat's input from
@@ -68,20 +68,17 @@ pub const GO_AT: (usize, usize) = (3, 2);
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExpressTrip {
     pub room: RoomNumber,
-    /// The corridor section of the room.
+    /// The landing of the room's floor.
     pub destination: String,
-    /// The section's zone at the room's door.
+    /// The landing's lift doors.
     pub arrive_through: String,
 }
 
 impl ExpressTrip {
-    /// The trip to `room`: its section, at its door.
+    /// The trip to `room`: the lift's landing on its floor.
     pub fn to(room: RoomNumber) -> Self {
-        Self {
-            destination: corridor_address(&room.section()),
-            arrive_through: guest_door(room.door()),
-            room,
-        }
+        let (destination, arrive_through) = landing(&room.floor());
+        Self { destination, arrive_through, room }
     }
 }
 
@@ -208,10 +205,10 @@ impl ExpressKeypad {
     pub fn summary(&self) -> String {
         match RoomNumber::parse(&self.digits) {
             Ok(room) => format!(
-                "{} digit{} · section {}, door {}",
+                "{} digit{} · floor {}, door {}",
                 self.digits.len(),
                 if self.digits.len() == 1 { "" } else { "s" },
-                abbreviate(&room.section().digits(), 23),
+                abbreviate(&room.floor().digits(), 23),
                 room.door() + 1,
             ),
             Err(_) => "Enter a room number.".to_string(),
@@ -485,21 +482,21 @@ mod tests {
         keypad
     }
 
-    /// GO sends the room's section and door; no section is enumerated.
+    /// GO sends the lift to the room's floor; no floor between is resolved.
     #[test]
-    fn go_sends_the_rooms_section_at_its_door() {
+    fn go_sends_the_lift_to_the_rooms_floor() {
         let mut keypad = typed("1729");
         let ExpressEffect::Travel(trip) = keypad.press(ExpressKey::Go) else {
             panic!("1729 is a room");
         };
-        assert_eq!(trip.destination, "hotel/corridor/288");
-        assert_eq!(trip.arrive_through, "guest_door_0");
+        assert_eq!(trip.destination, "hotel/floor/288");
+        assert_eq!(trip.arrive_through, "lift_landing");
         let mut keypad = typed(&"9".repeat(1000));
         let ExpressEffect::Travel(trip) = keypad.press(ExpressKey::Go) else {
             panic!("a 1,000-digit number is a room");
         };
         assert_eq!(trip.room.digits().len(), 1000);
-        assert!(trip.destination.starts_with("hotel/corridor/1666"));
+        assert!(trip.destination.starts_with("hotel/floor/1666"));
     }
 
     /// Empty and zero are refused with words; a leading zero is not typed;

@@ -102,6 +102,17 @@ def room_source_domains() -> tuple[str, ...]:
     return tuple(re.findall(r'"([^"]+)"', found.group(1))) if found else ()
 
 
+def room_source_templates() -> tuple[str, ...]:
+    """The authored rooms a room source copies to its addresses
+    (`room_sources.ron`). A template is never a place: no exit leads into
+    one, and it authors no exit of its own (its source states them)."""
+    if not ROOM_SOURCES.is_file():
+        return ()
+    text = ROOM_SOURCES.read_text(encoding="utf-8")
+    found = re.search(r"templates:\s*\[([^\]]*)\]", text)
+    return tuple(re.findall(r'"([^"]+)"', found.group(1))) if found else ()
+
+
 def main() -> int:
     assert_area_field_matches_the_engine()
     worlds = sorted(WORLDS.glob("*.ldtk")) if WORLDS.is_dir() else []
@@ -179,6 +190,10 @@ def main() -> int:
 
     edges: set[tuple[str, str]] = set()
     doors: list[tuple[str, str, str, str]] = []
+    # Every way out of each zone, the reverse of a `bidirectional` door
+    # included: the engine adds both (`RoomSet::try_from_parts`), and a zone
+    # with two ways out goes by whichever it finds first.
+    ways: dict[tuple[str, str], set[tuple[str, str]]] = collections.defaultdict(set)
     zones = both_ways = 0
     for _, document in readable:
         for level in document.get("levels") or []:
@@ -196,11 +211,14 @@ def main() -> int:
                     if not target or not target_zone:
                         continue
                     zones += 1
-                    doors.append((room, fields.get("id") or entity.get("iid"), target, target_zone))
+                    zone_id = fields.get("id") or entity.get("iid")
+                    doors.append((room, zone_id, target, target_zone))
                     edges.add((room, target))
+                    ways[(room, zone_id)].add((target, target_zone))
                     if fields.get("bidirectional") is True:
                         both_ways += 1
                         edges.add((target, room))
+                        ways[(target, target_zone)].add((room, zone_id))
 
     # ⛔ ANTI-VACUITY: a corpus that parsed but yielded no doors would print a
     # clean bill for a world with nothing in it.
@@ -287,7 +305,38 @@ def main() -> int:
             "is inconsistent.",
             file=sys.stderr,
         )
-    if dangling or trapped or lost_arrivals:
+    # ⛔ The Hylbert's Hotel defect of 2026-12-10: the spectral door of a
+    # TEMPLATE corridor was `bidirectional`, so the wing's way back led into
+    # the template (a corridor whose ends go nowhere), not to the address.
+    templates = set(room_source_templates())
+    two_ways = sorted(
+        f"{room}/{zone} -> " + " | ".join(f"{t}/{z}" for t, z in sorted(targets))
+        for (room, zone), targets in ways.items()
+        if len(targets) > 1
+    )
+    into_templates = sorted(
+        f"{room}/{zone} -> {target}/{target_zone}"
+        for (room, zone), targets in ways.items()
+        for target, target_zone in targets
+        if target in templates or room in templates
+    )
+    if two_ways:
+        print(
+            "FAIL: zones with more than one way out (a `bidirectional` door's "
+            "reverse is one of them):\n  " + "\n  ".join(two_ways)
+            + "\n  The engine takes whichever it finds first. Give each zone "
+            "one target: drop `bidirectional` where the far side states its own.",
+            file=sys.stderr,
+        )
+    if into_templates:
+        print(
+            "FAIL: links into or out of a room source's template "
+            "(`room_sources.ron`):\n  " + "\n  ".join(into_templates)
+            + "\n  A template is copied to its addresses; it is not a place. "
+            "Lead to the address, and let the source state the template's exits.",
+            file=sys.stderr,
+        )
+    if dangling or trapped or lost_arrivals or two_ways or into_templates:
         return 1
     print(
         "ok: every authored door leads to a real area with a real arrival zone, "

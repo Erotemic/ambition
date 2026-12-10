@@ -16,17 +16,24 @@ use num_traits::{One, ToPrimitive, Zero};
 /// It must stay at or above 1,000 digits (the product requirement).
 pub const MAX_ROOM_NUMBER_DIGITS: usize = 4096;
 
-/// How many guest doors a corridor section has.
-pub const DOORS_PER_SECTION: u32 = 6;
+/// How many guest rooms a floor has. Floor `f` holds rooms `6f + 1`
+/// through `6f + 6`; floor 0 is the lobby's floor.
+pub const ROOMS_PER_FLOOR: u32 = 6;
 
 /// A positive integer room number, canonical: no sign, no leading zero.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RoomNumber(BigUint);
 
-/// A nonnegative corridor section index. Section `c` holds rooms
-/// `6c + 1` through `6c + 6`.
+/// A nonnegative floor number whose first room is in budget. Floor `f`
+/// holds rooms `6f + 1` through `6f + 6`; the last floor in budget can hold
+/// fewer (its other numbers are over budget, so it has no door for them).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SectionIndex(BigUint);
+pub struct FloorIndex(BigUint);
+
+/// A nonnegative row of Girdle's courtyard. A row has no rooms, so its one
+/// limit is the budget on its own digits.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CourtyardRow(BigUint);
 
 /// Why a text is not a room number. Each kind has words a player can read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,6 +44,8 @@ pub enum RoomNumberRefusal {
     Zero,
     /// More digits than [`MAX_ROOM_NUMBER_DIGITS`].
     TooLong { digits: usize },
+    /// A floor whose first room is over the budget: it has no door.
+    NoRoomsOnFloor,
 }
 
 impl std::fmt::Display for RoomNumberRefusal {
@@ -50,6 +59,10 @@ impl std::fmt::Display for RoomNumberRefusal {
             Self::TooLong { digits } => write!(
                 f,
                 "That number has {digits} digits. The lift takes at most {MAX_ROOM_NUMBER_DIGITS}."
+            ),
+            Self::NoRoomsOnFloor => write!(
+                f,
+                "No room on that floor has a number of {MAX_ROOM_NUMBER_DIGITS} digits or fewer."
             ),
         }
     }
@@ -136,14 +149,14 @@ impl RoomNumber {
         self.0.to_str_radix(10)
     }
 
-    /// The section the room is in: `(n - 1) div 6`.
-    pub fn section(&self) -> SectionIndex {
-        SectionIndex((&self.0 - 1u32) / DOORS_PER_SECTION)
+    /// The floor the room is on: `(n - 1) div 6`.
+    pub fn floor(&self) -> FloorIndex {
+        FloorIndex((&self.0 - 1u32) / ROOMS_PER_FLOOR)
     }
 
-    /// Which door of its section the room has, from 0 (west) to 5 (east).
+    /// Which door of its floor the room has, from 0 (west) to 5 (east).
     pub fn door(&self) -> u32 {
-        ((&self.0 - 1u32) % DOORS_PER_SECTION).to_u32().expect("a remainder of 6 fits")
+        ((&self.0 - 1u32) % ROOMS_PER_FLOOR).to_u32().expect("a remainder of 6 fits")
     }
 
     /// The abbreviated sign text: the full number when it is short, else its
@@ -159,14 +172,88 @@ impl std::fmt::Display for RoomNumber {
     }
 }
 
-impl SectionIndex {
-    /// Section 0, the one beside the lobby.
+impl FloorIndex {
+    /// Floor 0: the lobby's floor.
+    pub fn ground() -> Self {
+        Self(BigUint::zero())
+    }
+
+    /// A floor from a machine integer; `None` when it has no room in budget.
+    pub fn from_u64(value: u64) -> Option<Self> {
+        Self::from_biguint(BigUint::from(value))
+    }
+
+    /// A floor from an integer value; `None` when its first room is over
+    /// the budget.
+    pub fn from_biguint(value: BigUint) -> Option<Self> {
+        let floor = Self(value);
+        floor.room(0).is_some().then_some(floor)
+    }
+
+    /// Parse a floor number a player gives: spaces at the ends and leading
+    /// zeros are removed; `0` is the lobby's floor.
+    pub fn parse(text: &str) -> Result<Self, RoomNumberRefusal> {
+        Self::from_biguint(parse_digits(text)?).ok_or(RoomNumberRefusal::NoRoomsOnFloor)
+    }
+
+    /// Parse the canonical spelling an address uses: digits, no leading zero
+    /// except `0`. Refuses another spelling, so one floor has one address.
+    pub fn parse_canonical(text: &str) -> Option<Self> {
+        let canonical = text == "0" || (!text.is_empty() && !text.starts_with('0'));
+        if !canonical || text.len() > MAX_ROOM_NUMBER_DIGITS {
+            return None;
+        }
+        Self::parse(text).ok()
+    }
+
+    pub fn value(&self) -> &BigUint {
+        &self.0
+    }
+
+    /// Whether this is floor 0, the lobby's floor.
+    pub fn is_ground(&self) -> bool {
+        self.0.is_zero()
+    }
+
+    pub fn digits(&self) -> String {
+        self.0.to_str_radix(10)
+    }
+
+    /// The room behind door `door` (0..6) of this floor: `6f + door + 1`.
+    /// `None` for a door out of range or a number over budget.
+    pub fn room(&self, door: u32) -> Option<RoomNumber> {
+        if door >= ROOMS_PER_FLOOR {
+            return None;
+        }
+        RoomNumber::from_biguint(&self.0 * ROOMS_PER_FLOOR + door + BigUint::one())
+    }
+
+    /// The floor's rooms in budget, west to east: six, or fewer on the last
+    /// floor in budget. Never none: a floor with no room is not a floor.
+    pub fn rooms(&self) -> Vec<RoomNumber> {
+        (0..ROOMS_PER_FLOOR).map_while(|door| self.room(door)).collect()
+    }
+
+    /// The abbreviated sign text of the floor number.
+    pub fn sign_text(&self, max_chars: usize) -> String {
+        abbreviate(&self.digits(), max_chars)
+    }
+}
+
+impl std::fmt::Display for FloorIndex {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+impl CourtyardRow {
+    /// Row 0, at Girdle's door.
     pub fn first() -> Self {
         Self(BigUint::zero())
     }
 
-    /// Parse a canonical section index: digits, no leading zero except "0".
-    /// Refuses a non-canonical spelling so one section has one address.
+    /// Parse a canonical row index: digits, no leading zero except `0`,
+    /// within the digit budget.
     pub fn parse_canonical(text: &str) -> Option<Self> {
         let canonical = text == "0" || (!text.is_empty() && !text.starts_with('0'));
         if !canonical || text.len() > MAX_ROOM_NUMBER_DIGITS {
@@ -175,50 +262,52 @@ impl SectionIndex {
         parse_digits(text).ok().map(Self)
     }
 
-    pub fn value(&self) -> &BigUint {
-        &self.0
-    }
-
-    pub fn is_first(&self) -> bool {
-        self.0.is_zero()
-    }
-
     pub fn digits(&self) -> String {
         self.0.to_str_radix(10)
     }
 
-    /// The section to the west; `None` for section 0, whose west is the lobby.
+    /// The row to the west; `None` for row 0, whose west is the garden wall.
     pub fn west(&self) -> Option<Self> {
         (!self.0.is_zero()).then(|| Self(&self.0 - 1u32))
     }
 
-    /// The section to the east; `None` when its rooms would exceed the budget.
+    /// The row to the east; `None` when its index is over the digit budget.
     pub fn east(&self) -> Option<Self> {
-        let next = Self(&self.0 + 1u32);
-        next.room(DOORS_PER_SECTION - 1).map(|_| next)
-    }
-
-    /// The room behind door `door` (0..6) of this section: `6c + door + 1`.
-    /// `None` for a door out of range or a number over budget.
-    pub fn room(&self, door: u32) -> Option<RoomNumber> {
-        if door >= DOORS_PER_SECTION {
-            return None;
-        }
-        RoomNumber::from_biguint(&self.0 * DOORS_PER_SECTION + door + BigUint::one())
+        let next = &self.0 + 1u32;
+        (digit_count(&next) <= MAX_ROOM_NUMBER_DIGITS).then_some(Self(next))
     }
 }
 
-/// `text` when it fits in `max_chars`, else its first and last digits around
-/// a count of its digits, e.g. `1234…7890 (1000 digits)`.
+/// The shortest number display that still names its ends.
+pub const MIN_ABBREVIATION_CHARS: usize = 3;
+
+/// `text` when it fits in `max_chars` characters, else its first and last
+/// digits around an ellipsis, with a count of its digits when that fits:
+/// `1234…7890 (1000 digits)`, then `123…890 (1000)`, then `12…90`. A display
+/// only: the full digits stay the identity, and a reader that must have them
+/// reads them, never this text. `max_chars` must be at least
+/// [`MIN_ABBREVIATION_CHARS`].
 pub fn abbreviate(text: &str, max_chars: usize) -> String {
-    if text.len() <= max_chars {
+    debug_assert!(max_chars >= MIN_ABBREVIATION_CHARS, "{max_chars} characters cannot show both ends");
+    let len = text.chars().count();
+    if len <= max_chars {
         return text.to_string();
     }
-    let note = format!(" ({} digits)", text.len());
-    let keep = max_chars.saturating_sub(note.len() + 1).max(2);
-    let head = keep.div_ceil(2);
-    let tail = keep / 2;
-    format!("{}…{}{note}", &text[..head], &text[text.len() - tail..])
+    let ends = |keep: usize| {
+        let (head, tail) = (keep.div_ceil(2), keep / 2);
+        let chars: Vec<char> = text.chars().collect();
+        let head: String = chars[..head].iter().collect();
+        let tail: String = chars[len - tail..].iter().collect();
+        format!("{head}…{tail}")
+    };
+    // A note fits when at least two digits of each end fit beside it.
+    for note in [format!(" ({len} digits)"), format!(" ({len})")] {
+        let room = max_chars.saturating_sub(note.chars().count() + 1);
+        if room >= 4 {
+            return format!("{}{note}", ends(room));
+        }
+    }
+    ends(max_chars.max(MIN_ABBREVIATION_CHARS) - 1)
 }
 
 #[cfg(test)]
@@ -244,31 +333,48 @@ mod tests {
     }
 
     #[test]
-    fn rooms_map_to_sections_and_doors_and_back_at_every_magnitude() {
+    fn rooms_map_to_floors_and_doors_and_back_at_every_magnitude() {
         for text in ["1", "6", "7", "1729", &digits_of(10, '1', '0'), &digits_of(100, '7', '3'), &digits_of(500, '2', '9'), &digits_of(1000, '1', '0'), &digits_of(1000, '9', '9')] {
             let room = RoomNumber::parse(text).unwrap();
-            let back = room.section().room(room.door()).expect("in budget");
+            let back = room.floor().room(room.door()).expect("in budget");
             assert_eq!(back, room, "{text}");
         }
         assert_eq!(RoomNumber::parse("6").unwrap().door(), 5);
-        assert_eq!(RoomNumber::parse("7").unwrap().section().digits(), "1");
+        assert!(RoomNumber::parse("6").unwrap().floor().is_ground(), "rooms 1 to 6 are on the lobby's floor");
+        assert_eq!(RoomNumber::parse("7").unwrap().floor().digits(), "1");
     }
 
     #[test]
-    fn adjacent_sections_cross_digit_boundaries_without_an_empty_section() {
-        // Section 10^999 - 1 to 10^999: a digit is added, not lost.
-        let nines = SectionIndex::parse_canonical(&digits_of(999, '9', '9')).unwrap();
-        let east = nines.east().expect("in budget");
-        assert_eq!(east.digits(), digits_of(1000, '1', '0'));
-        assert_eq!(east.west(), Some(nines));
-        assert_eq!(SectionIndex::parse_canonical("0").unwrap().west(), None, "section 0's west is the lobby");
-        assert_eq!(SectionIndex::parse_canonical("007"), None, "one spelling per section");
-        // The last section in budget: its east room, 6c + 6, is the last
-        // number of `MAX_ROOM_NUMBER_DIGITS` digits that it can be.
+    fn the_last_floor_in_budget_holds_only_its_rooms_in_budget_and_no_floor_is_empty() {
         let largest = BigUint::parse_bytes(digits_of(MAX_ROOM_NUMBER_DIGITS, '9', '9').as_bytes(), 10).unwrap();
-        let last = SectionIndex((largest - 6u32) / DOORS_PER_SECTION);
-        assert!(last.room(DOORS_PER_SECTION - 1).is_some(), "premise: the last section's rooms are in budget");
-        assert_eq!(last.east(), None, "the east of the last section in budget is refused, not wrapped");
+        let last = RoomNumber::from_biguint(largest.clone()).unwrap().floor();
+        let rooms = last.rooms();
+        assert!(!rooms.is_empty() && rooms.len() < ROOMS_PER_FLOOR as usize, "premise: a partial floor ({})", rooms.len());
+        assert_eq!(rooms.last().unwrap().value(), &largest, "its last door is the largest number in budget");
+        assert_eq!(last.room(rooms.len() as u32), None, "no door past the budget");
+        let beyond = FloorIndex::from_biguint(last.value() + 1u32);
+        assert_eq!(beyond, None, "a floor with no room in budget is refused");
+        assert_eq!(FloorIndex::parse(&(last.value() + 1u32).to_str_radix(10)), Err(RoomNumberRefusal::NoRoomsOnFloor));
+        assert_eq!(FloorIndex::parse(" 000 ").unwrap(), FloorIndex::ground(), "floor 0 is a floor");
+        assert_eq!(FloorIndex::parse_canonical("007"), None, "one spelling per floor");
+        // A floor whose number crosses a digit boundary has its own rooms.
+        let nines = FloorIndex::parse(&digits_of(999, '9', '9')).unwrap();
+        assert_eq!(nines.rooms().len(), ROOMS_PER_FLOOR as usize);
+    }
+
+    #[test]
+    fn the_courtyard_rows_go_on_to_their_own_digit_budget() {
+        let first = CourtyardRow::first();
+        assert_eq!(first.west(), None, "row 0's west is the garden wall");
+        assert_eq!(first.east().unwrap().digits(), "1");
+        let last = CourtyardRow::parse_canonical(&digits_of(MAX_ROOM_NUMBER_DIGITS, '9', '9')).unwrap();
+        assert_eq!(last.east(), None, "the row past the budget is refused, not wrapped");
+        assert_eq!(last.west().unwrap().east(), Some(last.clone()));
+        // A row is not limited by a floor's six rooms: the row before the
+        // largest in budget leads on to it (a floor that far up has no room).
+        let almost = last.west().unwrap();
+        assert_eq!(almost.east(), Some(last.clone()));
+        assert_eq!(FloorIndex::parse(&last.digits()), Err(RoomNumberRefusal::NoRoomsOnFloor));
     }
 
     #[test]
@@ -278,5 +384,16 @@ mod tests {
         assert!(sign.chars().count() <= 24, "{sign}");
         assert!(sign.starts_with('1') && sign.contains("1000 digits"), "{sign}");
         assert_eq!(RoomNumber::parse("1729").unwrap().sign_text(24), "1729");
+        // Every budget keeps to its length and shows both ends; the count
+        // shows when it fits.
+        let text = digits_of(1000, '1', '7');
+        for max in MIN_ABBREVIATION_CHARS..40 {
+            let shown = abbreviate(&text, max);
+            assert!(shown.chars().count() <= max, "{max}: {shown}");
+            assert!(shown.starts_with('1') && shown.contains('…'), "{max}: {shown}");
+        }
+        assert_eq!(abbreviate(&text, 14), "177…777 (1000)");
+        assert_eq!(abbreviate(&text, 20), "177…77 (1000 digits)");
+        assert_eq!(abbreviate(&text, 3), "1…7");
     }
 }

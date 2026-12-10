@@ -1078,9 +1078,15 @@ pub fn rebuild_boss_render_index(
         let room = rooms.of(entity);
         let phase = boss.status.encounter_phase();
         let awake = phase != ambition_boss_encounter::BossEncounterPhase::Dormant;
-        // An escort is never the fight (`BossEncounterSpec::escort`).
+        // An escort is never the fight (`BossEncounterSpec::escort`), and a
+        // beaten boss is not fought (a yielded one lives, at full health).
         let escort = boss.config.seed.encounter.escort;
-        let fighting = awake && phase != ambition_boss_encounter::BossEncounterPhase::Intro && !escort;
+        let fighting = awake
+            && !matches!(
+                phase,
+                ambition_boss_encounter::BossEncounterPhase::Intro | ambition_boss_encounter::BossEncounterPhase::Death
+            )
+            && !escort;
         let finish = ambition_boss_encounter::finish::finish_of(boss.config, boss.status);
         let stage = staged_with_its_card(boss.config, boss.status);
         let behavior = &boss.config.behavior;

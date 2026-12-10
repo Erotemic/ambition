@@ -37,8 +37,9 @@
 | [`session_bosses`](src/session_bosses.rs) | The boss catalog a system reads: the running session's frozen catalog, or the published one when no session runs. |
 | [`specs`](src/specs.rs) | App-local boss-encounter spec access. |
 | [`systems`](src/systems.rs) | Boss-encounter Bevy systems: the per-frame driver. |
+| [`yielding`](src/yielding.rs) | A boss that yields: beaten, it is not dead. |
 
-_31 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_32 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

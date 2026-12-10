@@ -199,3 +199,20 @@ Hortensia Pippin: Mind the apples. They fall up here. I've been picking this orc
 -> I'll let you work.
     Hortensia Pippin: Take one from the crate. Hold it tight. If you let go, it's the ceiling's.
 ===
+
+title: gnu_ton_at_rest
+---
+// GNU-ton on his giant's shoulder after the player beats him
+// (`bosses/gnu_ton/at_rest.rs`), in his arena at the works or in the Hall.
+// Everyday talk: no flags, no errands.
+GNU-ton: Assayed, and found genuine. I yield. A body at rest stays at rest.
+-> Are you hurt?
+    GNU-ton: My pride is bruised. The gnu caught the rest of me. Then an apple fell on my head, which always helps.
+-> Why did you fight me?
+    GNU-ton: You came into my hall in motion, and I had to measure you. The measurement is done. I made an error in the mass.
+-> Is the gnu all right?
+    Giant GNU: Mmrrh.
+    GNU-ton: It roars when it worries. To every action, an equal and opposite reaction.
+-> ‹step away›
+    GNU-ton: Go on, then. You will stay in motion unless something stops you. Today, it was not me.
+===

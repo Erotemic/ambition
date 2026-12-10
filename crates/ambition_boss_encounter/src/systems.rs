@@ -146,6 +146,8 @@ pub fn update_boss_encounters(
             Option<&crate::BossOverrides>,
             // The parent the boss's mints name.
             Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+            // A passive boss has yielded (`crate::yielding`).
+            Option<&ambition_combat::components::ActorAggression>,
         ),
         With<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>,
     >,
@@ -195,7 +197,7 @@ pub fn update_boss_encounters(
         .map(|(_, _, feature, ..)| feature.config.id.clone())
         .collect();
 
-    for (boss_entity, _feature_id, mut feature, mut health, mut combat, overrides, boss_sim_id) in &mut bosses {
+    for (boss_entity, _feature_id, mut feature, mut health, mut combat, overrides, boss_sim_id, aggression) in &mut bosses {
         let dt = shared_dt * freeze.scale_of(boss_entity);
         let archetype_id = feature.config.behavior.id.clone();
         let runtime_id = feature.config.id.clone();
@@ -263,7 +265,10 @@ pub fn update_boss_encounters(
                 commands.entity(boss_entity).despawn();
                 continue;
             }
-            health.health.current = 0;
+            // A yielded boss is beaten and lives: its health is its own.
+            if !crate::has_yielded(aggression) {
+                health.health.current = 0;
+            }
             if let Some(phase) = feature.status.encounter.as_mut() {
                 // A death this room saw (its first Death tick counted) keeps
                 // counting its seconds: the slow-motion finish runs on them

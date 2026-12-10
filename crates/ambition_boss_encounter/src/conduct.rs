@@ -70,6 +70,7 @@ pub fn queue_boss_conducts(
         Option<&ActorTarget>,
         Option<&ConductedFacing>,
         Has<DrivingParticipant>,
+        Option<&ambition_combat::components::ActorAggression>,
     )>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ae::RoomGeometry>,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
@@ -101,8 +102,9 @@ pub fn queue_boss_conducts(
         return;
     }
     let mut composed = ambition_platformer2d_world::collision::ComposedRooms::default();
-    for (boss, config, attack, kin, health, encounter, target, side, driven) in &bosses {
-        if !bound.contains(&config.behavior.id.as_str()) {
+    for (boss, config, attack, kin, health, encounter, target, side, driven, aggression) in &bosses {
+        // A yielded boss is out of its fight: nothing conducts it.
+        if !bound.contains(&config.behavior.id.as_str()) || crate::has_yielded(aggression) {
             continue;
         }
         // The boss it wakes after, by placement id, in its own live room: its
@@ -122,7 +124,7 @@ pub fn queue_boss_conducts(
             Some(Predecessor { position: [at.x, at.y], size: [size.x, size.y], side: 1.0, alive: false, hall: hall_at(at) })
         };
         let predecessor = config.wakes_after.as_deref().and_then(|after| {
-            bosses.iter().find_map(|(other, other_config, _, other_kin, other_health, _, _, other_side, _)| {
+            bosses.iter().find_map(|(other, other_config, _, other_kin, other_health, _, _, other_side, ..)| {
                 (other_config.id == after && live_rooms.of(other) == live_rooms.of(boss)).then(|| Predecessor {
                     position: [other_kin.pos.x, other_kin.pos.y],
                     size: [other_kin.size().x, other_kin.size().y],

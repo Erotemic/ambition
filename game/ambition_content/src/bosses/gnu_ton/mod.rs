@@ -9,6 +9,8 @@
 //!   `npc_gnu_ton`: it plays the move his conductor chose on his body.
 //! * [`portals`] — the portals of the fight, opened where his conductor's
 //!   record says each line is.
+//! * [`at_rest`] — beaten, he yields at the end of his finale, and the
+//!   player can talk to him.
 //! * This file — the arena's exit gating.
 //!
 //! ## Exit gating
@@ -28,6 +30,7 @@ use bevy::prelude::*;
 use ambition_boss_encounter::BossClusterRef;
 use ambition_platformer2d_core::RoomGeometry;
 
+pub mod at_rest;
 pub mod conductor;
 pub mod duel;
 pub mod prelude;

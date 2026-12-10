@@ -63,7 +63,9 @@ fn retire_sources(
     admitted: Res<AdmittedExtensions>,
     mut retirement: ActionSourceRetirement,
 ) {
-    retirement.check(admitted.is_changed(), |entry| admitted.0.entry_named(entry).is_some());
+    retirement.check(admitted.is_changed(), |entry| {
+        admitted.0.entry_named(entry).is_some() || action_results::is_native_entry(entry)
+    });
 }
 
 fn cancel_actions(world: &mut World) {

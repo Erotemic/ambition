@@ -333,6 +333,14 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         // and conditions, and the leaving body going through its zone once
         // its visit is settled, as an errand's crossing does.
         crate::body::direction::publish_actor_vocabulary(app);
+        // An answered fight settles when one side is beaten or gone.
+        app.add_systems(
+            sim,
+            crate::body::direction::settle_fights
+                .run_if(any_with_component::<crate::body::direction::Fighting>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(crate::body::visit::settle_visits),
+        );
         app.add_systems(
             sim,
             crate::body::direction::leave_through_zones

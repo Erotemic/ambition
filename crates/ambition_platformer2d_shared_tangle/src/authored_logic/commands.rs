@@ -341,17 +341,28 @@ pub struct AuthoredCommandSet;
 /// choice. A `MessageReader`'s cursor is `Local` state GGRS never rewinds, so
 /// after a load it resumes wherever an abandoned future left it. This system
 /// holds no `Local` at all: what is in the buffer when it runs is what it
-/// performs, and the buffer is empty afterwards.
+/// performs, and the buffer is empty afterwards. A request written inside an
+/// earlier tick is dropped, as a rewind would drop it (the in-tick contract,
+/// [`crate::in_tick_messages`]).
 pub fn run_requested_authored_commands(world: &mut World) {
-    let Some(mut messages) =
-        world.get_resource_mut::<bevy::ecs::message::Messages<RunAuthoredCommand>>()
-    else {
+    let Some(messages) = world.get_resource::<bevy::ecs::message::Messages<RunAuthoredCommand>>() else {
         return;
     };
-    if messages.is_empty() {
+    let ids = crate::in_tick_messages::held_message_ids(messages);
+    // Every tick, empty or not: the contract tells a skipped tick from a late writer.
+    let stale = crate::in_tick_messages::admit_drained::<RunAuthoredCommand>(
+        world,
+        "run_requested_authored_commands",
+        ids.clone(),
+    );
+    if ids.is_empty() {
         return;
     }
-    let requests: Vec<RunAuthoredCommand> = messages.drain().collect();
+    let mut messages = world.resource_mut::<bevy::ecs::message::Messages<RunAuthoredCommand>>();
+    let requests: Vec<RunAuthoredCommand> = messages.drain().skip(stale).collect();
+    if requests.is_empty() {
+        return;
+    }
     if !world.contains_resource::<CommandCatalog>() {
         tracing::warn!(
             target: "crate::authored_logic",
@@ -408,6 +419,8 @@ impl Plugin for AuthoredCommandPlugin {
         };
 
         let sim = app.sim_schedule();
+        // An in-tick channel: every writer runs before the runner in the tick.
+        crate::in_tick_messages::watch_in_tick_message::<RunAuthoredCommand>(app);
         app.init_resource::<CommandCatalog>()
             .add_message::<RunAuthoredCommand>()
             .configure_sets(

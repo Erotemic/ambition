@@ -18,6 +18,7 @@
 #[cfg(test)]
 #[path = "../../ambition_input/tests/support/catalog.rs"]
 mod fixture_catalog;
+mod attempt;
 mod input_context;
 mod rollback_registration;
 mod script_port;
@@ -943,7 +944,8 @@ pub fn script_line_refusals(
     };
     for (index, beat) in ambition_cutscene::authored_beats(&script.beats).into_iter().enumerate() {
         let named = match beat {
-            ambition_cutscene::CutsceneBeat::Command { line } => undeclared(line),
+            ambition_cutscene::CutsceneBeat::Command { line }
+            | ambition_cutscene::CutsceneBeat::Attempt { line, .. } => undeclared(line),
             ambition_cutscene::CutsceneBeat::WaitFor { condition, .. }
             | ambition_cutscene::CutsceneBeat::WaitUntil { condition }
             | ambition_cutscene::CutsceneBeat::Branch { condition, .. } => undeclared(condition),
@@ -955,7 +957,8 @@ pub fn script_line_refusals(
             continue;
         }
         let problem = match beat {
-            ambition_cutscene::CutsceneBeat::Command { line } => match commands {
+            ambition_cutscene::CutsceneBeat::Command { line }
+            | ambition_cutscene::CutsceneBeat::Attempt { line, .. } => match commands {
                 Some(catalog) => catalog.prepare_line(line).err().map(|e| e.to_string()),
                 None => Some(format!("`{line}`: this composition publishes no commands")),
             },
@@ -1104,6 +1107,7 @@ impl Plugin for CutsceneSchedulePlugin {
                 // before the beats that name it are read.
                 bind_late_roles.run_if(a_cutscene_plays).run_if(a_late_role_is_unbound),
                 answer_cutscene_wait.run_if(a_cutscene_plays),
+                attempt::try_cutscene_attempts.run_if(a_cutscene_plays),
                 tick_active_cutscene.run_if(a_cutscene_plays),
                 // After the tick, so the tick a cutscene ends releases its room.
                 project_cutscene_hold.run_if(a_cutscene_hold_is_owed),

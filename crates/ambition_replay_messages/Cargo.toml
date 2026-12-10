@@ -8,3 +8,5 @@ description = "Private Bevy ECS message streams and reader cursors for replay."
 
 [dependencies]
 bevy_ecs = { version = "0.19.1", default-features = false }
+# The in-tick contract reports a writer that runs after its reader.
+tracing = "0.1"

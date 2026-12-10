@@ -126,6 +126,15 @@ Port `ambition.boss.drive@1`, request: `this.requests.push(request("<alias>", #{
 |---|---|---|---|
 | `velocity` | [x, y] or () | `()` | The velocity to hold (world units per second, +Y down). Omit it to give the body back to its pattern. |
 
+## `boss_yield`
+
+Port `ambition.boss.yield@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `character` | text | required | The character the yielded body talks as (its catalog id). |
+| `dialogue` | text | required | The Yarn node Interact enters. |
+
 ## `mount`
 
 Port `ambition.boss.mount@6`, observation: read as `this.observe.<alias>`.
@@ -265,6 +274,16 @@ Port `ambition.feedback.lightning_aura@1`, request: `this.requests.push(request(
 | `glow` | list of number or () | `()` |  |
 | `hold_s` | number | required |  |
 
+## `ignition`
+
+Port `ambition.feedback.ignition@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `key` | text | required |  |
+| `intensity` | number | required |  |
+| `look` | text or () | `()` |  |
+
 ## `technique_use`
 
 Port `ambition.body.technique@2`, trigger: read as `this.trigger`.
@@ -354,7 +373,7 @@ Port `ambition.projectiles.spawn@3`, request: `this.requests.push(request("<alia
 | field | value | when absent | meaning |
 |---|---|---|---|
 | `reply` | { request: integer (u32), selector: text } or () | `()` | Optional action_result callback for actual creation or refusal. |
-| `properties` | { targets: { grounded: bool, airborne: bool, prone: bool }, clash: one of: "normal" \| "transcendent", hitlag_scale: number, sdi_scale: number, tech: one of: "normal" \| "deny", weight: number or (), armor: one of: "respect" \| "bypass" } | `#{ targets: #{ grounded: true, airborne: true, prone: true }, clash: "normal", hitlag_scale: 1.0, sdi_scale: 1.0, tech: "normal", weight: (), armor: "respect" }` | Contact policy. |
+| `properties` | { targets: { grounded: bool, airborne: bool, prone: bool }, clash: one of: "normal" \| "transcendent", hitlag_scale: number, sdi_scale: number, tech: one of: "normal" \| "deny", weight: number or (), armor: one of: "respect" \| "bypass", cuts_scenery: bool } | `#{ targets: #{ grounded: true, airborne: true, prone: true }, clash: "normal", hitlag_scale: 1.0, sdi_scale: 1.0, tech: "normal", weight: (), armor: "respect", cuts_scenery: false }` | Contact policy. |
 | `guard` | integer (u32) or () | `0` | Shield damage bonus, or unit for an unblockable shot. |
 | `origin` | [x, y] | required | Where the shot starts (world units, +Y down). |
 | `dir` | [x, y] | required | Its direction; the domain normalizes it. |
@@ -928,7 +947,7 @@ Port `ambition.world.create_breakables@5`, request: `this.requests.push(request(
 | field | value | when absent | meaning |
 |---|---|---|---|
 | `reply` | { request: integer (u32), selector: text } | required |  |
-| `objects` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | required |  |
+| `objects` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only \| sever \| sever_parts or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | required |  |
 
 ## `create_mechanism`
 
@@ -1231,7 +1250,7 @@ Port `ambition.body.status_tick@1`, trigger: read as `this.trigger`.
 
 ## `held_portal_pair`
 
-Port `ambition.portal.held_pair@2`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+Port `ambition.portal.held_pair@3`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
@@ -1239,6 +1258,9 @@ Port `ambition.portal.held_pair@2`, request: `this.requests.push(request("<alias
 | `ends` | list of { at: [x, y], normal: [x, y], half_length: number, half_thickness: number or () } | required | The two ends; a body that goes into one comes out of the other. |
 | `looks` | list of integer 0..=255 | `[0, 0]` | The authored channel index that draws each end. |
 | `closes_on_use` | bool | `false` | Close the pair the first time a body comes out of it. |
+| `opening_s` | number | `0.0` |  |
+| `frame_cast` | bool | `false` |  |
+| `guide_rims` | bool | `false` |  |
 
 ## `held_portal_pairs`
 

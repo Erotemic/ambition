@@ -1,9 +1,9 @@
 //! Derived narrative save flags for the intro route.
 //!
-//! After flag effects are applied, this system emits missing target flags from
-//! the pack's chains (`data/flag_chains.ron`). Targets then flow through the
-//! ordinary flag-effect path on the next frame, including quest
-//! notifications. The operation is idempotent because an already-present
+//! On the tick after a flag moved the save, and before flag effects are
+//! applied, this system emits missing target flags from the pack's chains
+//! (`data/flag_chains.ron`). Targets flow through the ordinary flag-effect
+//! path on that tick, including quest notifications. The operation is idempotent because an already-present
 //! target is skipped.
 
 use bevy::prelude::*;

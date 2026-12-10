@@ -79,17 +79,19 @@ Then the scene:
 roles: [("breacher", FirstOf("npc_lab_raider")),
         ("breach_bomb", HeldBy(role: "breacher", item: "bomb"))],
 beats: [
-    Command(line: "actor.draw @breacher bomb"),
-    WaitFor(condition: "actor.holds @breacher bomb", seconds_at_most: 1.0),
-    Branch(condition: "actor.holds @breacher bomb", then: [
-        Command(line: "actor.throw_at @breacher intro_barn_door_aim"),
-        WaitFor(condition: "world.flag_set intro_barn_door_broken", seconds_at_most: 6.0),
-    ], otherwise: []),
+    Attempt(line: "actor.draw @breacher bomb", seconds_at_most: 1.0, then: [
+        Attempt(line: "actor.throw_at @breacher intro_barn_door_aim", seconds_at_most: 2.0, then: [
+            WaitFor(condition: "world.flag_set intro_barn_door_broken", seconds_at_most: 6.0),
+        ]),
+    ]),
 ],
 ```
 
-The throw arms the bomb; it goes off on a hard landing or on its fuse. The
-`Branch` keeps a draw that cannot happen from holding the scene.
+The throw arms the bomb; it goes off on a hard landing or on its fuse.
+`Attempt` asks its command for a result. The draw answers at its grip and the
+throw at its release, so `then` plays when each one happened. A draw that
+cannot happen (no bomb, a full hand) or does not answer within its hold
+plays `otherwise`, here nothing, and the scene does not wait on it.
 
 ### 2. An actor produces an item and gives it to someone
 

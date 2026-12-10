@@ -283,6 +283,53 @@ The A4 control/body packet (done 2026-10-09) was one concrete customer; use
 the actual Bevy schedule realization rather than retired abstract set names. See
 [the A4 receipt](../queue.md#a4--separate-control-authority-from-body-execution-on-the-real-schedule---done-2026-10-09).
 
+#### The in-tick boundary of a rewind-cleared message (done 2026-12-10)
+
+The boundary: a message channel registered `clear_message_on_rollback` (and
+`RunAuthoredCommand`, which the authored-command runner drains) is not in the
+snapshot, so its message is read in the sim tick that wrote it or never. A
+writer that runs after its reader leaves the message for the next tick; the
+first run reads it there and a resimulation of that tick never does. The heal
+(2026-09) and the thrown item's hit (2026-11) desynced the GGRS sync test this
+way, each found by a census long after it was written.
+
+The contract is kept by construction, not by review
+(`ambition_replay_messages::InTickWindow`,
+`ambition_platformer2d_shared_tangle::in_tick_messages`):
+
+- The registrar marks each such channel's next message id at the head of the
+  sim tick (before `CoreSimulation`) and at its tail (after
+  `FeatureViewSync`).
+- A reader inside the tick (`ReplayMessageReader`, the authored-command runner)
+  is never handed a message written inside an earlier tick: it is dropped, as
+  the rewind would drop it, so a run reads what its resimulation reads. A
+  message written between ticks (a test, an injector) is handed over, and a
+  read between ticks (presentation) is not checked.
+- A reader that ran in the tick before knows such a message was written after
+  it: it is counted (`InTickWindow::late`) and logged, and
+  `AMBITION_STRICT_IN_TICK=1` panics. A reader that did not run (gated, or
+  skipped by `a_message_waits` on an empty channel) cannot tell, and drops it
+  quietly. `AMBITION_STRICT_IN_TICK=report` also marks every phase boundary,
+  places each reader, and prints each breach with its reader, the phase its
+  writer ran after, and the test (`IN_TICK_BREACH ...`).
+
+The census in report mode over about 700 app tests (the sync, rewind,
+boss, fight, save, intro, smash and traversal filters) found four breaches,
+each corrected in the schedule:
+
+| Reader | Late writer | Correction |
+| --- | --- | --- |
+| `observe_brain_action_counter` (after `WorldPrep`) | a move's timed event, a parry answer, a held gun's shot (combat) | the counter runs at the tick's tail |
+| `queue_boss_special_casts` (gated on a boss existing) | none: on its first run it read the tick before's actions | dropped by construction |
+| `apply_feature_hit_events`, `stage_player_victim_hit_events` (`CombatSet::Resolve`/`Settle`) | Mary-O's `apply_contact_harm` in `GameplayEffects` | it runs in `CombatSet::Materialize`; the hit lands on the same tick, and the tick a star ends still flattens nothing |
+| `apply_flag_effects` (`GameplayEffects`) | `emit_intro_flag_chains`, after `GameplayEffects` by design | it runs before; its save-changed gate keeps one link a tick, applied on the same tick as before |
+
+The Q136 witness of a flag requested after its consumer, which pinned the
+desync, now asserts the clean outcome: the timeline stays in sync and the
+late request reaches nothing. Limits: the census covers the filtered set, not
+all of `app_it`; a channel's breach outside it is logged when it happens, and
+counted only when its reader ran the tick before.
+
 ### S6 — move session-owned state toward session ownership
 
 The census identifies App-stored resources whose semantic lifetime is a gameplay

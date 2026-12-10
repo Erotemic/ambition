@@ -467,16 +467,6 @@ impl Plugin for AmbitionBossContentPlugin {
                     .after(ambition_platformer2d_shared_tangle::schedule::CombatSet::Settle),
             ),
         );
-        // Beaten, GNU-ton yields at the end of his finale (its record is
-        // written in `boss_conduct`). Before that phase, so no conductor runs
-        // on the tick he yields.
-        app.add_scoped_systems(
-            sim,
-            crate::AMBITION_RULES,
-            gnu_ton::at_rest::yield_after_the_finale
-                .run_if(any_with_component::<ambition_boss_encounter::BossConfig>)
-                .before(ambition_extension_host::ExtensionSet::Phase(ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE)),
-        );
         // Set GNU-ton's retreat command before the AI writes movement input.
         app.add_scoped_systems(
             sim,

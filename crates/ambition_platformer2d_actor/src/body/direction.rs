@@ -102,6 +102,9 @@ pub struct Leaving {
     pub zone: String,
     /// The crossing was refused; the body stays where it is, whole (XR3).
     pub refused: Option<LeaveRefusal>,
+    /// The caller's action ticket, settled at the crossing, or when the walk
+    /// to the zone fails or another direction replaces it.
+    pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
 
 /// A body a scene sent out through `zone` that went through it into a live
@@ -118,6 +121,59 @@ impl Departed {
     /// One number for the rollback probe.
     pub fn probe(&self) -> u64 {
         ae::navigation::mix(ae::snapshot::checksum_bytes(self.zone.as_bytes()) ^ (u64::from(self.from.ordinal()) << 32))
+    }
+}
+
+/// A body a scene set on a foe and asked to answer when the fight ends (an
+/// `actor.fight` with a result): when the foe is beaten or falls, when the
+/// fighter is, or when either is gone. Rollback state; the next direction
+/// replaces it.
+#[derive(Component, Clone, Debug, PartialEq, Eq)]
+pub struct Fighting {
+    pub foe: SimId,
+    pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
+}
+
+impl Fighting {
+    /// One number for the rollback probe.
+    pub fn probe(&self) -> u64 {
+        ae::navigation::mix(ae::snapshot::checksum_bytes(self.foe.as_str().as_bytes()))
+    }
+}
+
+/// Settle each answered fight that ended this tick: `foe_beaten` (applied)
+/// when the foe is at its beaten floor or down, `fighter_beaten` (failed)
+/// when the fighter is, and canceled `foe_gone` or `fighter_gone` when a
+/// body is no longer there to fight. (sim)
+pub fn settle_fights(
+    mut commands: Commands,
+    mut fighters: Query<(Entity, &mut Fighting)>,
+    bodies: Query<(
+        &SimId,
+        &ambition_characters::actor::BodyHealth,
+        Option<&ambition_combat::components::CombatCapabilities>,
+    )>,
+) {
+    use ambition_extension_sdk::action::ActionStage;
+    let down = |health: &ambition_characters::actor::BodyHealth, caps: Option<&ambition_combat::components::CombatCapabilities>| {
+        health.health.current <= 0 || caps.and_then(|caps| caps.beaten_at).is_some_and(|floor| health.health.current <= floor)
+    };
+    for (body, mut fighting) in &mut fighters {
+        let foe = bodies.iter().find(|(id, ..)| **id == fighting.foe);
+        let ended = match (bodies.get(body).ok(), foe) {
+            (None, _) => (ActionStage::Canceled, "fighter_gone"),
+            (Some((_, health, caps)), _) if down(health, caps) => (ActionStage::Failed, "fighter_beaten"),
+            (_, None) => (ActionStage::Canceled, "foe_gone"),
+            (_, Some((_, health, caps))) if down(health, caps) => (ActionStage::Applied, "foe_beaten"),
+            _ => continue,
+        };
+        if let Some(reply) = fighting.reply.take() {
+            commands.queue(move |world: &mut World| {
+                ambition_platformer2d_shared_tangle::action_results::publish_action_result(
+                    world, Some(&reply), ended.0, true, ended.1, "", Vec::new());
+            });
+        }
+        commands.entity(body).remove::<Fighting>();
     }
 }
 
@@ -170,7 +226,22 @@ pub enum LeaveRefusal {
 
 impl Leaving {
     pub fn through(zone: impl Into<String>) -> Self {
-        Self { zone: zone.into(), refused: None }
+        Self { zone: zone.into(), refused: None, reply: None }
+    }
+
+    /// This departure, answering `reply` at its crossing.
+    pub fn answering(mut self, reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>) -> Self {
+        self.reply = reply;
+        self
+    }
+
+    /// Settle the caller's ticket, once.
+    fn answer(&mut self, commands: &mut Commands, stage: ambition_extension_sdk::action::ActionStage, code: &'static str) {
+        let Some(reply) = self.reply.take() else { return };
+        commands.queue(move |world: &mut World| {
+            ambition_platformer2d_shared_tangle::action_results::publish_action_result(
+                world, Some(&reply), stage, true, code, "", Vec::new());
+        });
     }
 
     /// One number for the rollback probe.
@@ -345,7 +416,10 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("actor", "leave_through"),
-            summary: "send each body of a character in the asking room out through a loading zone",
+            summary: "send each body of a character in the asking room out through a loading zone; \
+                asked for a result (one body), it answers at the crossing: `departed`, or failed \
+                `no_room_to_arrive`, `cannot_leave_whole`, `no_route`, `execution_failed`, or canceled \
+                `leave_replaced`",
             params: &[CHARACTER, ZONE, BRAIN],
         },
         leave_through,
@@ -393,7 +467,9 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("actor", "fight"),
-            summary: "set each body of a character on the nearest body of another character, as a provocation does",
+            summary: "set each body of a character on the nearest body of another character, as a provocation does; \
+                asked for a result (one body), it answers when the fight ends: `foe_beaten`, or failed \
+                `fighter_beaten`, or canceled `foe_gone`, `fighter_gone` or `fight_replaced`",
             params: &[CHARACTER, TARGET],
         },
         fight,
@@ -750,16 +826,18 @@ fn send(
         super::errand::cancel_replaced(world, body);
         let mut entity = world.entity_mut(body);
         bind_direction(&mut entity);
-        entity.remove::<(Errand, Departed)>();
+        entity.remove::<(Errand, Departed, Fighting)>();
         // A takeover: the body's life stops its plan and leaves this walk
         // alone (`life::yield_to_direction`), even where the life was going
         // to the same place.
         if let Some(mut life) = entity.get_mut::<super::life::Life>() {
             super::life::yield_to_direction(&mut life);
         }
-        entity.insert(Visit::owned(point, VisitOwner::Direction).answering(reply.clone()));
+        // A departure answers at its crossing, not where its walk ends.
+        let walk_reply = if leaving { None } else { reply.clone() };
+        entity.insert(Visit::owned(point, VisitOwner::Direction).answering(walk_reply));
         if leaving {
-            entity.insert(Leaving::through(place));
+            entity.insert(Leaving::through(place).answering(reply.clone()));
         } else {
             entity.remove::<Leaving>();
         }
@@ -837,7 +915,7 @@ fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
 
 fn leave_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
-    send(world, args, room, "leave_through", true, 0.0, None)
+    send(world, args, room, "leave_through", true, 0.0, context.reply.clone())
 }
 
 fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
@@ -861,7 +939,7 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
         super::errand::cancel_replaced(world, body);
         let mut entity = world.entity_mut(body);
         let from = entity.take::<DirectedFrom>();
-        entity.remove::<(Visit, Leaving, Posed, Errand, Departed)>();
+        entity.remove::<(Visit, Leaving, Posed, Errand, Departed, Fighting)>();
         let target = LiveBodyId::new(sim_id, at);
         // What the scene took it from, when that was a preset of its own (a
         // placement's override); otherwise its default, as before.
@@ -1191,6 +1269,12 @@ fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     .iter()
         .filter_map(|(body, _, at)| world.get::<ae::BodyKinematics>(*body).map(|k| (*body, *at, k.pos)))
         .collect();
+    // One ticket settles once: a fight that asks for a result names one body.
+    if context.reply.is_some() && cast.len() != 1 {
+        return CommandOutcome::refused(format!(
+            "`actor.fight` that asks for a result names one body; {character} names {}", cast.len()));
+    }
+    let mut set_on = Vec::new();
     let mut state: SystemState<(
         Commands,
         ambition_characters::prepared::SessionCast,
@@ -1230,6 +1314,7 @@ fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
             }) else {
                 continue;
             };
+            set_on.push((*body, foe));
             aggression.mode = AggressionMode::Hostile;
             aggression.target = Some(foe);
             aggression.grudge = Some(Grudge::Body(foe));
@@ -1248,7 +1333,14 @@ fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     if set == 0 {
         return CommandOutcome::refused(format!("no body of {character} has a provoked mind to fight with"));
     }
-    CommandOutcome::Done
+    let Some(reply) = context.reply.clone() else { return CommandOutcome::Done };
+    let Some((body, foe)) = set_on.first().copied() else { return CommandOutcome::Done };
+    let Some(foe) = world.get::<SimId>(foe).cloned() else {
+        return CommandOutcome::refused("the foe has no identity to follow the fight by");
+    };
+    super::errand::cancel_replaced(world, body);
+    world.entity_mut(body).insert(Fighting { foe, reply: Some(reply) });
+    CommandOutcome::Queued
 }
 
 
@@ -1591,9 +1683,16 @@ pub fn leave_through_zones(
     let Some(specs) = specs else {
         return;
     };
+    use ambition_extension_sdk::action::ActionStage;
     for (body, mut leaving, visit, sim_id, config, origin, mut cluster, mut model, decided) in &mut bodies {
         if leaving.refused.is_some() {
             continue;
+        }
+        // The walk to the zone ended short of it: the departure will not come.
+        match visit.outcome {
+            VisitOutcome::NoRoute => leaving.answer(&mut commands, ActionStage::Failed, "no_route"),
+            VisitOutcome::ExecutionFailed => leaving.answer(&mut commands, ActionStage::Failed, "execution_failed"),
+            VisitOutcome::Pending | VisitOutcome::Arrived => {}
         }
         let Some(body_room) = specs.live().of(body) else {
             continue;
@@ -1658,17 +1757,21 @@ pub fn leave_through_zones(
         let crosser = Crosser { body, from: body_room, sim_id, origin, durable, cluster: &mut cluster, model: &mut model };
         match road.cross(&mut commands, crosser, into, nominal) {
             Ok(Crossed::Moved(moving)) => {
+                leaving.answer(&mut commands, ActionStage::Applied, "departed");
                 for member in &moving {
                     commands.entity(*member).remove::<(Leaving, Visit)>();
                 }
                 commands.entity(body).insert(Departed { zone: leaving.zone.clone(), from: body_room });
             }
-            Ok(Crossed::Left) => {}
+            // Into a dormant room, or out of the world: it has gone.
+            Ok(Crossed::Left) => leaving.answer(&mut commands, ActionStage::Applied, "departed"),
             Err(refusal) => {
-                leaving.refused = Some(match refusal {
-                    CrossingRefusal::NoRoomToArrive => LeaveRefusal::NoRoomToArrive,
-                    CrossingRefusal::CannotLeaveWhole => LeaveRefusal::CannotLeaveWhole,
-                });
+                let (refused, code) = match refusal {
+                    CrossingRefusal::NoRoomToArrive => (LeaveRefusal::NoRoomToArrive, "no_room_to_arrive"),
+                    CrossingRefusal::CannotLeaveWhole => (LeaveRefusal::CannotLeaveWhole, "cannot_leave_whole"),
+                };
+                leaving.refused = Some(refused);
+                leaving.answer(&mut commands, ActionStage::Failed, code);
             }
         }
     }

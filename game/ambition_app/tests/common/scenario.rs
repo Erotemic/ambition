@@ -37,6 +37,14 @@ fn ask() {}
 fn result() {}
 "#;
 
+/// A command line a scenario asked for its result ([`Scenario::ask`]).
+pub struct Asked {
+    line: String,
+    /// The room root it was asked from, whose mailbox holds the answer.
+    caller: bevy::prelude::Entity,
+    ticket: ambition_platformer2d::extension::sdk::action::ActionTicket,
+}
+
 pub struct Scenario {
     pub sim: Platformer2dSimHarness,
     /// The last request number [`Scenario::result_of`] used.
@@ -74,14 +82,21 @@ impl Scenario {
     }
 
     /// Run one authored command line asking for its result, as a script's
-    /// `story_command` with a reply does, from the scenario room's root as
-    /// the module [`ASKER`], and
-    /// step until the owning domain settles it, for at most `seconds`. `Ok`
-    /// carries the code of an applied or completed command; `Err` names the
-    /// stage, code and message of any other ending, or that none came.
+    /// `story_command` with a reply does, and step until the owning domain
+    /// settles it, for at most `seconds` ([`Scenario::ask`],
+    /// [`Scenario::until_answered`]).
     pub fn result_of(&mut self, line: &str, seconds: f32) -> Result<String, String> {
-        use ambition_platformer2d::extension::sdk::action::{ActionStage, ReplyTo};
-        use ambition_platformer2d::platformer::action_results::{begin_action, ActionMailbox};
+        let asked = self.ask(line);
+        self.until_answered(&asked, seconds)
+    }
+
+    /// Ask one authored command line for its result, from the scenario room's
+    /// root as the module [`ASKER`], without stepping: the command runs in
+    /// the next tick, and the scenario may go on acting while it runs (a fight
+    /// that ends when its foe is beaten, a walk while the room changes).
+    pub fn ask(&mut self, line: &str) -> Asked {
+        use ambition_platformer2d::extension::sdk::action::ReplyTo;
+        use ambition_platformer2d::platformer::action_results::begin_action;
         use ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot;
         use bevy::prelude::{Entity, With};
         let prepared = self.prepare(line);
@@ -99,29 +114,49 @@ impl Scenario {
         world.write_message(
             RunAuthoredCommand::prepared(&prepared, AuthoredAsk::new("scenario", line)).with_reply(Some(reply.clone())),
         );
+        Asked { line: line.to_owned(), caller, ticket: reply.ticket }
+    }
+
+    /// The answer to `asked`, once its owner has settled it: `Ok` carries the
+    /// code of an applied or completed command; `Err` names the stage, code
+    /// and message of any other ending. `None` while it runs.
+    pub fn answer(&self, asked: &Asked) -> Option<Result<String, String>> {
+        use ambition_platformer2d::extension::sdk::action::ActionStage;
+        use ambition_platformer2d::platformer::action_results::ActionMailbox;
+        let row = self.sim.world().get::<ActionMailbox>(asked.caller).and_then(|mailbox| {
+            mailbox.history().entries.into_iter().find(|row| row.result.ticket == asked.ticket && row.result.terminal)
+        })?;
+        Some(match row.result.stage {
+            ActionStage::Applied | ActionStage::Completed => Ok(row.result.code),
+            stage => Err(format!("`{}` ended {stage:?} `{}`: {}", asked.line, row.result.code, row.result.message)),
+        })
+    }
+
+    /// Step until `asked` is answered, for at most `seconds`; as
+    /// [`Scenario::answer`], or `Err` naming the results seen and the
+    /// commands refused when none came.
+    pub fn until_answered(&mut self, asked: &Asked, seconds: f32) -> Result<String, String> {
+        use ambition_platformer2d::platformer::action_results::ActionMailbox;
         let limit = (seconds * TICKS_PER_SECOND).ceil() as u32;
         for _ in 0..=limit {
-            self.sim.step(base());
-            let settled = self.sim.world().get::<ActionMailbox>(caller).and_then(|mailbox| {
-                mailbox.history().entries.into_iter().find(|row| row.result.ticket == reply.ticket && row.result.terminal)
-            });
-            if let Some(row) = settled {
-                return match row.result.stage {
-                    ActionStage::Applied | ActionStage::Completed => Ok(row.result.code),
-                    stage => Err(format!("`{line}` ended {stage:?} `{}`: {}", row.result.code, row.result.message)),
-                };
+            if let Some(answer) = self.answer(asked) {
+                return answer;
             }
+            self.sim.step(base());
         }
-        let seen: Vec<String> = self.sim.world().get::<ActionMailbox>(caller).map_or_else(Vec::new, |mailbox| {
+        if let Some(answer) = self.answer(asked) {
+            return answer;
+        }
+        let seen: Vec<String> = self.sim.world().get::<ActionMailbox>(asked.caller).map_or_else(Vec::new, |mailbox| {
             mailbox
                 .history()
                 .entries
                 .into_iter()
-                .filter(|row| row.result.ticket == reply.ticket)
+                .filter(|row| row.result.ticket == asked.ticket)
                 .map(|row| format!("{:?} `{}`", row.result.stage, row.result.code))
                 .collect()
         });
-        Err(format!("`{line}` was not settled within {seconds} s (results: {seen:?}). {}", self.refusals()))
+        Err(format!("`{}` was not settled within {seconds} s (results: {seen:?}). {}", asked.line, self.refusals()))
     }
 
     fn prepare(&self, line: &str) -> ambition_platformer2d::platformer::authored_logic::PreparedCommand {
@@ -134,7 +169,7 @@ impl Scenario {
 
     /// Whether the condition line holds now.
     pub fn holds(&self, line: &str) -> bool {
-        self.ask(line).0
+        self.condition(line).0
     }
 
     /// Step until the condition line holds, for at most `seconds` of
@@ -143,7 +178,7 @@ impl Scenario {
     pub fn until(&mut self, line: &str, seconds: f32) -> Result<u32, String> {
         let limit = (seconds * TICKS_PER_SECOND).ceil() as u32;
         for tick in 0..=limit {
-            let (held, why) = self.ask(line);
+            let (held, why) = self.condition(line);
             if held {
                 return Ok(tick);
             }
@@ -155,7 +190,7 @@ impl Scenario {
         unreachable!()
     }
 
-    fn ask(&self, line: &str) -> (bool, String) {
+    fn condition(&self, line: &str) -> (bool, String) {
         let world = self.sim.world();
         let catalog = world.resource::<ConditionCatalog>();
         let prepared = catalog

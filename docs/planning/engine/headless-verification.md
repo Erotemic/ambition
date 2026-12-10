@@ -76,6 +76,15 @@ scenario rather than reading as a refusal. Its first scenario,
 `a_fetch_said_in_the_authors_words`, sends the hub's dog for the Blink and
 then asks again with a full hand: 21.5 s warm including boot.
 
+A command whose answer comes later is asked without blocking: `ask(line)`
+begins it under the asker module, `answer(&asked)` reads its settled result,
+and `until_answered(&asked, seconds)` steps until one comes (`result_of` is
+the two together). A scenario keeps acting while the operation runs, as a
+scene does. Its customer is XR3 (`a_dog_that_leaves_holding_an_item_puts_it_down_where_it_arrives`):
+the dog's exit through the hub's door is asked as a scene would ask it and
+answers `departed` at the crossing, where the test used to send an unanswered
+message and watch for the body to vanish.
+
 ## Test invariants, not tuned values
 
 The strongest tests are symmetry and covariance under the relativity

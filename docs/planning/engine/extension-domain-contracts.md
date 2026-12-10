@@ -71,9 +71,9 @@ asks for a result names one body and is `Queued`. The visit keeps the ticket,
 and `settle_visits` settles it when the walk ends: `arrived` (applied),
 `no_route` or `execution_failed` (failed), or `canceled` (`walk_replaced`)
 when another direction replaces it. `errand::cancel_replaced` cancels both
-the errand's ticket and the walk's. `leave_through` and `form_up` keep their
-immediate answer: a departure ends at its crossing, and a formation moves
-several bodies. A refused crossing now settles the errand's ticket too
+the errand's ticket and the walk's. `form_up` keeps its immediate answer: a
+formation moves several bodies. (`leave_through` answered immediately here;
+it now answers at its crossing, below.) A refused crossing now settles the errand's ticket too
 (`no_room_to_arrive`, `cannot_leave_whole`), and a fetch whose body leaves
 through the ledger is `canceled` (`body_left_live_rooms`); before this, both
 left the caller waiting. The headless scenario asks the way a script does:
@@ -84,13 +84,51 @@ was dropped silently for exactly that reason. The hub dog's walk to the
 basement's NPC door answers `arrived`
 (`a_fetch_said_in_the_authors_words`).
 
-**Next customers (open).** These operations still answer at acceptance, so
-their callers poll a condition. `actor.leave_through` should answer at its
-crossing: departed, or its `LeaveRefusal` (`actor.departed` and
-`actor.departure_refused` today). `actor.fight` should answer with the
-fight's outcome (`actor.beaten` today). Same pattern: `Queued` with a reply,
-one body or one encounter, settled by the native owner at the end and
-canceled when replaced.
+**The production scenes use the results, 2026-12-10.** The intro raid
+scenes polled a stand-in: `Command` a draw, `WaitFor` `actor.holds`, then
+`Branch` on the same condition, and a throw followed by a six-second wait
+whether it let go or not. A cutscene could not ask for a result, because
+replies were for script modules. Now the cutscene beat
+`Attempt(line, seconds_at_most, then, otherwise)` asks its line for a result
+under a native caller entry (`native::cutscene/<script>`) in its room root's
+mailbox. `action_results::NATIVE_ENTRY_PREFIX` exempts that entry from
+source retirement, and delivery retires its rows as unbound, because no
+module handles them. The beat plays `then` on `applied` or `completed`, and
+`otherwise` on any other ending or on silence for its hold. The open request
+number is kept in the cutscene's runtime (rollback schema 590), so a rewind
+puts the question back with the mailbox that holds its answer. Both raid
+scenes now draw, throw and (for the breacher) walk through `Attempt`, and
+"He's got another one" is said only when he drew one.
+Evidence: the cutscene witness (each answer, silence, skip, a choice that
+ends the scene, the snapshot) and 35 `app_it` tests: the brute scene played,
+skipped and with Dennis behind him, the barn door, the Creator's lines, the
+rollback schema and scripted action results.
+
+**Third and fourth customers, landed 2026-12-10: `actor.leave_through` and
+`actor.fight`.** Both answered when they were accepted, so their callers polled
+`actor.departed`/`actor.departure_refused` and `actor.beaten`. Each now asks
+for one body and is `Queued`.
+- **A departure** keeps its ticket on `Leaving`, not on the walk, so it does
+  not answer `arrived` at the zone. It answers at the crossing: `departed`
+  when the body went into a live room, a dormant room or out of the world;
+  failed `no_room_to_arrive` or `cannot_leave_whole` when the crossing is
+  refused; failed `no_route` or `execution_failed` when the walk to the zone
+  fails.
+- **A fight** inserts `Fighting { foe, reply }` (rollback row
+  `actor.fighting`), and `settle_fights` answers `foe_beaten` when the foe is
+  at its beaten floor or down, failed `fighter_beaten`, or canceled
+  `foe_gone`/`fighter_gone`.
+
+`errand::cancel_replaced` cancels all four answered directions
+(`leave_replaced`, `fight_replaced`), and `actor.release` drops a fight. The
+task packet shows each of them as "answers a result when asked".
+Evidence: the actor's 572 unit tests and 227 `app_it` tests (departures,
+fights, the boss stage, the raid, riders, gates, fetches, walks and
+scenarios). Four Hylbert's Hotel tests first failed on a stale map
+checkout; they pass with the submodule at its pin.
+In the composed game, the hub dog's exit with the Blink (XR3) is asked
+through the scenario harness's non-blocking `ask` and answers `departed` at
+the crossing.
 
 **The hand's mechanics moved to their owner, 2026-12-10.** A review found
 the result protocol complete but the mechanics still in the caller. The

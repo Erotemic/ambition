@@ -103,12 +103,14 @@ fn answer(commands: &mut Commands, errand: &mut Errand) {
     });
 }
 
-/// Cancel the caller's tickets of `body`'s errand and walk, which another
-/// direction is about to replace.
+/// Cancel the caller's tickets of `body`'s errand, walk, departure and
+/// fight, which another direction is about to replace.
 pub(crate) fn cancel_replaced(world: &mut bevy::prelude::World, body: Entity) {
     let errand = world.get_mut::<Errand>(body).and_then(|mut errand| errand.reply.take());
     let walk = world.get_mut::<super::visit::Visit>(body).and_then(|mut visit| visit.reply.take());
-    for (reply, code) in [(errand, "errand_replaced"), (walk, "walk_replaced")] {
+    let leave = world.get_mut::<super::direction::Leaving>(body).and_then(|mut leaving| leaving.reply.take());
+    let fight = world.get_mut::<super::direction::Fighting>(body).and_then(|mut fighting| fighting.reply.take());
+    for (reply, code) in [(errand, "errand_replaced"), (walk, "walk_replaced"), (leave, "leave_replaced"), (fight, "fight_replaced")] {
         let Some(reply) = reply else { continue };
         ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, Some(&reply),
             ambition_extension_sdk::action::ActionStage::Canceled, true, code, "", Vec::new());

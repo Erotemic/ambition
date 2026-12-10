@@ -498,7 +498,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 588 -> 589: A pending or withdrawn lifecycle intent carries its travel
 // ticket, and a crossing can arrive at the symbolic spawn point
 // (`RoomArrival::Spawn`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 589;
+// 589 -> 590: A cutscene's runtime keeps its open `Attempt` request, and a
+// script encodes the `Attempt` beat.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 590;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

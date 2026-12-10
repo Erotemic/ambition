@@ -18,7 +18,7 @@
 //! there (`ambition.portal.light_line`).
 
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossDrive, BossDrivePort, BossGuard, BossGuardPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
+    BossConduct, BossConductPort, BossDrive, BossDrivePort, BossGuard, BossGuardPort, BossYield, BossYieldPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
     LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike,
     LimbStrikePort, MountWalk, MountWalkPort,
     MountView, MountViewPort, Pose as BodyPose,
@@ -784,6 +784,7 @@ pub fn module() -> ModuleDescriptor {
             requests: vec![
                 ConductedPosePort::KEY,
                 BossDrivePort::KEY,
+                BossYieldPort::KEY,
                 EffectPort::KEY,
                 BossGuardPort::KEY,
                 DrawnRowPort::KEY,
@@ -2815,8 +2816,20 @@ fn finale(
             text: "I yield. A body at rest stays at rest.".to_string(),
         })?;
     }
+    // At rest: he yields, and talks as the scholar. The boss domain waits for
+    // his defeat to be recorded, so he asks on each tick from here.
+    if t >= fin::LEN {
+        inv.submit::<BossYieldPort>(BossYield { character: SCHOLAR.into(), dialogue: AT_REST_DIALOGUE.into() })?;
+    }
     Ok(())
 }
+
+/// The character he talks as when he has yielded.
+pub const SCHOLAR: &str = "npc_gnu_ton";
+
+/// The Yarn node Interact enters when the player talks to him after his
+/// defeat.
+pub const AT_REST_DIALOGUE: &str = "gnu_ton_at_rest";
 
 /// The telegraph's ink: what each move draws in the air before it strikes.
 fn ink(

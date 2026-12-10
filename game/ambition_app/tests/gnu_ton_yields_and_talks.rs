@@ -1,4 +1,5 @@
-//! Beaten, GNU-ton yields and talks (`ambition_content::bosses::gnu_ton::at_rest`).
+//! Beaten, GNU-ton yields and talks: his conductor asks the boss domain
+//! (`ambition.boss.yield`) at the end of his finale.
 //!
 //! His defeat is not his death: his finale puts him back on the giant's
 //! shoulder, and at its end his fight is over and he is a person to talk to.
@@ -131,7 +132,7 @@ fn beaten_he_yields_at_the_end_of_his_finale_and_the_player_can_talk_to_him() {
             break;
         }
     }
-    assert_eq!(opened.as_deref(), Some(ambition_content::bosses::gnu_ton::at_rest::AT_REST_DIALOGUE), "Interact beside him opens no talk with him");
+    assert_eq!(opened.as_deref(), Some(ambition_content::bosses::gnu_ton::AT_REST_DIALOGUE), "Interact beside him opens no talk with him");
     assert_eq!(player_health(&mut sim), before, "something hurt the player beside a yielded GNU-ton");
     assert_eq!(conductor_of(sim.world(), him).and_then(|view| view.finale), stopped, "a conductor still runs on him");
 }

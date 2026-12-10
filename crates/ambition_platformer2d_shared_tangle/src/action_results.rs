@@ -117,6 +117,17 @@ impl ActionOutcomeWork {
 
 type AllActionMailboxes = (Allow<Disabled>, Allow<InactiveCandidate>);
 
+/// The entry prefix of a native caller (a cutscene's `Attempt` beat). No
+/// module declares it, so source retirement leaves it alone, and no handler
+/// takes its results: the caller reads them from the mailbox's history, and
+/// delivery retires each row as unbound.
+pub const NATIVE_ENTRY_PREFIX: &str = "native::";
+
+/// Whether `entry` is a native caller's ([`NATIVE_ENTRY_PREFIX`]).
+pub fn is_native_entry(entry: &str) -> bool {
+    entry.starts_with(NATIVE_ENTRY_PREFIX)
+}
+
 /// Action sources lose reply authority at the next visible simulation cut.
 #[derive(SystemParam)]
 pub struct ActionSourceRetirement<'w, 's> {

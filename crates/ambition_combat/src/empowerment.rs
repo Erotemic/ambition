@@ -176,8 +176,10 @@ pub fn run_empowerments(
 /// a corpse is skipped, and so is a body its own vulnerability rule protects (i-frames, a dodge
 /// roll, a parry).
 ///
-/// A game that wants it and wants the frame an empowerment ends not to also be a frame it flattens
-/// something orders it `.after(EmpowermentExpiry)`.
+/// A game that wants it runs it in `CombatSet::Materialize`, before the hit is resolved: the hit
+/// channel is cleared on a rewind, so its reader must run later in the same tick. There it reads
+/// the grant as the tick before left it, after that tick's [`EmpowermentExpiry`], so the frame an
+/// empowerment ends is not a frame it flattens something.
 pub fn apply_contact_harm(
     mut hit_events: crate::HitWriter<'_, '_>,
     cast: ambition_characters::prepared::SessionCast,
@@ -317,7 +319,7 @@ mod tests;
 
 /// Schedule slot for [`run_empowerments`]. The engine owns expiry semantics; games order grants
 /// before this set and effects that must observe expiry after it. It runs in `GameplayEffects`,
-/// after grant sites and with the same one-frame latency to combat consumers.
+/// after grant sites; combat reads its result on the next tick ([`apply_contact_harm`]).
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct EmpowermentExpiry;
 

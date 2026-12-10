@@ -186,6 +186,24 @@ pub struct FrameAlongside {
     /// Subject to match. A missing subject includes all nearby views in the room.
     pub subject: Option<bevy::prelude::Entity>,
     pub max_distance: f32,
+    /// Room kept around the body on each side, past its own extent: the
+    /// space it works in (a giant's reach). Zero frames the body alone.
+    pub pad: ae::Vec2,
+    /// Frame this world box in place of the body: a place it is about to
+    /// arrive at, framed before it is there. `max_distance` is from its middle.
+    pub region: Option<ae::Aabb>,
+}
+
+impl FrameAlongside {
+    /// Frame the body alone, for views within `max_distance` of it.
+    pub fn body(subject: Option<bevy::prelude::Entity>, max_distance: f32) -> Self {
+        Self { subject, max_distance, pad: ae::Vec2::ZERO, region: None }
+    }
+
+    /// The world box this frames for a body at `at` of `size`.
+    pub fn bounds(&self, at: ae::Vec2, size: ae::Vec2) -> ae::Aabb {
+        self.region.unwrap_or_else(|| ae::Aabb::new(at, size * 0.5 + self.pad))
+    }
 }
 
 /// The body/focus that a follow camera should frame.
@@ -2258,13 +2276,16 @@ pub fn resolve_camera_observation(
             if !relation.is_some_and(|relation| relation.subject.is_none_or(|subject| subject == framed)) || geometry.room_of(entity) != Some(room) {
                 continue;
             }
+            let relation = relation.expect("a companion relation");
             let at = kin.pos + presented.get(entity).map_or(ae::Vec2::ZERO, |pose| pose.delta());
-            if at.distance(focus.center_world) > relation.expect("a companion relation").max_distance {
+            let framed_box = relation.bounds(at, kin.size());
+            let middle = (ae::Vec2::from(framed_box.min) + ae::Vec2::from(framed_box.max)) * 0.5;
+            if middle.distance(focus.center_world) > relation.max_distance {
                 continue;
             }
             companions = true;
-            bounds.min = bounds.min.min(at - kin.size() * 0.5);
-            bounds.max = bounds.max.max(at + kin.size() * 0.5);
+            bounds.min = bounds.min.min(framed_box.min);
+            bounds.max = bounds.max.max(framed_box.max);
         }
         let (base_view, must_frame_world) = if companions {
             let span: ae::Vec2 = (bounds.max - bounds.min).into();
@@ -4589,7 +4610,7 @@ mod resolved_snapshot_lifetime_tests {
         let mut app = app_with_a_framed_cast();
         let subject = cast_member(&mut app, ae::Vec2::new(2000.0, 2000.0));
         let companion = cast_member(&mut app, ae::Vec2::new(1300.0, 1600.0));
-        app.world_mut().entity_mut(companion).insert(FrameAlongside { subject: Some(subject), max_distance: 1000.0 });
+        app.world_mut().entity_mut(companion).insert(FrameAlongside::body(Some(subject), 1000.0));
         app.world_mut()
             .resource_mut::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>()
             .0 = Some(subject);
@@ -4616,7 +4637,7 @@ mod resolved_snapshot_lifetime_tests {
         let mut app = app_with_a_framed_cast();
         let subject = cast_member(&mut app, ae::Vec2::new(2000.0, 2000.0));
         let companion = cast_member(&mut app, ae::Vec2::new(300.0, 300.0));
-        app.world_mut().entity_mut(companion).insert(FrameAlongside { subject: Some(subject), max_distance: 1000.0 });
+        app.world_mut().entity_mut(companion).insert(FrameAlongside::body(Some(subject), 1000.0));
         app.world_mut().resource_mut::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>().0 = Some(subject);
         app.update();
         let distant = frame_of(&app).unwrap().snapshot;

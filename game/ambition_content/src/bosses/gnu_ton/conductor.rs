@@ -143,46 +143,75 @@ pub fn conductor_of(world: &World, scholar: Entity) -> Option<GnuTonView> {
     })
 }
 
-/// Include the giants in the room's views during the clamp and the entrance.
+/// Frame the encounter's bodies in the room's views (Jon, 2026-12-09): the
+/// scholar and the giant through the clamp and the call; from the turn to
+/// phase 2 until he is beaten, the giant and the room its fists work in, so
+/// a hand that comes is seen before it arrives; GNU2's entrance in the west
+/// wall before the pair opens, then GNU2.
 pub(in crate::bosses) fn frame_exhibition(
     mut commands: Commands,
     bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_extension_host::BodyRecords,
         &ambition_characters::actor::BodyHealth, &ae::BodyKinematics, Option<&ambition_mount::RidingOn>)>,
-    frames: Query<Entity, With<GnuExhibitionFrame>>,
+    mounts: Query<(&ae::BodyKinematics, Has<ae::Unmirrored>)>,
+    frames: Query<(Entity, &ambition_sim_view::camera_snapshot::FrameAlongside), With<GnuExhibitionFrame>>,
 ) {
-    use ambition_content_modules::{gnu2, gnu_ton::conductor::Conductor};
+    use ambition_content_modules::{gnu2, gnu_ton::{choreography::arms, conductor::Conductor}};
     use ambition_sim_view::camera_snapshot::FrameAlongside;
-    let mut subjects = Vec::new();
+    let mut framed: Vec<(Entity, FrameAlongside)> = Vec::new();
     for (boss, config, records, health, kin, riding) in &bosses {
         if !health.alive() {
             continue;
         }
         match config.behavior.id.as_str() {
-            GNU_TON_ID if records.get(&Conductor::KEY)
-                .and_then(|record| Conductor::from_record(record).ok()).is_some_and(|c| c.exhibition()) =>
-            {
-                subjects.push(boss);
-                subjects.extend(riding.map(|riding| riding.mount));
+            GNU_TON_ID => {
+                let Some(c) = records.get(&Conductor::KEY).and_then(|record| Conductor::from_record(record).ok()) else { continue };
+                let giant = riding.and_then(|riding| mounts.get(riding.mount).ok().map(|m| (riding.mount, m)));
+                if c.frames_the_giant() {
+                    framed.push((boss, FrameAlongside::body(None, 1500.0)));
+                    if let Some((mount, (giant_kin, unmirrored))) = giant {
+                        // The giant, and where its fists rest on each side.
+                        let turn = if unmirrored || giant_kin.facing >= 0.0 { 1.0 } else { -1.0 };
+                        let mut work = ae::Aabb::new(giant_kin.pos, giant_kin.size() * 0.5);
+                        for shoulder in [0, 1] {
+                            let rest = arms::rest(shoulder);
+                            let at = giant_kin.pos + ae::Vec2::new(rest.x * turn, rest.y);
+                            work.min = work.min.min(at - GIANT_WORK_PAD);
+                            work.max = work.max.max(at + GIANT_WORK_PAD);
+                        }
+                        framed.push((mount, FrameAlongside { region: Some(work), ..FrameAlongside::body(None, 1800.0) }));
+                    }
+                } else if c.exhibition() {
+                    framed.push((boss, FrameAlongside::body(None, 1500.0)));
+                    framed.extend(giant.map(|(mount, _)| (mount, FrameAlongside::body(None, 1500.0))));
+                }
             }
-            gnu2::GNU2_ID if records.get(&gnu2::Conductor::KEY)
-                .and_then(|record| gnu2::Conductor::from_record(record).ok()).is_some_and(|c| c.exhibition(kin.pos.y)) =>
-            {
-                subjects.push(boss);
+            gnu2::GNU2_ID => {
+                let Some(c) = records.get(&gnu2::Conductor::KEY).and_then(|record| gnu2::Conductor::from_record(record).ok()) else { continue };
+                if let Some((min, max)) = c.entrance(kin.size().into()) {
+                    let entrance = ae::Aabb { min: min.into(), max: max.into() };
+                    framed.push((boss, FrameAlongside { region: Some(entrance), ..FrameAlongside::body(None, 2400.0) }));
+                } else if c.exhibition(kin.pos.y) || c.in_formation() {
+                    framed.push((boss, FrameAlongside::body(None, 1800.0)));
+                }
             }
             _ => {}
         }
     }
-    for &entity in &subjects {
-        if !frames.contains(entity) {
-            commands.entity(entity).try_insert((GnuExhibitionFrame, FrameAlongside { subject: None, max_distance: 1500.0 }));
+    for &(entity, frame) in &framed {
+        if frames.get(entity).map_or(true, |(_, held)| *held != frame) {
+            commands.entity(entity).try_insert((GnuExhibitionFrame, frame));
         }
     }
-    for entity in &frames {
-        if !subjects.contains(&entity) {
+    for (entity, _) in &frames {
+        if !framed.iter().any(|(framed, _)| *framed == entity) {
             commands.entity(entity).try_remove::<(GnuExhibitionFrame, FrameAlongside)>();
         }
     }
 }
+
+/// Room kept around each rest of the giant's fists, past it, in the view of
+/// phase 2: a fist that rests there and one that leaves it are both seen.
+const GIANT_WORK_PAD: ae::Vec2 = ae::Vec2::new(150.0, 140.0);
 
 #[derive(Component)]
 pub(in crate::bosses) struct GnuExhibitionFrame;

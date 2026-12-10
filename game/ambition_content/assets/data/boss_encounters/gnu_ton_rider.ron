@@ -13,13 +13,17 @@
     id: "gnu_ton_rider",
     name: "GNU-ton",
     max_hp: 42,
-    // Phase 1 is a third of the fight (Jon, 2026-10-11: not a short phase).
-    phase1_to_transition_hp: 0.64,
-    // The shared fighter duels in Phase 2 and the enrage. The enrage, with
-    // GNU2 in the hall, holds the largest share of his health.
-    phase2_to_enrage_hp: 0.40,
+    // The three phases (Jon, 2026-12-09). Phase 1 is boarding: about four
+    // boardings of three blows before the giant throws you (12 of 42).
+    phase1_to_transition_hp: 0.72,
+    // Phase 2 is the long platform fight with the scholar under the shared
+    // fighter, the giant's loose fists around it, and no buck (18 of 42).
+    // The enrage adds GNU2's portal punches to both (12 of 42).
+    phase2_to_enrage_hp: 0.30,
     intro_seconds: 2.8,
-    transition_seconds: 2.75,
+    // The turn (`choreography::arms::TURN`, 4.17 s): an apple rain as the
+    // view widens, then the clamp, its fists punching out of two side lines.
+    transition_seconds: 4.4,
     // The launch into space before phase 3 (`choreography::space::LEN`): he
     // powers up, a well of gravity pulls the hall into its own portals, and
     // the sky goes to space.

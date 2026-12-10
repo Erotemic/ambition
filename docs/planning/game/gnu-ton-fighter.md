@@ -181,6 +181,31 @@ ground) and the fist of his giant comes out of it and goes back.
 **His weight.** `data/fighters/npc_gnu_ton.ron`: 0.86, a light fighter. His
 table's damage is percent already, so the facet names no move.
 
+## Three phases (Jon, 2026-12-09)
+
+The encounter is three phases, each adding a source of pressure:
+
+- **Phase 1, boarding** (42 → 30 hp). GNU1 punches and kicks through pairs. Every
+   pair stands fully open at least 3 s (`blows::OPEN_AT_LEAST`; the fist
+   holds harmless in the far line after its hit), so the player sees it,
+   reads it, and can go up through it to the giant's back. On the back the
+   scholar duels briefly; the third blow and GNU1 bucks the player off. His
+   return pairs stay open 4.5 s for pursuit.
+- **The turn** (`ch::arms::TURN`, 4.2 s, the encounter's
+   `transition_seconds`): an apple rain while the view widens to the whole
+   giant, then the clamp. Two side lines open, the arms go in, each fist
+   punches out of its side line (a live hit), and the lines snap shut on the
+   wrists with a flash at each seam, a heavy blow and the giant's flinch.
+- **Phase 2, the platform fight** (30 → 13 hp, the longest). The shared fighter owns
+   the scholar; GNU1 never bucks; its loose fists keep their moves around
+   the fight. The view frames the giant and the room its fists rest in
+   (`frame_exhibition`, `FrameAlongside::region`), so it stays wide.
+- **GNU2's entrance**: called in the beat before the enrage. The view goes
+   to the west wall while its steps sound nearer behind it (1.7 s), then the
+   pair opens and it walks through.
+- **Phase 3, the enrage** (13 → 0 hp): the scholar fight, GNU1's fists, and GNU2's
+   portal punches (same 3 s rule, `blows::strike_for_open`).
+
 ## The boss fights back
 
 With the giant's arms on it (phase 1) and the player on its back, or over it

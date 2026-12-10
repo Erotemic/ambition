@@ -818,3 +818,57 @@ fn the_conductors_look_lines_are_on_the_published_cuts_at_rest() {
         -ch::arms::WRIST_LINE
     );
 }
+
+/// ⭐ Every blow through a pair in his pattern holds its pair fully open for
+/// at least `blows::OPEN_AT_LEAST` seconds (Jon, 2026-12-09: three seconds
+/// of useful time to see it, read the threat, and use it), whatever limb
+/// throws it. A telegraph and the strike after it are one blow.
+#[test]
+fn every_blow_pair_of_his_pattern_stands_open_three_seconds() {
+    use ambition_characters::brain::{BossAttackPattern, BossAttackProfile, BossPatternStep};
+    use ambition_content_modules::gnu_ton::choreography::blows::{self, Blow};
+    let pack = crate::pack::compile_pack().unwrap_or_else(|failure| panic!("{}", failure.render()));
+    let profiles = ambition_boss_encounter::pattern::content_schema::lowered_boss_profiles(&pack).expect("the pack has boss profiles");
+    let BossAttackPattern::Scripted { phase1, phase2, enrage } = &profiles[super::GNU_TON_ID].attack_pattern else {
+        panic!("his pattern is scripted");
+    };
+    let punches = [Blow::Hammer, Blow::Jab, Blow::Upper, Blow::LeftHammer, Blow::LeftHook, Blow::LeftUpper];
+    let mut checked = 0;
+    let mut check = |steps: &[BossPatternStep]| {
+        let mut flat: Vec<&BossPatternStep> = Vec::new();
+        let mut stack: Vec<&BossPatternStep> = steps.iter().rev().collect();
+        while let Some(step) = stack.pop() {
+            match step {
+                BossPatternStep::Select { table } => {
+                    for arm in table {
+                        stack.extend(arm.steps.iter().rev());
+                    }
+                }
+                other => flat.push(other),
+            }
+        }
+        for pair in flat.windows(2) {
+            let (BossPatternStep::Telegraph { profile: BossAttackProfile::Special(tell_id), duration: tell, .. },
+                BossPatternStep::Strike { profile: BossAttackProfile::Special(id), duration: strike }) = (pair[0], pair[1])
+            else { continue };
+            let limbs: &[Blow] = match id.as_str() {
+                "portal_punch" => &punches,
+                "portal_kick" => &[Blow::Kick],
+                _ => continue,
+            };
+            assert_eq!(tell_id, id, "a blow's telegraph and strike are one move");
+            for &blow in limbs {
+                let open = blows::open_span(&blows::limb(blow), *tell, *strike);
+                assert!(open >= blows::OPEN_AT_LEAST - 1e-3, "{id} ({blow:?}) {tell}+{strike} s is open {open:.2} s");
+            }
+            checked += 1;
+        }
+    };
+    for pattern in [phase1, phase2, enrage] {
+        check(&pattern.steps);
+        for stance in pattern.stances.values() {
+            check(stance);
+        }
+    }
+    assert!(checked >= 6, "only {checked} blows found: the walk does not reach the pattern's blows");
+}

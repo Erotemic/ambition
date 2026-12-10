@@ -462,6 +462,9 @@ record! {
     115 fighter_duel_started: bool,
     /// Seconds the fighter has stood on the hall floor with no foe in reach.
     116 stranded: f32,
+    /// Seconds into the turn from phase 1 to phase 2 (`ch::arms::TURN`): its
+    /// apple rain, then the clamp. None outside it.
+    118 phase_turn: Option<f32>,
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -632,7 +635,25 @@ impl Conductor {
 
     /// The giant is in a phase transition with GNU-ton.
     pub fn exhibition(&self) -> bool {
-        self.clamp.is_some() || self.call_t.is_some()
+        self.phase_turn.is_some() || self.clamp.is_some() || self.call_t.is_some()
+    }
+
+    /// From the turn to phase 2 until he is beaten, the view holds the giant
+    /// and the room its fists work in (Jon, 2026-12-09: "the camera should
+    /// remain zoomed out during Phase 2").
+    pub fn frames_the_giant(&self) -> bool {
+        (self.phase_turn.is_some() || self.loosed) && self.finale_t.is_none()
+    }
+
+    /// The apple rain that plays: its seconds and whether it rains (else its
+    /// pairs open). A rain of the pattern, or the one that opens the turn.
+    fn rain_cue(&self) -> Option<(f32, bool)> {
+        match self.part() {
+            Some(part) if part.mv == Move::AppleRain => Some((part.t, part.striking)),
+            _ => self.phase_turn.filter(|t| *t < ch::arms::CLAMP_AT).map(|t| {
+                if t < ch::arms::TURN_RAIN_TELL { (t, false) } else { (t - ch::arms::TURN_RAIN_TELL, true) }
+            }),
+        }
     }
 
     /// Schedule the escort's punch in a rest between the main giant's attacks.
@@ -1002,10 +1023,11 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // The hall under the gnu, measured every tick: the pair can be carried
     // into another room, and fists posed against the last room's floor fall
     // out of this one.
-    let Some(h) = giant.hall else {
+    // A tick with no measure of the hall keeps the last one: returning here
+    // would ask for no pair and no line this tick, and close them all.
+    let Some(hall) = giant.hall.map(|h| Hall { floor: h.floor, left: h.left, right: h.right }).or_else(|| c.hall()) else {
         return Ok(());
     };
-    let hall = Hall { floor: h.floor, left: h.left, right: h.right };
     c.hall_known = true;
     c.hall_floor = hall.floor;
     c.hall_left = hall.left;
@@ -1139,18 +1161,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         });
                         c.aims = vec![a(aim_now); 2];
                         if mv == Move::AppleRain {
-                            let trees = match inv.observe::<AppleTreesPort>() {
-                                Ok(trees) => trees.clone(),
-                                Err(Fault::MissingObservation(_)) => Vec::new(),
-                                Err(fault) => return Err(fault),
-                            };
-                            let feet = scholar.target_body.map_or(aim_now.y, |body| body.position[1] + body.size[1] * 0.5);
-                            c.rain_outlet_y = (feet - 120.0).clamp(80.0, hall.floor - 110.0);
-                            (c.rain_origins, c.rain_mouths) = apple_pairs(hall, trees, giant_pos.x, aim_now.x, c.rain_outlet_y).unzip();
-                            c.rain_wave = 0;
-                            for (&[x, _], &[y, _]) in c.rain_origins.iter().zip(&c.rain_mouths) {
-                                play(inv, SFX_PORTAL_OPEN, Vec2::new(x, y))?;
-                            }
+                            begin_rain(inv, &mut c, &scholar, hall, giant_pos.x, aim_now)?;
                         }
                         if matches!(mv, Move::PortalPunch | Move::PortalKick) {
                             // The blow is chosen by where the player is: the
@@ -1243,13 +1254,30 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
     // ── The giant's arms: on it, or in their lines ──
     if !c.loosed {
-        if scholar.between_phases && c.clamp.is_none() {
-            c.clamp = Some(0.0);
+        // The turn to phase 2: an apple rain while the view widens, then the
+        // clamp (`ch::arms::TURN`).
+        if scholar.between_phases && c.phase_turn.is_none() && c.clamp.is_none() {
+            c.phase_turn = Some(0.0);
             c.reflex = None;
             c.pull = None;
             c.wave_x.fill(None);
+            begin_rain(inv, &mut c, &scholar, hall, giant_pos.x, aim_now)?;
+            play(inv, SFX_CHARGE, head)?;
+        }
+        let turn_before = c.phase_turn;
+        if let Some(t) = turn_before {
+            let next = t + dt;
+            let rain_end = ch::arms::CLAMP_AT;
+            if t < rain_end && next >= rain_end {
+                c.rain_follow = 0.85;
+            }
+            c.phase_turn = (next < ch::arms::TURN).then_some(next);
+        }
+        if turn_before.is_some_and(|t| t + dt >= ch::arms::CLAMP_AT) && c.clamp.is_none() {
+            c.clamp = Some(0.0);
             for fist in Fist::BOTH {
                 play(inv, SFX_PORTAL_OPEN, shoulder(fist))?;
+                play(inv, SFX_PORTAL_OPEN, stage.home(fist))?;
             }
             play(inv, SFX_SNORT, giant_pos)?;
             say(inv, &mut c, Bark::Clamp, head)?;
@@ -1269,13 +1297,24 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
     }
     if let Some(t) = c.clamp {
-        if t < ch::arms::SNAP && t + dt >= ch::arms::SNAP {
-            // The lines are tight on the arms.
+        if t < ch::arms::CLAMP_THROUGH && t + dt >= ch::arms::CLAMP_THROUGH {
+            // The fists come through their side lines: the turn's punch.
             for fist in Fist::BOTH {
-                spark(inv, shoulder(fist), GOLD, 18, 260.0)?;
-                spark(inv, stage.home(fist) - Vec2::new(fist.side() * ch::arms::WRIST_LINE, 0.0), GOLD, 12, 200.0)?;
+                play(inv, SFX_WHOOSH, stage.home(fist))?;
             }
-            inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 23.0 })?;
+        }
+        if t < ch::arms::SNAP && t + dt >= ch::arms::SNAP {
+            // The lines clamp shut on the arms: the giant's fists are its
+            // own bodies from here. A flash at each seam, a heavy blow.
+            for fist in Fist::BOTH {
+                let wrist = stage.home(fist) - Vec2::new(fist.side() * ch::arms::WRIST_LINE, 0.0);
+                spark(inv, shoulder(fist), GOLD, 30, 320.0)?;
+                spark(inv, wrist, GOLD, 24, 280.0)?;
+                effect(inv, FX_POWER, shoulder(fist), POWER_SCALE * 0.6, Vec2::X)?;
+                effect(inv, FX_POWER, wrist, POWER_SCALE * 0.5, Vec2::X)?;
+                play(inv, SFX_FLOOR, wrist)?;
+            }
+            inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 30.0 })?;
             play(inv, SFX_LAND, giant_pos)?;
             play(inv, SFX_SNORT, giant_pos)?;
             say(inv, &mut c, Bark::Clamped, head)?;
@@ -1781,6 +1820,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         (_, Footing::Hop) => draw(inv, DrawnPart::Body, Some((&["fall", "jump"], t - c.path_len * 0.5, true)))?,
         // He goes to his saddle.
         (_, Footing::Home) => draw(inv, DrawnPart::Body, Some((&["walk", "idle"], t, true)))?,
+        // The turn's rain is his spell.
+        (None, _) if c.phase_turn.is_some() => draw(inv, DrawnPart::Body, Some((&["invoke"], c.phase_turn.unwrap_or(0.0), false)))?,
         // He calls the two lines that take the arms, and closes them.
         (Some(t), _) if t < ch::arms::SNAP => draw(inv, DrawnPart::Body, Some((&["invoke"], t, false)))?,
         (_, Footing::Walk) if c.air[0].abs() > ch::arms::WALK * dt * 1.5 => draw(inv, DrawnPart::Body, Some((&["run", "walk", "idle"], clock, true)))?,
@@ -1801,6 +1842,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // The reflex rears and bucks, whatever his fists are doing.
         (Some(t), _) if arms_on => draw(inv, DrawnPart::Mount, Some((&["armed_buck", "buck"], t, false)))?,
         (Some(t), _) => draw(inv, DrawnPart::Mount, Some((&["buck"], t, false)))?,
+        // The turn's rain: it roars while the apples fall.
+        (None, None) if c.phase_turn.is_some() => draw(inv, DrawnPart::Mount, Some(ch::call::gnu_rows(c.phase_turn.unwrap_or(0.0), arms_on)))?,
         (None, Some(t)) if t < ch::arms::CLAMP_TELL => draw(inv, DrawnPart::Mount, Some((&["armed_rest"], t, false)))?,
         (None, Some(t)) if t < ch::arms::CLAMP_THROUGH => draw(inv, DrawnPart::Mount, Some((&["clamp"], t - ch::arms::CLAMP_TELL, false)))?,
         (None, Some(t)) if t < ch::arms::SNAP => draw(inv, DrawnPart::Mount, Some((&["rest"], 0.0, false)))?,
@@ -1843,6 +1886,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             }
         }
         let latch = Latch { aim: v(c.aims[i]), ..c.latch() };
+        // The turn's punch: the fist drives out of its side line and the
+        // clamp yanks it back.
+        if let Some(t) = c.clamp.filter(|_| c.loosed) {
+            let home = stage.home(fist);
+            poses[i] = Pose { pos: home + Vec2::new(fist.side() * ch::arms::punch_out(t), 0.0),
+                harmful: ch::arms::punching_out(t), stuck: false };
+            continue;
+        }
         poses[i] = match cue.as_ref() {
             Some(cue) => ch::perform(&stage, &latch, fist, cue),
             None => {
@@ -2551,11 +2602,30 @@ fn apple_pairs(hall: Hall, mut trees: Vec<AppleTree>, giant_x: f32, aim_x: f32, 
     trees.into_iter().zip(exits).map(|(tree, exit)| (tree.branch, [tree.platform_y - 36.0, exit]))
 }
 
+/// Latch an apple rain: its pairs from the branches to over the player.
+fn begin_rain(inv: &mut Invocation<'_>, c: &mut Conductor, scholar: &BossConduct, hall: Hall, giant_x: f32, aim: Vec2)
+    -> Result<(), Fault>
+{
+    let trees = match inv.observe::<AppleTreesPort>() {
+        Ok(trees) => trees.clone(),
+        Err(Fault::MissingObservation(_)) => Vec::new(),
+        Err(fault) => return Err(fault),
+    };
+    let feet = scholar.target_body.map_or(aim.y, |body| body.position[1] + body.size[1] * 0.5);
+    c.rain_outlet_y = (feet - 120.0).clamp(80.0, hall.floor - 110.0);
+    (c.rain_origins, c.rain_mouths) = apple_pairs(hall, trees, giant_x, aim.x, c.rain_outlet_y).unzip();
+    c.rain_wave = 0;
+    for (&[x, _], &[y, _]) in c.rain_origins.iter().zip(&c.rain_mouths) {
+        play(inv, SFX_PORTAL_OPEN, Vec2::new(x, y))?;
+    }
+    Ok(())
+}
+
 fn hold_apple_pairs(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
-    let open = match c.part() {
-        Some(part) if part.mv == Move::AppleRain && part.striking => 1.0,
-        Some(part) if part.mv == Move::AppleRain => ch::ease(part.t / 0.45),
-        _ => ch::ease(c.rain_follow / 0.25),
+    let open = match c.rain_cue() {
+        Some((_, true)) => 1.0,
+        Some((t, false)) => ch::ease(t / 0.45),
+        None => ch::ease(c.rain_follow / 0.25),
     };
     if open <= 0.0 {
         return Ok(());
@@ -2574,8 +2644,8 @@ fn hold_apple_pairs(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
 }
 
 fn release_apples(inv: &mut Invocation<'_>, c: &mut Conductor) -> Result<(), Fault> {
-    let Some(part) = c.part().filter(|part| part.mv == Move::AppleRain && part.striking) else { return Ok(()) };
-    if c.rain_wave >= APPLE_WAVES || part.t < 0.1 + c.rain_wave as f32 * APPLE_WAVE_INTERVAL {
+    let Some((t, true)) = c.rain_cue() else { return Ok(()) };
+    if c.rain_wave >= APPLE_WAVES || t < 0.1 + c.rain_wave as f32 * APPLE_WAVE_INTERVAL {
         return Ok(());
     }
     let offset = [0.0, -22.0, 22.0][c.rain_wave as usize];

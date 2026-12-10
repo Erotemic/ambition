@@ -75,6 +75,10 @@ pub struct LightLineOnLimb {
     /// The last place on a seam, and the z over its limb: a line eases off a
     /// seam that is gone from where it was.
     pub last: Option<((Vec2, Vec2, f32), f32)>,
+    /// The body whose seam it is laid on. It stays on that body's seam while
+    /// the body publishes one: a nearer seam of another body (the other
+    /// fist, a second giant's) does not take it, so the line never hops.
+    pub seam_body: Option<Entity>,
 }
 
 impl LightLineOnLimb {
@@ -85,6 +89,7 @@ impl LightLineOnLimb {
             nominal,
             laid: 0.0,
             last: None,
+            seam_body: None,
         }
     }
 }
@@ -133,20 +138,27 @@ pub fn lay_light_lines_on_limb_seams(
     for (line_entity, mut on, mut light) in &mut lines {
         let room = live.of(line_entity);
         let (at, normal, length) = on.nominal;
-        let seam = bodies
-            .iter()
-            .filter(|(body, _)| room.is_some() && live.of(*body) == room)
-            .flat_map(|(_, seams)| seams.0.iter())
-            .filter(|seam| match &seam.limb {
-                Some(limb) => !on.on_its_body && *limb == on.limb,
-                None => on.on_its_body && seam.middle.distance(at) <= LAY_REACH,
-            })
-            .min_by(|a, b| {
-                a.middle
-                    .distance_squared(at)
-                    .total_cmp(&b.middle.distance_squared(at))
-            });
-        let target = seam.map(|seam| (laid_on(seam, normal, length), seam.depth + OVER_LIMB_Z));
+        let candidates = || {
+            bodies
+                .iter()
+                .filter(|(body, _)| room.is_some() && live.of(*body) == room)
+                .flat_map(|(body, seams)| seams.0.iter().map(move |seam| (body, seam)))
+                .filter(|(_, seam)| match &seam.limb {
+                    Some(limb) => !on.on_its_body && *limb == on.limb,
+                    None => on.on_its_body && seam.middle.distance(at) <= LAY_REACH,
+                })
+        };
+        // Its own body's seam while that body has one; else the nearest.
+        let seam = on
+            .seam_body
+            .and_then(|kept| nearest_seam(candidates().filter(|(body, _)| *body == kept), at))
+            .or_else(|| nearest_seam(candidates(), at));
+        if let Some((body, _)) = seam {
+            if on.seam_body != Some(body) {
+                on.seam_body = Some(body);
+            }
+        }
+        let target = seam.map(|(_, seam)| (laid_on(seam, normal, length), seam.depth + OVER_LIMB_Z));
         if target.is_some() {
             on.last = target;
         }
@@ -171,6 +183,11 @@ pub fn lay_light_lines_on_limb_seams(
             *light = wanted;
         }
     }
+}
+
+/// The seam of `seams` nearest `at`.
+fn nearest_seam<'a>(seams: impl Iterator<Item = (Entity, &'a LimbSeam)>, at: Vec2) -> Option<(Entity, &'a LimbSeam)> {
+    seams.min_by(|a, b| a.1.middle.distance_squared(at).total_cmp(&b.1.middle.distance_squared(at)))
 }
 
 #[cfg(test)]

@@ -54,7 +54,12 @@ const CLEAR: f32 = 8.0;
 /// Feet within this of the arena's floor: it is in the hall.
 const ARRIVED: f32 = 48.0;
 
-const ENTRY_TELL: f32 = 0.65;
+/// Called, it is heard before it is seen: the view goes to the west wall
+/// while its steps come nearer behind it (one each `ENTRY_STEP`), then the
+/// pair opens (Jon, 2026-12-09: "establish the entrance location early
+/// enough to frame it smoothly").
+const ENTRY_TELL: f32 = 1.7;
+const ENTRY_STEP: f32 = 0.55;
 const ARRIVAL_POSE: f32 = 0.85;
 const PUNCH_PAIR_SLOT: u32 = 1;
 const PUNCH_TELL: f32 = 0.80;
@@ -133,6 +138,15 @@ impl Conductor {
     pub fn exhibition(&self, y: f32) -> bool {
         self.arena().is_some_and(|hall| y < hall.floor)
             && (self.pair_open || (self.arrived && !self.in_formation))
+    }
+
+    /// Called and not yet in the hall: where it will come out of the hall's
+    /// west wall, a body of `size` standing on the floor there. The view
+    /// frames it before the pair opens (Jon, 2026-12-09: "the camera should
+    /// anticipate the arrival").
+    pub fn entrance(&self, size: [f32; 2]) -> Option<([f32; 2], [f32; 2])> {
+        let hall = self.arena().filter(|_| self.entry_t > 0.0 && !self.arrived)?;
+        Some(([hall.left, hall.floor - size[1]], [hall.left + size[0] * 1.2, hall.floor]))
     }
 
     /// The pair's ends while it is open, for tests and inspectors.
@@ -269,7 +283,17 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 7.0 })?;
             }
         }
+        let before = c.entry_t;
         c.entry_t += dt;
+        // Its steps, louder as it nears the wall; then each stride through.
+        let steps = |t: f32| (t / ENTRY_STEP).floor();
+        if steps(c.entry_t) > steps(before) {
+            if let Some(hall) = c.arena() {
+                let near = (c.entry_t / ENTRY_TELL).min(1.0);
+                play(inv, SFX_STOMP, [hall.left, hall.floor])?;
+                inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 5.0 + 9.0 * near })?;
+            }
+        }
         if c.entry_t < ENTRY_TELL {
             stand(inv)?;
             row(inv, "armed_roar", c.entry_t, false)?;
@@ -419,7 +443,7 @@ fn perform_punch(inv: &mut Invocation<'_>, c: &mut Conductor, b: &BossConduct, r
     // The arm rises into a horizontal mouth. The fist falls from the other mouth.
     let blow = Exit::Up.blow(arm);
     let limb = blows::limb(blow);
-    let strike = limb.strike + limb.hold + limb.recover;
+    let strike = blows::strike_for_open(&limb, PUNCH_TELL);
     if t >= PUNCH_TELL + strike {
         c.punch_t = None;
         c.punch_wait = PUNCH_GAP;

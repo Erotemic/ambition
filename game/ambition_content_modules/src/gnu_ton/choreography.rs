@@ -816,12 +816,36 @@ pub mod arms {
     /// `SNAP` they are tight, and the giant flinches (its row `hit`) for
     /// `FLINCH`. `CLAMP` is all of it; the encounter's beat between its phases
     /// (`transition_seconds`) is longer.
+    /// The turn from phase 1 to phase 2 (Jon, 2026-12-09): an apple rain
+    /// opens it while the view widens to the whole giant, then the clamp.
+    /// The rain's pairs ease open over `TURN_RAIN_TELL`, rain for
+    /// `TURN_RAIN`, and the clamp begins at `CLAMP_AT`. `TURN` is all of it;
+    /// the encounter's beat between its phases (`transition_seconds`) holds it.
+    pub const TURN_RAIN_TELL: f32 = 0.45;
+    pub const TURN_RAIN: f32 = 1.4;
+    pub const CLAMP_AT: f32 = TURN_RAIN_TELL + TURN_RAIN;
+    pub const TURN: f32 = CLAMP_AT + CLAMP;
     pub const CLAMP_TELL: f32 = 0.48;
     pub const CLAMP_THROUGH: f32 = CLAMP_TELL + 0.45;
     pub const SQUEEZE: f32 = CLAMP_THROUGH + 0.52;
     pub const SNAP: f32 = SQUEEZE + 0.25;
     pub const FLINCH: f32 = 0.62;
     pub const CLAMP: f32 = SNAP + FLINCH;
+
+    /// How far a fist drives out past its rest as it comes through its side
+    /// line in the clamp (the punch of the turn), `clamp` seconds in: out
+    /// fast from `CLAMP_THROUGH`, held, and yanked back as the lines snap.
+    /// Its hit is live while it drives out (`punching_out`).
+    pub const PUNCH_OUT: f32 = 96.0;
+    const PUNCH_OUT_RISE: f32 = 0.16;
+    pub fn punch_out(clamp: f32) -> f32 {
+        let out = ((clamp - CLAMP_THROUGH) / PUNCH_OUT_RISE).clamp(0.0, 1.0);
+        let back = ((clamp - SQUEEZE) / (SNAP - SQUEEZE)).clamp(0.0, 1.0);
+        PUNCH_OUT * (1.0 - (1.0 - out).powi(3)) * (1.0 - back * back)
+    }
+    pub fn punching_out(clamp: f32) -> bool {
+        (CLAMP_THROUGH..CLAMP_THROUGH + PUNCH_OUT_RISE + 0.12).contains(&clamp)
+    }
 
     /// How tight the lines are on the arms `clamp` seconds into the clamp
     /// (`None`: it is over), from 0 (as wide as they open) to 1.
@@ -1483,6 +1507,29 @@ pub mod blows {
         }
         let back = (cue.t - (cue.dur - limb.recover)) / limb.recover.max(1e-3);
         ease((limb.close_at - back) / (limb.close_at - RECOVER_OUT).max(0.05))
+    }
+
+    /// The least time a blow's pair stands fully open, in seconds (Jon,
+    /// 2026-12-09: "at least three seconds ... useful active time, not merely
+    /// time since the beginning of their opening animation"): long enough to
+    /// see it, read the threat, and go through it. Past the blow's own rows
+    /// the fist holds in the far line, harmless (`harmful`).
+    pub const OPEN_AT_LEAST: f32 = 3.0;
+
+    /// Seconds the pair of a blow with a `tell`-second telegraph and a
+    /// `strike`-second strike stands fully open: from `SET_AT` of the tell
+    /// until the limb is out of it in the recover (`RECOVER_OUT`), as
+    /// `opening` eases it.
+    pub fn open_span(limb: &Limb, tell: f32, strike: f32) -> f32 {
+        tell * (1.0 - SET_AT) + (strike - limb.recover * (1.0 - RECOVER_OUT)).max(0.0)
+    }
+
+    /// The strike length that keeps the pair of a blow with a `tell`-second
+    /// telegraph fully open for [`OPEN_AT_LEAST`], and no shorter than the
+    /// limb's own rows.
+    pub fn strike_for_open(limb: &Limb, tell: f32) -> f32 {
+        let rows = limb.strike + limb.hold + limb.recover;
+        (OPEN_AT_LEAST - tell * (1.0 - SET_AT) + limb.recover * (1.0 - RECOVER_OUT)).max(rows)
     }
 
     /// Does the far line still follow the player? Only while the pair is

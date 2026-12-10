@@ -30,6 +30,7 @@ pub mod motion_quality;
 pub mod movement;
 pub mod navigation;
 pub mod player_state;
+pub mod receipts;
 pub mod resources;
 pub use ambition_replay_messages as replay_messages;
 pub mod rollback_registration;

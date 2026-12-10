@@ -101,6 +101,7 @@ impl LifecycleIntent {
                             ambition_platformer2d_core::snapshot::SnapshotState::encode(material, &mut bytes);
                         }
                         RoomArrival::Through(zone) => { put_u8(&mut bytes, 3); put_str(&mut bytes, zone); }
+                        RoomArrival::Spawn => put_u8(&mut bytes, 4),
                     }
                     put_bool(&mut bytes, participant.is_some());
                     put_u8(&mut bytes, participant.map_or(0, |slot| slot.0));
@@ -240,20 +241,23 @@ pub enum RoomArrival {
     /// its arrival point, so the room a source resolves from an address is
     /// made once, there, and not when the crossing is detected.
     Through(String),
+    /// At the destination's spawn point. Symbolic, as [`Self::Through`]: the
+    /// destination's preparation reads it.
+    Spawn,
 }
 
 impl RoomArrival {
     pub fn point(&self) -> Option<Vec2> {
         match self {
             Self::At(at) | Self::Pose { at, .. } => Some(*at),
-            Self::NearBody(_) | Self::Through(_) => None,
+            Self::NearBody(_) | Self::Through(_) | Self::Spawn => None,
         }
     }
 
     pub fn is_finite(&self) -> bool {
         match self {
             Self::At(at) | Self::Pose { at, .. } => at.is_finite(),
-            Self::NearBody(_) | Self::Through(_) => true,
+            Self::NearBody(_) | Self::Through(_) | Self::Spawn => true,
         }
     }
 
@@ -289,6 +293,18 @@ impl RoomTransitionIntent {
             edge_exit: false,
             zone_sfx: None,
         }
+    }
+
+    /// Move a body into the room at `address`, at its spawn point (a symbolic
+    /// arrival: the room's preparation reads it).
+    pub fn to_spawn_of(
+        body: LiveBodyId,
+        participant: Option<ambition_characters::control::PlayerSlot>,
+        address: &str,
+    ) -> Self {
+        let mut intent = Self::through_zone(body, participant, address, "");
+        intent.initiator.arrival = RoomArrival::Spawn;
+        intent
     }
 
     /// Move a body to the destination room's spawn point.
@@ -352,17 +368,22 @@ pub struct PendingIntent {
     pub kind: LifecycleIntent,
     /// The admitted restore. `None` means an ordinary room operation.
     pub checkpoint_operation: Option<crate::checkpoint::CheckpointOperationKey>,
+    /// The ticket of the travel request this crossing is, when the request
+    /// named one: its receipts are found by it, not by frame and body.
+    pub travel: Option<crate::rooms::TravelTicket>,
 }
 
 impl PendingIntent {
     /// Peer identity includes the restore admission, but not its local scope value.
     pub fn checksum(&self) -> u64 {
         use ambition_platformer2d_core::snapshot::{checksum_bytes, put_i32, put_u64};
-        let Self { frame, kind, checkpoint_operation } = self;
+        let Self { frame, kind, checkpoint_operation, travel } = self;
         let mut bytes = Vec::new();
         put_i32(&mut bytes, *frame);
         put_u64(&mut bytes, kind.checksum());
         write_checkpoint_operation(&mut bytes, *checkpoint_operation);
+        ambition_platformer2d_core::snapshot::put_bool(&mut bytes, travel.is_some());
+        put_u64(&mut bytes, travel.map_or(0, |ticket| ticket.0));
         checksum_bytes(&bytes)
     }
 }
@@ -390,6 +411,7 @@ pub struct WithdrawnIntent {
     /// The intent that left.
     pub kind: LifecycleIntent,
     pub checkpoint_operation: Option<crate::checkpoint::CheckpointOperationKey>,
+    pub travel: Option<crate::rooms::TravelTicket>,
 }
 
 /// A room crossing applied on one simulation frame.
@@ -436,9 +458,20 @@ impl PendingLifecycleCommit {
         if self.pending.is_some() {
             return Admission::AlreadyPending;
         }
-        self.pending = Some(PendingIntent { frame, kind, checkpoint_operation: None });
+        self.pending = Some(PendingIntent { frame, kind, checkpoint_operation: None, travel: None });
         self.withdrawn = None;
         Admission::Admitted
+    }
+
+    /// [`Self::record`] for a ticketed travel request: the intent carries
+    /// its ticket to its commit or withdrawal.
+    #[must_use = "the slot is earliest-sticky: a refused intent must not have its consequences run"]
+    pub fn record_travel(&mut self, frame: i32, kind: LifecycleIntent, ticket: crate::rooms::TravelTicket) -> Admission {
+        let admission = self.record(frame, kind);
+        if let (Admission::Admitted, Some(pending)) = (admission, self.pending.as_mut()) {
+            pending.travel = Some(ticket);
+        }
+        admission
     }
 
     /// Admit the restore and its key together. A refusal spends no sequence.
@@ -453,7 +486,7 @@ impl PendingLifecycleCommit {
             return None;
         }
         let key = operations.admit(scope)?;
-        self.pending = Some(PendingIntent { frame, kind, checkpoint_operation: Some(key) });
+        self.pending = Some(PendingIntent { frame, kind, checkpoint_operation: Some(key), travel: None });
         self.withdrawn = None;
         Some(key)
     }
@@ -468,11 +501,13 @@ impl PendingLifecycleCommit {
             put_u64(&mut bytes, pending.checksum());
         }
         put_bool(&mut bytes, withdrawn.is_some());
-        if let Some(WithdrawnIntent { recorded_on, withdrawn_on, kind, checkpoint_operation }) = withdrawn {
+        if let Some(WithdrawnIntent { recorded_on, withdrawn_on, kind, checkpoint_operation, travel }) = withdrawn {
             put_i32(&mut bytes, *recorded_on);
             put_i32(&mut bytes, *withdrawn_on);
             put_u64(&mut bytes, kind.checksum());
             write_checkpoint_operation(&mut bytes, *checkpoint_operation);
+            put_bool(&mut bytes, travel.is_some());
+            put_u64(&mut bytes, travel.map_or(0, |ticket| ticket.0));
         }
         put_bool(&mut bytes, applied.is_some());
         if let Some(applied) = applied {
@@ -541,6 +576,7 @@ impl PendingLifecycleCommit {
             withdrawn_on: now,
             kind: pending.kind,
             checkpoint_operation: pending.checkpoint_operation,
+            travel: pending.travel,
         });
         true
     }
@@ -710,7 +746,7 @@ mod tests {
         assert_eq!(
             slot.pending,
             Some(PendingIntent {
-                frame: 10, checkpoint_operation: None,
+                frame: 10, checkpoint_operation: None, travel: None,
                 kind: crossing_to("east")
             })
         );
@@ -838,7 +874,7 @@ mod tests {
         assert_eq!(slot.withdrawn, None);
 
         assert!(slot.retract(&crossing_to("east"), 14));
-        let withdrawn = WithdrawnIntent { recorded_on: 10, withdrawn_on: 14, kind: crossing_to("east"), checkpoint_operation: None };
+        let withdrawn = WithdrawnIntent { recorded_on: 10, withdrawn_on: 14, kind: crossing_to("east"), checkpoint_operation: None, travel: None };
         assert_eq!(slot.withdrawn.as_ref(), Some(&withdrawn));
         assert_eq!(slot.confirmed_withdrawal(13), None, "frame 14 is still speculative");
         assert_eq!(slot.confirmed_withdrawal(14), Some(&withdrawn));

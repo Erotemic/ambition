@@ -6,6 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`durable_section`](src/durable_section.rs) | A part of the durable save that one native domain owns. |
 | [`host`](src/host/mod.rs) | Host-facing settings vocabulary. |
 | [`npc_provocation`](src/npc_provocation.rs) | Durable provocation facts and their saved-flag reducer. |
 | [`quest`](src/quest/mod.rs) | Quest data types and progression rules. |
@@ -15,7 +16,7 @@
 | [`settings`](src/settings/mod.rs) | User-facing persisted settings data. |
 | [`store`](src/store.rs) | Where a persisted file's bytes go, per platform. |
 
-_8 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

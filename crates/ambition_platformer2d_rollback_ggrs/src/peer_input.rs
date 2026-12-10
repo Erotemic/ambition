@@ -428,7 +428,7 @@ mod the_bytes_two_peers_exchange {
             LifecycleIntent, PendingIntent, RoomReconstitutionIntent,
         };
         let intent = |room: &str| PendingIntent {
-            frame: 30, checkpoint_operation: None,
+            frame: 30, checkpoint_operation: None, travel: None,
             kind: LifecycleIntent::ReconstituteRoom(RoomReconstitutionIntent {
                 target_room: room.into(),
             }),

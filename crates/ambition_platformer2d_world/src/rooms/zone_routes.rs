@@ -39,14 +39,26 @@ impl ZoneRoutes {
     pub const NONE: Self = Self { routes: BTreeMap::new() };
 
     /// Replace every route of `owner` with `routes`.
-    pub fn restate(&mut self, owner: &'static str, routes: impl IntoIterator<Item = ((String, String), ZoneRoute)>) {
+    ///
+    /// A zone has one owner. A route for a zone that another owner states is
+    /// refused: that owner's route stays, and the refusal names both owners
+    /// and the zone, so the composition that gave a zone two mechanisms is
+    /// found and fixed. The other routes are stated.
+    pub fn restate(
+        &mut self,
+        owner: &'static str,
+        routes: impl IntoIterator<Item = ((String, String), ZoneRoute)>,
+    ) -> Result<(), Vec<ZoneRouteConflict>> {
         self.routes.retain(|_, (by, _)| *by != owner);
+        let mut conflicts = Vec::new();
         for (key, route) in routes {
-            if let Some((by, _)) = self.routes.get(&key) {
-                debug_assert_eq!(*by, owner, "two owners state a route for {key:?}");
+            if let Some((held_by, _)) = self.routes.get(&key) {
+                conflicts.push(ZoneRouteConflict { room: key.0, zone: key.1, held_by, refused: owner });
+                continue;
             }
             self.routes.insert(key, (owner, route));
         }
+        if conflicts.is_empty() { Ok(()) } else { Err(conflicts) }
     }
 
     /// The live route of the zone `zone` of the room `room`, if an owner
@@ -58,6 +70,28 @@ impl ZoneRoutes {
     /// Whether an owner states the zone shut now.
     pub fn is_closed(&self, room: &str, zone: &str) -> bool {
         matches!(self.route(room, zone), Some(ZoneRoute::Closed))
+    }
+}
+
+/// A route refused because another owner states the zone's route.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ZoneRouteConflict {
+    pub room: String,
+    pub zone: String,
+    /// The owner whose route stays.
+    pub held_by: &'static str,
+    /// The owner whose route was refused.
+    pub refused: &'static str,
+}
+
+impl std::fmt::Display for ZoneRouteConflict {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "zone `{}` of room `{}` has two mechanisms: `{}` states its route, so `{}`'s route is refused. \
+             Give the zone to one owner.",
+            self.zone, self.room, self.held_by, self.refused,
+        )
     }
 }
 
@@ -88,13 +122,27 @@ mod tests {
     fn an_owner_restates_only_its_own_routes() {
         let mut routes = ZoneRoutes::default();
         let key = |zone: &str| ("room".to_string(), zone.to_string());
-        routes.restate("lift", [(key("doors"), ZoneRoute::Closed)]);
-        routes.restate("gate", [(key("ring"), ZoneRoute::To { room: "far".into(), zone: "ring".into() })]);
+        routes.restate("lift", [(key("doors"), ZoneRoute::Closed)]).unwrap();
+        routes.restate("gate", [(key("ring"), ZoneRoute::To { room: "far".into(), zone: "ring".into() })]).unwrap();
         assert!(routes.is_closed("room", "doors"));
-        routes.restate("lift", [(key("doors"), ZoneRoute::To { room: "hall".into(), zone: "lift".into() })]);
+        routes.restate("lift", [(key("doors"), ZoneRoute::To { room: "hall".into(), zone: "lift".into() })]).unwrap();
         assert!(!routes.is_closed("room", "doors"));
         assert!(routes.route("room", "ring").is_some(), "another owner's route stays");
-        routes.restate("lift", []);
+        routes.restate("lift", []).unwrap();
         assert_eq!(routes.route("room", "doors"), None, "an owner that states nothing leaves the authored exit");
+    }
+
+    #[test]
+    fn a_zone_has_one_owner_and_a_second_is_refused_by_name() {
+        let mut routes = ZoneRoutes::default();
+        let key = ("room".to_string(), "doors".to_string());
+        routes.restate("lift", [(key.clone(), ZoneRoute::Closed)]).unwrap();
+        let refused = routes
+            .restate("gate", [(key.clone(), ZoneRoute::To { room: "far".into(), zone: "ring".into() })])
+            .unwrap_err();
+        assert_eq!(refused[0].held_by, "lift");
+        assert_eq!(refused[0].refused, "gate");
+        assert!(refused[0].to_string().contains("two mechanisms"));
+        assert!(routes.is_closed("room", "doors"), "the first owner's route stays");
     }
 }

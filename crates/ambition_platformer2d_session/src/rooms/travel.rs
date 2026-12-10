@@ -72,15 +72,38 @@ impl TravelOutcome {
 /// it is refused as [`TravelRefusal::Busy`].
 pub const TRAVEL_WAIT_TICKS: u32 = 180;
 
-/// The most outcomes kept: the oldest settled ones are forgotten first.
-pub const TRAVEL_OUTCOMES_KEPT: usize = 32;
+/// The most receipts kept at once. A ticketed request when the book is full
+/// is refused (logged): no receipt is evicted.
+pub const TRAVEL_RECEIPTS_KEPT: usize = 64;
 
-/// The outcomes of ticketed travel requests, and the requests that wait for
+/// How long a settled receipt is kept, in simulation ticks: a requester reads
+/// it in this time.
+pub const TRAVEL_RECEIPT_TICKS: u32 = 600;
+
+/// The receipts of ticketed travel requests, and the requests that wait for
 /// the lifecycle slot. Simulation state: rollback-registered.
-#[derive(Resource, Clone, Debug, Default, PartialEq)]
+///
+/// The receipt contract is [`Receipts`]'s: a ticket names one request (a
+/// requester uses a fresh ticket for each); an outstanding receipt is never
+/// forgotten; a settled one is kept [`TRAVEL_RECEIPT_TICKS`]. A crossing
+/// carries its ticket in the lifecycle slot ([`PendingIntent::travel`]), so
+/// its commit or withdrawal is found by ticket.
+///
+/// [`Receipts`]: ambition_platformer2d_core::receipts::Receipts
+/// [`PendingIntent::travel`]: crate::lifecycle_commit::PendingIntent::travel
+#[derive(Resource, Clone, Debug, PartialEq)]
 pub struct TravelOutcomes {
-    outcomes: std::collections::BTreeMap<TravelTicket, (LiveBodyId, TravelOutcome)>,
+    receipts: ambition_platformer2d_core::receipts::Receipts<TravelTicket, (LiveBodyId, TravelOutcome)>,
     waiting: Vec<(RoomTravelRequestedRecord, u32)>,
+}
+
+impl Default for TravelOutcomes {
+    fn default() -> Self {
+        Self {
+            receipts: ambition_platformer2d_core::receipts::Receipts::new(TRAVEL_RECEIPTS_KEPT, TRAVEL_RECEIPT_TICKS),
+            waiting: Vec::new(),
+        }
+    }
 }
 
 /// A waiting request, as kept in [`TravelOutcomes`].
@@ -93,37 +116,36 @@ struct RoomTravelRequestedRecord {
 }
 
 impl TravelOutcomes {
-    /// The outcome of `ticket`, if it is known.
+    /// The outcome of `ticket`, if the book holds its receipt.
     pub fn of(&self, ticket: TravelTicket) -> Option<&TravelOutcome> {
-        self.outcomes.get(&ticket).map(|(_, outcome)| outcome)
+        self.receipts.answer_of(&ticket).map(|(_, outcome)| outcome)
     }
 
-    fn set(&mut self, ticket: TravelTicket, body: LiveBodyId, outcome: TravelOutcome) {
-        self.outcomes.insert(ticket, (body, outcome));
-        while self.outcomes.len() > TRAVEL_OUTCOMES_KEPT {
-            let oldest = self.outcomes.iter().find(|(_, (_, outcome))| outcome.settled()).map(|(ticket, _)| *ticket);
-            match oldest.or_else(|| self.outcomes.keys().next().copied()) {
-                Some(ticket) => self.outcomes.remove(&ticket),
-                None => break,
-            };
-        }
-    }
-
-    /// A stable checksum for the rollback desync check.
+    /// A stable checksum for the rollback desync check: every receipt and
+    /// every field of each waiting request.
     pub fn checksum(&self) -> u64 {
+        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_opt_str, put_str, put_u32, put_u64};
         use std::hash::{Hash, Hasher};
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        for (ticket, (body, outcome)) in &self.outcomes {
-            ticket.hash(&mut hasher);
-            format!("{body:?}").hash(&mut hasher);
-            outcome.hash(&mut hasher);
-        }
+        let mut bytes = Vec::new();
+        self.receipts.write_checksum(
+            &mut bytes,
+            |out, ticket| put_u64(out, ticket.0),
+            |out, (body, outcome)| {
+                body.write_peer_stable_into(out);
+                let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                outcome.hash(&mut hasher);
+                put_u64(out, hasher.finish());
+            },
+        );
+        put_u64(&mut bytes, self.waiting.len() as u64);
         for (request, since) in &self.waiting {
-            request.ticket.hash(&mut hasher);
-            request.destination.hash(&mut hasher);
-            since.hash(&mut hasher);
+            put_u64(&mut bytes, request.ticket.0);
+            request.body.write_peer_stable_into(&mut bytes);
+            put_str(&mut bytes, &request.destination);
+            put_opt_str(&mut bytes, request.arrive_through.as_deref());
+            put_u32(&mut bytes, *since);
         }
-        hasher.finish()
+        checksum_bytes(&bytes)
     }
 }
 
@@ -152,23 +174,35 @@ pub fn admit_room_travel(
     // The requests that waited, oldest first, then this tick's.
     let waited: Vec<(RoomTravelRequestedRecord, u32)> =
         outcomes.as_deref_mut().map(|outcomes| std::mem::take(&mut outcomes.waiting)).unwrap_or_default();
-    let fresh = requests.read().map(|request| {
-        (
-            RoomTravelRequestedRecord {
-                body: request.body.clone(),
-                destination: request.destination.clone(),
-                arrive_through: request.arrive_through.clone(),
-                ticket: request.ticket.unwrap_or(TravelTicket(u64::MAX)),
-            },
-            request.ticket.is_some(),
-            0u32,
-        )
-    });
+    let mut fresh = Vec::new();
+    for request in requests.read() {
+        let record = RoomTravelRequestedRecord {
+            body: request.body.clone(),
+            destination: request.destination.clone(),
+            arrive_through: request.arrive_through.clone(),
+            ticket: request.ticket.unwrap_or(TravelTicket(u64::MAX)),
+        };
+        // A ticketed request opens its receipt first; one the book does not
+        // take is not admitted (its ticket's receipt, if any, stays the
+        // answer to the request that opened it).
+        if let (Some(ticket), Some(outcomes)) = (request.ticket, outcomes.as_deref_mut()) {
+            let opened = outcomes.receipts.open(ticket, (request.body.clone(), TravelOutcome::Waiting { since: 0 }), false);
+            if let Err(refusal) = opened {
+                bevy::log::error!(
+                    target: "ambition_platformer2d::room_transition",
+                    "travel to {} not admitted: ticket {ticket:?} {refusal:?}", request.destination,
+                );
+                continue;
+            }
+        }
+        fresh.push((record, request.ticket.is_some(), 0u32));
+    }
     let all: Vec<_> = waited.into_iter().map(|(record, since)| (record, true, since + 1)).chain(fresh).collect();
     for (request, ticketed, since) in all {
         let mut answer = |outcome: TravelOutcome| {
             if let (true, Some(outcomes)) = (ticketed, outcomes.as_deref_mut()) {
-                outcomes.set(request.ticket, request.body.clone(), outcome);
+                let settled = outcome.settled();
+                outcomes.receipts.answer(&request.ticket, (request.body.clone(), outcome), settled);
             }
         };
         let body = identities.entity_of(&request.body).filter(|_| request.body.room.is_some());
@@ -217,55 +251,55 @@ pub fn admit_room_travel(
                 intent.initiator.arrival = crate::lifecycle_commit::RoomArrival::At(at);
                 intent
             }
-            // A source's room arrives through its zone, found when it is
-            // prepared.
+            // A source's room is made once, by the crossing's preparation,
+            // which also finds the arrival (its zone, or its spawn point). A
+            // missing zone fails there, and the outcome says so.
             (None, Some(zone)) => RoomTransitionIntent::through_zone(
                 request.body.clone(),
                 participant,
                 &request.destination,
                 zone,
             ),
-            // A source's room with no zone named: its spawn is its own, so
-            // it is made here (the one admission that makes a room).
-            (None, None) => match set.resolve(&request.destination) {
-                Ok(destination) => RoomTransitionIntent::to_room_spawn(request.body.clone(), participant, destination.spec()),
-                Err(_) => {
-                    answer(TravelOutcome::Refused(TravelRefusal::NoArrival));
-                    continue;
-                }
-            },
+            (None, None) => RoomTransitionIntent::to_spawn_of(request.body.clone(), participant, &request.destination),
         };
-        if pending.record(frame, LifecycleIntent::Transition(intent)).admitted() {
+        let kind = LifecycleIntent::Transition(intent);
+        let admission = if ticketed {
+            pending.record_travel(frame, kind, request.ticket)
+        } else {
+            pending.record(frame, kind)
+        };
+        if admission.admitted() {
             answer(TravelOutcome::Admitted { recorded_on: frame });
         }
     }
 }
 
-/// Settle each admitted ticket from the lifecycle slot's receipts: applied
-/// (its commit receipt names the frame that recorded it, and its body), or
-/// withdrawn (the slot holds it no more and no receipt names it).
+/// Settle each admitted ticket from the lifecycle slot, where its crossing
+/// carries it: committed (the applied receipt is its), withdrawn (a
+/// withdrawal is its, or the slot holds it no more and no receipt names it:
+/// a rewind undid it). Then advance the book's clock, which forgets each
+/// settled receipt kept for its time.
 pub fn settle_travel_outcomes(pending: Res<PendingLifecycleCommit>, outcomes: Option<ResMut<TravelOutcomes>>) {
     let Some(mut outcomes) = outcomes else { return };
-    let subject_of = |intent: &crate::lifecycle_commit::PendingIntent| match &intent.kind {
-        LifecycleIntent::Transition(crossing) => Some(crossing.initiator.subject.clone()),
-        _ => None,
-    };
     let mut changes = Vec::new();
-    for (ticket, (body, outcome)) in &outcomes.outcomes {
-        let TravelOutcome::Admitted { recorded_on } = outcome else { continue };
-        let ours = |intent: &crate::lifecycle_commit::PendingIntent| {
-            intent.frame == *recorded_on && subject_of(intent).as_ref() == Some(body)
-        };
-        if pending.peek().is_some_and(ours) {
+    for (ticket, (body, outcome)) in outcomes.receipts.outstanding() {
+        if !matches!(outcome, TravelOutcome::Admitted { .. }) {
+            continue;
+        }
+        if pending.peek().is_some_and(|intent| intent.travel == Some(*ticket)) {
             continue;
         }
         let settled = match pending.applied.as_ref() {
-            Some(applied) if ours(&applied.operation) => TravelOutcome::Committed { applied_on: applied.applied_on },
+            Some(applied) if applied.operation.travel == Some(*ticket) => {
+                TravelOutcome::Committed { applied_on: applied.applied_on }
+            }
             _ => TravelOutcome::Withdrawn,
         };
         changes.push((*ticket, body.clone(), settled));
     }
     for (ticket, body, outcome) in changes {
-        outcomes.set(ticket, body, outcome);
+        outcomes.receipts.answer(&ticket, (body, outcome), true);
     }
+    outcomes.receipts.tick();
 }
+

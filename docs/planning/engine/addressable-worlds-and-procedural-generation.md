@@ -353,14 +353,18 @@ tests, the runtime transition tests, and `app_it` modules `a_route_over_rooms`,
   the other worlds' uid leaks and props-over-walks findings predate this
   work and touch no hotel room. Slow tier: the 102 listed tests pass
   except one smash name no longer in its binary (81/81 `app_it`, run from
-  the built binaries). Doctests: 4/4. Not run: clippy, the no-warnings
-  check, external consumers, the render acceptance captures and the wasm
-  check of the final tree. Each needs cargo to fingerprint
-  `ambition_content_library` (412k files), and on 2026-12-10 the host's
-  virtiofs refused that walk six times in 25 minutes ("Too many open
-  files"; the `target/` bind also dropped twice and was re-bound). The
-  release web bundle built at `6d16f254b7`. Not done: a person's
-  playthrough on real hardware with keyboard, gamepad and touch. A travel request is dropped when
+  the built binaries). Doctests: 4/4. Clippy (workspace, all targets,
+  less `ambition_content_library`, which nothing in its feature set
+  depends on): no deny-level lint; the two hotel warnings fixed. No-warnings
+  check: passes after removing six older unused imports. External
+  consumers: all five pass (outlander had not compiled since `13fe192d74`
+  added `ContactDamage::hurts`; fixed). Render acceptance: the composition
+  draws a frame and 4/4 portal windows are seamless. Wasm check of the
+  final tree: passes. On 2026-12-10 the host's virtiofs intermittently
+  refused cargo's walk of `ambition_content_library` (412k files, "Too many
+  open files") and the `target/` bind dropped three times; jobs were
+  retried until the share answered. Not done: a person's playthrough on
+  real hardware with keyboard, gamepad and touch. A travel request is dropped when
   another lifecycle operation holds the slot (as before AW6); the
   witnesses wait for an idle slot.
 

@@ -207,6 +207,24 @@ Routed next actions:
 - [Cross-room travel](cross-room-travel-and-custody.md#one-crossing-road-sa7-2026-12-10)
   holds any third crossing road.
 
+### Second iteration, after review (2026-12-10)
+
+A review found the first pass too narrow in five places. Each is closed at
+its owner:
+
+| Finding | What changed | Receipt |
+| --- | --- | --- |
+| Durable sections had weak failure semantics | A section reads missing, read or unreadable; an unreadable one (from the future, or not decoding) survives a write; each keeps its version and upgrades it | [durable sections](capability-and-runtime-composition.md#single-source-declarations-and-causal-visibility-sa6) |
+| The task packet matched substrings (`locked` in `blocked`) | It matches identifier and path parts through the source search itself, says which corpus it searched, and lists the published operations with their parameters and whether they answer | [task packet](authoring-and-tools.md#bounded-task-discovery-sa2) |
+| Item construction stayed in the actor's direction code | The hand's draw and let-go are held-items operations; their callers ask them | [the hand](extension-domain-contracts.md) |
+| No production consumer used the results | The intro raid scenes ask with the cutscene `Attempt` beat; `actor.leave_through` and `actor.fight` answer at their real end | [complete operations](extension-domain-contracts.md#complete-native-operations-sa3) |
+| Gameplay authorability was narrow | GNU-ton's conductor asks for his yield (`ambition.boss.yield`), a general boss port; the content's native at-rest system is gone | [bosses](../game/bosses.md) |
+| The harness could not ask without waiting | `ask`, `answer`, `until_answered`; XR3's departure is asked and answers `departed` | [scenarios](headless-verification.md#focused-behavioral-scenarios-sa5) |
+| Scheduling was deferred | A rewind-cleared message is read in the tick that wrote it or never, kept by construction; the census corrected four late writers | [the in-tick boundary](simulation-authority-and-determinism.md#the-in-tick-boundary-of-a-rewind-cleared-message-done-2026-12-10) |
+
+This supersedes the limitation "SA6's scheduling half has no selected
+defect" above.
+
 ## Constraints and completion
 
 - Prefer unconstructible invalid states, then local typed/preparation errors,

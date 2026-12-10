@@ -69,12 +69,11 @@ fn a_script_opens_and_shuts_a_gated_wall_through_a_world_value() {
         .single(world).unwrap().pos;
     {
         let mut rooms = ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<RoomSet>(world).unwrap();
-        let index = rooms.room_index_by_id("blink_run").unwrap();
-        rooms.rooms[index].lock_walls.push(EncounterLockWallSpec {
+        rooms.edit_room("blink_run", |room| room.lock_walls.push(EncounterLockWallSpec {
             id: "probe_gate".into(), gated_by: Some("world.value_is probe.gate open".into()), look: None,
             min: at + ambition_platformer2d::engine_core::Vec2::new(300.0, -400.0),
             size: ambition_platformer2d::engine_core::Vec2::new(16.0, 64.0),
-        });
+        })).unwrap();
     }
     // The live room holds its own definition: seat the edited one.
     crate::common::reseat_quietly(world);

@@ -439,15 +439,23 @@ pub struct RoomLoaded {
 /// plain vector copied every room of the world: 12% of a sync test's time,
 /// measured 2026-12-03. A clone of this shares the rooms.
 ///
-/// It reads as a `Vec<RoomSpec>`. A write through `&mut` copies the rooms
-/// once, away from every clone, so a saved frame keeps the rooms it saved. Only
-/// construction and tests write rooms.
-#[derive(Clone, Debug, Default)]
+/// It reads as a `Vec<RoomSpec>`, and only its set writes it: through
+/// [`RoomSet::edit_room`], which keeps each room's id. A write copies the
+/// rooms once, away from every clone, so a saved frame keeps the rooms it
+/// saved. It has no public constructor, so a set's catalog is the one built
+/// with its id index and exits.
+#[derive(Clone, Debug)]
 pub struct SharedRooms(std::sync::Arc<Vec<RoomSpec>>);
 
 impl SharedRooms {
-    pub fn new(rooms: Vec<RoomSpec>) -> Self {
+    pub(crate) fn new(rooms: Vec<RoomSpec>) -> Self {
         Self(std::sync::Arc::new(rooms))
+    }
+
+    /// Put `room` at `index`. Only [`RoomSet::edit_room`] calls this, with
+    /// the room's id unchanged.
+    pub(crate) fn replace(&mut self, index: usize, room: RoomSpec) {
+        std::sync::Arc::make_mut(&mut self.0)[index] = room;
     }
 
     /// The rooms, owned: moved out when no clone shares them, copied otherwise.
@@ -456,23 +464,11 @@ impl SharedRooms {
     }
 }
 
-impl From<Vec<RoomSpec>> for SharedRooms {
-    fn from(rooms: Vec<RoomSpec>) -> Self {
-        Self::new(rooms)
-    }
-}
-
 impl std::ops::Deref for SharedRooms {
     type Target = Vec<RoomSpec>;
 
     fn deref(&self) -> &Vec<RoomSpec> {
         &self.0
-    }
-}
-
-impl std::ops::DerefMut for SharedRooms {
-    fn deref_mut(&mut self) -> &mut Vec<RoomSpec> {
-        std::sync::Arc::make_mut(&mut self.0)
     }
 }
 
@@ -494,15 +490,6 @@ impl<'a> IntoIterator for &'a SharedRooms {
     }
 }
 
-impl<'a> IntoIterator for &'a mut SharedRooms {
-    type Item = &'a mut RoomSpec;
-    type IntoIter = std::slice::IterMut<'a, RoomSpec>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        std::ops::DerefMut::deref_mut(self).iter_mut()
-    }
-}
-
 /// The session's world of rooms: an authored catalog, and the room sources
 /// that resolve addresses the catalog does not list.
 ///
@@ -511,9 +498,9 @@ impl<'a> IntoIterator for &'a mut SharedRooms {
 /// over authored rooms, layout warnings); no live identity depends on them.
 #[derive(Component, Clone, Debug)]
 pub struct RoomSet {
-    /// The authored catalog. Still public, which limits the invariant below:
-    /// a caller with `&mut RoomSet` can change rooms under the private exits
-    /// and id index. No caller mutates it after construction except tests.
+    /// The authored catalog, read-only: a room changes only through
+    /// [`RoomSet::edit_room`], which keeps its id, so the id index and the
+    /// exits stay the catalog's.
     ///
     /// Shared between clones: see [`SharedRooms`].
     pub rooms: SharedRooms,

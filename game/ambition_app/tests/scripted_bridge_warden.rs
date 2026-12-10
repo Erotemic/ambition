@@ -198,12 +198,10 @@ pub fn play(source: &str, gate: &str, extra: Vec<std::path::PathBuf>, label: &st
     let world = sim.world_mut();
     {
         let mut rooms = ambition_platformer2d::platformer::lifecycle::session_world_component_mut::<RoomSet>(world).unwrap();
-        let index = rooms.room_index_by_id("portal_bridge").unwrap();
-        let room = &mut rooms.rooms[index];
         // In the room's top corner, where no arrival stands.
         let min = ambition_platformer2d::engine_core::Vec2::new(8.0, 8.0);
-        room.lock_walls.push(EncounterLockWallSpec {id: "warden_gate".into(), gated_by: Some(gate.into()),
-            look: None, min, size: ambition_platformer2d::engine_core::Vec2::new(16.0, 64.0)});
+        rooms.edit_room("portal_bridge", |room| room.lock_walls.push(EncounterLockWallSpec {id: "warden_gate".into(), gated_by: Some(gate.into()),
+            look: None, min, size: ambition_platformer2d::engine_core::Vec2::new(16.0, 64.0)})).unwrap();
     }
     let player = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
     world.entity_mut(player).insert(BodyStatuses(vec!["bridge.run".into()]));

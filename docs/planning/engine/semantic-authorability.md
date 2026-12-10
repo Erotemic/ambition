@@ -147,7 +147,7 @@ to every content task.
 | --- | --- |
 | SA0 — Baseline | Not run (maintainer, 2026-12-10) |
 | SA1 — Local verification | [Performance and iteration](performance-and-iteration.md) and [test rationalization](../test-suite-rationalization.md): one cheap, explicit local lane using existing selection/preflight; no silent substitution for final gates. **Landed 2026-12-10:** `./run_tests.sh --local` ([receipt](../test-suite-rationalization.md#local-edit-feedback-sa1)) |
-| SA2 — Bounded discovery | [Authoring A1/A2/A9](authoring-and-tools.md): existing task query yields a small actionable packet with corpus status and escalation; prune stale entry paths and receipts where safe |
+| SA2 — Bounded discovery | [Authoring A1/A2/A9](authoring-and-tools.md): existing task query yields a small actionable packet with corpus status and escalation; prune stale entry paths and receipts where safe. **Landed 2026-12-10:** the bounded task packet ([receipt](authoring-and-tools.md#bounded-task-discovery-sa2)) |
 | SA3 — Complete operations | [Domain contracts](extension-domain-contracts.md), [architecture](architecture.md) and the actual mechanical owner: one admitted execution/result path, used by real consumers; remove redundant semantic paths |
 | SA4 — Gameplay authorability | [Script-first](script-first-ambition-gameplay.md), [fast iteration](fast-iteration-implementation.md) and game pack owners: next real feature through data/procedural composition after any necessary native improvement |
 | SA5 — Behavioral checks | [Headless verification](headless-verification.md): small reusable native scenario setup, execution and diagnostics; preserve required full-profile witnesses |

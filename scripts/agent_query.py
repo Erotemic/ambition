@@ -993,8 +993,16 @@ def print_tools(query: str, limit: int) -> None:
         for value, row in rows])
 
 
-def command_task(query: str, limit: int) -> None:
-    print(f"Task packet: {query}")
+def command_task(query: str, limit: int, full: bool = False) -> None:
+    """The bounded packet (`scripts/lib/task_packet.py`), read from the tracked
+    tree; `--full` prints the generated index's six lists instead."""
+    if not full:
+        from lib.task_packet import build, render
+
+        print(render(build(ROOT, query, limit=min(limit, 5)),
+                     "the generated .agent index is read only by --full, crate, symbol, ecs and tests"))
+        return
+    print(f"Task packet (generated index lists): {query}")
     print_tools(query, limit)
     print_docs(query, limit)
     print_files(query, limit)
@@ -1416,6 +1424,8 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("overview")
     task = sub.add_parser("task")
     task.add_argument("query", nargs="+")
+    task.add_argument("--full", action="store_true",
+                      help="the generated index's six lists instead of the bounded packet")
     symbol = sub.add_parser("symbol")
     symbol.add_argument("query", nargs="+")
     tools = sub.add_parser("tools", help="find owner commands by intent; reads current descriptors")
@@ -1506,12 +1516,12 @@ def normalize_argv(argv: Sequence[str]) -> list[str]:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parser().parse_args(normalize_argv(list(argv if argv is not None else sys.argv[1:])))
     limit = max(1, args.limit)
-    if args.command != "tools":
+    if args.command != "tools" and not (args.command == "task" and not args.full):
         warn_if_index_stale()
     if args.command == "overview":
         command_overview()
     elif args.command == "task":
-        command_task(" ".join(args.query), limit)
+        command_task(" ".join(args.query), limit, full=args.full)
     elif args.command == "symbol":
         print_symbols(" ".join(args.query), limit)
     elif args.command == "tools":

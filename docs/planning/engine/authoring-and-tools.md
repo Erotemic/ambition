@@ -153,6 +153,22 @@ preserve cited receipts, headings and provenance. Test the existing retrieval
 cases plus a few task cards across native, content and submodule owners;
 implementation success is assessed separately in SA0/SA8.
 
+**Landed 2026-12-10** (`scripts/lib/task_packet.py`). `agent_query.py task`
+now prints one ranked packet read from the tracked tree (`git ls-files`,
+`git grep`), so a stale or absent `.agent/` index cannot hide an owner: up to
+five owners, each with its best matching files, `MODULES.md` and its
+`./run_tests.sh --local -p` check; authored content files; intent docs;
+tests whose names carry the task's words; the local and pre-push
+verification; how to expand. Words match identifier and path parts with
+their inflections, never substrings (`locked` does not match `blocked`), and
+common words are dropped. An owner ranks by its best three files, not its
+file count, and a text-only mention counts less in a long file. `task
+--full` keeps the six index lists. Before: "door locked until a key" listed
+`KEY` constants, `blocked` tests and the deleted `actor_monolith` crate from
+an index 4,916 commits old, and missed `door_locks.ron`, `door-locks.md` and
+both `door_locks.rs` owners. After: those lead its owners, content, docs and
+tests, in 4.7 KB and about 4 s. SA0/SA8 are not run (maintainer, 2026-12-10).
+
 ## A3 - intent-level mutation and reviewable plans
 
 Direct edits are appropriate for simple source formats. Fragile formats such as

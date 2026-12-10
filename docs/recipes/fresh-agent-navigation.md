@@ -20,6 +20,10 @@ python3 scripts/agent_query.py overview
 python3 scripts/agent_query.py "<task words>"
 ```
 
+The task query reads the tracked tree, not the generated index: it names
+likely owners with their best files, the authored content, intent docs,
+tests and the local check to run (`task --full` prints the index's lists).
+
 Read the relevant [engine mental model](../concepts/engine-mental-model.md),
 system or recipe guide, and the code that owns the requested behavior. Use
 active planning for unfinished work. Old journals and reviews explain earlier

@@ -431,7 +431,7 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("actor", "fetch"),
-            summary: "send a body to pick up an item by its placement id",
+            summary: "send a body with an empty hand to pick up an item by its placement id; a result (a script's reply) settles when the errand ends",
             params: &[CHARACTER, ITEM_PLACEMENT, BRAIN],
         },
         fetch,
@@ -740,6 +740,7 @@ fn send(
             continue;
         };
         point.x += spacing * index as f32;
+        super::errand::cancel_replaced(world, body);
         let mut entity = world.entity_mut(body);
         bind_direction(&mut entity);
         entity.remove::<(Errand, Departed)>();
@@ -785,15 +786,22 @@ fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     let Some((body, id, room)) = cast.first() else {
         return CommandOutcome::refused("actor.fetch needs a live body");
     };
-    let mut entity = world.entity_mut(*body);
+    // A body holds one thing: a fetch with a full hand is refused here, where
+    // the caller hears why, not at the item, where it would wait for nothing.
+    if world.get::<ambition_combat::held_items::HeldItem>(*body).is_some() || world.get::<items::ItemGesture>(*body).is_some() {
+        return CommandOutcome::refused(format!("`{id}` cannot fetch: its hand is not empty (`actor.stow` it first)"));
+    }
+    let body = *body;
+    super::errand::cancel_replaced(world, body);
+    let mut entity = world.entity_mut(body);
     bind_direction(&mut entity);
     if let Some(mut life) = entity.get_mut::<super::life::Life>() {
         super::life::yield_to_direction(&mut life);
     }
     entity.remove::<(Visit, Leaving, Posed)>();
-    entity.insert(Errand::fetch(SimId::placement(item)));
+    entity.insert(Errand::fetch(SimId::placement(item)).answering(context.reply.clone()));
     world.write_message(BrainCommand::use_preset(LiveBodyId::new(id.clone(), *room), preset.to_owned()));
-    CommandOutcome::Done
+    if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
 
 fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
@@ -843,6 +851,7 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
         Err(why) => return CommandOutcome::refused(why),
     };
     for (body, sim_id, at) in cast {
+        super::errand::cancel_replaced(world, body);
         let mut entity = world.entity_mut(body);
         let from = entity.take::<DirectedFrom>();
         entity.remove::<(Visit, Leaving, Posed, Errand, Departed)>();

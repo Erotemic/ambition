@@ -43,6 +43,28 @@ ports/data/SDK, and prove a real caller no longer has to reproduce its hidden
 protocol. Preserve the contract card below and existing positive, negative
 and replay evidence where applicable.
 
+**First customer, landed 2026-12-10: the item gestures and the fetch
+errand.** A script's `story_command` carries an action reply, and the
+command runner settled it `applied` when the command was accepted. For
+`actor.draw`, `actor.throw`, `actor.throw_at` and `actor.fetch` that was
+before anything happened: the hand changes at the gesture's beat, the item
+is taken when the errand ends, and either can fail there. A script caller had
+to poll `actor.holds` and guess at a failure, which is the scene's hidden
+protocol (`WaitFor` then `Branch` on the same condition in both raid
+scenes). Now each of these commands is `Queued` when it asks for a result,
+and the native owner settles the ticket at the real outcome:
+`item_drawn`/`item_thrown` with the object as subject, `draw_made_nothing`,
+`throw_let_go_of_nothing`, `item_fetched`, the errand refusal's code
+(`hand_full`, `no_route`, `item_gone`, ...), and `canceled`
+(`errand_replaced`) when another direction replaces the errand. A canceled
+gesture changes nothing at its beat and gives a draw's quantity back. A
+command that asks for a result names one body. A fetch with a full hand is
+refused when it is asked instead of failing at the item. The scenes'
+commands, which ask for no result, behave as before: the 19 `app_it` tests
+of the intro raid (played and skipped under the sync test), intro training,
+the dog's errands and scripted action results pass, with a unit witness for
+a draw answered at its grip.
+
 ## Keep protocol dependencies small
 
 The portable core supplies schema/wire primitives, checked call handles, execution

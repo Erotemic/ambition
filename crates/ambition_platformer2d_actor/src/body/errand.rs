@@ -10,6 +10,11 @@
 //! The take is not an Attack press. A brain that attacks near an item does not
 //! take it; a body takes an item only because its errand asks for that item.
 //!
+//! A caller that asked for a result (a script's `actor.fetch` with an action
+//! reply) gets the errand's own end: `applied` (`item_fetched`) when the body
+//! holds the item, `failed` with the refusal's code otherwise, and `canceled`
+//! (`errand_replaced`) when another direction of the body replaces the errand.
+//!
 //! Rollback state: what the body is doing, and how its errand ended, are facts
 //! that a rewind restores.
 
@@ -27,11 +32,19 @@ use super::navigation::NavigationAdvice;
 pub struct Errand {
     pub fetch: SimId,
     pub outcome: ErrandOutcome,
+    /// The caller's action ticket, settled when the errand ends.
+    pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
 
 impl Errand {
     pub fn fetch(item: SimId) -> Self {
-        Self { fetch: item, outcome: ErrandOutcome::Pending }
+        Self { fetch: item, outcome: ErrandOutcome::Pending, reply: None }
+    }
+
+    /// This errand, answering `reply` when it ends.
+    pub fn answering(mut self, reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>) -> Self {
+        self.reply = reply;
+        self
     }
 
     /// One number for the errand, for the rollback probe: a restore that
@@ -58,6 +71,44 @@ pub enum ErrandOutcome {
     /// The body holds the item.
     Done,
     Refused(ErrandRefusal),
+}
+
+impl ErrandRefusal {
+    /// The code a caller's action result carries.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::NoRoute => "no_route",
+            Self::ExecutionFailed => "execution_failed",
+            Self::Gone => "item_gone",
+            Self::HandFull => "hand_full",
+            Self::CannotLeaveWhole => "cannot_leave_whole",
+            Self::NoRoomToArrive => "no_room_to_arrive",
+        }
+    }
+}
+
+/// Settle the caller's ticket of an errand that just ended. Queued as a
+/// command: the end is decided in a system that does not hold the world.
+fn answer(commands: &mut Commands, errand: &mut Errand) {
+    let Some(reply) = errand.reply.take() else { return };
+    use ambition_extension_sdk::action::ActionStage;
+    let (stage, code) = match errand.outcome {
+        ErrandOutcome::Pending => return,
+        ErrandOutcome::Done => (ActionStage::Applied, "item_fetched"),
+        ErrandOutcome::Refused(why) => (ActionStage::Failed, why.code()),
+    };
+    commands.queue(move |world: &mut bevy::prelude::World| {
+        ambition_platformer2d_shared_tangle::action_results::publish_action_result(
+            world, Some(&reply), stage, true, code, "", Vec::new());
+    });
+}
+
+/// Cancel the caller's ticket of `body`'s errand, which another direction is
+/// about to replace.
+pub(crate) fn cancel_replaced(world: &mut bevy::prelude::World, body: Entity) {
+    let Some(reply) = world.get_mut::<Errand>(body).and_then(|mut errand| errand.reply.take()) else { return };
+    ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, Some(&reply),
+        ambition_extension_sdk::action::ActionStage::Canceled, true, "errand_replaced", "", Vec::new());
 }
 
 /// Why an errand ended without the item.
@@ -441,14 +492,17 @@ pub fn settle_errands(
         match advice.of(body).errand {
             ErrandSight::NoRoute => {
                 errand.outcome = ErrandOutcome::Refused(ErrandRefusal::NoRoute);
+                answer(&mut commands, &mut errand);
                 continue;
             }
             ErrandSight::ExecutionFailed => {
                 errand.outcome = ErrandOutcome::Refused(ErrandRefusal::ExecutionFailed);
+                answer(&mut commands, &mut errand);
                 continue;
             }
             ErrandSight::Gone => {
                 errand.outcome = ErrandOutcome::Refused(ErrandRefusal::Gone);
+                answer(&mut commands, &mut errand);
                 continue;
             }
             ErrandSight::NoRequest | ErrandSight::Waiting(_) => continue,
@@ -458,6 +512,7 @@ pub fn settle_errands(
         }
         if repertoire.held.is_some() {
             errand.outcome = ErrandOutcome::Refused(ErrandRefusal::HandFull);
+            answer(&mut commands, &mut errand);
             continue;
         }
         // The reach of the body is its collision box, as for a press.
@@ -478,6 +533,7 @@ pub fn settle_errands(
                     kinematics,
                 );
                 errand.outcome = ErrandOutcome::Done;
+                answer(&mut commands, &mut errand);
             }
             break;
         }

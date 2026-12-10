@@ -2709,6 +2709,18 @@ def write_status(path: Path, payload: dict) -> None:
     tmp.replace(path)
 
 
+def gated_test_count() -> tuple[int, int]:
+    """`(tests, crates)` behind an opt-in `#[cfg(feature)]`, from the scanner the
+    footer names. Asked at each run, so the footer cannot disagree with it."""
+    from scripts.measure import feature_gated_tests as scanner
+    tests = crates = 0
+    for crate in scanner.crate_dirs():
+        _, gated, _ = scanner.scan_crate(crate)
+        if gated:
+            tests, crates = tests + gated, crates + 1
+    return tests, crates
+
+
 def coverage_notice(
     exhaustive: bool,
     filtered: bool,
@@ -2811,11 +2823,12 @@ def coverage_notice(
         )
     if not exhaustive:
         scope = "this package filter" if filtered else "the default BACKBONE plan"
+        gated, gated_crates = gated_test_count()
         notices.append(
             f"\n  ⚠ this was {scope}, which does NOT cover:\n"
             "      - tests behind an OPT-IN #[cfg(feature = \"...\")] — MEASURED\n"
-            "        2026-12-09 by `scripts/measure/feature_gated_tests.py`, 789 tests\n"
-            "        across 39 crates, the largest single omission this\n"
+            f"        now by `scripts/measure/feature_gated_tests.py`, {gated} tests\n"
+            f"        across {gated_crates} crates, the largest single omission this\n"
             "        footer names — though the scanner counts `#[cfg(feature)]`\n"
             "        STATICALLY, and a feature another workspace member turns on\n"
             "        IS unified into `--workspace`, so some of them do run\n"
@@ -3410,6 +3423,12 @@ def main() -> int:
                          "BASE (default origin/main) selects, by the crate graph and what "
                          "each app_it module names. `scripts/select_tests.py` explains "
                          "the selection. A change the graph cannot see runs the default plan.")
+    ap.add_argument("--local", nargs="?", const="origin/main", default=None, metavar="BASE",
+                    help="the edit loop, not a gate: only the cheapest check that exercises "
+                         "each path changed since BASE (default origin/main), or each -p crate's "
+                         "unit tests; then what the routine lane would still run. A check that "
+                         "runs no test, or a path no rule places, is NOT VERIFIED (exit 3). "
+                         "`scripts/lib/local_check.py` states the rules.")
     ap.add_argument("-k", metavar="SUBSTR", default=None,
                     help="only tests whose name contains SUBSTR (libtest filter)")
     ap.add_argument("-p", "--package", action="append", default=[],
@@ -3465,6 +3484,22 @@ def main() -> int:
     libtest_args = list(args.cargo_extra)
     if args.k:
         libtest_args.insert(0, args.k)
+
+    if args.local is not None:
+        if args.changed is not None or args.heavy or args.run_everything or args.with_slow:
+            ap.error("--local is the edit loop; it does not combine with --changed or the full plans")
+        import local_check
+        paths = test_selection.changed_paths(REPO, args.local)
+        plan = local_check.plan_for(REPO, paths, args.package, args.k)
+        remaining = test_selection.select(REPO, paths)
+        if remaining.everything is None and not plan.steps and not plan.unverified:
+            print(f"run_tests: --local: nothing a check reads has changed since {args.local}.")
+            return 0
+        estimate = (test_selection.estimate(REPO, remaining, skip=set(read_tier(ROUTINE)))
+                    if remaining.everything is None and ROUTINE.exists() else None)
+        os.environ.setdefault("CARGO_INCREMENTAL", "1")
+        blockers = content_preconditions(REPO)[0] if any(s.argv[0] == local_check.CARGO for s in plan.steps) else []
+        return local_check.run(plan, remaining, REPO, args.list, estimate, blockers)
 
     if args.changed is not None:
         if args.package or args.k or args.heavy or args.run_everything or args.with_slow:

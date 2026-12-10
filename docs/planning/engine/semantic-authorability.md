@@ -52,7 +52,16 @@ loop. `agent_query.py task` already gathers task evidence; improve its
 precision and boundedness rather than replacing it. The existing retrieval
 evaluations explicitly do not test gameplay correctness.
 
-## Evaluation contract (SA0 and SA8)
+## Evaluation contract (SA0 and SA8) — not run (maintainer, 2026-12-10)
+
+The maintainer ruled out model evaluation for this campaign: this machine has
+no GPU suitable for it, and smaller-model usability is a design principle,
+not a hypothesis to validate. SA0, SA8 and every model-evaluation requirement
+of the other slices are skipped on purpose and do not block them or the
+campaign's completion. Each slice is judged by ordinary engineering evidence:
+its real consumer works, its owner contract is current, and its verification
+names what it ran. The contract below is kept as the record of what was
+proposed.
 
 Before changing the architecture, pin a small representative baseline and
 collect results. Establish the smallest useful suite first; do not postpone
@@ -136,15 +145,15 @@ to every content task.
 
 | Slice | Owner and deliverable |
 | --- | --- |
-| SA0 — Baseline | This page: pinned tasks, independent acceptance and first comparable runs |
-| SA1 — Local verification | [Performance and iteration](performance-and-iteration.md) and [test rationalization](../test-suite-rationalization.md): one cheap, explicit local lane using existing selection/preflight; no silent substitution for final gates |
-| SA2 — Bounded discovery | [Authoring A1/A2/A9](authoring-and-tools.md): existing task query yields a small actionable packet with corpus status and escalation; prune stale entry paths and receipts where safe |
+| SA0 — Baseline | Not run (maintainer, 2026-12-10) |
+| SA1 — Local verification | [Performance and iteration](performance-and-iteration.md) and [test rationalization](../test-suite-rationalization.md): one cheap, explicit local lane using existing selection/preflight; no silent substitution for final gates. **Landed 2026-12-10:** `./run_tests.sh --local` ([receipt](../test-suite-rationalization.md#local-edit-feedback-sa1)) |
+| SA2 — Bounded discovery | [Authoring A1/A2/A9](authoring-and-tools.md): existing task query yields a small actionable packet with corpus status and escalation; prune stale entry paths and receipts where safe. **Landed 2026-12-10:** the bounded task packet ([receipt](authoring-and-tools.md#bounded-task-discovery-sa2)) |
 | SA3 — Complete operations | [Domain contracts](extension-domain-contracts.md), [architecture](architecture.md) and the actual mechanical owner: one admitted execution/result path, used by real consumers; remove redundant semantic paths |
 | SA4 — Gameplay authorability | [Script-first](script-first-ambition-gameplay.md), [fast iteration](fast-iteration-implementation.md) and game pack owners: next real feature through data/procedural composition after any necessary native improvement |
 | SA5 — Behavioral checks | [Headless verification](headless-verification.md): small reusable native scenario setup, execution and diagnostics; preserve required full-profile witnesses |
 | SA6 — Structural correctness | [Composition](capability-and-runtime-composition.md) and [simulation authority](simulation-authority-and-determinism.md): single-source declarations and phase/visibility contracts for demonstrated gaps |
 | SA7 — Targeted decomposition | [Actor kernel](actor-monolith-decomposition.md), [public SDK](public-sdk-1.0.md) and other owning modules: reduce exposed obligations or measured implementation context; keep meaningful private boundaries |
-| SA8 — Reassessment | This page: paired task results, remaining failures routed to owners; retire the campaign when no selected actionable slice remains |
+| SA8 — Reassessment | Paired model results not run (maintainer, 2026-12-10). This page routes the remaining work to owners and retires the campaign when no selected actionable slice remains |
 
 For every selected customer, locate the native owner first. Demonstrate the
 existing route and record what the author must understand or duplicate. Where

@@ -38,6 +38,32 @@ permission to weaken the final verification policy or silently change
 `--changed`. Record edit-to-first-diagnostic and edit-to-result costs at the
 [performance owner](engine/performance-and-iteration.md).
 
+**Landed 2026-12-10: `./run_tests.sh --local`** (`scripts/lib/local_check.py`).
+Each changed path runs its owner's check: a crate's unit tests built alone
+(`cargo test -p <crate> --lib`), a crate's own test binary, an `app_it`
+module as a filter of the lane's workspace build, the reading crate's
+declared content check (`[package.metadata.ambition] content_check`; the
+content crate declares the shipped-pack compile and content-graph
+validation), the `scripts/tests` modules that name a script, the link and
+anchor checks for docs. It then prints what `--changed` would still run. A
+step that ran no test, or a path no rule places (the workspace manifest, an
+`app_it` helper, a script no test names), is NOT VERIFIED and exits 3, and
+so is a Cargo step while the lane's content precondition fails (a content
+checkout without its pinned commit).
+
+Measured 2026-12-10 on this machine, wall time including Cargo:
+
+| Edit | First local run of the crate | Warm, after a one-line edit | The routine lane for the same edit |
+|---|---|---|---|
+| `crates/ambition_combat/src/damage_types.rs` | `cargo check -p`: 54.5 s; test build: 59.7 s | `cargo check -p`: 2.1 s; test build 5.6 s; `--local` ran the crate's 930 unit tests in 8.3 s, build included | 989 to 1166 s |
+| `game/ambition_content/assets/data/door_locks.ron` | test build: 534 s (the crate's own feature set, once) | content check 5.4 s: dev builds read the pack from disk, so nothing rebuilds | 4 crates and 111 `app_it` modules, about 24 min of tests with six threads before the build |
+| `scripts/run_tests.py` | — | its 32 named pytest modules: 60 s on six workers (345 s serially) | the whole repo tooling job |
+
+A crate built alone unifies only its own features, so its first local run
+compiles shared dependencies again (Cargo keeps both builds); after that a
+local edit is incremental. The local mode does not replace `--changed`,
+`required_checks.py` or the full run.
+
 ## Baseline
 
 The per-test ledger (`dev/ambition_dev_measurements/test_cost.jsonl`,
@@ -315,8 +341,9 @@ runs whenever a crate is selected; the 991 s row above did not count it.
 | 2026-12-09, `ba192abe0`: the same edit, warm (same failure) | 176 s | 242 s | 303 s | 165 s | 298 s | 1210 s |
 | 2026-12-09, `432a1de86`: the combat edit with the published sheet-text pack and the dependency removed (51 crates, 149 modules) | 168 s | 210 s | 177 s | 129 s | 291 s | 989 s |
 | 2026-12-09, `432a1de86`: the same edit, run again | 164 s | 196 s | 178 s | 130 s | 299 s | 989 s |
+| 2026-12-09, `ac5312192`: the combat edit after the digest change and a day of merges | 167 s | 391 s | 176 s | 126 s | 293 s | 1166 s |
 
-Every job passed in each run from `c06992546` on, except the two `ba192abe0` runs. At `432a1de86` the unit job fell from 303 s to 178 s and the demo apps from 165 s to 130 s, because each process that builds a sprite library reads one pack of sheet texts instead of opening 15,712 files on the virtiofs checkout (see prevalidated-content-artifacts.md). The lane passes in 989 s, under 20 minutes. The warm combat edit at `4cacc1a5d` is 18 s slower than at `3358732e0`, from the tests merged in the day between, and is 7 s under 20 minutes. Its jobs run one after another and the unit job runs its 127 libtest binaries one at a time, so a binary's single-threaded tail is the next lever; refreshing the routine tier from the `ceb8c7aa8` full run would not be (it puts 737 `app_it` tests at 10 s or more against the 888 the tier skips now). The core edit selects 89 of 127 crates,
+Every job passed in each run from `c06992546` on, except the two `ba192abe0` runs. At `432a1de86` the unit job fell from 303 s to 178 s and the demo apps from 165 s to 130 s, because each process that builds a sprite library reads one pack of sheet texts instead of opening 15,712 files on the virtiofs checkout (see prevalidated-content-artifacts.md). The lane passes in 989 s, under 20 minutes. At `ac5312192` it took 1166 s, still under 20 minutes; the integration job rebuilt the crates a day of merges had changed (391 s against 210 s), and the other jobs matched `432a1de86`. The warm combat edit at `4cacc1a5d` is 18 s slower than at `3358732e0`, from the tests merged in the day between, and is 7 s under 20 minutes. Its jobs run one after another and the unit job runs its 127 libtest binaries one at a time, so a binary's single-threaded tail is the next lever; refreshing the routine tier from the `ceb8c7aa8` full run would not be (it puts 737 `app_it` tests at 10 s or more against the 888 the tier skips now). The core edit selects 89 of 127 crates,
 so it runs under the wide tier (every test of 6 s or more goes to the full
 run) and finishes sooner than the narrower combat edit; with the rollback
 adapter at opt-level 0, rebuilding under a deep crate no longer pushes the

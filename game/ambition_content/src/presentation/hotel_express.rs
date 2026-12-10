@@ -8,6 +8,10 @@
 //! all of it a few lines at a time. The keypad keys are buttons for a mouse
 //! or a finger (Bevy picking clicks); the menu keys move the lit key. The model and the input
 //! roads are in `hotel::express`.
+//!
+//! Once the lift takes the request (its answer is a departure), the panel
+//! folds to one bar at the top of the screen: where the lift goes and, for a
+//! room, which door. The cabin, its doors and the journey stay in view.
 
 use ambition_render::ui_fonts::{UiFontWeight, UiFonts};
 use bevy::prelude::*;
@@ -16,7 +20,7 @@ use crate::hotel::express::{
     drive_hotel_express, ExpressDisplayLines, ExpressKey, ExpressPresses, HotelExpress, OpenExpress, PanelMode,
     DIGITS_PER_LINE, KEYPAD,
 };
-use crate::hotel::lift::{HotelLift, LiftPhase};
+use crate::hotel::lift::{HotelLift, LiftAnswer, LiftPhase};
 use crate::hotel::number::abbreviate;
 
 const PANEL: Color = Color::srgb(0.11, 0.08, 0.06);
@@ -105,7 +109,7 @@ fn draw_hotel_express(
     roots: Query<(Entity, &ComputedNode), With<HotelExpressRoot>>,
     fonts: Option<Res<UiFonts>>,
     mut lines: ResMut<ExpressDisplayLines>,
-    mut shown: Local<Option<(OpenExpress, bool, String)>>,
+    mut shown: Local<Option<(OpenExpress, bool, String, bool)>>,
 ) {
     // The screen is the size the root was laid out at (it fills the
     // screen); an offscreen target or a UI scale does not share the
@@ -117,7 +121,16 @@ fn draw_hotel_express(
         .or_else(|| windows.single().ok().map(Window::height));
     let compact = height.is_some_and(|height| height < COMPACT_BELOW);
     let status = lift.as_deref().map(lift_status).unwrap_or_default();
-    let wanted = express.open.clone().map(|open| (open, compact, status));
+    // Folded: the lift took this keypad's request and is under way.
+    let folded = |open: &OpenExpress| {
+        lift.as_deref().zip(open.keypad.ticket).is_some_and(|(lift, ticket)| {
+            lift.journey.is_some() && matches!(lift.answer_to(&open.body, ticket), Some(LiftAnswer::Departing { .. }))
+        })
+    };
+    let wanted = express.open.clone().map(|open| {
+        let folded = folded(&open);
+        (open, compact, status, folded)
+    });
     if *shown == wanted {
         return;
     }
@@ -125,10 +138,59 @@ fn draw_hotel_express(
         commands.entity(root).despawn();
     }
     *shown = wanted.clone();
-    let Some((open, compact, status)) = wanted else {
+    let Some((open, compact, status, folded)) = wanted else {
         lines.0 = 0;
         return;
     };
+    if folded {
+        lines.0 = 0;
+        let font = |size: f32| {
+            fonts.as_deref().map(|fonts| fonts.text_font(size, UiFontWeight::Semibold)).unwrap_or(TextFont {
+                font_size: FontSize::Px(size),
+                ..default()
+            })
+        };
+        let place = match open.keypad.mode {
+            PanelMode::Room => open.keypad.summary(),
+            PanelMode::Floor => String::new(),
+        };
+        commands
+            .spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    top: Val::Px(10.0),
+                    width: Val::Percent(100.0),
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                },
+                GlobalZIndex(46),
+                HotelExpressRoot,
+                Name::new("Hotel Express Root"),
+            ))
+            .with_children(|root| {
+                root.spawn((
+                    Node {
+                        flex_direction: FlexDirection::Column,
+                        align_items: AlignItems::Center,
+                        padding: UiRect::axes(Val::Px(14.0), Val::Px(6.0)),
+                        border: UiRect::all(Val::Px(2.0)),
+                        border_radius: BorderRadius::all(Val::Px(6.0)),
+                        max_width: Val::Percent(96.0),
+                        ..default()
+                    },
+                    BackgroundColor(PANEL.with_alpha(0.88)),
+                    BorderColor::all(PANEL_EDGE),
+                    Name::new("Hotel Express Travel Bar"),
+                ))
+                .with_children(|bar| {
+                    bar.spawn((Text::new(status), font(15.0), TextColor(DIGITS)));
+                    if !place.is_empty() {
+                        bar.spawn((Text::new(place), font(12.0), TextColor(INK)));
+                    }
+                });
+            });
+        return;
+    }
     let shown_lines = if compact { 3 } else { 6 };
     lines.0 = shown_lines;
     let font = |size: f32, weight: UiFontWeight| {
@@ -227,7 +289,7 @@ fn draw_hotel_express(
                         }
                         if !compact {
                             side.spawn((
-                                Text::new("Type or press digits · GO asks the lift · Floor/Room changes what you type · Back erases, then leaves · page buttons scroll"),
+                                Text::new("Type or press digits · GO asks the lift · Room?/Floor? changes what you type · Here puts the lift's floor in · Back erases, then leaves · page buttons scroll"),
                                 font(11.0, UiFontWeight::Regular),
                                 TextColor(DIM_INK),
                             ));
@@ -238,12 +300,14 @@ fn draw_hotel_express(
                     .with_children(|grid| {
                         for (row_index, row) in KEYPAD.iter().enumerate() {
                             grid.spawn(Node { column_gap: Val::Px(6.0), ..default() }).with_children(|row_node| {
-                                let wide = row.iter().all(|key| *key == row[0]);
                                 for (column, key) in row.iter().enumerate() {
-                                    if wide && column > 0 {
-                                        break;
+                                    // A key named in more columns is one wide key.
+                                    if column > 0 && row[column - 1] == *key {
+                                        continue;
                                     }
-                                    let lit = if wide { open.keypad.cursor.0 == row_index } else { open.keypad.cursor == (row_index, column) };
+                                    let span = row[column..].iter().take_while(|other| *other == key).count();
+                                    let lit = open.keypad.cursor.0 == row_index
+                                        && (column..column + span).contains(&open.keypad.cursor.1);
                                     let label = match key {
                                         ExpressKey::Digit(digit) => digit.to_string(),
                                         ExpressKey::Delete => "\u{232B}".to_string(),
@@ -254,6 +318,7 @@ fn draw_hotel_express(
                                         },
                                         ExpressKey::Lobby => "Lobby".to_string(),
                                         ExpressKey::Go => "GO".to_string(),
+                                        ExpressKey::Here => "Here".to_string(),
                                         ExpressKey::Close => "Close".to_string(),
                                     };
                                     let size = if compact { 40.0 } else { 56.0 };
@@ -261,8 +326,8 @@ fn draw_hotel_express(
                                         .spawn((
                                             Button,
                                             Node {
-                                                width: Val::Px(if wide { size * 3.0 + 12.0 } else { size }),
-                                                height: Val::Px(size * if wide { 0.7 } else { 1.0 }),
+                                                width: Val::Px(size * span as f32 + 6.0 * (span as f32 - 1.0)),
+                                                height: Val::Px(size * if row_index + 1 == KEYPAD.len() { 0.7 } else { 1.0 }),
                                                 justify_content: JustifyContent::Center,
                                                 align_items: AlignItems::Center,
                                                 border: UiRect::all(Val::Px(2.0)),

@@ -8,7 +8,7 @@
 //! the place of the zone's authored exit. A room definition stays a function
 //! of its address: the route is never written into it.
 //!
-//! [`ZoneRoute::Closed`] refuses the crossing. The detector tells the owner of
+//! [`ZoneRoute::Closed`] and [`ZoneRoute::Calls`] refuse the crossing. The detector tells the owner of
 //! a press on a closed door ([`ZoneRouteRefused`]) and spends the press, so
 //! one press has one answer (a lift is called, or says it is moving).
 
@@ -21,8 +21,12 @@ use bevy_ecs::prelude::{Entity, Message, Resource, SystemSet};
 pub enum ZoneRoute {
     /// Through to the zone `zone` of the room at `room` (an id or an address).
     To { room: String, zone: String },
-    /// Shut: no crossing.
+    /// Shut: no crossing, and a press waits for nothing (a lift's doors
+    /// while it moves).
     Closed,
+    /// Shut: no crossing, and a press calls the zone's mechanism (a landing
+    /// the lift is not at). The prompt says so.
+    Calls,
 }
 
 /// The live routes of each owner, keyed by `(room id or address, zone id)`.
@@ -69,7 +73,7 @@ impl ZoneRoutes {
 
     /// Whether an owner states the zone shut now.
     pub fn is_closed(&self, room: &str, zone: &str) -> bool {
-        matches!(self.route(room, zone), Some(ZoneRoute::Closed))
+        matches!(self.route(room, zone), Some(ZoneRoute::Closed | ZoneRoute::Calls))
     }
 }
 

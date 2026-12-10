@@ -413,6 +413,13 @@ mod lift {
         app.world_mut().resource_mut::<HotelLift>().stop = FloorIndex::ground();
         let landing_doors = zone_centre(&mut app, "lift_landing");
         crate::common::world::go_to(&mut app, landing_doors, "the landing's doors");
+        settle(&mut app);
+        let prompt = app.world().resource::<ambition_platformer2d::sim_view::affordances::NearestInteractable>().0.clone();
+        assert_eq!(
+            prompt,
+            ambition_platformer2d::sim_view::affordances::InteractVariant::Call,
+            "the landing's doors say a press calls the lift"
+        );
         crate::alices_reading_reaches_bob::tap(&mut app, bevy::prelude::KeyCode::KeyF);
         let seven = FloorIndex::from_u64(7).unwrap();
         assert!(
@@ -431,6 +438,8 @@ mod lift {
         assert_eq!(lift(&app).call_status(&seven), CallStatus::Coming);
         ride(&mut app);
         assert_eq!(lift(&app).stop.digits(), "7");
+        assert_eq!(lift(&app).call_status(&seven), CallStatus::Here);
+        assert!(lift(&app).calls.is_empty(), "an answered call is put out");
         walk_in(&mut app);
         walk_out(&mut app);
         assert_eq!(live_room(&mut app), "hotel/floor/7");

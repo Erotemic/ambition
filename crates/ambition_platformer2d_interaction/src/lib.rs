@@ -296,13 +296,19 @@ pub enum InteractOperation {
     Locked,
     /// Get off what the body rides. No target body.
     Dismount,
+    /// The door the body stands in is shut by its mechanism, and the press
+    /// calls it (a lift's landing). No target body.
+    Call,
+    /// The door the body stands in is shut by its mechanism for now (a
+    /// lift's doors while it moves). No target body.
+    Shut,
 }
 
 impl InteractOperation {
     /// Whether the press is for the door the body stands in, locked or not:
     /// the crossing takes it.
     pub fn is_for_the_door(self) -> bool {
-        matches!(self, Self::Use | Self::Unlock | Self::Locked)
+        matches!(self, Self::Use | Self::Unlock | Self::Locked | Self::Call | Self::Shut)
     }
 }
 

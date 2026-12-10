@@ -354,7 +354,10 @@ fn walk_through_the_first_exit(walker: &mut impl Walker, target: &str, zone_id: 
             zone_id.is_none_or(|id| zone.id == id)
                 && match live.route(definition.id(), &zone.id) {
                     Some(ambition_platformer2d::world::rooms::ZoneRoute::To { room, .. }) => room == target,
-                    Some(ambition_platformer2d::world::rooms::ZoneRoute::Closed) => false,
+                    Some(
+                        ambition_platformer2d::world::rooms::ZoneRoute::Closed
+                        | ambition_platformer2d::world::rooms::ZoneRoute::Calls,
+                    ) => false,
                     None => rooms
                         .transition_for_player(&definition, zone.aabb, ae::Vec2::ZERO, true)
                         .is_some_and(|transition| transition.target.spec().id == target),

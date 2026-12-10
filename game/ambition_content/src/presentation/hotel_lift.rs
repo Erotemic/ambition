@@ -5,12 +5,17 @@
 //!   its doors' openness asks for: the cabin's doors open as the lift says;
 //!   a landing's open only while the cabin stands there.
 //! - Over each door, the indicator window shows the cabin's floor, and an
-//!   arrow while it moves.
+//!   arrow while it moves. A landing's lamp lights while it has a call.
+//! - Over a landing's doors, words say what a call there does ("Called. The
+//!   lift is coming."), and on the floor of the room a passenger asked to
+//!   find, which door it is.
+//! - On that floor, the room's door sign is lit gold and marked.
 //! - The motor hums while the cabin moves and someone rides in it.
 
 use bevy::prelude::*;
 
-use crate::hotel::lift::{cues, landing_floor, HotelLift, LiftPhase};
+use crate::hotel::express::door_words;
+use crate::hotel::lift::{cues, landing_floor, CallStatus, HotelLift, LiftPhase};
 use crate::hotel::number::{abbreviate, FloorIndex};
 use crate::hotel::source::authored;
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;
@@ -51,8 +56,18 @@ fn openness(lift: &HotelLift, of: &DoorsOf) -> f32 {
     }
 }
 
-/// What the indicator over the doors says: the cabin's floor, and its way.
-fn indicator(lift: &HotelLift) -> String {
+/// What the indicator over the doors of `of` says: the cabin's floor, its
+/// way, and at a landing, the lamp of a call there.
+fn indicator(lift: &HotelLift, of: &DoorsOf) -> String {
+    let lamp = match of {
+        DoorsOf::Landing(floor) if matches!(lift.call_status(floor), CallStatus::Waiting | CallStatus::Coming) => "\u{25CF} ",
+        _ => "",
+    };
+    format!("{lamp}{}", cabin_floor(lift))
+}
+
+/// The cabin's floor and way, as an indicator shows them.
+fn cabin_floor(lift: &HotelLift) -> String {
     let floor = |floor: &FloorIndex| abbreviate(&floor.digits(), 7);
     match &lift.journey {
         Some(journey) if matches!(journey.phase, LiftPhase::Moving) => {
@@ -64,9 +79,30 @@ fn indicator(lift: &HotelLift) -> String {
     }
 }
 
+/// What the words over the doors of `of` say: at a landing, a call's state
+/// and the room sought on its floor. Empty: no words.
+fn hint(lift: &HotelLift, of: &DoorsOf) -> String {
+    let DoorsOf::Landing(floor) = of else { return String::new() };
+    let mut lines = Vec::new();
+    match lift.call_status(floor) {
+        status @ (CallStatus::Waiting | CallStatus::Coming) => lines.push(status.words().to_string()),
+        CallStatus::Here | CallStatus::NotCalled => {}
+    }
+    if let Some(room) = lift.sought.as_ref().filter(|room| room.floor() == *floor) {
+        lines.push(format!("Room {}: {} \u{2192}", room.sign_text(18), door_words(room.door())));
+    }
+    lines.join("\n")
+}
+
 /// The indicator's text, a child of a doors prop.
 #[derive(Component)]
 struct LiftIndicator;
+
+/// The words over a doors prop.
+#[derive(Component)]
+struct LiftHint;
+
+const HINT: Color = Color::srgb(1.0, 0.90, 0.62);
 
 /// Show each lift door's frame and indicator.
 fn show_lift_doors(
@@ -74,10 +110,10 @@ fn show_lift_doors(
     lift: Option<Res<HotelLift>>,
     rooms: LiveRoomSpecs,
     mut doors: Query<(Entity, &PropVisual, &InRoomInstance, &mut CharacterAnimator, Option<&Children>)>,
-    mut indicators: Query<&mut Text2d, With<LiftIndicator>>,
+    mut indicators: Query<&mut Text2d, (With<LiftIndicator>, Without<LiftHint>)>,
+    mut hints: Query<&mut Text2d, (With<LiftHint>, Without<LiftIndicator>)>,
 ) {
     let Some(lift) = lift else { return };
-    let words = indicator(&lift);
     for (entity, prop, stamp, mut animator, children) in &mut doors {
         if prop.kind != LIFT_DOORS {
             continue;
@@ -96,6 +132,29 @@ fn show_lift_doors(
         if let Some(slot) = animator.spec.clip_slot(["open"]) {
             if animator.showing_clip() != Some(slot) || animator.frame != frame {
                 animator.show_cell(slot, frame);
+            }
+        }
+        let words = indicator(&lift, &of);
+        let hinted = hint(&lift, &of);
+        let hint_child = children.and_then(|children| children.iter().find(|child| hints.contains(*child)));
+        match hint_child {
+            Some(child) => {
+                if let Ok(mut text) = hints.get_mut(child) {
+                    if text.0 != hinted {
+                        text.0 = hinted.clone();
+                    }
+                }
+            }
+            None => {
+                // Over the doors' picture.
+                commands.entity(entity).with_child((
+                    LiftHint,
+                    Text2d::new(hinted.clone()),
+                    TextFont { font_size: bevy::text::FontSize::Px(14.0), ..default() },
+                    TextColor(HINT),
+                    bevy::sprite::Anchor::BOTTOM_CENTER,
+                    Transform::from_xyz(0.0, prop.size.y * 0.5 + 10.0, 0.01),
+                ));
             }
         }
         let shown = children.and_then(|children| children.iter().find(|child| indicators.contains(*child)));
@@ -119,6 +178,66 @@ fn show_lift_doors(
                     Transform::from_xyz(0.0, up, 0.01),
                 ));
             }
+        }
+    }
+}
+
+/// The mark over the door sign of the room a passenger asked to find.
+#[derive(Component)]
+struct SoughtMark;
+
+/// A door sign lit for the sought room: its colour to give back.
+#[derive(Component)]
+struct LitSign(ambition_render::rendering::label_layout::WorldLabelStyle);
+
+const SOUGHT: Color = Color::srgb(1.0, 0.80, 0.25);
+
+/// Light the door sign of the room sought on its floor, and mark it; put
+/// back each sign that is no longer the sought one.
+fn mark_the_sought_door(
+    mut commands: Commands,
+    lift: Option<Res<HotelLift>>,
+    rooms: LiveRoomSpecs,
+    mut labels: Query<(
+        Entity,
+        &Text2d,
+        &mut ambition_render::rendering::label_layout::WorldLabel,
+        Option<&InRoomInstance>,
+        Option<&LitSign>,
+    )>,
+    marks: Query<(Entity, &ChildOf), With<SoughtMark>>,
+) {
+    let wanted = lift.as_deref().and_then(|lift| lift.sought.clone()).and_then(|room| {
+        let floor = crate::hotel::source::floor_address(&room.floor());
+        let live = rooms.live_rooms().find(|(_, definition)| definition.id() == floor).map(|(live, _)| live)?;
+        Some((live, room.sign_text(crate::hotel::source::DOOR_SIGN_CHARS)))
+    });
+    for (entity, text, mut label, stamp, lit) in &mut labels {
+        let is_it = wanted
+            .as_ref()
+            .is_some_and(|(live, sign)| stamp.is_some_and(|stamp| stamp.0 == *live) && text.0 == *sign);
+        match (is_it, lit) {
+            (true, None) => {
+                commands.entity(entity).insert(LitSign(label.style.clone()));
+                label.style.text = SOUGHT;
+                commands.entity(entity).with_child((
+                    SoughtMark,
+                    Text2d::new("\u{25BC}"),
+                    TextFont { font_size: bevy::text::FontSize::Px(18.0), ..default() },
+                    TextColor(SOUGHT),
+                    Transform::from_xyz(0.0, 22.0, 0.01),
+                ));
+            }
+            (false, Some(lit)) => {
+                label.style = lit.0.clone();
+                commands.entity(entity).remove::<LitSign>();
+                for (mark, parent) in &marks {
+                    if parent.parent() == entity {
+                        commands.entity(mark).despawn();
+                    }
+                }
+            }
+            _ => {}
         }
     }
 }
@@ -149,7 +268,7 @@ fn hum_the_motor(
 
 /// Install the lift's look. Visible builds only.
 pub(super) fn install(app: &mut App) {
-    app.add_systems(Update, (show_lift_doors, hum_the_motor));
+    app.add_systems(Update, (show_lift_doors, hum_the_motor, mark_the_sought_door));
 }
 
 #[cfg(test)]
@@ -164,6 +283,11 @@ mod tests {
         assert_eq!((openness(&lift, &ground), openness(&lift, &five), openness(&lift, &DoorsOf::Cabin)), (1.0, 0.0, 1.0));
         lift.stop = FloorIndex::from_u64(5).unwrap();
         assert_eq!((openness(&lift, &ground), openness(&lift, &five)), (0.0, 1.0));
-        assert_eq!(indicator(&lift), "5");
+        assert_eq!(indicator(&lift, &DoorsOf::Cabin), "5");
+        let seven = FloorIndex::from_u64(7).unwrap();
+        lift.calls.push(seven.clone());
+        assert_eq!(indicator(&lift, &DoorsOf::Landing(seven.clone())), "\u{25CF} 5", "a called landing's lamp is lit");
+        lift.sought = Some(crate::hotel::number::RoomNumber::from_u64(44).unwrap());
+        assert_eq!(hint(&lift, &DoorsOf::Landing(seven)), "Called. The lift comes when it is free.\nRoom 44: the 2nd door from the lift \u{2192}");
     }
 }

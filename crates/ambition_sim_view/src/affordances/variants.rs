@@ -65,6 +65,10 @@ pub enum InteractVariant {
     Unlock,
     /// A door with its bars down: the press rattles them.
     Locked,
+    /// A door shut by its mechanism: the press calls it (a lift's landing).
+    Call,
+    /// A door shut by its mechanism for now: the press does nothing.
+    Shut,
     /// Authored prompt override: the interactable's own prompt
     /// string. Use sparingly — prefer the typed variants above so the
     /// HUD can swap icons / locales coherently.
@@ -86,6 +90,8 @@ impl VariantLabel for InteractVariant {
             InteractVariant::Dismount => "Dismount",
             InteractVariant::Unlock => "Unlock",
             InteractVariant::Locked => "Locked",
+            InteractVariant::Call => "Call",
+            InteractVariant::Shut => "Shut",
             // `&'static str` return forces typed-variant text. Custom
             // prompts are rendered via [`InteractVariant::display`] so
             // the HUD path can borrow either source uniformly.
@@ -105,6 +111,8 @@ impl VariantLabel for InteractVariant {
             InteractVariant::Dismount => "interact.dismount",
             InteractVariant::Unlock => "interact.unlock",
             InteractVariant::Locked => "interact.locked",
+            InteractVariant::Call => "interact.call",
+            InteractVariant::Shut => "interact.shut",
             InteractVariant::Custom(_) => "interact.custom",
         }
     }

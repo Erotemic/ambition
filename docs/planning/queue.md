@@ -107,7 +107,8 @@ or updating their source. Check with
 SA2 landed 2026-12-10 (the bounded `agent_query.py task` packet); SA3's
 first customer (item gestures and the fetch errand answer at their real
 outcome), SA4's (a new move file needs no Rust edit) and SA5's
-(`common::scenario`) landed 2026-12-10.
+(`common::scenario`) landed 2026-12-10. SA6's first declaration packet (a
+domain's durable save section) landed 2026-12-10.
 SA0, SA8 and all model evaluation are not run (maintainer, 2026-12-10): no
 suitable GPU, and smaller-model usability is a design principle, not a
 hypothesis to validate. This row coordinates existing owners, not a parallel

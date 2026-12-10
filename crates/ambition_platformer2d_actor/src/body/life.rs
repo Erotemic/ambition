@@ -1178,6 +1178,22 @@ pub fn restore_lives_from_save(
 /// new hour: a session started from the save goes on at the hour its lives
 /// planned in (the save's lives name that hour). Once an hour, not each tick,
 /// so the save is not marked changed every frame. (sim, the durable mirror)
+/// The day clock's durable section: the day, from 1, and the whole sim
+/// seconds since its midnight. Whole seconds keep the save's `Eq`, and the
+/// clock is written once an hour, not every tick.
+pub struct DayClockSection;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SavedDayClock {
+    pub day: u32,
+    pub seconds: u32,
+}
+
+impl ambition_persistence::save_data::DurableSection for DayClockSection {
+    const KEY: &'static str = "time.day_clock";
+    type Value = SavedDayClock;
+}
+
 pub fn persist_day_clock_to_save(
     restored: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
@@ -1190,11 +1206,11 @@ pub fn persist_day_clock_to_save(
     }
     let hour_of = |day: u32, seconds: f32| (day, (seconds / cycle.day_length_s * 24.0).floor() as i64);
     let now = hour_of(clock.day, clock.seconds);
-    if save.data().day_clock().map(|saved| hour_of(saved.day, saved.seconds as f32)) == Some(now) {
+    if save.data().section::<DayClockSection>().map(|saved| hour_of(saved.day, saved.seconds as f32)) == Some(now) {
         return;
     }
     // `data_mut` only past the guard: it marks the save changed.
-    save.data_mut().set_day_clock(Some(ambition_persistence::save_data::PersistedDayClock {
+    save.data_mut().set_section::<DayClockSection>(Some(&SavedDayClock {
         day: clock.day,
         seconds: clock.seconds.max(0.0) as u32,
     }));
@@ -1212,7 +1228,7 @@ pub fn restore_day_clock_from_save(
     if restored.0 || ready.single().is_err() {
         return;
     }
-    let Some(saved) = save.data().day_clock() else { return };
+    let Some(saved) = save.data().section::<DayClockSection>() else { return };
     let saved = ambition_time::DayClock { day: saved.day, seconds: saved.seconds as f32 };
     if *clock != saved {
         *clock = saved;

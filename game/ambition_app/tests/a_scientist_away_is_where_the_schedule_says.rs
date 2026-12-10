@@ -134,7 +134,9 @@ fn a_saved_life_comes_back_in_a_session_started_from_the_save() {
     assert_eq!(experiments(&life), 1, "the session started from the save built Nikobolt without his experiment: {life:?}");
     // And the clock goes on at the saved hour, the one his life planned in,
     // not at the cycle's start hour.
-    let saved_clock = save.day_clock().expect("the save keeps the day clock");
+    let saved_clock = save
+        .section::<ambition_platformer2d::actors::body::life::DayClockSection>()
+        .expect("the save keeps the day clock");
     assert!(saved_clock.day == 1 && saved_clock.seconds > 0, "premise: a clock of day 1: {saved_clock:?}");
     let saved_hour = {
         let cycle = *sim.world().resource::<DayCycle>();

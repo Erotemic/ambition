@@ -12,9 +12,12 @@
 //! The LOBBY key asks for floor 0 whatever is typed, and CLEAR removes every
 //! digit, so no player deletes a thousand digits one by one.
 //!
-//! The keypad belongs to one body in the cabin: it closes when that body
-//! leaves the cabin, dies or is no longer the seat's, so no keypad left open
-//! sends the lift from somewhere else.
+//! The keypad belongs to the body that pressed the panel, in the cabin as it
+//! was then (its live identity names the cabin's instance): it closes when
+//! that body leaves the cabin, dies or is no longer the seat's, so no keypad
+//! left open sends the lift from somewhere else. The simulation checks the
+//! same thing again: it answers only a body at the panel
+//! ([`super::lift::HotelLift::panel`]).
 //!
 //! Input, one road for every device:
 //!
@@ -303,8 +306,10 @@ pub struct HotelExpress {
 /// One open keypad.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenExpress {
-    /// The seat that talked to Hylbert. `None`: the primary seat.
+    /// The seat whose body pressed the panel.
     pub seat: u8,
+    /// The body that pressed the panel: the one that asks.
+    pub body: ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId,
     pub keypad: ExpressKeypad,
     /// The keypad opened on this frame: the press that ended the talk is
     /// not a key press.
@@ -314,8 +319,8 @@ pub struct OpenExpress {
 impl HotelExpress {
     /// Open an empty keypad for `seat`. Tickets go on from the last
     /// keypad's, so an old answer is never taken for a new request.
-    pub fn open(&mut self, seat: u8) {
-        self.open = Some(OpenExpress { seat, keypad: ExpressKeypad::default(), fresh: true });
+    pub fn open(&mut self, seat: u8, body: ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId) {
+        self.open = Some(OpenExpress { seat, body, keypad: ExpressKeypad::default(), fresh: true });
     }
 
     /// A new ticket for a request.
@@ -410,6 +415,7 @@ pub fn drive_hotel_express(
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
     lift: Option<Res<HotelLift>>,
+    out_of_play: Query<(), With<ambition_platformer2d::combat::death_rules::OutOfPlay>>,
     mut requests: ambition_platformer2d_shared_tangle::host_intents::HostIntentWriter<LiftRequested>,
 ) {
     let typed: Vec<u8> = keyboard
@@ -424,15 +430,19 @@ pub fn drive_hotel_express(
     if std::mem::take(&mut open.fresh) {
         return;
     }
-    let Some(subject) = seat_body(open.seat, &drivers, &bodies).filter(|subject| in_the_cabin(subject, &bodies, &rooms))
-    else {
+    // The keypad's body: still the seat's, in play, in the cabin it was in.
+    let still_its = seat_body(open.seat, &drivers, &bodies).as_ref() == Some(&open.body)
+        && in_the_cabin(&open.body, &bodies, &rooms)
+        && bodies.entity_of(&open.body).is_some_and(|body| out_of_play.get(body).is_err());
+    if !still_its {
         express.open = None;
         return;
-    };
+    }
+    let subject = open.body.clone();
     // The answer to the last request: words on the panel. The end of a
     // journey it asked for closes the keypad: the doors are open.
     if let (Some(lift), Some(ticket)) = (lift.as_deref(), open.keypad.ticket) {
-        if let Some((_, answer)) = lift.answer.as_ref().filter(|(answered, _)| *answered == ticket) {
+        if let Some(answer) = lift.answer_to(&open.body, ticket) {
             if matches!(answer, LiftAnswer::Departing { .. }) && lift.doors_open() {
                 express.open = None;
                 return;
@@ -538,8 +548,8 @@ pub fn note_lift_panel_presses(
     }
 }
 
-/// Open the keypad for the seat whose body pressed the panel. A replayed
-/// tick presses it again, and an open keypad stays as it is.
+/// Open the keypad for the body that pressed the panel. A replayed tick
+/// presses it again, and the open keypad of that body stays as it is.
 pub fn open_from_the_lift_panel(
     mut pressed: MessageReader<LiftPanelPressed>,
     drivers: Query<&ambition_platformer2d::characters::control::DrivingParticipant>,
@@ -551,8 +561,8 @@ pub fn open_from_the_lift_panel(
         else {
             continue;
         };
-        if express.open.as_ref().is_none_or(|open| open.seat != seat) {
-            express.open(seat);
+        if express.open.as_ref().is_none_or(|open| open.seat != seat || open.body != press.body) {
+            express.open(seat, press.body.clone());
         }
     }
 }

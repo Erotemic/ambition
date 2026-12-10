@@ -253,18 +253,39 @@ impl RoomSource for ShiftingWing {
     }
 }
 
-/// A stay asked for and not yet begun: its travel ticket. The stay's flag is
-/// written only when the crossing commits, so a refused or withdrawn
-/// crossing consumes no stay.
+/// The stays asked for and not yet begun, each with its travel ticket. The
+/// stay's flag is written only when the crossing commits, so a refused or
+/// withdrawn crossing consumes no stay.
 #[cfg(feature = "ui")]
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
-pub struct PendingWingStays(pub Vec<(ambition_platformer2d::session::rooms::TravelTicket, u64, u64)>);
+pub struct PendingWingStays {
+    pub asked: Vec<AskedStay>,
+    /// How many tickets the wing has given: each request has a fresh one.
+    pub given: u64,
+}
 
-/// The ticket of the travel to stay `stay` of seed `seed`.
-pub fn stay_ticket(seed: u64, stay: u64) -> ambition_platformer2d::session::rooms::TravelTicket {
-    // A namespaced number: the wing's tickets are its own.
+/// One stay asked for.
+#[cfg(feature = "ui")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AskedStay {
+    pub ticket: ambition_platformer2d::session::rooms::TravelTicket,
+    pub seed: u64,
+    pub stay: u64,
+    /// Frames read with no receipt for the ticket.
+    pub unanswered: u32,
+}
+
+/// Frames a stay waits for its receipt before it is dropped (a session reset
+/// forgets the receipts). Longer than a request waits for the lifecycle slot
+/// and a receipt is kept.
+#[cfg(feature = "ui")]
+pub const STAY_RECEIPT_FRAMES: u32 = 1200;
+
+/// The `n`th ticket of the wing: a namespaced number, so the wing's tickets
+/// are its own and no two requests share one.
+pub fn wing_ticket(n: u64) -> ambition_platformer2d::session::rooms::TravelTicket {
     const WING: u64 = 0x5357_0000_0000_0000;
-    ambition_platformer2d::session::rooms::TravelTicket(WING ^ seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ stay)
+    ambition_platformer2d::session::rooms::TravelTicket(WING | (n & 0x0000_FFFF_FFFF_FFFF))
 }
 
 /// `<<shifting_wing SEED>>`: Hylbert sends the talking seat's body to the
@@ -301,8 +322,9 @@ pub fn cmd_shifting_wing(
         warn!(target: "ambition_conversation::dialog::yarn", "shifting_wing: every stay of seed {seed} is used");
         return;
     };
-    let ticket = stay_ticket(seed, stay);
-    pending.0.push((ticket, seed, stay));
+    pending.given += 1;
+    let ticket = wing_ticket(pending.given);
+    pending.asked.push(AskedStay { ticket, seed, stay, unanswered: 0 });
     requests.write(ambition_platformer2d::session::rooms::RoomTravelRequested {
         body,
         destination: WingAddress::entry(seed, stay).address(),
@@ -321,20 +343,31 @@ pub fn record_begun_wing_stays(
 ) {
     use ambition_platformer2d::session::rooms::TravelOutcome;
     let Some(outcomes) = outcomes else { return };
-    pending.0.retain(|(ticket, seed, stay)| match outcomes.of(*ticket) {
+    pending.asked.retain_mut(|asked| match outcomes.of(asked.ticket) {
         Some(TravelOutcome::Committed { .. }) => {
             flags.write(ambition_combat::SetFlagsRequested {
-                changes: vec![(stay_flag(*seed, *stay), true)],
+                changes: vec![(stay_flag(asked.seed, asked.stay), true)],
                 reply: None,
                 written: None,
             });
             false
         }
         Some(outcome) if outcome.settled() => {
-            info!(target: "ambition_content::hotel", "shifting_wing: stay {stay} of seed {seed} not begun: {outcome:?}");
+            info!(target: "ambition_content::hotel", "shifting_wing: stay {} of seed {} not begun: {outcome:?}", asked.stay, asked.seed);
             false
         }
-        _ => true,
+        Some(_) => {
+            asked.unanswered = 0;
+            true
+        }
+        None => {
+            asked.unanswered += 1;
+            if asked.unanswered > STAY_RECEIPT_FRAMES {
+                warn!(target: "ambition_content::hotel", "shifting_wing: stay {} of seed {} has no receipt; it is not begun", asked.stay, asked.seed);
+                return false;
+            }
+            true
+        }
     });
 }
 

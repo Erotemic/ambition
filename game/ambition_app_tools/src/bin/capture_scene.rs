@@ -1063,16 +1063,22 @@ fn turn_on_switches(
 /// body exists, with the digits typed, as `<<hotel_express>>` and the keys do.
 fn open_hotel_express(
     config: Res<SceneCaptureConfig>,
-    players: Query<(), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
+    players: Query<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
+    bodies: ambition_platformer2d::platformer::lifecycle::LiveBodies,
     mut express: ResMut<ambition_content::hotel::express::HotelExpress>,
+    mut lift: ResMut<ambition_content::hotel::lift::HotelLift>,
     mut done: Local<bool>,
 ) {
     let Some(digits) = config.hotel_express.as_deref() else { return; };
-    if *done || players.is_empty() {
+    let Some(body) = players.iter().next().and_then(|player| bodies.id_of(player)) else { return };
+    if *done {
         return;
     }
     *done = true;
-    express.open(0);
+    // A capture shortcut: the body is put at the panel as a press would put
+    // it (the cabin must be the start room, or the keypad closes at once).
+    lift.panel.push(body.clone());
+    express.open(0, body);
     let open = express.open.as_mut().expect("just opened");
     for digit in digits.bytes().filter(u8::is_ascii_digit) {
         open.keypad.type_digit(digit - b'0');

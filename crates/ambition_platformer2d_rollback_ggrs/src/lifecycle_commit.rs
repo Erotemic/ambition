@@ -376,7 +376,7 @@ pub fn commit_confirmed_lifecycle(world: &mut World) {
     // with a room built from its authored spec, and re-preparing here could
     // build against a different content epoch than the transaction checked. A
     // rebuild with nobody in it is not a cheaper operation, only a bodyless one.
-    let mut preparation_checksum = 0;
+    let preparation_checksum;
     let authorized = match authorized_plan(world, &operation) {
         AuthorizedPlan::Ready(authorization) => {
             if matches!(committer, Committer::BehindThePeerBarrier) {
@@ -932,11 +932,11 @@ mod tests {
     fn only_a_peer_rebuild_holds_the_simulation_from_the_freeze_frame() {
         use crate::session::{SyncTestOwner, SyncTestSettings};
         let recorded_on_30 = PendingIntent {
-            frame: 30, checkpoint_operation: None,
+            frame: 30, checkpoint_operation: None, travel: None,
             kind: rebuild_of("hub"),
         };
         assert_eq!(freeze_frame(&recorded_on_30), 30 + PEER_COMMIT_FREEZE_DELAY);
-        let travel = PendingIntent { frame: 30, checkpoint_operation: None,
+        let travel = PendingIntent { frame: 30, checkpoint_operation: None, travel: None,
             kind: intent_to("hub", SimId::placement("hero")) };
         assert!(!holds_the_simulation(RollbackSessionOwnership::Peer, Some(&travel), 400));
         let sync_test = RollbackSessionOwnership::LocalSyncTest {
@@ -1019,7 +1019,7 @@ mod tests {
     #[test]
     fn a_peer_waits_for_the_replacement_intent_even_when_its_frame_is_unchanged() {
         use crate::peer_input::{PeerOperation, PeerVerdict, PreparationVerdict};
-        let old = PendingIntent { frame: 30, checkpoint_operation: None, kind: rebuild_of("old") };
+        let old = PendingIntent { frame: 30, checkpoint_operation: None, travel: None, kind: rebuild_of("old") };
         let mut pending = PendingLifecycleCommit::default();
         assert!(pending.record(30, rebuild_of("new")).admitted());
         let mut world = World::new();
@@ -1058,6 +1058,7 @@ mod tests {
     fn authorized_transaction(intent: LifecycleIntent) -> ActiveRoomTransitionLoad {
         ActiveRoomTransitionLoad {
             checkpoint_operation: None,
+            travel: None,
             sequence: 1,
             content_epoch: 1,
             session_scope: None,

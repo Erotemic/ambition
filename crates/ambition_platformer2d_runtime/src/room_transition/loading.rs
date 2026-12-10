@@ -239,6 +239,8 @@ pub struct ActiveRoomTransitionLoad {
     pub checkpoint_operation: Option<
         ambition_platformer2d_session::checkpoint::CheckpointOperationKey,
     >,
+    /// The ticket of the travel request this crossing is, if it named one.
+    pub travel: Option<ambition_platformer2d_session::rooms::TravelTicket>,
     pub construction_preflight_duration: Option<Duration>,
     pub asset_manifest_duration: Option<Duration>,
     pub requested_at: Option<Duration>,
@@ -287,6 +289,7 @@ impl ActiveRoomTransitionLoad {
         self.recorded_on == operation.frame
             && self.intent == operation.kind
             && self.checkpoint_operation == operation.checkpoint_operation
+            && self.travel == operation.travel
     }
 
     fn recorded_operation(&self) -> PendingIntent {
@@ -294,6 +297,7 @@ impl ActiveRoomTransitionLoad {
             frame: self.recorded_on,
             kind: self.intent.clone(),
             checkpoint_operation: self.checkpoint_operation,
+            travel: self.travel,
         }
     }
 
@@ -912,6 +916,7 @@ pub fn begin_room_transition_load_system(
         frame: recorded_on,
         kind: intent,
         checkpoint_operation,
+        travel,
     }) = pending.get()
     else {
         // On a rollback host, absence in the current simulation can be
@@ -1131,6 +1136,7 @@ pub fn begin_room_transition_load_system(
             asset_stall_report: None,
             prefetch_hit: false,
             checkpoint_operation: *checkpoint_operation,
+            travel: *travel,
             construction_preflight_duration: None,
             asset_manifest_duration: None,
             requested_at: real_time.as_deref().map(|time| time.elapsed()),
@@ -1672,7 +1678,7 @@ mod tests {
     #[test]
     fn repeated_zone_detection_is_one_destination() {
         let recorded = |kind| ambition_platformer2d_session::lifecycle_commit::PendingIntent {
-            frame: 0, kind, checkpoint_operation: None,
+            frame: 0, kind, checkpoint_operation: None, travel: None,
         };
         let mut active = ActiveRoomTransitionLoad {
             sequence: 1,
@@ -1700,6 +1706,7 @@ mod tests {
             asset_stall_report: None,
             prefetch_hit: false,
             checkpoint_operation: None,
+            travel: None,
             construction_preflight_duration: None,
             asset_manifest_duration: None,
             requested_at: None,
@@ -1917,6 +1924,7 @@ mod tests {
             asset_stall_report: None,
             prefetch_hit: false,
             checkpoint_operation: None,
+            travel: None,
             construction_preflight_duration: None,
             asset_manifest_duration: None,
             requested_at: None,
@@ -2087,6 +2095,7 @@ mod checkpoint_failure_tests {
             asset_stall_report: None,
             prefetch_hit: false,
             checkpoint_operation: Some(key),
+            travel: None,
             construction_preflight_duration: None,
             asset_manifest_duration: None,
             requested_at: None,
@@ -2207,6 +2216,7 @@ mod checkpoint_failure_tests {
             prefetch_hit: false,
             // No checkpoint operation: an ordinary door.
             checkpoint_operation: None,
+            travel: None,
             construction_preflight_duration: None,
             asset_manifest_duration: None,
             requested_at: None,

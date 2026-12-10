@@ -495,9 +495,12 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 587 -> 588: A crossing's arrival can be symbolic (`RoomArrival::Through`, a
 // zone of the destination found at preparation), and a door passage's
 // arrival records whether its far door is still to be read.
-// 588 -> 589: A cutscene's runtime keeps its open `Attempt` request, and a
+// 588 -> 589: A pending or withdrawn lifecycle intent carries its travel
+// ticket, and a crossing can arrive at the symbolic spawn point
+// (`RoomArrival::Spawn`).
+// 589 -> 590: A cutscene's runtime keeps its open `Attempt` request, and a
 // script encodes the `Attempt` beat.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 589;
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 590;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

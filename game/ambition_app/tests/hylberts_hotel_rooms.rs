@@ -147,7 +147,7 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
 /// its panel, press keys, wait for the journey, walk out.
 mod lift {
     use ambition_content::hotel::express::{ExpressKey, ExpressPresses, HotelExpress};
-    use ambition_content::hotel::lift::{HotelLift, LiftPhase};
+    use ambition_content::hotel::lift::{CallStatus, HotelLift, LiftPhase};
     use ambition_content::hotel::number::{FloorIndex, RoomNumber, MAX_ROOM_NUMBER_DIGITS};
     use ambition_content::hotel::source::{floor_address, guest_address, landing, HylbertHotel};
 
@@ -161,7 +161,7 @@ mod lift {
     }
 
     /// Walk to the panel and press Interact until the keypad is open.
-    fn press_the_panel(app: &mut bevy::prelude::App) {
+    pub(super) fn press_the_panel(app: &mut bevy::prelude::App) {
         use ambition_platformer2d::engine_core::AabbExt as _;
         assert_eq!(live_room(app), LIFT, "the panel is in the cabin");
         let panel = {
@@ -350,8 +350,57 @@ mod lift {
         let _ = doors.x;
     }
 
-    /// At a landing the cabin is not at, a press on its doors calls it: it
-    /// comes, its doors open, and the player walks in.
+    /// The keypad is its body's: a body that leaves the cabin takes no
+    /// keypad with it, and a request in its name (a stale keypad's) moves
+    /// nothing. A body in the cabin that has not pressed the panel is not
+    /// answered with a journey either.
+    #[test]
+    fn a_stale_keypad_and_a_body_not_at_the_panel_ask_nothing() {
+        use ambition_platformer2d::platformer::host_intents::write_host_intent;
+        use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
+        use ambition_content::hotel::lift::{LiftAnswer, LiftRequested};
+        let mut app = a_session_in(LOBBY);
+        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        press_the_panel(&mut app);
+        let keypad_body = app.world().resource::<HotelExpress>().open.as_ref().unwrap().body.clone();
+        press(&mut app, digits_of("6"));
+        // The body leaves with its keypad open: a scene sends it to the lobby.
+        write_host_intent(app.world_mut(), ambition_platformer2d::session::rooms::RoomTravelRequested {
+            body: keypad_body.clone(),
+            destination: LOBBY.to_string(),
+            arrive_through: Some(LOBBY_LIFT.to_string()),
+            ticket: None,
+        });
+        for _ in 0..600 {
+            if live_room(&mut app) == LOBBY {
+                break;
+            }
+            app.update();
+        }
+        settle(&mut app);
+        assert_eq!(live_room(&mut app), LOBBY);
+        assert!(app.world().resource::<HotelExpress>().open.is_none(), "the keypad closes when its body leaves the cabin");
+        let ask = |app: &mut bevy::prelude::App, body: LiveBodyId, ticket: u32| {
+            let to = FloorIndex::from_u64(6).unwrap();
+            write_host_intent(app.world_mut(), LiftRequested { body: body.clone(), to, sought: None, ticket });
+            settle(app);
+            lift(app).answer_to(&body, ticket).cloned()
+        };
+        assert_eq!(ask(&mut app, keypad_body.clone(), 900), Some(LiftAnswer::NotInTheCabin));
+        assert_eq!(lift(&app).journey, None, "a stale keypad moves nothing");
+        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        came_out_of(&mut app, LIFT_DOOR);
+        settle(&mut app);
+        let body = primary_body(&mut app);
+        let now = LiveBodyId::of_entity(app.world(), body).unwrap();
+        assert_ne!(now, keypad_body, "a body that came back is in the cabin anew");
+        assert_eq!(ask(&mut app, now, 901), Some(LiftAnswer::NotAtThePanel));
+        assert_eq!(lift(&app).journey, None, "only a body at the panel asks for a journey");
+    }
+
+    /// At a landing the cabin is not at, a press on its doors calls it: the
+    /// landing's lamp says so, the cabin comes when it is free, its doors
+    /// open, and the player walks in.
     #[test]
     fn a_landing_calls_an_empty_lift() {
         let mut app = a_session_in(LOBBY);
@@ -365,9 +414,21 @@ mod lift {
         let landing_doors = zone_centre(&mut app, "lift_landing");
         crate::common::world::go_to(&mut app, landing_doors, "the landing's doors");
         crate::alices_reading_reaches_bob::tap(&mut app, bevy::prelude::KeyCode::KeyF);
-        settle(&mut app);
-        assert_eq!(live_room(&mut app), "hotel/floor/7", "the first press calls; it does not go in");
-        assert!(lift(&app).journey.as_ref().is_some_and(|journey| journey.called), "the press called the cabin");
+        let seven = FloorIndex::from_u64(7).unwrap();
+        assert!(
+            matches!(lift(&app).call_status(&seven), CallStatus::Waiting | CallStatus::Coming),
+            "the press is a call: {:?}",
+            lift(&app).call_status(&seven)
+        );
+        for _ in 0..(ambition_content::hotel::lift::DWELL_TICKS + 10) {
+            if lift(&app).journey.is_some() {
+                break;
+            }
+            app.update();
+        }
+        assert_eq!(live_room(&mut app), "hotel/floor/7", "the press calls; it does not go in");
+        assert!(lift(&app).journey.as_ref().is_some_and(|journey| journey.called), "the cabin answers the call");
+        assert_eq!(lift(&app).call_status(&seven), CallStatus::Coming);
         ride(&mut app);
         assert_eq!(lift(&app).stop.digits(), "7");
         walk_in(&mut app);
@@ -889,8 +950,9 @@ mod input_roads {
         crate::common::world::live_room(app)
     }
 
+    /// Walk to the panel and press Interact, as a player does.
     fn open(app: &mut App) {
-        app.world_mut().resource_mut::<HotelExpress>().open(0);
+        super::lift::press_the_panel(app);
         for _ in 0..4 {
             app.update();
         }

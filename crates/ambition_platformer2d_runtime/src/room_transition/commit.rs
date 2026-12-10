@@ -418,14 +418,15 @@ impl RoomTransitionApplication<'_, '_> {
         let mut resolved = vec![false; members.len()];
         for (index, transfer) in transfers.iter().enumerate() {
             // A symbolic arrival is found here, in the prepared destination.
-            let through = match transfer.arrival.through_zone() {
-                Some(zone) => Some(plan.definition().arrival_at(zone).ok_or(
+            let through = match &transfer.arrival {
+                ambition_platformer2d_session::lifecycle_commit::RoomArrival::Through(zone) => Some(plan.definition().arrival_at(zone).ok_or(
                     RoomTransitionApplyError::SubjectCannotTransit {
                         subject: members[index].subject,
                         missing: "arrival zone in the destination",
                     },
                 )?),
-                None => None,
+                ambition_platformer2d_session::lifecycle_commit::RoomArrival::Spawn => Some(plan.definition().spec().world.spawn),
+                _ => None,
             };
             if let Some(at) = transfer.arrival.point().or(through) {
                 if let ambition_platformer2d_session::lifecycle_commit::RoomArrival::Pose { material, .. } = transfer.arrival {

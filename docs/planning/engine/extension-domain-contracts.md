@@ -95,7 +95,7 @@ mailbox. `action_results::NATIVE_ENTRY_PREFIX` exempts that entry from
 source retirement, and delivery retires its rows as unbound, because no
 module handles them. The beat plays `then` on `applied` or `completed`, and
 `otherwise` on any other ending or on silence for its hold. The open request
-number is kept in the cutscene's runtime (rollback schema 589), so a rewind
+number is kept in the cutscene's runtime (rollback schema 590), so a rewind
 puts the question back with the mailbox that holds its answer. Both raid
 scenes now draw, throw and (for the breacher) walk through `Attempt`, and
 "He's got another one" is said only when he drew one.

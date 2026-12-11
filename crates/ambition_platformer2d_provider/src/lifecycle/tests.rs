@@ -1412,7 +1412,7 @@ fn a_room_source_with_other_generator_code_is_another_generation() {
         let fixture = fixture_source(128.0);
         let room_set = RoomSet::try_from_parts_with_sources(
             "same-room",
-            fixture.room_set().rooms.to_vec(),
+            fixture.room_set().rooms().to_vec(),
             Vec::new(),
             RoomSources::new(vec![std::sync::Arc::new(Generated(digest))]),
         )

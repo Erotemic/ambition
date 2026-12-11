@@ -403,7 +403,7 @@ fn resolve_headless_snapshot(
 /// These are projection-level checks the LDtk validator does not run.
 fn run_anomaly_report(room_set: &world::rooms::RoomSet) {
     let mut total = 0usize;
-    for room in &room_set.rooms {
+    for room in room_set.rooms().iter() {
         let world = &room.world;
         let mut issues: Vec<String> = Vec::new();
 
@@ -525,10 +525,10 @@ fn run_anomaly_report(room_set: &world::rooms::RoomSet) {
     if total == 0 {
         println!(
             "no spatial anomalies across {} rooms (entity-out-of-bounds + spawn-in-solid)",
-            room_set.rooms.len()
+            room_set.rooms().len()
         );
     } else {
-        println!("\n{total} anomalies across {} rooms", room_set.rooms.len());
+        println!("\n{total} anomalies across {} rooms", room_set.rooms().len());
     }
 }
 
@@ -580,14 +580,14 @@ fn main() {
             .cloned()
             .unwrap_or_else(|| "/tmp/rooms".to_string());
         std::fs::create_dir_all(&dir).expect("create output dir");
-        for room in &room_set.rooms {
+        for room in room_set.rooms().iter() {
             let img = render_room(&boss_catalog, room);
             let out = format!("{dir}/room_{}.png", room.id);
             img.save(&out).expect("PNG save should succeed");
         }
         println!(
             "rendered {} rooms -> {dir}/room_<id>.png",
-            room_set.rooms.len()
+            room_set.rooms().len()
         );
         return;
     }
@@ -622,9 +622,9 @@ fn main() {
             .get(3)
             .and_then(|text| parse_image_size(text))
             .unwrap_or((1280, 720));
-        let Some(room) = room_set.rooms.iter().find(|r| r.id == room_id) else {
+        let Some(room) = room_set.rooms().iter().find(|r| r.id == room_id) else {
             eprintln!("room '{room_id}' not found. Known rooms:");
-            for r in &room_set.rooms {
+            for r in room_set.rooms().iter() {
                 eprintln!("  {}", r.id);
             }
             std::process::exit(1);
@@ -654,8 +654,8 @@ fn main() {
     let out_path = args.get(1).cloned();
 
     let Some(room_id) = room_id else {
-        println!("Available rooms ({}):", room_set.rooms.len());
-        for r in &room_set.rooms {
+        println!("Available rooms ({}):", room_set.rooms().len());
+        for r in room_set.rooms().iter() {
             println!(
                 "  {:<28} size={:?} blocks={}",
                 r.id,
@@ -668,9 +668,9 @@ fn main() {
         return;
     };
 
-    let Some(room) = room_set.rooms.iter().find(|r| r.id == room_id) else {
+    let Some(room) = room_set.rooms().iter().find(|r| r.id == room_id) else {
         eprintln!("room '{room_id}' not found. Known rooms:");
-        for r in &room_set.rooms {
+        for r in room_set.rooms().iter() {
             eprintln!("  {}", r.id);
         }
         std::process::exit(1);

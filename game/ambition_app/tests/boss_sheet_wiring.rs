@@ -233,7 +233,7 @@ fn every_authored_boss_placement_resolves_the_profile_the_sim_will_spawn() {
 
     let mut placed = 0usize;
     let mut generic_by_accident = Vec::new();
-    for room in &room_set.rooms {
+    for room in room_set.rooms().iter() {
         for spawn in &room.boss_spawns {
             placed += 1;
             let canonical = ambition_platformer2d::boss_encounter::behavior::canonical_boss_id_from(
@@ -439,7 +439,7 @@ fn boss_sheets_are_decoded_by_the_first_boss_room_and_not_at_boot() {
         .to_room_set(&world_manifest, &ambition_app::composed_ldtk_vocabulary())
         .expect("it lowers to rooms");
     let boss_rooms: Vec<_> = room_set
-        .rooms
+        .rooms()
         .iter()
         .filter(|room| !room.boss_spawns.is_empty())
         .collect();

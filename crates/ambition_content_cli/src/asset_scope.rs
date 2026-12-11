@@ -24,7 +24,7 @@ pub fn describe(pack: &PreparedContentPack) -> Value {
                     .map_err(|errors| errors.join("\n")));
             match result {
                 Ok(set) => {
-                    for room in &set.rooms {
+                    for room in set.rooms().iter() {
                         let theme = ambition_sprite_sheet::game_assets::ParallaxTheme::named_by_room_metadata(&room.metadata)
                             .map(|theme| theme.key());
                         let backdrop = room.metadata.visual_profile.backdrop.is_some()

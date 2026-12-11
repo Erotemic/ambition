@@ -384,7 +384,7 @@ fn a_cross_room_checkpoint_resume_stays_checksum_clean() {
         q.iter(world)
             .next()
             .expect("the session has an active room set")
-            .rooms
+            .rooms()
             .iter()
             .map(|room| room.id.clone())
             .filter(|id| id != "combat_calibration_lab")

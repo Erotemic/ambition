@@ -108,11 +108,36 @@ impl RoomSpec {
 
 
     /// Each feature of this room, as a template, that [`Self::instantiated_at`]
-    /// does not keep correct: a reference to an id it renames from a place it
-    /// does not rewrite (a placement's schema or presence condition, a switch
-    /// command's line, a lock wall's `gated_by`). Empty: the template is safe
-    /// to instantiate. Each problem names the feature and the id.
-    pub fn instantiation_problems(&self) -> Vec<String> {
+    /// does not keep correct. Empty: the template is safe to instantiate.
+    ///
+    /// The supported contract is explicit, not a general reference rewriter:
+    ///
+    /// - Refused outright, as features a template does not have: a switch
+    ///   command (its line names ids in a command grammar instantiation does
+    ///   not parse), a lock wall's `gated_by`, and a loading zone with a door
+    ///   lock (`locked_zone`: a lock and its state are keyed by the zone id,
+    ///   which every instance shares).
+    /// - Checked, as a backstop and not a proof: a placement's schema or
+    ///   presence condition that names, as a quoted string, an id
+    ///   instantiation renames. A value that does not serialize is itself a
+    ///   problem: it cannot be checked.
+    pub fn instantiation_problems(&self, locked_zone: &dyn Fn(&str) -> bool) -> Vec<String> {
+        let mut problems = Vec::new();
+        for command in &self.switch_commands {
+            problems.push(format!(
+                "the switch `{}` has a command (`{}`): a template has no switch commands",
+                command.switch_id, command.line
+            ));
+        }
+        for wall in self.lock_walls.iter().filter(|wall| wall.gated_by.is_some()) {
+            problems.push(format!("the lock wall `{}` is gated: a template has no gated lock walls", wall.id));
+        }
+        for zone in self.loading_zones.iter().filter(|zone| locked_zone(&zone.id)) {
+            problems.push(format!(
+                "the zone `{}` has a door lock, keyed by its id in every instance: a template has no locked doors",
+                zone.id
+            ));
+        }
         let mut renamed: Vec<&str> = Vec::new();
         renamed.extend(self.placements.iter().map(|record| record.id.as_str()));
         renamed.extend(self.ground_items.iter().map(|item| item.id.as_str()));
@@ -121,48 +146,30 @@ impl RoomSpec {
         renamed.extend(self.boss_spawns.iter().map(|spawn| spawn.id.as_str()));
         renamed.extend(self.encounter_triggers.iter().map(|trigger| trigger.id.as_str()));
         renamed.extend(self.lock_walls.iter().filter(|wall| !wall.id.is_empty()).map(|wall| wall.id.as_str()));
-        renamed.extend(self.switch_commands.iter().map(|command| command.switch_id.as_str()));
         renamed.retain(|id| !id.is_empty());
         renamed.sort_unstable();
         renamed.dedup();
-        let mut problems = Vec::new();
-        let mut named_in = |place: String, text: &str, tokens: &dyn Fn(&str) -> Vec<String>| {
-            let found = tokens(text);
-            for id in &renamed {
-                if found.iter().any(|token| token == id) {
-                    problems.push(format!(
-                        "{place} names `{id}`, which instantiation renames to `<address>#{id}`; the reference would not follow"
-                    ));
-                }
-            }
-        };
-        // Quoted strings of a serialized value.
         let quoted = |text: &str| text.split('"').skip(1).step_by(2).map(str::to_string).collect::<Vec<_>>();
-        // The words of a command line.
-        let words = |text: &str| {
-            text.split(|c: char| c.is_whitespace() || "(),;'\"".contains(c))
-                .filter(|word| !word.is_empty())
-                .map(str::to_string)
-                .collect::<Vec<_>>()
-        };
         for record in &self.placements {
             let own = record.id.as_str();
-            let schema = ron::ser::to_string(&record.schema).unwrap_or_default();
-            // A schema that repeats its own record id names itself: that
-            // id is renamed with the record, and is not a reference.
-            let others = |text: &str| quoted(text).into_iter().filter(|token| token != own).collect::<Vec<_>>();
-            named_in(format!("the placement `{own}`'s schema"), &schema, &others);
+            let mut check = |what: &str, text: Result<String, ron::Error>| match text {
+                Err(error) => problems.push(format!("the placement `{own}`'s {what} does not serialize, so it cannot be checked: {error}")),
+                Ok(text) => {
+                    // A schema that repeats its own record id names itself:
+                    // that id is renamed with the record.
+                    let found: Vec<String> = quoted(&text).into_iter().filter(|token| token != own).collect();
+                    for id in &renamed {
+                        if found.iter().any(|token| token == id) {
+                            problems.push(format!(
+                                "the placement `{own}`'s {what} names `{id}`, which instantiation renames to `<address>#{id}`; the reference would not follow"
+                            ));
+                        }
+                    }
+                }
+            };
+            check("schema", ron::ser::to_string(&record.schema));
             if let Some(condition) = &record.present_when {
-                let condition = ron::ser::to_string(condition).unwrap_or_default();
-                named_in(format!("the placement `{own}`'s presence condition"), &condition, &quoted);
-            }
-        }
-        for command in &self.switch_commands {
-            named_in(format!("the switch `{}`'s command `{}`", command.switch_id, command.line), &command.line, &words);
-        }
-        for wall in &self.lock_walls {
-            if let Some(gate) = &wall.gated_by {
-                named_in(format!("the lock wall `{}`'s gate", wall.id), gate, &words);
+                check("presence condition", ron::ser::to_string(condition));
             }
         }
         problems
@@ -183,9 +190,11 @@ mod tests {
     }
 
     #[test]
-    fn a_command_that_names_a_renamed_id_is_a_problem() {
+    fn unsupported_template_features_are_problems() {
         let world = ae::World::new("template", ae::Vec2::new(400.0, 300.0), ae::Vec2::new(16.0, 16.0), Vec::new());
         let mut room = RoomSpec::new("template", world);
+        let unlocked = |_: &str| false;
+        assert!(room.instantiation_problems(&unlocked).is_empty());
         room.switch_commands.push(SwitchCommandSpec { switch_id: "lever".to_string(), line: "open_wall gate".to_string() });
         room.lock_walls.push(EncounterLockWallSpec {
             id: "gate".to_string(),
@@ -194,10 +203,22 @@ mod tests {
             min: ae::Vec2::ZERO,
             size: ae::Vec2::new(16.0, 64.0),
         });
-        let problems = room.instantiation_problems();
-        assert_eq!(problems.len(), 1, "{problems:?}");
-        assert!(problems[0].contains("`gate`") && problems[0].contains("lever"), "{problems:?}");
-        room.switch_commands[0].line = "say hello".to_string();
-        assert!(room.instantiation_problems().is_empty());
+        let problems = room.instantiation_problems(&unlocked);
+        assert_eq!(problems.len(), 1, "a switch command: {problems:?}");
+        assert!(problems[0].contains("lever"), "{problems:?}");
+        room.switch_commands.clear();
+        room.lock_walls[0].gated_by = Some("open".to_string());
+        assert_eq!(room.instantiation_problems(&unlocked).len(), 1, "a gated wall");
+        room.lock_walls[0].gated_by = None;
+        room.loading_zones.push(LoadingZone {
+            id: "door".to_string(),
+            name: "door".to_string(),
+            activation: LoadingZoneActivation::Door,
+            aabb: ae::Aabb::new(ae::Vec2::new(40.0, 40.0), ae::Vec2::new(10.0, 20.0)),
+            presentation: Default::default(),
+        });
+        let locked = |zone: &str| zone == "door";
+        assert_eq!(room.instantiation_problems(&locked).len(), 1, "a locked door");
+        assert!(room.instantiation_problems(&unlocked).is_empty());
     }
 }

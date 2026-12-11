@@ -392,7 +392,7 @@ fn tubes_by_room() -> &'static std::collections::BTreeMap<String, Vec<PipeTube>>
     static TUBES: std::sync::LazyLock<std::collections::BTreeMap<String, Vec<PipeTube>>> =
         std::sync::LazyLock::new(|| {
             authored_world()
-                .rooms
+                .into_rooms()
                 .into_iter()
                 .map(|room| {
                     let tubes = pipe_tubes(&room).unwrap_or_else(|why| panic!("{why}"));
@@ -443,7 +443,8 @@ fn warp_pipes(room: &RoomSpec) -> Vec<WarpPipe> {
 fn warp_pipes_by_room() -> &'static std::collections::BTreeMap<String, Vec<WarpPipe>> {
     static WARPS: std::sync::LazyLock<std::collections::BTreeMap<String, Vec<WarpPipe>>> =
         std::sync::LazyLock::new(|| {
-            let rooms = authored_world().rooms;
+            let world = authored_world();
+            let rooms = world.rooms();
             let ids: Vec<&str> = rooms.iter().map(|room| room.id.as_str()).collect();
             rooms
                 .iter()
@@ -579,7 +580,7 @@ fn authored_room(area: &str) -> RoomSpec {
 /// to exist keeps using [`authored_room`], whose panic names the missing id.
 fn authored_area(area: &str) -> Option<RoomSpec> {
     authored_world()
-        .rooms
+        .into_rooms()
         .into_iter()
         .find(|room| room.id == area)
 }
@@ -603,7 +604,7 @@ pub fn authored_level(rules: &crate::rules::MaryORules, area: &str) -> RoomSpec 
 /// shipped levels.
 pub fn authored_levels(rules: &crate::rules::MaryORules) -> Vec<RoomSpec> {
     authored_world()
-        .rooms
+        .into_rooms()
         .into_iter()
         .map(|room| finish_authored_room(rules, room))
         .collect()
@@ -612,7 +613,7 @@ pub fn authored_levels(rules: &crate::rules::MaryORules) -> Vec<RoomSpec> {
 /// The id of every area `mary_o.ldtk` authors.
 pub fn authored_area_ids() -> Vec<String> {
     authored_world()
-        .rooms
+        .into_rooms()
         .into_iter()
         .map(|room| room.id)
         .collect()
@@ -683,7 +684,7 @@ fn levels_and_links_of(rules: &crate::rules::MaryORules, text: &str,
     let links = room_set.canonical_links();
     let mut rooms = Vec::new();
     let mut refusals = Vec::new();
-    for room in room_set.rooms {
+    for room in room_set.into_rooms() {
         match try_finish_authored_room(rules, room) {
             Ok(room) => rooms.push(room),
             Err(why) => refusals.push(why),
@@ -3928,10 +3929,10 @@ mod tests {
         // warning, which is deliberate but is not something to ship: it would
         // read as "the flag is broken" to a player and to nobody as a typo.
         let world = mary_o_session_world(&crate::rules::shipped_rules());
-        for room in &world.room_set.rooms {
+        for room in world.room_set.rooms().iter() {
             if let Some(target) = &room.metadata.next_room {
                 assert!(
-                    world.room_set.rooms.iter().any(|r| &r.id == target),
+                    world.room_set.rooms().iter().any(|r| &r.id == target),
                     "room `{}` sends its goal to `{target}`, which this world \
                      does not contain",
                     room.id

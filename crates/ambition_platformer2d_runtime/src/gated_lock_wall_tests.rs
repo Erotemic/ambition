@@ -96,7 +96,8 @@ fn room_with_one_wall(
             &ambition_platformer2d_ldtk::LdtkVocabulary::engine(),
         )
         .unwrap_or_else(|errors| panic!("fixture converts to rooms: {errors:?}"))
-        .rooms
+        .rooms()
+        .clone()
         .into_iter()
         .find(|room| room.id == room_id)
         .unwrap_or_else(|| {

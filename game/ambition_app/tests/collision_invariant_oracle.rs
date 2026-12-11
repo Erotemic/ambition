@@ -348,7 +348,7 @@ fn load_loading_zones() -> std::collections::HashMap<String, Vec<ae::Aabb>> {
     ) else {
         return map;
     };
-    for room in &room_set.rooms {
+    for room in room_set.rooms().iter() {
         map.insert(
             room.id.clone(),
             room.loading_zones.iter().map(|z| z.aabb).collect(),

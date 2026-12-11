@@ -100,7 +100,7 @@ fn the_chamber_starts_the_attunement_in_its_world_file() {
         .expect("the shipped worlds load")
         .to_room_set(&manifest, &LdtkVocabulary::engine())
         .expect("the shipped worlds compose")
-        .rooms;
+        .into_rooms();
     let lines: Vec<(String, String, Option<String>)> = rooms
         .iter()
         .filter_map(|spec| {

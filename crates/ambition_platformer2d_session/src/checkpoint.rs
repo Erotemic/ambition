@@ -546,7 +546,7 @@ pub fn resume_at_checkpoint_on_reset(
     let active = room_set.rooms().spec(definition);
     let (target_room, arrival) = match save.data().checkpoint() {
         _ if restore_to == RestoreTo::NewGame => {
-            let start = &room_set.rooms().rooms[room_set.rooms().start()];
+            let start = &room_set.rooms().rooms()[room_set.rooms().start()];
             (start.id.clone(), crate::lifecycle_commit::RoomArrival::Pose {
                 at: start.world.spawn, material: ae::frame::BodyMaterial::IDENTITY,
             })

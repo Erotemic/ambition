@@ -212,7 +212,7 @@ fn leaving_a_walk_exit_does_not_renew_the_vote_from_its_departure_sweep() {
 fn a_changed_route_cancels_an_agreement_to_the_old_destination() {
     let (mut app, bodies) = fixture(PartyTravelMode::AllMembers, LoadingZoneActivation::Door);
     at(&mut app, bodies[0], 100.0); press(&mut app, 0); app.update();
-    let mut rooms = session_world_component::<RoomSet>(app.world()).unwrap().rooms.to_vec();
+    let mut rooms = session_world_component::<RoomSet>(app.world()).unwrap().rooms().to_vec();
     let mut other = rooms[1].clone(); other.id = "other".into(); rooms.push(other);
     let set = RoomSet::from_parts_or_panic("source", rooms, vec![RoomLink {
         from_room: "source".into(), from_zone: "first".into(), to_room: "other".into(),

@@ -1236,7 +1236,7 @@ mod tests {
             ]);
             let room = synthetic_level(vec![rock, slope])
                 .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine()).unwrap();
-            let rock = &room.rooms[0].props[0];
+            let rock = &room.rooms()[0].props[0];
             let turn = ae::Vec2::from_angle(rock.rotation_radians);
             let [a, b] = [ae::Vec2::new(0.2, 0.8), ae::Vec2::new(0.8, 0.9)]
                 .map(|p| rock.pos + turn.rotate((p - ae::Vec2::splat(0.5)) * rock.size));
@@ -1244,7 +1244,7 @@ mod tests {
                 assert!((point.y - (origin + (point.x - 128.0) * grade)).abs() < 0.001, "{point:?}");
             }
             assert!(((a.x + b.x) * 0.5 - 320.0).abs() < 0.001);
-            assert!(room.rooms[0].world.blocks.is_empty());
+            assert!(room.rooms()[0].world.blocks.is_empty());
         }
     }
 
@@ -1282,7 +1282,7 @@ mod tests {
             entity_instances: vec![], grid_tiles: vec![],
         });
         let room = project.to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine()).unwrap();
-        let rock = &room.rooms[0].props[0];
+        let rock = &room.rooms()[0].props[0];
         assert!((rock.pos - ae::Vec2::new(320.0, 288.0)).length() < 0.001);
         assert!(rock.rotation_radians.abs() < 1.0e-6);
     }
@@ -1308,8 +1308,8 @@ mod tests {
         };
         let inert = build(false);
         let enabled = build(true);
-        let inert = &inert.rooms[0];
-        let enabled = &enabled.rooms[0];
+        let inert = &inert.rooms()[0];
+        let enabled = &enabled.rooms()[0];
         assert_eq!(inert.props.len(), 2);
         assert_eq!(enabled.props.len(), 1);
         assert!(inert.placements.is_empty());
@@ -1366,7 +1366,7 @@ mod tests {
             let room_set = project(zone)
                 .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
                 .expect("the project composes");
-            let mut spawns: Vec<_> = room_set.rooms[0].enemy_spawns.iter().map(|s| (s.aabb.min.x, s.payload.respawn)).collect();
+            let mut spawns: Vec<_> = room_set.rooms()[0].enemy_spawns.iter().map(|s| (s.aabb.min.x, s.payload.respawn)).collect();
             spawns.sort_by(|a, b| a.0.total_cmp(&b.0));
             spawns.into_iter().map(|(_, respawn)| respawn).collect::<Vec<_>>()
         };
@@ -1403,7 +1403,7 @@ mod tests {
             let room_set = project(color)
                 .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
                 .expect("the project composes");
-            room_set.rooms[0].world.blocks.iter().map(|block| block.art_color).collect::<Vec<_>>()
+            room_set.rooms()[0].world.blocks.iter().map(|block| block.art_color).collect::<Vec<_>>()
         };
         assert_eq!(
             colors(Some("#336699")),
@@ -1434,12 +1434,12 @@ mod tests {
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
             .expect("the project composes");
         assert_eq!(
-            room_set.rooms[0].world.edges.fall, 64.0,
+            room_set.rooms()[0].world.edges.fall, 64.0,
             "the level authored a 64px fall-out margin and the composed world did \
              not take it — the field is declared, read, and dropped"
         );
         assert_eq!(
-            room_set.rooms[0].metadata.fall_out_margin,
+            room_set.rooms()[0].metadata.fall_out_margin,
             Some(64),
             "the metadata channel must carry it too; the world is downstream of it"
         );
@@ -1452,10 +1452,10 @@ mod tests {
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
             .expect("the project composes");
         assert_eq!(
-            room_set.rooms[0].world.edges.fall,
+            room_set.rooms()[0].world.edges.fall,
             ae::World::DEFAULT_FALL_OUT_MARGIN
         );
-        assert_eq!(room_set.rooms[0].metadata.fall_out_margin, None);
+        assert_eq!(room_set.rooms()[0].metadata.fall_out_margin, None);
     }
 
     /// A level authors where finishing it leads.
@@ -1473,7 +1473,7 @@ mod tests {
             .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
             .expect("the project composes");
         assert_eq!(
-            room_set.rooms[0].metadata.next_room.as_deref(),
+            room_set.rooms()[0].metadata.next_room.as_deref(),
             Some("cinder_ferry"),
             "the level named its successor and the composed room dropped it — \
              the field is declared and read but never lands, which is the `mode` \
@@ -1491,11 +1491,11 @@ mod tests {
         let room_set = project
             .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
             .expect("the project composes");
-        assert_eq!(room_set.rooms[0].metadata.title.as_deref(), Some("WORLD 1-2"));
+        assert_eq!(room_set.rooms()[0].metadata.title.as_deref(), Some("WORLD 1-2"));
         let untitled = synthetic_level(Vec::new())
             .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
             .expect("the project composes");
-        assert_eq!(untitled.rooms[0].metadata.title, None);
+        assert_eq!(untitled.rooms()[0].metadata.title, None);
     }
 
     /// A level that names no successor has none (the arcade loop). An empty string
@@ -1505,7 +1505,7 @@ mod tests {
         let room_set = synthetic_level(Vec::new())
             .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
             .expect("the project composes");
-        assert_eq!(room_set.rooms[0].metadata.next_room, None);
+        assert_eq!(room_set.rooms()[0].metadata.next_room, None);
 
         let mut cleared = synthetic_level(Vec::new());
         cleared.levels[0]
@@ -1515,7 +1515,7 @@ mod tests {
             .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
             .expect("the project composes");
         assert_eq!(
-            room_set.rooms[0].metadata.next_room, None,
+            room_set.rooms()[0].metadata.next_room, None,
             "a blank `next_room` is 'no successor', not a room whose id is spaces"
         );
     }
@@ -1532,10 +1532,10 @@ mod tests {
                 .field_instances
                 .push(level_field(name, Value::Number((-32).into())));
         }
-        let room = &project
+        let set = project
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
-            .expect("the project composes")
-            .rooms[0];
+            .expect("the project composes");
+        let room = &set.rooms()[0];
         assert_eq!(room.metadata.fall_out_margin, None);
         assert_eq!(room.metadata.side_out_margin, None);
         assert_eq!(room.metadata.rise_out_margin, None);
@@ -1555,10 +1555,10 @@ mod tests {
         project.levels[0]
             .field_instances
             .push(level_field("side_out_margin", Value::Number(0.into())));
-        let room = &project
+        let set = project
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
-            .expect("the project composes")
-            .rooms[0];
+            .expect("the project composes");
+        let room = &set.rooms()[0];
         assert_eq!(room.metadata.fall_out_margin, Some(0));
         assert_eq!(room.world.edges.fall, 0.0);
         assert_eq!(room.world.edges.side, Some(0.0));
@@ -1577,10 +1577,10 @@ mod tests {
             "rise_out_margin",
             Value::Number(96.into()),
         ));
-        let room = &project
+        let set = project
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
-            .expect("the project composes")
-            .rooms[0];
+            .expect("the project composes");
+        let room = &set.rooms()[0];
         assert_eq!(room.world.edges.side, Some(48.0));
         assert_eq!(room.world.edges.rise, Some(96.0));
         assert_eq!(room.metadata.side_out_margin, Some(48));
@@ -1591,10 +1591,10 @@ mod tests {
     /// every existing corridor: walking off a room's left edge must not kill.
     #[test]
     fn a_level_that_declines_the_optional_zones_has_none() {
-        let room = &synthetic_level(Vec::new())
+        let set = synthetic_level(Vec::new())
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
-            .expect("the project composes")
-            .rooms[0];
+            .expect("the project composes");
+        let room = &set.rooms()[0];
         assert_eq!(room.world.edges.side, None);
         assert_eq!(room.world.edges.rise, None);
     }
@@ -1611,7 +1611,7 @@ mod tests {
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
             .expect("the project composes");
         assert_eq!(
-            room_set.rooms[0].metadata.mode.as_deref(),
+            room_set.rooms()[0].metadata.mode.as_deref(),
             Some("sanic"),
             "a level that declares its mode must reach the rules gate that reads it"
         );
@@ -1636,7 +1636,7 @@ mod tests {
         let room_set = project
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
             .expect("hazard project composes");
-        let room = &room_set.rooms[0];
+        let room = &room_set.rooms()[0];
         assert_eq!(
             room.placements.len(),
             1,
@@ -1688,7 +1688,7 @@ mod tests {
         let room_set = project
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
             .expect("pickup project composes");
-        let room = &room_set.rooms[0];
+        let room = &room_set.rooms()[0];
         let sprite_of = |name: &str| {
             room.placements
                 .iter()
@@ -1732,7 +1732,7 @@ mod tests {
         let room_set = project
             .to_room_set_with_entry("central_hub_complex", &LdtkVocabulary::engine())
             .expect("composes");
-        let room = &room_set.rooms[0];
+        let room = &room_set.rooms()[0];
         // Exactly one hazard placement, and no typed hazard Vec.
         assert_eq!(
             room.placements.len(),
@@ -1764,7 +1764,7 @@ mod tests {
             .to_room_set(&manifest, &LdtkVocabulary::engine())
             .expect("sandbox composes");
         let sanic = room_set
-            .rooms
+            .rooms()
             .iter()
             .find(|room| room.id == "sanic_sandbox")
             .expect("the sanic area exists in the sandbox world");
@@ -2124,10 +2124,10 @@ mod tests {
     /// a literal id.
     #[test]
     fn a_native_path_ref_resolves_to_the_id_the_room_built_for_that_path() {
-        let room = &patrol_project(Some(&patrol_path_iid()), None)
+        let set = patrol_project(Some(&patrol_path_iid()), None)
             .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
-            .expect("the project composes")
-            .rooms[0];
+            .expect("the project composes");
+        let room = &set.rooms()[0];
 
         let path_spec = room
             .kinematic_paths

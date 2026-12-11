@@ -390,7 +390,7 @@ mod tests {
             .to_room_set(&manifest, &LdtkVocabulary::engine())
             .expect("the shipped worlds compose");
         let spec = rooms
-            .rooms
+            .rooms()
             .iter()
             .find(|room| room.id == "you_have_to_cut_the_rope")
             .expect("the cut-rope room is a shipped room");

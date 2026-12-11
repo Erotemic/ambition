@@ -100,9 +100,9 @@ fn sandbox_room(id: &str) -> Option<(World, World)> {
     let room_set = project
         .to_room_set(&ambition_content::worlds::world_manifest(), &ambition_app::composed_ldtk_vocabulary())
         .expect("room_set");
-    let Some(room) = room_set.rooms.iter().find(|s| s.id == id) else {
+    let Some(room) = room_set.rooms().iter().find(|s| s.id == id) else {
         eprintln!("no {id} room; known rooms:");
-        for r in &room_set.rooms {
+        for r in room_set.rooms().iter() {
             eprintln!("  {}", r.id);
         }
         return None;

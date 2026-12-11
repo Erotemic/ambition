@@ -295,7 +295,7 @@ fn arena_spawns_the_adr0020_linked_pair() {
         )
         .expect("gnu_ton_arena composes");
     let arena = room_set
-        .rooms
+        .rooms()
         .iter()
         .find(|r| r.id == ARENA_ROOM_NAME)
         .expect("gnu_ton_arena room exists");

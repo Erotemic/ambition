@@ -313,7 +313,7 @@ fn the_halls_transition_bills_its_whole_cast_and_covers_the_wait() {
 /// actor failed to spawn cannot hide.
 fn hall_character_ids(app: &mut App) -> Vec<String> {
     let hall = room_set(app)
-        .rooms
+        .rooms()
         .iter()
         .find(|room| room.id == "hall_of_characters")
         .expect("the hall is in the room set");
@@ -533,7 +533,7 @@ fn leaving_the_gallery_keeps_the_shared_cast_and_retires_the_rest() {
 
     // The characters the HUB places, which the hall realized too.
     let hub_ids: std::collections::BTreeSet<String> = npc_character_ids(
-        room_set(&mut app).rooms.iter().find(|room| room.id == HUB).expect("the hub is in the room set"),
+        room_set(&mut app).rooms().iter().find(|room| room.id == HUB).expect("the hub is in the room set"),
     )
     .into_iter()
     .collect();
@@ -634,7 +634,7 @@ fn leaving_the_gallery_keeps_the_shared_cast_and_retires_the_rest() {
         room_set
             .neighboring_room_indices_of(live_definition.catalog_index().expect("an authored room"))
             .into_iter()
-            .flat_map(|index| room_placed_character_ids(&room_set.rooms[index]))
+            .flat_map(|index| room_placed_character_ids(&room_set.rooms()[index]))
             .collect()
     };
     let promoted_for_nobody: Vec<String> = promoted_for_nobody

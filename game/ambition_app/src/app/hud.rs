@@ -416,7 +416,7 @@ fn hud_room_label(
     rooms: &ambition_platformer2d::world::rooms::RoomSet,
 ) -> String {
     match definition.catalog_index() {
-        Some(index) => format!("{}/{}", index + 1, rooms.rooms.len()),
+        Some(index) => format!("{}/{}", index + 1, rooms.rooms().len()),
         None => definition.id().to_string(),
     }
 }

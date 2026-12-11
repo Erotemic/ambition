@@ -47,7 +47,7 @@ fn room_ids(manifest: &WorldManifest) -> Vec<String> {
     let room_set = project
         .to_room_set(manifest, &ambition_app::composed_ldtk_vocabulary())
         .unwrap_or_else(|errors| panic!("manifest world should compose: {errors:?}"));
-    room_set.rooms.iter().map(|room| room.id.clone()).collect()
+    room_set.rooms().iter().map(|room| room.id.clone()).collect()
 }
 
 fn start_room(manifest: &WorldManifest) -> String {

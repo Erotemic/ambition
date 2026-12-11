@@ -287,7 +287,7 @@ pub(crate) fn errand_crossing<'a>(
         zone: zone.aabb,
         zone_id: zone.id.clone(),
         into: enters(first.to, route.len() == 1)?.map_or(CrossInto::Dormant, CrossInto::Live),
-        into_id: rooms.rooms[first.to].id.clone(),
+        into_id: rooms.rooms()[first.to].id.clone(),
         arrival: transition.arrival,
     })
 }

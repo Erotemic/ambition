@@ -1553,7 +1553,7 @@ fn the_three_acts_form_one_course() {
     let rooms = provider::sanic_session_world(&crate::pack::PACK.prepared(), &sprite_content).room_set;
     for id in [SPEEDWAY_ROOM_ID, HIGHWAY_ROOM_ID, DARKNESS_ROOM_ID] {
         assert!(
-            rooms.rooms.iter().any(|room| room.id == id),
+            rooms.rooms().iter().any(|room| room.id == id),
             "the session's room set holds {id}"
         );
     }
@@ -1579,7 +1579,7 @@ fn each_act_says_its_mode_and_look_in_its_world_file() {
             .to_room_set_with_entry(id, &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine(),
             )
             .expect("the act's world converts")
-            .rooms
+            .into_rooms()
             .into_iter()
             .find(|room| room.id == id)
             .expect("the world file authors the act");

@@ -18,7 +18,7 @@ pub(crate) fn add_world_fingerprint_sections(
         builder.add_section("world.participant-recovery", canonical.into_bytes())
             .map_err(|error| ContentDiagnostic::new("world.participant-recovery", error.to_string()))?;
     }
-    let mut rooms = source.room_set().rooms.to_vec();
+    let mut rooms = source.room_set().rooms().to_vec();
     rooms.sort_by(|a, b| a.id.cmp(&b.id));
     let rooms = ron::ser::to_string(&rooms).map_err(|error| {
         ContentDiagnostic::new(
@@ -74,7 +74,7 @@ pub(crate) fn add_world_fingerprint_sections(
         .map_err(|error| ContentDiagnostic::new("world.active-metadata", error.to_string()))?;
     let start_room = source
         .room_set()
-        .rooms
+        .rooms()
         .get(source.room_set().start())
         .map(|room| room.id.as_str())
         .unwrap_or("<missing>");
@@ -108,7 +108,7 @@ pub(crate) fn add_world_fingerprint_sections(
     let mut runtime_index = String::new();
     let mut area_ids = source
         .room_set()
-        .rooms
+        .rooms()
         .iter()
         .map(|room| room.id.as_str())
         .collect::<Vec<_>>();

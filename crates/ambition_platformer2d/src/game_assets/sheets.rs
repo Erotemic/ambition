@@ -169,7 +169,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
         .collect();
     near.extend(neighbours);
     near.extend(far.iter().filter_map(|room| set.resolve(room).ok()));
-    let placed: std::collections::BTreeSet<&str> = set.rooms.iter().flat_map(room_prop_kinds).collect();
+    let placed: std::collections::BTreeSet<&str> = set.rooms().iter().flat_map(room_prop_kinds).collect();
     let in_reach: std::collections::BTreeSet<String> =
         near.iter().flat_map(|room| room_prop_kinds(room.spec())).map(str::to_owned).collect();
     let quality = ambition_persistence::settings::ResolvedVisualQuality::current(quality.as_deref(), settings.as_deref())

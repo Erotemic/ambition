@@ -63,7 +63,7 @@ fn the_controller_gallery_shows_one_policy_on_many_bodies_and_many_on_one() {
         .expect("room_set should build");
     // (character, policy) for every placement that names both.
     let pairs: Vec<(String, String)> = room_set
-        .rooms
+        .rooms()
         .iter()
         .flat_map(|room| room.enemy_spawns.iter())
         .filter_map(|spawn| {
@@ -131,7 +131,7 @@ fn the_giant_mount_is_peaceful_by_placement_now_that_no_policy_says_so() {
         )
         .expect("room_set should build");
     let giants: Vec<_> = room_set
-        .rooms
+        .rooms()
         .iter()
         .flat_map(|room| room.enemy_spawns.iter())
         .filter(|spawn| spawn.payload.character_id.as_str() == "npc_giant_gnu")
@@ -163,12 +163,12 @@ fn no_room_has_out_of_bounds_entities_or_spawn_in_solid() {
         )
         .expect("room_set should build");
     assert!(
-        !room_set.rooms.is_empty(),
+        !room_set.rooms().is_empty(),
         "no rooms loaded — the integrity scan would pass vacuously"
     );
 
     let mut anomalies: Vec<String> = Vec::new();
-    for room in &room_set.rooms {
+    for room in room_set.rooms().iter() {
         let world = &room.world;
         for (label, aabb) in entity_aabbs(room) {
             let c = aabb.center();

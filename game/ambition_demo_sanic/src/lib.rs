@@ -273,7 +273,7 @@ fn authored_act(file: &str, world: &str, room_id: &str) -> Result<RoomSpec, Vec<
         .to_room_set_with_entry(room_id, &ambition_platformer2d::ldtk_map::LdtkVocabulary::engine())
         .map_err(|errors| errors.into_iter().map(|error| format!("{file}: {error}")).collect::<Vec<_>>())?;
     room_set
-        .rooms
+        .into_rooms()
         .into_iter()
         .find(|room| room.id == room_id)
         .ok_or_else(|| vec![format!("{file} authors no `{room_id}` area")])

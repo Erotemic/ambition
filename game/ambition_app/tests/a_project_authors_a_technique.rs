@@ -282,8 +282,8 @@ fn a_project_world_loads_draws_and_keeps_the_live_room_when_reload_fails() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let rooms = session_world_component::<RoomSet>(app.world()).unwrap();
-    assert_eq!(rooms.rooms.len(), 1, "the host's rooms are not added");
-    assert_eq!(rooms.rooms[0].id, "pulse_forge_drill");
+    assert_eq!(rooms.rooms().len(), 1, "the host's rooms are not added");
+    assert_eq!(rooms.rooms()[0].id, "pulse_forge_drill");
     let before = sole_live_room_definition(app.world()).cloned().unwrap();
     let watch = app.world().resource::<WorldSourceHotReload>();
     assert_eq!(watch.watch_path.as_ref(), Some(&path));
@@ -309,8 +309,8 @@ fn a_project_world_loads_draws_and_keeps_the_live_room_when_reload_fails() {
         app.update();
     }
     let rooms = session_world_component::<RoomSet>(app.world()).unwrap();
-    assert_eq!(rooms.rooms.len(), 1);
-    assert_eq!(rooms.rooms[0].id, "pulse_forge_drill");
+    assert_eq!(rooms.rooms().len(), 1);
+    assert_eq!(rooms.rooms()[0].id, "pulse_forge_drill");
 }
 
 #[test]

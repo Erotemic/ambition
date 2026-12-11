@@ -46,7 +46,7 @@ fn lab_door_x(sim: &mut ambition_app::Platformer2dSimHarness) -> f32 {
     let mut sets = world.query::<&ambition_platformer2d::world::rooms::RoomSet>();
     let set = sets.iter(world).next().expect("a room set");
     let zone = set
-        .rooms
+        .rooms()
         .iter()
         .find(|room| room.id == LAB)
         .and_then(|room| room.loading_zones.iter().find(|zone| zone.id == "lab_door"))

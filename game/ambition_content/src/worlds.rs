@@ -174,7 +174,7 @@ mod tests {
             .expect("the shipped worlds compose");
         let mut unbuildable: Vec<String> = Vec::new();
         {
-            for room in &room_set.rooms {
+            for room in room_set.rooms().iter() {
                 for enemy in &room.enemy_spawns {
                     let complete = prepared
                         .get(enemy.payload.character_id.as_str())
@@ -231,7 +231,7 @@ mod tests {
             .expect("the shipped worlds compose");
 
         let room = room_set
-            .rooms
+            .rooms()
             .iter()
             .find(|room| room.id == "basement_enemies")
             .expect("`basement_enemies` is a shipped sandbox room");
@@ -330,7 +330,7 @@ mod tests {
         let (mut total, mut named, mut registered, mut complete) = (0usize, 0usize, 0usize, 0usize);
         let mut complete_ids: std::collections::BTreeSet<String> = Default::default();
         let mut unknown: std::collections::BTreeSet<String> = Default::default();
-        for room in &room_set.rooms {
+        for room in room_set.rooms().iter() {
             for placement in &room.placements {
                 let PlacementSchema::Interactable(spec) = &placement.schema else {
                     continue;
@@ -438,7 +438,7 @@ mod tests {
             .to_room_set(&manifest, &LdtkVocabulary::engine())
             .expect("pirate_sky_lookout composes");
         let lookout = room_set
-            .rooms
+            .rooms()
             .iter()
             .find(|room| room.id == LOOKOUT)
             .expect("pirate_sky_lookout room exists");
@@ -563,7 +563,7 @@ mod tests {
             .to_room_set(&manifest, &LdtkVocabulary::engine())
             .expect("the shipped worlds compose");
         let mut owners: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for room in &set.rooms {
+        for room in set.rooms().iter() {
             let ids = room
                 .placements
                 .iter()
@@ -582,17 +582,17 @@ mod tests {
         // ids that stopped being readable, would report "no collisions" over
         // almost nothing.
         assert!(
-            set.rooms.len() >= 50,
+            set.rooms().len() >= 50,
             "only {} rooms were merged — the secondary worlds did not load, so this \
              is not a CROSS-WORLD check at all",
-            set.rooms.len()
+            set.rooms().len()
         );
         assert!(
             owners.len() >= 300,
             "only {} authored ids were read across {} rooms; the collection above has \
              stopped seeing a kind that carries an id",
             owners.len(),
-            set.rooms.len()
+            set.rooms().len()
         );
         let collisions: Vec<String> = owners
             .iter()

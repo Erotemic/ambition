@@ -97,7 +97,7 @@ fn each_intro_room_says_its_cutscene_in_data_and_the_library_has_it() {
         .expect("the shipped worlds load")
         .to_room_set(&manifest, &LdtkVocabulary::engine())
         .expect("the shipped worlds compose")
-        .rooms;
+        .into_rooms();
     let lib = crate::dialogue::cutscene_defaults::cutscene_library_of(crate::pack::shipped());
     for (room, cutscene) in [
         ("intro_wake_room", "intro_wake"),

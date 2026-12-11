@@ -161,7 +161,7 @@ fn every_prefetched_plan_carries_an_empty_occurrence_outlook(app: &bevy::prelude
             ambition_platformer2d::world::rooms::RoomSet,
         >(app.world())
         .expect("a direct-gameplay session installs one live room set");
-        room_set.rooms.iter().map(|room| room.id.clone()).collect()
+        room_set.rooms().iter().map(|room| room.id.clone()).collect()
     };
     let source = ambition_platformer2d::world::rooms::sole_live_room_spec(app.world())
         .expect("the session has a live room")
@@ -256,11 +256,11 @@ fn cross_into_a_cached_neighbour(as_checkpoint_restore: bool) -> bool {
         room_set
             .neighboring_room_indices_of(live_definition.catalog_index().expect("an authored room"))
             .iter()
-            .filter_map(|&index| room_set.rooms.get(index))
+            .filter_map(|&index| room_set.rooms().get(index))
             .filter(|room| held.holds(source, &room.id))
             .next()
             .map(|room| {
-                let foreign = room_set.rooms.iter()
+                let foreign = room_set.rooms().iter()
                     .filter(|origin| origin.id != room.id)
                     .find_map(|origin| origin.ground_items.first())
                     .expect("the world has a foreign ground item to place at the destination");
@@ -418,7 +418,7 @@ fn rebuilt_room_holds_its_ground_item(relocated: bool) -> bool {
         .expect("a direct-gameplay session installs one live room set");
         let active = room_set.spec(&live_definition).id.clone();
         let room = room_set
-            .rooms
+            .rooms()
             .iter()
             .find(|room| room.id != active && !room.ground_items.is_empty())
             .expect("no room other than the starting room authors a ground item");
@@ -561,14 +561,14 @@ pub(crate) fn neighbours_of(app: &bevy::prelude::App, room: &str) -> Vec<String>
     >(app.world())
     .expect("the session keeps its room set");
     let index = rooms
-        .rooms
+        .rooms()
         .iter()
         .position(|spec| spec.id == room)
         .unwrap_or_else(|| panic!("the room set has no room `{room}`"));
     rooms
         .neighboring_room_indices_of(index)
         .iter()
-        .filter_map(|&index| rooms.rooms.get(index))
+        .filter_map(|&index| rooms.rooms().get(index))
         .map(|spec| spec.id.clone())
         .collect()
 }
@@ -906,7 +906,7 @@ fn a_live_neighbour_gets_no_prefetched_plan() {
         ambition_platformer2d::world::rooms::RoomSet,
     >(app.world())
     .expect("the session keeps its room set")
-    .rooms
+    .rooms()
     .iter()
     .map(|room| room.id.clone())
     .collect();

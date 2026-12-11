@@ -88,8 +88,8 @@ fn a_route_over_rooms_goes_by_zones_that_cross_where_it_says() {
             Some(hop.to),
             "the zone `{}` of `{}` does not cross to `{}`",
             hop.zone,
-            rooms.rooms[hop.from].id,
-            rooms.rooms[hop.to].id
+            rooms.rooms()[hop.from].id,
+            rooms.rooms()[hop.to].id
         );
     }
     // Fewest rooms, measured by the crossing rule itself: the rooms each zone
@@ -100,7 +100,7 @@ fn a_route_over_rooms_goes_by_zones_that_cross_where_it_says() {
     while !layer.contains(&alice) {
         layer = layer
             .iter()
-            .flat_map(|room| rooms.rooms[*room].loading_zones.iter().filter_map(|z| crossing(&rooms, *room, &z.id)))
+            .flat_map(|room| rooms.rooms()[*room].loading_zones.iter().filter_map(|z| crossing(&rooms, *room, &z.id)))
             .collect();
         layer.retain(|room| !seen.contains(room));
         layer.sort_unstable();
@@ -111,7 +111,7 @@ fn a_route_over_rooms_goes_by_zones_that_cross_where_it_says() {
     }
     assert_eq!(route.len(), distance, "the route is not the fewest rooms: {route:?}");
     assert_eq!(rooms.route(alice, alice), Some(Vec::new()));
-    assert_eq!(rooms.route(hub, rooms.rooms.len()), None);
+    assert_eq!(rooms.route(hub, rooms.rooms().len()), None);
 }
 
 /// A room no zone leads into has no route to it. The control is the same
@@ -120,7 +120,7 @@ fn a_route_over_rooms_goes_by_zones_that_cross_where_it_says() {
 fn a_room_that_no_zone_leads_into_has_no_route() {
     let rooms = shipped_rooms();
     let hub = rooms.room_index_by_id("central_hub_complex").expect("hub");
-    let reached: Vec<usize> = (0..rooms.rooms.len()).filter(|room| rooms.route(hub, *room).is_some()).collect();
+    let reached: Vec<usize> = (0..rooms.rooms().len()).filter(|room| rooms.route(hub, *room).is_some()).collect();
     let alice = rooms.room_index_by_id("intro_hobford_lane").expect("alice");
     assert!(reached.contains(&alice), "control: the hub reaches Alice");
     // Every room some route reaches is reached by its last hop's zone.
@@ -129,19 +129,19 @@ fn a_room_that_no_zone_leads_into_has_no_route() {
             assert_eq!(crossing(&rooms, last.from, &last.zone), Some(*room));
         }
     }
-    let never: Vec<&str> = (0..rooms.rooms.len())
+    let never: Vec<&str> = (0..rooms.rooms().len())
         .filter(|room| !reached.contains(room))
-        .map(|room| rooms.rooms[room].id.as_str())
+        .map(|room| rooms.rooms()[room].id.as_str())
         .collect();
-    eprintln!("ROUTE reached {} of {} rooms from the hub; not reached: {never:?}", reached.len(), rooms.rooms.len());
-    for room in (0..rooms.rooms.len()).filter(|room| !reached.contains(room)) {
-        let entered = (0..rooms.rooms.len()).any(|from| {
-            rooms.rooms[from]
+    eprintln!("ROUTE reached {} of {} rooms from the hub; not reached: {never:?}", reached.len(), rooms.rooms().len());
+    for room in (0..rooms.rooms().len()).filter(|room| !reached.contains(room)) {
+        let entered = (0..rooms.rooms().len()).any(|from| {
+            rooms.rooms()[from]
                 .loading_zones
                 .iter()
                 .any(|zone| crossing(&rooms, from, &zone.id) == Some(room) && reached.contains(&from))
         });
-        assert!(!entered, "`{}` is entered from a reached room and has no route", rooms.rooms[room].id);
+        assert!(!entered, "`{}` is entered from a reached room and has no route", rooms.rooms()[room].id);
     }
 }
 

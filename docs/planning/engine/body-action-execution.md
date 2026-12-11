@@ -1,6 +1,9 @@
 # Body action execution: permission, time and recovery
 
 **State:** ACT1 and ACT2 LANDED; ACT3 not started, by selection.
+**Blocked by:** [Q195](../awaiting-maintainer-decision.md#q195--what-timing-policy-does-the-first-fighters-floor-recovery-tech-and-getup-roll-follow)
+(2026-12-11): its acceptance needs an authored timing policy, and the
+episode changes how a getup plays, which needs approval.
 Re-read 2026-12-11 against the receipts below. The contextual selector is
 shared: the trigger, `attack_kit_of` and `capture_candidate` all resolve
 through `MoveRequest::select` and `resolve_press`, with one fallback

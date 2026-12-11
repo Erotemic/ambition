@@ -1,4 +1,11 @@
 // The raptor bites from a planted stance. From a run, it takes a low leap.
+//
+// DESIGN NOTES
+//
+// Jon (2026-10-30): enemies that "notice, space, telegraph, attack" as Hollow
+// Knight's do. The raptor has two attacks, and its distance picks: standing
+// in close it bites (`attack`, `raptor_bite`); coming in at a run it pounces
+// (`attack_dash`, `raptor_pounce`).
 (
     schema_version: 1,
     entities: [

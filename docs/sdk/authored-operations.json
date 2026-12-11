@@ -1235,6 +1235,18 @@
       "summary": "true once the named boss fights its second phase or later, or has been defeated"
     },
     {
+      "id": "custody.held_by_a_player",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "occurrence",
+          "summary": "the authored occurrence being asked about"
+        }
+      ],
+      "summary": "true while the named occurrence is in the hand of a body a player drives"
+    },
+    {
       "id": "custody.is_held",
       "kind": "condition",
       "params": [

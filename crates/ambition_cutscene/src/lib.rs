@@ -474,12 +474,21 @@ pub struct CutsceneScript {
     /// is already on.
     pub seen_flag: Option<String>,
     /// A condition line (`actor.count_is npc_lab_raider 1`): the script
-    /// plays, for the whole world, on the first tick the condition holds and
-    /// it is unseen. It needs a seen flag, so it plays once. Read by the
-    /// trigger, not by playback, so the rollback encoding of a playing
-    /// script does not carry it.
+    /// starts on a tick the condition holds and it is unseen. With no
+    /// [`starts_in`](Self::starts_in) it plays for the whole world and needs a
+    /// seen flag, so it plays once. Read by the trigger, not by playback, so
+    /// the rollback encoding of a playing script does not carry it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starts_when: Option<String>,
+    /// The rooms (level ids) the script starts itself in. In each live room
+    /// of these, with no scene playing there, its roles are cast in that room
+    /// and `starts_when` is asked about them (`actor.beaten @brute`): when it
+    /// holds, the script plays for that room. A role it names that the room
+    /// cannot cast keeps it from holding. A room's script may go without a
+    /// seen flag: it starts again whenever its condition holds again and the
+    /// room is free. Read by the trigger only, like `starts_when`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub starts_in: Vec<String>,
     /// The roles its calls name as `@role`, and who plays each.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub roles: Vec<(String, RoleCast)>,
@@ -497,6 +506,7 @@ impl CutsceneScript {
             beats,
             seen_flag: None,
             starts_when: None,
+            starts_in: Vec::new(),
             roles: Vec::new(),
         }
     }
@@ -541,7 +551,8 @@ impl CutsceneScript {
         {
             return Err(format!("beat {index}: {problem}"));
         }
-        Ok(Self { id: id.to_owned(), beats: read.beats, seen_flag: read.seen_flag, starts_when: None, roles: read.roles })
+        Ok(Self { id: id.to_owned(), beats: read.beats, seen_flag: read.seen_flag, starts_when: None, starts_in: Vec::new(),
+            roles: read.roles })
     }
 }
 
@@ -2029,6 +2040,7 @@ mod snapshot {
                 beats,
                 seen_flag,
                 starts_when: None,
+                starts_in: Vec::new(),
                 roles,
             })
         }

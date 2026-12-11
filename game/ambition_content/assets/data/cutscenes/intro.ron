@@ -31,9 +31,14 @@
 [
     (
         id: "creator_final_fragment",
+        // Once the case is on its way to the siding, the workshop's next
+        // free moment is his (the brute's scene holds the room until he has
+        // gone).
+        starts_in: ["intro_wake_room"],
+        starts_when: Some("world.flag_set intro_case_in_transit"),
         roles: [("dennis", Character("npc_creator")), ("scout", Character("player_robot_v3"))],
         beats: [
-            WaitUntil(condition: "world.flag_set intro_brute_scene_seen"),
+            SetFlag(id: "intro_brute_scene_seen", on: true),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.45),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Scout? Come here a moment. Are you hurt?"),
@@ -52,6 +57,10 @@
     ),
     (
         id: "intro_brute_takes_the_case",
+        // Beaten down in the workshop, the brute stops fighting and takes
+        // the case.
+        starts_in: ["intro_wake_room"],
+        starts_when: Some("actor.beaten @brute"),
         roles: [("brute", Character("npc_raid_brute")), ("dennis", Character("npc_creator")),
                 ("scout", Character("player_robot_v3")),
                 // The bomb he draws: the story asks about this one only.
@@ -293,6 +302,9 @@
     ),
     (
         id: "intro_case_recovered",
+        // A player who picks the case up at the siding has the notes back.
+        starts_in: ["intro_freight_yard"],
+        starts_when: Some("custody.held_by_a_player placement:intro_bench_case"),
         beats: [SetFlag(id: "intro_creator_notes_recovered", on: true)],
         seen_flag: Some("intro_creator_notes_recovered"),
     ),

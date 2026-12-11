@@ -188,11 +188,24 @@ fn bind_roles(
     bodies: &Query<CastBody>,
     objects: &Query<CastObject>,
 ) -> Vec<(String, String)> {
+    cast_roles(script, room, rooms, bodies, objects, true)
+}
+
+/// [`bind_roles`], saying nothing of a role it cannot cast when `tell` is
+/// false (a trigger asks every tick whether a room can cast its scene).
+fn cast_roles(
+    script: &ambition_cutscene::CutsceneScript,
+    room: Option<u32>,
+    rooms: &ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    bodies: &Query<CastBody>,
+    objects: &Query<CastObject>,
+    tell: bool,
+) -> Vec<(String, String)> {
     let mut bound: Vec<(String, String)> = Vec::new();
     for (role, cast) in &script.roles {
         match find_cast(cast, room, &bound, rooms, bodies, objects) {
             Ok(id) => bound.push((role.clone(), id)),
-            Err(found) if !cast.binds_late() => warn!(
+            Err(found) if tell && !cast.binds_late() => warn!(
                 "cutscene `{}`: role `@{role}` ({cast:?}) found {found} live bodies, so it is not bound",
                 script.id,
             ),
@@ -792,46 +805,100 @@ impl CutsceneWaitAnswer {
     }
 }
 
-/// Queue each unseen script whose `starts_when` condition holds this tick,
-/// for the whole world (SS4's first form: a scene that follows an event, not
-/// a volume). A script with no seen flag never starts this way: it would
-/// play again on every tick its condition held (`check_cutscene_lines`
-/// reports it).
+/// Queue each unseen script whose `starts_when` condition holds this tick
+/// (SS4: a scene that follows an event, not a volume).
+///
+/// A script with no `starts_in` plays for the whole world, and needs a seen
+/// flag: it would play again on every tick its condition held
+/// (`check_cutscene_lines` reports it). A script with `starts_in` is a room's:
+/// in each live room of those ids that no scene holds, its roles are cast in
+/// that room and the condition is asked about them, so `actor.beaten @brute`
+/// asks about this room's brute. It plays for the first room, in room order,
+/// where the condition holds.
 pub fn trigger_cutscenes_on_conditions(world: &mut World) {
     use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, ConditionCatalog};
-    let playing: Vec<String> = world
-        .get_resource::<ActiveCutscene>()
-        .map(|active| active.iter().map(|cutscene| cutscene.script_id().to_owned()).collect())
-        .unwrap_or_default();
     let Some(library) = world.get_resource::<CutsceneLibrary>() else {
         return;
     };
+    let scripts: Vec<ambition_cutscene::CutsceneScript> =
+        library.scripts.values().filter(|script| script.starts_when.is_some()).cloned().collect();
+    let flag = |world: &World, flag: &str| {
+        world.get_resource::<ambition_persistence::save::AmbitionGameSave>().is_some_and(|save| save.data().flag(flag))
+    };
+    // The rooms each room's script could start in now, with its cast there.
+    let mut candidates: Vec<(String, Option<u32>, Vec<(String, String)>)> = Vec::new();
+    {
+        let mut state: bevy::ecs::system::SystemState<(
+            Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+            ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+            Query<CastBody>,
+            Query<CastObject>,
+            Option<Res<ActiveCutscene>>,
+            Option<Res<CutsceneTriggerQueue>>,
+            Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+        )> = bevy::ecs::system::SystemState::new(world);
+        let Ok((specs, rooms, bodies, objects, active, queue, replay)) = state.get(world) else {
+            return;
+        };
+        let queued = |id: &str, room: Option<u32>| {
+            queue.as_ref().is_some_and(|queue| queue.0.iter().any(|trigger| trigger.id == id && trigger.room == room))
+        };
+        let playing = |id: &str| active.as_ref().is_some_and(|active| active.iter().any(|scene| scene.script_id() == id));
+        let mut live: Vec<(u32, String)> = specs.as_ref().map_or_else(Vec::new, |specs| {
+            specs.live_rooms().map(|(instance, definition)| (instance.ordinal(), specs.rooms().spec(definition).id.clone())).collect()
+        });
+        live.sort();
+        for script in &scripts {
+            if script.seen_flag.as_deref().is_some_and(|seen| flag(world, seen)) {
+                continue;
+            }
+            if script.starts_in.is_empty() {
+                if script.seen_flag.is_some() && !playing(&script.id) && !queued(&script.id, None) {
+                    candidates.push((script.id.clone(), None, Vec::new()));
+                }
+                continue;
+            }
+            for (room, _) in live.iter().filter(|(_, id)| script.starts_in.contains(id)) {
+                let room = Some(*room);
+                let free = active.as_ref().is_none_or(|active| active.can_start(room));
+                let allowed = replay.as_ref().is_none_or(|replay| replay.allows(room.map(LiveRoomInstance::from_ordinal)));
+                if !free || !allowed || queued(&script.id, room) {
+                    continue;
+                }
+                candidates.push((script.id.clone(), room, cast_roles(script, room, &rooms, &bodies, &objects, false)));
+            }
+        }
+    }
     let Some(catalog) = world.get_resource::<ConditionCatalog>() else {
         return;
     };
-    let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>();
-    let mut start = Vec::new();
-    for script in library.scripts.values() {
-        let (Some(line), Some(seen)) = (script.starts_when.as_deref(), script.seen_flag.as_deref()) else {
-            continue;
-        };
-        if save.is_some_and(|save| save.data().flag(seen)) || playing.contains(&script.id) {
+    let mut start: Vec<(String, Option<u32>)> = Vec::new();
+    for (id, room, roles) in candidates {
+        if start.iter().any(|(started, _)| *started == id) {
             continue;
         }
+        let Some(line) = scripts.iter().find(|script| script.id == id).and_then(|script| script.starts_when.as_deref()) else {
+            continue;
+        };
         let holds = catalog
             .prepare_line(line)
-            .map(|prepared| catalog.ask(world, &prepared, &AuthoredAsk::new("cutscene", script.id.clone())).is_satisfied())
+            .map_err(|e| e.to_string())
+            .and_then(|prepared| if room.is_some() { prepared.bound(&role_bindings(&roles, room)) } else { Ok(prepared) })
+            .map(|prepared| catalog.ask(world, &prepared, &AuthoredAsk::new("cutscene", id.clone())).is_satisfied())
             .unwrap_or(false);
         if holds {
-            start.push(script.id.clone());
+            start.push((id, room));
         }
     }
     if start.is_empty() {
         return;
     }
     let mut queue = world.get_resource_or_insert_with(ambition_cutscene::CutsceneTriggerQueue::default);
-    for id in start {
-        queue.request(id);
+    for (id, room) in start {
+        match room {
+            Some(room) => queue.request_in(id, room),
+            None => queue.request(id),
+        }
     }
 }
 
@@ -923,7 +990,7 @@ pub fn script_line_refusals(
 ) -> Vec<String> {
     let mut found = Vec::new();
     if let Some(line) = &script.starts_when {
-        let problem = if script.seen_flag.is_none() {
+        let problem = if script.seen_flag.is_none() && script.starts_in.is_empty() {
             Some("it starts on a condition and has no seen flag, so it would play on every tick the condition holds".to_owned())
         } else {
             match conditions {
@@ -1279,6 +1346,7 @@ mod tests {
                 beats: Vec::new(),
                 seen_flag: Some("probe_seen".to_string()),
                 starts_when: None,
+                starts_in: Vec::new(),
                 roles: Vec::new(),
             }),
             None,
@@ -1397,7 +1465,7 @@ mod tests {
         app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
         let mut library = CutsceneLibrary::default();
         for id in ["alices_room", "bobs_room", "alices_second", "the_world", "bobs_second"] {
-            library.insert(ambition_cutscene::CutsceneScript { id: id.into(), beats: Vec::new(), seen_flag: None, starts_when: None, roles: Vec::new() });
+            library.insert(ambition_cutscene::CutsceneScript { id: id.into(), beats: Vec::new(), seen_flag: None, starts_when: None, starts_in: Vec::new(), roles: Vec::new() });
         }
         app.insert_resource(library);
         app.init_resource::<ActiveCutscene>();
@@ -1475,6 +1543,7 @@ mod tests {
                 beats: Vec::new(),
                 seen_flag: None,
                 starts_when: None,
+                starts_in: Vec::new(),
                 roles: Vec::new(),
             }),
             None,
@@ -1499,6 +1568,7 @@ mod tests {
                 beats: Vec::new(),
                 seen_flag: None,
                 starts_when: None,
+                starts_in: Vec::new(),
                 roles: Vec::new(),
             }),
             None,

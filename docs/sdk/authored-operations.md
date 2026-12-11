@@ -453,6 +453,12 @@ true once the named boss fights its second phase or later, or has been defeated
 
 - `<boss>` (Name): the boss id, as the authored placement and the save spell it
 
+### `custody.held_by_a_player <occurrence>`
+
+true while the named occurrence is in the hand of a body a player drives
+
+- `<occurrence>` (Reference): the authored occurrence being asked about
+
 ### `custody.is_held <occurrence>`
 
 true while the named occurrence is carried by any body

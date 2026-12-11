@@ -153,7 +153,7 @@ fn one_character_built_as_an_npc_and_as_a_summon_is_the_same_body() {
 fn a_hall_character_wears_the_abilities_its_catalog_row_grants() {
     use ambition_platformer2d::engine_core::body_clusters::{AbilityBase, BodyAbilities};
 
-    let mut hall = fixed_60hz_room_sim("hall_of_characters");
+    let mut hall = fixed_60hz_room_sim("hall_of_main_characters");
     for _ in 0..90 {
         hall.step(base());
     }

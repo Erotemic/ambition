@@ -25,16 +25,18 @@ engine that owns the work.
 
 ## Generate the gallery
 
-The Characters door in the Hub opens into a foyer. Its three doors lead to
-Chargen Characters, Non-Chargen Characters, and Boss Characters. Each door
-opens into a short passage. The shared one-hop prefetch can prepare the
-passages from the foyer and one exhibit from its passage.
+The Characters door in the Hub opens into a foyer. Six doors lead to
+Main Characters, Animals, Background Chargen, Fantasy Creatures,
+Miscellaneous, and Bosses. Each door opens into a short passage. The shared
+one-hop prefetch can prepare the passages from the foyer and one exhibit
+from its passage.
 
 Run `python -m ambition_ldtk_tools.generate_hall_of_characters` to update the
-gallery. The generator uses the character catalogs, the chargen recipes in
-the sprite renderer submodule, and the boss profiles and sheets. A boss
-with chargen art has its seat in Boss Characters. Edit the generator or its
-inputs to change the rooms.
+gallery. The generator uses the catalog's cast importance and tags, the
+chargen recipes, and the boss profiles and sheets. Bosses use wider bays.
+Primary cast members and player characters have a room of their own. Larger
+exhibits use the catalog's lower tiers. Steps at the east end join the
+floors and leave each display bay clear.
 
 ## A character with a transform stands once (2026-10-13)
 

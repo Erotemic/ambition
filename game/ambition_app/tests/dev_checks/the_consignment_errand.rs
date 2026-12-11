@@ -117,6 +117,7 @@ fn consignment_0447_is_cleared_across_two_dimensions_and_remembered() {
 
     // The Math town: down the street to the Surveyor's Office, by its doors.
     travel(&mut app, "math_gate_hall");
+    go_through(&mut app, "math_hotel_square");
     go_through(&mut app, "math_town_street");
     go_through(&mut app, "math_surveyors_office");
     talk_and_choose(&mut app, "npc_georg_canter", "They need you to sign for twelve lenses.");

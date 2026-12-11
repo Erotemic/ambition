@@ -224,9 +224,9 @@ conscript starts on the wall. The spectral wolf starts on the road.
 ## The math town (the seventh)
 
 ```
- [Zeno's Aqueduct]──[Gate Bluff and hotel]──[Euclid Street]
-                                                 │
- [Gate Hall]────────────────────────────────────┘
+ [Zeno's Aqueduct]──[Gate Aqueduct]──[Hotel Square, upper walk]──[Euclid Street, upper walk]
+                                                                         │
+ [Gate Hall]────────────────────────[Hotel Square]─────────────[Euclid Street]
       │
  [Tower of Hanoi]
 
@@ -235,8 +235,12 @@ conscript starts on the wall. The spectral wolf starts on the road.
                                                              [Roots]────[Mobius Mine]
 ```
 
-- **Arrival (2026-12-04):** the gate hall is at the street's west end, floors level: from the gate the town is a walk east, not a climb (Jon: "Math town should not be accessible via a ladder"). The aqueduct leaves town over the hall's roof (`math_aqueduct_end`) to Zeno's Aqueduct. The Tower of Hanoi is under the hall, down a ladder in its floor.
-- **Gate Bluff.** A public staircase by the gate leads from Euclid Street to the aqueduct. Follow the deck west to the hotel. Its galleries rise in a helix of constant width. The aqueduct continues west below the hotel entrance.
+- **Arrival.** The Gate Hall opens east into Hotel Square. The square and
+  Euclid Street share a level walk. The Tower of Hanoi is under the hall.
+- **Hotel Square.** Hylbert's Hotel faces the square. A short set of steps
+  leads to its recessed lobby entrance. The aqueduct crosses in front of
+  the spire. The stairs on Euclid Street lead to its deck. Follow the deck
+  west across the square and the gate hall's roof to Zeno's Aqueduct.
 - **East ridge.** Tessellation Commons has an upper gallery and a walkway through the pavilions. The Counting Gardens have planted terraces and a path to the Fractal Woods.
 - **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`, `math_town_interiors.rs` (`the_gate_hall_opens_on_the_street_floors_level`).

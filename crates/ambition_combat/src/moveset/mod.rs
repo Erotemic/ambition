@@ -1919,7 +1919,8 @@ pub fn advance_move_playback(
                         // §7.2: the slash VFX rides the SAME resolved volume the
                         // damage does (one box drives both) — emitted once at the
                         // Active edge.
-                        if let Some(tag) = &volume.vfx {
+                        let slash = volume.vfx.as_ref().and_then(|tag| {
+                            let geometry = hb.world_volume(Some(&kin)).ok()?;
                             let kind = ambition_vfx::vfx::SlashKind::for_tag(tag, pb.facing);
                             // The AERIAL clips are named `air_*`, not
                             // `attack_air*` — `directional_attack_variants`
@@ -1943,15 +1944,8 @@ pub fn advance_move_playback(
                             let pose = pose_of(pb.spec.clip.clip.as_str())
                                 .or_else(|| pb.spec.clip.fallbacks.first().and_then(|row| pose_of(row)))
                                 .unwrap_or(ambition_vfx::vfx::SlashPose::Side);
-                            crate::util::emit_melee_slash(
-                                &mut vfx.for_room(rooms.of(owner)),
-                                &match hb.world_volume(Some(&kin)) { Ok(volume) => volume, Err(_) => continue },
-                                kin.pos,
-                                owner,
-                                kind,
-                                pose,
-                            );
-                        }
+                            Some((geometry, kind, pose))
+                        });
                         // NO HitboxLifetime on purpose: the window's exit
                         // edge (owner proper time) is the despawn authority,
                         // not a wall-clock countdown.
@@ -2012,6 +2006,12 @@ pub fn advance_move_playback(
                             ec.insert(super::on_hit::HitboxOnHit::new(effect.clone()));
                         }
                         let hitbox = ec.id();
+                        if let Some((geometry, kind, pose)) = slash {
+                            crate::util::emit_melee_slash(
+                                &mut vfx.for_room(rooms.of(owner)),
+                                &geometry, kin.pos, owner, hitbox, kind, pose,
+                            );
+                        }
                         pb.live_boxes.push((w_idx, hitbox));
                     }
                     if every_volume_empty && !window.volumes.is_empty() {

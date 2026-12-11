@@ -23,6 +23,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::MeshAabb;
+use bevy::ecs::entity::EntityHashSet;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use bevy::sprite_render::ColorMaterial;
@@ -65,8 +66,7 @@ pub(crate) fn a_strike_or_its_volume_stands(
     !combat_geometry.strikes.is_empty() || !drawn.is_empty()
 }
 
-/// Draw every live hit volume whose owner authored no attack VFX, and stop
-/// when the volume stops existing.
+/// Draw each live strike that has no other visible depiction.
 ///
 /// The lifetime is the volume's, not a timer's. A strike volume exists exactly
 /// while the owner's clock is in its Active window.
@@ -76,6 +76,7 @@ pub(crate) fn draw_unauthored_attack_volumes(
     // Render assets are optional so this runs in headless/test apps.
     meshes: Option<ResMut<Assets<Mesh>>>,
     materials: Option<ResMut<Assets<ColorMaterial>>>,
+    asset_server: Option<Res<AssetServer>>,
     // A stand-in is drawn in its owner's live room, by that room's geometry.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
         ambition_platformer2d_core::RoomGeometry,
@@ -84,23 +85,24 @@ pub(crate) fn draw_unauthored_attack_volumes(
     // Read the combat observation, not live strike components.
     combat_geometry: Res<ambition_sim_view::CombatStrikesView>,
     combat_bodies: ambition_sim_view::CombatBodyGeometry,
-    // Owner facts come from the read model. `PresentedPose` is optional
-    // because not every owner has one.
-    owners: Query<(
-        Option<&ambition_sim_view::presented_pose::PresentedPose>,
-        // The read-model fact, not the catalog. See below.
-        Option<&ambition_sim_view::AttackVfxView>,
-    )>,
+    owners: Query<Option<&ambition_sim_view::presented_pose::PresentedPose>>,
+    slashes: Query<(&super::slash_visuals::SlashVisual, &super::sprite_frame::PreparedSpriteFrame)>,
+    mut depicted_strikes: Local<EntityHashSet>,
     existing: Query<(Entity, &UnauthoredVolumeVisual)>,
     mut transforms: Query<(&mut Transform, &mut ReachesFrom), With<UnauthoredVolumeVisual>>,
 ) {
-    // Despawn stand-ins whose volume is gone. Do this first, so a reused
-    // hitbox index within a frame is not mistaken for the same live volume.
+    depicted_strikes.clear();
+    if let Some(server) = asset_server {
+        depicted_strikes.extend(slashes.iter().filter_map(|(slash, frame)| {
+            server.is_loaded_with_dependencies(frame.raster.image.id()).then_some(slash.strike)
+        }));
+    }
     for (visual, mark) in &existing {
         if !combat_geometry
             .strikes
             .iter()
-            .any(|strike| strike.strike == mark.hitbox)
+            .any(|strike| strike.strike == mark.hitbox && !strike.depicted_by_owner)
+            || depicted_strikes.contains(&mark.hitbox)
         {
             commands.entity(visual).despawn();
         }
@@ -124,10 +126,10 @@ pub(crate) fn draw_unauthored_attack_volumes(
             continue;
         }
         // Its owner's own pose shows it: a stand-in would draw a second attack.
-        if strike.depicted_by_owner {
+        if strike.depicted_by_owner || depicted_strikes.contains(&hitbox_entity) {
             continue;
         }
-        let Ok((presented, attack_vfx)) = owners.get(strike.owner) else {
+        let Ok(presented) = owners.get(strike.owner) else {
             // Skip, but log it: a silent skip gives no signal when debugging a
             // stray VFX, and drawing at the world origin is worse. `warn_once`
             // because this runs per strike per frame.
@@ -140,15 +142,6 @@ pub(crate) fn draw_unauthored_attack_volumes(
             );
             continue;
         };
-        // See `engine.character-authority-is-app-local`. No component means the
-        // resolver has not decided yet, so draw nothing: a stand-in claims that
-        // the character authored no art.
-        let Some(attack_vfx) = attack_vfx else {
-            continue;
-        };
-        if attack_vfx.authored() {
-            continue;
-        }
         // An owner whose live room cannot be told is not drawn.
         let Some((room, world)) = rooms.room_of(strike.owner).and_then(|room| Some((room, rooms.in_room(room)?))) else {
             continue;

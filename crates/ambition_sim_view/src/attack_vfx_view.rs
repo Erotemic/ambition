@@ -16,14 +16,6 @@ pub struct AttackVfxView {
     pub sheet: Option<String>,
 }
 
-impl AttackVfxView {
-    /// True when the character's own art draws its attacks, so the unauthored
-    /// stand-in must stay out of the way.
-    pub fn authored(&self) -> bool {
-        self.sheet.is_some()
-    }
-}
-
 /// Publish resolved attack-art state for every body.
 ///
 /// The catalog is required rather than optional so compositions without one

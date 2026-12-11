@@ -503,6 +503,8 @@ impl bevy::prelude::Plugin for PlayerVisualSchedulePlugin {
                         .after(actors::animate_props),
                     unauthored_volumes::draw_unauthored_attack_volumes
                         .after(ambition_sim_view::PresentedPoseSet)
+                        .after(slash_visuals::spawn_slash_effects)
+                        .after(slash_visuals::animate_slash)
                         .run_if(unauthored_volumes::a_strike_or_its_volume_stands),
                     // A swing's passes run only while a cue is unread or a
                     // swing is on screen.

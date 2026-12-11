@@ -1073,15 +1073,15 @@ fn bladed_swing_resolves_the_authored_blade_and_draws_its_slash() {
     );
     // Cross the 0.12s windup into the active window.
     run_seconds(&mut app, 0.14);
-    let shapes: Vec<Option<ae::VolumeShape>> = {
-        let mut q = app.world_mut().query::<&Hitbox>();
-        q.iter(app.world()).map(|h| h.shape.clone()).collect()
+    let volumes: Vec<_> = {
+        let mut q = app.world_mut().query::<(Entity, &Hitbox)>();
+        q.iter(app.world()).map(|(entity, hitbox)| (entity, hitbox.shape.clone())).collect()
     };
-    assert_eq!(shapes.len(), 1, "the active window's volume is live");
+    assert_eq!(volumes.len(), 1, "the active window's volume is live");
     assert!(
-        matches!(shapes[0], Some(ae::VolumeShape::Convex { .. })),
+        matches!(volumes[0].1, Some(ae::VolumeShape::Convex { .. })),
         "the swing carries the AUTHORED convex blade, got {:?}",
-        shapes[0],
+        volumes[0].1,
     );
     let cap = app.world().resource::<Captured>();
     let slashes: Vec<_> = cap
@@ -1091,9 +1091,10 @@ fn bladed_swing_resolves_the_authored_blade_and_draws_its_slash() {
         .collect();
     assert_eq!(slashes.len(), 1, "one slash VFX at the Active edge");
     if let VfxMessage::Slash {
-        kind, pose, shape, ..
+        kind, pose, shape, strike, ..
     } = slashes[0]
     {
+        assert_eq!(*strike, volumes[0].0);
         assert_eq!(*kind, ambition_vfx::vfx::SlashKind::Arc);
         assert_eq!(*pose, ambition_vfx::vfx::SlashPose::Side);
         let ae::SwingShape::Sweep {

@@ -1844,7 +1844,7 @@ fn a_level_that_ends_beside_another_live_room_sends_its_player_on() {
     use ambition_platformer2d::platformer::lifecycle::{Departure, DepartureState, Destination};
     let (mut sim, first) = alice_leaves_bob(Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
     assert_eq!(live_rooms(&mut sim).len(), 2, "precondition: Bob's room did not stay live beside Alice's");
-    sim.world_mut().spawn(Departure { state: DepartureState::Requested(Destination::Room(ROOM.to_string())) });
+    sim.world_mut().spawn(Departure { state: DepartureState::Requested(Destination::Room(ROOM.to_string())), body: None });
     sim.rebase_rollback_history().expect("the rollback history rebases over the departure");
     for _ in 0..60 {
         sim.step(base());
@@ -1852,6 +1852,39 @@ fn a_level_that_ends_beside_another_live_room_sends_its_player_on() {
     let (alice, bob) = where_they_are(&mut sim);
     assert_eq!(live_rooms(&mut sim), vec![(first, ROOM.to_string())], "the hub did not retire behind Alice");
     assert_eq!((alice, bob), (Some(first), Some(Some(first))), "Alice did not join Bob's room");
+}
+
+/// A departure that names its body moves that body, from that body's own
+/// live room. Bob's level in `switch_lab` ends while Alice plays the hub: the
+/// trip takes Bob to the hub and retires his room, and Alice is not moved.
+/// The control is the arm above, where the same trip with no body named
+/// moves Alice.
+#[test]
+fn a_departure_that_names_bob_moves_bob_from_his_own_room() {
+    use ambition_platformer2d::platformer::lifecycle::{Departure, DepartureState, Destination};
+    let (mut sim, first) = alice_leaves_bob(Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
+    let live = live_rooms(&mut sim);
+    assert_eq!(live.len(), 2, "precondition: Bob's room did not stay live beside Alice's");
+    let (alice_before, _) = where_they_are(&mut sim);
+    let bob = {
+        let world = sim.world_mut();
+        world
+            .query::<(&ambition_platformer2d::combat::components::FeatureId, &ambition_platformer2d::platformer::sim_id::SimId)>()
+            .iter(world)
+            .find(|(feature, _)| feature.0 == BOB)
+            .map(|(_, sim_id)| sim_id.clone())
+            .expect("Bob's body has its identity")
+    };
+    sim.world_mut().spawn(Departure { state: DepartureState::Requested(Destination::Room(HUB.to_string())), body: Some(bob) });
+    sim.rebase_rollback_history().expect("the rollback history rebases over the departure");
+    for _ in 0..60 {
+        sim.step(base());
+    }
+    let (alice, bob) = where_they_are(&mut sim);
+    let rooms = live_rooms(&mut sim);
+    assert!(!rooms.iter().any(|(room, _)| *room == first), "Bob's room did not retire behind him: {rooms:?}");
+    assert_eq!(alice, alice_before, "the trip that named Bob moved Alice");
+    assert_eq!(bob, Some(alice_before), "Bob did not join Alice's room: {rooms:?}");
 }
 
 /// OW1 Cut A: a replay of the cut-rope arena beside another live room hangs

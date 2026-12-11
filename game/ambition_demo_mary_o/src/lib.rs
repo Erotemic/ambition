@@ -1106,9 +1106,11 @@ fn begin_a_lap_on_arrival(
     mut sequences: bevy::prelude::Query<(
         &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
         &mut flag::FlagSequence,
+        Option<&ambition_platformer2d::session::Departure>,
     )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
+    use ambition_platformer2d::session::DepartureState;
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
     // The rooms replayed: each replay's subject's room, or every room for a
@@ -1118,20 +1120,22 @@ fn begin_a_lap_on_arrival(
     let Ok((mut level, departure, visit)) = owners.single_mut() else {
         return;
     };
-    let own_replay = !replayed.is_empty()
-        && matches!(
-            departure.state,
-            ambition_platformer2d::session::DepartureState::Replaying { .. }
-        );
-    // A room she arrives in is a new live room, built with an idle sequence.
-    let arrived = visit.arrival() == ambition_platformer2d::session::Arrival::FromAnotherRoom;
-    if own_replay {
-        for (room, mut sequence) in &mut sequences {
-            if replayed.iter().any(|replayed| replayed.is_none_or(|replayed| replayed == *room)) {
-                *sequence = flag::FlagSequence::default();
-            }
+    let replaying = |departure: Option<&ambition_platformer2d::session::Departure>| {
+        departure.is_some_and(|departure| matches!(departure.state, DepartureState::Replaying { .. }))
+    };
+    // The mode owner's replay (a warp that found nowhere) is of every
+    // replayed room; a room's own is of that room alone.
+    let owners_replay = !replayed.is_empty() && replaying(Some(departure));
+    let mut own_replay = owners_replay;
+    for (room, mut sequence, own) in &mut sequences {
+        let this_room = replayed.iter().any(|replayed| replayed.is_none_or(|replayed| replayed == *room));
+        if this_room && (owners_replay || replaying(own)) {
+            *sequence = flag::FlagSequence::default();
+            own_replay = true;
         }
     }
+    // A room she arrives in is a new live room, built with an idle sequence.
+    let arrived = visit.arrival() == ambition_platformer2d::session::Arrival::FromAnotherRoom;
     if own_replay || arrived {
         start_a_lap(rules, &mut level);
     }
@@ -2100,7 +2104,8 @@ fn leave_through_a_warp_pipe(
         (bevy::prelude::Entity, &pipe::PipeTransit),
         ambition_platformer2d::platformer::markers::PrimaryPlayerOnly,
     >,
-    mut owners: bevy::prelude::Query<&mut ambition_platformer2d::session::Departure>,
+    // The mode owner's: a room root carries the departure of its level's end.
+    mut owners: bevy::prelude::Query<&mut ambition_platformer2d::session::Departure, bevy::prelude::With<MaryOLevelState>>,
 ) {
     // No live room: no pipe can be read, and no level can go.
     let Some(room_set) = room_set else {
@@ -2179,32 +2184,46 @@ fn at_mouth(body: ae::Aabb, mouth: ae::Aabb) -> bool {
 /// Once the tally has been read, the level goes where its room says.
 ///
 /// The level says WHEN: `level.cycle_dwell_seconds` (`mary_o_rules.ron`) after the tally, it banks the grab
-/// and asks the mode owner's [`Departure`](ambition_platformer2d::session::Departure)
-/// for `NextRoom`. The engine says HOW, as it does for Sanic: the room's authored
-/// `next_room` (an LDtk level field, so a new area leads somewhere with no line of
-/// Rust), or this room again when it names none. It keeps asking until the room
-/// changes, and it replays this room, with a warning, when the room is not in the
-/// session or the trip never arrives.
+/// and asks its room's [`Departure`](ambition_platformer2d::session::Departure)
+/// for `NextRoom`, with the body of the seat that took the goal. The engine says
+/// HOW, as it does for Sanic: from that body's own live room, the room's
+/// authored `next_room` (an LDtk level field, so a new area leads somewhere with
+/// no line of Rust), or this room again when it names none. It keeps asking
+/// until that body's room changes, and it replays this room, with a warning,
+/// when the room is not in the session or the trip never arrives.
 ///
-/// The tally stays `Tallied` while she leaves, so she is held at the pole and
-/// cannot walk away from a finished level. The lap starts again on arrival or on
-/// the admitted replay (`begin_a_lap_on_arrival`), and here when the trip ends
-/// with neither.
+/// Each live room ends and leaves its own level (O5): two castles that end
+/// together each send their own taker on, and a level a second player ends
+/// moves that player, not her.
+///
+/// The tally stays `Tallied` while the taker leaves, so the taker is held at
+/// the pole and cannot walk away from a finished level. The lap starts again
+/// on arrival or on the admitted replay (`begin_a_lap_on_arrival`), and here
+/// when the trip ends with neither.
 fn cycle_level_on_flag_tally(
     time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
-    mut owners: bevy::prelude::Query<(&mut MaryOLevelState, &mut ambition_platformer2d::session::Departure)>,
+    mut owners: bevy::prelude::Query<&mut MaryOLevelState>,
     // ⛔ THE DWELL IS THE ROOM'S SEQUENCE'S, NOT THIS SYSTEM'S. It was a
     // `Local`, and a Bevy local does not rewind: see
     // [`flag::FlagSequence::tally_dwell`].
-    mut sequences: bevy::prelude::Query<&mut flag::FlagSequence>,
+    mut rooms: bevy::prelude::Query<(
+        &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+        &mut flag::FlagSequence,
+        &mut ambition_platformer2d::session::Departure,
+    )>,
+    seats: bevy::prelude::Query<(
+        &ambition_platformer2d::platformer::sim_id::SimId,
+        &ambition_platformer2d::characters::control::DrivingParticipant,
+        &ambition_platformer2d::platformer::lifecycle::InRoomInstance,
+    )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
-    let Ok((mut level, mut departure)) = owners.single_mut() else {
+    let Ok(mut level) = owners.single_mut() else {
         return;
     };
-    for mut sequence in &mut sequences {
+    for (room, mut sequence, mut departure) in &mut rooms {
         if !matches!(sequence.phase, flag::FlagPhase::Tallied { .. }) {
             if sequence.tally_dwell != 0.0 {
                 sequence.tally_dwell = 0.0;
@@ -2228,7 +2247,16 @@ fn cycle_level_on_flag_tally(
                 "mary-o level-complete (score {})",
                 level.score
             ));
-            departure.leave(ambition_platformer2d::session::Destination::NextRoom);
+            // The taker's body, in this room. With none (it left the room,
+            // or nobody took the goal), nobody is asked to leave, and the
+            // next tick starts the lap again below.
+            let taker = seats
+                .iter()
+                .find(|(_, seat, at)| Some(seat.0) == sequence.taker && at.0 == *room)
+                .map(|(sim_id, ..)| sim_id.clone());
+            if let Some(taker) = taker {
+                departure.leave_with(ambition_platformer2d::session::Destination::NextRoom, taker);
+            }
         } else if !departure.is_leaving() {
             // The trip ended with no new room and no admitted replay.
             *sequence = flag::FlagSequence::default();
@@ -3684,6 +3712,26 @@ mod tests {
         );
     }
 
+    /// Seat a body that took the live room's goal: the tally sends the taker's
+    /// body on, so a level with no taker in its room asks nobody to leave.
+    fn seat_a_taker(app: &mut App) {
+        use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+        use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
+        let world = app.world_mut();
+        let mut rooms = world.query::<(&LiveRoomInstance, &mut flag::FlagSequence)>();
+        let (room, mut sequence) = rooms.single_mut(world).expect("the live room's sequence");
+        let room = *room;
+        sequence.taker = Some(PlayerSlot::PRIMARY);
+        let mut seated = world.query::<&DrivingParticipant>();
+        if seated.iter(world).next().is_none() {
+            world.spawn((
+                ambition_platformer2d::platformer::sim_id::SimId::placement("fixture_taker"),
+                DrivingParticipant(PlayerSlot::PRIMARY),
+                InRoomInstance(room),
+            ));
+        }
+    }
+
     /// The level-end transition is a REQUEST, and a request can be dropped.
     ///
     /// maybe that you get to it in a weird way — you can keep playing after you
@@ -3724,6 +3772,7 @@ mod tests {
             let mut seq = q.iter_mut(world).next().expect("the live room has its sequence");
             seq.phase = flag::FlagPhase::Tallied { score: 800 };
         }
+        seat_a_taker(&mut app);
 
         // Two halves of the dwell, then one more frame: the request has been
         // written and NOTHING has consumed it, because this app has no host.
@@ -3743,7 +3792,7 @@ mod tests {
     }
 
     /// The level's half of leaving: after the dwell it banks the grab once and
-    /// asks the engine's `Departure` for the next room, and it holds the tally
+    /// asks its room's `Departure` for the next room with its taker, and it holds the tally
     /// while the engine carries the trip out. Its own replay starts the next
     /// lap; a replay it did not ask for (a death) does not. This bare app has no
     /// departure driver, so the test plays the engine's part.
@@ -3764,12 +3813,12 @@ mod tests {
         app.update();
 
         fn owner(app: &mut App) -> (flag::FlagPhase, f32, u32, DepartureState) {
-            let mut q = app.world_mut().query::<(&MaryOLevelState, &Departure)>();
-            let (level, departure) = q.single(app.world()).expect("the mode owner");
-            let (remaining, score, state) = (level.time_remaining, level.score, departure.state.clone());
-            let mut sequences = app.world_mut().query::<&flag::FlagSequence>();
-            let phase = sequences.single(app.world()).expect("the live room's sequence").phase;
-            (phase, remaining, score, state)
+            let mut q = app.world_mut().query::<&MaryOLevelState>();
+            let level = q.single(app.world()).expect("the mode owner");
+            let (remaining, score) = (level.time_remaining, level.score);
+            let mut rooms = app.world_mut().query::<(&flag::FlagSequence, &Departure)>();
+            let (sequence, departure) = rooms.single(app.world()).expect("the live room's sequence and departure");
+            (sequence.phase, remaining, score, departure.state.clone())
         }
         fn tally_with_the_clock_at(app: &mut App, remaining: f32) {
             let mut q = app.world_mut().query::<&mut MaryOLevelState>();
@@ -3777,10 +3826,11 @@ mod tests {
             let mut sequences = app.world_mut().query::<&mut flag::FlagSequence>();
             sequences.single_mut(app.world_mut()).expect("the live room's sequence").phase =
                 flag::FlagPhase::Tallied { score: 800 };
+            seat_a_taker(app);
         }
         fn engine_sets(app: &mut App, state: DepartureState) {
-            let mut q = app.world_mut().query::<&mut Departure>();
-            q.single_mut(app.world_mut()).expect("the mode owner").state = state;
+            let mut q = app.world_mut().query_filtered::<&mut Departure, bevy::prelude::With<flag::FlagSequence>>();
+            q.single_mut(app.world_mut()).expect("the live room's departure").state = state;
         }
         fn admit_a_replay(app: &mut App) {
             app.world_mut().write_message(
@@ -3859,8 +3909,9 @@ mod tests {
             let mut q = app.world_mut().query::<&mut flag::FlagSequence>();
             q.single_mut(app.world_mut()).unwrap().phase = flag::FlagPhase::Tallied { score: 800 };
         }
+        seat_a_taker(&mut app);
         app.update();
-        let mut q = app.world_mut().query::<&mut Departure>();
+        let mut q = app.world_mut().query_filtered::<&mut Departure, bevy::prelude::With<flag::FlagSequence>>();
         let mut departure = q.single_mut(app.world_mut()).unwrap();
         assert_eq!(departure.state, DepartureState::Requested(Destination::NextRoom));
         departure.state = DepartureState::Staying;

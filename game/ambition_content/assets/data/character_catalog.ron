@@ -1427,7 +1427,6 @@
         // The table lamps brighten their shades before a short forward flash.
         "barrow_table_lamp_flash": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.52, active_s: 0.195, recover_s: 0.585, damage: 2, reach_px: 42.0)),
         ),
         "barrow_refrigerator_cold_blast": (
             move_style: WalkHeavy,
@@ -9323,7 +9322,6 @@
                 retreat_after_swing_s: 0.45, shares_sightings: false,
                 tactics: (notice_s: 0.45, waits_its_turn: true))),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The pull chain jingles by itself."],
         ),
@@ -9341,7 +9339,6 @@
                 retreat_after_swing_s: 0.45, shares_sightings: false,
                 tactics: (notice_s: 0.45, waits_its_turn: true))),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["Something is glowing beneath the shade."],
         ),

@@ -444,8 +444,16 @@ the hot front edge, and stops for recovery. The controller counts the
 charge distance when it selects the move. The ram took 2 HP from stationary
 Scout from either side. From `1368,424@40`, Scout jumped at tick 90, released
 jump at 115, and pressed `aim_left+attack` at 129. Scout kept 60 HP and
-defeated the toaster during its recovery. The two lamp forms still need
-their own takes.
+defeated the toaster during its recovery.
+
+The table lamps use the shade's light fan for their flash. The ceramic
+lamp's cabinet contact used to move Scout out of the flash. Both lamps
+now deal 2 HP with the flash in either facing. Scout jumped the brass
+flash and defeated the lamp at full health. In the Watch Crypt, a jump
+across the ceramic lamp led to the upper platform. From `1024,408@40`,
+Scout instead moved left at ticks 94–99, returned at 112–119, and pressed
+`aim_right+attack` at 121. Scout kept 60 HP and defeated the ceramic lamp
+while it recovered.
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

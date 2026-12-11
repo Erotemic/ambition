@@ -16,6 +16,14 @@ A scope limit does not reserve RAM against growth in other jobs. Large exports
 and full integration-test runs can still exhaust a small VM when they overlap.
 Measure those jobs separately.
 
+If a tmux session disappears during an OOM, check the kernel and systemd
+journals for the same scope. The kernel identifies the process that it killed.
+Systemd records whether it then stopped the scope and killed the shell or
+agent. In one Ambition run, Smash integration tests, a build, and game
+captures shared a scope. Its memory use reached 16.8 GiB with no swap.
+The kernel killed the integration test. Systemd killed the agent after the
+scope stop timed out.
+
 A whole-command RAM limit also covers compiler processes. It can turn an
 ordinary parallel build into compiler OOM failures before capture starts.
 Keep that limit explicit. Do not add a default compiler job limit to address

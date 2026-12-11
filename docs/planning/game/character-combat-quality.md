@@ -398,8 +398,23 @@ region follows the stream. Standing Scout lost 2 HP in the same setup. In a
 second take Scout avoided the stream and reduced the dryer from 3 to 2 HP.
 Cabinet contact on return cost Scout 1 HP. In the Tally Vault, the
 microwave's visible pressure rings already covered its hit region. Its
-authored pulse now shows without a second red sweep. The washer, vacuum,
-sewing machine, blender and toaster still need their own takes.
+authored pulse now shows without a second red sweep.
+
+In the Wheelworks, the sewing machine's needle passed above Scout's
+damageable torso. The needle now strikes at sewing-plate height and
+retracts sooner. The new jab took 2 HP from grounded Scout. A jump cleared
+the full jab, and the return strike reduced the machine from 4 to 3 HP.
+Scout lost 1 HP during the return.
+
+The washer's two floor crests cover its two active regions. Standing
+Scout took 3 damage from either side. After the red stand-ins were
+removed, Scout jumped the right-hand crest, kept 60 HP and reduced the
+washer from 7 to 6 HP during recovery.
+
+The vacuum used its suction and snap in the Wheelworks. In the first
+stationary take the suction volume was live at ticks 130 to 150, but
+Scout kept the same position and zero velocity. The pull and snap still
+need review. The blender and toaster also need their own takes.
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

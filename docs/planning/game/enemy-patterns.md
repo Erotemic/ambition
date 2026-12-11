@@ -963,6 +963,38 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@111 --player-holds attack@113 --player-holds none@114
 ```
 
+## Llama and Taotie Spirit
+
+Each actor used to draw a second glob in its attack clip. The projectile
+that dealt damage started at the body. The release now shows a small
+flash or drops at the mouth. One projectile leaves that point and
+travels toward the point selected during the tell.
+
+In the Andean Highlands on Hard, the llama fired at tick 98 and dealt
+2 damage at ticks 103 and 108 from opposite sides. Scout jumped the
+near llama's shot and landed a return strike at tick 124 with full
+health. The second llama can shoot into the same lane.
+
+In Shang Court, the Taotie Spirits start lower so Scout can see the
+first tell from the floor. The orange shot dealt 2 damage at tick 126
+from the left and tick 128 from the right on Hard. Scout jumped to the
+first spirit and hit at tick 120 with full health. Only the two spawn
+positions changed in the room.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_andean_highlands \
+  player target/llama-response.png 864x486 --renderer plane \
+  --player-at 1732,552@40 --at-tick 77 --frames 23 --stride 3 --art-snapshot \
+  --player-holds jump@90 --player-holds jump+right@92 --player-holds right@100 \
+  --player-holds none@109 --player-holds attack@122 --player-holds none@123
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_shang_court \
+  player target/taotie-response.png 864x486 --renderer plane \
+  --player-at 1182.7365,552@40 --at-tick 72 --frames 24 --stride 3 --art-snapshot \
+  --player-holds jump@94 --player-holds jump+left@96 --player-holds jump@115 \
+  --player-holds none@116 --player-holds attack@118 --player-holds none@119
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

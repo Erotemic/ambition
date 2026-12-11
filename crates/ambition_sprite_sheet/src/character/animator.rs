@@ -8,7 +8,7 @@
 
 use bevy::prelude::*;
 
-use super::anim::{non_looping, CharacterAnim};
+use super::anim::{non_looping, phase_frame_position, CharacterAnim};
 use super::sheets::{trimmed_render, CharacterSheetSpec};
 use super::{CharacterSpriteAsset, CharacterSpritePage};
 
@@ -845,7 +845,7 @@ impl CharacterAnimator {
             return 0.0;
         }
         if let Some(phase) = self.clip_slot.and_then(|slot| self.clip_phase(slot)) {
-            return (phase.clamp(0.0, 1.0) * row.frame_count as f32).fract();
+            return phase_frame_position(phase, row.frame_count).fract();
         }
         if row.duration_secs <= 0.0 {
             return 0.0;
@@ -899,7 +899,7 @@ impl CharacterAnimator {
         let wraps = self.clip_wraps();
         if let (Some(phase), true) = (self.clip_phase(slot), row.frame_count > 0) {
             // The owner supplies the frame and end rule.
-            let frame = (phase.clamp(0.0, 1.0) * row.frame_count as f32) as usize;
+            let frame = phase_frame_position(phase, row.frame_count) as usize;
             self.frame = frame.min(row.frame_count - 1);
             self.elapsed = 0.0;
             self.clip_held = !wraps && self.frame + 1 == row.frame_count;

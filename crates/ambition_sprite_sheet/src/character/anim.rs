@@ -785,7 +785,11 @@ impl PinnedRow {
     /// draws: looping or held on its last frame.
     pub fn frame_in(&self, count: usize, frame_s: f32) -> usize {
         let count = count.max(1);
-        let step = (self.seconds_in(count as f32 * frame_s).max(0.0) / frame_s.max(1e-3)).floor();
+        let step = if self.phase {
+            phase_frame_position(self.elapsed, count)
+        } else {
+            self.elapsed.max(0.0) / frame_s.max(1e-3)
+        };
         let step = if step.is_finite() { step as usize } else { 0 };
         if self.looping { step % count } else { step.min(count - 1) }
     }
@@ -819,9 +823,32 @@ impl PinnedRow {
     }
 }
 
+/// Frame position for a normalized clip phase. The integer part gives the frame.
+pub fn phase_frame_position(phase: f32, frame_count: usize) -> f32 {
+    let position = phase.clamp(0.0, 1.0) * frame_count as f32;
+    let next = position.ceil();
+    // The phase division and frame multiplication can put a boundary just below its frame.
+    if next - position <= position * f32::EPSILON {
+        next
+    } else {
+        position
+    }
+}
+
 #[cfg(test)]
 mod pin_tests {
-    use super::{CharacterAnim, PinnedRow};
+    use super::{phase_frame_position, CharacterAnim, PinnedRow};
+
+    #[test]
+    fn an_active_frame_starts_at_the_authored_boundary() {
+        let mut pin = PinnedRow::default();
+        for (elapsed, frame) in [(0.6399, 7), (0.64, 8), (0.6401, 8), (1.44, 17)] {
+            pin.pin_phase(&["attack_side"], elapsed / 1.44);
+            assert_eq!(pin.frame_in(18, 0.08), frame);
+        }
+        assert_eq!(phase_frame_position(0.64 / 1.44, 18), 8.0);
+        assert_eq!(phase_frame_position(0.385 / 0.99, 18), 7.0);
+    }
 
     /// A pin on its owner's phase draws the row whole, whatever the row's
     /// length: its first frame at the start, its last at the end.

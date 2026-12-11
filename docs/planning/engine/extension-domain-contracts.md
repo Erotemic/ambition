@@ -662,7 +662,14 @@ no second registry.
   the world-post admission above.
 
 The other domains still register cancellation only. Migrating them is not
-part of this slice. `world.set_door` (W4, 2026-12-02) was declared from its
+part of this slice. Measured on 2026-12-11, 13 registrations still declare
+no outcomes, with about 80 result-publishing lines across 12 files and 8
+crates. `object_behaviors` alone has 22, followed by `inventory` (10), and
+`mechanism_creation`, `contact_consumption` and the cutscene port (7 each).
+Many of their codes come from refusal enums at run time. Each domain already
+publishes through the shared envelope, so the migration adds discoverability,
+not correctness. It is left as a per-domain change, to be made when its
+owner next changes what it publishes, not as one sweep. `world.set_door` (W4, 2026-12-02) was declared from its
 start: `door_outcomes` in the mechanism lowering lists `door_opened`,
 `door_shut`, `door_unchanged` and `door_occupied` (each naming the `door`
 subject) and its two refusals, and the lowering publishes only through

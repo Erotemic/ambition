@@ -759,6 +759,11 @@ the carried cohort. Do not reopen completed role bindings or skip order.
 
 ## Acceptance for the first slice (SS1 + SS2)
 
+*Re-evaluated 2026-12-11.* Every SS row has landed. Two items stay open:
+- The required-command refusal policy. A scene declares its own today
+  (GNU-ton's retreats), and a general rule waits for a second customer.
+- The workshop's walk failure, which waits on the ruling Q191.
+
 *Run on 2026-12-11:* the `the_raid_brute_takes_the_case` tests (played,
 skipped, Dennis behind the brute, the Creator where he fell) pass with the
 brute scene's `walk_ended` waits, in the same 22-test run as the boss

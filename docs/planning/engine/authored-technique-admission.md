@@ -146,7 +146,9 @@ decision on the first is recorded below this list:
   definition withheld (see the A12b invariant below; an earlier version of this
   note said the barrier reported and published anyway, and it did until this
   repair). Not done: the fields are still public to read and edit (about 130
-  field reads across the tree, and tests edit prepared values).
+  field reads across the tree, and tests edit prepared values). Measured
+  2026-12-11: the registry lends only `&`, so no published definition can be
+  edited; the public fields reach only local copies.
 - *Pinned revision.* Pinning it adds an occurrence field, so it moves the
   rollback registration and checksum inputs, and it needs the identity rule
   (content binding, not pointer address) chosen first. Read 2026-10-07, not

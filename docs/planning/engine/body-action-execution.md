@@ -10,7 +10,8 @@ kit's own branches are deleted. The out-of-shield gate is read by the kit
 reaction clock landed with its native acceptance on 2026-12-04. One open
 finding is a feel decision, not a forecast one: an attack held back by the
 raised guard is lost, because the drop lag outlasts the action buffer by
-a tick. ACT3 (floor recovery) stays below flagship work; see its
+a tick (filed as Q193 in
+[awaiting-maintainer-decision](../awaiting-maintainer-decision.md#q193--is-an-attack-pressed-as-the-guard-comes-down-delayed-or-lost)). ACT3 (floor recovery) stays below flagship work; see its
 selection.
 **Selection:** ACT1/ACT2 are shared correctness work under
 [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).

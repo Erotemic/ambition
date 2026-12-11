@@ -55,6 +55,10 @@ item to retire it was half of the E6 animator fold, whose other half
 No road reads a raw player position for it, so the field names a fact
 rather than a duplicate authority.
 
+*Re-evaluated 2026-12-11:* no open item remains here. Extracting boss
+support as an independent capability (Q48) waits for mature seams, as the
+architecture boundary says.
+
 **Rules run on 2026-12-11:** the per-entity canary
 (`two_same_archetype_bosses_have_independent_encounter_state`), the
 `boss_replay_retraction` suite, GNU-ton's arena exit

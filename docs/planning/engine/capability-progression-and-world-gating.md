@@ -233,7 +233,10 @@ published fact can serve them all.
    attacking) is a different mechanism; design it when a gate needs one. Do
    not add a generic query over arbitrary actor state.
 2. Add world-mechanism, social/knowledge or soft-pressure conditions only after
-   the authoritative fact they read exists.
+   the authoritative fact they read exists. Rechecked 2026-12-11: switches
+   (`world.switch_on`) and breakables (`breakable.broken`) have their
+   conditions. No authored gate asks about a door, a lift or a social fact,
+   so none is added (Q55).
 3. Compound lines exist (above); a new compound rule that one owner can name
    is still a published fact first.
 4. Surveyed 2026-12-10: after the arena, no native system gates one room's

@@ -868,6 +868,14 @@ an owner between them.
 
 ## Acceptance
 
+*Re-evaluated 2026-12-11.*
+- SA3's operations, the outcome pilot's exit and every closed domain's
+  declared outcomes have landed (above).
+- The strike-origin follow-up is DONE (`9af463c7`).
+- Cost validation landed on 2026-11-30.
+- The read-cut speculative session stays with I4 in the extension model.
+- `objects.call` and `authored.command` are open sets on purpose.
+
 Use FI5-FI8 in [acceptance](fast-iteration-acceptance.md). A port is complete only
 when a real consumer reaches its owner, its absence refuses, its result controls
 later behavior, and replay preserves both state and outcomes. Keep one source

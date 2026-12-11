@@ -573,6 +573,21 @@ fn a_pair_that_closes_on_use_closes_once_a_body_comes_out() {
     came_out_of(&mut app, body, exit);
     app.world_mut().run_schedule(Sim);
     assert_eq!(open_ends(&mut app).len(), 2, "an ordinary pair closed on its use");
+
+    // Another body in the holder's room uses the pair: that is a use too,
+    // counted as a visit, and the pair closes.
+    let mut app = two_phase_app();
+    app.add_systems(Sim, super::count_held_pair_crossings.after(crate::resolve_portal_links));
+    let body = mover(&mut app, CLOSING);
+    app.world_mut().run_schedule(Sim);
+    let exit = app.world().get::<HeldPortalPairs>(body).unwrap().0[0].ends[1];
+    let visitor = app.world_mut().spawn(InRoomInstance(LiveRoomInstance::ACTIVATION)).id();
+    came_out_of(&mut app, visitor, exit);
+    app.world_mut().run_schedule(Sim);
+    assert_eq!(open_ends(&mut app).len(), 0, "another body's use in the same room left the pair open");
+    let record = &app.world().get::<HeldPortalPairs>(body).unwrap().0[0];
+    assert_eq!((record.outcome, record.crossings, record.visits), (HeldPairOutcome::ClosedOnUse, 0, 1),
+        "the use is the visitor's, and it closed the pair");
 }
 
 /// One module's entries name one pair by its slot: a pair one entry opened

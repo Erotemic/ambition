@@ -249,13 +249,47 @@ without either gaining a guarantee. If travel requests ever come from
 scripts, they should be action tickets (a `Deferred` command), not a second
 book.
 
-Remaining, and owned elsewhere:
-- The hotel lift still writes its section through the deprecated undeclared
-  path. Its migration is written out at the
-  [durable sections receipt](capability-and-runtime-composition.md#single-source-declarations-and-causal-visibility-sa6)
-  for the hotel's owner.
-- `two_peers_agree_in_the_rooms_that_carry_the_float_rows` fails a sync
-  test on `PendingLifecycleCommit`, in the travel work.
+Both items once owned elsewhere are closed. The hotel's owner migrated the
+lift, and the deprecated write path is removed (fourth iteration, below).
+The `two_peers` float-rows sync test passes on the tree that carries this
+campaign's third and fourth iterations. Its failure no longer reproduces,
+so these changes are not enough to cause it.
+
+### Fourth iteration, after review (2026-12-10)
+
+The third review kept replay isolation, declared sections and the generated
+reference. It asked to finish cancellation, then to spend the iteration on
+what can be authored without engine edits.
+
+| Finding or aim (confirmed first) | What changed | Receipt |
+| --- | --- | --- |
+| A cancelled draw answered `canceled` before its quantity was back (confirmed: the refund waited for the grip beat), so an `Attempt`'s `otherwise` ran with the bomb still reserved | Draw, throw and `throw_at` have an owner that ends the gesture and gives the quantity back before it answers | [complete operations](extension-domain-contracts.md#complete-native-operations-sa3) |
+| `cancel_authored_command` offered a ticket to every owner and took "nobody claims it" as success | A pending ticket records the operation that admitted it, and only that operation's owner is asked. Handlers and owners answer `Result<(), ActionCancellationRefusal>`, which keeps answered-first, irreversible, goes-on-by-itself and lost work (`cancel_work_not_held`) apart | same |
+| Scenes that follow an event were queued by native code (`intro/workshop.rs`); `starts_when` had no customer | `starts_in` makes a scene a room's: its roles are cast in each listed live room and its condition is asked about them. The workshop's three story scenes start themselves from `intro.ron`, and their native triggers are gone. New question: `custody.held_by_a_player` | [story sequences](story-sequences.md) SS4 room form |
+| The reference's check saw only a missing id | Rows record their publishing file. The reference records digests of those files, and the app test `the_operation_reference_is_current` regenerates and compares the operations | [task packet](authoring-and-tools.md#bounded-task-discovery-sa2) |
+| No witness that another body's crossing closes a close-on-use pair in the holder's room | Added to `a_pair_that_closes_on_use_closes_once_a_body_comes_out` | portal extension tests |
+
+The scenario harness gained `play` (a scene in the scenario's room) and
+`rewinding_in_room` (the GGRS sync test). With them, the rollback witness
+for a cancelling scene is six lines of scene text.
+
+Next, actionable: **GNU-ton's prelude retreat** (`bosses/gnu_ton/prelude.rs`,
+`flee_to_the_hall`) is the next boss orchestration to make authored. It is a
+room scene (`starts_in` the two approach rooms, `starts_when:
+"actor.health_at_most @gnu 0.3"`) once four capabilities exist, each needed
+to keep his behavior as it is:
+- a scene that holds only its cast, not the room (today a playing scene
+  holds every body in its room, so the player would freeze while he runs);
+- a question for a body's share of its health;
+- a door's passage played by a body sent through it (`actor.leave_through`
+  crosses at once, and he must walk into the door, not die at it);
+- a departure that keeps a placement gone. A `DeadStaysDead` enemy that
+  leaves is built again at full health; today he dies with a vanishing
+  corpse instead.
+
+A speech bubble command would replace his two lines. The arena's ladder gate
+(`gate_gnu_ton_arena_ladder`) waits on a conjunction of two boss clears,
+which a condition line cannot say yet.
 
 ## Constraints and completion
 

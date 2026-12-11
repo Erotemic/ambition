@@ -334,9 +334,6 @@ pub struct ModuleDraft {
     /// Which experience subsequent calls apply to.
     current: Option<usize>,
     capabilities: Vec<CapabilityInstaller>,
-    /// The SEMANTIC ACTIONS the mounted capabilities contribute. See
-    /// [`ModuleDraft::actions`].
-    actions: Vec<&'static [ambition_input::SemanticActionDef]>,
     conflicts: Vec<String>,
     /// Each content pack a module ships, with the module that declared it.
     #[cfg(feature = "content_pack")]
@@ -498,29 +495,6 @@ impl ModuleDraft {
             app.add_plugins(plugin);
             crate::engine_preset::declare_domain_rows::<D>(app);
         }));
-        self
-    }
-
-    /// Declare the semantic actions a mounted capability contributes.
-    ///
-    /// `InputAction` is a closed leafwing enum a capability cannot extend, so
-    /// the OPEN half is `crate::input::SemanticActionId` and the registry
-    /// that holds it. This is where a capability's actions reach a composition:
-    ///
-    /// ```ignore
-    /// module.domain(capability_demo::PulsePlugin::default())
-    ///       .actions(&[capability_demo::PULSE_ACTION]);
-    /// ```
-    ///
-    /// The engine's own vocabulary is installed automatically, so a prompt, a
-    /// help screen or a rebind UI can ask one `ActionRegistry` what may be
-    /// pressed in a context and get the game's actions beside the engine's.
-    ///
-    ///  two owners for one action id is a composition REFUSAL, for the same
-    /// reason an ambiguous content schema is: letting it through means the
-    /// winner is decided by iteration order.
-    pub fn actions(&mut self, actions: &'static [ambition_input::SemanticActionDef]) -> &mut Self {
-        self.actions.push(actions);
         self
     }
 
@@ -1141,18 +1115,17 @@ impl PlatformerApp {
 
         // ── The semantic action vocabulary this composition understands ──
         //
-        // Engine actions plus whatever the modules declared, as ONE registry a
+        // Engine actions plus whatever the installed plugins offered, as ONE registry a
         // prompt / help screen / rebind UI can ask. Built here rather than by a
         // capability because a registry belongs to the composition — the same
         // rule the content compiler's `SchemaRegistry` follows.
         {
             let mut registry = ambition_input::ActionRegistry::with_engine_actions();
             let mut conflicts = Vec::new();
-            for declared in &draft.actions {
-                for action in declared.iter() {
-                    if let Err(conflict) = registry.register(action.clone()) {
-                        conflicts.push(conflict.to_string());
-                    }
+            let offered = app.world().get_resource::<ambition_input::OfferedActions>().map(|offered| offered.0.clone());
+            for action in offered.into_iter().flatten() {
+                if let Err(conflict) = registry.register(action) {
+                    conflicts.push(conflict.to_string());
                 }
             }
             if !conflicts.is_empty() {
@@ -1950,7 +1923,8 @@ mod tests {
     }
 
     /// A capability's semantic action reaches the composition's registry,
-    /// beside the engine's own vocabulary and without editing a closed enum.
+    /// offered by its plugin, beside the engine's own vocabulary and without
+    /// editing a closed enum.
     ///
     /// `InputAction` is leafwing's concrete `Actionlike` and cannot grow a
     /// variant from outside. This is the open half arriving where a prompt, a
@@ -1970,6 +1944,14 @@ mod tests {
             doc: "Fire the grapple",
         }];
 
+        struct Traversal;
+        impl Plugin for Traversal {
+            fn build(&self, app: &mut App) {
+                use ambition_input::OfferActions as _;
+                app.offer_actions(GRAPPLE);
+            }
+        }
+
         struct TraversalModule;
         impl GameModule for TraversalModule {
             fn manifest(&self) -> ModuleManifest {
@@ -1980,7 +1962,7 @@ mod tests {
                     .experience("traversal")
                     .launcher_route("home")
                     .gameplay_route("traversal/play");
-                module.actions(GRAPPLE);
+                module.capability(Traversal);
             }
         }
 
@@ -2032,6 +2014,14 @@ mod tests {
             doc: "a second jump",
         }];
 
+        struct SecondJump;
+        impl Plugin for SecondJump {
+            fn build(&self, app: &mut App) {
+                use ambition_input::OfferActions as _;
+                app.offer_actions(STOLEN);
+            }
+        }
+
         struct Thief;
         impl GameModule for Thief {
             fn manifest(&self) -> ModuleManifest {
@@ -2042,7 +2032,7 @@ mod tests {
                     .experience("thief")
                     .launcher_route("home")
                     .gameplay_route("thief/play");
-                module.actions(STOLEN);
+                module.capability(SecondJump);
             }
         }
 

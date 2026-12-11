@@ -34,15 +34,13 @@ impl GameModule for MyGame {
     fn define(&self, module: &mut ModuleDraft) {
         module.experience("my_game").launcher_route("home").gameplay_route("my_game/play");
 
-        module
-            .domain(my_mechanic::MyPlugin::default())  // behaviour and what rewinds
-            .actions(&[my_mechanic::MY_ACTION]);        // the verb
+        module.domain(my_mechanic::MyPlugin::default()); // behaviour, verbs, what rewinds
     }
 }
 ```
 
-Composition installs the declared contributions and refuses conflicting
-action IDs. A domain brings its own rollback rows.
+The composition installs what the plugin offers and refuses conflicting
+action IDs. A domain brings its own verbs and rollback rows.
 
 ## Composition and ownership
 
@@ -125,6 +123,12 @@ pub const MY_ACTION: SemanticActionDef = SemanticActionDef {
     contexts: &[GAMEPLAY_CONTEXT],
     doc: "Fire the grapple",
 };
+```
+
+Offer it from the plugin that answers it, in `build`:
+
+```rust
+app.offer_actions(&[MY_ACTION]); // ambition_input::OfferActions
 ```
 
 A provider binds physical keyboard keys to its semantic actions through

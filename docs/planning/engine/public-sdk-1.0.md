@@ -58,9 +58,12 @@ engine declares them with each registrar the composition has, the way its
 group installs a selected domain. `capability_demo` mounts Pulse this way.
 `requires_rollback`, `provides_rollback`, `RequiredRollbackState` and
 `missing_required_state` are gone: with rows declared by their owner, a
-forgotten or mismatched registration can no longer be written. Actions
-remain a separate `actions(..)` call, because the snapshot foundation does
-not know input vocabulary.
+forgotten or mismatched registration can no longer be written. The same day
+the verbs moved too: a plugin offers its semantic actions from `build`
+(`ambition_input::OfferActions`), assembly builds the registry from the
+engine's actions and every offer and still refuses two owners for one id,
+and `ModuleDraft::actions` is gone. Pulse mounts with one call,
+`module.domain(PulsePlugin::default())`.
 
 ## A selected composition is the public unit
 

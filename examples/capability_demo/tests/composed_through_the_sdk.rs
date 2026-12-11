@@ -88,16 +88,14 @@ impl GameModule for GameWithPulse {
                 vec![a_room_to_stand_in()],
             );
         module
-            // behaviour, and the rows a rewind restores, which the capability
-            // declares
-            .domain(capability_demo::PulsePlugin::default())
-            // + the semantic action it contributes
-            .actions(&[capability_demo::PULSE_ACTION]);
+            // behaviour, the verb it answers and the rows a rewind restores,
+            // all declared by the capability
+            .domain(capability_demo::PulsePlugin::default());
     }
 }
 
 /// All FOUR contributions arrive from one module, and the composition
-/// SUCCEEDS. The module names no rollback row: the domain declares its own.
+/// SUCCEEDS. The module names only the domain: its verb and its rollback rows come with it.
 #[test]
 fn one_module_mounts_the_capability_and_the_composition_installs_everything() {
     let mut app = App::new();

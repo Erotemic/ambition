@@ -119,10 +119,14 @@ fn the_capabilitys_schema_refuses_its_own_nonsense() {
 ///
 /// `InputAction` is a closed enum and was not touched.
 #[test]
-fn the_capability_registers_its_own_semantic_action() {
+fn the_plugin_offers_its_own_semantic_action() {
+    let mut app = App::new();
+    app.add_plugins(PulsePlugin::default());
     let mut registry = ambition_input::ActionRegistry::with_engine_actions();
     let engine_actions = registry.len();
-    register_actions(&mut registry).expect("a fresh id");
+    for action in &app.world().resource::<ambition_input::OfferedActions>().0 {
+        registry.register(action.clone()).expect("a fresh id");
+    }
 
     assert_eq!(registry.len(), engine_actions + 1);
     let def = registry

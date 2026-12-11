@@ -41,23 +41,21 @@ composition may hold several, keyed by id.
 | `room(metadata)` | optional — picks block/biome art at `Startup` |
 | `capability(plugin)` | optional — a Bevy plugin the engine installs in its own order |
 | `domain(plugin)` | optional — a plugin that declares its own rollback rows (`DomainDeclaration`); the engine installs it and declares the rows with each registrar the composition has |
-| `actions(&[..])` | optional — semantic actions the capability contributes; the composition REFUSES if two claim the same id |
 | `content_pack(&PACK)` | optional (feature `content_pack`) — an `EmbeddedPack` the module ships; compiled at declaration against what the composition installs, so a pack that needs an omitted capability is refused there |
 
 ### What a capability CONTRIBUTES, beside its systems
 
-A capability brings its behaviour and what a rewind restores in one plugin,
-and the verbs it adds beside it:
+A capability brings its behaviour, the verbs it answers and what a rewind
+restores in one plugin:
 
 ```rust
-module
-    .domain(my_mechanic::MyPlugin::default())  // behaviour and its rollback rows
-    .actions(&[my_mechanic::MY_ACTION]);        // the verbs it adds
+module.domain(my_mechanic::MyPlugin::default());
 ```
 
-**`actions(&[SemanticActionDef])`** registers verbs into the shared vocabulary.
-Two capabilities claiming the same id is a REFUSAL, not a last-one-wins — that
-is the point of declaring them.
+**Verbs.** The plugin offers its semantic actions from `build` with
+`app.offer_actions(&[..])` (`ambition_input::OfferActions`). The composition
+builds one registry from the engine's actions and every offer. Two plugins
+offering the same id is a REFUSAL, not a last-one-wins.
 
 **Provider actions support device bindings.** `ActionRegistry::key` mints a
 `ProviderAction` for a declared semantic action. The composing host binds that

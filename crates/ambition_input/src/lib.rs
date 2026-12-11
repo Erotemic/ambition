@@ -148,8 +148,8 @@ pub use sources::{source_for_seat, InputAssignmentPolicy, KeyboardOwner};
 // Export only `key_name`, not the whole module: a HUD legend needs only it.
 pub use presets::{key_name, ActionKeys, KeyboardPreset, MovementKeys, PresetId};
 pub use semantic::{
-    ActionConflict, ActionControlKind, ActionRegistry, InstalledActions, SemanticActionDef,
-    SemanticActionId, ENGINE_ACTIONS, ENGINE_CAPABILITY,
+    ActionConflict, ActionControlKind, ActionRegistry, InstalledActions, OfferActions, OfferedActions,
+    SemanticActionDef, SemanticActionId, ENGINE_ACTIONS, ENGINE_CAPABILITY,
 };
 // The provider-action road: a registered action reaches a device binding and
 // a press comes back out. Gated with the rest of the leafwing surface.

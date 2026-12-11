@@ -154,6 +154,8 @@ impl Plugin for PulsePlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<PulseRequested>()
             .add_message::<PulseFired>();
+        // The verb this capability answers, offered where its systems install.
+        ambition_input::OfferActions::offer_actions(app, &[PULSE_ACTION]);
         match self.profiles.clone() {
             Some(profiles) => app.insert_resource(profiles),
             None => app.init_resource::<PulseProfiles>(),
@@ -331,17 +333,6 @@ fn publish(
         .field("force", profile.force)
         .field("cooldown_ticks", i64::from(profile.cooldown_ticks)),
     );
-}
-
-/// Everything a composition installs to get this capability, in one call.
-///
-/// The content schema is returned rather than registered, because the compiler's
-/// registry belongs to whoever is compiling — a capability offers a schema, it
-/// does not decide which pack uses it.
-pub fn register_actions(
-    registry: &mut ambition_input::ActionRegistry,
-) -> Result<(), ambition_input::ActionConflict> {
-    registry.register(PULSE_ACTION)
 }
 
 #[cfg(test)]

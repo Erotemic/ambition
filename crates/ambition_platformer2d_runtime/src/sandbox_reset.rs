@@ -160,6 +160,8 @@ pub struct RoomReplayConsequences;
 /// the sole live room, so while two rooms were live the request was drained
 /// and lost: a death in one player's room never replayed it. With no subject,
 /// the room is the sole live room's, and there is none while two are live.
+/// A request that names its subject (`RoomReplayRequested::manual_of`)
+/// replays that body's own room, whoever is controlled.
 pub fn admit_room_replay(
     mut requests: ReplayMessageReader<
         ambition_platformer2d_session::reset::RoomReplayRequested,
@@ -190,15 +192,20 @@ pub fn admit_room_replay(
         return;
     }
     let reason = first.reason;
+    let named = first.subject.clone();
     let refight = first.refight || asked.any(|request| request.refight);
     let Some(rooms) = rooms.as_ref() else {
         return;
     };
-    // The body the player is actually playing the room with.
-    let subject = controlled
-        .as_deref()
-        .and_then(|controlled| controlled.0)
-        .and_then(|entity| identities.id_of(entity));
+    // The body the request names, at where it is now; otherwise the body the
+    // player is actually playing the room with.
+    let subject = match named {
+        Some(named) => identities.entity_of(&named).and_then(|entity| identities.id_of(entity)),
+        None => controlled
+            .as_deref()
+            .and_then(|controlled| controlled.0)
+            .and_then(|entity| identities.id_of(entity)),
+    };
     // Its own live room; with no subject, the sole live room.
     let Some(definition) = rooms.definition_named(subject.as_ref().and_then(|subject| subject.room)) else {
         return;

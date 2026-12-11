@@ -105,6 +105,7 @@
         (path: "data/movesets/dilophosaurus.ron", schema: "moveset", version: 1),
         (path: "data/movesets/raptor_stalker.ron", schema: "moveset", version: 1),
         (path: "data/movesets/castle_conscripts.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/fascist_enforcer.ron", schema: "moveset", version: 1),
         (path: "data/movesets/evil_attack_hound.ron", schema: "moveset", version: 1),
         (path: "data/movesets/power_creep.ron", schema: "moveset", version: 1),
         (path: "data/movesets/evil_failed_prototype.ron", schema: "moveset", version: 1),

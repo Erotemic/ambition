@@ -221,6 +221,9 @@ pub struct RoomReplayRequested {
     /// beat). It travels with the request, so a request the lifecycle refuses
     /// takes it with it. See [`RoomReplayAdmitted::refight`](ambition_combat::events::RoomReplayAdmitted::refight).
     pub refight: bool,
+    /// The body whose live room replays, when the asker names one (a level
+    /// that one room ends). `None` is the controlled body's room.
+    pub subject: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
 }
 
 impl RoomReplayRequested {
@@ -229,7 +232,13 @@ impl RoomReplayRequested {
         Self {
             reason: ambition_combat::RoomResetReason::Manual,
             refight: false,
+            subject: None,
         }
+    }
+
+    /// A deliberate retry of `subject`'s own live room.
+    pub fn manual_of(subject: ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId) -> Self {
+        Self { subject: Some(subject), ..Self::manual() }
     }
 
     /// A deliberate retry that is also a re-fight of the room's bosses.
@@ -245,6 +254,7 @@ impl RoomReplayRequested {
         Self {
             reason: ambition_combat::RoomResetReason::PlayerDeath,
             refight: false,
+            subject: None,
         }
     }
 }

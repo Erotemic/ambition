@@ -29,9 +29,17 @@ pub const DEPARTURE_GIVE_UP_S: f32 = 3.0;
 /// `spawn_mode_owner`); the runtime's `drive_departures` carries it out. It is
 /// rollback state: whether a level has asked to leave, and for how long,
 /// decides what the simulation writes.
+///
+/// A departure moves one body. Asked with [`Departure::leave`], it is the
+/// primary player's, from the primary player's live room. Asked with
+/// [`Departure::leave_with`], it is the named body's, from that body's own
+/// live room, so a level that one room ends (a room root carries its own
+/// departure) leaves from that room with whoever finished it.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 pub struct Departure {
     pub state: DepartureState,
+    /// The body the trip moves; `None` is the primary player.
+    pub body: Option<crate::sim_id::SimId>,
 }
 
 /// Where a [`Departure`] is in its trip. The engine's driver advances it; a
@@ -57,6 +65,16 @@ impl Departure {
     pub fn leave(&mut self, to: Destination) {
         if matches!(self.state, DepartureState::Staying) {
             self.state = DepartureState::Requested(to);
+            self.body = None;
+        }
+    }
+
+    /// Leave for `to` with `body`, from `body`'s own live room. As
+    /// [`Self::leave`], the first ask of a trip stands.
+    pub fn leave_with(&mut self, to: Destination, body: crate::sim_id::SimId) {
+        if matches!(self.state, DepartureState::Staying) {
+            self.state = DepartureState::Requested(to);
+            self.body = Some(body);
         }
     }
 
@@ -93,6 +111,7 @@ impl Departure {
                 asked.to_bits().hash(&mut hasher);
             }
         }
+        self.body.as_ref().map(|body| body.as_str()).hash(&mut hasher);
         hasher.finish()
     }
 }
@@ -122,6 +141,7 @@ mod tests {
                 target: "next".into(),
                 asked,
             },
+            body: None,
         };
         assert_ne!(at(0.5).checksum(), at(0.6).checksum());
         assert_ne!(Departure::default().checksum(), at(0.0).checksum());

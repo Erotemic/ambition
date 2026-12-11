@@ -697,9 +697,11 @@ pub fn run_flag_sequence(
     }
 }
 
-/// Give each live room root its own idle [`FlagSequence`] (O5). A room root is
-/// a rollback carrier, so a rewind restores the sequence with its room, and
-/// a room built again (a new visit) starts idle. A system and not a required
+/// Give each live room root its own idle [`FlagSequence`] (O5) and its own
+/// [`Departure`](ambition_platformer2d::session::Departure): the end of a level
+/// is its room's, and so is the trip out of it. A room root is a rollback
+/// carrier, so a rewind restores both with their room, and a room built again
+/// (a new visit) starts idle and staying. A system and not a required
 /// component: a host or a fixture may seat a room before these rules exist.
 pub fn give_each_live_room_its_sequence(
     mut commands: Commands,
@@ -707,12 +709,14 @@ pub fn give_each_live_room_its_sequence(
         Entity,
         (
             With<ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot>,
-            Without<FlagSequence>,
+            Or<(Without<FlagSequence>, Without<ambition_platformer2d::session::Departure>)>,
         ),
     >,
 ) {
     for root in &roots {
-        commands.entity(root).try_insert(FlagSequence::default());
+        commands
+            .entity(root)
+            .try_insert_if_new((FlagSequence::default(), ambition_platformer2d::session::Departure::default()));
     }
 }
 

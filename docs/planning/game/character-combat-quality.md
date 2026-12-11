@@ -701,6 +701,11 @@ forward and reaches with its palms. The attack windows follow each
 hand pose. Both stop close enough for a return strike.
 [Live review](enemy-patterns.md#macaques).
 
+**Llama and Taotie Spirit.** Each shoots one visible projectile from its
+mouth. The llama braces on the floor. The spirit glows before it fires
+and comes down toward jump range between volleys.
+[Live review](enemy-patterns.md#llama-and-taotie-spirit).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

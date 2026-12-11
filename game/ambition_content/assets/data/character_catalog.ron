@@ -1263,14 +1263,20 @@
         ),
         "taotie_spirit_spit": (
             move_style: Float,
-            melee: Some(Bite(windup_s: 0.2, active_s: 0.08, recover_s: 0.3, damage: 1, reach_px: 28.0)),
-            ranged: Some(Rock(speed: 340.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 330.0,
+                damage: 1,
+                visual: Some("imp_ember"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.1, half_extent: (6.8, 5.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.17, y: 0.36), recoil: 0.0, fire_sfx: Some("ability.fire.release"))),
+            ))),
         ),
         // The Americas and Oceania of the History dimension (agent D of the
         // grid). A smilodon crouches low with its rump wiggling (its windup
         // row), then pounces a long way with its jaw wide, and needs a moment
         // to get up; a jaguar does the same, quicker and shorter; a llama keeps
-        // its distance and spits, and nips what comes close; a diprotodon rocks
+        // its distance and spits; a diprotodon rocks
         // back with its head low (its windup row), then shoves forward and
         // butts; a megalania lifts its front and opens its jaws, then lunges
         // low and snaps; a cassowary draws one leg up high and kicks forward
@@ -1283,8 +1289,14 @@
         ),
         "llama_spit": (
             move_style: Walk,
-            melee: Some(Bite(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 26.0)),
-            ranged: Some(Rock(speed: 340.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 340.0,
+                damage: 1,
+                visual: Some("spit"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.88, half_extent: (6.0, 4.5), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.43, y: -0.16), recoil: 0.0)),
+            ))),
         ),
         "diprotodon_shove": (
             move_style: WalkHeavy,
@@ -12740,8 +12752,7 @@
         // The taotie spirit: the mask of the Shang bronzes, a floating face of
         // green bronze. It keeps its distance and spits (the `shoot` of a
         // skirmisher): its horns curl back and its mouth glows first (its windup
-        // row). The bronze flies as a thrown `Rock` does, and looks like spit
-        // (`ranged_vfx`).
+        // row). The bronze leaves through the opening below its teeth.
         "taotie_spirit": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Taotie Spirit",
@@ -12751,18 +12762,17 @@
             standing_height: Some(48.0),
             composition: None,
             default_action_set: "taotie_spirit_spit",
-            ranged_vfx: Some("spit"),
-            locomotion: Some((run_speed: 110.0, move_style: Float, baseline_free_flight: Some(true))),
+            locomotion: Some((run_speed: 150.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((
                 template: Skirmisher,
-                aggro_radius: 600.0,
-                attack_range: 300.0,
-                patrol_effort: 0.4,
-                chase_effort: 0.7,
-                ranged_volley: Some((windup_s: 0.7, firing_s: 0.25, recovery_s: 1.3)),
+                aggro_radius: 520.0,
+                attack_range: 144.0,
+                patrol_effort: 0.28,
+                chase_effort: 0.9,
+                tactics: (notice_s: 0.32),
+                ranged_volley: Some((windup_s: 0.54, firing_s: 0.0, recovery_s: 0.92)),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "east_asia", "bronze"],
         barks: (
             on_hit: ["*CLANG*", "*verdigris flakes off it*"],
@@ -12850,8 +12860,7 @@
         // The llama: the pack animal of the Andes, with yarn tassels on its
         // ears, and it is not impressed. It keeps its distance and spits (the
         // `shoot` of a skirmisher): it pulls its head back and fills its cheeks
-        // first (its windup row). The spit flies as a thrown `Rock` does and
-        // looks like spit (`ranged_vfx`).
+        // first. It sends one shot from its muzzle.
         "llama": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Llama",
@@ -12861,19 +12870,17 @@
             standing_height: Some(64.0),
             composition: None,
             default_action_set: "llama_spit",
-            ranged_vfx: Some("spit"),
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: Skirmisher,
                 aggro_radius: 540.0,
-                attack_range: 260.0,
+                attack_range: 168.0,
                 patrol_effort: 0.3,
                 chase_effort: 0.6,
-                // The head goes back, the cheeks fill, and it spits.
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.2, recovery_s: 1.2)),
+                tactics: (notice_s: 0.28),
+                ranged_volley: Some((windup_s: 0.55, firing_s: 0.0, recovery_s: 1.02)),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "first_maize", "llama"],
         barks: (
             on_hit: ["*an offended hum*", "Rude."],

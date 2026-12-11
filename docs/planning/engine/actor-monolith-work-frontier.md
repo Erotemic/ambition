@@ -300,15 +300,11 @@ second kept. The native hold acceptance landed on 2026-12-11
 (`a_held_room_keeps_its_platforms_return_across_retirement`): a held room
 retires and its rebuilt platform keeps the live remainder. The same run
 resimulates under a GGRS sync test across the retirement and the rebuild
-(`a_held_rooms_return_resimulates_across_its_retirement`). One part remains,
-recorded at OW5:
-- a publication that retires and rebuilds the same occurrence in one
-  commit, whose candidate still reads the deadline from before the
-  transfer.
+(`a_held_rooms_return_resimulates_across_its_retirement`). A publication
+that retires and rebuilds the same occurrence builds its candidate from the
+schedule the commit will leave (`CommitMoment::AfterRetiring`, one move
+function shared with the transfer; OW5). The A5 lifetime case is closed.
 
-The second needs a room whose local pace drifted to be republished in
-place (a hot reload, or a checkpoint rebuild of the room). No such failure
-has been observed.
 
 ## A6. Separate prepared character definitions from live materialization/policy
 

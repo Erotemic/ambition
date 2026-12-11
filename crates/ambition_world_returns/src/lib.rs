@@ -327,45 +327,96 @@ pub fn remaining_in(
 
 /// OW5: the live authority of each occurrence in `retiring` ends with its
 /// room, so its remaining interval becomes its dormant deadline:
-/// `session_elapsed + live_remaining`.
+/// `session_elapsed + live_remaining`, by (room definition id, authored id),
+/// with the live room the move is written from.
 ///
 /// A live timer runs at its room's pace and the session clock at the shared
 /// one, so the deadline recorded at the first departure can disagree with the
-/// timer by the time the room retires. The record keeps its owners: the body
-/// that leaves last does not take over another participant's break. Only a
-/// record that exists moves (an occurrence with no reconstruction recipe has
-/// none), and the move is logged as a write of its room, as the mirrors' are.
-/// It runs in `lifecycle::RoomRetirement`, which the publication runs at its
-/// accepted cut, before the room's bodies go; a refused publication never
-/// reaches it.
-pub fn transfer_live_returns(
-    retiring: Res<ambition_platformer2d_shared_tangle::lifecycle::RetiringResidents>,
-    elapsed: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<GameplayElapsed>,
-    rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
-    timers: Query<(&ambition_combat::components::FeatureId, &RespawnTimer), With<FeatureSimEntity>>,
-    mut schedule: SessionWorldMut<WorldTimeSchedule>,
-    tick: Option<Res<ambition_time::SimTick>>,
-) {
-    // A session with no return record has nothing to transfer.
+/// timer by the time the room retires. Only a record of `schedule` moves (an
+/// occurrence with no reconstruction recipe has none). The commit applies
+/// these ([`transfer_live_returns`]); a candidate the same publication builds
+/// reads them first, on a copy ([`remaining_after_retiring`]).
+fn retiring_returns(
+    world: &World,
+    schedule: &WorldTimeSchedule,
+    retiring: &[Entity],
+) -> Vec<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, String, String, f32)> {
+    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, live_room_of};
+    let (Some(elapsed), Some(rooms)) = (
+        session_world_component::<GameplayElapsed>(world),
+        session_world_component::<ambition_platformer2d_world::rooms::RoomSet>(world),
+    ) else {
+        return Vec::new();
+    };
     if schedule.records().next().is_none() {
+        return Vec::new();
+    }
+    retiring
+        .iter()
+        .filter_map(|&entity| {
+            let body = world.get_entity(entity).ok().filter(|body| body.contains::<FeatureSimEntity>())?;
+            let feature = body.get::<ambition_combat::components::FeatureId>()?;
+            let timer = body.get::<RespawnTimer>()?;
+            let live = live_room_of(body.get::<InRoomInstance>(), body.get::<LiveRoomInstance>())?;
+            let definition = ambition_platformer2d_world::rooms::live_room_definition_in(world, Some(live))?;
+            let room = &rooms.spec(definition).id;
+            schedule
+                .holds(room, feature.as_str())
+                .then(|| (live, room.clone(), feature.as_str().to_string(), elapsed.0 + timer.0))
+        })
+        .collect()
+}
+
+/// Move each retiring occurrence's record to its live remainder
+/// ([`retiring_returns`]), keeping its owners: the body that leaves last does
+/// not take over another participant's break. The move is logged as a write
+/// of its room, as the mirrors' are. It runs in `lifecycle::RoomRetirement`,
+/// which the publication runs at its accepted cut, before the room's bodies
+/// go; a refused publication never reaches it.
+pub fn transfer_live_returns(world: &mut World) {
+    let Some(retiring) = world
+        .get_resource::<ambition_platformer2d_shared_tangle::lifecycle::RetiringResidents>()
+        .map(|retiring| retiring.0.clone())
+    else {
+        return;
+    };
+    let Some(schedule) = session_world_component::<WorldTimeSchedule>(world) else {
+        return;
+    };
+    let moves = retiring_returns(world, schedule, &retiring);
+    if moves.is_empty() {
         return;
     }
-    for entity in retiring.0.iter().copied() {
-        let Ok((feature, timer)) = timers.get(entity) else {
-            continue;
-        };
-        let Some(definition) = rooms.definition_of(entity) else {
-            continue;
-        };
-        let room = &rooms.rooms().spec(definition).id;
-        if !schedule.holds(room, feature.as_str()) {
-            continue;
-        }
-        let written = rooms.live().of(entity).zip(tick.as_deref()).map(|(room, tick)| {
-            ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
-        });
-        schedule.reschedule_from(written, room, feature.as_str(), elapsed.0 + timer.0);
+    let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
+    let Some(mut schedule) =
+        ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut::<WorldTimeSchedule>(world)
+    else {
+        return;
+    };
+    for (live, room, feature, due) in moves {
+        let written = tick.map(|tick| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room: live, tick });
+        schedule.reschedule_from(written, &room, &feature, due);
     }
+}
+
+/// What [`remaining_scheduled_returns`] will answer once a publication that
+/// retires `retiring` has moved their live returns: the facts a candidate of
+/// that same publication is built from, so a room rebuilt in place (a hot
+/// reload, a reset) keeps the remainder its live timers had. Reads a copy and
+/// changes nothing.
+pub fn remaining_after_retiring(world: &World, retiring: &[Entity]) -> BTreeMap<(String, String), f32> {
+    let Some(schedule) = session_world_component::<WorldTimeSchedule>(world) else {
+        return BTreeMap::new();
+    };
+    let moves = retiring_returns(world, schedule, retiring);
+    if moves.is_empty() {
+        return remaining_in(schedule, world);
+    }
+    let mut schedule = schedule.clone();
+    for (_, room, feature, due) in moves {
+        schedule.reschedule_from(None, &room, &feature, due);
+    }
+    remaining_in(&schedule, world)
 }
 
 /// The participants whose bodies are in the live room of `entity`, in seat

@@ -406,6 +406,9 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 use ambition_platformer2d_construction::CommitMoment;
                 facts.set_scheduled_returns(match moment {
                     CommitMoment::Now => ambition_world_returns::remaining_scheduled_returns(world),
+                    CommitMoment::AfterRetiring(retiring) => {
+                        ambition_world_returns::remaining_after_retiring(world, retiring)
+                    }
                     CommitMoment::AfterAFreshRun => Default::default(),
                     CommitMoment::AfterTheRestore(replay) => {
                         ambition_world_returns::remaining_after_restore(world, replay)

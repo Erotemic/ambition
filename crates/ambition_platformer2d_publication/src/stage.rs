@@ -152,8 +152,17 @@ pub(crate) fn construct_room_candidate(
         let facts = match facts {
             // Read HERE, on the world this commit lands in — not with the
             // plan, which a replay commits again after the save has moved.
+            // A publication that retires residents moves what must outlive
+            // them at its cut (OW5: a live return timer's remainder); a room it
+            // rebuilds in place is built from what that leaves.
             crate::CommitFactsSource::TheWorldAtTheCommit => {
-                ambition_platformer2d_construction::PersistedFates::of_world(world)
+                use ambition_platformer2d_construction::{CommitMoment, PersistedFates};
+                let retiring: Vec<_> = world
+                    .get::<transaction::PendingWorldReplacement>(publication.0)
+                    .map(|pending| pending.outgoing_entities().into_iter().collect())
+                    .unwrap_or_default();
+                let moment = if retiring.is_empty() { CommitMoment::Now } else { CommitMoment::AfterRetiring(&retiring) };
+                PersistedFates::saved_in(world).as_of(world, moment)
             }
             // ⛔ NOT THE WORLD. The session of this room is not live yet, so
             // the save and the schedule in the world are another session's.

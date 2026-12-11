@@ -646,7 +646,7 @@ impl PendingWorldReplacement {
 
     /// Every outgoing body, so the transaction can DECLARE what publication is
     /// about to do to the identities standing on them.
-    fn outgoing_entities(&self) -> BTreeSet<bevy::ecs::entity::Entity> {
+    pub(crate) fn outgoing_entities(&self) -> BTreeSet<bevy::ecs::entity::Entity> {
         self.outgoing.iter().map(|(entity, _)| *entity).collect()
     }
 }

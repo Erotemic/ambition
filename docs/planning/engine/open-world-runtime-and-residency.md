@@ -229,8 +229,8 @@ left. After the fix the record was 4.517 and 3.767 s were left. The
 no-drift control kept 3.517 and 2.767 in both runs. Not built: the native
 acceptance below (actual hold and slowdown paces, a room that stays live, a
 return already due, a rewind across the replacement), and a publication that
-retires and rebuilds the same occurrence in one commit. That candidate still
-reads the deadline from before the transfer. The world-returns, publication,
+retires and rebuilds the same occurrence in one commit (all built or closed
+on 2026-12-11, below). The world-returns, publication,
 breakables and items crate tests pass, as do 181 respawn, regrowth, rewind,
 breakable, two-room, checkpoint and crossing app tests (rl_sim).
 
@@ -254,7 +254,19 @@ cases:
   setup writes, so each is rebased into the rollback baseline
   (`rebase_rollback_history`; `bob_goes_from` now rebases its move).
 
-The same-occurrence rebuild remains, as above.
+**Same-occurrence rebuild done 2026-12-11.** A publication that retires
+residents and builds a room in place (the hot reload and the reset go
+through `replace_live_world`) builds its candidate from
+`CommitMoment::AfterRetiring(outgoing)`. The world-returns source answers
+that moment with `remaining_after_retiring`. That function applies, to a
+copy of the schedule, the same moves the commit's `transfer_live_returns`
+then writes, and both take them from one function (`retiring_returns`), so
+the candidate and the commit cannot disagree. Preparation changes nothing
+live. A temporary probe in the held-room run read 5.450 s from the
+projection, which is the live remainder, against 4.467 s from `Now`; at the
+shared pace the two agree. The world-returns, construction, publication and
+runtime crate tests pass, as do 308 respawn, regrowth, replay, reload,
+breakable, checkpoint, two-room, restore and rewind app tests.
 
 The audit that opened the case follows.
 

@@ -26,6 +26,10 @@ pub enum CommitMoment<'a> {
     AfterAFreshRun,
     /// After the consequences of this checkpoint restore have run.
     AfterTheRestore(&'a ambition_combat::events::RoomReplayAdmitted),
+    /// After the publication that retires these residents has moved what
+    /// must outlive them (`lifecycle::RoomRetirement`): what a room it
+    /// rebuilds in place is built from.
+    AfterRetiring(&'a [bevy::prelude::Entity]),
 }
 
 /// One domain's part of the facts a commit builds from at a moment.

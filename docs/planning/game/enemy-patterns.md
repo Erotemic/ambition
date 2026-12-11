@@ -28,8 +28,8 @@ Two enemies differ in their pattern, not only in their numbers.
 | pack spacing | `MeleeTactics::waits_its_turn`, `lurk_px` | hangs back behind an ally; waits beside a foe above it |
 | hit and run | `BrainProfile::retreat_after_swing_s`, `MeleeTactics::flinch_back_s` | backs off after a swing / when hit |
 | pacing | `BrainProfile::attack_cooldown_s` | the gap between swings |
-| telegraph length | the action set's `windup_s` | how long the windup row is held |
-| charge | `Lunge(rush_px)` | stands through its windup, then runs `rush_px` over its strike, which is live the whole way; the rush counts as reach, so the charge starts from as far as it will run |
+| telegraph length | a move's `Startup` window or an action set's `windup_s` | the time the windup row plays |
+| charge | a `Set` impulse with a `HoldVelocity` event, or `Lunge(rush_px)` | warning, then forward movement while the strike is live. The controller counts that movement in the reach. |
 | pounce | `Lunge(rush_px, leap_speed)` | the charge leaves the ground: an arc under its gravity |
 | attack by distance | a running attack (`attack_dash` in the character's moveset file) | a body in a run reads its running attack's reach and presses it (`BrainSnapshot::running`); standing, its standing attack |
 | ranged tell | `BrainProfile::ranged_volley` (skirmisher) | `windup_s` of warning before it fires |
@@ -54,7 +54,7 @@ The primeval trail and Castle Godwin rows state their cues (2026-10-30, the `ene
 Row names are the contract. A sheet without a row draws as before (`PinnedRow`).
 
 - **`notice`:** pinned while the brain is noticing. A startle: head up and turned to the player, crest or frill raised.
-- **`windup`:** pinned over a melee swing's startup, a skirmisher's volley windup, and a flyer's tell before its dive. An exaggerated, held anticipation pose: crouched, cocked, horns down. Every frame is the full pose, because the row loops on the sim clock and only a small shiver is allowed.
+- **`windup`:** pinned over a melee swing's startup, a skirmisher's volley windup, and a flyer's tell before its dive. A held pose is suitable for a variable-length tell. A row that matches the authored startup time can show the weapon rise and start to fall, as the Barrow Wight does.
 - **`attack_side`:** the strike. It is played by the move's progress over the whole move, so the frames after the windup land on the strike and the recovery. A row alias (`ROW_ALIASES`) can name another clip, e.g. the raptor's `attack_side` is its `pounce`.
 
 The pin system is `ambition_combat::telegraph_rows::pin_telegraph_rows` (`crates/ambition_combat/src/telegraph_rows.rs`). It runs after the fade rows, and leaves another writer's pin alone.

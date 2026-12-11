@@ -10954,6 +10954,30 @@ fn any_body_that_leaves_play_loses_its_move_however_it_left() {
     }
 }
 
+#[test]
+fn a_defeated_body_loses_its_move_and_cannot_start_another() {
+    use ambition_characters::actor::{BodyHealth, Health};
+
+    let (mut app, body) = buffer_app(swat_moveset(), 0.5);
+    app.add_systems(Update, end_moves_for_bodies_out_of_play.before(trigger_moveset_moves));
+    app.world_mut().entity_mut(body).insert(BodyHealth::new(Health::new(1)));
+    set_frame(&mut app, body, |frame| frame.melee_pressed = true);
+    app.update();
+    assert_eq!(playing(&app, body).as_deref(), Some("swat"));
+
+    let strike = app.world_mut().spawn_empty().id();
+    app.world_mut().get_mut::<MovePlayback>(body).unwrap().live_boxes.push((0, strike));
+    app.world_mut().get_mut::<BodyHealth>(body).unwrap().damage(1);
+    set_frame(&mut app, body, |frame| frame.melee_pressed = false);
+    app.update();
+    assert_eq!(playing(&app, body), None);
+    assert!(app.world().get_entity(strike).is_err());
+
+    set_frame(&mut app, body, |frame| frame.melee_pressed = true);
+    app.update();
+    assert_eq!(playing(&app, body), None);
+}
+
 /// ACT1: a reaction that interrupted the victim's move ends THAT use of it.
 /// The verdict names the occurrence, so one read after the victim started
 /// another move leaves the new one playing.

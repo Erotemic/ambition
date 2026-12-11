@@ -59,7 +59,7 @@ pub use continuity::{
     restore_occurrence_baseline,
 };
 pub use custody_horizon::{CustodyBaseline, capture_custody_baseline, live_custody_rows};
-pub use departure::{DEPARTURE_GIVE_UP_S, Departure, DepartureState, Destination};
+pub use departure::{DEPARTURE_GIVE_UP_S, Departure, DepartureState, Destination, TripEnd};
 pub use durable_horizon::{DurableHorizonSet, DurableRestoreSet, DurableSectionApp, RestoreSection, SaveRestored};
 pub use horizon::{
     CheckpointCapture, CheckpointCommitted, CheckpointEstablish, CheckpointEstablishRequested,

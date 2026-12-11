@@ -286,6 +286,15 @@ morning; both are implemented, see **Landed 2026-12-11** after it):
   is the primary player's, as before (Sanic, Mary-O's warp pipes). Two
   castles that end together each send their own taker on, and a castle Bob
   ends moves Bob, not her.
+- *The trip reports how it ended (2026-12-11).* A game had to rebuild that
+  from outside: Mary-O matched admitted replay messages against its
+  departures' `Replaying` states and their rooms, a copy of the driver's own
+  rule. The engine now settles each trip right after replay admission and
+  before any game rule (`settle_departures`, `DepartureOutcomeSet`) and
+  reports it for one tick as `Departure::ended()`: `Arrived`,
+  `Replayed { room }` or `Stayed`. Nothing has to acknowledge it. Mary-O's
+  lap restart reads it and no longer reads replay messages; the
+  request half stays in `DepartureSet`.
 - *Witnesses* (`ambition_demo_mary_o_app`):
   `a_castle_is_its_rooms::one_switch_ends_its_own_castle_and_no_other`
   (her lizard dies, the rescue plays in her room only, a second live castle

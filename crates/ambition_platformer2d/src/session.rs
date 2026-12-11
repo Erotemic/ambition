@@ -25,10 +25,11 @@ pub use ambition_platformer2d_runtime::{
     SnapshotSchemaFingerprint,
 };
 /// A level that is done leaves for its next room: ask the mode owner's
-/// [`Departure`]; the engine's [`DepartureSet`] carries it out.
-pub use ambition_platformer2d_runtime::room_departure::DepartureSet;
+/// [`Departure`]; the engine's [`DepartureSet`] carries it out, and
+/// [`DepartureOutcomeSet`] reports how the trip ended ([`Departure::ended`]).
+pub use ambition_platformer2d_runtime::room_departure::{DepartureOutcomeSet, DepartureSet};
 pub use ambition_platformer2d_shared_tangle::lifecycle::{
-    Arrival, Departure, DepartureState, Destination, ModeVisit,
+    Arrival, Departure, DepartureState, Destination, ModeVisit, TripEnd,
 };
 pub use ambition_platformer2d_shared_tangle::lifecycle::{
     insert_session_world_component, session_world_component, session_world_component_mut,

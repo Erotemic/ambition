@@ -735,14 +735,6 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         ),
     },
     PackDerivedFamily {
-        domain: ambition_dialog::DIALOGUE_SETTINGS_SCHEMA,
-        publish: crate::dialogue::settings::publish_dialogue,
-    },
-    PackDerivedFamily {
-        domain: ambition_cutscene::content_schema::CUTSCENE_SETTINGS_SCHEMA,
-        publish: crate::dialogue::settings::publish_cutscenes,
-    },
-    PackDerivedFamily {
         domain: ambition_combat::room_rules::ROOM_RULES_SCHEMA,
         publish: publish_room_rules,
     },
@@ -886,6 +878,16 @@ enum Statement {
 }
 
 const PACK_RULES: &[PackRules] = &[
+    PackRules {
+        domain: ambition_dialog::DIALOGUE_SETTINGS_SCHEMA,
+        state: |world, pack, statement| state_pack_rules::<ambition_dialog::DialogSettings>(
+            world, pack, ambition_dialog::DIALOGUE_SETTINGS_SCHEMA, RulesScope::UntaggedRooms, statement),
+    },
+    PackRules {
+        domain: ambition_cutscene::content_schema::CUTSCENE_SETTINGS_SCHEMA,
+        state: |world, pack, statement| state_pack_rules::<ambition_cutscene::CutsceneSettings>(
+            world, pack, ambition_cutscene::content_schema::CUTSCENE_SETTINGS_SCHEMA, RulesScope::UntaggedRooms, statement),
+    },
     // The CPU difficulty ladder of this binary: every room, the hosted Smash
     // stage too. A game that ships its own rows declares them for its mode,
     // and the narrower scope wins there.

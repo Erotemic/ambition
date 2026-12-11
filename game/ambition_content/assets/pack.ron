@@ -90,6 +90,8 @@
         (path: "data/movesets/dangling_pointer.ron", schema: "moveset", version: 1),
         (path: "data/movesets/shock_warden.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_raid_swordsman.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/goblin_forest_spear.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/goblin_brute_maul.ron", schema: "moveset", version: 1),
         (path: "data/movesets/treant.ron", schema: "moveset", version: 1),
         (path: "data/movesets/dragon_family.ron", schema: "moveset", version: 1),
         (path: "data/movesets/cyclops.ron", schema: "moveset", version: 1),

@@ -1,7 +1,7 @@
 # Goblin movement attack candidates
 
-Status: the raid swordsman uses the running cut. The other new rows are
-animation candidates.
+The raid swordsman uses the running cut and the planted sword cut.
+The other new rows are animation candidates.
 
 These use the shared goblin part rig and locomotion vocabulary. The existing
 selected Smash dash attack (rolling headbutt), forward air (overhead chop), and
@@ -26,6 +26,9 @@ not trail or spark intensity.
 The new rows publish on the three Smash skins, the intro raider, and the
 relevant subset on the spear and hammer jobs. The raid swordsman's
 `attack_dash` plays `running_cut` with contact from 0.16 to 0.24 seconds.
+The move carries the swordsman forward during the first 0.24 seconds and
+then stops. The sword occupies the lower lane in the contact frames.
+Scout can step out and return during recovery.
 The selected fighter `air_forward` retains the authored contact
 frame 3 of 8; do not assume the runtime RON move windows are already in sync.
 

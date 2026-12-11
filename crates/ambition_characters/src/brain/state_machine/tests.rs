@@ -1706,6 +1706,25 @@ mod melee_tactics {
         assert!(!out.melee_pressed);
     }
 
+    #[test]
+    fn a_brute_that_backs_out_makes_room_to_turn() {
+        let mut brain = brute(MeleeTactics { backs_out_of_melee_gap: true, ..Default::default() });
+        let mut state = snap(0.0, ae::Vec2::new(18.0, 0.0));
+        state.actor_facing = -1.0;
+        state.actor_half_width = 20.0;
+        state.melee_gap_px = 13.0;
+        state.melee_reach = Some(31.0);
+
+        let out = tick(&mut brain, &state);
+        assert!(out.locomotion.x < 0.0);
+        assert!(!out.melee_pressed);
+
+        state.target_pos.x = 24.0;
+        let out = tick(&mut brain, &state);
+        assert_eq!(out.facing, 1.0);
+        assert!(out.melee_pressed);
+    }
+
     /// Footsies: it holds just out of reach, then commits in, faster than it
     /// walks.
     #[test]

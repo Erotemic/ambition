@@ -105,6 +105,11 @@ Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `doc
   before starting the attack. Rendered Sandbox takes show both attacks
   reaching Scout after a backstep. Ledge behavior needs review.
   [Combat quality review](character-combat-quality.md#first-vertical-slice).
+- The Raider, Forest Spearman and Goblin Brute use the same backstep. It
+  also makes space to turn when a target crosses behind the body within
+  its turn band. The solo Raider used to cut away from Scout in that
+  position. It now backs up, turns, and lands the standing cut.
+  `a_brute_that_backs_out_makes_room_to_turn` checks the decision.
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

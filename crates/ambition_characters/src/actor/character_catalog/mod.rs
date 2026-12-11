@@ -193,17 +193,31 @@ impl CharacterCatalog {
         situation: BarkSituation,
         rotation: u32,
     ) -> Option<&str> {
-        let entry = self.get(character_id)?;
-        // A generation is an earlier look of its lineage's character and may
-        // set only presentation fields, so it speaks with that character's
-        // voice; so does a form (`form_of`), another look of one character.
-        let voice_of = |other: &str| {
-            (other != character_id).then(|| self.get(other)?.bark(situation, rotation)).flatten()
-        };
-        entry
-            .bark(situation, rotation)
-            .or_else(|| voice_of(entry.generation.as_ref()?.lineage.as_str()))
-            .or_else(|| voice_of(entry.form_of.as_deref()?))
+        self.voices(character_id).find_map(|row| row.bark(situation, rotation))
+    }
+
+    /// The rows whose lines this character speaks, in the order they answer:
+    /// its own, then the character it is a generation of, then the one it is
+    /// a form of. A generation is an earlier look of its lineage's character
+    /// and may set only presentation fields, so it speaks with that
+    /// character's voice; so does a form (`form_of`), another look of one
+    /// character.
+    fn voices(&self, character_id: &str) -> impl Iterator<Item = &CharacterCatalogEntry> {
+        let entry = self.get(character_id);
+        let other = |other: Option<&str>| other.filter(|other| *other != character_id).and_then(|other| self.get(other));
+        let lineage = entry.and_then(|entry| other(entry.generation.as_ref().map(|generation| generation.lineage.as_str())));
+        let form = entry.and_then(|entry| other(entry.form_of.as_deref()));
+        [entry, lineage, form].into_iter().flatten()
+    }
+
+    /// What this character says, as a value a prepared cast keeps: the same
+    /// lines [`Self::bark_line`] answers, with no catalog needed to read them.
+    pub fn voice(&self, character_id: &str) -> CharacterVoice {
+        CharacterVoice(
+            self.voices(character_id)
+                .map(|row| (row.barks.clone(), row.fallback_dialogue.clone()))
+                .collect(),
+        )
     }
 
     /// The sheet this character's melee draws from, if it authored one.
@@ -749,3 +763,17 @@ mod tests {
 
 #[cfg(test)]
 pub(crate) mod test_fragments;
+
+/// A character's lines with the voices it falls back to
+/// ([`CharacterCatalog::voice`]): each voice's pools and its
+/// `fallback_dialogue`, in the order they answer.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct CharacterVoice(Vec<(CharacterBarks, Vec<String>)>);
+
+impl CharacterVoice {
+    /// What this character says in `situation`, as
+    /// [`CharacterCatalog::bark_line`] answers it.
+    pub fn line(&self, situation: BarkSituation, rotation: u32) -> Option<&str> {
+        self.0.iter().find_map(|(barks, fallback)| entry::pick_line(barks, fallback, situation, rotation))
+    }
+}

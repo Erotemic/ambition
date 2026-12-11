@@ -518,7 +518,7 @@ pub fn cancel_directed_work(
     // Its brain is still on the leg it was walking: its preset again starts
     // it fresh, as a new direction does.
     use ambition_characters::control::brain_binding::{AutonomousSource, BrainBinding};
-    let fresh = match entity.get::<BrainBinding>().map(|binding| &binding.source) {
+    let fresh: Option<BrainCommand> = match entity.get::<BrainBinding>().map(|binding| &binding.source) {
         Some(AutonomousSource::CatalogPreset(preset)) => entity.get::<SimId>().map(|id| {
             let at = entity.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>().map(|room| room.0);
             BrainCommand::use_preset(LiveBodyId::new(id.clone(), at), preset.clone())

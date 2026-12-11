@@ -1,16 +1,17 @@
 use super::*;
 use ambition_vfx::vfx::VfxInRoom;
-use ambition_characters::actor::character_catalog::{CharacterCatalog, CharacterCatalogData};
+use ambition_characters::actor::character_catalog::CharacterCatalogFragment;
+use ambition_characters::prepared::{CharacterCatalogAppExt, PreparedCharacterRegistry};
 use ambition_combat::components::ActorIdentity;
 use ambition_combat::components::ActorDisposition;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_platformer2d_core as ae;
 use bevy::prelude::{App, Update};
 
-/// A catalog with one pettable character and one that is not.
-fn catalog() -> CharacterCatalog {
-    let data: CharacterCatalogData = ron::from_str(
-        r#"(
+/// The prepared cast of a catalog with one pettable character and one that
+/// is not.
+fn cast() -> PreparedCharacterRegistry {
+    let text = r#"(
             brain_presets: { "idle": StandStill },
             action_set_presets: { "peaceful": (move_style: Walk) },
             characters: {
@@ -34,16 +35,19 @@ fn catalog() -> CharacterCatalog {
                     default_action_set: "peaceful",
                 ),
             },
-        )"#,
-    )
-    .expect("the fixture catalog parses");
-    CharacterCatalog::from_data(data)
+        )"#;
+    let mut app = App::new();
+    app.register_character_catalog_fragment(
+        CharacterCatalogFragment::from_ron("fixture", Some("good_dog"), text).expect("the fixture catalog parses"),
+    );
+    app.finish();
+    app.world().resource::<PreparedCharacterRegistry>().clone()
 }
 
 fn app() -> App {
     let mut app = App::new();
     app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
-    app.insert_resource(catalog());
+    app.insert_resource(cast());
     app.insert_resource(ambition_time::WorldTime::new(0.0, 1.0 / 60.0));
     app.add_message::<PetRequested>();
     app.add_message::<VfxInRoom>();

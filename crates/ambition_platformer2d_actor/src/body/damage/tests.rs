@@ -2629,6 +2629,11 @@ fn a_lethal_hit_kills_without_speaking_a_hit_bark() {
             ),
         ),
         );
+        // A struck body speaks from the prepared cast of that catalog.
+        let cast = ambition_characters::prepared::prepare_cast_for_test(
+            app.world().resource::<ambition_characters::actor::character_catalog::CharacterCatalog>(), [],
+        );
+        app.insert_resource(cast);
         app.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
         install_hit_reaction_consumers(&mut app);
         app.init_resource::<CapturedBubbles>();
@@ -3145,6 +3150,11 @@ fn a_struck_body_barks_as_the_character_it_is_wearing() {
                 ambition_characters::actor::character_catalog::parse_catalog(TWO_FORMS),
             ),
         );
+        // A struck body speaks from the prepared cast of that catalog.
+        let cast = ambition_characters::prepared::prepare_cast_for_test(
+            app.world().resource::<ambition_characters::actor::character_catalog::CharacterCatalog>(), [],
+        );
+        app.insert_resource(cast);
         app.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
         install_hit_reaction_consumers(&mut app);
         app.init_resource::<CapturedBubbleTexts>();

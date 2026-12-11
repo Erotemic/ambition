@@ -379,7 +379,6 @@ fn drop_parent(
 
 #[derive(SystemParam)]
 pub struct FeatureHitCatalogs<'w> {
-    pub characters: Res<'w, ambition_characters::actor::character_catalog::CharacterCatalog>,
     /// AD8: the prepared cast, so a struck or provoked character speaks in its
     /// OWN voice rather than the engine's. `Option` because a bare engine App
     /// legitimately has no prepared cast — the same shape the ambient ticker
@@ -441,9 +440,8 @@ pub fn apply_feature_hit_events(
     // Bevy's parameter ceiling and two more bare `Res` put it over. See
     // [`BarkDraw`].
     bark_draw: BarkDraw<'_, '_>,
-    // Authored character voice for struck NPCs. This resource is required:
-    // a production App that omitted provider catalog composition is malformed,
-    // and must not silently degrade to anonymous barks.
+    // The session's prepared cast (a struck NPC's own voice), its generation
+    // and the item catalog.
     catalogs: FeatureHitCatalogs,
     mut breakables: Query<
         (
@@ -565,7 +563,6 @@ pub fn apply_feature_hit_events(
         return;
     }
     let base_feel = bark_draw.feel();
-    let catalog = &*catalogs.characters;
     // Wave-1 follow-up: apply the player's outgoing power-slider scale to their
     // MELEE, the way `ProjectileKind::spec` already scales player projectiles.
     // Enemy melee (a non-`PlayerSlash` source) is untouched; incoming
@@ -728,7 +725,7 @@ pub fn apply_feature_hit_events(
             };
             if apply_actor_hit(
                 event_for_body,
-                catalog,
+                catalogs.prepared.get(),
                 actor_entity,
                 *disposition,
                 ruleset_owns_death,

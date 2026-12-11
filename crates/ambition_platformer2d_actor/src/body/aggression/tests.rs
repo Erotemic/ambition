@@ -53,7 +53,6 @@ fn a_body_with_no_provoked_policy_cannot_be_provoked() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_anonymous_npc(&mut app);
@@ -137,7 +136,6 @@ fn npc_flips_hostile_with_a_grudge_against_its_attacker() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     // This accepted hit reaches the body's strike threshold.
@@ -181,7 +179,6 @@ fn a_pending_challenge_defers_the_flip_until_its_grace_elapses() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, tick_pending_challenges);
     let actor = app
@@ -230,7 +227,6 @@ fn npc_below_the_threshold_stays_peaceful() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_npc_with_strikes(&mut app, NPC_HOSTILE_STRIKE_THRESHOLD - 2);
@@ -252,7 +248,6 @@ fn a_challenge_flips_a_peaceful_npc_hostile_with_zero_strikes() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_npc_with_strikes(&mut app, 0);
@@ -291,7 +286,6 @@ fn a_repeat_stimulus_preserves_an_already_hostile_brain_state() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_npc_with_strikes(&mut app, 0);
@@ -440,7 +434,6 @@ fn a_flying_npc_stays_flying_when_it_is_provoked() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_flying_npc(&mut app);
@@ -538,7 +531,6 @@ fn a_provoked_body_keeps_the_health_pool_its_character_authored() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_character_npc(&mut app, &npc_cast(Some(false), Some(9)));
@@ -607,7 +599,6 @@ fn provoking_a_driven_body_changes_its_mind_and_not_its_driver() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
 
@@ -708,7 +699,6 @@ fn an_unauthored_body_gets_the_undescribed_pool_before_anybody_hits_it() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_character_npc(&mut app, &npc_cast(Some(false), None));
@@ -748,7 +738,6 @@ fn an_un_challenged_passive_npc_ignores_damage() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_npc_with_strikes(&mut app, 0);
@@ -785,7 +774,6 @@ fn a_provocation_is_durable_exactly_when_the_player_causes_it_and_a_release_clea
         app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
         app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
         app.add_message::<crate::body::ReleaseProvocation>();
         app.add_message::<crate::body::BrainCommand>();
@@ -942,7 +930,6 @@ fn authored_provocation_app() -> (
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_character_npc(&mut app, &cast);
@@ -1050,7 +1037,6 @@ fn a_provocation_keeps_the_placements_authored_brain_key() {
     app.add_message::<ActorStimulus>();
         app.add_message::<ambition_vfx::vfx::VfxInRoom>();
         app.init_resource::<GameplayBanner>();
-        app.insert_resource(CharacterCatalog::empty());
     app.add_message::<ambition_persistence::npc_provocation::NpcProvocationChanged>();
     app.add_systems(Update, apply_actor_stimuli);
     let npc = spawn_npc_with_strikes(&mut app, 0);

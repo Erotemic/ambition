@@ -276,10 +276,38 @@ nameplate policy are also prepared facts. Their readers use `SessionCast`;
 publication alone changes neither. Both consumer tests fail when a reader
 prefers the published cast before activation.
 
-**Open:** rest rows, petting, barks and form selection still have catalog
-readers in the actor kernel. Move each runtime fact to its prepared owner and
-use the active session generation. Keep build-time catalog assembly separate.
-Do not infer a wholesale type split from the saved reader counts.
+**The four runtime catalog readers moved (2026-12-11).** Rest rows,
+petting, barks and form selection were read from the build-time
+`CharacterCatalog` inside the simulation. A reload's catalog therefore
+reached them before its cast was activated. Each is now a field of
+`PreparedCharacterDefinition`, folded from the catalog generation prepared
+with the cast, and read through `SessionCast`, as cues and nameplates
+already were:
+
+| Field | What it holds | Who reads it |
+| --- | --- | --- |
+| `petting` | the row's `petting` | `apply_pet_requests`, `advance_pet_beats` |
+| `voice` (`CharacterVoice`) | the row's pools and `fallback_dialogue`, then its lineage's, then its `form_of`'s | the idle ticker, hit and provoked barks, conversation-cut barks, the struck-body bark in `apply_actor_hit` |
+| `rest_row` | the row's `rest_row` | `pin_rest_rows`, which no longer keeps its own copy of the catalog |
+| `form_of` | the row's `form_of` | `form_change::character_of` |
+
+`voice` uses the same fallback order as `CharacterCatalog::bark_line`:
+both walk the one `voices` list and pick lines with `pick_line`. The damage
+system's `FeatureHitCatalogs` no longer holds the character catalog.
+Build-time catalog assembly is unchanged.
+
+Run:
+- actor lib (574), characters lib (582), and the rest-row, form-change and
+  wear unit tests;
+- `app_it` filtered on `pet companion_dog app_local_catalog bark provoke`:
+  20 passed;
+- `app_it` on `resolved_combat_tuning two_scientists hall`: 38 passed and 2
+  failed. Both failures are in `hall_transition_cover`, where
+  `gram_reaper_basis_node` (added 2026-12-10) has no realized sheet in this
+  checkout; its art is not published here.
+
+The prepared definition now carries both a voice for each character and
+these runtime facts; this is not a wholesale type split.
 
 **Destination:** logical prepared-definition, action-execution, intent-policy,
 asset-materialization and session-activation owners. Keep a tightly coupled

@@ -11,12 +11,11 @@
 //! ([`PinnedRow`]): a conductor that pins a row of its own wins, and the pin
 //! is a function of the tick, so a rewind draws the same frame.
 
-use ambition_characters::actor::character_catalog::CharacterCatalog;
+use ambition_characters::session_cast::SessionCast;
 use ambition_characters::actor::CharacterForm;
 use super::PinnedRow;
 use ambition_time::SimTick;
 use bevy::prelude::*;
-use std::collections::BTreeMap;
 
 /// The length of a tick, for the clock of a rest row (s).
 const TICK_S: f32 = 1.0 / 60.0;
@@ -40,21 +39,15 @@ pub const REST_ROW_WRITER: &str = "rest_row";
 /// 2026-10-14). The pin now names its writer.
 pub fn pin_rest_rows(
     tick: Res<SimTick>,
-    catalog: Res<CharacterCatalog>,
-    mut rest_rows: Local<BTreeMap<String, String>>,
+    cast: SessionCast,
     bodies: Query<(Entity, &CharacterForm, Has<PinnedRow>)>,
     mut pins: Query<&mut PinnedRow>,
     mut commands: Commands,
 ) {
-    if catalog.is_changed() {
-        rest_rows.clear();
-        rest_rows.extend(catalog.data().characters.iter().filter_map(|(id, character)| {
-            character.rest_row.as_ref().map(|row| (id.clone(), row.clone()))
-        }));
-    }
+    let cast = cast.get();
     let elapsed = tick.get() as f32 * TICK_S;
     for (entity, worn, has_pin) in &bodies {
-        let row = rest_rows.get(worn.id()).map(String::as_str);
+        let row = cast.and_then(|cast| cast.get(worn.id())?.rest_row.as_deref());
         if !has_pin && row.is_none() {
             continue;
         }
@@ -78,9 +71,11 @@ pub fn pin_rest_rows(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_characters::actor::character_catalog::CharacterCatalogData;
+    use ambition_characters::actor::character_catalog::CharacterCatalogFragment;
+    use ambition_characters::prepared::{CharacterCatalogAppExt, PreparedCharacterRegistry};
 
-    fn catalog() -> CharacterCatalog {
+    /// The prepared cast of a catalog with a giant and its whole look.
+    fn catalog() -> PreparedCharacterRegistry {
         let row = |name: &str, extra: &str| {
             format!(
                 r#""{name}": (
@@ -95,7 +90,7 @@ mod tests {
                 ),"#
             )
         };
-        let data: CharacterCatalogData = ron::from_str(&format!(
+        let text = format!(
             r#"(
                 brain_presets: {{ "idle": StandStill }},
                 action_set_presets: {{ "peaceful": (move_style: Walk) }},
@@ -103,9 +98,13 @@ mod tests {
             )"#,
             row("giant", ""),
             row("giant_whole", r#"rest_row: Some("armed_rest"),"#),
-        ))
-        .expect("the fixture catalog parses");
-        CharacterCatalog::from_data(data)
+        );
+        let mut app = App::new();
+        app.register_character_catalog_fragment(
+            CharacterCatalogFragment::from_ron("fixture", Some("giant"), &text).expect("the fixture catalog parses"),
+        );
+        app.finish();
+        app.world().resource::<PreparedCharacterRegistry>().clone()
     }
 
     /// A body that wears a character with a rest row has that row pinned; a
@@ -140,7 +139,7 @@ mod tests {
         *app.world_mut().get_mut::<CharacterForm>(plain).unwrap() = CharacterForm::new("giant_whole");
         app.update();
         assert_eq!(rows(&app, plain), vec!["armed_rest".to_string()]);
-        app.insert_resource(CharacterCatalog::empty());
+        app.insert_resource(PreparedCharacterRegistry::default());
         app.update();
         assert!(rows(&app, plain).is_empty());
         assert_eq!(rows(&app, fought), vec!["buck".to_string()]);

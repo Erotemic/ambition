@@ -2844,9 +2844,7 @@
         ),
         hall_dialogue_id: Some("hall_npc_tech_bro_disruptor"),
         ),
-        // The political-compass baron: a literal bear on two legs, the right
-        // pole of the faction joke (docs/storylines/cannon_expansions.md F6).
-        // Hall exhibit for now; no world placement yet.
+        // Coal supplier for the Frontier railway.
         "npc_coal_bear": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Coal Bear",

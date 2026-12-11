@@ -1,3 +1,12 @@
+title: frontier_coal_bear
+---
+<<present_speaker "npc_coal_bear">>
+Coal Bear: Careful with that wagon. I weighed every lump myself.
+-> Is this coal for the trains?
+    Coal Bear: Of course. I've got receipts for every load that came in.
+    Coal Bear: The dispatcher wants to see receipts for loads going out. An altogether different set of books.
+-> ‹go›
+===
 title: frontier_clerk
 ---
 <<present_speaker "npc_frontier_clerk">>

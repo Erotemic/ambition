@@ -1174,8 +1174,8 @@ mod tests {
                 source("world.sandbox_ldtk", "sandbox.ldtk", true),
                 source("world.intro_ldtk", "intro.ldtk", false),
                 source(
-                    "world.cut_rope_ldtk",
-                    "you_have_to_cut_the_rope.ldtk",
+                    "world.hall_of_bosses_ldtk",
+                    "hall_of_bosses.ldtk",
                     false,
                 ),
                 source("world.hall_ldtk", "hall_of_characters.ldtk", false),

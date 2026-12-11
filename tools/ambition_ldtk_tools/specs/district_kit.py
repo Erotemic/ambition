@@ -24,6 +24,7 @@ from ambition_ldtk_tools.ldtk.paths import default_worlds_dir  # noqa: E402
 
 WORLDS = default_worlds_dir()
 SANDBOX_LDTK = WORLDS / "sandbox.ldtk"
+HALL_OF_BOSSES_LDTK = WORLDS / "hall_of_bosses.ldtk"
 HUB_ROOM = "central_hub_complex"
 WALL = 16
 

@@ -16,8 +16,8 @@
     worlds: [
         (id: "world.sandbox_ldtk", file: "sandbox.ldtk", required: true),
         (id: "world.fantasy_ldtk", file: "fantasy.ldtk", map_title: Some("Fantasy")),
-        (id: "world.cut_rope_ldtk", file: "you_have_to_cut_the_rope.ldtk"),
         (id: "world.hall_ldtk", file: "hall_of_characters.ldtk"),
+        (id: "world.hall_of_bosses_ldtk", file: "hall_of_bosses.ldtk", map_title: Some("Hall of Bosses")),
         // The dinosaur dimension: the primeval trail, from the trailhead's
         // ring (gate address GENESIS) east to the tyrant's hall.
         (id: "world.dinosaur_ldtk", file: "dinosaur.ldtk"),

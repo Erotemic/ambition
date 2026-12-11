@@ -19,8 +19,7 @@
   "boss.ldtk": [
     "boss_green_room",
     "boss_lobby",
-    "boss_main_stage",
-    "hall_bossofthegame_stage"
+    "boss_main_stage"
   ],
   "dinosaur.ldtk": [
     "primeval_amber_vault",
@@ -57,8 +56,45 @@
     "evil_lower_godwin",
     "evil_other_founders",
     "evil_searchlight_moor",
-    "evil_searchlight_ridge",
-    "hall_wolfenstein_arena"
+    "evil_searchlight_ridge"
+  ],
+  "fantasy.ldtk": [
+    "combat_calibration_lab",
+    "drain_alley",
+    "first_system_boss",
+    "gate_stack_lower",
+    "intro_freight_yard",
+    "intro_gate_clearing",
+    "intro_high_meadow",
+    "intro_hobford",
+    "intro_hobford_lane",
+    "intro_millstream",
+    "intro_wake_room",
+    "intro_woods",
+    "pirate_sky_arena",
+    "under_town_pipes"
+  ],
+  "hall_of_bosses.ldtk": [
+    "flying_spaghetti_monster_arena",
+    "gnu_ton_approach",
+    "gnu_ton_arena",
+    "hall_barrow_king_tomb",
+    "hall_bossofthegame_stage",
+    "hall_gram_reaper_arena",
+    "hall_marshal_gallus_corral",
+    "hall_mockingbird_arena",
+    "hall_mockingbird_sky",
+    "hall_mother_lode_arena",
+    "hall_new_car_stage",
+    "hall_of_bosses",
+    "hall_supreme_leader_war_room",
+    "hall_warden_arena",
+    "hall_wolfenstein_arena",
+    "hunny_horror_arena",
+    "mode_collapse_arena",
+    "overflow_arena",
+    "trex_arena",
+    "you_have_to_cut_the_rope"
   ],
   "hall_of_characters.ldtk": [
     "hall_of_characters"
@@ -149,22 +185,6 @@
     "history_yap",
     "history_yellow_river"
   ],
-  "fantasy.ldtk": [
-    "combat_calibration_lab",
-    "drain_alley",
-    "first_system_boss",
-    "gate_stack_lower",
-    "intro_freight_yard",
-    "intro_gate_clearing",
-    "intro_high_meadow",
-    "intro_hobford",
-    "intro_hobford_lane",
-    "intro_millstream",
-    "intro_wake_room",
-    "intro_woods",
-    "pirate_sky_arena",
-    "under_town_pipes"
-  ],
   "magical.ldtk": [
     "magical_gate_garden",
     "magical_stardune_road",
@@ -193,7 +213,6 @@
     "mary_o_warp"
   ],
   "math.ldtk": [
-    "hall_gram_reaper_arena",
     "math_cafe",
     "math_conjectures",
     "math_fibonacci_meadow",
@@ -296,32 +315,22 @@
     "dive_drill",
     "duel_arena",
     "falling_sand_room",
-    "flying_spaghetti_monster_arena",
     "gap_run",
-    "gnu_ton_approach",
-    "gnu_ton_arena",
     "goblin_cantina_lair",
     "goblin_encounter",
     "gradient_ascent",
     "gradient_summit_chamber",
     "gravity_lab",
-    "hall_mockingbird_arena",
-    "hall_mockingbird_sky",
     "hall_of_biomes",
-    "hall_of_bosses",
-    "hall_warden_arena",
-    "hunny_horror_arena",
     "ladder_lab",
     "live_floor",
     "military_gate_annex",
     "military_tower",
-    "mode_collapse_arena",
     "morph_lab",
     "overfit_annex_boss",
     "overfit_annex_climb",
     "overfit_annex_entry",
     "overfit_annex_vault",
-    "overflow_arena",
     "portal_bridge",
     "portal_chain_lab",
     "portal_lab",
@@ -340,7 +349,6 @@
     "symmetry_room",
     "tech_bros_basement",
     "tiny_chamber",
-    "trex_arena",
     "vertical_shaft",
     "volatile_cache",
     "wall_run",
@@ -381,8 +389,5 @@
     "orbital_station_service_deck",
     "orbital_station_spoke",
     "orbital_station_tether_terminus"
-  ],
-  "you_have_to_cut_the_rope.ldtk": [
-    "you_have_to_cut_the_rope"
   ]
 }

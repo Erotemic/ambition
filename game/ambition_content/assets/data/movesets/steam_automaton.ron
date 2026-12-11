@@ -25,7 +25,6 @@
                     (at_s: 0.88, kind: HoldVelocity(seconds: 0.24)),
                     (at_s: 0.88, kind: Sfx(cue: "swing.heavy")),
                     (at_s: 1.12, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
-                    (at_s: 1.12, kind: Sfx(cue: "vfx.generic_exotic.steam_vent")),
                 ],
                 gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
             )],

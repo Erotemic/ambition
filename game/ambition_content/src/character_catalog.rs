@@ -403,10 +403,11 @@ mod tests {
         assert!(get("sandbag").practice_target, "the sandbag exists to be hit");
         // Rows that used to name a preset their Rust file overruled, so the
         // preset they name now is the one that must hold their real numbers.
+        let lookout_shot = get("npc_pirate_lookout").kit.action_set().and_then(|set| set.ranged.clone());
         assert_eq!(
-            get("npc_pirate_lookout").kit.action_set().map(|set| set.ranged.clone()),
-            Some(Some(ambition_characters::brain::RangedActionSpec::bolt(500.0, 1))),
-            "the ranger shoots the bolt its crew file stated, not the old arrow preset"
+            lookout_shot.map(|shot| (shot.style, shot.speed, shot.damage)),
+            Some((ambition_characters::brain::action_set::RangedStyle::Pistol, 500.0, 1)),
+            "the ranger fires the flintlock its crew file states, not the old arrow preset"
         );
         for id in ["npc_goblin_brute", "npc_raid_brute"] {
             let kit = get(id).authored_moveset.as_ref().expect("the brute has a maul kit");

@@ -20,8 +20,7 @@ use crate::hotel::number::{abbreviate, FloorIndex};
 use crate::hotel::source::authored;
 use ambition_platformer2d::world::rooms::LiveRoomSpecs;
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
-use ambition_render::rendering::PropVisual;
-use ambition_sprite_sheet::character::CharacterAnimator;
+use ambition_render::rendering::{PropClip, PropVisual};
 
 /// The doors' prop kind (`math_hotel_props.py`).
 pub const LIFT_DOORS: &str = "math_hotel_lift_doors";
@@ -109,12 +108,12 @@ fn show_lift_doors(
     mut commands: Commands,
     lift: Option<Res<HotelLift>>,
     rooms: LiveRoomSpecs,
-    mut doors: Query<(Entity, &PropVisual, &InRoomInstance, &mut CharacterAnimator, Option<&Children>)>,
+    mut doors: Query<(Entity, &PropVisual, &InRoomInstance, Option<&PropClip>, Option<&Children>)>,
     mut indicators: Query<&mut Text2d, (With<LiftIndicator>, Without<LiftHint>)>,
     mut hints: Query<&mut Text2d, (With<LiftHint>, Without<LiftIndicator>)>,
 ) {
     let Some(lift) = lift else { return };
-    for (entity, prop, stamp, mut animator, children) in &mut doors {
+    for (entity, prop, stamp, clip, children) in &mut doors {
         if prop.kind != LIFT_DOORS {
             continue;
         }
@@ -128,11 +127,16 @@ fn show_lift_doors(
         } else {
             continue;
         };
-        let frame = (openness(&lift, &of) * (DOOR_FRAMES - 1) as f32).round() as usize;
-        if let Some(slot) = animator.spec.clip_slot(["open"]) {
-            if animator.showing_clip() != Some(slot) || animator.frame != frame {
-                animator.show_cell(slot, frame);
-            }
+        // The doors' row at the frame their openness asks for: a prop's
+        // clip is the game's say over its idle row (`PropClip`), held at a
+        // phase of the row.
+        let frame = (openness(&lift, &of) * (DOOR_FRAMES - 1) as f32).round();
+        let wanted = PropClip(
+            ambition_sim_view::ClipRequest::only("open")
+                .timed(ambition_sim_view::ClipTime::Phase(frame / (DOOR_FRAMES - 1) as f32)),
+        );
+        if clip != Some(&wanted) {
+            commands.entity(entity).insert(wanted);
         }
         let words = indicator(&lift, &of);
         let hinted = hint(&lift, &of);

@@ -680,6 +680,12 @@ diprotodon lowers its muzzle and drives forward. Scout can jump each
 strike and hit during recovery. The attack parts supply the hit regions.
 [Live review](enemy-patterns.md#cave-bear-and-diprotodon).
 
+**Water Monitor, Megalania, and King Cobra.** The small monitor uses a
+short snap. Megalania shows its teeth before it lunges low. The cobra
+spreads its hood before it drops into the fang strike. Scout can jump
+each strike and hit during recovery.
+[Live review](enemy-patterns.md#water-monitor-megalania-and-king-cobra).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

@@ -868,6 +868,26 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds attack@181 --player-holds none@182
 ```
 
+## Water Monitor, Megalania, and King Cobra
+
+The water monitor lifts its head and tail, then snaps with a short step.
+Megalania opens its jaws high and lunges close to the floor. The cobra
+spreads its hood, draws back, and drops into the fang strike. The tails
+and bodies do no contact damage.
+
+On Hard, the water monitor bit for 2 at tick 110 in Srivijaya, Megalania
+bit for 4 at tick 105 in Sahul, and the cobra hit for 4 at tick 129 in
+Angkor. Each hit from either side. Scout jumped the first attack and
+hit during recovery at ticks 138, 133, and 160 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_angkor \
+  player target/cobra-response.png 864x486 --renderer plane \
+  --player-at 1326,536@40 --at-tick 103 --frames 24 --stride 3 --art-snapshot \
+  --player-holds jump@112 --player-holds none@126 --player-holds left@130 \
+  --player-holds none@140 --player-holds attack@158 --player-holds none@159
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

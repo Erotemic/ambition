@@ -167,6 +167,40 @@
             ))),
         ),
         (
+            id: "asian_black_bear",
+            contracts: (moveset: Some((
+                verbs: {"attack": "stretched_swipe"},
+                moves: [(
+                    id: "stretched_swipe",
+                    display_name: Some("Forepaw Swipe"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.44,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.64, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.64, end_s: 0.72, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (42.0, -4.0), half_extents: (10.0, 6.0)),
+                            damage: 2, knockback: 157.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.08)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.72, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (43.0, 5.0), half_extents: (10.0, 7.0)),
+                            damage: 2, knockback: 157.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.08)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.80, end_s: 1.44, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.51, kind: Impulse(local: (113.0, 0.0), mode: Set)),
+                        (at_s: 0.51, kind: HoldVelocity(seconds: 0.29)),
+                        (at_s: 0.64, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.80, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "cave_bear",
             contracts: (moveset: Some((
                 verbs: {"attack": "cave_maul"},

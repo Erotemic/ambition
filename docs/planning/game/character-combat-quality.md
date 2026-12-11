@@ -706,6 +706,11 @@ mouth. The llama braces on the floor. The spirit glows before it fires
 and comes down toward jump range between volleys.
 [Live review](enemy-patterns.md#llama-and-taotie-spirit).
 
+**Asian Black Bear.** The bear rises and draws its forepaw back. A short
+step carries the high swipe into a lower follow-through. Scout can
+step back, let the paw pass, and hit while the bear lowers its body.
+[Live review](enemy-patterns.md#asian-black-bear).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

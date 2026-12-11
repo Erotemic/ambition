@@ -995,6 +995,30 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@116 --player-holds attack@118 --player-holds none@119
 ```
 
+## Asian Black Bear
+
+The old lunge carried the bear about 44 pixels past Scout in Jomon.
+The bear now raises its near forepaw for a high swipe and follows
+through low. Each active frame reads the shape of the drawn paw.
+The lunge now ends about 18 pixels short in the same setup.
+
+In Jomon and Silla, the first swipe dealt 4 at tick 127 on Hard from
+opposite sides. In Joseon it dealt 4 at tick 123 from closer range.
+Scout stepped back in Jomon and returned a hit at tick 148 with full
+health. The cave bear's drop still dealt 6 at tick 146 in Ice Age Europe.
+
+The first active sample now starts at its exact normalized frame
+boundary (`cbda11de6a`). In Jomon the raised paw has a strike volume at
+tick 121. It passes above grounded Scout. The lower sample reaches him.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_jomon \
+  player target/moon-bear-response.png 864x486 --renderer plane \
+  --player-at 1844,552@40 --at-tick 84 --frames 27 --stride 3 --art-snapshot \
+  --player-holds left@111 --player-holds none@123 --player-holds right@132 \
+  --player-holds none@143 --player-holds attack@146 --player-holds none@147
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

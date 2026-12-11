@@ -36,7 +36,9 @@ fn compile_profiles(name: &str, text: &str) -> Result<Vec<PulseProfile>, String>
             version: PackVersion("1.0.0".into()),
             namespace: ModuleNamespace("demo".into()),
             requires: Vec::new(),
+            libraries: Vec::new(),
             sources: vec![SourceDeclaration {
+                library: None,
                 path: "pulse.ron".into(),
                 schema: SchemaId::new(PULSE_SCHEMA),
                 version: ambition_content_pack::SchemaVersion(1),
@@ -70,7 +72,9 @@ fn compile_pack(
             version: PackVersion("1.0.0".into()),
             namespace: ModuleNamespace("demo".into()),
             requires: Vec::new(),
+            libraries: Vec::new(),
             sources: vec![SourceDeclaration {
+                library: None,
                 path: "pulse.ron".into(),
                 schema: SchemaId::new(PULSE_SCHEMA),
                 version: ambition_content_pack::SchemaVersion(1),
@@ -133,50 +137,40 @@ fn the_capability_registers_its_own_semantic_action() {
     );
 }
 
-/// HALF 3 — rollback state the capability OFFERS and a composition installs.
+/// HALF 3 — rollback rows the capability DECLARES and a composition installs.
 ///
-/// the capability does not register it itself, and that is deliberate: the
-/// registration trait lives in `ambition_platformer2d_runtime`, so self-registering would
-/// drag the whole simulation into a mechanic that uses none of it. Offering is
-/// also what the other two halves already do — a schema and an action are
-/// offered, and whoever composes installs them.
-///
-/// This test IS the composition. `ambition_platformer2d_runtime` is a dev-dependency, so it
-/// is in scope here and absent from the crate's real closure.
+/// The capability's declaration registers both of its rows, under its own
+/// owner, with the rollback backend: the cooldown that gates the action and
+/// the velocity the action changes.
 #[test]
-fn a_composition_installs_the_rollback_state_the_capability_offers() {
-    use ambition_platformer2d_rollback_ggrs::AmbitionRollbackApp;
+fn the_declaration_registers_the_cooldown_and_the_push() {
+    use ambition_platformer2d_core::snapshot::DomainDeclaration;
+    use ambition_platformer2d_runtime::rollback::RollbackRegistry;
 
     let mut app = App::new();
     app.add_plugins(PulsePlugin::default());
-    // The one line a host writes. If a capability's offer needed more than
-    // this, "offer rather than register" would be a worse trade than the
-    // dependency it avoids.
-    app.rollback_component_clone_probed::<PulseCooldown>(
-        PULSE_CAPABILITY,
-        ROLLBACK_STATE,
-        |cooldown| u64::from(cooldown.remaining_ticks),
-    );
-
-    let dump = app
+    app.init_resource::<RollbackRegistry>();
+    PulsePlugin::rollback_rows(&mut ambition_platformer2d_rollback_ggrs::GgrsRollbackRegistrar::new(&mut app));
+    let mut rows: Vec<(String, String)> = app
         .world()
-        .get_resource::<ambition_platformer2d_runtime::rollback::RollbackRegistry>()
-        .expect("registered")
-        .schema_dump();
-    assert!(
-        dump.contains(ROLLBACK_STATE),
-        "the cooldown has to be in the schema or a rewind would restore the body and not the \
-         gate, and a pulse would fire twice from one charge on the resimulated frame:\n{dump}"
-    );
-    assert!(
-        dump.contains(PULSE_CAPABILITY),
-        "and under the CAPABILITY's own owner label, not the runtime's:\n{dump}"
+        .resource::<RollbackRegistry>()
+        .descriptors()
+        .filter(|row| row.owner == PULSE_CAPABILITY)
+        .map(|row| (row.owner.clone(), row.name.clone()))
+        .collect();
+    rows.sort();
+    assert_eq!(
+        rows,
+        vec![
+            (PULSE_CAPABILITY.to_owned(), BODY_ROLLBACK_STATE.to_owned()),
+            (PULSE_CAPABILITY.to_owned(), ROLLBACK_STATE.to_owned()),
+        ]
     );
 }
 
-/// and the plugin alone must NOT register it, or the offer is a lie and
-/// the dependency it was meant to avoid comes back the first time somebody
-/// assumes the plugin is enough.
+/// and the plugin alone registers nothing: the composition declares the
+/// rows with the registrars it has, so a composition that never rewinds
+/// carries no rollback schema it did not choose.
 #[test]
 fn the_plugin_alone_registers_no_rollback_state() {
     let mut app = App::new();
@@ -333,100 +327,6 @@ fn firing_arms_the_cooldown_and_it_ages() {
             .unwrap()
             .remaining_ticks,
         1
-    );
-}
-
-/// A composition that skips the offer is CAUGHT, not left to desync.
-///
-/// The offer keeps this capability's closure to foundations, and the price was
-/// that nothing forced a host to accept it. `REQUIRED_ROLLBACK` is the
-/// obligation, declared next to the thing that has it — the same shape the
-/// content compiler uses for "a `Runtime` schema must lower an artifact".
-#[test]
-fn a_composition_that_forgets_the_rollback_state_is_told_which_and_why() {
-    use ambition_platformer2d_rollback_ggrs::AmbitionRollbackApp;
-    use ambition_platformer2d_runtime::rollback::RollbackRegistry;
-
-    // A host that installed the mechanic and nothing else.
-    let mut forgetful = App::new();
-    forgetful.add_plugins(PulsePlugin::default());
-    forgetful.init_resource::<RollbackRegistry>();
-    let missing = forgetful
-        .world()
-        .resource::<RollbackRegistry>()
-        .missing_required_state(REQUIRED_ROLLBACK);
-    // BOTH halves of the contract are outstanding: the cooldown AND the body.
-    let names: Vec<&str> = missing.iter().map(|m| m.name).collect();
-    assert_eq!(
-        names,
-        vec![ROLLBACK_STATE, BODY_ROLLBACK_STATE],
-        "the contract must name every piece of authoritative state the mechanic \
-         introduces — a list with only the cheap half passes while the desync \
-         remains"
-    );
-    assert!(
-        missing[0].why.contains("twice from one charge"),
-        "and it says what BREAKS, so a host knows this is a desync rather than an optional \
-         extra: {:?}",
-        missing[0].why
-    );
-    assert!(
-        missing[1].why.contains("still carrying the old push"),
-        "the body's reason names its own failure, not the cooldown's: {:?}",
-        missing[1].why
-    );
-
-    // A host that accepted the WHOLE offer.
-    let mut complete = App::new();
-    complete.add_plugins(PulsePlugin::default());
-    complete.rollback_component_clone_probed::<PulseCooldown>(
-        PULSE_CAPABILITY,
-        ROLLBACK_STATE,
-        |cooldown| u64::from(cooldown.remaining_ticks),
-    );
-    complete.rollback_component_clone_probed::<PulseBody>(
-        PULSE_CAPABILITY,
-        BODY_ROLLBACK_STATE,
-        |body| body.vel.x.to_bits() as u64,
-    );
-    assert!(complete
-        .world()
-        .resource::<RollbackRegistry>()
-        .missing_required_state(REQUIRED_ROLLBACK)
-        .is_empty());
-}
-
-/// the OWNER is part of the requirement. Two capabilities may both
-/// reasonably want a `cooldown`; a name registered by somebody else is not this
-/// capability's state, and treating it as satisfied would be the worst kind of
-/// pass — one that reports safety while the desync is still there.
-#[test]
-fn another_capabilitys_registration_does_not_satisfy_this_one() {
-    use ambition_platformer2d_rollback_ggrs::AmbitionRollbackApp;
-    use ambition_platformer2d_runtime::rollback::RollbackRegistry;
-
-    let mut app = App::new();
-    app.add_plugins(PulsePlugin::default());
-    // Register BOTH of this capability's names — under the wrong owner.
-    app.rollback_component_clone_probed::<PulseCooldown>(
-        "some_other_capability",
-        ROLLBACK_STATE,
-        |cooldown| u64::from(cooldown.remaining_ticks),
-    );
-    app.rollback_component_clone_probed::<PulseBody>(
-        "some_other_capability",
-        BODY_ROLLBACK_STATE,
-        |body| body.vel.x.to_bits() as u64,
-    );
-    let missing = app
-        .world()
-        .resource::<RollbackRegistry>()
-        .missing_required_state(REQUIRED_ROLLBACK);
-    assert_eq!(
-        missing.len(),
-        REQUIRED_ROLLBACK.len(),
-        "the same NAMES under another owner are different registrations, so \
-         every requirement is still outstanding"
     );
 }
 
@@ -660,6 +560,7 @@ fn a_pack_without_pulse_profiles_refuses_rather_than_defaulting() {
             version: PackVersion("1.0.0".into()),
             namespace: ModuleNamespace("demo".into()),
             requires: Vec::new(),
+            libraries: Vec::new(),
             sources: Vec::new(),
         },
     )
@@ -712,47 +613,6 @@ fn the_active_profile_is_chosen_before_the_resource_exists_not_during_the_sim() 
         "an unknown profile name must be a `None` the composition can act on, \
          not a silent fallback to whatever was already active"
     );
-}
-
-/// The rollback contract names every piece of authoritative state the
-/// mechanic introduces, which is the property the contract exists to have.
-///
-/// A checkable restatement of: enumerate what `fire_pulses` reads or writes that can differ
-/// between an original tick and its resimulation, and require each to appear in
-/// `REQUIRED_ROLLBACK` or to have no mutable path.
-#[test]
-fn every_piece_of_authoritative_pulse_state_is_in_the_contract() {
-    let names: Vec<&str> = REQUIRED_ROLLBACK.iter().map(|r| r.name).collect();
-    assert!(
-        names.contains(&ROLLBACK_STATE),
-        "the cooldown gates the action: {names:?}"
-    );
-    assert!(
-        names.contains(&BODY_ROLLBACK_STATE),
-        "the pushed velocity IS the mechanic's observable effect: {names:?}"
-    );
-    // The third piece — the active profile — is covered by construction rather
-    // than by registration: there is no `&mut` path to it after composition.
-    // `the_active_profile_is_chosen_before_the_resource_exists_not_during_the_sim`
-    // is that argument, and this assertion is here so the three are counted
-    // together in one place.
-    assert_eq!(
-        names.len(),
-        2,
-        "a new piece of authoritative state was added without deciding whether \
-         it is rewound or frozen: {names:?}"
-    );
-    for req in REQUIRED_ROLLBACK {
-        assert_eq!(
-            req.owner, PULSE_CAPABILITY,
-            "every requirement is this capability's own"
-        );
-        assert!(
-            req.why.len() > 40,
-            "each names what BREAKS, not just what is missing: {:?}",
-            req.why
-        );
-    }
 }
 
 /// Reordering the profiles changes the pack's identity, because it changes

@@ -40,21 +40,19 @@ composition may hold several, keyed by id.
 | `playable(label, description, starting_character, starting_room, rooms)` | this is what registers the gameplay route |
 | `room(metadata)` | optional — picks block/biome art at `Startup` |
 | `capability(plugin)` | optional — a Bevy plugin the engine installs in its own order |
+| `domain(plugin)` | optional — a plugin that declares its own rollback rows (`DomainDeclaration`); the engine installs it and declares the rows with each registrar the composition has |
 | `actions(&[..])` | optional — semantic actions the capability contributes; the composition REFUSES if two claim the same id |
-| `requires_rollback(&[..])` | optional — rollback state the capability must have restored; refused at assembly if nothing registered it |
-| `provides_rollback(owner, name, probe)` | the other half — the typed registration that SATISFIES a requirement |
 | `content_pack(&PACK)` | optional (feature `content_pack`) — an `EmbeddedPack` the module ships; compiled at declaration against what the composition installs, so a pack that needs an omitted capability is refused there |
 
 ### What a capability CONTRIBUTES, beside its systems
 
-A capability offers up to three things past its plugin, and the composition
-installs each one:
+A capability brings its behaviour and what a rewind restores in one plugin,
+and the verbs it adds beside it:
 
 ```rust
 module
-    .capability(my_mechanic::MyPlugin)                  // behaviour
-    .actions(&[my_mechanic::MY_ACTION])                 // the verbs it adds
-    .requires_rollback(my_mechanic::REQUIRED_ROLLBACK); // what a rewind must restore
+    .domain(my_mechanic::MyPlugin::default())  // behaviour and its rollback rows
+    .actions(&[my_mechanic::MY_ACTION]);        // the verbs it adds
 ```
 
 **`actions(&[SemanticActionDef])`** registers verbs into the shared vocabulary.
@@ -74,35 +72,27 @@ and `examples/capability_demo/src/lib.rs` for the working integration.
 The host owns the mapping and conflict policy. The capability does not need
 its own keyboard handler.
 
-**`requires_rollback(&[RequiredRollbackState])`** declares what a rewind must
-restore, and the composition refuses at assembly if nothing registered it.
-
-**`provides_rollback(owner, name, probe)`** — turbofished with the component
-type — is the half that satisfies it:
+**`domain(plugin)`** mounts a plugin that implements `DomainDeclaration`
+(`ambition_platformer2d_core::snapshot`). The plugin states its rows against
+the backend-neutral `RollbackRegistrar`, so the capability crate links no
+rollback backend, and the module names no component, row or probe:
 
 ```rust
-module
-    .capability(my_mechanic::MyPlugin::default())
-    .requires_rollback(my_mechanic::REQUIRED_ROLLBACK)
-    .provides_rollback::<my_mechanic::MyCooldown>(
-        my_mechanic::MY_CAPABILITY,
-        my_mechanic::ROLLBACK_STATE,
-        |c| u64::from(c.remaining_ticks),
-    );
+impl DomainDeclaration for MyPlugin {
+    fn rollback_rows<R: RollbackRegistrar>(registrar: &mut R) {
+        registrar.rollback_component_clone_probed::<MyCooldown>(
+            MY_CAPABILITY,
+            ROLLBACK_STATE,
+            |c| u64::from(c.remaining_ticks),
+        );
+    }
+}
 ```
 
-⚠ **the owner and name must MATCH the requirement.** A registration under
-another owner satisfies nothing — that is what makes the pair a contract instead
-of two lists. Contributions are applied before the requirement check, and only
-when the composition declared `rollback(n)`.
-
-Declare rollback requirements and contributions through `ModuleDraft` instead
-of importing runtime registration machinery into the capability crate. Capability
-systems belong in the host simulation schedule, not bare `Update`.
-
-Each `RequiredRollbackState` carries a `why`. It is not decoration: a host that
-hits the refusal needs to know whether it is looking at a desync or an optional
-extra, and only the capability knows which.
+The engine declares the rows with the schema recorder, and with the rollback
+backend when the composition declared `rollback(n)`; it installs its own
+selected domains the same way. Capability systems belong in the host
+simulation schedule, not bare `Update`.
 
 `examples/capability_demo` is the worked example, and
 [`../recipes/adding-a-capability.md`](../recipes/adding-a-capability.md) is the

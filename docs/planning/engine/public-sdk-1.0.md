@@ -48,6 +48,20 @@ separate calls. Profiles select omissions while the schema, port and
 construction paths compose their own owners. A new namespace around those
 calls would retain the author's obligation to know their hidden relation.
 
+**Rollback half, 2026-12-11.** A module mounting a rewindable capability
+used to name that capability's state itself. It listed the requirement with
+`requires_rollback`, then registered each component with `provides_rollback`
+under the same owner and name, with a probe it wrote. `ModuleDraft::domain`
+now mounts a plugin that implements `DomainDeclaration`. The plugin states
+its own rows against the foundation's backend-neutral registrar, and the
+engine declares them with each registrar the composition has, the way its
+group installs a selected domain. `capability_demo` mounts Pulse this way.
+`requires_rollback`, `provides_rollback`, `RequiredRollbackState` and
+`missing_required_state` are gone: with rows declared by their owner, a
+forgotten or mismatched registration can no longer be written. Actions
+remain a separate `actions(..)` call, because the snapshot foundation does
+not know input vocabulary.
+
 ## A selected composition is the public unit
 
 Expose a useful native service selection with its prerequisites, prepared

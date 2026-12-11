@@ -342,96 +342,79 @@ pub fn room_rules_schema() -> SchemaRegistration {
 
 /// Declare each rule that `rules` states, for the rooms of `scope`.
 pub fn declare_room_rules(app: &mut App, scope: RulesScope, rules: RoomRules) {
-    if let Some(death) = rules.death {
-        app.declare_rules(scope, death);
-    }
-    if let Some(strike_weight) = rules.strike_weight {
-        app.declare_rules(scope, strike_weight);
-    }
-    if let Some(landing_lag) = rules.landing_lag {
-        app.declare_rules(scope, landing_lag);
-    }
-    if let Some(combat) = rules.combat {
-        app.declare_rules(scope, combat);
-    }
-    if let Some(dormancy) = rules.dormancy {
-        app.declare_rules(scope, dormancy);
-    }
-    if let Some(corpses) = rules.corpses {
-        app.declare_rules(scope, corpses);
-    }
-    if let Some(kill_beat) = rules.kill_beat {
-        app.declare_rules(scope, kill_beat);
-    }
-    if let Some(look) = rules.death_look {
-        app.declare_rules(scope, look);
-    }
-    if let Some(fee) = rules.death_fee.clone() {
-        app.declare_rules(scope, fee);
-    }
-    if let Some(feel) = rules.hit_feel {
-        app.declare_rules(scope, feel);
-    }
-    if let Some(limits) = rules.body_queries { app.declare_rules(scope, limits); }
-    if let Some(limits) = rules.body_contact_events { app.declare_rules(scope, limits); }
-    if let Some(limits) = rules.hit_receptions { app.declare_rules(scope, limits); }
-    if let Some(limits) = rules.projectile_outcomes { app.declare_rules(scope, limits); }
-    if let Some(contact) = rules.body_contact {
-        app.declare_rules(scope, contact);
-    }
-    if let Some(fireball) = rules.fireball {
-        app.declare_rules(scope, fireball);
-    }
+    state_room_rules(app.world_mut(), scope, rules, Statement::Declare);
 }
 
 /// Replace this scope's declaration of each rule with what `rules` states. A
 /// rule that `rules` does not state is removed from the scope: absent in the
 /// candidate means remove, as for every family a reload publishes.
 pub fn restate_room_rules(world: &mut World, scope: RulesScope, rules: Option<&RoomRules>) {
-    let rules = rules.cloned().unwrap_or_default();
-    world.get_resource_or_insert_with(DeclaredRules::<crate::extension::contact::ContactFactsLimits>::default)
-        .restate(scope, rules.body_contact_events);
-    world.get_resource_or_insert_with(DeclaredRules::<crate::rules::HitReceptionRules>::default)
-        .restate(scope, rules.hit_receptions);
-    world.get_resource_or_insert_with(DeclaredRules::<crate::rules::ProjectileOutcomeRules>::default)
-        .restate(scope, rules.projectile_outcomes);
-    world.get_resource_or_insert_with(DeclaredRules::<crate::extension::body_query::BodyQueryLimits>::default)
-        .restate(scope, rules.body_queries);
-    world.get_resource_or_insert_with(DeclaredRules::<BodyContact>::default)
-        .restate(scope, rules.body_contact);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<DeathRules>::default)
-        .restate(scope, rules.death);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<StrikeWeightRules>::default)
-        .restate(scope, rules.strike_weight);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<LandingLagRules>::default)
-        .restate(scope, rules.landing_lag);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<CombatRules>::default)
-        .restate(scope, rules.combat);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<DormancyRule>::default)
-        .restate(scope, rules.dormancy);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<Corpse>::default)
-        .restate(scope, rules.corpses);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<KillBeat>::default)
-        .restate(scope, rules.kill_beat);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<DeathLook>::default)
-        .restate(scope, rules.death_look);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<DeathFee>::default)
-        .restate(scope, rules.death_fee);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<crate::hit_feel::HitFeelRules>::default)
-        .restate(scope, rules.hit_feel);
-    world
-        .get_resource_or_insert_with(DeclaredRules::<FireballFlight>::default)
-        .restate(scope, rules.fireball);
+    state_room_rules(world, scope, rules.cloned().unwrap_or_default(), Statement::Restate);
+}
+
+#[derive(Clone, Copy)]
+enum Statement {
+    /// A stated rule is declared (a scope another owner declared is refused);
+    /// an absent one declares nothing.
+    Declare,
+    /// Every rule is replaced; an absent one is withdrawn.
+    Restate,
+}
+
+/// Each rule of the file, stated one way. The destructuring is exhaustive, so
+/// a new field of `RoomRules` is stated here, for both roads, or the crate
+/// does not build.
+fn state_room_rules(world: &mut World, scope: RulesScope, rules: RoomRules, statement: Statement) {
+    fn state<T: std::fmt::Debug + Send + Sync + 'static>(
+        world: &mut World,
+        scope: RulesScope,
+        rule: Option<T>,
+        statement: Statement,
+    ) {
+        let declared = &mut *world.get_resource_or_insert_with(DeclaredRules::<T>::default);
+        match statement {
+            Statement::Declare => {
+                if let Some(rule) = rule {
+                    declared.declare(scope, rule);
+                }
+            }
+            Statement::Restate => declared.restate(scope, rule),
+        }
+    }
+    let RoomRules {
+        death,
+        strike_weight,
+        landing_lag,
+        combat,
+        dormancy,
+        corpses,
+        kill_beat,
+        death_look,
+        death_fee,
+        hit_feel,
+        body_queries,
+        body_contact_events,
+        hit_receptions,
+        projectile_outcomes,
+        body_contact,
+        fireball,
+    } = rules;
+    state(world, scope, death, statement);
+    state(world, scope, strike_weight, statement);
+    state(world, scope, landing_lag, statement);
+    state(world, scope, combat, statement);
+    state(world, scope, dormancy, statement);
+    state(world, scope, corpses, statement);
+    state(world, scope, kill_beat, statement);
+    state(world, scope, death_look, statement);
+    state(world, scope, death_fee, statement);
+    state(world, scope, hit_feel, statement);
+    state(world, scope, body_queries, statement);
+    state(world, scope, body_contact_events, statement);
+    state(world, scope, hit_receptions, statement);
+    state(world, scope, projectile_outcomes, statement);
+    state(world, scope, body_contact, statement);
+    state(world, scope, fireball, statement);
 }
 
 #[cfg(test)]

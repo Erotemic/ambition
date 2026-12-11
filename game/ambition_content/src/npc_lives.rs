@@ -50,7 +50,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
 
 pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    app.insert_resource(life_book(lowered_npc_lives(&pack)));
+    publish(app.world_mut(), &pack);
 }
 
 /// The reload half: the candidate pack's lives replace the book.

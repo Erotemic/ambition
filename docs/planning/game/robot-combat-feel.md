@@ -80,6 +80,22 @@ across the step down. A neutral hold at rest starts rise, fall, and thrust
 at ticks 0, 15, and 30. `a_held_forward_attack_repeats_its_authored_branch` checks
 repetition and release in the combat system.
 
+In the Godwin Barracks on Hard, Scout stepped out of the Iron Trooper's
+shove, closed the gap, and released the direction after the first
+press. The rise, fall, and thrust hit at ticks 93, 112, and 132.
+Scout kept 60 HP through the thrust. Holding full speed after the first
+hit carried Scout past the Trooper and the next two swings missed.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_barracks player target/robot-barracks-chain.png 864x486 \
+  --renderer plane --player-at 2353,680.3@40 --at-tick 74 --frames 28 --stride 3 \
+  --player-holds right@54 --player-holds none@67 --player-holds left@74 \
+  --player-holds left+attack@91 --player-holds left@92 --player-holds none@93 \
+  --player-holds attack@107 --player-holds none@108 \
+  --player-holds attack@123 --player-holds none@124
+```
+
 ## The second pass (2026-10-12)
 
 Jon, after he played it: the thrust reaches as far as the two swings; the
@@ -161,10 +177,8 @@ What is built (`robot_slash`, in the sprite renderer):
 
 ## Open
 
-1. **Play it.** Check the contacts and recovery against enemies in an
-   Ambition room. The central hub baseline confirms the movement and
-   repeat behavior. Its Medium capture uses the llvmpipe software driver.
-   GPU play remains open.
+1. Check the same contacts with the hardware renderer. The central hub
+   and Barracks takes use Medium with the llvmpipe software driver.
 2. The legs under a swing are by the names of the tracks, and for the
    player only. A body of an NPC that swings in a walk slides.
 3. The up swing and the down swing differ in the body's row and in which

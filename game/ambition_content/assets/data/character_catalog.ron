@@ -6097,7 +6097,6 @@
             composition: None,
             default_action_set: "fascist_sabre_thrust",
             locomotion: Some((run_speed: 250.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 640.0,
@@ -6108,7 +6107,7 @@
                 // and steps back out; hit, he gives ground.
                 navigates: true,
                 retreat_after_swing_s: 0.35,
-                tactics: (notice_s: 0.6, lurk_px: 90.0, waits_its_turn: true, footsies: Some((hold_px: 120.0, wait_s: 0.7)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.6, lurk_px: 90.0, waits_its_turn: true, footsies: Some((hold_px: 120.0, wait_s: 0.7)), flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
             tags: ["enemy", "evil", "minion"],
@@ -6133,7 +6132,6 @@
             composition: None,
             default_action_set: "fascist_club_overhead",
             locomotion: Some((run_speed: 190.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.7, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 560.0,
@@ -6142,9 +6140,9 @@
                 chase_effort: 0.65,
                 attack_cooldown_s: 0.8,
                 // The brute: he walks up, waits just out of reach for you to come to
-                // him, then brings the club down; he does not give ground.
+                // him, then brings the club down. He backs up to clear the club head.
                 navigates: true,
-                tactics: (notice_s: 0.7, lurk_px: 70.0, waits_its_turn: true, footsies: Some((hold_px: 95.0, wait_s: 1.4))),
+                tactics: (notice_s: 0.7, lurk_px: 70.0, waits_its_turn: true, footsies: Some((hold_px: 95.0, wait_s: 1.4)), backs_out_of_melee_gap: true),
             )),
             max_health: Some(5),
             tags: ["enemy", "evil", "minion"],

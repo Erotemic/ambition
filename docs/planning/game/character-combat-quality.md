@@ -554,6 +554,11 @@ blocked frontal strike still triggers a shield bash. Scout stepped
 out of the sweep and hit the Warden while the shield was low.
 [Live review](enemy-patterns.md#shock-warden).
 
+**Castle Swordsman and Clubman.** The sabre threatens a narrow
+lane. The club follows the descending head and leaves the Clubman
+bent forward in recovery. Scout avoided and punished each attack.
+[Live review](enemy-patterns.md#swordsman-and-clubman).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

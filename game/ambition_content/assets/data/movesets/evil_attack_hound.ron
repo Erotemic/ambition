@@ -1,4 +1,5 @@
 // The hound snaps from a stand or springs forward from a run.
+// Jon (2026-10-30) asked for enemies that "notice, space, telegraph, attack".
 (
     schema_version: 1,
     entities: [(

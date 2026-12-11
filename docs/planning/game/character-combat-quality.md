@@ -602,6 +602,10 @@ and leaves time for Scout to hit back.
 and recoils after the round leaves the muzzle. Scout jumped the shot
 and hit during recovery. [Live review](enemy-patterns.md#pirate-flintlock).
 
+**Mounted pirates.** The Raiders and Iron Mary keep their aiming poses
+at release. Mary's rounds leave the held gun-sword on her shark.
+[Live review](enemy-patterns.md#mounted-pirate-gun-swords).
+
 **Woods spider and gargoyle.** The spider drives its fangs forward.
 The gargoyle brings a forepaw down into the ground lane. Scout can
 avoid either strike and hit during recovery at full health. The

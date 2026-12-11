@@ -531,6 +531,15 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene pirate_lighthouse_poi
   --player-at 1376,808@40 --at-tick 66 --frames 26 --stride 3 --art-snapshot
 ```
 
+## Mounted pirate gun-swords
+
+Iron Mary and the Raiders stay in their aiming poses through release and
+recoil. Mary's heavy gun-sword fires from its barrel with the same visual
+and sound as the crew's gun-swords. In the Sky Lookout on Hard, her first
+shot dealt 6 damage at tick 88 when Scout stood in its lane. Scout stepped
+left at tick 67 and avoided the same shot. The Medium take shows the shot
+follow the gun-sword's aim while Mary rides her shark.
+
 ## Woods spider and gargoyle
 
 The Woods spider raises its front legs and drives its fangs forward. The

@@ -76,9 +76,10 @@ section of the repeat. Authored sky scroll moves a row of cards with time.
 Alternate-state skies and flat pictures use view-relative composition.
 `room_sky.wgsl` aligns the clean and corrupted images in the side-on views.
 
-The foreground draws in front of the cast. Keep important cues clear of
-foreground art. A portal shows destination cards and keeps the foreground
-in front of its opening. Each tier can limit the number of available layers.
+The layer slot sets the paint order. The foreground draws in front of the
+cast. Keep important cues clear of foreground art. A portal shows destination
+cards and keeps the foreground in front of its opening. Each tier can limit
+the number of available layers.
 The asset residency policy keeps the images for live rooms and their
 neighbors. `SpatialSceneryDepth` gives room props a physical depth apart
 from their draw order and gameplay depth.

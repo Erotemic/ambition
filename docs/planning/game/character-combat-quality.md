@@ -565,6 +565,11 @@ The strike landed in both directions in the Gatehouse and on the
 Tower platform.
 [Live review](enemy-patterns.md#searchlight-crawler).
 
+**Spectral Wolf.** The wolf becomes solid to show the lunge. Its jaws
+can hit only during the bite. It stays visible through the landing so
+Scout can step in and hit it before it fades.
+[Live review](enemy-patterns.md#spectral-wolf).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

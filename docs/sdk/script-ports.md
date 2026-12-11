@@ -118,6 +118,40 @@ Port `ambition.boss.guard@1`, request: `this.requests.push(request("<alias>", #{
 |---|---|---|---|
 | `guarded` | bool | required | Refuse damage from melee and projectile hits until the guard changes. |
 
+## `boss_roster`
+
+Port `ambition.boss.roster@1`, observation: read as `this.observe.<alias>`.
+
+| field | value | meaning |
+|---|---|---|
+| `phase` | text |  |
+| `summons` | list of { label: text, serial: list of integer (u32), position: [x, y], health: integer (i32), alive: bool } |  |
+
+## `boss_summon`
+
+Port `ambition.boss.summon@3`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `label` | text | required |  |
+| `serial` | list of integer (u32) | required |  |
+| `position` | [x, y] | required |  |
+| `half_size` | [x, y] | required |  |
+| `character_id` | text | required |  |
+| `health` | integer (u32) or () | `()` |  |
+| `keeps_contact_damage` | bool | `false` |  |
+| `side` | text | `"enemy"` |  |
+| `holds` | list of text | `[]` |  |
+
+## `dismiss_summon`
+
+Port `ambition.boss.dismiss_summon@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `label` | text | required |  |
+| `serial` | list of integer (u32) | required |  |
+
 ## `boss_drive`
 
 Port `ambition.boss.drive@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
@@ -189,6 +223,17 @@ Port `ambition.combat.held_damage_box@2`, request: `this.requests.push(request("
 | `damage` | integer (i32) | required |  |
 | `knockback` | number | required |  |
 | `lifetime_s` | number | required |  |
+
+## `held_art_strike`
+
+Port `ambition.combat.held_art_strike@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `slot` | integer (u32) | required |  |
+| `generation` | integer (u32) | required |  |
+| `damage` | integer (i32) | required |  |
+| `knockback` | number | required |  |
 
 ## `burst`
 

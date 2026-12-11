@@ -153,7 +153,7 @@ fn one_character_built_as_an_npc_and_as_a_summon_is_the_same_body() {
 fn a_hall_character_wears_the_abilities_its_catalog_row_grants() {
     use ambition_platformer2d::engine_core::body_clusters::{AbilityBase, BodyAbilities};
 
-    let mut hall = fixed_60hz_room_sim("hall_of_characters");
+    let mut hall = fixed_60hz_room_sim("hall_of_main_characters");
     for _ in 0..90 {
         hall.step(base());
     }
@@ -230,7 +230,7 @@ fn every_hall_body_wears_the_actor_verbs_preparation_resolved() {
 /// arm nothing.
 #[test]
 fn a_hall_goblin_carries_the_swing_pace_its_shared_policy_authors() {
-    let mut hall = fixed_60hz_room_sim("hall_of_characters");
+    let mut hall = fixed_60hz_room_sim("hall_of_fantasy_creatures");
     for _ in 0..90 {
         hall.step(base());
     }

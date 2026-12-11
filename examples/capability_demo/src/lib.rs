@@ -154,6 +154,8 @@ impl Plugin for PulsePlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<PulseRequested>()
             .add_message::<PulseFired>();
+        // The verb this capability answers, offered where its systems install.
+        ambition_input::OfferActions::offer_actions(app, &[PULSE_ACTION]);
         match self.profiles.clone() {
             Some(profiles) => app.insert_resource(profiles),
             None => app.init_resource::<PulseProfiles>(),
@@ -185,65 +187,35 @@ impl Plugin for PulsePlugin {
     }
 }
 
-/// What this capability needs rewound, named for whoever installs it.
-///
-/// A capability cannot register rollback state without linking the simulation,
-/// so it says what it needs instead. A composition does:
-///
-/// ```ignore
-/// use ambition_platformer2d_rollback_ggrs::AmbitionRollbackApp;
-/// app.rollback_component_clone_probed::<PulseCooldown>(
-///     capability_demo::PULSE_CAPABILITY,
-///     capability_demo::ROLLBACK_STATE,
-///     |cooldown| u64::from(cooldown.remaining_ticks),
-/// );
-/// ```
-///
-/// omitting it is a desync, not a missing feature. A cooldown is a gate
-/// on an action: a rewind that restored the body and not the gate lets a pulse
-/// fire twice from one charge on the resimulated frame. [`REQUIRED_ROLLBACK`]
-/// is how a host finds that out at assembly rather than at a desync.
+/// The cooldown's rollback row. A cooldown gates an action: a rewind that
+/// restored the body and not the gate lets a pulse fire twice from one charge
+/// on the resimulated frame.
 pub const ROLLBACK_STATE: &str = "pulse.cooldown";
 
-/// What this capability requires rewound, for a host to check against its
-/// registry.
+/// What a rewind restores of this capability, declared by the capability.
 ///
-/// The offer alone left a hole: nothing made a composition accept it. A host
-/// closes it in one line —
-///
-/// ```ignore
-/// let missing = registry.missing_required_state(capability_demo::REQUIRED_ROLLBACK);
-/// assert!(missing.is_empty(), "{missing:?}");
-/// ```
-///
-/// — and gets the `why` back rather than a bare name, because a host hitting
-/// this needs to know whether it is looking at a desync or an optional extra,
-/// and only the capability knows which.
-pub const REQUIRED_ROLLBACK: &[ambition_platformer2d_core::snapshot::RequiredRollbackState] = &[
-    ambition_platformer2d_core::snapshot::RequiredRollbackState {
-        owner: PULSE_CAPABILITY,
-        name: ROLLBACK_STATE,
-        why: "a pulse cooldown that is not rewound lets the action fire twice from one charge \
-              on a resimulated frame",
-    },
-    // `fire_pulses` mutates `PulseBody::vel` — that is the mechanic's entire observable effect
-    // — so a rewind that restored the cooldown and not the push would resimulate from a body
-    // that is still moving from a pulse it is about to fire again. A contract that names only
-    // the cheap half is worse than none: the check passes and the desync remains.
-    ambition_platformer2d_core::snapshot::RequiredRollbackState {
-        owner: PULSE_CAPABILITY,
-        name: BODY_ROLLBACK_STATE,
-        why: "a pulse pushes bodies by changing their velocity; a rewind that does not restore \
-              that velocity resimulates from a body still carrying the old push",
-    },
-];
+/// The rows are stated against the foundation's backend-neutral registrar, so
+/// the capability links no simulation or rollback backend. A composition that
+/// mounts it as a domain (`ModuleDraft::domain`) gets these rows with each
+/// registrar it has; it does not name the components, the rows or the probes.
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for PulsePlugin {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        registrar
+            .rollback_component_clone_probed::<PulseCooldown>(PULSE_CAPABILITY, ROLLBACK_STATE, |cooldown| {
+                u64::from(cooldown.remaining_ticks)
+            })
+            // `fire_pulses` changes `PulseBody::vel`, the mechanic's whole
+            // observable effect: a rewind that restored the cooldown and not the
+            // push would resimulate from a body still carrying the old push.
+            .rollback_component_clone_probed::<PulseBody>(PULSE_CAPABILITY, BODY_ROLLBACK_STATE, |body| {
+                body.vel.x.to_bits() as u64
+            });
+    }
+}
 
 /// The pushed body's state — the other half of what a rewind must restore.
 ///
-/// a composition that adapts its own bodies to [`PulseBody`] should register
-/// whichever component is AUTHORITATIVE for that motion, under this name. What
-/// must not happen is registering neither because the sentinel only mentioned
-/// the cooldown.
+/// The velocity a pulse changes; see the declaration above.
 pub const BODY_ROLLBACK_STATE: &str = "pulse.body";
 
 /// Age every cooldown by one tick.
@@ -361,17 +333,6 @@ fn publish(
         .field("force", profile.force)
         .field("cooldown_ticks", i64::from(profile.cooldown_ticks)),
     );
-}
-
-/// Everything a composition installs to get this capability, in one call.
-///
-/// The content schema is returned rather than registered, because the compiler's
-/// registry belongs to whoever is compiling — a capability offers a schema, it
-/// does not decide which pack uses it.
-pub fn register_actions(
-    registry: &mut ambition_input::ActionRegistry,
-) -> Result<(), ambition_input::ActionConflict> {
-    registry.register(PULSE_ACTION)
 }
 
 #[cfg(test)]

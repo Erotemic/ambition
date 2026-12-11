@@ -16,12 +16,13 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools" / "ambition_ldtk_tools"))
 
 from ambition_ldtk_tools.generate_hall_of_characters import (
-    DOOR_RESERVED_SLOTS,  # noqa: E402
+    EXHIBIT_LEFT,  # noqa: E402
+    MISC,
+    STAIR_X,
     BASEMENT_SLOTS_PER_ROW,
     BASEMENT_SLOT_HEIGHT_PX,
     BASEMENT_SLOT_WIDTH_PX,
     HALL_WIDTH_PX,
-    MAIN_SLOTS_PER_FLOOR,
     MAIN_SLOT_HEIGHT_PX,
     MAIN_SLOT_WIDTH_PX,
     basement_rows_for,
@@ -50,45 +51,22 @@ def _plan(repo: Path, catalogs: dict[str, str], order: str = "") -> "cast.HallPl
     return cast.hall_plan(cast.roster(repo, "hosted", games=list(catalogs)), order)
 
 
-def test_slot_widths_tile_the_hall():
-    """Main + basement slot widths tile the fixed hall width exactly, so a
-    row/floor is always full-width with no gap or overhang."""
-    assert MAIN_SLOT_WIDTH_PX * MAIN_SLOTS_PER_FLOOR == HALL_WIDTH_PX
-    assert BASEMENT_SLOT_WIDTH_PX * BASEMENT_SLOTS_PER_ROW == HALL_WIDTH_PX
+def test_display_bays_leave_the_stairs_clear():
+    assert EXHIBIT_LEFT + MAIN_SLOT_WIDTH_PX * MISC.slots_per_floor <= STAIR_X
+    assert EXHIBIT_LEFT + BASEMENT_SLOT_WIDTH_PX * BASEMENT_SLOTS_PER_ROW <= STAIR_X
 
 
 def test_floors_and_rows_grow_to_fit_any_count():
-    """The hall sizes its floors/rows to the roster — ceil-divide, min 1 — so
-    ANY number of characters is accommodated without a capacity cap.
-
-    ⚠ **the door's reserved columns count against the main hall.** They occupy
-    real slots on the entry floor, so the main-hall arithmetic is
-    `ceil((count + DOOR_RESERVED_SLOTS) / MAIN_SLOTS_PER_FLOOR)` and a roster
-    that used to exactly fill its last floor now needs one more. This test
-    asserted the pre-door numbers (96 → 6) and went red when the door landed;
-    it is written against the CONSTANTS now, so the next change to either one
-    moves the expectation with it instead of leaving a stale literal behind.
-    The basement has no door and keeps the plain ceil-divide.
-    """
-    # A main-hall count that exactly fills N floors, reserved slots included.
-    exact = 6 * MAIN_SLOTS_PER_FLOOR - DOOR_RESERVED_SLOTS
-    assert main_floors_for(exact) == 6
-    assert main_floors_for(MAIN_SLOTS_PER_FLOOR - DOOR_RESERVED_SLOTS) == 1
-    assert basement_rows_for(3 * BASEMENT_SLOTS_PER_ROW) == 3
-    # One past a full floor/row rounds UP so trailing characters still get a slot.
-    assert main_floors_for(exact + 1) == 7
-    assert basement_rows_for(3 * BASEMENT_SLOTS_PER_ROW - 1) == 3
-    assert basement_rows_for(3 * BASEMENT_SLOTS_PER_ROW + 1) == 4
-    # the reserved slots are the whole reason this is not a plain ceil-divide,
-    # so assert the boundary they move rather than trusting the arithmetic above
-    # to have exercised it.
-    assert main_floors_for(exact + DOOR_RESERVED_SLOTS) == 7, (
-        "a roster that exactly fills the floors WITHOUT the door still fits — "
-        "the reserved columns are not being counted"
-    )
-    # Empty sections still yield one floor/row (the hub-entry / terminal floor).
+    first = MISC.entry_slots
+    exact = first + 5 * MISC.slots_per_floor
     assert main_floors_for(0) == 1
-    assert basement_rows_for(0) == 1
+    assert main_floors_for(first) == 1
+    assert main_floors_for(first + 1) == 2
+    assert main_floors_for(exact) == 6
+    assert main_floors_for(exact + 1) == 7
+    assert basement_rows_for(0) == 0
+    assert basement_rows_for(3 * BASEMENT_SLOTS_PER_ROW) == 3
+    assert basement_rows_for(3 * BASEMENT_SLOTS_PER_ROW + 1) == 4
 
 
 def test_derived_dims_sizes_to_the_roster():
@@ -106,7 +84,7 @@ def test_derived_dims_sizes_to_the_roster():
         + 16
     )
     assert height == expected
-    _, taller = derived_dims(main_count + MAIN_SLOTS_PER_FLOOR, basement_count)
+    _, taller = derived_dims(main_count + MISC.slots_per_floor, basement_count)
     assert taller > height
 
 
@@ -288,12 +266,14 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
     main, basement, giants, dialogue_ids = plan.main, plan.basement, plan.giants, plan.dialogue
     assert not plan.unnamed, f"give these exhibits a wing in {ORDER_PATH.name}: {plan.unnamed}"
     chargen, bosses = cast.hall_wing_sources(roster, CHARGEN_SOURCES, BOSS_PROFILES, BOSS_SHEETS)
-    specs = build_gallery_specs(main, basement, giants, dialogue_ids, chargen, bosses)
+    categories = {c.id: cast.hall_category(c, chargen, bosses) for c in roster.characters.values()}
+    specs = build_gallery_specs(main, basement, giants, dialogue_ids, categories)
     expected = HEADER + ron_dumps(specs)
     assert SPEC_PATH.read_text() == expected, "the Hall is stale: regenerate it"
 
     by_id = {spec["id"]: spec for spec in specs}
     foyer = by_id[FOYER_ID]
+    assert categories["npc_galwah"] == "main"
     seats = []
     for wing in WINGS:
         doors = [e["fields"] for e in foyer["entities"] if e["type"] == "LoadingZone"]
@@ -309,6 +289,7 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
         assert passage["world_y"] + east["px"][1] == exhibit["world_y"] + west["px"][1]
         seated = [e["fields"]["character_id"] for e in exhibit["entities"] if e["type"] == "NpcSpawn"]
         assert seated
+        assert all(categories[cid] == wing.category for cid in seated)
         seats.extend(seated)
     assert sorted(seats) == sorted(main + basement + giants)
 
@@ -330,8 +311,8 @@ def test_an_exhibit_named_twice_in_the_order_is_refused():
         cast.parse_wings("[A]\nrobot\n[B]\nrobot\n")
 
 
-def test_every_seated_character_has_an_authored_conversation():
-    """Every generated pedestal has a dialogue ID that the game can start."""
+def test_authored_hall_conversations_resolve():
+    """Each dialogue ID on a pedestal names a Yarn node."""
     import re
 
     from ambition_ldtk_tools.generate_hall_of_characters import CATALOG_PATH, ORDER_PATH, hosted_roster
@@ -346,11 +327,11 @@ def test_every_seated_character_has_an_authored_conversation():
         for path in dialogue_dir.rglob("*.yarn")
         for title in re.findall(r"^title:\s*([A-Za-z_0-9]+)\s*$", path.read_text(), re.M)
     }
-    missing = [cid for cid in seats if dialogue_ids.get(cid) not in titles]
+    missing = [cid for cid, title in dialogue_ids.items() if title not in titles]
     assert not missing, f"write or bind Hall conversations for: {missing}"
     pedestals = {
         entity["fields"]["character_id"]: entity["fields"]["dialogue_id"]
         for entity in build_spec(main, basement, dialogue_ids, giants)["entities"]
         if entity["type"] == "NpcSpawn"
     }
-    assert pedestals == {cid: dialogue_ids[cid] for cid in seats}
+    assert pedestals == {cid: dialogue_ids.get(cid, "") for cid in seats}

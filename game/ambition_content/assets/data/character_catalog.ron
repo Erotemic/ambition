@@ -2499,7 +2499,7 @@
             contact_damage: Some((strength: 0.70, amount: 1)),
             named_autonomous_profile: Some("medium_striker"),
             max_health: Some(5),
-            tags: ["enemy", "base"],
+            tags: ["enemy", "base", "goblin"],
         barks: (
             on_hit: ["Gah! Watch it!", "Dirty trick!", "I'll remember that!"],
             provoked: ["Come on then!"],
@@ -2523,7 +2523,7 @@
             contact_damage: Some((strength: 0.70, amount: 1)),
             named_autonomous_profile: Some("medium_striker"),
             max_health: Some(5),
-            tags: ["enemy", "base", "smash_skin"],
+            tags: ["enemy", "base", "smash_skin", "goblin"],
             // A look of the goblin says what the goblin says.
             barks: (
                 on_hit: ["Gah! Watch it!", "Dirty trick!", "I'll remember that!"],
@@ -2548,7 +2548,7 @@
             contact_damage: Some((strength: 0.70, amount: 1)),
             named_autonomous_profile: Some("medium_striker"),
             max_health: Some(5),
-            tags: ["enemy", "base", "smash_skin"],
+            tags: ["enemy", "base", "smash_skin", "goblin"],
             // A look of the goblin says what the goblin says.
             barks: (
                 on_hit: ["Gah! Watch it!", "Dirty trick!", "I'll remember that!"],
@@ -2811,7 +2811,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
-            tags: ["hub", "faction_leader"],
+            tags: ["hub", "faction_leader", "goblin"],
         barks: (
             on_hit: ["Oi! That's my good arm.", "Fretjaw bites back!", "Cantina rules: no free hits!"],
             provoked: ["Cantina brawl!"],
@@ -2832,7 +2832,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
-            tags: ["hub"],
+            tags: ["hub", "goblin"],
         barks: (
             on_hit: ["Off-key! You made me go off-key!", "That's not how you request a song."],
             provoked: ["Bar fight! I know a song for this."],
@@ -5006,6 +5006,7 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["hub", "peaceful"],
+            cast: (importance: Primary),
         barks: (
             on_hit: ["Galwah does not appreciate this.", "Bold move.", "You'll regret that, friend."],
             provoked: ["Galwah is DONE being nice!"],
@@ -7758,7 +7759,7 @@
             default_brain: "patrol_peaceful",
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
-            tags: ["humanoid", "amphibian", "civilian", "frog"],
+            tags: ["humanoid", "amphibian", "civilian", "frog", "fantasy"],
             hall_dialogue_id: Some("hall_npc_frog_fred"),
             max_health: Some(3),
             barks: (hall: ["I took the river path. The puddles are the best part."]),
@@ -7772,7 +7773,7 @@
             default_brain: "patrol_peaceful",
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
-            tags: ["humanoid", "amphibian", "civilian", "toad"],
+            tags: ["humanoid", "amphibian", "civilian", "toad", "fantasy"],
             hall_dialogue_id: Some("hall_npc_toad_theo"),
             max_health: Some(3),
             barks: (hall: ["The dry bank has a good spot for an afternoon nap."]),
@@ -8199,7 +8200,7 @@
         "stegosaurus": (
             display_name: "Stegosaurus",
             manifest: "sprites/full/stegosaurus_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Standard,
             standing_height: Some(100.0),
             default_brain: "stand_still",
@@ -9410,7 +9411,7 @@
             display_name: "The Barrow King",
             hall_dialogue_id: Some("hall_barrow_king"),
             manifest: "sprites/full/barrow_king_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Standard,
             standing_height: Some(184.0),
             composition: None,
@@ -11441,7 +11442,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Golden Eagle",
             manifest: "sprites/full/golden_eagle_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Floating,
             standing_height: Some(34.0),
             composition: None,
@@ -12118,7 +12119,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Gharial",
             manifest: "sprites/full/gharial_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Standard,
             standing_height: Some(28.0),
             composition: None,
@@ -12136,7 +12137,7 @@
             max_health: Some(5),
             mass: Some(5.0),
             contact_damage: Some((strength: 0.6, amount: 1)),
-            tags: ["enemy", "history", "bengal", "beast"],
+            tags: ["enemy", "history", "bengal", "beast", "animal"],
         barks: (
             on_hit: ["*a long, offended hiss*", "*clack*"],
             provoked: ["*the snout swings round, slowly*"],
@@ -12971,7 +12972,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Megalania",
             manifest: "sprites/full/megalania_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Standard,
             standing_height: Some(40.0),
             composition: None,
@@ -13161,7 +13162,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Frigatebird",
             manifest: "sprites/full/frigatebird_spritesheet.ron",
-            tier: MainHall,
+            tier: Giant,
             body_kind: Floating,
             standing_height: Some(40.0),
             composition: None,
@@ -13227,7 +13228,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Driver Ants",
             manifest: "sprites/full/driver_ants_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Standard,
             standing_height: Some(24.0),
             composition: None,
@@ -13298,7 +13299,7 @@
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Andean Condor",
             manifest: "sprites/full/andean_condor_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Floating,
             standing_height: Some(40.0),
             composition: None,
@@ -13578,7 +13579,7 @@
         "power_creep_3": (
             display_name: "Power Creep III",
             manifest: "sprites/full/power_creep_3_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Standard,
             standing_height: Some(85.0),
             default_action_set: "power_creep_3_strike",
@@ -13634,7 +13635,7 @@
         "power_creep_5": (
             display_name: "Power Creep V",
             manifest: "sprites/full/power_creep_5_spritesheet.ron",
-            tier: Basement,
+            tier: Giant,
             body_kind: Wide,
             standing_height: Some(240.0),
             default_action_set: "power_creep_5_strike",
@@ -14166,7 +14167,7 @@
             )),
             cues: (tell: Some("enemy.pirate_lookout.tell")),
             max_health: Some(8),
-            tags: ["enemy", "intro", "valley_outskirts"],
+            tags: ["enemy", "intro", "valley_outskirts", "goblin"],
             barks: (
                 on_hit: ["Oi! That's salvage!", "It shoots swords! Who builds that?", "Mind the pointy end!"],
                 provoked: ["Get it! It's worth batteries!"],
@@ -21052,7 +21053,7 @@
             display_name: "Treant",
             hall_dialogue_id: Some("hall_treant"),
             manifest: "sprites/full/treant_spritesheet.ron",
-            tier: MainHall,
+            tier: Basement,
             body_kind: Standard,
             standing_height: Some(108.0),
             composition: None,
@@ -21645,7 +21646,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["western"],
+            tags: ["western", "animal"],
             max_health: Some(6),
             barks: (
                 hall: ["*it regards the plaque, then you, then the plaque*", "*a contented moo, nowhere in particular*"],
@@ -21664,7 +21665,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["western"],
+            tags: ["western", "animal"],
             max_health: Some(8),
             barks: (
                 hall: ["*it lowers its head at the pedestal, just to see*", "*a snort that lifts the dust off the plaque*"],
@@ -21683,7 +21684,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["western"],
+            tags: ["western", "animal"],
             max_health: Some(9),
             barks: (
                 hall: ["*the horns are wider than the door it came in by, and it came in sideways*", "*it is in no hurry and would like you to know it*"],
@@ -21702,7 +21703,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["western"],
+            tags: ["western", "fantasy"],
             max_health: Some(12),
             barks: (
                 hall: ["*it stands the height of a barn and twice as patient*", "*a lake-sized hoofprint, and it is standing in it*"],
@@ -21721,7 +21722,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["western"],
+            tags: ["western", "animal"],
             max_health: Some(6),
             barks: (
                 hall: ["*it shakes its mane and waits to be told where the trail goes*", "*a soft whicker*"],
@@ -21814,7 +21815,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["equine"],
+            tags: ["equine", "fantasy"],
             max_health: Some(7),
             barks: (
                 hall: ["*it lowers its horn at you, then decides you are not worth it*", "*it is cleaner than anything in this hall, and it knows*"],
@@ -21833,7 +21834,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["equine"],
+            tags: ["equine", "fantasy"],
             max_health: Some(6),
             barks: (
                 hall: ["*a wet horse on a dry floor, and it would like you to climb on*", "*water runs off its mane and never pools*"],
@@ -21852,7 +21853,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["aquatic"],
+            tags: ["aquatic", "animal"],
             max_health: Some(2),
             barks: (
                 hall: ["*it has borrowed a shell and is looking at yours*", "*one eye stalk out, then the other*"],
@@ -21871,7 +21872,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["aquatic"],
+            tags: ["aquatic", "animal"],
             max_health: Some(2),
             barks: (
                 hall: ["*it sees colors you don't have names for, and some of them are you*", "*its clubs are folded. That is the polite position.*"],
@@ -21890,7 +21891,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["aquatic"],
+            tags: ["aquatic", "animal"],
             max_health: Some(3),
             barks: (
                 hall: ["*eight arms, three hearts, and an interest in your pockets*", "*it changes color to match the plaque, then thinks better of it*"],
@@ -21909,7 +21910,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["aquatic"],
+            tags: ["aquatic", "animal"],
             max_health: Some(2),
             barks: (
                 hall: ["*it waves at you, or at the current, or at nothing*", "*a garden that would very much like to eat*"],
@@ -21928,7 +21929,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["aquatic"],
+            tags: ["aquatic", "animal"],
             max_health: Some(2),
             barks: (
                 hall: ["*a clear box of a creature, and every corner of it stings*", "*it drifts in the air as if the room were water*"],
@@ -21947,7 +21948,7 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["aquatic"],
+            tags: ["aquatic", "fantasy"],
             max_health: Some(5),
             barks: (
                 hall: ["You hear that? Neither will the sailors, when it's too late.", "Sit. Listen. Stay a while. Stay a long while."],
@@ -21987,7 +21988,7 @@
             provoked_profile: Some("sea_serpent_defender"),
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
-            tags: ["aquatic"],
+            tags: ["aquatic", "fantasy"],
             max_health: Some(10),
             barks: (
                 hall: ["*it is mostly elsewhere; this is only the part that fits the hall*", "*the kind of thing old maps draw in the margins*"],

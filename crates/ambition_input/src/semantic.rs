@@ -312,11 +312,37 @@ pub fn publish_provider_action_edges(
     }
 }
 
+/// The actions the installed plugins offer, gathered while they build
+/// ([`OfferActions::offer_actions`]).
+///
+/// A capability offers its verbs where it installs the systems that answer
+/// them, so a composition that mounts it does not list them again. The
+/// facade's assembly pass builds [`InstalledActions`] from the engine's
+/// actions and every offer, and refuses two owners for one id.
+#[derive(bevy::prelude::Resource, Clone, Debug, Default)]
+pub struct OfferedActions(pub Vec<SemanticActionDef>);
+
+/// Offer semantic actions from a plugin's `build`.
+pub trait OfferActions {
+    fn offer_actions(&mut self, actions: &[SemanticActionDef]) -> &mut Self;
+}
+
+impl OfferActions for bevy::app::App {
+    fn offer_actions(&mut self, actions: &[SemanticActionDef]) -> &mut Self {
+        self.world_mut()
+            .get_resource_or_init::<OfferedActions>()
+            .0
+            .extend(actions.iter().cloned());
+        self
+    }
+}
+
 /// The composition's action vocabulary, as a resource.
 ///
 /// The running app's registry. The facade's assembly pass builds it from the
-/// engine actions plus the actions the mounted modules declare, so prompts,
-/// help screens and rebind UIs get game and engine actions from one place.
+/// engine actions plus the actions the installed plugins offer
+/// ([`OfferedActions`]), so prompts, help screens and rebind UIs get game and
+/// engine actions from one place.
 #[derive(bevy::prelude::Resource, Clone, Debug, Default)]
 pub struct InstalledActions(pub ActionRegistry);
 

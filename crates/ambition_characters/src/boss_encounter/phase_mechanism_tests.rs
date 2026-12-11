@@ -213,6 +213,7 @@ fn legacy_spec() -> BossEncounterSpec {
         phase2_to_enrage_hp: 0.20,
         intro_seconds: 2.0,
         transition_seconds: 1.0,
+        intro_scene: None,
         enrage_seconds: 0.0,
         phase_shockwave: true,
         music_intro: String::new(),

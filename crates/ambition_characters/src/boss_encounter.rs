@@ -47,6 +47,11 @@ pub struct BossEncounterSpec {
     pub music_phase1: String,
     pub music_phase2: String,
     pub music_enrage: String,
+    /// The cutscene that holds the boss's room while its intro plays, the
+    /// first time: a `cutscene_library` id. `None` plays the intro without
+    /// one.
+    #[serde(default)]
+    pub intro_scene: Option<String>,
     /// Seconds into the intro before `music_intro` starts: the intro opens in
     /// silence (a death, a rise) and its track comes in at a moment of it.
     /// The Inugami's comes in when his head tears off his body (Jon,

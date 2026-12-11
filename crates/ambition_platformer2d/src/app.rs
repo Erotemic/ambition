@@ -313,12 +313,6 @@ enum CharacterContent {
     Ron(&'static str),
     DeclaredEmpty,
 }
-/// One module-provided rollback registration, applied at install time.
-///
-/// Boxed rather than typed because the registrations are heterogeneous — each
-/// names a different component — and a `ModuleDraft` must hold them together.
-type RollbackContribution = Box<dyn FnOnce(&mut App) + Send + Sync>;
-
 /// The inert accumulation a module writes into.
 ///
 /// Nothing here is live when `define` returns. ADR 0032 decision 1: the
@@ -340,15 +334,6 @@ pub struct ModuleDraft {
     /// Which experience subsequent calls apply to.
     current: Option<usize>,
     capabilities: Vec<CapabilityInstaller>,
-    /// What the mounted capabilities need REWOUND, declared by the module that
-    /// mounts them. See [`ModuleDraft::requires_rollback`].
-    required_rollback: Vec<&'static [ambition_platformer2d_core::snapshot::RequiredRollbackState]>,
-    /// The rollback registrations the module CONTRIBUTES, to satisfy the
-    /// requirements above. See [`ModuleDraft::provides_rollback`].
-    provided_rollback: Vec<RollbackContribution>,
-    /// The SEMANTIC ACTIONS the mounted capabilities contribute. See
-    /// [`ModuleDraft::actions`].
-    actions: Vec<&'static [ambition_input::SemanticActionDef]>,
     conflicts: Vec<String>,
     /// Each content pack a module ships, with the module that declared it.
     #[cfg(feature = "content_pack")]
@@ -484,6 +469,9 @@ impl ModuleDraft {
     /// declaring overlapping capabilities compose in either order — today they
     /// install in declaration order and whichever wrote last wins, which is
     /// Bevy's own behaviour and not a contract this API is defending.
+    ///
+    /// A capability whose state rewinds is mounted with [`Self::domain`], so
+    /// its rows arrive with it.
     pub fn capability<M>(&mut self, plugin: impl Plugins<M> + Send + 'static) -> &mut Self {
         self.capabilities.push(Box::new(move |app: &mut App| {
             app.add_plugins(plugin);
@@ -491,59 +479,22 @@ impl ModuleDraft {
         self
     }
 
-    /// Declare rollback state required by capabilities mounted in this module.
+    /// Declare a domain: a capability that states its own rollback rows
+    /// ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
     ///
-    /// Requirements are checked only when a rollback registry exists. Missing
-    /// registrations make rollback composition fail rather than desynchronize.
-    pub fn requires_rollback(
-        &mut self,
-        required: &'static [ambition_platformer2d_core::snapshot::RequiredRollbackState],
-    ) -> &mut Self {
-        self.required_rollback.push(required);
-        self
-    }
-
-    /// Provide registration satisfying a declared rollback requirement.
-    ///
-    /// `owner` and `name` must exactly match the requirement. The module hosts
-    /// the registration so the capability itself remains backend-independent.
-    #[cfg(feature = "rollback")]
-    pub fn provides_rollback<T>(
-        &mut self,
-        owner: &'static str,
-        name: &'static str,
-        projection: fn(&T) -> u64,
-    ) -> &mut Self
+    /// The engine installs the plugin and declares the domain's rows with
+    /// every registrar the composition has (the schema recorder, and the
+    /// rollback backend when it rewinds), the way its own group installs a
+    /// selected domain. The module names the domain once; which components
+    /// rewind, under what names and with what probes stays the domain's.
+    pub fn domain<D>(&mut self, plugin: D) -> &mut Self
     where
-        T: bevy::prelude::Component<Mutability = bevy::ecs::component::Mutable> + Clone,
+        D: Plugin + ambition_platformer2d_core::snapshot::DomainDeclaration,
     {
-        self.provided_rollback.push(Box::new(move |app: &mut App| {
-            use crate::rollback::AmbitionRollbackApp;
-            app.rollback_component_clone_probed::<T>(owner, name, projection);
+        self.capabilities.push(Box::new(move |app: &mut App| {
+            app.add_plugins(plugin);
+            crate::engine_preset::declare_domain_rows::<D>(app);
         }));
-        self
-    }
-
-    /// Declare the semantic actions a mounted capability contributes.
-    ///
-    /// `InputAction` is a closed leafwing enum a capability cannot extend, so
-    /// the OPEN half is `crate::input::SemanticActionId` and the registry
-    /// that holds it. This is where a capability's actions reach a composition:
-    ///
-    /// ```ignore
-    /// module.capability(capability_demo::PulsePlugin::default())
-    ///       .actions(&[capability_demo::PULSE_ACTION]);
-    /// ```
-    ///
-    /// The engine's own vocabulary is installed automatically, so a prompt, a
-    /// help screen or a rebind UI can ask one `ActionRegistry` what may be
-    /// pressed in a context and get the game's actions beside the engine's.
-    ///
-    ///  two owners for one action id is a composition REFUSAL, for the same
-    /// reason an ambiguous content schema is: letting it through means the
-    /// winner is decided by iteration order.
-    pub fn actions(&mut self, actions: &'static [ambition_input::SemanticActionDef]) -> &mut Self {
-        self.actions.push(actions);
         self
     }
 
@@ -1164,18 +1115,17 @@ impl PlatformerApp {
 
         // ── The semantic action vocabulary this composition understands ──
         //
-        // Engine actions plus whatever the modules declared, as ONE registry a
+        // Engine actions plus whatever the installed plugins offered, as ONE registry a
         // prompt / help screen / rebind UI can ask. Built here rather than by a
         // capability because a registry belongs to the composition — the same
         // rule the content compiler's `SchemaRegistry` follows.
         {
             let mut registry = ambition_input::ActionRegistry::with_engine_actions();
             let mut conflicts = Vec::new();
-            for declared in &draft.actions {
-                for action in declared.iter() {
-                    if let Err(conflict) = registry.register(action.clone()) {
-                        conflicts.push(conflict.to_string());
-                    }
+            let offered = app.world().get_resource::<ambition_input::OfferedActions>().map(|offered| offered.0.clone());
+            for action in offered.into_iter().flatten() {
+                if let Err(conflict) = registry.register(action) {
+                    conflicts.push(conflict.to_string());
                 }
             }
             if !conflicts.is_empty() {
@@ -1185,53 +1135,6 @@ impl PlatformerApp {
                 });
             }
             app.insert_resource(ambition_input::InstalledActions(registry));
-        }
-
-        // ── What the mounted capabilities need REWOUND ──
-        //
-        //  Checked AFTER the capabilities built, for the same reason the cast
-        // check below is: a capability registers its rollback state while it
-        // installs, so asking the draft would always report everything missing.
-        //
-        //  FIRST among the post-capability checks, and deliberately: it is the
-        // only one here whose failure is SILENT at runtime. An unregistered
-        // route refuses to activate immediately and loudly; missing rollback
-        // state produces a desync much later and far from its cause, so a
-        // composition carrying both should hear about this one.
-        //
-        //  Only when this composition ASKED FOR a rollback session.
-        //
-        // What distinguishes them is the DECLARATION — `rollback(n)` — not the presence of a
-        // registry the engine installs either way. APPLY WHAT THE MODULE PROVIDED, then check
-        // what it required.
-        if rollback_participants.is_some() {
-            for contribute in draft.provided_rollback {
-                contribute(app);
-            }
-        }
-        let rollback_registry = rollback_participants.is_some().then(|| {
-            app.world()
-                .get_resource::<crate::runtime::rollback::RollbackRegistry>()
-        });
-        if let Some(Some(registry)) = rollback_registry {
-            let missing: Vec<String> = draft
-                .required_rollback
-                .iter()
-                .flat_map(|required| registry.missing_required_state(required))
-                .map(|req| {
-                    format!(
-                        "capability `{}` requires rollback state `{}`, which nothing \
-                         registered — {}",
-                        req.owner, req.name, req.why
-                    )
-                })
-                .collect();
-            if !missing.is_empty() {
-                return Err(CompositionError {
-                    stage: CompositionStage::Assembly,
-                    problems: missing,
-                });
-            }
         }
 
         // ── Rule 7, ACTUALLY enforced, for EVERY declared experience ──
@@ -2020,7 +1923,8 @@ mod tests {
     }
 
     /// A capability's semantic action reaches the composition's registry,
-    /// beside the engine's own vocabulary and without editing a closed enum.
+    /// offered by its plugin, beside the engine's own vocabulary and without
+    /// editing a closed enum.
     ///
     /// `InputAction` is leafwing's concrete `Actionlike` and cannot grow a
     /// variant from outside. This is the open half arriving where a prompt, a
@@ -2040,6 +1944,14 @@ mod tests {
             doc: "Fire the grapple",
         }];
 
+        struct Traversal;
+        impl Plugin for Traversal {
+            fn build(&self, app: &mut App) {
+                use ambition_input::OfferActions as _;
+                app.offer_actions(GRAPPLE);
+            }
+        }
+
         struct TraversalModule;
         impl GameModule for TraversalModule {
             fn manifest(&self) -> ModuleManifest {
@@ -2050,7 +1962,7 @@ mod tests {
                     .experience("traversal")
                     .launcher_route("home")
                     .gameplay_route("traversal/play");
-                module.actions(GRAPPLE);
+                module.capability(Traversal);
             }
         }
 
@@ -2102,6 +2014,14 @@ mod tests {
             doc: "a second jump",
         }];
 
+        struct SecondJump;
+        impl Plugin for SecondJump {
+            fn build(&self, app: &mut App) {
+                use ambition_input::OfferActions as _;
+                app.offer_actions(STOLEN);
+            }
+        }
+
         struct Thief;
         impl GameModule for Thief {
             fn manifest(&self) -> ModuleManifest {
@@ -2112,7 +2032,7 @@ mod tests {
                     .experience("thief")
                     .launcher_route("home")
                     .gameplay_route("thief/play");
-                module.actions(STOLEN);
+                module.capability(SecondJump);
             }
         }
 
@@ -2125,107 +2045,6 @@ mod tests {
         assert!(
             message.contains("jump") && message.contains("traversal") && message.contains("engine"),
             "the refusal names the action and BOTH claimants: {message}"
-        );
-    }
-
-    /// A capability whose required rollback state nobody installed is REFUSED
-    /// at assembly, not left to desync at the first rewind.
-    ///
-    /// A capability offers its rollback state and the composition installs it —
-    /// which keeps the capability's dependency closure to foundations, and left
-    /// a hole: nothing made the composition accept the offer. This is the
-    /// refusal that closes it, and it is the same shape as the content
-    /// compiler's "a `Runtime` schema must lower an artifact".
-    #[test]
-    fn a_capability_whose_rollback_state_is_missing_is_refused_with_the_reason() {
-        use ambition_platformer2d_core::snapshot::RequiredRollbackState;
-
-        const NEEDED: &[RequiredRollbackState] = &[RequiredRollbackState {
-            owner: "test_capability",
-            name: "test.cooldown",
-            why: "a cooldown that is not rewound fires twice from one charge",
-        }];
-
-        struct ForgetfulModule;
-        impl GameModule for ForgetfulModule {
-            fn manifest(&self) -> ModuleManifest {
-                ModuleManifest::new("forgetful")
-            }
-            fn define(&self, module: &mut ModuleDraft) {
-                module
-                    .experience("forgetful")
-                    .launcher_route("home")
-                    .gameplay_route("forgetful/play");
-                // Declares the need and mounts nothing that registers it —
-                // exactly the mistake the check exists for.
-                module.requires_rollback(NEEDED);
-            }
-        }
-
-        let mut app = App::new();
-        app.init_resource::<crate::runtime::rollback::RollbackRegistry>();
-        let refused = PlatformerApp::headless()
-            //  the composition must ASK for rollback. A game that never
-            // rewinds cannot desync, so the check is gated on the declaration
-            // rather than on the registry — which the headless foundation
-            // installs either way.
-            .rollback(2)
-            .mount(ForgetfulModule)
-            .install_into(&mut app)
-            .expect_err("an unregistered requirement must refuse");
-        assert_eq!(refused.stage, CompositionStage::Assembly);
-        let message = refused.to_string();
-        assert!(
-            message.contains("test.cooldown") && message.contains("test_capability"),
-            "the refusal names the state and its owner: {message}"
-        );
-        assert!(
-            message.contains("fires twice from one charge"),
-            "and carries the capability's own WHY, so a host knows this is a desync rather \
-             than an optional extra: {message}"
-        );
-    }
-
-    ///  and it does NOT refuse a composition with no rollback host.
-    ///
-    /// A headless game with no session cannot desync, and a check that refused
-    /// it would be the thing that breaks compositions rather than the thing
-    /// that protects them.
-    #[test]
-    fn a_composition_with_no_rollback_host_is_not_asked_for_registrations() {
-        use ambition_platformer2d_core::snapshot::RequiredRollbackState;
-
-        const NEEDED: &[RequiredRollbackState] = &[RequiredRollbackState {
-            owner: "test_capability",
-            name: "test.cooldown",
-            why: "would desync under a rewind, if there were rewinds",
-        }];
-
-        struct NeedyModule;
-        impl GameModule for NeedyModule {
-            fn manifest(&self) -> ModuleManifest {
-                ModuleManifest::new("needy")
-            }
-            fn define(&self, module: &mut ModuleDraft) {
-                module
-                    .experience("needy")
-                    .launcher_route("home")
-                    .gameplay_route("needy/play");
-                module.requires_rollback(NEEDED);
-            }
-        }
-
-        // No `rollback(..)` declared: nothing rewinds here.  the registry
-        // still EXISTS — the headless foundation installs one unconditionally,
-        // which is exactly why gating on its presence was wrong.
-        let mut app = App::new();
-        let outcome = PlatformerApp::headless()
-            .mount(NeedyModule)
-            .install_into(&mut app);
-        assert!(
-            outcome.is_ok() || !format!("{outcome:?}").contains("test.cooldown"),
-            "a composition that cannot rewind must not be refused for a rewind hazard: \
-             {outcome:?}"
         );
     }
 

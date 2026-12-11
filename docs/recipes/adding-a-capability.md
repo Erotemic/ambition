@@ -34,16 +34,13 @@ impl GameModule for MyGame {
     fn define(&self, module: &mut ModuleDraft) {
         module.experience("my_game").launcher_route("home").gameplay_route("my_game/play");
 
-        module
-            .capability(my_mechanic::MyPlugin)                 // behaviour
-            .actions(&[my_mechanic::MY_ACTION])                // the verb
-            .requires_rollback(my_mechanic::REQUIRED_ROLLBACK);// what must rewind
+        module.domain(my_mechanic::MyPlugin::default()); // behaviour, verbs, what rewinds
     }
 }
 ```
 
-Composition installs the declared contributions and refuses conflicting
-action IDs or missing required rollback registrations.
+The composition installs what the plugin offers and refuses conflicting
+action IDs. A domain brings its own verbs and rollback rows.
 
 ## Composition and ownership
 
@@ -51,10 +48,10 @@ The capability declares its contributions; the composing game installs them
 and resolves conflicts. Registries for content, semantic actions and rollback
 belong to composition, keeping the mechanic's dependency closure small.
 
-Declare required rollback state in the mechanic, but register the actual state
-with the composing module. The registration interface lives in
-`ambition_platformer2d_runtime`; importing it into an otherwise independent
-mechanic unnecessarily pulls in the simulation runtime.
+The mechanic declares its rollback rows against the foundation's
+backend-neutral registrar (section 4); the composition supplies the
+registrars. Neither the mechanic nor the game links the rollback backend to
+say what rewinds.
 
 ## 1. Behaviour
 
@@ -128,6 +125,12 @@ pub const MY_ACTION: SemanticActionDef = SemanticActionDef {
 };
 ```
 
+Offer it from the plugin that answers it, in `build`:
+
+```rust
+app.offer_actions(&[MY_ACTION]); // ambition_input::OfferActions
+```
+
 A provider binds physical keyboard keys to its semantic actions through
 `ProviderBindings` (`ambition_input::semantic`). A press publishes
 `SemanticActionPressed { id, participant }`, filtered by the action's contexts.
@@ -138,40 +141,31 @@ do not invent a private binding path.
 
 ## 4. Rollback state
 
-Declare it; do not register it:
+The plugin declares its rows. `DomainDeclaration` and `RollbackRegistrar`
+live in the snapshot foundation (`ambition_platformer2d_core::snapshot`), so
+declaring them links no simulation or rollback backend:
 
 ```rust
 pub const ROLLBACK_STATE: &str = "grapple.cooldown";
 
-pub const REQUIRED_ROLLBACK: &[RequiredRollbackState] = &[RequiredRollbackState {
-    owner: MY_CAPABILITY,
-    name: ROLLBACK_STATE,
-    why: "a cooldown that is not rewound lets the action fire twice from one charge",
-}];
+impl DomainDeclaration for MyPlugin {
+    fn rollback_rows<R: RollbackRegistrar>(registrar: &mut R) {
+        // A cooldown that is not rewound lets the action fire twice from one
+        // charge on a resimulated frame.
+        registrar.rollback_component_clone_probed::<GrappleCooldown>(
+            MY_CAPABILITY,
+            ROLLBACK_STATE,
+            |c| u64::from(c.remaining_ticks),
+        );
+    }
+}
 ```
 
-The `why` is not decoration. A host that hits the refusal needs to know whether
-it is looking at a desync or an optional extra, and only you know.
-
-The MODULE supplies it, in the same declaration that requires it:
-
-```rust
-module
-    .capability(my_mechanic::MyPlugin::default())
-    .requires_rollback(my_mechanic::REQUIRED_ROLLBACK)
-    .provides_rollback::<GrappleCooldown>(
-        my_mechanic::MY_CAPABILITY,
-        my_mechanic::ROLLBACK_STATE,
-        |c| u64::from(c.remaining_ticks),
-    );
-```
-
-⚠ **owner and name must MATCH the requirement** — a registration under another
-owner satisfies nothing, which is what makes the two calls a contract rather
-than two lists.
-
-If your positive test inspects an `Err`, you are testing the refusal, not the
-installation.
+Name every piece of state your systems change that a resimulated tick could
+see differently. The game mounts the plugin with `module.domain(..)`, and the
+composition declares these rows with each registrar it has: the schema
+recorder, and the rollback backend when the game rewinds. The game names no
+component, row or probe.
 
 ## 5. Causal facts
 

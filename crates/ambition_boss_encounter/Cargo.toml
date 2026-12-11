@@ -50,7 +50,7 @@ ambition_characters = { path = "../ambition_characters" }
 # Feature/chest/banner components + the `falling_chest` settle math the reward
 # chests land on.
 ambition_combat = { path = "../ambition_combat" }
-# `CutsceneTriggerQueue` — the boss intro asks for `boss_intro_<id>` and knows
+# `CutsceneTriggerQueue` — the boss intro asks for its encounter's `intro_scene` and knows
 # nothing else about cutscenes.
 ambition_cutscene = { path = "../ambition_cutscene" }
 # The generic encounter TIMELINE vocabulary (`EncounterBeat`/`EncounterScript`/

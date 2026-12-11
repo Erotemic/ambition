@@ -2,7 +2,7 @@
 //!
 //! `publish_events` sends an entity-local [`BossPhaseEvent`] to the
 //! presentation layer: a `PhaseChanged` sets the gameplay banner text and
-//! queues the `boss_intro_<id>` cutscene, and a change into `Death` adds the
+//! queues the encounter's `intro_scene`, and a change into `Death` adds the
 //! victory banner. Called by `systems` after every phase-machine tick.
 //!
 //! Music is not set here. `update_boss_encounters` owns the adaptive-music
@@ -34,7 +34,7 @@ pub(super) struct BossBillName<'a> {
 }
 
 pub(super) fn publish_events(
-    encounter_id: &str,
+    intro_scene: Option<&str>,
     bill: &BossBillName<'_>,
     event: &BossPhaseEvent,
     cutscene_queue: Option<&mut CutsceneTriggerQueue>,
@@ -48,8 +48,8 @@ pub(super) fn publish_events(
     let BossPhaseEvent::PhaseChanged { to, .. } = event else {
         return;
     };
-    if let (BossEncounterPhase::Intro, Some(queue)) = (to, cutscene_queue) {
-        let id = format!("boss_intro_{encounter_id}");
+    if let (BossEncounterPhase::Intro, Some(queue), Some(scene)) = (to, cutscene_queue, intro_scene) {
+        let id = scene.to_owned();
         match room {
             Some(room) => queue.request_in(id, room.ordinal()),
             None => queue.request(id),
@@ -79,7 +79,7 @@ pub(super) fn publish_events(
 mod tests {
     use super::*;
 
-    /// A boss that enters its intro requests `boss_intro_<id>`, and only then.
+    /// A boss that enters its intro requests its `intro_scene`, and only then.
     /// A composition without cutscenes has no queue: the intro still shows its
     /// banner (`world-without-cutscenes` profile).
     #[test]
@@ -89,13 +89,13 @@ mod tests {
         let mut queue = CutsceneTriggerQueue::default();
         let mut banner = ambition_combat::GameplayBanner::default();
         let bill = BossBillName { name: "Warden", title: None };
-        publish_events("warden", &bill, &intro, Some(&mut queue), &mut banner, None);
-        publish_events("warden", &bill, &phase1, Some(&mut queue), &mut banner, None);
+        publish_events(Some("warden_intro"), &bill, &intro, Some(&mut queue), &mut banner, None);
+        publish_events(Some("warden_intro"), &bill, &phase1, Some(&mut queue), &mut banner, None);
         let ids: Vec<_> = queue.0.iter().map(|trigger| trigger.id.as_str()).collect();
-        assert_eq!(ids, ["boss_intro_warden"], "the intro's request, and not phase 1's");
+        assert_eq!(ids, ["warden_intro"], "the intro's request, and not phase 1's");
 
         let mut banner = ambition_combat::GameplayBanner::default();
-        publish_events("warden", &bill, &intro, None, &mut banner, None);
+        publish_events(Some("warden_intro"), &bill, &intro, None, &mut banner, None);
         assert_eq!(banner.text, "BOSS APPROACHES — Warden", "with no queue the intro still shows its banner");
     }
 }

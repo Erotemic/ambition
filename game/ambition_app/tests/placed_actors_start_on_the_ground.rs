@@ -116,7 +116,7 @@ fn the_start_of(room: &str) -> (Vec<String>, usize, Vec<String>) {
 #[test]
 fn a_body_dropped_from_a_height_is_named() {
     const DROPPED: &str = "npc_evil_zombie";
-    let (landed, _, _) = the_start_of_with("hall_of_characters", |frame, sim| {
+    let (landed, _, _) = the_start_of_with("hall_of_fantasy_creatures", |frame, sim| {
         if frame == 30 {
             let world = sim.world_mut();
             let mut q = world.query::<(&mut BodyKinematics, &CharacterForm)>();
@@ -135,12 +135,13 @@ fn a_body_dropped_from_a_height_is_named() {
 
 #[test]
 fn no_placed_walker_lands_when_its_room_starts() {
-    let rooms: [(&str, usize, &[&str]); 5] = [
+    let rooms: [(&str, usize, &[&str]); 6] = [
         (
             "hall_of_characters",
             100,
-            &["npc_puppy_slug", "sanic", "super_sanic", "player"],
+            &["npc_puppy_slug", "player"],
         ),
+        ("hall_of_main_characters", 25, &["sanic", "super_sanic", "player"]),
         ("basement_enemies", 8, &["EnemySpawn-0143", "player"]),
         ("pirate_cove", 9, &[]),
         ("intro_wake_room", 1, &[]),

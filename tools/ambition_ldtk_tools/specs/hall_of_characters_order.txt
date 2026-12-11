@@ -830,11 +830,17 @@ npc_clockwork_warden
 npc_mode_collapse
 npc_overflow
 npc_gram_reaper
+gram_reaper_basis_node
 npc_marshal_gallus
 npc_giant_gnu_whole
 npc_giant_gnu2
 
 [Fantasy enemies]
+power_creep_1
+power_creep_2
+power_creep_3
+power_creep_4
+power_creep_5
 gargoyle
 giant_rat
 plague_rat

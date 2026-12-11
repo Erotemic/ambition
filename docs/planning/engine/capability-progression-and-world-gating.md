@@ -98,15 +98,16 @@ current animation/action.
 
 ### `body.fits(height)`
 
-Currently reads the body's current `BodyKinematics.size`, so crouching or another
-posture change can change the answer on the next simulation tick. That is a
-posture/state question, not a capability question.
-
-The Q58 ruling (2026-10-03) decides that the body family reads capabilities and
-properties, not the current action. So `body.fits` as built answers the wrong
-question: a crouch is an action. Before an authored world uses it, change it to
-ask whether a stance the body can take fits, and give a gate that really means
-"is crouching now" the distinct action-predicate mechanism.
+Asks whether a stance the body can take fits (Q58: the body family reads
+capabilities and properties, not the current action; done 2026-12-11,
+`shortest_stance`). The stances are its standing box and each smaller form its
+abilities grant (`crouch`: the crouch; `morph`: the morph ball), from its
+`BodyForms`, at its scale, in its own frame. A body that can crouch fits a
+crawlspace while it stands; a body squashed for a tick that cannot crouch does
+not. Crawling and sliding have form boxes but no mechanic enters them, so they
+are not stances a body can take yet. A gate that means "is crouching now" is
+the distinct action-predicate mechanism, not designed until a gate needs one.
+Witness: `a_body_that_can_crouch_into_the_opening_fits_it_standing`.
 
 ## Gate subject: per actor (Q54)
 
@@ -215,11 +216,10 @@ published fact can serve them all.
 
 ## Open work
 
-1. Body gates read capabilities and properties only (Q58, 2026-10-03). Change
-   `body.fits` from the current size to "a stance this body can take fits"
-   before an authored world uses it. A predicate over the current action
-   (crouching, dashing, attacking) is a different mechanism; design it when a
-   gate needs one. Do not add a generic query over arbitrary actor state.
+1. Done 2026-12-11: `body.fits` asks whether a stance the body can take fits
+   (above). A predicate over the current action (crouching, dashing,
+   attacking) is a different mechanism; design it when a gate needs one. Do
+   not add a generic query over arbitrary actor state.
 2. Add world-mechanism, social/knowledge or soft-pressure conditions only after
    the authoritative fact they read exists.
 3. Compound lines exist (above); a new compound rule that one owner can name
@@ -228,7 +228,9 @@ published fact can serve them all.
    geometry on a condition. The remaining overlay writers are mechanisms that
    remove their own blocks when broken (Sanic's monitors, Mary-O's bricks and
    power-ups); a breakable's outcome is a fact for conditions to read, not
-   a gate to author.
+   a gate to author. That fact exists since 2026-12-11:
+   `breakable.broken <occurrence>` (room form too), from the live body or its
+   terminal ledger row.
 
 ## Acceptance
 

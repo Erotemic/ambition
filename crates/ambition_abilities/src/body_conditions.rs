@@ -167,91 +167,104 @@ const OPENING: ParamSpec = ParamSpec {
     summary: "the vertical opening in world units; the body fits when it is no taller",
 };
 
-/// `body.fits(height)` — is the body short enough to pass through this opening?
+/// `body.fits(height)` — can the body pass through this opening?
 ///
 /// The second body-property gate family, and the one Ambition's goal names
 /// first: *"gate routes through body size."*
 pub fn fits_descriptor() -> ConditionDescriptor {
     ConditionDescriptor {
         id: ConditionId::new(DOMAIN, "fits"),
-        summary: "true while the body the player is driving is no taller than this \
-                  opening RIGHT NOW — posture, so crouching changes the answer",
+        summary: "true while a stance the body the player is driving can take (standing, and \
+                  the crouch or morph ball its abilities grant) is no taller than this opening",
         params: &[OPENING],
     }
 }
 
-/// `body.fits` — see [`fits_descriptor`].
+/// The height of the shortest stance `body` can take, in world units: its
+/// standing box, and each smaller form its abilities grant (a crouch, the
+/// morph ball), at the body's scale. `None` for a body with no kinematics.
 ///
-/// ⭐ IT READS THE BODY'S CURRENT SIZE, NOT ITS STANDING BASELINE, and that is
-/// the same choice [`can`] makes for the same reason. `BodyKinematics::size` is
-/// what the stances write; `BodyBaseSize` is the authored standing baseline they
-/// derive FROM. A gate that asked the baseline would refuse a body that
-/// physically fits — the world disagreeing with itself about a hole in it — so
-/// crouching, morphing and any future stance count.
+/// ⭐ A CAPABILITY, NOT A POSTURE (Q58). The body family reads what a body
+/// can do and what it is, not what it is doing: a body that can crouch fits
+/// a crawlspace whether or not it is crouching on the tick the wall asks, and
+/// a body that cannot crouch does not fit it by being squashed for a frame.
+/// A gate that means "is crouching now" is a different mechanism.
 ///
-/// ⛔ AND IT IS THE BODY'S OWN-FRAME HEIGHT, WHICH IS NOT THE SAME AS ITS
-/// WORLD-SPACE ONE. `BodyKinematics::size` is in the body's frame;
-/// `aabb_oriented(gravity_dir)` — what the collision doctrine actually sweeps —
-/// SWAPS width and height under sideways gravity, because the body lies along
-/// the wall. So under flipped or sideways gravity this reads a different number
-/// than the collision footprint does, deliberately.
-///
-/// ⭐ Gravity-independent is the right rule for a ROUTE, and the alternative is
-/// worse than it sounds: a world-space reading would make one authored wall open
-/// and close as gravity flipped, so a level author could not say what their own
-/// crawlspace means without knowing which way gravity was pointing when the
-/// player arrived. The body and the passage rotate together; "how tall is this
-/// creature" does not.
+/// ⛔ IT IS THE BODY'S OWN-FRAME HEIGHT, WHICH IS NOT THE SAME AS ITS
+/// WORLD-SPACE ONE. Under sideways gravity the collision footprint swaps width
+/// and height; a route reads the creature's own height, so one authored wall
+/// does not open and close as gravity flips.
 ///
 /// ⛔ ONE PARAMETER, DELIBERATELY. A width question is a different condition,
-/// not a second argument: in a side-on platformer you traverse an opening
-/// horizontally, so "am I short enough" is the physical question and "am I
-/// narrow enough" is a different route shape that should have to be published
-/// and named before it can be authored.
-///
-/// ⚠ A NEGATIVE OR ZERO OPENING IS UNANSWERABLE rather than false. No body has
-/// a non-positive height, so `false` would be the right answer for the wrong
-/// reason and would hide an authoring mistake behind a wall that correctly
-/// never opens.
-pub fn fits(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
-    let Some(opening) = args[0].as_number() else {
-        return ConditionOutcome::unanswerable("`height` must be a number");
-    };
-    if !(opening > 0.0) {
-        return ConditionOutcome::unanswerable(format!(
-            "`{opening}` is not an opening; `body.fits` takes a positive height in world units"
-        ));
+/// not a second argument.
+pub fn shortest_stance(world: &World, body: bevy::prelude::Entity) -> Option<f32> {
+    use ambition_platformer2d_core::body_clusters::BodyBaseSize;
+    use ambition_platformer2d_core::{BodyForms, BodyMode};
+    let kinematics = world.get::<BodyKinematics>(body)?;
+    let base = world.get::<BodyBaseSize>(body).map_or(kinematics.canonical_size, |base| base.base_size);
+    let forms = world.get::<BodyForms>(body).copied().unwrap_or(BodyForms::ENGINE);
+    let abilities = world.get::<BodyAbilities>(body).map(|set| set.abilities);
+    let scale = if kinematics.canonical_size.y > 0.0 { kinematics.size().y / kinematics.canonical_size.y } else { 1.0 };
+    let granted = |grant: fn(&AbilitySet) -> bool| abilities.as_ref().is_some_and(grant);
+    let mut shortest = base.y;
+    if granted(|set| set.crouch) {
+        shortest = shortest.min(BodyMode::Crouching.shape(base, &forms).size.y);
     }
-    let opening = opening as f32;
-    let short_enough = |body: &BodyKinematics| body.size().y <= opening;
+    if granted(|set| set.morph) {
+        shortest = shortest.min(BodyMode::MorphBall.shape(base, &forms).size.y);
+    }
+    Some(shortest * scale)
+}
+
+fn opening_of(args: &[AuthoredArg]) -> Result<f32, ConditionOutcome> {
+    let Some(opening) = args[0].as_number() else {
+        return Err(ConditionOutcome::unanswerable("`height` must be a number"));
+    };
+    // ⚠ A NEGATIVE OR ZERO OPENING IS UNANSWERABLE rather than false: no body
+    // has a non-positive height, so `false` would hide an authoring mistake
+    // behind a wall that correctly never opens.
+    if !(opening > 0.0) {
+        return Err(ConditionOutcome::unanswerable(format!(
+            "`{opening}` is not an opening; `body.fits` takes a positive height in world units"
+        )));
+    }
+    Ok(opening as f32)
+}
+
+/// `body.fits` — see [`fits_descriptor`] and [`shortest_stance`].
+pub fn fits(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let opening = match opening_of(args) {
+        Ok(opening) => opening,
+        Err(refusal) => return refusal,
+    };
+    let fits = |body: bevy::prelude::Entity| shortest_stance(world, body).is_some_and(|height| height <= opening);
     // The DRIVEN population, for the reason [`driven_bodies`] states: a
-    // possessed vessel's height is the one that has to fit, not the resting
-    // home avatar's.
-    ConditionOutcome::from_bool(driven_bodies(world, short_enough), || {
-        WhyNot::new(
-            "body.fits",
-            format!("{opening}"),
-            "no body a participant is driving is short enough",
-        )
+    // possessed vessel's stances are the ones that have to fit, not the
+    // resting home avatar's.
+    let controlled = world
+        .get_resource::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>()
+        .and_then(|subject| subject.0)
+        .filter(|body| world.get_entity(*body).is_ok());
+    let answer = match controlled {
+        Some(body) if fits(body) => true,
+        _ => world
+            .try_query_filtered::<bevy::prelude::Entity, bevy::prelude::With<ambition_characters::control::DrivingParticipant>>()
+            .is_some_and(|mut bodies| bodies.iter(world).any(fits)),
+    };
+    ConditionOutcome::from_bool(answer, || {
+        WhyNot::new("body.fits", format!("{opening}"), "no body a participant is driving has a stance that short")
     })
 }
 
-/// `body.fits`, asked of one body: is THIS body short enough right now? The
-/// per-actor form a route gate reads (Q54).
+/// `body.fits`, asked of one body: can THIS body take a stance that short?
+/// The per-actor form a route gate reads (Q54).
 pub fn fits_for(world: &World, subject: bevy::prelude::Entity, args: &[AuthoredArg]) -> ConditionOutcome {
-    let Some(opening) = args[0].as_number() else {
-        return ConditionOutcome::unanswerable("`height` must be a number");
+    let opening = match opening_of(args) {
+        Ok(opening) => opening,
+        Err(refusal) => return refusal,
     };
-    if !(opening > 0.0) {
-        return ConditionOutcome::unanswerable(format!(
-            "`{opening}` is not an opening; `body.fits` takes a positive height in world units"
-        ));
-    }
-    let opening = opening as f32;
-    let short_enough = world.get::<BodyKinematics>(subject).is_some_and(|body| body.size().y <= opening);
-    ConditionOutcome::from_bool(short_enough, || {
-        WhyNot::new("body.fits", format!("{opening}"), "this body is not short enough")
-    })
+    let fits = shortest_stance(world, subject).is_some_and(|height| height <= opening);
+    ConditionOutcome::from_bool(fits, || WhyNot::new("body.fits", format!("{opening}"), "this body has no stance that short"))
 }
 
 /// Publishes the body domain's conditions.

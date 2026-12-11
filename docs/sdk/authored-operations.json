@@ -1321,7 +1321,7 @@
         }
       ],
       "published_at": "crates/ambition_abilities/src/body_conditions.rs",
-      "summary": "true while the body the player is driving is no taller than this opening RIGHT NOW — posture, so crouching changes the answer"
+      "summary": "true while a stance the body the player is driving can take (standing, and the crouch or morph ball its abilities grant) is no taller than this opening"
     },
     {
       "id": "boss.at_rest",
@@ -1551,7 +1551,7 @@
   ],
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
   "sources": {
-    "crates/ambition_abilities/src/body_conditions.rs": "e77c970a9091aa3f",
+    "crates/ambition_abilities/src/body_conditions.rs": "99f845263e1f0c1c",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
@@ -1564,7 +1564,7 @@
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4ed517a25548bda0",
     "crates/ambition_platformer2d_runtime/src/world_schedule.rs": "2f1b828366ac2440",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
-    "game/ambition_content/src/intro/workshop.rs": "2d10c4bb43c1486f",
+    "game/ambition_content/src/intro/workshop.rs": "a535817e115abe34",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d"
   }

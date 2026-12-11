@@ -132,33 +132,33 @@ fn a_body_fits_an_opening_no_shorter_than_it_is() {
     ));
 }
 
-/// ⭐ THE CURRENT SIZE, NOT THE STANDING BASELINE — the whole reason this reads
-/// `BodyKinematics`.
+/// ⭐ A STANCE THE BODY CAN TAKE, NOT THE ONE IT IS IN (Q58).
 ///
-/// A body that crouches into an opening it could not stand up in must open the
-/// route, or the wall and the collision doctrine disagree about the same hole.
+/// A 64-tall body that cannot crouch does not fit a 32 opening; granted the
+/// crouch (half its height), it fits while it stands; and squashing its
+/// current box for a tick does not make a body that cannot crouch fit.
 #[test]
-fn a_body_that_crouches_into_the_opening_fits_it() {
+fn a_body_that_can_crouch_into_the_opening_fits_it_standing() {
+    use ambition_platformer2d_core::body_clusters::BodyBaseSize;
     let mut app = App::new();
     body_of_height(&mut app, 64.0);
-    assert!(matches!(
-        fits_in(app.world(), 32.0),
-        ConditionOutcome::NotSatisfied(_)
-    ));
-
     let body = app
         .world_mut()
         .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<BodyKinematics>>()
         .single(app.world())
         .expect("one body");
-    app.world_mut()
-        .entity_mut(body)
-        .get_mut::<BodyKinematics>()
-        .expect("it was spawned with one")
-        .canonical_size
-        .y = 30.0;
+    app.world_mut().entity_mut(body).insert(BodyBaseSize { base_size: bevy::math::Vec2::new(16.0, 64.0) });
+    assert!(matches!(fits_in(app.world(), 32.0), ConditionOutcome::NotSatisfied(_)), "it cannot crouch");
 
-    assert_eq!(fits_in(app.world(), 32.0), ConditionOutcome::Satisfied);
+    // Squashed for a tick, it still has no stance that short.
+    app.world_mut().get_mut::<BodyKinematics>(body).expect("its body").canonical_size.y = 30.0;
+    assert!(matches!(fits_in(app.world(), 32.0), ConditionOutcome::NotSatisfied(_)), "a posture is not a stance it can take");
+    app.world_mut().get_mut::<BodyKinematics>(body).expect("its body").canonical_size.y = 64.0;
+
+    let mut set = AbilitySet::NONE;
+    set.crouch = true;
+    app.world_mut().entity_mut(body).insert(BodyAbilities::new(set));
+    assert_eq!(fits_in(app.world(), 32.0), ConditionOutcome::Satisfied, "standing, it can crouch to 32");
 }
 
 /// A NON-POSITIVE OPENING IS A CONTENT FAULT, not a wall that never opens.

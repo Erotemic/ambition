@@ -452,7 +452,7 @@ true while the body the player is driving has this ability GRANTED — a capabil
 
 ### `body.fits <height>`
 
-true while the body the player is driving is no taller than this opening RIGHT NOW — posture, so crouching changes the answer
+true while a stance the body the player is driving can take (standing, and the crouch or morph ball its abilities grant) is no taller than this opening
 
 - `<height>` (Number): the vertical opening in world units; the body fits when it is no taller
 

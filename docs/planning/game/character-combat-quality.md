@@ -618,6 +618,11 @@ the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.
 [Live review](enemy-patterns.md#treant-branch-and-roots).
 
+**Hotel ghosts.** The Eigenghost stretches its vector, the Spectral
+Perturbation dives through a low lane, and the Decomposing Specter
+sweeps its claw. Scout can avoid each attack and return during recovery.
+[Live review](enemy-patterns.md#hotel-ghosts).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

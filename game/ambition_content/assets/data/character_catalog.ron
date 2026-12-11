@@ -1366,29 +1366,15 @@
             melee: Some(Lunge(windup_s: 0.5, active_s: 0.3, recover_s: 0.6, damage: 1, reach_px: 44.0, step_px: 0.0, rush_px: 220.0)),
         ),
 
-        // The haunted floors of Hylbert's Hotel (Jon, 2026-10-31: spectral
-        // enemies with attacks and hitboxes). Each attack's times match its
-        // sheet's `attack_side` row (`targets/characters/<id>.py`); its reach
-        // is its hitbox in front of it. Change them together.
-        // The Eigenghost lances along its eigenvector: it squeezes across
-        // (frames 0-3, 70 ms), its arm springs out (4-5), and it eases back.
+        // The movesets for the Hotel ghosts name their contact poses.
         "eigenghost_lance": (
             move_style: Float,
-            melee: Some(Swipe(windup_s: 0.28, active_s: 0.14, recover_s: 0.42, damage: 1, reach_px: 46.0)),
         ),
-        // The Spectral Perturbation's core lunge: its ring tilts and shards
-        // draw in (0-4, 60 ms), it darts, committed (5-8), and hangs splayed
-        // and open after (9-13): the punish window.
         "spectral_perturbation_lunge": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.30, active_s: 0.24, recover_s: 0.50, damage: 1, reach_px: 40.0, step_px: 0.0, rush_px: 190.0)),
         ),
-        // The Decomposing Specter's spectral slash: it coils and raises its
-        // claw (0-3), holds the tell (4-6), sweeps a wide crescent (7-10),
-        // and slumps open (11-15).
         "decomposing_specter_slash": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.42, active_s: 0.24, recover_s: 0.45, damage: 2, reach_px: 58.0)),
         ),
         // The Barrow Wight lifts its grave marker, brings it down, and pulls it off the floor.
         "barrow_wight_slam": (
@@ -9096,7 +9082,6 @@
             composition: None,
             default_action_set: "eigenghost_lance",
             locomotion: Some((run_speed: 90.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.4, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 520.0,
@@ -9127,7 +9112,6 @@
             composition: None,
             default_action_set: "spectral_perturbation_lunge",
             locomotion: Some((run_speed: 120.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.45, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 640.0,
@@ -9167,10 +9151,9 @@
                 chase_effort: 0.8,
                 retreat_after_swing_s: 0.45,
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "spectral", "undead", "math", "hylberts_hotel"],
             cues: (notice: Some("enemy.decomposing_specter.notice"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.decomposing_specter.swing"), hit: Some("enemy.decomposing_specter.hit")),
         barks: (

@@ -611,6 +611,32 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_old_watch \
   --player-holds attack@151 --player-holds none@152
 ```
 
+## Hotel ghosts
+
+The Eigenghost gathers its shroud, then stretches its bright eigenvector
+toward Scout. The vector dealt 2 damage at tick 143 from each side in the
+Shifting Entry on Hard. Scout stepped back, then returned and hit at tick
+173 with full health.
+
+The Spectral Perturbation draws in its shards and dives down and forward
+with its core exposed. The dart reached Scout at tick 179 from each side
+in the Eigen Gallery. Scout stepped out after the dart began, returned,
+and defeated the ghost at tick 231 without taking damage.
+
+The Decomposing Specter holds its claw high and sweeps through two lanes.
+The lower lane dealt 4 damage at ticks 107 and 110 from the two sides in
+the Shifting Closet. Scout stepped out, then hit the specter at tick 129
+with full health. Contact during approach leaves Scout unharmed for all
+three ghosts.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_hotel_eigen_gallery \
+  player target/ghost-dart-response.png 864x486 --renderer plane \
+  --player-at 1643.7727,513@40 --at-tick 154 --frames 31 --stride 3 --art-snapshot \
+  --player-holds right@166 --player-holds none@193 --player-holds left@196 \
+  --player-holds none@212 --player-holds attack+aim_left@214 --player-holds none@215
+```
+
 ## Not yet
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

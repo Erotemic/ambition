@@ -658,7 +658,21 @@ spoken, again. GNU-ton's two retreats (`cutscenes/gnu_ton.ron`) are the
 customers: checked with the way out moved out of reach, he says his first
 line once, the scene ends at its 10 s bound, and he fights on, alive and
 with no departure. The walk to an unreachable zone did not answer
-`walk_failed`: the bound decided it.
+`walk_failed`: the bound decided it. By source, the advisor answers
+`NoRoute` only for a mark with floor under it that the route graph cannot
+reach. A mark with no floor under it waits, as unsupported. Only a scene's
+bound ends that wait.
+
+*The workshop's required walks (2026-12-11).* The brute scene's two walks
+to the throw marks wait on `actor.walk_ended`, not `actor.arrived`. That
+condition holds on Arrived, NoRoute or ExecutionFailed. A walk that cannot
+reach its mark still ends the required wait, in normal and in skipped play
+alike, and the two bodies then face each other from where they stand. The
+raid's normal, skipped, behind-the-brute and lies-where-he-fell tests pass.
+The scene still has three required waits with no authored failure: the
+brute holds the case, `workshop.ship_case` marks it in transit, and the
+brute is gone. The story needs the case taken and shipped, so falling back
+there would be a story decision, not an engine one. They stay required.
 
 *Save recovery during the bomb's flight (checked 2026-11-27).* The save
 written the tick the bomb leaves the brute's hand holds no fact of the
@@ -684,6 +698,10 @@ makes the existing failure-policy obligation concrete:
   yet. `answer_cutscene_wait` then stores only a Boolean. The workshop's
   required arrival waits cannot distinguish terminal failure or an
   unavailable binding from work still in progress.
+
+  **Done 2026-12-11:** the workshop's two arrival waits read
+  `actor.walk_ended`, which holds on any non-pending outcome (see the SS8
+  note above). `actor.walk_failed` names the failure alone.
 - `boss_leaves_the_stage` asks `actor.leave_through` through the
   green-room door, then waits up to 24 seconds for `actor.gone @boss`.
   A second seat can keep the green room live. The native crossing succeeds,

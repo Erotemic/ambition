@@ -80,8 +80,11 @@
                 Command(line: "actor.release @brute"),
                 Command(line: "actor.walk_to @dennis intro_dennis_impact runs_where_sent"),
                 Command(line: "actor.walk_to @brute intro_brute_throw runs_where_sent"),
-                WaitUntil(condition: "actor.arrived @dennis"),
-                WaitUntil(condition: "actor.arrived @brute"),
+                // Each walk must answer, in normal and skipped play: at its
+                // mark, or with no route there or its tries spent. Either
+                // way the two face each other from where they stand.
+                WaitUntil(condition: "actor.walk_ended @dennis"),
+                WaitUntil(condition: "actor.walk_ended @brute"),
                 Command(line: "actor.face @brute @dennis"),
                 Command(line: "actor.face @dennis @brute"),
                 // He reaches into his pouch and brings out a charge. The draw

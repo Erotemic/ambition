@@ -1129,6 +1129,32 @@ pub fn draw_rows(
     }
 }
 
+/// Project the pinned frame's strike into the world after the pose is set.
+pub fn project_art_strikes(
+    mut outbox: ResMut<ExtensionOutbox>,
+    mut strikes: ResMut<ambition_combat::extension::ProjectedArtStrikes>,
+    bosses: Query<(crate::BossClusterRef, &ambition_sprite_sheet::character::PinnedRow, Option<&ConductedFacing>)>,
+) {
+    use ambition_combat::body_geometry::{sprite_world_size, world_space_animation_box_volumes};
+    for request in outbox.drain::<ambition_combat_port::HeldArtStrikePort>(&BOSS_CONDUCT) {
+        let Ok((cluster, pin, facing)) = bosses.get(request.scope) else { continue; };
+        let boss = cluster.as_boss_ref();
+        let Some(metrics) = boss.status.sprite_metrics.as_ref() else { continue; };
+        let Some(row) = pin.rows.iter().find_map(|name| metrics.animations.get(name)) else { continue; };
+        let Some(hit) = row.hitbox.as_ref() else { continue; };
+        let frame = row.frame_duration_secs.map(|seconds| pin.frame_in(hit.frames.len(), seconds));
+        let side = if boss.unmirrored { 1.0 } else { facing.map_or(boss.drawn_side(), |side| side.0) };
+        let offset = metrics.combat_offset;
+        let center = boss.kin.pos - ae::Vec2::new(offset.x * side, offset.y);
+        let shapes = world_space_animation_box_volumes(hit, frame, metrics.frame_width, metrics.frame_height,
+            center, sprite_world_size(metrics, boss.render_size()));
+        if let [shape] = shapes.as_slice() {
+            let volume = if side < 0.0 { shape.mirrored_x(center.x) } else { shape.clone() };
+            strikes.push(request, volume);
+        }
+    }
+}
+
 /// Lower `ambition.feedback.burst` into `VfxMessage::Burst`.
 pub fn lower_bursts(
     mut outbox: ResMut<ExtensionOutbox>,

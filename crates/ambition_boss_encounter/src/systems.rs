@@ -633,8 +633,8 @@ pub fn boss_phase_transition_feedback(
         (
             &ambition_platformer2d_core::BodyKinematics,
             &ambition_combat::CenteredAabb,
+            &crate::BossConfig,
         ),
-        With<crate::BossConfig>,
     >,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     // The burst is drawn in the boss's own live room.
@@ -650,7 +650,7 @@ pub fn boss_phase_transition_feedback(
     let (tick, mut hold, mut zoom) = defeat;
     for change in phase_changes.read() {
         let entity = change.boss;
-        let Ok((kin, aabb)) = bosses.get(entity) else {
+        let Ok((kin, aabb, config)) = bosses.get(entity) else {
             continue;
         };
         let phase = change.to;
@@ -711,22 +711,24 @@ pub fn boss_phase_transition_feedback(
             //
             // Progression follows queued materialization. Construct now so the
             // snapshot for this tick includes the transition's damage box.
-            damage_boxes.spawn(
-                entity,
-                entity,
-                ambition_vfx::HitSide::Boss,
-                aabb.center,
-                ambition_combat::strike::DamageBox {
-                    cause: ambition_combat::events::HitSource::Melee,
-                    move_instance: None,
-                    half_extent: ae::Vec2::new(170.0, 80.0),
-                    shape: None,
-                    damage: 2,
-                    knockback: ambition_combat::strike::HitboxKnockback::FeelScale(1.6),
-                    lifetime_s: 0.30,
-                    name: Some("Shockwave AOE"),
-                },
-            );
+            if config.seed.encounter.phase_shockwave {
+                damage_boxes.spawn(
+                    entity,
+                    entity,
+                    ambition_vfx::HitSide::Boss,
+                    aabb.center,
+                    ambition_combat::strike::DamageBox {
+                        cause: ambition_combat::events::HitSource::Melee,
+                        move_instance: None,
+                        half_extent: ae::Vec2::new(170.0, 80.0),
+                        shape: None,
+                        damage: 2,
+                        knockback: ambition_combat::strike::HitboxKnockback::FeelScale(1.6),
+                        lifetime_s: 0.30,
+                        name: Some("Shockwave AOE"),
+                    },
+                );
+            }
             // "Scream lines": a sharp radial spark burst from the boss, so the
             // phase change is noticeable and not a silent state flip.
             vfx.for_room(rooms.of(entity)).write(ambition_vfx::vfx::VfxMessage::Burst {
@@ -817,6 +819,16 @@ mod phase_feedback_tests {
             (1, 1),
             "a dramatic phase change produced no shake and no shockwave"
         );
+    }
+
+    #[test]
+    fn a_phase_can_start_with_feedback_and_no_damage_pulse() {
+        let mut app = test_app();
+        let boss = spawn_boss(&mut app, BossEncounterPhase::Enrage);
+        app.world_mut().get_mut::<crate::BossConfig>(boss).unwrap().seed.encounter.phase_shockwave = false;
+        announce(&mut app, boss, BossEncounterPhase::Phase2, BossEncounterPhase::Enrage);
+        app.update();
+        assert_eq!(requested(&mut app), (1, 0));
     }
 
     #[test]

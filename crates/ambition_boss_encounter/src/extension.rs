@@ -168,6 +168,12 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::drain_drawn_rows::<InBossConduct>.pipe(crate::conduct::draw_rows),
     );
+    // The held strike reads the pose and row that the earlier adapters set.
+    app.install_extension_submitted_request::<ambition_combat_port::HeldArtStrikePort, _>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        crate::conduct::project_art_strikes,
+    );
     // Before the conducted pose: the same invocation's intangibility holds for it.
     app.install_extension_submitted_request::<ambition_boss_special_port::BossIntangiblePort, _>(
         BOSS_CONDUCT,

@@ -123,6 +123,19 @@ impl LightningLook {
         contact_glow: 8.0,
     };
 
+    /// A steady link between parts of a formation.
+    pub const TETHER: LightningLook = LightningLook {
+        glow: [0.45, 0.75, 1.0, 0.55],
+        core: [0.76, 0.91, 1.0, 0.80],
+        width: 1.25,
+        glow_scale: 3.0,
+        jag: 0.009,
+        forks: 0,
+        flicker_s: 0.11,
+        grow_s: 0.0,
+        contact_glow: 0.0,
+    };
+
     /// The look a module names on the lightning ports, or `None`.
     pub fn named(name: &str) -> Option<LightningLook> {
         Some(match name {
@@ -131,6 +144,7 @@ impl LightningLook {
             "spark_gap" => Self::SPARK_GAP,
             "aura" => Self::AURA,
             "sight" => Self::SIGHT,
+            "tether" => Self::TETHER,
             _ => return None,
         })
     }

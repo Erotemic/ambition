@@ -26,6 +26,7 @@ impl BossSpecRoster for BossEncounterSpec {
             intro_seconds: 2.4,
             transition_seconds: 1.6,
             enrage_seconds: 0.0,
+            phase_shockwave: true,
             // Gradient Sentinel: violin track from the first beat of every phase, including Intro.
             music_intro: "fast_paced_violin_boss".into(),
             music_phase1: "fast_paced_violin_boss".into(),

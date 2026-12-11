@@ -1092,6 +1092,8 @@
     "math_hotel_bluff": (),
     "math_gate_bluff_stair": (),
     "math_tessellation_pavilion": (),
+    "math_commons_walkway": (),
+    "math_garden_walkway": (),
     "math_hotel_planter": (),
     "math_hotel_palm": (),
     "math_hotel_chair": (),

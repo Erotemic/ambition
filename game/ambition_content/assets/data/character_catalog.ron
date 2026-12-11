@@ -12044,10 +12044,11 @@
                 patrol_effort: 0.5,
                 chase_effort: 1.0,
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 150.0, wait_s: 0.7)), flinch_back_s: 0.3),
+                retreat_after_swing_s: 0.28,
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 150.0, wait_s: 0.7)), flinch_back_s: 0.3),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "taiwan", "beast"],
         barks: (
             on_hit: ["*a hiss through very long teeth*", "*its tail lashes*"],
@@ -12818,11 +12819,10 @@
                 chase_effort: 0.9,
                 // It keeps a pounce away, crouches, and leaps.
                 attack_cooldown_s: 1.1,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 150.0, wait_s: 0.7))),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
             )),
             max_health: Some(6),
             mass: Some(4.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "beringia", "cat"],
         barks: (
             on_hit: ["RRRAWR!", "Mind the teeth. They break, you know."],

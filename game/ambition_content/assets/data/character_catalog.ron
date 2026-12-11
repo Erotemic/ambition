@@ -579,17 +579,14 @@
         // A half's snap: its mandibles are smaller and quicker.
         "dividing_mite_half_swipe": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.24, active_s: 0.08, recover_s: 0.30, damage: 1, reach_px: 24.0)),
         ),
         "dividing_mite_swipe": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.30, active_s: 0.10, recover_s: 0.34, damage: 1, reach_px: 30.0)),
         ),
         // It snaps with its mandibles. It goes off only when it dies: the
         // blast is its death trait, at the end of its death row (the fuse).
         "exploding_mite_snap": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 28.0)),
         ),
         "goblin_raid_sword": (
             move_style: Walk,
@@ -5111,12 +5108,13 @@
             // No contact damage: a touch that hurt gave its foe the post-hit
             // grace that the blast then landed in.
             autonomous_profile: Some((
-                template: Smash,
+                template: MeleeBrute,
                 aggro_radius: 460.0,
                 attack_range: 50.0,
+                attack_cooldown_s: 0.50,
+                tactics: (notice_s: 0.25, backs_out_of_melee_gap: true, waits_its_turn: true),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "robot"],
             cues: (tell: Some("enemy.exploding_mite.tell"), swing: Some("enemy.exploding_mite.swing")),
         barks: (
@@ -5153,11 +5151,12 @@
             // platformer has no business knowing what an Ambition mite becomes.
             death_traits: Some((divides_into: Some("npc_dividing_mite_half"), death_sound: Some("enemy.slime.split"), corpse: Some(Gone))),
             locomotion: Some((run_speed: 130.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.70, amount: 1)),
             autonomous_profile: Some((
-                template: Smash,
+                template: MeleeBrute,
                 aggro_radius: 380.0,
                 attack_range: 55.0,
+                attack_cooldown_s: 0.55,
+                tactics: (notice_s: 0.30, backs_out_of_melee_gap: true, waits_its_turn: true),
             )),
             max_health: Some(4),
             tags: ["enemy", "robot"],
@@ -5184,11 +5183,12 @@
             // not split again.
             death_traits: Some((corpse: Some(Vanish))),
             locomotion: Some((run_speed: 175.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.60, amount: 1)),
             autonomous_profile: Some((
-                template: Smash,
+                template: MeleeBrute,
                 aggro_radius: 380.0,
                 attack_range: 45.0,
+                attack_cooldown_s: 0.46,
+                tactics: (notice_s: 0.18, backs_out_of_melee_gap: true, waits_its_turn: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "robot"],

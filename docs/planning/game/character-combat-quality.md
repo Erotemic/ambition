@@ -652,6 +652,12 @@ forepaw strike, the leopard a quick pounce, and Smilodon a lower leap
 with a delayed bite. Scout can jump each and hit during recovery.
 [Live review](enemy-patterns.md#cave-lion-clouded-leopard-and-smilodon).
 
+**Mites.** The mandibles give each bite its own tell and contact. Scout
+can jump the bite and hit during recovery. The Exploding Mite burns
+its fuse after death. The Dividing Mite's halves approach and bite
+after the split.
+[Live review](enemy-patterns.md#exploding-and-dividing-mites).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

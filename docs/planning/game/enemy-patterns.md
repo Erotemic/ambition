@@ -744,6 +744,32 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_beringia \
   --player-holds none@139 --player-holds attack@147 --player-holds none@148
 ```
 
+## Exploding and Dividing Mites
+
+The mites rear back and close their mandibles into a short bite. The
+Exploding Mite commits quickly. The Dividing Mite holds its tell longer.
+Its halves recover faster. Only the closed mandibles deal damage while
+the mites are alive.
+
+On Hard, the Exploding Mite's bite took 2 HP from either side in the
+Volatile Cache. The Dividing Mite took 2 HP from either side in the
+Collider. Scout jumped the first Collider bite and hit at tick 118 at
+full health. A separate strike killed the parent. The Medium take
+shows two halves emerge, approach Scout, and bite.
+
+In the Volatile Cache, Scout killed a mite at tick 59. The fuse burned
+while the corpse slid away. Following the corpse cost 6 HP at tick 117
+on Hard. Staying outside the blast kept Scout at full health through
+detonation. The Medium take shows the fuse and burst.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
+  player target/mite-fuse.png 864x486 --renderer plane \
+  --player-at 354.3657,466@40 --at-tick 49 --frames 28 --stride 3 --art-snapshot \
+  --player-holds attack+aim_left@42 --player-holds none@43 \
+  --player-holds left@74 --player-holds none@112
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

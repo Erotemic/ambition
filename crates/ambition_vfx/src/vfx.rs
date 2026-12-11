@@ -598,6 +598,8 @@ pub enum VfxMessage {
         /// Who is swinging. Presentation re-places the effect on this body every
         /// frame, which is the same anchoring rule the hitbox already uses.
         owner: bevy::prelude::Entity,
+        /// The strike that this effect shows.
+        strike: bevy::prelude::Entity,
         kind: SlashKind,
         pose: SlashPose,
     },

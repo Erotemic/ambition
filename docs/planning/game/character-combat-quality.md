@@ -69,9 +69,9 @@ physical attack has no visible art.
 | Rally checks for an attack kit and a provoked policy before it recruits a peaceful NPC. | `crates/ambition_platformer2d_actor/src/body/rally.rs` | A missing kit can also prevent an ally from helping. A nonempty move table is only a coarse indication of an offensive option. |
 | Moves have a clip, windows, gates and events. | `crates/ambition_entity_catalog/src/lib.rs` | `MoveSpec`, `MoveWindow` and `HitVolume` already express most of the proposed attacks. Use the ordinary move runtime. |
 | A clip can resolve through its fallback chain. A notice or windup can pin another row. | `crates/ambition_sim_view/src/anim_index.rs`, `crates/ambition_combat/src/telegraph_rows.rs` | A named attack can play while the actor draws a generic pose or an idle fallback. Inspect the selected row and its clock. |
-| The red sweep is production fallback art, separate from the debug overlay. | `crates/ambition_render/src/rendering/unauthored_volumes.rs` | It draws a live body-anchored strike unless an owner sheet or a strike depiction marker suppresses it. It can obscure otherwise good body art. |
+| The red sweep is production fallback art, separate from the debug overlay. | `crates/ambition_render/src/rendering/unauthored_volumes.rs` | It draws a live body-anchored strike while the strike has no available depiction. |
 | `DepictedByOwner` already describes one strike. | `crates/ambition_combat/src/strike.rs` | Boss conduct paths and native hit volumes use this marker. |
-| A volume's `vfx` tag emits a slash message from the resolved hitbox. The slash renderer looks up an owner-level sheet. | `crates/ambition_combat/src/moveset/mod.rs`, `crates/ambition_render/src/rendering/slash_visuals.rs`, `crates/ambition_sim_view/src/attack_vfx_view.rs` | An owner-level sheet is too broad a fact to prove that all of its strikes have a depiction. Adding a dummy sheet is not a fix. |
+| A volume's `vfx` tag emits a slash message from the resolved hitbox. The message identifies the live strike. | `crates/ambition_combat/src/moveset/mod.rs`, `crates/ambition_render/src/rendering/slash_visuals.rs` | A prepared slash can cover its own strike. Other strikes from the same body keep their fallback. |
 
 Examples of buildable rows with a peaceful kit in the original scan include
 `cyclops`, `troll`, `kobold_spearman`, `kobold_shaman`, `dwarf_guard`, `sphinx`,
@@ -228,24 +228,20 @@ Cyclops club drop and the Drake bite use it. A native regression test checks
 that a marked volume leaves fallback available for an unmarked volume from
 the same owner and window.
 
-A second case needs a witness: a body with an attack-VFX sheet can still have
-a volume that emits no effect, or one whose requested effect is unavailable.
-A per-strike resolved depiction fact can distinguish a valid emitted effect
-from the mere presence of the sheet. Use the existing semantic presentation
-path and prepared asset resolution for this fact; do not make authoritative
-combat query GPU readiness, decode images or depend on the existence of a
-renderer. The renderer decides if the intended depiction is available in its
-view and can retain the visible fallback if it is not. Resolve once at the
-appropriate preparation or occurrence edge, not by scanning the entire
-catalog or repeatedly resolving asset names on every frame.
+Each slash cue now identifies its strike. Presentation keeps the stand-in
+until the slash has a valid row and its image is available. On a medium
+quality take of Pointed Polygon's thrust, the old renderer showed one slash
+and left the second volume blank. The current take shows the slash and one
+stand-in once the image loads. An isolated copy of the pack names a missing
+sheet and shows two stand-ins for the same attack. The strike snapshot
+records both live volumes in each case.
 
-First prove ordinary body depiction with a dragon or a weapon pilot. Then
-prove a mixed kit with one depicted strike and one deliberately unfinished
-strike, plus an effect-based strike. In that scene, only the unfinished
-strike gets the fallback. A broken/missing effect must not silently remove a
-threat. Both renderer paths use the same semantic fact; a renderer does not
-invent an extra collision volume. No broad VFX migration before these cases
-show which change is needed.
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_cyclops player target/thrust.png 864x486 \
+  --character pointed_polygon --player-holds special@60 --player-holds none@61 \
+  --at-tick 66 --frames 7 --stride 2 --art-snapshot
+```
 
 ### 4.2 Inspect why the normal controller cannot use a move
 
@@ -384,7 +380,6 @@ both directions with ordinary movement inputs.
   Scout stepped outside the stream, then reduced the refrigerator from 9
   to 8 HP during recovery. Moving close on return cost Scout 1 HP from
   cabinet contact. Audio balance still needs review.
-- The separate effect-based fallback case in section 4.1 remains open.
 
 To repeat the refrigerator contact check, run the capture tool at medium
 quality. Add `--renderer orthographic` for the card view.

@@ -47,20 +47,20 @@ pub(crate) struct SlashSources(HashMap<String, Option<SlashSource>>);
 pub(crate) struct SlashSource {
     image: Handle<Image>,
     layout: Handle<TextureAtlasLayout>,
-    side_arc: RowPlayback,
-    up_arc: RowPlayback,
-    down_slash: RowPlayback,
+    side_arc: Option<RowPlayback>,
+    up_arc: Option<RowPlayback>,
+    down_slash: Option<RowPlayback>,
     /// The swing up and the swing down across the body's front. A sheet that
     /// has no such rows draws its side arc for them.
-    rise: RowPlayback,
-    fall: RowPlayback,
+    rise: Option<RowPlayback>,
+    fall: Option<RowPlayback>,
     /// The straight thrust. A sheet that has no such row draws its `down`
     /// row for it, as each sheet did before the row was read.
-    poke: RowPlayback,
+    poke: Option<RowPlayback>,
 }
 
 impl SlashSource {
-    fn row(&self, kind: SlashKind, pose: SlashPose) -> RowPlayback {
+    fn row(&self, kind: SlashKind, pose: SlashPose) -> Option<RowPlayback> {
         match pose {
             // A swing with a direction has its row in each pose: each row is
             // drawn along the strike, and the pose only turns it. An up strike
@@ -94,6 +94,7 @@ pub(crate) fn slash_rotation(dir: ae::Vec2, _pose: SlashPose) -> f32 {
 #[derive(Component)]
 #[require(crate::rendering::WorldSprite)]
 pub(crate) struct SlashVisual {
+    pub(super) strike: Entity,
     age: f32,
     row_start: usize,
     frames: usize,
@@ -136,15 +137,10 @@ fn build_slash_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // Resolve all three rows through one ledger, so renamed rows in a
     // regenerated sheet are reported together.
     let mut ledger = BindingLedger::new();
-    let mut row = |name: &str| {
-        row_playback(record, name, "slash visual", &mut ledger).unwrap_or(RowPlayback {
-            // The effect still draws (blind runs never go black); the report
-            // makes the wrong art visible.
-            start: 0,
-            frames: 1,
-            frame_duration: 0.05,
-        })
-    };
+    let mut row = |name: &str| row_playback(record, name, "slash visual", &mut ledger);
+    let side_arc = row("side");
+    let up_arc = row("up");
+    let down_slash = row("down");
     let source = SlashSource {
         // `fx-sheet`, the label the catalog's effect loads use. A bare `load`
         // would leave the image with no demand (`demand=unknown`).
@@ -154,12 +150,12 @@ fn build_slash_source(sprite_content: &ambition_sprite_sheet::SpriteContent,
             ambition_asset_manager::platformer_assets::logical_asset_path("sprites", &record.image),
         ),
         layout,
-        side_arc: row("side"),
-        up_arc: row("up"),
-        down_slash: row("down"),
-        rise: optional_row(record, "rise").unwrap_or(row("side")),
-        fall: optional_row(record, "fall").unwrap_or(row("side")),
-        poke: optional_row(record, "poke").unwrap_or(row("down")),
+        side_arc,
+        up_arc,
+        down_slash,
+        rise: optional_row(record, "rise").or(side_arc),
+        fall: optional_row(record, "fall").or(side_arc),
+        poke: optional_row(record, "poke").or(down_slash),
     };
     ledger.finish().log("slash visual");
     Some(source)
@@ -213,6 +209,7 @@ pub(crate) fn spawn_slash_effects(sprite_content: bevy::prelude::Res<ambition_sp
         let VfxMessage::Slash {
             shape,
             owner,
+            strike,
             kind,
             pose,
         } = &message.vfx
@@ -227,8 +224,7 @@ pub(crate) fn spawn_slash_effects(sprite_content: bevy::prelude::Res<ambition_sp
         let Some(room_world) = world.in_room(room) else {
             continue;
         };
-        // A character names its sheet or gets no sprite. The unauthored-volume
-        // pass draws the no-sheet case.
+        // The fallback pass covers the strike until its effect is available.
         let Some(sheet) = attack_vfx
             .get(*owner)
             .ok()
@@ -262,6 +258,7 @@ pub(crate) fn spawn_slash_effects(sprite_content: bevy::prelude::Res<ambition_sp
             &source,
             *shape,
             *owner,
+            *strike,
             at,
             *kind,
             *pose,
@@ -283,11 +280,14 @@ fn spawn_one(
     source: &SlashSource,
     shape: ae::SwingShape,
     owner: Entity,
+    strike: Entity,
     owner_pos: ae::Vec2,
     kind: SlashKind,
     pose: SlashPose,
 ) {
-    let row = source.row(kind, pose);
+    let Some(row) = source.row(kind, pose) else {
+        return;
+    };
     let mut sprite = Sprite::from_atlas_image(
         source.image.clone(),
         TextureAtlas {
@@ -319,6 +319,7 @@ fn spawn_one(
             // A portal pair carries the swing from the body that swings it.
             ReachesFrom(owner_pos),
             SlashVisual {
+                strike,
                 age: 0.0,
                 row_start: row.start,
                 frames: row.frames,

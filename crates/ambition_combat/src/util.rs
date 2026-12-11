@@ -257,6 +257,7 @@ pub fn emit_melee_slash(
     volume: &ae::CombatVolume,
     from: ae::Vec2,
     owner: bevy::prelude::Entity,
+    strike: bevy::prelude::Entity,
     kind: SlashKind,
     pose: SlashPose,
 ) {
@@ -271,6 +272,7 @@ pub fn emit_melee_slash(
     vfx.write(VfxMessage::Slash {
         shape,
         owner,
+        strike,
         kind,
         pose,
     });

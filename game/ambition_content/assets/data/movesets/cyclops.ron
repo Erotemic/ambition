@@ -1,0 +1,36 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "cyclops",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "cyclops_club_drop"},
+                moves: [(
+                    id: "cyclops_club_drop",
+                    display_name: Some("Club Drop"),
+                    clip: (clip: "slam", fallbacks: ["attack_side"]),
+                    duration_s: 1.44,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.88, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.88, end_s: 1.12, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (49.0, 47.0), half_extents: (17.0, 13.0)),
+                            damage: 3, knockback: 190.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.3)),
+                            depicted_by_owner: true,
+                            hit_sfx: Some("world.rock.hit"),
+                        )]),
+                        (start_s: 1.12, end_s: 1.44, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.94, kind: Vfx(effect: "skid_puff", at: (49.0, 62.0), scale: 0.42)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

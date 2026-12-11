@@ -34,6 +34,16 @@
     // `run_speed`), never px/s — §4.7's brain→body seam. A policy that authored
     // absolute speeds could not be shared by a mite and a giant.
     autonomous_profiles: {
+        "cyclops_defender": (
+            template: MeleeBrute,
+            aggro_radius: 310.0,
+            attack_range: 67.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.72,
+            attack_cooldown_s: 0.36,
+            shares_sightings: false,
+            tactics: (notice_s: 0.48),
+        ),
         // The dragon family fights when provoked, or when a room places one
         // as a foe (`brain_profile`). Each notices, then keeps to the range
         // its strikes reach; the strikes are `movesets/dragon_family.ron`.
@@ -7227,7 +7237,8 @@
             body_kind: Standard,
             standing_height: Some(130.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
+            default_action_set: "bugbear_club",
+            provoked_profile: Some("cyclops_defender"),
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "cyclops", "humanoid", "giant", "heavy"],
             hall_dialogue_id: Some("hall_cyclops"),

@@ -92,6 +92,7 @@
         (path: "data/movesets/goblin_raid_swordsman.ron", schema: "moveset", version: 1),
         (path: "data/movesets/treant.ron", schema: "moveset", version: 1),
         (path: "data/movesets/dragon_family.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/cyclops.ron", schema: "moveset", version: 1),
         (path: "data/movesets/raptor_stalker.ron", schema: "moveset", version: 1),
         (path: "data/movesets/evil_attack_hound.ron", schema: "moveset", version: 1),
         (path: "data/movesets/evil_failed_prototype.ron", schema: "moveset", version: 1),

@@ -516,6 +516,21 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds right+attack@131 --player-holds right@132 --player-holds none@137
 ```
 
+## Pirate flintlock
+
+The Lookout holds the pistol through aim, muzzle flash, and recoil.
+The projectile leaves the barrel. In the Lighthouse, the shot dealt
+2 damage at ticks 116 and 119 from the two sides on Hard. On the Reef
+perch, the shot dealt 2 damage at tick 101 from each side. In the
+Lighthouse, Scout jumped the shot and defeated the Lookout at tick 151
+with full health. The Navigator shares the flintlock artwork and action.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene pirate_lighthouse_point \
+  player target/lookout-shot.png 864x486 --renderer plane \
+  --player-at 1376,808@40 --at-tick 66 --frames 26 --stride 3 --art-snapshot
+```
+
 ## Woods spider and gargoyle
 
 The Woods spider raises its front legs and drives its fangs forward. The

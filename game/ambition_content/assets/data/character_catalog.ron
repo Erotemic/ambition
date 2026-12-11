@@ -195,8 +195,8 @@
             attack_range: 140.0,
             patrol_effort: 0.5,
             chase_effort: 1.0,
-            // The telegraph (Jon 2026-10-30: "notice, space, telegraph, attack"): it plants and aims (its windup row) before it fires.
-            ranged_volley: Some((windup_s: 0.45, firing_s: 0.2, recovery_s: 1.0)),
+            // The ranger braces and locks the shot before firing once.
+            ranged_volley: Some((windup_s: 0.55, firing_s: 0.0, recovery_s: 1.18)),
             // First sight (the lookout's and the navigator's `notice` rows): the
             // cutlass up, the free hand pointing you out, a hail.
             tactics: (notice_s: 0.35),
@@ -614,9 +614,16 @@
             melee: Some(Swipe(windup_s: 0.26, active_s: 0.09, recover_s: 0.30, damage: 2, reach_px: 44.0, armored: true)),
         ),
         // The standoff shooter. Its fire cooldown lives on its policy.
-        "pirate_bolt": (
+        "pirate_flintlock": (
             move_style: Walk,
-            ranged: Some(Bolt(speed: 500.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Pistol,
+                speed: 500.0,
+                damage: 1,
+                visual: Some("pistol_round"),
+                discharge: Some((muzzle: Offset(x: 0.21, y: -0.13), recoil: 42.0,
+                    fire_sfx: Some("enemy.pirate.pistol_shoot"))),
+            ))),
         ),
         "shark_bite": (
             move_style: Float,
@@ -3095,7 +3102,7 @@
             standing_height: Some(65.0),
             composition: None,
             default_brain: "",
-            default_action_set: "pirate_bolt",
+            default_action_set: "pirate_flintlock",
             provoked_profile: Some("pirate_boarder"),
             // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
             // and each shape's policy is a shared `autonomous_profiles` entry. The run
@@ -3123,7 +3130,7 @@
             standing_height: Some(67.0),
             composition: None,
             default_brain: "",
-            default_action_set: "pirate_bolt",
+            default_action_set: "pirate_flintlock",
             provoked_profile: Some("pirate_boarder"),
             // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
             // and each shape's policy is a shared `autonomous_profiles` entry. The run

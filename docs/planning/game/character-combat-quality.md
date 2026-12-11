@@ -598,6 +598,10 @@ brings his cutlass down into a low lane. Each cut follows its weapon
 and leaves time for Scout to hit back.
 [Live review](enemy-patterns.md#pirate-cutlasses).
 
+**Pirate Lookout.** The Lookout aims, holds the pistol while it fires,
+and recoils after the round leaves the muzzle. Scout jumped the shot
+and hit during recovery. [Live review](enemy-patterns.md#pirate-flintlock).
+
 **Woods spider and gargoyle.** The spider drives its fangs forward.
 The gargoyle brings a forepaw down into the ground lane. Scout can
 avoid either strike and hit during recovery at full health. The

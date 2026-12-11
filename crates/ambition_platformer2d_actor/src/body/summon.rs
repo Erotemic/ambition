@@ -5,7 +5,7 @@
 
 use super::*;
 use ambition_characters::actor::character_catalog::CharacterCatalog;
-use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, SessionSpawnScope};
+use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, InRoomInstance, LiveRooms, SessionSpawnScope};
 
 /// Lib-side executor for `SummonRequest`: the runtime-dynamic origin of the
 /// three the construction planner covers.
@@ -59,6 +59,7 @@ pub fn apply_summon_effects(
     recipes: bevy::prelude::Res<ambition_platformer2d_construction::ActorConstructionRegistry>,
     active_session: Option<bevy::prelude::Res<ActiveSessionScope>>,
     identities: bevy::prelude::Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+    rooms: LiveRooms,
     // Read-only: the advance is a queued command, not a direct write.
     counters: bevy::prelude::Query<&ambition_platformer2d_shared_tangle::sim_id::SimIdCounter>,
 ) {
@@ -89,6 +90,7 @@ pub fn apply_summon_effects(
         SummonerSequenceReservation,
     > = std::collections::BTreeMap::new();
     let mut planned = Vec::new();
+    let mut room_stamps = Vec::new();
     // (rider, the mount's derived identity) for the summons that asked to be
     // ridden. Resolved to entities only after the commit flush.
     // (the body's derived identity, the statuses it holds from birth), for the
@@ -138,6 +140,9 @@ pub fn apply_summon_effects(
                 });
         let taken = reservation.next;
         reservation.next += 1;
+        if let Some(room) = rooms.of(req.owner) {
+            room_stamps.push((ambition_platformer2d_shared_tangle::sim_id::SimId::spawned(summoner, taken), room));
+        }
         if let Some(reply) = &req.reply {
             replies.push((
                 reply.clone(),
@@ -299,6 +304,12 @@ pub fn apply_summon_effects(
             plan.commit(&mut ctx)
         };
         world.flush();
+        // Each summon starts in its owner's room. One batch can include more than one room.
+        for (id, room) in room_stamps {
+            if let Some(body) = receipt.entity(&id) {
+                world.entity_mut(body).insert(InRoomInstance(room));
+            }
+        }
 
         // ⭐⭐ CONSTRUCTION RESERVES THE MOUNT; IT DOES NOT BOARD IT. This used
         // to weld the rider here, inside the same exclusive command that built

@@ -226,3 +226,40 @@ ambition_extension_sdk::port_record! {
     }
 }
 ambition_extension_sdk::script_port!(HeldDamageBoxPort);
+
+/// Keep the hit shape of the boss's pinned art frame for this tick.
+/// The same slot and generation keep their hit history when the shape changes.
+pub struct HeldArtStrikePort;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct HeldArtStrike {
+    pub slot: u32,
+    pub generation: u32,
+    pub damage: i32,
+    pub knockback: f32,
+}
+
+ambition_extension_sdk::port_record! {
+    HeldArtStrike {
+        slot: u32,
+        generation: u32,
+        damage: i32,
+        knockback: f32,
+    }
+}
+
+impl Port for HeldArtStrikePort {
+    const KEY: PortKey = PortKey::new("ambition.combat.held_art_strike", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = HeldArtStrike;
+
+    fn encode(value: &HeldArtStrike, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(value, out);
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<HeldArtStrike, WireError> {
+        ambition_extension_sdk::structure::read(r)
+    }
+}
+
+ambition_extension_sdk::script_port!(HeldArtStrikePort);

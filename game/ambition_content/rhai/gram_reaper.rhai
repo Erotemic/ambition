@@ -16,12 +16,17 @@ fn declare() {
                 #{ tag: 8, name: "destination", kind: "vec2" },
                 #{ tag: 9, name: "arrival_side", kind: "f32" },
                 #{ tag: 10, name: "cast_allowed", kind: "bool" },
+                #{ tag: 11, name: "aim", kind: "vec2" },
+                #{ tag: 12, name: "drive", kind: "bool" },
+                #{ tag: 13, name: "glide_s", kind: "f32" },
+                #{ tag: 14, name: "wisp_s", kind: "f32" },
             ] },
             #{ key: "gram_reaper.basis", fields: [
                 #{ tag: 1, name: "stage", kind: "text 12", initial: "absent" },
                 #{ tag: 2, name: "generation", kind: "u32" },
                 #{ tag: 3, name: "age", kind: "f32" },
                 #{ tag: 4, name: "positions", kind: #{ seq: 3, of: "vec2" } },
+                #{ tag: 5, name: "demonstrated", kind: "bool" },
             ] },
         ],
         entries: [#{
@@ -29,7 +34,8 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "gram_reaper_boss" },
             reads: ["boss_roster"],
             writes: ["gram_reaper.beat", "gram_reaper.cut", "gram_reaper.basis"],
-            requests: ["attack_mark", "held_damage_box", "drawn_row", "conducted_pose",
+            requests: ["attack_mark", "held_damage_box", "held_art_strike", "held_ray", "drawn_row",
+                       "conducted_pose", "boss_drive",
                        "boss_guard", "sound", "burst", "camera_shake", "lightning", "effect",
                        "boss_summon", "dismiss_summon", "lightning_aura"],
             limit: 64,
@@ -42,36 +48,21 @@ fn clamp_x(x, hall, margin) {
     max(hall.left + safe_margin, min(hall.right - safe_margin, x))
 }
 
-fn sweep(hall, x, side, reach, height) {
-    let near = x - side * 12.0;
-    let far = x + side * reach;
-    beats::box_between(max(hall.left, min(near, far)), hall.floor - height,
-                       min(hall.right, max(near, far)), hall.floor)
-}
-
 fn cuts_for(key, hall, x, target_x, side) {
     let floor = hall.floor;
     switch key {
-        "reaper_graph_cut" => [sweep(hall, x, side, 218.0, 36.0)],
         "reaper_projection" => {
-            let axis = clamp_x(x + side * 118.0, hall, 45.0);
-            [sweep(hall, x, side, 280.0, 44.0),
-             beats::box_between(axis - 45.0, max(0.0, floor - 310.0), axis + 45.0, floor)]
-        }
-        "reaper_edge_volley" => {
-            let origin = clamp_x(target_x - side * 128.0, hall, 183.0);
-            let regions = [];
-            for i in 0..3 {
-                let lane = origin + side * 126.0 * (i.to_float() - 1.0);
-                regions.push(beats::box_between(lane - 57.0, floor - 84.0, lane + 57.0, floor));
-            }
-            regions
+            let axis = clamp_x(target_x + side * 18.0, hall, 35.0);
+            [beats::box_between(max(hall.left, min(x, axis)-35.0), floor-42.0,
+                                min(hall.right, max(x, axis)+35.0), floor),
+             beats::box_between(axis - 35.0, max(0.0, floor - 305.0), axis + 35.0, floor)]
         }
         "reaper_null_space" => {
-            let axis = clamp_x(x - side * 88.0, hall, 104.0);
+            let pull = max(-145.0, min(145.0, (x - target_x)*0.55));
+            let axis = clamp_x(target_x + pull, hall, 125.0);
             [
-                beats::box_between(hall.left, floor - 104.0, axis - 94.0, floor),
-                beats::box_between(axis + 94.0, floor - 104.0, hall.right, floor),
+                beats::box_between(hall.left, floor - 152.0, axis - 86.0, floor),
+                beats::box_between(axis + 86.0, floor - 152.0, hall.right, floor),
             ]
         }
         _ => [],
@@ -99,10 +90,6 @@ fn look(key, side) {
     let back = if side < 0.0 { 3.14159 } else { 0.0 };
     let slash = beats::style(["air_slice", "dash_streak"], "center", 64.0, 4, 1.3, 1.8, back, 0.22, 0.0);
     switch key {
-        "reaper_graph_cut" => #{ strike: [
-            slash,
-            beats::style(["shadow_wisp", "smoke_puff"], "floor", 90.0, 3, 0.7, 1.0, 0.0, 0.3, 6.0),
-        ] },
         "reaper_projection" => #{ regions: [
             #{ strike: [slash] },
             #{ warn: [beats::style(["rune_circle"], "base", 1.0, 1, 0.55, 0.7, 0.0, 0.0, 4.0)],
@@ -110,10 +97,6 @@ fn look(key, side) {
                 beats::style(["shadow_wisp", "smoke_column"], "column", 95.0, 3, 0.8, 1.15, 0.0, 0.15, 0.0),
                 beats::style(["rune_burst", "magic_seal_break"], "base", 1.0, 1, 0.8, 1.0, 0.0, 0.0, 10.0),
             ] },
-        ] },
-        "reaper_edge_volley" => #{ strike: [
-            beats::style(["hit_energy", "psychic_pulse", "electric_burst"], "center", 60.0, 2, 0.7, 1.0, 0.0, 0.6, 0.0),
-            beats::style(["poof_magic", "skid_puff"], "base", 1.0, 1, 0.6, 0.85, 0.0, 0.0, 6.0),
         ] },
         "reaper_null_space" => #{
             warn: [beats::style(["confusion_swirl", "shadow_wisp"], "center", 120.0, 2, 0.6, 0.85, 0.0, 0.0, 0.0)],
@@ -132,7 +115,6 @@ fn impact(key, box, boss_x) {
              else { [box.center[0], floor - min(34.0, box.half[1])] };
     let cue = switch key {
         "reaper_projection" => "boss.gram_reaper.projection_fire",
-        "reaper_edge_volley" => "boss.gram_reaper.edge_fire",
         "reaper_null_space" => "enemy.gram_reaper.notice",
         _ => "enemy.gram_reaper.swing",
     };
@@ -167,12 +149,68 @@ fn constellations(frame, regions) {
 
 fn link(key, from, to, glow) {
     request("lightning", #{ key: key, from: #{ world: from }, to: #{ world: to },
-                           glow: glow, look: "spark_gap", hold_s: 0.05 })
+                           glow: glow, look: "tether", hold_s: 0.05 })
 }
 
-fn held_pose(cut, y) {
+fn safe_lane(regions, progress) {
+    let left = regions[0].center[0]+regions[0].half[0];
+    let right = regions[1].center[0]-regions[1].half[0];
+    let floor = regions[0].center[1]+regions[0].half[1];
+    let glow = [0.40,0.94,0.85,0.45+0.35*progress];
+    [
+        link("null.safe.left", [left,floor-5.0], [left,floor-141.0], glow),
+        link("null.safe.right", [right,floor-5.0], [right,floor-141.0], glow),
+        link("null.safe.floor", [left,floor-8.0], [right,floor-8.0], glow),
+    ]
+}
+
+fn projection_axis(regions, progress) {
+    let row = regions[0];
+    let col = regions[1];
+    let x = col.center[0];
+    let y = row.center[1];
+    let glow = [0.94,0.64,1.0,0.42+0.39*progress];
+    [
+        link("projection.floor", [row.center[0]-row.half[0],y], [row.center[0]+row.half[0],y], glow),
+        link("projection.normal", [x,y], [x,col.center[1]-col.half[1]], glow),
+        link("projection.angle.x", [x,y-14.0], [x+14.0,y-14.0], glow),
+        link("projection.angle.y", [x+14.0,y-14.0], [x+14.0,y], glow),
+    ]
+}
+
+fn volley(frame, cut, positions) {
+    let requests = [];
+    let live = frame.beat.stage == "strike";
+    let firing = beats::slice_at(frame.progress, positions.len());
+    for i in 0..positions.len() {
+        if live && i < firing { continue; }
+        let at = positions[i];
+        let tx = cut.aim[0] + cut.side*(i.to_float()-1.0)*45.0;
+        let toward = [tx-at[0], cut.aim[1]-at[1]];
+        let distance = sqrt(toward[0]*toward[0] + toward[1]*toward[1]);
+        if distance < 16.0 { continue; }
+        if live && i == firing {
+            requests.push(request("held_ray", #{ slot: i, generation: frame.beat.generation,
+                from: #{ world: at }, toward: toward, reach: distance+18.0,
+                width: 14.0, damage: 5, knockback: 0.7, lifetime_s: 0.09, look: "force" }));
+            if frame.entered || firing != beats::slice_at(frame.previous_progress, positions.len()) {
+                requests.push(request("sound", #{ cue: "boss.gram_reaper.edge_fire", at: at }));
+                requests.push(request("burst", #{ at: at, count: 7, speed: 100.0,
+                    color: [0.84,0.57,1.0,1.0], kind: "streak" }));
+            }
+        } else {
+            let p = if live { 1.0 } else { frame.progress };
+            requests.push(link("volley.ray." + i, at, [tx, cut.aim[1]], [0.77,0.40,1.0,0.20+0.34*p]));
+            let r = 10.0 + 8.0*p;
+            requests.push(link("volley.charge." + i, [at[0]-r,at[1]], [at[0]+r,at[1]], [0.94,0.74,1.0,0.62]));
+        }
+    }
+    requests
+}
+
+fn held_pose(cut, x, y) {
     request("conducted_pose", #{
-        pose: #{ position: [cut.anchor[0], y], velocity: [0.0, 0.0] },
+        pose: #{ position: [x, y], velocity: [0.0, 0.0] },
         side: cut.side,
     })
 }
@@ -180,14 +218,12 @@ fn held_pose(cut, y) {
 // Choose a destination once at the beginning of the warning. Respect the
 // measured unobstructed horizontal reach as well as the room walls; the
 // relocation is not a way to bypass solid-pose admission.
-fn transpose_destination(boss, hall) {
+fn transpose_destination(boss, hall, positions, target_x) {
     let x = boss.position[0];
     if boss.reach == () { return boss.position; }
-    let middle = (hall.left + hall.right) * 0.5;
-    let desired = if x <= middle { hall.left + (hall.right-hall.left)*0.76 }
-                  else { hall.left + (hall.right-hall.left)*0.24 };
+    let desired = target_x + if x <= target_x { 205.0 } else { -205.0 };
     let margin = boss.size[0]*0.5 + 8.0;
-    let bounded = clamp_x(desired, hall, margin);
+    let bounded = clamp_x(formation_limit(desired, positions), hall, margin);
     let left = x-max(0.0, boss.reach[0]-6.0);
     let right = x+max(0.0, boss.reach[1]-6.0);
     let dest = max(left, min(right, bounded));
@@ -195,6 +231,17 @@ fn transpose_destination(boss, hall) {
     // force a teleport into a wall or an unmeasured obstruction.
     if abs(dest-x) < 35.0 { return boss.position; }
     [dest, boss.position[1]]
+}
+
+fn formation_limit(x, positions) {
+    if positions.len() == 0 { return x; }
+    let left = positions[0][0];
+    let right = left;
+    for at in positions {
+        left = min(left, at[0]);
+        right = max(right, at[0]);
+    }
+    max(left-85.0, min(right+85.0, x))
 }
 
 fn transpose_omen(cut, progress) {
@@ -246,14 +293,14 @@ fn basis_positions(boss) {
     let left = if boss.hall != () { boss.hall.left+32.0 } else { 32.0 };
     let right = if boss.hall != () { boss.hall.right-32.0 } else { boss.room[0]-32.0 };
     let x = boss.position[0];
-    let near = boss.size[0]*0.5+60.0;
+    let near = boss.size[0]*0.5+38.0;
     let positions = [];
     let preferred = if right-x > x-left { 1.0 } else { -1.0 };
     for k in 0..3 {
         for side in [preferred, -preferred] {
-            let nx = x + side*(near+104.0*k.to_float());
+            let nx = x + side*(near+78.0*k.to_float());
             if nx >= left && nx <= right && positions.len() < 3 {
-                let y = max(32.0, min(boss.room[1]-32.0, floor-54.0-32.0*k.to_float()));
+                let y = max(32.0, min(boss.room[1]-32.0, floor-38.0-43.0*k.to_float()));
                 positions.push([nx,y]);
             }
         }
@@ -266,20 +313,47 @@ fn formation_tell(positions) {
     for at in positions {
         requests.push(request("effect", #{ at: at, fx: "rune_circle", scale: 0.60, angle: 0.0 }));
     }
+    if positions.len() > 0 {
+        requests.push(request("sound", #{ cue: "world.crystal.hit", at: positions[0] }));
+    }
+    requests
+}
+
+fn forming_links(positions, progress) {
+    let requests = [];
+    for i in 0..positions.len() {
+        let at = positions[i];
+        let r = 25.0 - 9.0 * progress;
+        let glow = [0.48, 0.78, 1.0, 0.25 + 0.38 * progress];
+        requests.push(link("forming.v." + i, [at[0], at[1]-r], [at[0], at[1]+r], glow));
+        requests.push(link("forming.h." + i, [at[0]-r, at[1]], [at[0]+r, at[1]], glow));
+    }
     requests
 }
 
 fn break_basis(boss, positions, generation) {
     let requests = dismiss_basis(generation);
     for at in positions {
-        requests.push(request("burst", #{ at: at, count: 16, speed: 190.0,
-            color: [0.63,0.90,1.0,1.0], kind: "spark" }));
+        requests.push(request("burst", #{ at: at, count: 12, speed: 155.0,
+            color: [0.63,0.90,1.0,1.0], kind: "shard" }));
         requests.push(request("effect", #{ at: at, fx: "magic_seal_break", scale: 0.75, angle: 0.0 }));
     }
     requests.push(request("burst", #{ at: boss.position, count: 24, speed: 230.0,
         color: [1.0,0.80,0.32,1.0], kind: "spark" }));
     requests.push(request("sound", #{ cue: "enemy.gram_reaper.notice", at: boss.position }));
+    requests.push(request("sound", #{ cue: "world.crystal.break", at: boss.position }));
     requests.push(request("camera_shake", #{ amplitude_px: 5.0 }));
+    requests
+}
+
+fn severed_links(boss, positions, progress) {
+    let requests = [];
+    let chest = [boss.position[0], boss.position[1]-boss.size[1]*0.18];
+    for i in 0..positions.len() {
+        let at = positions[i];
+        let inwards = [at[0] + (chest[0]-at[0])*progress, at[1] + (chest[1]-at[1])*progress];
+        requests.push(link("basis.drain." + i, inwards, chest, [0.74,0.83,1.0,0.65*(1.0-progress)]));
+    }
     requests
 }
 
@@ -290,27 +364,26 @@ fn basis_links(boss, slots) {
     for i in 0..3 {
         requests.push(request("lightning", #{ key: "basis.feed."+i.to_string(),
             from: #{ world: slots[i] }, to: #{ body: [0.0,-boss.size[1]*0.18] },
-            look: "force", glow: [0.56,0.88,1.0,0.93], hold_s: 0.025 }));
+            look: "tether", glow: [0.56,0.88,1.0,0.76], hold_s: 0.025 }));
         requests.push(request("lightning", #{ key: "basis.edge."+i.to_string(),
             from: #{ world: slots[i] }, to: #{ world: slots[(i+1)%3] },
-            look: "sight", glow: [0.64,0.72,1.0,0.50], hold_s: 0.025 }));
+            look: "tether", glow: [0.48,0.61,1.0,0.32], hold_s: 0.025 }));
     }
     requests.push(request("lightning_aura", #{ key: "basis.guard", center: [0.0,-boss.size[1]*0.14],
         half: [boss.size[0]*0.48,boss.size[1]*0.44], look: "aura",
-        glow: [0.51,0.74,1.0,0.48], hold_s: 0.025 }));
+        glow: [0.51,0.74,1.0,0.25], hold_s: 0.025 }));
     requests
 }
 
-fn basis_step(basis, boss, roster, self_break, dt) {
+fn basis_step(basis, boss, roster, self_break, new_phase, dt) {
     let requests = [];
     let active = boss.alive && boss.awake && !boss.driven && !boss.invulnerable &&
                  !boss.between_phases && boss.room != ();
     // Materialize the initial basis during the intro, before the first
     // attack. Intrinsic intro immunity remains encounter-owned.
-    let intro = roster != () && roster.phase == "intro" && boss.alive &&
-                !boss.driven && boss.room != ();
-    // Phase locks and death belong to the encounter, not to the basis. Do
-    // not leave satellites behind on transition, defeat or possession.
+    let intro = roster != () && (roster.phase == "intro" || boss.between_phases)
+                && boss.alive && !boss.driven && boss.room != ();
+    // The basis can form during a phase lock. Remove it on defeat or possession.
     if !active && !intro {
         if basis.stage == "ready" || basis.stage == "await" {
             requests += dismiss_basis(basis.generation);
@@ -320,11 +393,18 @@ fn basis_step(basis, boss, roster, self_break, dt) {
         basis.positions = [];
         return #{ basis: basis, active: false, guarded: false, requests: requests };
     }
+    if new_phase {
+        if basis.stage == "ready" || basis.stage == "await" {
+            requests += dismiss_basis(basis.generation);
+        }
+        basis.stage = "absent";
+    }
     let slots = live_basis(roster, basis.generation);
     if basis.stage == "ready" && (!complete_basis(slots) || self_break) {
         // One lost critical node makes the entire basis fail. Remaining
         // satellites shatter in the same beat; no hidden timer sets immunity.
         requests += break_basis(boss, basis.positions, basis.generation);
+        if self_break { basis.demonstrated = true; }
         basis.stage = "open";
         basis.age = 0.0;
     } else if basis.stage == "absent" {
@@ -335,15 +415,20 @@ fn basis_step(basis, boss, roster, self_break, dt) {
     } else {
         basis.age += dt;
     }
-    // A 2.35s punish interval, then a 0.40s reconstruction tell. During
-    // both the Reaper is still vulnerable. The actual spawn must succeed.
-    if basis.stage == "open" && basis.age >= 2.35 {
+    // The opening includes the reconstruction tell.
+    if basis.stage == "open" && basis.age < 0.24 {
+        requests += severed_links(boss, basis.positions, basis.age / 0.24);
+    }
+    if basis.stage == "open" && basis.age >= 3.40 {
         basis.stage = "forming";
         basis.age = 0.0;
         basis.positions = basis_positions(boss);
         requests += formation_tell(basis.positions);
     }
-    if basis.stage == "forming" && basis.age >= 0.40 {
+    if basis.stage == "forming" && basis.age < 0.80 {
+        requests += forming_links(basis.positions, basis.age / 0.80);
+    }
+    if basis.stage == "forming" && basis.age >= 0.80 {
         if basis.positions.len() == 3 {
             basis.generation += 1;
             for i in 0..3 {
@@ -356,7 +441,7 @@ fn basis_step(basis, boss, roster, self_break, dt) {
         } else {
             // Never hide a missing target or make a cramped room unwinnable.
             basis.stage = "open";
-            basis.age = 2.0;
+            basis.age = 2.70;
         }
     }
     // A new generation cannot be satisfied by the previous generation.
@@ -370,7 +455,7 @@ fn basis_step(basis, boss, roster, self_break, dt) {
         } else if basis.age >= 0.50 {
             requests += dismiss_basis(basis.generation);
             basis.stage = "open";
-            basis.age = 2.0;
+            basis.age = 2.70;
         }
     }
     let guarded = basis.stage == "ready" && complete_basis(slots);
@@ -379,6 +464,36 @@ fn basis_step(basis, boss, roster, self_break, dt) {
         requests += basis_links(boss, slots);
     }
     #{ basis: basis, active: active, guarded: guarded, requests: requests }
+}
+
+fn glide(boss, slots, dt, cut) {
+    let hall = boss.hall;
+    let target = boss.target_body;
+    let side = if abs(target.position[0]-boss.position[0]) < 14.0 { boss.side }
+               else if target.position[0] < boss.position[0] { -1.0 } else { 1.0 };
+    let desired = formation_limit(target.position[0]-side*118.0, slots);
+    let x = clamp_x(desired, hall, boss.size[0]*0.5+16.0);
+    let hover = min(45.0, max(0.0, (hall.floor-target.position[1]-45.0)*0.42));
+    let y = hall.floor-boss.size[1]*0.5-2.0-hover;
+    let speed = if boss.enraged { 225.0 } else { 182.0 };
+    let dx = x-boss.position[0];
+    let vx = max(-speed, min(speed, dx*4.0));
+    let vy = max(-116.0, min(116.0, (y-boss.position[1])*4.0));
+    let requests = [
+        request("boss_drive", #{ velocity: [vx,vy] }),
+        request("conducted_pose", #{ side: side }),
+    ];
+    cut.held = false;
+    cut.drive = true;
+    if abs(vx) >= 35.0 {
+        cut.glide_s += dt;
+        requests.push(beats::pose("walk", cut.glide_s % 0.88));
+        cut.pinned = true;
+    } else if cut.pinned {
+        requests.push(beats::pose("", 0.0));
+        cut.pinned = false;
+    }
+    #{ cut: cut, requests: requests }
 }
 
 fn perform() {
@@ -391,16 +506,39 @@ fn perform() {
     // The first phase demonstrates the rule: the Reaper overextends and
     // shatters his own basis at the end of an admitted damaging attack.
     // Later phases require the player to break a satellite.
-    let self_break = roster != () && roster.phase == "phase1" && cut.cast_allowed &&
+    let self_break = roster != () && roster.phase == "phase1" && !this.state.basis.demonstrated && cut.cast_allowed &&
                      frame.entered && beat.stage == "recovery" && pose_for(beat.key) != ();
-    let guard = basis_step(this.state.basis, boss, roster, self_break, this.dt);
+    let new_phase = boss.between_phases && !cut.transition;
+    let guard = basis_step(this.state.basis, boss, roster, self_break, new_phase, this.dt);
     this.state.basis = guard.basis;
     requests += guard.requests;
-    if boss.alive { requests.push(request("boss_guard", #{ guarded: guard.guarded })); }
+    requests.push(request("boss_guard", #{ guarded: guard.guarded }));
     // A skipped warning must never turn into an untelegraphed strike when
     // the nodes reappear. Possessed attacks retain their normal controls.
     if frame.started { cut.cast_allowed = guard.guarded || boss.driven; }
     if !guard.guarded && !boss.driven { cut.cast_allowed = false; }
+    cut.wisp_s -= this.dt;
+    if guard.active && guard.guarded && cut.wisp_s <= 0.0 {
+        cut.wisp_s = if abs(boss.velocity[0]) > 60.0 { 0.16 } else { 0.31 };
+        requests.push(request("effect", #{ at: [boss.position[0]-boss.side*20.0, boss.position[1]+boss.size[1]*0.35],
+            fx: "shadow_wisp", scale: 0.58, angle: if boss.side < 0.0 { 3.14159 } else { 0.0 } }));
+    }
+    let pursuing = guard.active && guard.guarded && boss.hall != () && boss.target_body != ()
+                   && (beat.stage == "idle" || (beat.stage == "recovery" &&
+                       (beat.age > 0.46 || !cut.cast_allowed))) && guard.basis.age >= 0.21;
+    if pursuing {
+        let motion = glide(boss, guard.basis.positions, this.dt, cut);
+        cut = motion.cut;
+        cut.transition = boss.between_phases;
+        this.state.cut = cut;
+        this.state.beat = beat;
+        this.requests = requests + motion.requests;
+        return;
+    }
+    if cut.drive {
+        requests.push(request("boss_drive", #{}));
+        cut.drive = false;
+    }
     if guard.active && !guard.guarded {
         // All the timing and visuals follow the same guard decision. Pin the
         // gold-core row until confirmed reconstitution, not for a fixed clip.
@@ -437,14 +575,18 @@ fn perform() {
                    else { boss.hall };
         let target_x = if boss.driven || boss.target_body == () { x + boss.facing * 120.0 }
                        else { boss.target_body.position[0] };
+        let target_y = if boss.driven || boss.target_body == () { hall.floor-22.0 }
+                       else { min(hall.floor-16.0, boss.target_body.position[1]+6.0) };
         if boss.driven { hall.floor = min(hall.floor, feet); }
         cut.anchor = boss.position;
         cut.ground_y = hall.floor - boss.size[1] * 0.5 - 1.0;
         cut.side = if target_x < x { -1.0 } else { 1.0 };
+        cut.aim = [target_x, target_y];
         cut.regions = cuts_for(beat.key, hall, x, target_x, cut.side);
         if beat.key == "reaper_transpose" {
-            cut.destination = transpose_destination(boss,hall);
+            cut.destination = transpose_destination(boss,hall,guard.basis.positions,target_x);
             cut.arrival_side = if target_x < cut.destination[0] { -1.0 } else { 1.0 };
+            if abs(cut.destination[0]-x) < 35.0 { cut.cast_allowed = false; }
         }
     }
 
@@ -484,7 +626,11 @@ fn perform() {
             cut.anchor[1] + (cut.ground_y - cut.anchor[1]) * descent
         } else if strike || beat.age < recovery_s { cut.ground_y }
         else { cut.ground_y - 50.0 * min(1.0, (beat.age - recovery_s) / lift_s) };
-        requests.push(held_pose(cut, y));
+        let x = if beat.key == "reaper_graph_cut" && !warning {
+            let u = if strike { frame.progress } else { 1.0 };
+            cut.anchor[0] + cut.side * 54.0 * u
+        } else { cut.anchor[0] };
+        requests.push(held_pose(cut, x, y));
         cut.held = true;
     } else if cut.held {
         requests.push(request("conducted_pose", #{}));
@@ -502,13 +648,24 @@ fn perform() {
             "reaper_null_space" => 11,
             _ => 8,
         };
-        let in_order = beat.key == "reaper_edge_volley" || beat.key == "reaper_projection";
-        // Clear the sweep area when the blade passes. The pose continues.
-        if !strike || beat.key != "reaper_graph_cut" || beat.age < 0.18 {
-            let boxes = beats::boxes_with(frame, cut.regions, in_order, damage, 0.8, look(beat.key, cut.side));
+        if beat.key == "reaper_graph_cut" {
+            if strike {
+                requests.push(request("held_art_strike", #{ slot: 0, generation: beat.generation,
+                    damage: 9, knockback: 0.92 }));
+                if frame.entered { requests.push(request("sound", #{ cue: "enemy.gram_reaper.swing", at: boss.position })); }
+            }
+        } else if beat.key == "reaper_edge_volley" {
+            let positions = if guard.guarded { guard.basis.positions }
+                            else { [[boss.position[0]+cut.side*40.0, boss.position[1]]] };
+            requests += volley(frame, cut, positions);
+        } else {
+            let boxes = beats::boxes_with(frame, cut.regions, beat.key == "reaper_projection", damage, 0.8, look(beat.key, cut.side));
             requests += boxes.requests;
             if beat.key == "reaper_null_space" {
                 requests += constellations(frame, cut.regions);
+                requests += safe_lane(cut.regions, frame.progress);
+            } else if beat.key == "reaper_projection" {
+                requests += projection_axis(cut.regions, frame.progress);
             }
             if boxes.fired != () {
                 requests += impact(beat.key, cut.regions[boxes.fired], cut.anchor[0]);

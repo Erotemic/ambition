@@ -39,6 +39,9 @@ pub struct BossEncounterSpec {
     /// giant blasts off into space in it. 0 (the default) goes straight in.
     #[serde(default)]
     pub enrage_seconds: f32,
+    /// Enable the standard damage pulse when a combat phase starts.
+    #[serde(default = "phase_shockwave_default")]
+    pub phase_shockwave: bool,
     /// Music track ids per phase. Empty disables the swap.
     pub music_intro: String,
     pub music_phase1: String,
@@ -93,6 +96,10 @@ pub struct BossEncounterSpec {
 
 fn unit_scale() -> f32 {
     1.0
+}
+
+fn phase_shockwave_default() -> bool {
+    true
 }
 
 /// When the bosses that wake after a boss wake.

@@ -29,6 +29,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::io::{BufWriter, Write as _};
 use std::path::PathBuf;
 
 use ambition_app::rl_sim::{
@@ -40,7 +41,9 @@ use ambition_platformer2d::characters::actor::{BodyHealth, LimbRig};
 use ambition_platformer2d::mount::RidingOn;
 use ambition_platformer2d::characters::brain::{BossAttackProfile, BossAttackState};
 use ambition_platformer2d::combat::events::{HitEvent, HitTarget};
+use ambition_platformer2d::damage::BodyHitResolved;
 use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::runtime::InputStreamRecorder;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited, PortalRooms, PortalTransfer};
 use bevy::ecs::{message::MessageCursor, system::SystemState};
@@ -61,6 +64,9 @@ struct Options {
     seeds: u64,
     out: PathBuf,
     library: Option<String>,
+    record: bool,
+    replay: Option<ae::InputStream>,
+    rollback: bool,
 }
 
 fn parse_options() -> Options {
@@ -74,6 +80,9 @@ fn parse_options() -> Options {
     let mut seeds = 2;
     let mut out = None;
     let mut library = None;
+    let mut record = false;
+    let mut replay = None;
+    let mut rollback = false;
     while let Some(arg) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| usage(&format!("{arg} needs a value")));
         match arg.as_str() {
@@ -86,17 +95,34 @@ fn parse_options() -> Options {
             "--seeds" => seeds = value().parse().unwrap_or_else(|_| usage("--seeds is a count")),
             "--out" => out = Some(PathBuf::from(value())),
             "--library" => library = Some(value()),
+            "--record" => record = true,
+            "--rollback" => rollback = true,
+            "--replay" => {
+                let path = value();
+                let text = std::fs::read_to_string(&path).unwrap_or_else(|error| usage(&format!("{path}: {error}")));
+                let stream: ae::InputStream = serde_json::from_str(&text)
+                    .unwrap_or_else(|error| usage(&format!("{path}: {error}")));
+                stream.validate().unwrap_or_else(|error| usage(&format!("{path}: {error}")));
+                if stream.tick_hz != 60 || stream.slot_count() != Some(1) {
+                    usage("--replay needs a 60 Hz recording with one seat");
+                }
+                replay = Some(stream);
+            }
             "-h" | "--help" => usage(""),
             other => usage(&format!("unknown argument {other}")),
         }
     }
     let room = room.unwrap_or_else(|| usage("--room is required"));
     let policies = match policy.as_str() {
+        _ if replay.is_some() => {
+            seeds = 1;
+            vec![Policy::Replay]
+        }
         "all" => vec![Policy::Sandbag, Policy::Random, Policy::Aggressor],
         word => vec![Policy::parse(word).unwrap_or_else(|| usage(&format!("unknown policy {word}")))],
     };
     let out = out.unwrap_or_else(|| PathBuf::from("target/fight_discovery").join(&room));
-    Options { room, boss, aim_at_boss, use_rising_portals, policies, seconds, seeds, out, library }
+    Options { room, boss, aim_at_boss, use_rising_portals, policies, seconds, seeds, out, library, record, replay, rollback }
 }
 
 fn usage(problem: &str) -> ! {
@@ -104,8 +130,8 @@ fn usage(problem: &str) -> ! {
         eprintln!("fight_discovery: {problem}");
     }
     eprintln!(
-        "usage: fight_discovery --room <arena> [--boss <id>] [--policy all|sandbag|random|aggressor] [--aim-at-boss] [--use-rising-portals] \
-         [--seconds N] [--seeds N] [--out DIR] [--library PATH]"
+        "usage: fight_discovery --room <arena> [--boss <id>] [--policy all|sandbag|sentry|dodge|random|aggressor|summons|ranged] [--aim-at-boss] [--use-rising-portals] \
+         [--seconds N] [--seeds N] [--out DIR] [--library PATH] [--record] [--replay INPUT.json] [--rollback]"
     );
     std::process::exit(2);
 }
@@ -118,18 +144,32 @@ fn usage(problem: &str) -> ! {
 enum Policy {
     /// No input: what the boss does to someone who does nothing.
     Sandbag,
+    /// Approach the boss, then stand still.
+    Sentry,
+    /// Approach, then move away from a marked attack or jump a low mark.
+    Dodge,
     /// Seeded random stick, jump and attack.
     Random,
     /// Walks at the nearest thing it can hurt, jumps at it, swings and pogos.
     Aggressor,
+    /// Attack the nearest live summon while the boss guards.
+    Summons,
+    /// Charge and release the equipped projectile while facing the target.
+    Ranged,
+    /// Use a recorded input stream.
+    Replay,
 }
 
 impl Policy {
     fn parse(word: &str) -> Option<Self> {
         match word {
             "sandbag" => Some(Self::Sandbag),
+            "sentry" => Some(Self::Sentry),
+            "dodge" => Some(Self::Dodge),
             "random" => Some(Self::Random),
             "aggressor" => Some(Self::Aggressor),
+            "summons" => Some(Self::Summons),
+            "ranged" => Some(Self::Ranged),
             _ => None,
         }
     }
@@ -137,8 +177,13 @@ impl Policy {
     fn as_str(self) -> &'static str {
         match self {
             Self::Sandbag => "sandbag",
+            Self::Sentry => "sentry",
+            Self::Dodge => "dodge",
             Self::Random => "random",
             Self::Aggressor => "aggressor",
+            Self::Summons => "summons",
+            Self::Ranged => "ranged",
+            Self::Replay => "replay",
         }
     }
 }
@@ -187,11 +232,12 @@ struct Driver {
     beat: u64,
     held_x: f32,
     jump_hold: u32,
+    arrived: bool,
 }
 
 impl Driver {
     fn new(policy: Policy, seed: u64) -> Self {
-        Self { policy, rng: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1, tick: 0, beat: 1 + seed % 7, held_x: 0.0, jump_hold: 0 }
+        Self { policy, rng: seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1, tick: 0, beat: 1 + seed % 7, held_x: 0.0, jump_hold: 0, arrived: false }
     }
 
     fn next(&mut self) -> f32 {
@@ -206,8 +252,18 @@ impl Driver {
     ) -> AgentAction {
         self.tick += 1;
         let mut action = AgentAction::default();
+        let player = ae::Vec2::from(obs.player_pos);
         match self.policy {
-            Policy::Sandbag => {}
+            Policy::Sandbag | Policy::Replay => {}
+            Policy::Sentry | Policy::Dodge => {
+                if let Some(aim) = aim {
+                    let dx = aim.x - player.x;
+                    self.arrived |= dx.abs() < 210.0;
+                    if !self.arrived {
+                        steer(&mut action, dx.signum());
+                    }
+                }
+            }
             Policy::Random => {
                 if self.tick % 12 == 1 {
                     self.held_x = [-1.0, 0.0, 1.0][(self.next() * 3.0) as usize % 3];
@@ -222,8 +278,19 @@ impl Driver {
                 }
                 steer(&mut action, self.held_x);
             }
-            Policy::Aggressor => {
-                let player = ae::Vec2::new(obs.player_pos.0, obs.player_pos.1);
+            Policy::Ranged => {
+                if let Some(aim) = aim {
+                    let dx = aim.x - player.x;
+                    if dx.abs() > 280.0 || obs.facing * dx < 0.0 {
+                        steer(&mut action, dx.signum());
+                    }
+                    let charge = self.tick % 96;
+                    action.projectile = charge == 1;
+                    action.projectile_held = (1..70).contains(&charge);
+                    action.projectile_released = charge == 70;
+                }
+            }
+            Policy::Aggressor | Policy::Summons => {
                 if let Some(side) = leaving {
                     steer(&mut action, side);
                     action.dash = obs.dash_charges > 0 && obs.player_vel.0 * side < 90.0 && self.tick % 8 == 1;
@@ -367,7 +434,10 @@ fn find_player(world: &mut World) -> Option<Entity> {
     query.iter(world).next()
 }
 
-fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservation, t: f32, aim_at_boss: bool) -> Tick {
+fn observe(
+    world: &mut World, boss: Entity, player: Entity, obs: &AgentObservation, t: f32,
+    aim_at_boss: bool, record: bool,
+) -> (Tick, serde_json::Value) {
     let beat = world.get::<BossAttackState>(boss).and_then(|state| {
         state
             .active_profile
@@ -386,7 +456,9 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
     let player_id = sim_id_of(world, player);
     let side = boss_side(world, boss);
     let roles = ScenarioRoles::of(Some(boss), Some(player)).resolve(world);
-    let rows = CombatObservation::capture(world, &roles).to_json();
+    let mut rows = CombatObservation::capture(world, &roles).to_json();
+    let boss_damageable = boss_alive && !world.get::<BossEncounter>(boss).is_some_and(|s| s.guarded)
+        && !world.get::<BodyHealth>(boss).is_some_and(|h| h.health.invulnerable.any());
 
     let on_boss_side = |row: &serde_json::Value, id_key: &str| {
         matches!(row["role"].as_str(), Some("subject" | "subject_owned"))
@@ -413,6 +485,9 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
         if !on_boss_side(body, "id") || body["hurtbox_source"].as_str() == Some("intangible") {
             continue;
         }
+        if body["role"].as_str() == Some("subject") && !boss_damageable {
+            continue;
+        }
         for hurtbox in body["hurtboxes"].as_array().into_iter().flatten() {
             let Some(pos) = hurtbox["pos"].as_array() else { continue };
             punishable = true;
@@ -431,7 +506,7 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
             }
         }
     }
-    Tick {
+    let tick = Tick {
         t,
         phase,
         beat,
@@ -450,6 +525,35 @@ fn observe(world: &mut World, boss: Entity, player: Entity, obs: &AgentObservati
         player_grounded: obs.on_ground,
         route: None,
         transfer: None,
+    };
+    (tick, if record { rows["strikes"].take() } else { serde_json::Value::Null })
+}
+
+fn dodge(world: &World, boss: Entity, obs: &AgentObservation, action: &mut AgentAction) {
+    use ambition_platformer2d::vfx::vfx::AttackMarks;
+    let at = ae::Vec2::from(obs.player_pos);
+    let mark = world.get_resource::<AttackMarks>().into_iter().flat_map(|marks| &marks.0)
+        .filter(|m| m.key.owner == boss)
+        .filter(|m| (at.x - m.center.x).abs() < m.half.x + 24.0 && (at.y - m.center.y).abs() < m.half.y + 24.0)
+        .max_by(|a, b| a.progress.total_cmp(&b.progress));
+    let Some(mark) = mark else {
+        if let Some(body) = world.get::<ae::BodyKinematics>(boss) {
+            let dx = at.x - body.pos.x;
+            let winding_up = world.get::<BossAttackState>(boss).is_some_and(|s| s.telegraph_profile.is_some());
+            if winding_up && dx.abs() < 160.0 {
+                steer(action, dx.signum());
+            }
+        }
+        return;
+    };
+    if mark.half.y < 44.0 && obs.on_ground {
+        action.jump = true;
+        action.jump_held = true;
+    } else {
+        let left = mark.center.x - mark.half.x;
+        let right = mark.center.x + mark.half.x;
+        let use_left = left > 50.0 && (right > obs.world_size.0 - 50.0 || at.x - left < right - at.x);
+        steer(action, if use_left { -1.0 } else { 1.0 });
     }
 }
 
@@ -464,9 +568,12 @@ struct Run {
 }
 
 fn run(options: &Options, policy: Policy, seed: u64) -> Run {
-    let harness = Platformer2dSimHarnessOptions::default()
+    let mut harness = Platformer2dSimHarnessOptions::default()
         .with_timestep(TimestepMode::fixed_60hz())
         .with_required_start_room(options.room.clone());
+    if options.rollback {
+        harness = harness.with_sync_test_rollback();
+    }
     let mut sim = Platformer2dSimHarness::build(harness, |app, harness| {
         if let Some(path) = &options.library {
             ambition_platformer2d::content::libraries::install(
@@ -486,13 +593,19 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
     let mut portal_query = SystemState::<(PortalRooms, bevy::prelude::Query<(Entity, &PlacedPortal)>)>::new(world);
     let mut portal_messages = MessageCursor::<PortalBodyTransited>::default();
     let mut hit_messages = MessageCursor::<HitEvent>::default();
+    let mut resolved = MessageCursor::<BodyHitResolved>::default();
+    let recording = options.out.join(format!("{}_seed{seed}", policy.as_str()));
+    let mut trace = options.record.then(|| {
+        world.resource_mut::<InputStreamRecorder>().arm_single_player(60);
+        BufWriter::new(std::fs::File::create(recording.with_extension("ticks.jsonl")).expect("create tick log"))
+    });
     let first = sim.observation();
     let arena_area = first.world_size.0 * first.world_size.1;
     let mut driver = Driver::new(policy, seed);
     let mut ticks = Vec::new();
-    let mut aim = None;
+    let mut aim = sim.world().get::<ae::BodyKinematics>(boss).map(|k| k.pos);
     let mut outcome = "timeout";
-    let frames = (options.seconds / DT) as usize;
+    let frames = options.replay.as_ref().map_or((options.seconds / DT) as usize, ae::InputStream::len);
     let trace_portals = std::env::var_os("AMBITION_TRACE_RISING_PORTAL").is_some();
     let mut previous_body_move = None;
     let mut fighter_control = false;
@@ -513,13 +626,20 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
         exit_goal = exit_goal.filter(|&(start, goal, side)| {
             !previous.on_ground && frame - start < 40 && (goal - previous.player_pos.0) * side > 0.0
         });
-        let action = driver.act(&previous, aim, route, exit_goal.map(|(_, _, side)| side));
+        let mut action = driver.act(&previous, aim, route, exit_goal.map(|(_, _, side)| side));
+        if policy == Policy::Dodge {
+            dodge(sim.world(), boss, &previous, &mut action);
+        }
         if let Some(goal) = route.filter(|_| trace_portals) {
             eprintln!("portal approach t={:.2} player={:?} velocity={:?} grounded={} steer={:.2} jump={} entry={:?} half={:.1}",
                 frame as f32 * DT, previous.player_pos, previous.player_vel, previous.on_ground,
                 action.move_x, action.jump, goal.pos, goal.half_length);
         }
-        let obs = sim.step(action);
+        let obs = if let Some(stream) = &options.replay {
+            sim.step_frame(stream.frames[frame].slots[0])
+        } else {
+            sim.step(action)
+        };
         if obs.active_room != options.room {
             outcome = "left_the_arena";
             break;
@@ -532,7 +652,12 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
                 eprintln!("portal approach t={:.2} refused={refusal:?}", frame as f32 * DT);
             }
         }
-        let mut tick = observe(world, boss, player, &obs, frame as f32 * DT, options.aim_at_boss);
+        let (mut tick, strikes) = observe(world, boss, player, &obs, frame as f32 * DT, options.aim_at_boss, options.record);
+        if let Some(trace) = &mut trace {
+            let row = trace_tick(world, boss, player, &obs, &tick, &mut resolved, strikes);
+            serde_json::to_writer(&mut *trace, &row).expect("write tick");
+            writeln!(trace).expect("end tick");
+        }
         let independent = world.get::<ConductedSequence>(boss).is_some();
         if fighter_control != independent {
             let body = world.get::<ae::BodyKinematics>(boss).map(|body| body.pos);
@@ -592,7 +717,17 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
             eprintln!("portal transfer t={:.2} {} {:?} to {:?}, velocity {:?}",
                 tick.t, tick.phase, transfer.entry_pos, transfer.exit_pos, transfer.exit_vel);
         }
-        aim = tick.aim;
+        aim = if matches!(policy, Policy::Summons | Policy::Ranged)
+            && world.get::<BossEncounter>(boss).is_some_and(|s| s.guarded)
+        {
+            ambition_platformer2d::boss_encounter::conduct::roster_of(world, boss)
+                .into_iter().flat_map(|r| r.summons).filter(|s| s.alive)
+                .map(|s| ae::Vec2::from(s.position))
+                .min_by(|a, b| a.distance_squared(tick.player_pos).total_cmp(&b.distance_squared(tick.player_pos)))
+                .or(tick.aim)
+        } else {
+            tick.aim
+        };
         if !tick.boss_present {
             outcome = "session_restarted";
             break;
@@ -608,7 +743,85 @@ fn run(options: &Options, policy: Policy, seed: u64) -> Run {
             break;
         }
     }
+    if let Some(mut trace) = trace {
+        trace.flush().expect("finish tick log");
+        let inputs = sim.world_mut().resource_mut::<InputStreamRecorder>().finish().expect("armed");
+        inputs.validate().expect("contiguous input recording");
+        let path = recording.with_extension("inputs.json");
+        let file = std::fs::File::create(path).expect("create input recording");
+        serde_json::to_writer(BufWriter::new(file), &inputs).expect("write input recording");
+    }
+    let world = sim.world();
+    if let Some(faults) = world.get_resource::<ambition_platformer2d::extension::ExtensionFaults>() {
+        for record in faults.recent.iter().rev().take(4).rev() {
+            eprintln!("  extension fault at {} in {}: {:?}", record.tick, record.entry, record.fault);
+        }
+    }
     Run { policy, seed, arena_area, ticks, outcome }
+}
+
+fn trace_tick(
+    world: &World, boss: Entity, player: Entity, obs: &AgentObservation, tick: &Tick,
+    resolved: &mut MessageCursor<BodyHitResolved>,
+    strikes: serde_json::Value,
+) -> serde_json::Value {
+    use ambition_platformer2d::boss_encounter::conduct::roster_of;
+    use ambition_platformer2d::combat::components::TurnsBlows;
+    use ambition_platformer2d::extension::BodyRecords;
+    use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+    use ambition_platformer2d::sprite_sheet::{shared_baked_sheet_registry, SpriteContent};
+    use ambition_platformer2d::vfx::vfx::AttackMarks;
+    use serde_json::json;
+
+    let kinematics = world.get::<ae::BodyKinematics>(boss);
+    let state = world.get::<BossEncounter>(boss);
+    let health = world.get::<BodyHealth>(boss);
+    let guard = world.get::<TurnsBlows>(boss).copied().unwrap_or_default();
+    let pin = world.get::<PinnedRow>(boss);
+    let frame = pin.and_then(|pin| {
+        use ambition_platformer2d::boss_encounter::{ecs::sprite_target_for_boss, BossCatalog};
+        let catalog = world.get_resource::<BossCatalog>()?;
+        let config = world.get::<BossConfig>(boss)?;
+        let target = sprite_target_for_boss(catalog, &config.behavior);
+        let sheet = shared_baked_sheet_registry(world.get_resource::<SpriteContent>()?).get(target)?;
+        let row = pin.rows.iter().find_map(|name| sheet.rows.iter().find(|row| &row.animation == name))?;
+        Some(pin.frame_in(row.frame_count as usize, row.duration_secs))
+    });
+    let summons: Vec<_> = roster_of(world, boss).into_iter().flat_map(|r| r.summons)
+        .map(|s| json!({ "label": s.label, "id": s.serial, "pos": s.position, "hp": s.health, "alive": s.alive }))
+        .collect();
+    let marks: Vec<_> = world.get_resource::<AttackMarks>().into_iter().flat_map(|m| &m.0)
+        .filter(|m| m.key.owner == boss)
+        .map(|m| json!({ "slot": m.key.slot, "pos": m.center.to_array(), "half": m.half.to_array(),
+            "progress": m.progress, "active": m.active }))
+        .collect();
+    let mut hits = Vec::new();
+    if let Some(messages) = world.get_resource::<bevy::prelude::Messages<BodyHitResolved>>() {
+        hits.extend(resolved.read(messages).map(|h| json!({
+            "target": if h.body == boss { "boss" } else if h.body == player { "player" } else { "other" },
+            "id": sim_id_of(world, h.body), "attacker": h.attacker.and_then(|e| sim_id_of(world, e)),
+            "source": format!("{:?}", h.source),
+            "result": format!("{:?}", h.resolution), "damage": h.resolution.damage_applied(),
+        })));
+    }
+    let records: BTreeMap<_, _> = world.get::<BodyRecords>(boss).into_iter().flat_map(|r| r.records())
+        .map(|r| (format!("{}.{}", r.key.provider, r.key.key), format!("{:?}", r.record.values()))).collect();
+    json!({
+        "tick": world.resource::<ambition_platformer2d::time::SimTick>().get(),
+        "time_s": tick.t,
+        "phase": tick.phase,
+        "move": tick.beat.as_ref().map(|(name, stage)| json!([name, format!("{stage:?}")])),
+        "boss": {
+            "pos": kinematics.map(|k| k.pos.to_array()), "vel": kinematics.map(|k| k.vel.to_array()),
+            "hp": tick.boss_hp, "guarded": state.is_some_and(|s| s.guarded),
+            "reception": format!("{guard:?}"),
+            "invulnerable": health.is_some_and(|h| h.health.invulnerable.any()),
+            "row": pin.and_then(|p| p.rows.first()), "row_s": pin.map(|p| p.elapsed), "frame": frame,
+        },
+        "player": { "pos": obs.player_pos, "vel": obs.player_vel, "hp": obs.hp, "resets": obs.resets },
+        "summons": summons, "marks": marks, "hits": hits, "records": records, "strikes": strikes,
+        "threat_area": tick.threat_area, "threat_on_player": tick.threat_on_player,
+    })
 }
 
 // ── What the record says ─────────────────────────────────────────────────────

@@ -3477,6 +3477,8 @@ pub fn trigger_moveset_moves(
             &ae::BodyKinematics,
             &ae::BodyActionBuffer,
             bevy::prelude::Has<MovePlayback>,
+            Option<&ambition_characters::actor::BodyHealth>,
+            bevy::prelude::Has<crate::death_rules::OutOfPlay>,
         )>,
         Query<(
             &ActorMoveset,
@@ -3628,7 +3630,10 @@ pub fn trigger_moveset_moves(
     let capture_can_throw = !hold_states.is_empty();
     candidates.clear();
     // Read the move state only for bodies with work at this phase.
-    for (entity, _, control, gesture, _, buffer, playing) in &bodies.p0() {
+    for (entity, _, control, gesture, _, buffer, playing, health, out_of_play) in &bodies.p0() {
+        if crate::util::body_is_untouchable(health, out_of_play, None) {
+            continue;
+        }
         let frame = &control.0;
         if playing
             || capture_can_throw
@@ -4778,17 +4783,21 @@ fn verdict_belongs_to(instance: Option<u32>, pb: &MovePlayback) -> bool {
 #[cfg(test)]
 mod tests;
 
-/// End playback and remove its strike volumes for every out-of-play body.
+/// End playback and remove strike volumes after death or removal from play.
 /// Reapply this invariant each tick, including after a snapshot restore.
 /// Pausing playback would leave its strike volumes active.
 pub fn end_moves_for_bodies_out_of_play(
     mut commands: bevy::prelude::Commands,
-    mut out_of_play: bevy::prelude::Query<
-        (bevy::prelude::Entity, &mut MovePlayback),
-        bevy::prelude::With<crate::death_rules::OutOfPlay>,
-    >,
+    mut playing: bevy::prelude::Query<(
+        Entity,
+        &mut MovePlayback,
+        Option<&ambition_characters::actor::BodyHealth>,
+        bevy::prelude::Has<crate::death_rules::OutOfPlay>,
+    )>,
 ) {
-    for (body, mut playback) in &mut out_of_play {
-        cancel_move_playback(&mut commands, body, &mut playback, MoveEnd::LeftPlay);
+    for (body, mut playback, health, out_of_play) in &mut playing {
+        if crate::util::body_is_untouchable(health, out_of_play, None) {
+            cancel_move_playback(&mut commands, body, &mut playback, MoveEnd::LeftPlay);
+        }
     }
 }

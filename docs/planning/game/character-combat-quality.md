@@ -468,6 +468,13 @@ in either facing. Scout crossed behind the raised hand, returned once
 the lunge stopped, and defeated the crawler with full health at the
 time of the recovery strike.
 
+The same take exposed a crawler that restarted its attack and damaged
+Scout at zero HP. Move admission and playback cleanup now use the
+body's live participation. The replay kept Scout at 60 HP through tick
+310 with zero live crawler strikes after defeat. Regression guard
+`a_defeated_body_loses_its_move_and_cannot_start_another` checks both
+admission and strike cleanup.
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

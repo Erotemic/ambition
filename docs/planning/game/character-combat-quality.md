@@ -374,10 +374,26 @@ both directions with ordinary movement inputs.
   from the same initial position.
 - The Kobold waited until three Scout attacks provoked it. It then created
   space and landed a 2-damage thrust at the spearhead. The second facing
-  showed the same tell and contact. Ledge behavior and recovery counterplay
-  need more review.
-- The refrigerator still needs its completed review. The effect-based
-  fallback case in section 4.1 remains open.
+  showed the same tell and contact. Scout stepped out of the lane and took
+  no damage, then reduced the Kobold from 6 to 5 HP on the way back in.
+  Ledge behavior still needs review.
+- In `intro_barrow_reliquary`, grounded Scout stood below the original cold
+  stream. The door now opens during the windup. The lower shelf emits the
+  stream through a matching hit region that deals 3 damage to standing
+  Scout. The authored plume reads in the plane and orthographic card views.
+  Scout stepped outside the stream, then reduced the refrigerator from 9
+  to 8 HP during recovery. Moving close on return cost Scout 1 HP from
+  cabinet contact. Audio balance still needs review.
+- The separate effect-based fallback case in section 4.1 remains open.
+
+To repeat the refrigerator contact check, run the capture tool at medium
+quality. Add `--renderer orthographic` for the card view.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_barrow_reliquary player target/fridge.png 864x486 \
+  --player-at 1604,440@40 --at-tick 76 --frames 25 --stride 4
+```
 
 ### Subsequent batches: common mechanisms, individual combat identity
 

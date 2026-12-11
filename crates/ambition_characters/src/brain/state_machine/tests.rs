@@ -1608,6 +1608,24 @@ mod melee_reach_tests {
         assert_presses_in_the_reach_of_its_move(diving_bird(), "diving bird");
     }
 
+    #[test]
+    fn a_diving_body_can_reach_below_without_reaching_out_to_the_side() {
+        let presses_at = |x, y| {
+            let mut sm = diving_bird();
+            let mut snapshot = snap_at(0.0, x);
+            snapshot.target_pos.y = y;
+            snapshot.melee_reach = Some(15.0);
+            snapshot.melee_drop_reach_px = 54.0;
+            let mut frame = crate::actor::control::ActorControlFrame::neutral();
+            tick_simple_state_machine(&mut sm, &snapshot, &mut frame);
+            frame.melee_pressed
+        };
+        assert!(presses_at(4.0, 48.0));
+        assert!(!presses_at(48.0, 4.0));
+        assert!(!presses_at(4.0, -48.0));
+        assert!(!presses_at(4.0, 58.0));
+    }
+
     /// Every body is told the reach of its move, and a peaceful patroller
     /// does not read it: its `attack_range` is the distance at which it stops
     /// to talk. With a move that reaches 50 px, a foe at 40 px is in the reach

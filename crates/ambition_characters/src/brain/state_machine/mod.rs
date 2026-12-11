@@ -1744,7 +1744,9 @@ fn tick_aerial_hostile(
             out.velocity_target = ae::WorldVec2(dive_dir * cfg.dive_speed);
             // A jump press with the dive's downward steer can pass through a one-way ledge.
             out.jump_pressed = from_foe.y < -attack_range;
-            if dist <= attack_range && snapshot.attack_cooldown_remaining <= 0.0 {
+            let below = from_foe.y < 0.0 && from_foe.x.abs() <= attack_range;
+            let in_reach = dist <= attack_range || (below && dist <= snapshot.melee_drop_reach_px);
+            if in_reach && snapshot.attack_cooldown_remaining <= 0.0 {
                 out.melee_pressed = true;
                 let gap = 0.5 * (snapshot.melee_gap_px + attack_range);
                 // Use the committed facing when the dive crosses the target in the turn band.
@@ -1754,7 +1756,7 @@ fn tick_aerial_hostile(
                 // Exit a dive that a solid surface stops.
                 let stalled = now - state.phase_until > 0.35
                     && snapshot.actor_vel.dot(dive_dir) < cfg.dive_speed * 0.10;
-                if dist <= attack_range || from_foe.y > 8.0 || stalled {
+                if in_reach || from_foe.y > 8.0 || stalled {
                     state.phase = AerialPhase::Recover;
                     state.phase_until = now + recover_s;
                 }

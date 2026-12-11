@@ -426,12 +426,26 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
 
 ## GNU-ton's works (2026-10-30)
 
-A puzzle level, so few enemies (Jon: "light on enemies"):
+The Bad Apple rears back, rolls forward, and sits dizzy. Its round
+strike region follows the fruit during the roll. It hit for 2 HP on
+Hard at tick 100 from either side in the Orchard. Scout jumped the roll
+and hit it at tick 123 with 60 HP.
 
-- **The Bad Apple** glares (a startle hardening into a glare), rears back with its maw wide, rolls at you jaws first (its `attack_side` row is a tumble drawn to its chomp's times), and sits dizzy after.
-- **The Gravity Apple** hangs over you with its orbits flaring, then drops.
+The Gravity Apple flares its rings overhead, then drops. The arc under
+the fruit shows the strike. The controller counts its downward travel
+and can commit while the fruit is still above Scout. The drop dealt
+2 HP in both directions in the Orchard and in the Works approach on
+Hard. Scout stepped away and hit back at tick 157 with 60 HP.
+`a_move_holds_flight_velocity_until_steering_resumes` checks that the
+flight controller respects the drop's velocity hold.
 
-Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  gnu_ton_orchard player target/gravity-apple-counter.png 864x486 \
+  --renderer plane --player-at 2667.5745,662@40 --at-tick 114 --frames 26 --stride 3 \
+  --player-holds right@127 --player-holds none@137 --player-holds left@145 \
+  --player-holds left+attack@155 --player-holds left@156 --player-holds none@158
+```
 
 ## Intro Barrow
 

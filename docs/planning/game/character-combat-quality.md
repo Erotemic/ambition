@@ -581,6 +581,11 @@ At close range it pushes with the gun housing. Scout can jump the
 burst or step away from the shove, then hit back.
 [Live review](enemy-patterns.md#iron-trooper).
 
+**GNU-ton's apples.** The Bad Apple rolls along the floor. The Gravity
+Apple strikes below its body. Scout jumped the roll and stepped away
+from the drop. Both attacks leave time for a counter.
+[Live review](enemy-patterns.md#gnu-tons-works-2026-10-30).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

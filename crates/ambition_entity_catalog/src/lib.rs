@@ -1698,12 +1698,9 @@ pub enum MoveEventKind {
         /// body's current modifier, so a move can end one early.
         seconds: f32,
     },
-    /// Leave the owner's side speed to the move for `seconds`: the movement
-    /// domain neither steers nor brakes it until the clock runs out, as for an
-    /// accepted roll. Paired with an [`Impulse`](Self::Impulse) at the same
-    /// beat, it is a timed step of `speed x seconds` that ground friction does
-    /// not eat. A duration for the reason [`GravityModifier`](Self::GravityModifier)
-    /// is one; `0.0` hands the side speed back.
+    /// Hold the owner's side speed, or both axes in free flight, for `seconds`.
+    /// An [`Impulse`](Self::Impulse) at the same beat sets the travel speed.
+    /// A duration of `0.0` ends the hold.
     HoldVelocity {
         seconds: f32,
     },
@@ -3079,25 +3076,24 @@ impl MoveSpec {
     /// The farthest body-local +x edge of an active strike or capture.
     /// Windboxes and spawned hazards do not extend this reach.
     pub fn strike_reach(&self) -> f32 {
-        self.strike_side_bounds().1
+        self.strike_bounds().far_side
     }
 
-    /// The near and far side edges of the authored contact regions.
-    /// Captures and sprite geometry can cover the space next to the body.
-    pub fn strike_side_bounds(&self) -> (f32, f32) {
-        let (near, far) = self.windows
+    /// The side and downward reach of the authored contact regions.
+    pub fn strike_bounds(&self) -> StrikeReach {
+        let (near, far, down) = self.windows
             .iter()
             .filter(|w| matches!(w.tag, WindowTag::Active))
             .flat_map(|w| &w.volumes)
             .filter(|v| v.can_hit())
-            .fold((f32::INFINITY, 0.0_f32), |(near, far), volume| {
+            .fold((f32::INFINITY, 0.0_f32, 0.0_f32), |(near, far, down), volume| {
                 let bounds = volume.shape.coverage_box();
                 let inside = if volume.geometry.is_moveset() { bounds.min.0 } else { 0.0 };
-                (near.min(inside), far.max(bounds.max.0))
+                (near.min(inside), far.max(bounds.max.0), down.max(bounds.max.1))
             });
         let capture_reach = self.active_captures().map(|p| p.reach_x()).reduce(f32::max);
-        let near = if capture_reach.is_some() || !near.is_finite() { 0.0 } else { near.max(0.0) };
-        (near, far.max(capture_reach.unwrap_or(0.0)))
+        let near_side = if capture_reach.is_some() || !near.is_finite() { 0.0 } else { near.max(0.0) };
+        StrikeReach { near_side, far_side: far.max(capture_reach.unwrap_or(0.0)), down }
     }
 
     /// Time until the first active hit, capture, or sustained hazard.
@@ -3405,6 +3401,17 @@ pub struct CancelWindow {
     pub end_s: f32,
     pub into: Vec<String>,
     pub condition: CancelCondition,
+}
+
+/// The reach of an active move in body-local pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StrikeReach {
+    /// The distance to the first contact region along the facing direction.
+    pub near_side: f32,
+    /// The farthest contact along the facing direction.
+    pub far_side: f32,
+    /// The farthest contact toward the body's feet.
+    pub down: f32,
 }
 
 /// The body-local box a move's Active volumes cover, in the same frame the

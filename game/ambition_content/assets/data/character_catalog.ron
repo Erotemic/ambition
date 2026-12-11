@@ -683,7 +683,12 @@
         "dilophosaurus_spit": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.26, active_s: 0.10, recover_s: 0.38, damage: 2, reach_px: 40.0)),
-            ranged: Some(Rock(speed: 420.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 420.0,
+                damage: 1,
+                discharge: Some((muzzle: Offset(x: 0.59, y: -0.14), recoil: 24.0)),
+            ))),
         ),
         // A charge (Jon 2026-10-30: "telegraph, attack" as Hollow Knight's
         // enemies do): it stands with its dome aimed and a foot scraping (its
@@ -3213,7 +3218,6 @@
             // THE BODY. A bird states its own flight: `body_kind: Floating` is a
             // footprint fact and is not locomotion authority.
             locomotion: Some((run_speed: 240.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.55, amount: 1)),
             // It stalks to an altitude above its target, dives, pecks on contact and
             // peels off to recover. A stochastic parrot repeats what it hears and
             // squawks what it sees, so it relays sightings with the crew it flies with.
@@ -8717,7 +8721,6 @@
             default_action_set: "owl_talons",
             // A bird states its own flight, as the parrot does.
             locomotion: Some((run_speed: 185.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.55, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 620.0,
@@ -8958,7 +8961,6 @@
                 tactics: (dive_tell_s: 0.25),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion", "swallow"],
             cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
         barks: (
@@ -8996,7 +8998,6 @@
                 tactics: (dive_tell_s: 0.25),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion", "swallow"],
             cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
         barks: (
@@ -9691,10 +9692,9 @@
                 // coils with its jaws wide (its windup row), spits, and is open.
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.2, recovery_s: 1.0)),
                 // It raises its frill and screeches when it first sees you.
-                tactics: (notice_s: 0.4),
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "dinosaur"],
             cues: (notice: Some("enemy.dilophosaurus.notice"), tell: Some("enemy.dilophosaurus.tell"), swing: Some("enemy.dilophosaurus.swing")),
         barks: (
@@ -13536,7 +13536,6 @@
             composition: None,
             default_action_set: "striker_swipe",
             locomotion: Some((run_speed: 330.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 720.0,
@@ -13549,7 +13548,7 @@
                 // A skittering pack: it hops after you onto a platform, bites and
                 // darts off, scatters when hit, and the pack takes turns.
                 navigates: true,
-                tactics: (notice_s: 0.5, lurk_px: 90.0, waits_its_turn: true, flinch_back_s: 0.3),
+                tactics: (notice_s: 0.5, lurk_px: 90.0, waits_its_turn: true, flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "evil", "monster", "minion"],
@@ -13679,7 +13678,6 @@
             default_action_set: "evil_hound_bite",
             locomotion: Some((run_speed: 380.0, move_style: Walk, baseline_free_flight: Some(false))),
             abilities: Some([Walk, Jump, Attack]),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 820.0,
@@ -13692,7 +13690,7 @@
                 // The hunter: it leaps up after you, bites, runs, and comes again; hit,
                 // it springs back.
                 navigates: true,
-                tactics: (notice_s: 0.4, lurk_px: 110.0, waits_its_turn: true, flinch_back_s: 0.4),
+                tactics: (notice_s: 0.4, lurk_px: 110.0, waits_its_turn: true, flinch_back_s: 0.4, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
             tags: ["enemy", "evil", "animal", "dog", "quadruped"],
@@ -13760,7 +13758,6 @@
             composition: None,
             default_action_set: "evil_zombie_bite",
             locomotion: Some((run_speed: 95.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.4, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 560.0,
@@ -13771,7 +13768,7 @@
                 shares_sightings: false,
                 // Relentless and slow: it never backs off, but a horde spreads out,
                 // and it waits under a ledge you stand on, groaning, to one side.
-                tactics: (notice_s: 0.6, lurk_px: 70.0, waits_its_turn: true),
+                tactics: (notice_s: 0.6, lurk_px: 70.0, waits_its_turn: true, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
             tags: ["enemy", "evil", "undead", "minion"],
@@ -13799,7 +13796,6 @@
             default_action_set: "evil_crawler_lunge",
             locomotion: Some((run_speed: 70.0, move_style: WalkHeavy, baseline_free_flight: Some(false))),
             abilities: Some([Walk, Attack]),
-            contact_damage: Some((strength: 0.3, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 360.0,
@@ -13810,7 +13806,7 @@
                 shares_sightings: false,
                 // The lurker: it lies still out of your reach and waits for you to
                 // come to it, then lunges along the floor; a pack takes turns.
-                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6))),
+                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6)), backs_out_of_melee_gap: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "evil", "undead", "minion"],

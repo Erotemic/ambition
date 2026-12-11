@@ -369,6 +369,7 @@ fn skirmisher_brain_from_tuning(
             orbit_drift_rad_s,
             ranged_volley: profile.ranged_volley,
             notice_s: profile.tactics.notice_s,
+            backs_out_of_melee_gap: profile.tactics.backs_out_of_melee_gap,
         },
         state: SkirmisherState {
             cooldown_remaining: initial_cooldown_s,

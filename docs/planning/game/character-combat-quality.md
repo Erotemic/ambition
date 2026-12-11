@@ -508,12 +508,40 @@ strike before it climbs. The bill landed on the walkway. Scout then
 evaded the same attack and hit during recovery at full health.
 [Live review](enemy-patterns.md#aerial-approach).
 
+**Parrot, owl, and swallows.** The parrot strikes with its beak and the
+owl strikes with its talons. Scout evaded and punished both in their
+rooms. The swallows share a bill strike. The dive now aims that strike
+using its committed facing when the bird passes over Scout.
+[Live review](enemy-patterns.md#aerial-approach).
+
 **Heavy dinosaurs.** The Pachycephalosaurus and Triceratops charge
 with their heads lowered and stride through contact. Their bodies used
 to hurt Scout independently of the attack. The dome and horns now
 deliver the hit. Each charge landed in both directions. Scout jumped
 both charges and reached each dinosaur during recovery at full health.
 [Live review](enemy-patterns.md#heavy-charges).
+
+**Dilophosaurus.** The bite uses the closing jaws, and the spit leaves
+the open mouth. The controller steps back from inside the bite reach
+and waits for the bite to end before it starts a new spit warning.
+The Tar Pits takes exercised both attacks in both directions.
+[Live review](enemy-patterns.md#dilophosaurus).
+
+**Castle Godwin conscripts.** The Risen Conscript and Crawling
+Conscript plant before they grab. Their hands deliver the hit. Both
+landed their grab in each direction. Scout stepped out of the Risen
+Conscript's grab and hit during recovery at full health in the Gatehouse.
+[Live review](enemy-patterns.md#conscripts).
+
+**Attack Hound.** The standing snap and running lunge use the jaw
+poses for contact. Scout stepped away from the snap and jumped the
+lunge, then hit during recovery at full health in each take.
+[Live review](enemy-patterns.md#attack-hound).
+
+**Failed Prototype.** The standing attack uses one claw, and the
+running attack lunges with both. The lower trajectory reaches a
+standing target in the Catacombs. The warning changes with the attack.
+[Live review](enemy-patterns.md#failed-prototype).
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

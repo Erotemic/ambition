@@ -2737,7 +2737,7 @@ fn build_enemy_brain_snapshot(
         // The swing phase, from the live move and not from a mirror of it.
         attack_windup_remaining: swing.as_ref().map_or(0.0, |swing| swing.windup_remaining()),
         attack_active_remaining: swing.as_ref().map_or(0.0, |swing| swing.active_remaining()),
-        attack_recover_remaining: 0.0,
+        attack_recover_remaining: swing.as_ref().map_or(0.0, |swing| swing.recovery_remaining()),
         stun_remaining: 0.0,
         // Stated by the body's encounter, read by the tick below.
         pattern: None,

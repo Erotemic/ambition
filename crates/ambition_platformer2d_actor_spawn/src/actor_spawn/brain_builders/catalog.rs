@@ -114,6 +114,7 @@ pub fn brain_from_preset(preset: &BrainPreset, spawn_world_x: f32) -> Brain {
                 orbit_drift_rad_s: 0.6,
                 ranged_volley: None,
                 notice_s: 0.0,
+                backs_out_of_melee_gap: false,
             },
             state: SkirmisherState::default(),
         },

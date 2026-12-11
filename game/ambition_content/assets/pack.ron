@@ -71,6 +71,7 @@
         (path: "data/movesets/imperfect_cellular_automaton.ron", schema: "moveset", version: 1),
         (path: "data/movesets/medic.ron", schema: "moveset", version: 1),
         (path: "data/movesets/ninja_shadow_oni_leader.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/ninja_duelists.ron", schema: "moveset", version: 1),
         (path: "data/movesets/officer.ron", schema: "moveset", version: 1),
         (path: "data/movesets/oiler.ron", schema: "moveset", version: 1),
         (path: "data/movesets/oiler_buff.ron", schema: "moveset", version: 1),

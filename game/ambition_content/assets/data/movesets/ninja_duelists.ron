@@ -1,0 +1,71 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_ninja_shadow_duelist",
+            contracts: (moveset: Some((
+                verbs: {"attack": "duelist_guard_cut", "attack_dash": "duelist_running_thrust"},
+                moves: [(
+                    id: "duelist_guard_cut",
+                    display_name: Some("Guard Cut"),
+                    clip: (clip: "guard_cut", fallbacks: ["slash"]),
+                    duration_s: 0.99,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.33, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.33, end_s: 0.385, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (36.0, -9.0), half_extents: (15.0, 7.0)),
+                            damage: 1, knockback: 117.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.385, end_s: 0.44, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (34.0, 11.0), half_extents: (15.0, 7.0)),
+                            damage: 1, knockback: 117.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.44, end_s: 0.99, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.33, kind: Sfx(cue: "enemy.shadow_oni.slash")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "duelist_running_thrust",
+                    display_name: Some("Running Thrust"),
+                    clip: (clip: "running_thrust", fallbacks: ["slash"]),
+                    duration_s: 0.85,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.25, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.25, end_s: 0.30, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (42.0, 3.0), half_extents: (16.0, 6.0)),
+                            damage: 2, knockback: 148.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.30, end_s: 0.35, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (42.0, 3.0), half_extents: (16.0, 6.0)),
+                            damage: 2, knockback: 148.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.35, end_s: 0.85, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.15, kind: Impulse(local: (138.0, 0.0), mode: Set)),
+                        (at_s: 0.15, kind: HoldVelocity(seconds: 0.20)),
+                        (at_s: 0.25, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.35, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "npc_ninja_shadow_duelist_eye_band",
+            contracts: (borrows: Some((archetype: "npc_ninja_shadow_duelist", prefixes: []))),
+        ),
+        (
+            id: "npc_ninja_shadow_duelist_blue_scarf",
+            contracts: (borrows: Some((archetype: "npc_ninja_shadow_duelist", prefixes: []))),
+        ),
+    ],
+)

@@ -686,6 +686,11 @@ spreads its hood before it drops into the fang strike. Scout can jump
 each strike and hit during recovery.
 [Live review](enemy-patterns.md#water-monitor-megalania-and-king-cobra).
 
+**Ninja duelists.** The swordsman cuts from a planted guard and thrusts
+when he closes at speed. Each attack has its own blade samples and
+recovery. The three duelists share the move table and use their own art.
+[Live review](enemy-patterns.md#ninja-duelists).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

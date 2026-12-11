@@ -888,6 +888,29 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@140 --player-holds attack@158 --player-holds none@159
 ```
 
+## Ninja duelists
+
+The swordsman raises the blade over his far shoulder for the guard cut.
+When he closes at speed, he draws the blade close and steps into a straight
+thrust. The blade supplies each hit region. The dark, eye-band, and
+blue-scarf forms share a move table and draw their own swords.
+
+In Edo on Hard, the guard cut dealt 2 at tick 83 from either side.
+Scout stepped away and hit during recovery at tick 115 with full health.
+In Bamboo Pass, the running thrust dealt 4 at tick 89 from either side.
+Scout jumped it and hit at tick 113 with full health. Backing away on the
+left also left a safe return. The right edge can drop Scout into a hazard.
+In direct stage takes, both attacks hit at a requested 53 px and missed
+at 130 px for each of the three forms.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene ninja_bamboo_pass \
+  player target/duelist-thrust-response.png 864x486 --renderer plane \
+  --player-at 734,799.1@40 --at-tick 68 --frames 24 --stride 3 --art-snapshot \
+  --player-holds jump@76 --player-holds none@86 --player-holds left@92 \
+  --player-holds none@98 --player-holds attack@111 --player-holds none@112
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

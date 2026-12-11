@@ -578,6 +578,24 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_mountain_desc
   --player-holds none@124 --player-holds attack@125 --player-holds none@126
 ```
 
+## Treant branch and roots
+
+The Treant plants for its low branch sweep. It backs up if Scout stands
+inside the branch's reach. The sweep hit from each side in the Old Watch.
+From farther away, the Treant plants its roots, cracks the ground ahead,
+and raises spikes there. The crack remains visible during the windup.
+Both Uproot lanes dealt 6 damage at tick 139 on Hard. Scout stepped
+toward the trunk ahead of the spikes and hit at tick 153 with full health.
+Scout also jumped the branch and hit during recovery at full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_old_watch \
+  player target/treant-response.png 864x486 --renderer plane \
+  --player-at 1062,392@40 --at-tick 107 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@120 --player-holds none@138 \
+  --player-holds attack@151 --player-holds none@152
+```
+
 ## Not yet
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

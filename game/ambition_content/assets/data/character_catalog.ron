@@ -1937,7 +1937,6 @@
         ),
         "treant_branch_sweep": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.84, active_s: 0.24, recover_s: 0.92, damage: 3, reach_px: 76.0, armored: true)),
         ),
         "gargoyle_rake": (
             move_style: WalkHeavy,
@@ -21065,11 +21064,10 @@
                 chase_effort: 0.78,
                 shares_sightings: false,
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.52),
+                tactics: (notice_s: 0.52, backs_out_of_melee_gap: true),
             )),
             max_health: Some(12),
             mass: Some(6.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "treant", "plant", "wood", "multileg", "rooted"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (

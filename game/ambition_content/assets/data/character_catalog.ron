@@ -1134,16 +1134,13 @@
         "saltwater_crocodile_lunge": (
             move_style: WalkHeavy,
         ),
-        // The king cobra rears up and spreads its hood (its windup row), then
-        // strikes forward from on high; the water monitor lifts its head and
-        // swings its tail (its windup row), then whips and bites.
+        // The king cobra spreads its hood and drops into the fang strike.
+        // The water monitor raises its head and tail before the short snap.
         "king_cobra_strike": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.55, active_s: 0.15, recover_s: 0.6, damage: 2, reach_px: 56.0, step_px: 0.0, rush_px: 90.0)),
         ),
-        "water_monitor_whip": (
+        "water_monitor_snap": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.2, recover_s: 0.6, damage: 1, reach_px: 48.0, step_px: 0.0, rush_px: 150.0)),
         ),
         // The moon bear rears on its hind legs (its windup row) and swipes;
         // the snow monkey crouches (its windup row) and leaps to grab; the
@@ -1287,7 +1284,6 @@
         ),
         "megalania_lunge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.2, recover_s: 0.7, damage: 2, reach_px: 70.0, step_px: 0.0, rush_px: 120.0)),
         ),
         "cassowary_history_kick": (
             move_style: Walk,
@@ -11898,10 +11894,9 @@
                 chase_effort: 0.7,
                 // It warns first: the hood goes up, and it waits.
                 attack_cooldown_s: 1.1,
-                tactics: (notice_s: 0.8, footsies: Some((hold_px: 130.0, wait_s: 0.9))),
+                tactics: (notice_s: 0.8, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "angkor", "beast"],
         barks: (
             on_hit: ["*HSSSS*", "*the hood flares wider*"],
@@ -11921,7 +11916,7 @@
             body_kind: Standard,
             standing_height: Some(24.0),
             composition: None,
-            default_action_set: "water_monitor_whip",
+            default_action_set: "water_monitor_snap",
             locomotion: Some((run_speed: 190.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: MeleeBrute,
@@ -11930,10 +11925,9 @@
                 patrol_effort: 0.6,
                 chase_effort: 0.8,
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 120.0, wait_s: 0.6)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true, flinch_back_s: 0.3),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "srivijaya", "beast"],
         barks: (
             on_hit: ["*an outraged hiss*", "*the tail lashes*"],
@@ -12919,9 +12913,8 @@
         ),
         hall_dialogue_id: Some("hall_diprotodon"),
         ),
-        // The megalania: the giant monitor lizard of Sahul, long and low. It
-        // lifts the front of its body and opens its jaws (its windup row),
-        // then lunges low and snaps. Its long body is a long hurtbox.
+        // The megalania lifts its front and opens its jaws before a low lunge.
+        // The long body is a long hurtbox.
         "megalania": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Megalania",
@@ -12932,7 +12925,6 @@
             composition: None,
             default_action_set: "megalania_lunge",
             locomotion: Some((run_speed: 130.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,
@@ -12941,7 +12933,7 @@
                 chase_effort: 0.8,
                 // A lunge, and a long moment to pull its length back.
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 120.0, wait_s: 0.6))),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
             )),
             max_health: Some(6),
             mass: Some(4.0),

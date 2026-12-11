@@ -1,0 +1,38 @@
+// The toaster braces, drives the front of the case forward, and stops.
+(
+    schema_version: 1,
+    entities: [(
+        id: "barrow_toaster",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "chassis_rush"},
+                moves: [(
+                    id: "chassis_rush",
+                    display_name: Some("Chassis Rush"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.43,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 0.715, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (13.0, 3.0), half_extents: (10.0, 13.0)),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 224.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.3)),
+                        )]),
+                        (start_s: 0.715, end_s: 1.43, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.52, kind: Impulse(local: (335.0, 0.0), mode: Set)),
+                        (at_s: 0.52, kind: HoldVelocity(seconds: 0.195)),
+                        (at_s: 0.715, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

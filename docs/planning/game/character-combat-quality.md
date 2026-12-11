@@ -438,8 +438,14 @@ HP from standing Scout on each side. From `1626,424@40`, Scout jumped at
 tick 101, released jump at 122, and pressed `aim_left+attack` at 139.
 Scout kept 60 HP and defeated the blender with the recovery strike.
 
-The toaster rush took 2 HP in the baseline. Its contact and recovery art
-still need review.
+The toaster's old rush used a strike region ahead of the case and entered
+the spent pose during the rush. The authored move now braces, rams with
+the hot front edge, and stops for recovery. The controller counts the
+charge distance when it selects the move. The ram took 2 HP from stationary
+Scout from either side. From `1368,424@40`, Scout jumped at tick 90, released
+jump at 115, and pressed `aim_left+attack` at 129. Scout kept 60 HP and
+defeated the toaster during its recovery. The two lamp forms still need
+their own takes.
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

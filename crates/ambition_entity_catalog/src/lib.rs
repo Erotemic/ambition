@@ -874,7 +874,8 @@ pub enum WindowTag {
         /// pressed again), which is a jab chain. `Some(dir)`: a press aimed
         /// `dir`, which takes it instead of the tilt that press would have
         /// played, so a string branches by the stick (a level, a rising and
-        /// a low second step). A directed press with no window of its own
+        /// a low second step). A held basic forward attack can take the
+        /// `Some(Forward)` branch. A directed press with no window of its own
         /// plays its tilt as before. `Some(Neutral)` names nothing: the
         /// neutral press is the undirected follow-up.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2875,8 +2876,8 @@ impl MoveSpec {
     /// nominates it. A follow-up press inside that window takes the
     /// nomination and does not restart the playing move. This is a jab chain.
     ///
-    /// `press` is the follow-up asking: `None` for an undirected one, and
-    /// `Some(dir)` for a press aimed `dir`. Only the windows authored for
+    /// `press` selects a follow-up: `None` for an undirected one, and
+    /// `Some(dir)` for a directed one. Only the windows authored for
     /// that follow-up nominate (`WindowTag::Cancelable::press`).
     pub fn cancel_successors(
         &self,

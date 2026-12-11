@@ -482,6 +482,9 @@ Raider's running cut now moves with his feet and uses the sword lane. The
 original body contact made the first sword hit ineffective. The Brute's
 maul traces a vertical arc and leaves time to jump behind him. The solo
 Raider and Brute takes each show a recovery hit at full health.
+The spearman's new haft jab and the brute's shoulder check each land
+through the ordinary stance selection. All three Goblin roles can climb
+the lower review-room step and hit Scout on top.
 [Setup and input timings](goblin-combat-progression.md#live-review).
 
 After the slice, use the inventory to select about 5-10 related characters per

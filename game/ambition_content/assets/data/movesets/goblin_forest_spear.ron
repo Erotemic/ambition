@@ -5,7 +5,7 @@
         contracts: (
             body: None, hurtboxes: None, presentation: None,
             moveset: Some((
-                verbs: {"attack": "forest_spear_thrust"},
+                verbs: {"attack": "forest_spear_butt", "attack_dash": "forest_spear_thrust"},
                 moves: [(
                     id: "forest_spear_thrust",
                     display_name: Some("Spear Thrust"),
@@ -27,6 +27,26 @@
                         (at_s: 0.40, kind: HoldVelocity(seconds: 0.12)),
                         (at_s: 0.40, kind: Sfx(cue: "swing.light")),
                         (at_s: 0.52, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "forest_spear_butt",
+                    display_name: Some("Haft Jab"),
+                    clip: (clip: "spear_butt", fallbacks: ["idle"]),
+                    duration_s: 0.64,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.22, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.22, end_s: 0.32, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (15.5, 5.0), half_extents: (3.0, 2.8)),
+                            damage: 1, knockback: 205.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.32, end_s: 0.64, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.22, kind: Sfx(cue: "swing.light")),
                     ],
                     gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                 )],

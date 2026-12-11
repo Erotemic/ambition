@@ -2182,7 +2182,7 @@ pub(super) fn attack_kit_of(
                 selected.spec,
                 selected.cancel_names,
                 playback,
-                false,
+                None,
                 admission.as_ref(),
             ) else {
                 continue;
@@ -2495,7 +2495,7 @@ fn capture_candidate(
         Some(spec),
         request.cancel_names,
         playback,
-        false,
+        None,
         admission.as_ref(),
     )?;
     let selected = resolved.offered.unwrap_or(resolved.pressed);

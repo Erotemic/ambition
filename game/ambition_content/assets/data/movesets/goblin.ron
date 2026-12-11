@@ -1193,9 +1193,7 @@
                             equips: None,
                             flow: None,
                         ),
-                        // (`let n_b = strike(Strike {`)
-                        // Neutral: `scrap_flail`. No technique: it swings its whole body and hopes.
-                        // Wide, slow for a goblin, and the only move that covers both sides.
+                        // The blade goes from behind the body, over the head, then forward.
                         (
                             id: "scrap_flail",
                             display_name: None,
@@ -1221,13 +1219,13 @@
                                 ),
                                 (
                                     start_s: 0.1,
-                                    end_s: 0.2,
+                                    end_s: 0.125,
                                     tag: Active,
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (14.0, 0.0),
-                                                half_extents: (26.0, 20.0),
+                                                offset: (-30.0, -2.0),
+                                                half_extents: (9.0, 3.0),
                                             ),
                                             damage: 7,
                                             knockback: 88.0,
@@ -1235,7 +1233,79 @@
                                             launch_dir: Some((0.85, -0.5)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: Some("enemy.goblin.hit"),
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.125,
+                                    end_s: 0.15,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (-26.0, -12.0),
+                                                half_extents: (12.0, 12.0),
+                                            ),
+                                            damage: 7,
+                                            knockback: 88.0,
+                                            knockback_growth: Some(1.7),
+                                            launch_dir: Some((0.85, -0.5)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: Some("enemy.goblin.hit"),
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.15,
+                                    end_s: 0.175,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (-12.0, -21.0),
+                                                half_extents: (14.0, 10.0),
+                                            ),
+                                            damage: 7,
+                                            knockback: 88.0,
+                                            knockback_growth: Some(1.7),
+                                            launch_dir: Some((0.85, -0.5)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: Some("enemy.goblin.hit"),
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.175,
+                                    end_s: 0.2,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (13.0, -12.0),
+                                                half_extents: (21.0, 19.0),
+                                            ),
+                                            damage: 7,
+                                            knockback: 88.0,
+                                            knockback_growth: Some(1.7),
+                                            launch_dir: Some((0.85, -0.5)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: Some("enemy.goblin.hit"),
                                         ),
@@ -1261,15 +1331,6 @@
                                 ),
                             ],
                             events: [
-                                (
-                                    at_s: 0.1,
-                                    kind: Vfx(
-                                        effect: "air_slice",
-                                        at: (14.0, 0.0),
-                                        scale: 1.1,
-                                        sfx: None,
-                                    ),
-                                ),
                                 (
                                     at_s: 0.1,
                                     kind: Sfx(
@@ -1467,8 +1528,7 @@
                         // road to a throw without removing anyone's escape.
                         //
                         // (`let mut up_b = strike(Strike {`)
-                        // Up: `scramble_leap`, its recovery. It claws upward: weaker than a
-                        // heavyweight's lift and cheaper to land.
+                        // The leap drives the blade up. The goblin falls after the leap.
                         (
                             id: "scramble_leap",
                             display_name: None,
@@ -1508,7 +1568,7 @@
                                             launch_dir: Some((0.1, -1.0)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: Some("enemy.goblin.hit"),
                                         ),
@@ -1737,8 +1797,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 24.0),
-                                                half_extents: (18.0, 20.0),
+                                                offset: (6.5, 20.0),
+                                                half_extents: (10.0, 6.8),
                                             ),
                                             damage: 26,
                                             knockback: 210.0,
@@ -1746,8 +1806,8 @@
                                             launch_dir: Some((0.0, 1.0)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
+                                            depicted_by_owner: true,
+                                            geometry: Moveset,
                                             hit_sfx: Some("enemy.goblin.hit"),
                                         ),
                                     ],
@@ -1769,15 +1829,6 @@
                                     kind: Impulse(
                                         local: (0.0, 1150.0),
                                         mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.08,
-                                    kind: Vfx(
-                                        effect: "sand_burst",
-                                        at: (0.0, 20.0),
-                                        scale: 0.9,
-                                        sfx: None,
                                     ),
                                 ),
                                 (
@@ -2309,8 +2360,9 @@
                             id: "dive_stomp_uncharged",
                             display_name: None,
                             clip: (
-                                clip: "air_down",
+                                clip: "dive_stomp",
                                 fallbacks: [
+                                    "air_down",
                                     "attack_side",
                                     "attack",
                                     "slash",
@@ -2334,8 +2386,8 @@
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (0.0, 24.0),
-                                                half_extents: (18.0, 20.0),
+                                                offset: (6.5, 20.0),
+                                                half_extents: (10.0, 6.8),
                                             ),
                                             damage: 7,
                                             knockback: 84.0,
@@ -2343,8 +2395,8 @@
                                             launch_dir: Some((0.0, 1.0)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
-                                            geometry: Sprite,
+                                            depicted_by_owner: true,
+                                            geometry: Moveset,
                                             hit_sfx: Some("enemy.goblin.hit"),
                                         ),
                                     ],
@@ -2366,15 +2418,6 @@
                                     kind: Impulse(
                                         local: (0.0, 1150.0),
                                         mode: Set,
-                                    ),
-                                ),
-                                (
-                                    at_s: 0.08,
-                                    kind: Vfx(
-                                        effect: "sand_burst",
-                                        at: (0.0, 20.0),
-                                        scale: 0.9,
-                                        sfx: None,
                                     ),
                                 ),
                                 (

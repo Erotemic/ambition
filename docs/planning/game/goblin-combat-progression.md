@@ -16,9 +16,9 @@ Do not maintain a simplified artwork library for the first enemy.
 
 | Role | Threat | Response | Next experiment |
 |---|---|---|---|
-| Raider | Sword cut and short-range pressure | Interrupt the load or evade the cut | Running cut, quick thrust, backstep |
-| Forest spearman | Narrow thrust, longer spacing, committed step | Jump or enter the space behind the tip | Retreat, close-range butt strike, alternate thrust |
-| Brute | Two-handed maul, armor during commitment | Interrupt early or punish the miss | Low sweep, shoulder check, heavy stumble |
+| Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
+| Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
+| Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
 | Veteran swordsman (proposed) | Parry, riposte and a choice of cuts | Bait the defense; vary attack timing | Reuse shared guard and strike paths |
 | Captain (proposed) | Mixed group pressure and strong individual moves | Manage space and isolate the leader | Shared coordination, not a goblin-only scheduler |
 
@@ -32,12 +32,20 @@ the same rank. Retain all three Smash skins.
 - The Forest Spearman holds through the chamber, steps forward with the point,
   and keeps his feet in place during recovery. The 400/120/400 ms move clock
   matches the sprite. He grips the longer shaft with both hands. The point
-  supplies the hit region. If Scout stands inside that region's near edge,
-  the spearman first steps back.
-- The maul retains its two-handed grip and its existing active/recovery clock.
+  supplies the running attack's hit region. From a standing stance he turns
+  the shaft and jabs with its cap. Scout can step out of the shorter lane.
+- The brute raises the maul with both hands in the standing attack. In the
+  running attack he keeps the maul back, lowers the armored shoulder, and
+  rushes for 140 ms. The shoulder deals half the maul's damage. A hit can
+  interrupt it during the tell or rush. Both attacks have a planted recovery.
 - The fighter's selected tackle and dirt kick have dedicated clips. Keep the
   capture effect and the tackle's explicit body volume. Remove its blade VFX.
   Keep the dirt kick's non-damaging sand push independent of its foot strike.
+- The fighter's flail starts behind the body, passes over the head, and
+  finishes in front. Four adjacent windows read the knife's published
+  regions and share one hit record. The recovery leap strikes upward
+  with the raised blade. Both dives use the boot-first pose and a narrow
+  region below the body. The full-meter dive spends the meter on entry.
 - The fighter's forward tilt names the published `slash` row instead of the
   absent `attack_side` row. No move duration or damage was retuned in its RON.
 - Blade and hammer head landmarks are shared by the artwork and attack-volume
@@ -77,7 +85,8 @@ the same rank. Retain all three Smash skins.
   The running cut misses and Scout lands the recovery strike at tick 135
   with full health.
 - In the solo Brute room, start at `538,376@40`. Jump at tick 88 and
-  hold through 104. Hold left on ticks 88–102, then attack right at 123.
+  hold through 104 in the maul-only revision. Hold left on ticks 88–102,
+  then attack right at 123.
   Scout lands behind the maul and takes 4 HP from the Brute at tick 140
   with full health. The unopposed maul deals 4 damage on Hard from each
   side.
@@ -85,6 +94,19 @@ the same rank. Retain all three Smash skins.
   its tell. An attack at tick 66 also removes 4 HP, but the Brute keeps
   the maul in motion and hits Scout at tick 107. Scout also interrupted
   the Raider's running cut and the spearman's thrust before contact.
+- With both attacks, the Brute first uses the shoulder from `538,376@40`
+  and first uses the maul from `522,376@40`. The spearman still lands the
+  running thrust at ticks 84 and 86 in the Moor. From `410,376@40` in the
+  review room, the standing haft jab first hits at tick 59.
+- From the same haft setup, hold right on ticks 51–58 and left on ticks
+  61–76, then attack left at 69. The jab misses and Scout hits at 71 with
+  full health. From the shoulder setup, hold jump and left on ticks 74–90
+  and attack right at 103. Scout crosses the rush and hits at 108 with
+  full health. From the maul setup, hold jump on ticks 65–82 and left on
+  ticks 67–80, then attack right at 108. Scout hits at 125 with full health.
+- With Scout on the lower step at `686,304@40`, all three opponents
+  jump up to it and land a strike. First contact is at tick 241 for the
+  Raider, 234 for the spearman, and 265 for the brute.
 
 Use this take to inspect the spear point with the strike overlay.
 
@@ -93,29 +115,46 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_moor player /tm
   --player-at 2038,520@40 --at-tick 64 --frames 23 --stride 3 --combat-overlay --art-snapshot
 ```
 
+To review the shoulder check and Scout's jump over it, use this take.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_goblin_brute player /tmp/shoulder.png 864x486 \
+  --player-at 538,376@40 --at-tick 64 --frames 27 --stride 2 --art-snapshot \
+  --player-holds left+jump@74 --player-holds none@91 \
+  --player-holds attack+aim_right@103 --player-holds none@104
+```
+
+## Fighter review
+
+The flail contacts the target at 0.10 seconds from 37 units behind, and
+at 0.183 seconds from 36 units ahead. It misses at 64 units ahead. All
+three skins give the same result. Against the robot, the Raider skin
+deals 7 damage once at every contact distance, including a target placed
+2 units from the fighter. The rising leap reaches the target above the
+fighter for all three skins. The full and empty meters each produce a
+successful dive hit on the stage. The full-meter branch spends 60.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin --skin goblin_raider \
+  --target player_robot_v3 --verbs special --target-offsets '36,0;-37,0;2,0;64,0' --out /tmp/flail.json
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render --character goblin --skin goblin_squat \
+  --verb special_air_down --target-offset 12,6 --frames 24 --stride 2 --overlay off --out /tmp/goblin-dive
+```
+
 ## Remaining work
 
-1. Check combat on raised ledges for the three roles. Keep the Forest
-   Spearman in the Moor and the Sandbox review room.
-2. Reconcile the live move clocks with the art clocks for every selected fighter
-   move. `scrap_flail`, `scramble_leap` and `dive_stomp` also name rows not in the
-   current published fighter bank. Decide if these moves deserve new poses or
-   if a tested platformer move should replace them. The alternative shiv lunge,
-   rock toss and play-dead clips are candidates, not automatic bindings.
-3. Develop a second attack per role. Use the existing standing and running
-   attack selection when it fits. Inspect move gates and shared AI selection
-   before adding a generalized attack-choice policy. Do not change all users
-   of `striker_swipe`. Preserve the beaten-at-one-health raid-brute sequence.
-4. Distinguish active contact geometry from VFX, and from a coarse reach used
-   for decisions. The existing runtime resolves manifest volumes at the active
-   window's start; it does not continuously animate them across the window.
-   The current authored polygon remains the convex union of active samples.
-   The runtime also applies `strike_region` and the room art-area floor. Test
-   the actual debug volumes in game, not just the sprite-space preview.
-   For a multi-hit move, first evaluate separate active windows and the
-   existing AnimationBox frame samples. Reconcile normalized move playback with
-   native sheet frame time and per-victim hit deduplication before publishing
-   per-frame shapes. Do not spawn a new hit event on every rendered frame.
+1. Review the two new strikes in the workshop group and keep the
+   beaten-at-one-health raid-brute sequence.
+2. Reconcile the live move clocks with the art clocks for the remaining
+   normal and Smash attacks. The alternate shiv lunge, rock toss and
+   play-dead clips remain available for experiments.
+3. Review whether the three roles need any third attack after the standing
+   and running attacks have had more play time.
+4. Check where other broad strike polygons need to follow the weapon over
+   time. The runtime samples sheet geometry at the start of each active
+   window. The flail uses the existing continuous-hit rule across its
+   adjacent windows. Use live debug volumes to check which other moves
+   need frame samples in place of one convex union.
 5. When the platformer attacks stand out, select the fighter's final mix.
    Favor recognizable attacks over adding moves to fill slots. Keep variants
    of a signature move in the library even when not selected in Smash. A

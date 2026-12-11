@@ -267,6 +267,18 @@
                                     sustain_effect: None,
                                 ),
                                 (
+                                    start_s: 0.24,
+                                    end_s: 0.5,
+                                    tag: Cancelable(
+                                        into: ["blade_fall"],
+                                        condition: Always,
+                                        press: Some(Forward),
+                                    ),
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
                                     start_s: 0.28,
                                     end_s: 0.5,
                                     tag: Settled,
@@ -382,6 +394,18 @@
                                             "taunt",
                                         ],
                                         condition: Always,
+                                    ),
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.24,
+                                    end_s: 0.5,
+                                    tag: Cancelable(
+                                        into: ["blade_rise"],
+                                        condition: Always,
+                                        press: Some(Forward),
                                     ),
                                     volumes: [],
                                     motion_scale: 1.0,

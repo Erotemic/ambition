@@ -75,6 +75,13 @@ Use `--at-tick TICK` to take the first shot at an exact simulation tick.
 With `--frames`, each later shot advances by `--stride` simulation ticks.
 If the capture misses a requested tick, it stops and reports the missed tick.
 
+For a sequence of renderer changes, repeat `--renderer-at KIND@TICK`.
+To change quality in the same run, unset `AMBITION_QUALITY_PROFILE` and use
+`--quality-at medium@0` followed by the quality changes. A room crossing
+sequence can repeat `--player-at` and `--interact-at`. Use `--art-snapshot`
+to read the resolved quality, active cameras, and backdrop entity identities,
+positions, and texture coordinates at each shot.
+
 ## Acceptance observations
 
 In a gameplay scenario, first establish that the target situation occurred.

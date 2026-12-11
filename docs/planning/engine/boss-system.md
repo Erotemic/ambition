@@ -55,6 +55,13 @@ item to retire it was half of the E6 animator fold, whose other half
 No road reads a raw player position for it, so the field names a fact
 rather than a duplicate authority.
 
+**Rules run on 2026-12-11:** the per-entity canary
+(`two_same_archetype_bosses_have_independent_encounter_state`), the
+`boss_replay_retraction` suite, GNU-ton's arena exit
+(`defeating_him_opens_the_arena_and_his_body_going_does_not_close_it`) and
+`boss_leaves_the_stage` all pass: 22 `app_it` tests together with the raid
+below.
+
 ## Thesis
 
 Spawn boss X (with tweaks Z) at position Y and it works: no global encounter

@@ -449,7 +449,21 @@ the strike on a press (`PressesEnterAtStrike`, read by `StartingMove`).
 [The composition owner](capability-and-runtime-composition.md) has the
 receipt.
 
-#### Remaining: share contextual selection, not only affordability
+#### Share contextual selection, not only affordability (done 2026-12-02)
+
+*Re-read against source on 2026-12-11.* `attack_kit_of`,
+`capture_candidate` and the trigger all select through `MoveRequest` and
+resolve through `resolve_press`, and the kit's own branches are deleted
+(the receipts below). The direct verb lookups that remain are not a second
+selection:
+- `is_the_guard_special` and the bubble-shield compatibility make the same
+  lookup that `MoveRequest::select`'s special arm makes;
+- the taunt is a request the kit does not offer.
+
+Step 5's last clause is now on `attack_kit_of`'s doc comment: it offers no
+taunt, no ranged `fire` press and no held-string continuation. What
+follows is the original finding, kept for its reasoning.
+
 
 `MoveAdmission::offer` shares the four affordability checks and one-hop
 fallback. The trigger still selects the request in one place while

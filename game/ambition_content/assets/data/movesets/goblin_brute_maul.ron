@@ -5,7 +5,7 @@
             id: "npc_goblin_brute",
             contracts: (
                 moveset: Some((
-                    verbs: {"attack": "goblin_maul_drop"},
+                    verbs: {"attack": "goblin_maul_drop", "attack_dash": "goblin_shoulder_check"},
                     moves: [(
                         id: "goblin_maul_drop",
                         display_name: Some("Maul Drop"),
@@ -36,6 +36,30 @@
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                             (at_s: 0.60, kind: Sfx(cue: "swing.heavy")),
                             (at_s: 0.68, kind: Vfx(effect: "skid_puff", at: (37.0, 29.0), scale: 0.35)),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    ), (
+                        id: "goblin_shoulder_check",
+                        display_name: Some("Shoulder Check"),
+                        clip: (clip: "shoulder_check", fallbacks: ["idle"]),
+                        duration_s: 0.90,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.26, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.26, end_s: 0.40, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (7.5, 5.0), half_extents: (7.5, 7.0)),
+                                damage: 1, knockback: 185.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.10)),
+                                depicted_by_owner: true,
+                            )]),
+                            (start_s: 0.40, end_s: 0.90, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.26, kind: Impulse(local: (160.0, 0.0), mode: Set)),
+                            (at_s: 0.26, kind: HoldVelocity(seconds: 0.14)),
+                            (at_s: 0.26, kind: Sfx(cue: "enemy.goblin.attack")),
+                            (at_s: 0.40, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.40, kind: Vfx(effect: "skid_puff", at: (10.0, 29.0), scale: 0.3)),
                         ],
                         gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                     )],

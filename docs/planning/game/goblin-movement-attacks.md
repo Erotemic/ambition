@@ -1,7 +1,8 @@
 # Goblin movement attack candidates
 
 The raid swordsman uses the running cut and the planted sword cut.
-The other new rows are animation candidates.
+The spearman and brute each have a standing and a running attack.
+The airborne and retreating NPC rows are animation candidates.
 
 These use the shared goblin part rig and locomotion vocabulary. The existing
 selected Smash dash attack (rolling headbutt), forward air (overhead chop), and
@@ -32,6 +33,19 @@ Scout can step out and return during recovery.
 The selected fighter `air_forward` retains the authored contact
 frame 3 of 8; do not assume the runtime RON move windows are already in sync.
 
+The spearman and brute now have two stance bindings. The spear thrust and
+shoulder check take the running press. The haft jab and maul take the
+standing press. The haft cap is active from 0.22 to 0.32 seconds. The
+shoulder is active from 0.26 to 0.40 seconds, with forward motion over the
+same interval. The cap and shoulder plate supply their contact landmarks.
+See the [Hard-mode takes](goblin-combat-progression.md#live-review).
+
+The fighter's flail, leap, and dive use their own rows across all three
+skins. The flail is active on frames 4–7. The leap is active on frames
+4–9, and the dive on frames 4–8. The flail advances its region with
+each active frame. The leap uses the blade's upward reach. The dives
+share a tight region at the leading boot.
+
 ## Integration notes
 
 - Keep root translation and jumping owned by simulation. `running_cut` needs
@@ -57,8 +71,9 @@ frame 3 of 8; do not assume the runtime RON move windows are already in sync.
 25 focused movement, attack, and previous tier tests pass (including the nine
 new tests). New candidate frames plus revised forward-air and landing-lag
 frames were reviewed across all six jobs. Part recording and packing were
-exercised for the raider, spear and brute candidate rows. The generated volumes
-are still aggregate convex sweeps, not continuously updated runtime volumes.
+exercised for the raider, spear and brute candidate rows. Most generated
+volumes are aggregate convex sweeps. The flail publishes one shape per
+active frame, and the runtime reads each shape at the start of its window.
 The raider, spearman, and brute bundles passed the quality checks. The
 workshop raid test passed. A combat test records a hit from the moor
 spearman while Scout gives no input.

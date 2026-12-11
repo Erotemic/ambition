@@ -110,6 +110,11 @@ Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `doc
   its turn band. The solo Raider used to cut away from Scout in that
   position. It now backs up, turns, and lands the standing cut.
   `a_brute_that_backs_out_makes_room_to_turn` checks the decision.
+  The spearman now selects a haft jab from standing range and a point
+  thrust during pursuit. The brute commits to a shoulder check after a
+  run or uses its armored maul from a planted stance. All three opponents
+  climb the review room's lower step and land a strike on top.
+  [Hard-mode takes](goblin-combat-progression.md#live-review).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

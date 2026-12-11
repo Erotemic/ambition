@@ -232,8 +232,9 @@ as removed. The mount owner separately completes
 [REL7 rearm grants](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant).
 Neither finding calls for another actor extraction or a second control gate.
 *Disposition 2026-12-11:* the regrouping is a behaviour-preserving move of
-modules within one package. The overnight scope excludes broad mechanical
-refactoring, so it is not taken here. The production arms above all have
+modules within one package. **Blocked by:** Jon's 2026-12-11 direction,
+which excludes broad mechanical refactoring and arbitrary file-size targets;
+it waits for a slice whose behaviour change needs the move. The production arms above all have
 witnesses.
 
 ## A5. Give destructible world objects their full transition authority

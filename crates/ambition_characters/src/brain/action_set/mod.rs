@@ -315,7 +315,11 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
             HeldItemSpec {
                 id: "gun_sword_heavy".into(),
                 melee: None,
-                ranged: Some(RangedActionSpec::bolt(500.0, 3)),
+                ranged: Some(
+                    RangedActionSpec::bolt(500.0, 3)
+                        .with_visual(LASERSWORD_VISUAL)
+                        .with_discharge(gun_sword_discharge()),
+                ),
                 use_behavior: HeldUseBehavior::Auto,
             },
         );

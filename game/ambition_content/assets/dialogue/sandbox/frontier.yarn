@@ -313,3 +313,63 @@ title: frontier_laundress
     Ida: Yes. There is a blue shirt in that basket. It was blue when it got here, and by goodness it will be blue when it leaves.
 -> ‹go›
 ===
+title: capital_dispatcher
+---
+<<present_speaker "npc_capital_dispatcher">>
+Nell: Stand clear of the baggage line. I've a crew due back from the cut and a passenger train due in the other direction.
+-> Where does the raised walk go?
+    Nell: Terrace Market. Same place as the street, but you'll miss the handcarts. Take the steps beside the platforms.
+-> Does this train go to Halfway Siding?
+    Nell: The westbound does. Ask for the Siding when you buy a ticket. If you just say "the station," they'll sell you a seat here and wish you a pleasant wait.
+-> ‹go›
+===
+title: capital_vendor
+---
+<<present_speaker "npc_capital_vendor">>
+Rima: Fresh rolls on the left. The ones on the right are for the night shift. They like a crust you can knock on.
+-> What's down the street?
+    Rima: Oiler takes repairs under the green roof. Keep going and you get the salvage yard. If you see Merritt, tell him I've put his bread aside.
+-> Where did you learn to bake?
+    Rima: In a dining car. You learn to close the oven with your knee before the driver brakes.
+-> ‹go›
+===
+title: capital_salvager
+---
+<<present_speaker "npc_capital_salvager">>
+Merritt: Brass on the low rack, steel on the high rack. Keep a hand out of a crate you haven't opened. Springs hold a grudge.
+-> What are you taking apart?
+    Merritt: An old sleeper. The bogies go back to the railway. Rima asked for a rack from the galley. I have yet to see what she means to put on it.
+-> Where does that door lead?
+    Merritt: Oiler's loading bay. You can walk through the workshop to the market. Keep your feet clear of the trolley rails.
+-> ‹go›
+===
+title: capital_oiler
+---
+<<present_speaker "npc_oiler">>
+Oiler: Set it on the bench when you come in. If it still runs, let me hear it first.
+-> What are you working on?
+    Oiler: A carriage pump. Merritt has sent us three worn housings. One will do if I turn a new sleeve for it.
+-> Is Fia your apprentice?
+    Oiler: She was. I still teach her things, but she does her own work. The bench by the loading bay is hers.
+-> ‹go›
+===
+title: capital_fia
+---
+<<present_speaker "npc_fia">>
+Fia: Give that spool a little room. I want the bearing to run true before I bolt it back in.
+-> Can I help?
+    Fia: Keep your hand on the trolley a moment. There. Hear how the knock stopped? It wasn't the bearing after all.
+-> Where's everyone on their break?
+    Fia: Rima's stall. Galwah will probably be on the walk above it. If you bring back two rolls, make one of them the soft kind. He forgets to eat when he's writing.
+-> ‹go›
+===
+title: capital_galwah
+---
+<<present_speaker "npc_galwah">>
+Galwah: The railway has put up the freight rates again. I thought I'd add the figures to their notice where people can see them.
+-> Will they take your notice down?
+    Galwah: Probably. I've made six. It takes less time to put one up than it takes to look offended and find a ladder.
+-> Have you been up here long?
+    Galwah: Long enough for Rima to send me a roll on a broom handle. There are worse ways to get reminded to eat.
+-> ‹go›
+===

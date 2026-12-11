@@ -65,6 +65,17 @@ fn a_room_to_stand_in() -> ambition_platformer2d::world::rooms::RoomSpec {
     RoomSpec::new("pulse_room", world)
 }
 
+/// The game's content: one tuning file for the pulse, stated in its pack.
+static PULSE_PACK: ambition_platformer2d::content::EmbeddedPack =
+    ambition_platformer2d::content::EmbeddedPack::new(
+        r#"(id: "game_with_pulse", version: "1.0.0", namespace: "game_with_pulse", requires: [],
+            sources: [(path: "pulse.ron", schema: "pulse_profile", version: 1)])"#,
+        &[(
+            "pulse.ron",
+            r#"(profiles: [(name: "heavy", radius: 180.0, force: 800.0, cooldown_ticks: 60)])"#,
+        )],
+    );
+
 /// A game that wants the pulse. This is the whole integration an author writes.
 struct GameWithPulse;
 
@@ -88,9 +99,10 @@ impl GameModule for GameWithPulse {
                 vec![a_room_to_stand_in()],
             );
         module
-            // behaviour, the verb it answers and the rows a rewind restores,
-            // all declared by the capability
-            .domain(capability_demo::PulsePlugin::default());
+            .content_pack(&PULSE_PACK)
+            // behaviour, the verb it answers, the rows a rewind restores and
+            // the schema its tuning is read under, all declared by the capability
+            .content_domain(capability_demo::PulsePlugin::default());
     }
 }
 
@@ -153,56 +165,25 @@ fn one_module_mounts_the_capability_and_the_composition_installs_everything() {
     );
 }
 
-/// The content half, through the facade a game actually uses.
-///
-/// The capability offers a schema; the game adds it to the engine's registry and
-/// validates its own authored file. No `ambition_content_pack` import here —
-/// only `ambition_platformer2d::content`.
+/// The content half: the game ships a tuning file and mounts the capability.
+/// The composition admits the file under the capability's schema and the
+/// capability runs the authored profile. The game registers no schema and
+/// carries no lowered value.
 #[test]
-fn a_game_validates_the_capabilitys_authored_content_through_the_facade() {
-    use ambition_platformer2d::content::{
-        compile, engine_schemas, AssetsUnchecked, ContentPackDraft, ContentPackManifest,
-        ModuleNamespace, PackId, PackVersion, SchemaId, SchemaVersion, SourceDeclaration,
-    };
+fn the_capability_runs_the_profile_the_game_authored() {
+    let mut app = App::new();
+    PlatformerApp::headless()
+        .mount(GameWithPulse)
+        .install_into(&mut app)
+        .expect("a game whose pack states pulse profiles composes");
 
-    let root = std::env::temp_dir().join("capability_demo_sdk/pack");
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(&root).expect("temp pack");
-    std::fs::write(
-        root.join("pulse.ron"),
-        r#"(profiles: [(name: "heavy", radius: 180.0, force: 800.0, cooldown_ticks: 60)])"#,
-    )
-    .expect("write");
-
-    let mut registry = engine_schemas();
-    registry
-        .register(capability_demo::pulse_schema())
-        .expect("the capability's schema is new to the engine's registry");
-
-    let draft = ContentPackDraft::read_manifest(
-        root,
-        ContentPackManifest {
-            id: PackId("game_with_pulse".into()),
-            version: PackVersion("1.0.0".into()),
-            namespace: ModuleNamespace("game_with_pulse".into()),
-            requires: Vec::new(),
-            libraries: Vec::new(),
-            sources: vec![SourceDeclaration {
-                library: None,
-                path: "pulse.ron".into(),
-                schema: SchemaId::new(capability_demo::PULSE_SCHEMA),
-                version: SchemaVersion(1),
-            }],
-        },
-    )
-    .expect("draft reads");
-
-    let pack = compile(&draft, &registry, &AssetsUnchecked).expect("the game's tuning compiles");
-    let profiles = pack
-        .lowered::<Vec<capability_demo::PulseProfile>>(&SchemaId::new(
-            capability_demo::PULSE_SCHEMA,
-        ))
-        .expect("a Runtime schema lowers what the game will run");
-    assert_eq!(profiles[0].name, "heavy");
-    assert_eq!(profiles[0].radius, 180.0);
+    let active = app
+        .world()
+        .resource::<capability_demo::PulseProfiles>()
+        .active();
+    assert_eq!(
+        (active.name.as_str(), active.radius, active.force, active.cooldown_ticks),
+        ("heavy", 180.0, 800.0, 60),
+        "the pulse runs the authored profile, not the built-in default"
+    );
 }

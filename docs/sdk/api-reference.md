@@ -41,6 +41,7 @@ composition may hold several, keyed by id.
 | `room(metadata)` | optional — picks block/biome art at `Startup` |
 | `capability(plugin)` | optional — a Bevy plugin the engine installs in its own order |
 | `domain(plugin)` | optional — a plugin that declares its own rollback rows (`DomainDeclaration`); the engine installs it and declares the rows with each registrar the composition has |
+| `content_domain(plugin)` | optional (feature `content_pack`) — a domain whose tuning is authored content (`ContentDomain`); the module's packs are admitted against the schemas it names, and it receives what they prepared before it installs |
 | `content_pack(&PACK)` | optional (feature `content_pack`) — an `EmbeddedPack` the module ships; compiled at declaration against what the composition installs, so a pack that needs an omitted capability is refused there |
 
 ### What a capability CONTRIBUTES, beside its systems
@@ -51,6 +52,11 @@ restores in one plugin:
 ```rust
 module.domain(my_mechanic::MyPlugin::default());
 ```
+
+A capability whose tuning is authored content also implements `ContentDomain`
+and mounts with `module.content_domain(..)`: the composition admits the
+module's packs against the schemas it names and hands it what they prepared
+before it installs.
 
 **Verbs.** The plugin offers its semantic actions from `build` with
 `app.offer_actions(&[..])` (`ambition_input::OfferActions`). The composition

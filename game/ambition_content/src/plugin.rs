@@ -149,23 +149,7 @@ impl Plugin for AmbitionContentPlugin {
                 .expect("Ambition's pack has a `room_rules` source, and a pack that compiles lowers it"),
         );
 
-        {
-            use ambition_platformer2d_world::{creation::{ActorCreationLimits, ACTOR_CREATION_RULES_SCHEMA},
-                scoped_rules::{DeclareRulesExt as _, RulesScope}};
-            if let Some(limits) = pack.lowered::<ActorCreationLimits>(
-                &ambition_content_pack::SchemaId::new(ACTOR_CREATION_RULES_SCHEMA)) {
-                app.declare_rules(RulesScope::UntaggedRooms, *limits);
-            }
-        }
-
-        {
-            use ambition_platformer2d_world::{creation::{BreakableCreationLimits, BREAKABLE_CREATION_RULES_SCHEMA},
-                scoped_rules::{DeclareRulesExt as _, RulesScope}};
-            if let Some(limits) = pack.lowered::<BreakableCreationLimits>(
-                &ambition_content_pack::SchemaId::new(BREAKABLE_CREATION_RULES_SCHEMA)) {
-                app.declare_rules(RulesScope::UntaggedRooms, *limits);
-            }
-        }
+        crate::reload::declare_own_room_rules(app.world_mut(), &pack);
 
         {
             use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
@@ -177,15 +161,6 @@ impl Plugin for AmbitionContentPlugin {
         ambition_platformer2d::content::publish_ignition_looks(
             app.world_mut(), ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, &pack,
         );
-
-        {
-            use ambition_platformer2d_shared_tangle::action_results::{ActionDeliveryPolicy, ACTION_DELIVERY_RULES_SCHEMA};
-            use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
-            if let Some(policy) = pack.lowered::<ActionDeliveryPolicy>(
-                &ambition_content_pack::SchemaId::new(ACTION_DELIVERY_RULES_SCHEMA)) {
-                app.declare_rules(RulesScope::UntaggedRooms, *policy);
-            }
-        }
 
         // Ambition's people are on the player's side (Jon, 2026-10-30: "NPCs in
         // dangerous areas that are aligned with you need to help you fight").

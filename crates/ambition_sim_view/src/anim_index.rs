@@ -791,7 +791,8 @@ pub(crate) fn advance_actor_anim_poses(
             .map(|_| crate::pose_view::seated(pick_actor_pose(&a, None), a.riding))
             .filter(|anim| legs_go_on_under(*anim));
         let frame = &mut row.frame;
-        let facing = ae::mirror_side(a.kin.facing, a.unmirrored);
+        let facing = crate::pose_view::move_pose_facing(a.playback).unwrap_or(a.kin.facing);
+        let facing = ae::mirror_side(facing, a.unmirrored);
         if !added {
             frame.stop = frame.stop.next(Some(frame.anim), anim, free, a.control, dt);
             frame.turn = frame.turn.next(Some((frame.anim, frame.facing)), anim, facing, free, dt);
@@ -1217,6 +1218,37 @@ mod tests {
         world.run_schedule(Update);
         let frame = world.resource::<ActorAnimIndex>().get("walker").unwrap();
         assert_eq!(frame.clip.as_ref().unwrap().head().legs, None);
+    }
+
+    #[test]
+    fn a_live_attack_clip_keeps_the_strike_direction_when_the_body_turns() {
+        use ambition_characters::brain::action_set::{MeleeActionSpec, SwipeSpec};
+        use ambition_entity_catalog::ATTACK_VERB;
+
+        let mut app = App::new();
+        app.init_resource::<ActorAnimIndex>()
+            .add_systems(FixedUpdate, advance_actor_anim_poses)
+            .add_systems(Update, rebuild_actor_anim_index);
+        let actor = spawn_pose_fixture(&mut app, "attacker");
+        let moveset = ambition_characters::moveset_prefabs::build_actor_moveset(
+            None, Some(&MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)), None, None,
+        ).unwrap();
+        let spec = moveset.moves.iter().find(|spec| spec.id == moveset.verbs[ATTACK_VERB]).unwrap();
+        let world = app.world_mut();
+        world.entity_mut(actor).insert(MovePlayback::new(spec.clone(), 1.0));
+        world.run_schedule(FixedUpdate);
+        world.get_mut::<BodyKinematics>(actor).unwrap().facing = -1.0;
+        world.run_schedule(FixedUpdate);
+        world.run_schedule(Update);
+        let frame = world.resource::<ActorAnimIndex>().get("attacker").unwrap();
+        assert_eq!(frame.clip.as_ref().unwrap().clip(), spec.clip.clip);
+        assert_eq!(frame.facing, 1.0);
+
+        world.entity_mut(actor).remove::<MovePlayback>();
+        world.run_schedule(FixedUpdate);
+        world.run_schedule(Update);
+        let frame = world.resource::<ActorAnimIndex>().get("attacker").unwrap();
+        assert_eq!(frame.facing, -1.0);
     }
 
     #[test]

@@ -860,15 +860,8 @@ pub(crate) fn advance_body_pose_history(
             _ => 0.0,
         };
         let anim = if anim_override.is_none() && wall_secs < WALL_LAND_SECS { CharacterAnim::WallLand } else { anim };
-        // A move may draw its owner MIRRORED — the crude spin read. Applied to
-        // the published pose and nowhere else: the body's own `facing` is
-        // untouched, so every rule that reads which way it is looking is
-        // unaffected. See `MoveSpec::sprite_spin_hz`.
-        let drawn_facing = if playback
-            .as_deref()
-            .is_some_and(ambition_combat::moveset::MovePlayback::sprite_mirrored_now)
-        {
-            -kinematics.facing
+        let drawn_facing = if let Some(facing) = move_pose_facing(playback.as_deref()) {
+            facing
         } else if let Some(wall) = wall.filter(|wall| anim == CharacterAnim::WallClimb && wall.on_wall) {
             // A wall climb faces the wall it holds. A body in the air does not
             // turn, so one that came to the wall backward still faces away.
@@ -982,6 +975,13 @@ pub(crate) fn advance_body_pose_history(
             }
         }
     }
+}
+
+pub(crate) fn move_pose_facing(playback: Option<&ambition_combat::moveset::MovePlayback>) -> Option<f32> {
+    // The clip and strike use the same direction for the duration of the move.
+    playback.filter(|playback| !playback.settled()).map(|playback| {
+        if playback.sprite_mirrored_now() { -playback.facing } else { playback.facing }
+    })
 }
 
 type BodyPoseSources = (

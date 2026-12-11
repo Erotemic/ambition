@@ -420,6 +420,7 @@ fn participates(domain: &str) -> bool {
         || PACK_DERIVED_FAMILIES
             .iter()
             .any(|family| family.domain == domain)
+        || OWN_ROOM_RULES.iter().any(|rules| rules.domain == domain)
 }
 
 /// The domains of the boss catalog. Like `moveset`, they are admitted at
@@ -734,18 +735,6 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         ),
     },
     PackDerivedFamily {
-        domain: ambition_platformer2d_shared_tangle::action_results::ACTION_DELIVERY_RULES_SCHEMA,
-        publish: publish_action_delivery_rules,
-    },
-    PackDerivedFamily {
-        domain: ambition_platformer2d_world::creation::BREAKABLE_CREATION_RULES_SCHEMA,
-        publish: publish_breakable_creation_rules,
-    },
-    PackDerivedFamily {
-        domain: ambition_platformer2d_world::creation::ACTOR_CREATION_RULES_SCHEMA,
-        publish: publish_actor_creation_rules,
-    },
-    PackDerivedFamily {
         domain: ambition_dialog::DIALOGUE_SETTINGS_SCHEMA,
         publish: crate::dialogue::settings::publish_dialogue,
     },
@@ -874,6 +863,73 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_worn_gear,
     },
 ];
+
+/// A file of rules Ambition's pack states for its own rooms
+/// (`RulesScope::UntaggedRooms`), whole, as its owner's rules value.
+///
+/// One row states the schema and the type once. The plugin declares each row
+/// when it builds ([`declare_own_room_rules`]), and a reload restates it from
+/// the candidate, so the two cannot read a file differently.
+struct OwnRoomRules {
+    domain: &'static str,
+    state: fn(&mut bevy::ecs::world::World, &ambition_content_pack::PreparedContentPack, Statement),
+}
+
+/// When a row is stated.
+#[derive(Clone, Copy)]
+enum Statement {
+    /// As the plugin builds: a declaration, refused like any other when
+    /// another owner already declared the scope. A pack without the file
+    /// declares nothing.
+    Build,
+    /// By a reload: replaces the build's (or the last reload's) statement;
+    /// a candidate without the file withdraws it.
+    Reload,
+}
+
+const OWN_ROOM_RULES: &[OwnRoomRules] = &[
+    OwnRoomRules {
+        domain: ambition_platformer2d_shared_tangle::action_results::ACTION_DELIVERY_RULES_SCHEMA,
+        state: |world, pack, statement| state_own_room_rules::<ambition_platformer2d_shared_tangle::action_results::ActionDeliveryPolicy>(
+            world, pack, ambition_platformer2d_shared_tangle::action_results::ACTION_DELIVERY_RULES_SCHEMA, statement),
+    },
+    OwnRoomRules {
+        domain: ambition_platformer2d_world::creation::BREAKABLE_CREATION_RULES_SCHEMA,
+        state: |world, pack, statement| state_own_room_rules::<ambition_platformer2d_world::creation::BreakableCreationLimits>(
+            world, pack, ambition_platformer2d_world::creation::BREAKABLE_CREATION_RULES_SCHEMA, statement),
+    },
+    OwnRoomRules {
+        domain: ambition_platformer2d_world::creation::ACTOR_CREATION_RULES_SCHEMA,
+        state: |world, pack, statement| state_own_room_rules::<ambition_platformer2d_world::creation::ActorCreationLimits>(
+            world, pack, ambition_platformer2d_world::creation::ACTOR_CREATION_RULES_SCHEMA, statement),
+    },
+];
+
+fn state_own_room_rules<T: Clone + std::fmt::Debug + Send + Sync + 'static>(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+    schema: &str,
+    statement: Statement,
+) {
+    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
+    let rules = ambition_content_pack::lowered_rules::<T>(pack, schema).cloned();
+    let declared = &mut *world.get_resource_or_insert_with(DeclaredRules::<T>::default);
+    match (statement, rules) {
+        (Statement::Build, Some(rules)) => declared.declare(RulesScope::UntaggedRooms, rules),
+        (Statement::Build, None) => {}
+        (Statement::Reload, rules) => declared.restate(RulesScope::UntaggedRooms, rules),
+    }
+}
+
+/// Declare every [`OWN_ROOM_RULES`] row the pack states, as the plugin builds.
+pub(crate) fn declare_own_room_rules(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    for rules in OWN_ROOM_RULES {
+        (rules.state)(world, pack, Statement::Build);
+    }
+}
 
 /// A family no system of the running game reads: the new pack is selected,
 /// and nothing else changes. If a runtime reader appears, this row must publish
@@ -1388,33 +1444,6 @@ fn publish_room_rules(
     );
 }
 
-fn publish_actor_creation_rules(world: &mut bevy::ecs::world::World,
-    pack: &ambition_content_pack::PreparedContentPack) {
-    use ambition_platformer2d_world::{creation::{ActorCreationLimits, ACTOR_CREATION_RULES_SCHEMA},
-        scoped_rules::{DeclaredRules, RulesScope}};
-    let rules = pack.lowered::<ActorCreationLimits>(&ambition_content_pack::SchemaId::new(ACTOR_CREATION_RULES_SCHEMA));
-    world.get_resource_or_insert_with(DeclaredRules::<ActorCreationLimits>::default)
-        .restate(RulesScope::UntaggedRooms, rules.copied());
-}
-
-fn publish_action_delivery_rules(world: &mut bevy::ecs::world::World,
-    pack: &ambition_content_pack::PreparedContentPack) {
-    use ambition_platformer2d_shared_tangle::action_results::{ActionDeliveryPolicy, ACTION_DELIVERY_RULES_SCHEMA};
-    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
-    let rules = pack.lowered::<ActionDeliveryPolicy>(&ambition_content_pack::SchemaId::new(ACTION_DELIVERY_RULES_SCHEMA));
-    world.get_resource_or_insert_with(DeclaredRules::<ActionDeliveryPolicy>::default)
-        .restate(RulesScope::UntaggedRooms, rules.copied());
-}
-
-fn publish_breakable_creation_rules(world: &mut bevy::ecs::world::World,
-    pack: &ambition_content_pack::PreparedContentPack) {
-    use ambition_platformer2d_world::{creation::{BreakableCreationLimits, BREAKABLE_CREATION_RULES_SCHEMA},
-        scoped_rules::{DeclaredRules, RulesScope}};
-    let rules = pack.lowered::<BreakableCreationLimits>(&ambition_content_pack::SchemaId::new(BREAKABLE_CREATION_RULES_SCHEMA));
-    world.get_resource_or_insert_with(DeclaredRules::<BreakableCreationLimits>::default)
-        .restate(RulesScope::UntaggedRooms, rules.copied());
-}
-
 /// Absent in the candidate means remove. `ItemCatalogRead` treats an absent
 /// catalog as one that names no item, which is what a pack without
 /// `items.ron` plays at startup too.
@@ -1584,6 +1613,9 @@ fn publish_participant_families(
 ) {
     for family in PACK_DERIVED_FAMILIES {
         (family.publish)(world, pack);
+    }
+    for rules in OWN_ROOM_RULES {
+        (rules.state)(world, pack, Statement::Reload);
     }
 }
 

@@ -211,6 +211,7 @@ def test_the_game_mix_and_the_newest_music_preview_keep_their_own_render_dates(t
     assert theme["fix"] == "./scripts/regen/music.sh --cue theme"
     assert theme["regen"] == "./scripts/regen/music.sh --force --cue theme"
     assert theme["media"]["rendered_at"] == 100
+    assert theme["modified"] == {"at": 200, "source": "Music render"}
     assert theme["media"]["render_hash"] == "before"
     assert [(t["roles"], t["rendered_at"]) for t in theme["review_targets"]] == [
         (["what the game plays"], 100), (["newest render"], 200),

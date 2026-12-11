@@ -48,6 +48,17 @@ lists the reviews that ask for work.
 See [the editor tool README](../../tools/ambition_editor/README.md) for storage
 and current command details.
 
+Open **Recently modified** to see assets from all categories, newest first.
+Use **Category** or the search box to narrow the list. In the image galleries
+and Characters, select **Sort by → Recently modified**. In Music, Sound,
+Fonts, and Worlds, select the **Modified** column.
+
+The list shows the source of each date. Image and character dates use
+render receipts when available, or image file dates. Music uses the latest
+score change in Git or recorded render. Sound effects use the file date of
+each cue's source. Fonts and worlds use the dates of their files. Copying
+or restoring files can change file dates. Assets with unknown dates sort last.
+
 Select **Breakables only** in the Props browser to find props with sound
 assignments. Open a prop sheet and select **Show breakable sounds** to play
 its assigned cues.

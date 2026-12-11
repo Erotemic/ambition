@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from . import SCHEMA, assets as assets_mod, breakable_sounds, catalog_page, characters, categories, character_sounds, diagnostics, generators, kinds, lineage, published_art, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
+from . import SCHEMA, assets as assets_mod, breakable_sounds, catalog_page, characters, categories, character_sounds, chronology, diagnostics, generators, kinds, lineage, published_art, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
 from .paths import forget_roots, library_path, relative_url, replace_generated_file, repo_root, roots
 from .scan import HashCache, scan
 from .page import copy as copy_page
@@ -166,6 +166,7 @@ def build(
         except (OSError, ValueError) as error:
             log(f"NOTICE: the sounds of the characters are unknown: {error}")
     catalog["categories"] = categories.categorize(catalog)
+    chronology.attach_asset_dates(catalog)
     catalog["reviews"] = reviews.snapshot(repo, catalog)
     hashes.save()
     catalog["build_seconds"] = round(time.perf_counter() - started, 1)

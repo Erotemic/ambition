@@ -4,6 +4,7 @@
   const app = document.getElementById("app");
   if (!C) return;
   const Catalog = window.ArtCatalog;
+  const Recency = window.ArtRecency;
 
   const CONF = ["verified", "declared", "derived", "inferred", "reference", "unknown"];
   const CONF_TEXT = {
@@ -133,20 +134,20 @@
     if (byFolder) list = list.filter(a => a.reference?.folder === state.folder);
     // Of two sheets of one character, the one the game draws comes first.
     const older = (a) => (a.game_use === "referenced" ? 0 : 1);
-    const byName = (a, b) => a.display.localeCompare(b.display) || older(a) - older(b);
-    const sorts = reference ? {
+    const byName = (a, b) => a.display.localeCompare(b.display) || older(a) - older(b) || a.id.localeCompare(b.id);
+    const sorts = {
       name: byName,
-      "recently changed": (a, b) => (b.reference?.modified || 0) - (a.reference?.modified || 0) || byName(a, b),
+      modified: (a, b) => Recency.newest(a, b) || byName(a, b),
       bytes: (a, b) => b.bytes - a.bytes,
-    } : {
-      name: byName,
-      frames: (a, b) => b.frames - a.frames,
-      animations: (a, b) => b.animations - a.animations,
-      bytes: (a, b) => b.bytes - a.bytes,
-      uses: (a, b) => b.placement_count - a.placement_count,
-      findings: (a, b) => b.findings - a.findings,
+      ...(reference ? {} : {
+        frames: (a, b) => b.frames - a.frames,
+        animations: (a, b) => b.animations - a.animations,
+        uses: (a, b) => b.placement_count - a.placement_count,
+        findings: (a, b) => b.findings - a.findings,
+      }),
     };
-    list.sort(sorts[state.sort] || sorts.name);
+    const order = Object.hasOwn(sorts, state.sort) ? state.sort : "name";
+    list.sort(sorts[order]);
     state.lastList = list.map((a) => a.id);
     const pages = Math.max(1, Math.ceil(list.length / PAGE));
     state.page = Math.min(state.page, pages - 1);
@@ -171,7 +172,7 @@
         ${byFolder && !total ? "" : `<div class="bar">${fmt(list.length)} of ${fmt(total)} assets
           ${canFilterBreakables ? `<label><input id="breakables" type="checkbox"${state.breakables ? " checked" : ""}> Breakables only</label>` : ""}
           ${state.category && CATS[state.category]?.tier_copies ? `<label><input id="tiers" type="checkbox"${state.tiers ? " checked" : ""}> include ${fmt(CATS[state.category].tier_copies)} reduced-tier copies</label>` : ""}
-          <label>sort <select id="sort">${Object.keys(sorts).map((k) => `<option${k === state.sort ? " selected" : ""}>${k}</option>`).join("")}</select></label>
+          <label>Sort by <select id="sort">${Object.keys(sorts).map(k => `<option value="${k}"${k === order ? " selected" : ""}>${k === "modified" ? "Recently modified" : k}</option>`).join("")}</select></label>
           <label>size <input id="cardsize" type="range" min="100" max="260" value="${state.card}"></label>
         </div>`}
         ${shown.length ? `<div class="grid" style="--card:${state.card}px">${shown.map(card).join("")}</div>` : folders ? "" : '<p class="empty">No matching assets.</p>'}
@@ -185,7 +186,7 @@
     }));
     const unrel = app.querySelector("#unrel");
     if (unrel) unrel.addEventListener("click", () => { state.rel = ""; state.page = 0; location.hash = "#gallery"; });
-    app.querySelector("#sort")?.addEventListener("change", (e) => { state.sort = e.target.value; gallery(); });
+    app.querySelector("#sort")?.addEventListener("change", (e) => { state.sort = e.target.value; state.page = 0; gallery(); });
     const breakables = app.querySelector("#breakables");
     if (breakables) breakables.onchange = () => {
       state.breakables = breakables.checked; state.page = 0; gallery();
@@ -201,16 +202,45 @@
   function card(a) {
     const files = a.file_count;
     const counts = a.animations ? `${a.animations} anim · ${fmt(a.frames)} fr` : `${files} file${files > 1 ? "s" : ""}`;
+    const modified = state.sort === "modified" ? `<div class="sub">Modified ${Recency.date(a)}</div>` : "";
     if (a.reference) return `<a class="card" href="#asset/${enc(a.id)}"><div class="img checker">${Catalog.previews() ? img(a.cover, a.display) : ""}</div>
       <div class="meta"><div class="nm">${esc(a.display)}</div>
-      ${a.reference.folder ? `<div class="sub reference-location">${esc(a.reference.folder)}</div>` : ""}
+      ${a.reference.folder ? `<div class="sub reference-location">${esc(a.reference.folder)}</div>` : ""}${modified}
       ${a.tags.length ? `<div class="chips">${a.tags.map(tag => `<span>${esc(tag)}</span>`).join("")}</div>` : ""}</div></a>`;
     return `<a class="card" href="#asset/${enc(a.id)}"><div class="img checker">${Catalog.previews() ? img(a.cover, a.display) : ""}</div>
-      <div class="meta"><div class="nm">${esc(a.display)}${a.art_label && a.art_label !== a.display ? ` <code class="gen">${esc(a.art_label)}</code>` : ""}</div><div class="sub">${chip(a.confidence)} ${esc(a.family)} · ${counts}${a.findings ? ` · <span class="chip c-warn">${a.findings}</span>` : ""}${unitChip(a)} ${window.AssetReviews.chip(window.AssetReviews.latest(a.id))}</div>${a.breakable ? '<div class="sub">Breakable sounds</div>' : ""}</div></a>`;
+      <div class="meta"><div class="nm">${esc(a.display)}${a.art_label && a.art_label !== a.display ? ` <code class="gen">${esc(a.art_label)}</code>` : ""}</div><div class="sub">${chip(a.confidence)} ${esc(a.family)} · ${counts}${a.findings ? ` · <span class="chip c-warn">${a.findings}</span>` : ""}${unitChip(a)} ${window.AssetReviews.chip(window.AssetReviews.latest(a.id))}</div>${modified}${a.breakable ? '<div class="sub">Breakable sounds</div>' : ""}</div></a>`;
   }
   function unitChip(a) {
     const row = assets[a.id];
     return row?.unit_state ? ` ${chip(row.game_use)} ${chip(row.unit_state)}` : "";
+  }
+
+  let recentRows;
+  let recentLimit = 100;
+  function recent(category) {
+    if (!recentRows) {
+      app.innerHTML = '<h1>Recently modified</h1><p class="empty">Build the catalog again to see asset dates.</p>';
+      return;
+    }
+    const categories = new Map(recentRows.map(row => [row.category, CATS[row.category]?.label || window.AssetItems.KINDS[row.category]]));
+    const labels = [...categories].sort((a, b) => a[1].localeCompare(b[1]));
+    const terms = state.q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const rows = recentRows.filter(row => (!category || row.category === category) &&
+      terms.every(term => `${row.display} ${row.id} ${categories.get(row.category)}`.toLowerCase().includes(term)));
+    app.innerHTML = `<h1>Recently modified <small>${fmt(rows.length)} assets</small></h1>
+      <div class="bar"><label>Category <select id="recent-category"><option value="">All categories</option>
+        ${labels.map(([key, label]) => `<option value="${esc(key)}"${key === category ? " selected" : ""}>${esc(label)}</option>`).join("")}
+      </select></label></div>
+      ${rows.length ? `<table class="tbl"><thead><tr><th>Asset</th><th>Category</th><th aria-sort="descending">Modified</th><th>Date source</th></tr></thead><tbody>
+        ${rows.slice(0, recentLimit).map(row => `<tr><td><a href="#${row.view}/${enc(row.id)}">${esc(row.display)}</a></td>
+          <td>${esc(categories.get(row.category))}</td><td>${Recency.date(row)}</td><td>${esc(row.modified?.source)}</td></tr>`).join("")}
+        </tbody></table>` : '<p class="empty">No matching assets.</p>'}
+      ${rows.length > recentLimit ? '<div class="pager"><button id="recent-more" type="button">Show more</button></div>' : ""}`;
+    app.querySelector("#recent-category").onchange = event => {
+      const key = event.target.value;
+      location.hash = key ? "#recent/" + enc(key) : "#recent";
+    };
+    app.querySelector("#recent-more")?.addEventListener("click", () => { recentLimit += 100; recent(category); });
   }
 
   // ---- asset detail ------------------------------------------------------------------
@@ -949,6 +979,11 @@
     const loads = [];
     const query = state.q.trim();
     const mode = id.split("/")[0];
+    if (view === "recent" && !recentRows && Object.hasOwn(C.chunks, "recent")) {
+      loads.push(Catalog.load("recent").then(rows => {
+        recentRows = rows.sort((a, b) => Recency.newest(a, b) || a.display.localeCompare(b.display) || a.id.localeCompare(b.id));
+      }));
+    }
     if (["asset", "cat", "gallery", "gen", "coverage"].includes(view) || view === "overview" && query) loads.push(loadImages());
     if (["cat", "gallery"].includes(view)) {
       if (query) loads.push(Catalog.load("image-search").then(index => { haystack = index; }));
@@ -1023,7 +1058,7 @@
       if (version === routeVersion) app.innerHTML = '<p class="empty" role="status">Loading this view…</p>';
     }, 180);
     try {
-      const known = ["overview", "asset", "cat", "gallery", "characters", "character", "inventory", "reviews",
+      const known = ["overview", "recent", "asset", "cat", "gallery", "characters", "character", "inventory", "reviews",
         "item", "gen", "generators", "findings", "coverage", ...Object.keys(KIND_OF_VIEW)];
       await loadView(known.includes(view) ? view : "gallery", id);
     } catch (error) {
@@ -1045,6 +1080,7 @@
       state.category = ""; state.breakables = false;
     }
     if (!view || view === "overview") window.AssetItems.overview();
+    else if (view === "recent") { recentLimit = 100; recent(id); }
     else if (KIND_OF_VIEW[view]) window.AssetItems.list(KIND_OF_VIEW[view]);
     else if (view === "item") window.AssetItems.detail(id, roomId);
     else if (view === "cat") {

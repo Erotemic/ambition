@@ -24,8 +24,18 @@ Break a crystal, then attack the Reaper while he shows the large gold
 core. His body accepts damage during the opening. The growing marks show
 where new crystals will form. The guard returns when all three new bodies
 are present and alive. The graph and aura use that same decision.
+Two of the crystals form near the floor. The third is within jump reach.
+The fight uses the floor and ledges that are already in the room.
 
 ## Run and record
+
+After a change to the renderer, publish the sheet and its quality variants.
+
+```sh
+./scripts/regen/sprites.sh --target gram_reaper
+./scripts/regen/quality_variants.sh --sprites-only --target gram_reaper
+python3 scripts/checks/check_quality_variants_are_fresh.py --target gram_reaper
+```
 
 ```sh
 ./scripts/setup/target_bindmount.sh --status
@@ -99,16 +109,24 @@ ffmpeg -framerate 20/3 -i target/gram-reaper-review/hotel.%04d.png \
 ## Results
 
 The final combat changes are at `a593984cb8` with renderer `e7a7d965`.
+The test captures used the published Reaper sheet `70bc927ea5f4`.
 The input fixtures are at `090dfafe1e`. The [measurement record](../../dev/ambition_dev_measurements/summaries/gram-reaper-20261211.md)
 gives the phase times and the results of each driver.
 
 The revised sentry run took seven scythe hits and ended in 22.9 seconds.
+Two consecutive sentry attempts in one session both returned Scout to
+the entrance with full health after death. The dodge driver had no hits
+in 32 seconds. The Hotel checks passed for guard collapse, re-entry, and
+the treasury seal after victory.
 The crystal-first run cleared all three phases in 15.9 seconds with 60 HP
 left. It broke a crystal in each phase. The first two openings started
 142 and 114 world units away from the Reaper. Scout landed a hit after
 0.23 seconds in both openings. The third opening converted in one tick.
 Scout dealt 12, 13, and 9 HP across these openings. The first two approaches
 took about 7% and 6% of the time available before the phase changed.
+The saved input stream reproduced all 956 observations. The shorter
+node-punish stream passed the rollback sync test and dealt 3 HP during the
+first opening.
 
 A node kill stops the simulation for its impact beat. On the first tick
 after the freeze, the conductor lowers the guard, releases the old cast,
@@ -125,8 +143,13 @@ The replay also reached both parts of Projection. Direct attacks produced
 deflections and left 17 HP after 30 seconds. The random-input run reached
 the west exit and left the room.
 
+The haunted-wing check uses the lobby door to enter the current map. Scout
+can walk to the service lift and enter the Reaper's room from that landing.
+
 Two charged shots used to skip the last phase. The final health setting
 allows the same shots to reach phase III. This driver took damage from
 all four authored attacks there and timed out with 2 HP left on the boss.
-The direct and ranged drivers use simple aiming rules. A complete clear
-uses node breaks and follow-up attacks.
+In the fastest melee run, Scout broke the active formation before any
+damaging cast could finish. Use the slower runs to review attack timing.
+A live playtest can check how a new player reads the first break and
+whether the sound cues are clear in the music mix.

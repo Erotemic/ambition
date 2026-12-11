@@ -1433,7 +1433,6 @@
         ),
         "fantasy_bellback_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.65, active_s: 0.22, recover_s: 0.90, damage: 3, reach_px: 42.0, step_px: 0.0, rush_px: 92.0)),
         ),
         // The Barrow King winds up his claw across the first seven frames
         // of his attack row and sweeps on frames 7–10. He is armored once
@@ -14038,10 +14037,9 @@
             abilities: Some([Walk, Attack]),
             autonomous_profile: Some((template: MeleeBrute, aggro_radius: 270.0, attack_range: 106.0,
                 patrol_effort: 0.25, chase_effort: 0.72, attack_cooldown_s: 1.35,
-                shares_sightings: false, tactics: (notice_s: 0.62))),
+                shares_sightings: false, tactics: (notice_s: 0.62, backs_out_of_melee_gap: true))),
             max_health: Some(12),
             poise: Some(2),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["fantasy", "animal", "goat", "enemy"],
             fallback_dialogue: ["The goat stamps and takes a step back."],
         ),
@@ -21035,11 +21033,10 @@
                 patrol_effort: 0.30,
                 chase_effort: 0.78,
                 shares_sightings: false,
-                tactics: (notice_s: 0.52),
-                ranged_volley: Some((windup_s: 0.72, firing_s: 0.18, recovery_s: 1.10)),
+                tactics: (notice_s: 0.52, backs_out_of_melee_gap: true),
+                ranged_volley: Some((windup_s: 0.72, firing_s: 0.0, recovery_s: 1.10)),
             )),
             max_health: Some(9),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "manticore", "quadruped", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (

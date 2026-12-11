@@ -553,6 +553,31 @@ down to the floor. Both still step back to make room for their attack.
 `a_lurker_waits_if_a_long_strike_cannot_reach_the_platform` checks this
 decision for a long, low strike.
 
+## Bellback and Manticore
+
+Bellback stamps, lowers its horns, and charges along the ground. In the
+Old Watch, the horn strike dealt 6 damage at ticks 122 and 123 from the
+two sides on Hard. Scout jumped at tick 107 and hit during recovery at
+tick 141 with full health. The Medium take shows the lowered head in
+contact and the body clear of Scout during the jump.
+
+The Manticore draws back a forepaw for its close strike. On the Alder
+Descent, the paw dealt 4 damage at tick 99 from each side. Scout jumped
+at tick 91 and hit back at tick 127 with full health. From farther away,
+the Manticore aims its tail and locks a lane for one spine. The east shot
+hit Scout on the step at tick 126. A jump at tick 103 avoided that shot.
+On the west side, the sheep can intercept the shot. The aiming pose uses
+time since the lane locked. The paw and the tail have separate warning
+poses in the Medium takes.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_mountain_descent \
+  player target/manticore-counter.png 864x486 --renderer plane \
+  --player-at 1141,632@40 --at-tick 83 --frames 21 --stride 3 --art-snapshot \
+  --player-holds jump@91 --player-holds none@109 --player-holds left@119 \
+  --player-holds none@124 --player-holds attack@125 --player-holds none@126
+```
+
 ## Not yet
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

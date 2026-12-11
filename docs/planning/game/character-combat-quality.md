@@ -604,6 +604,11 @@ avoid either strike and hit during recovery at full health. The
 gargoyle's rake passes below Scout on the raised Cistern footing.
 [Live review](enemy-patterns.md#woods-spider-and-gargoyle).
 
+**Bellback and Manticore.** The goat lowers its horns before charging.
+The Manticore uses a forepaw at close range and locks a tail shot from
+farther away. Scout jumped over each close strike and hit during recovery.
+[Live review](enemy-patterns.md#bellback-and-manticore).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

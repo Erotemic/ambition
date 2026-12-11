@@ -3267,6 +3267,7 @@ mod tests {
 
     fn sample_volume() -> HitVolume {
         HitVolume { status: None,
+            depicted_by_owner: false,
             properties: Default::default(),
             shape: ambition_entity_catalog::VolumeShape::Rect {
                 offset: (0.0, 0.0),

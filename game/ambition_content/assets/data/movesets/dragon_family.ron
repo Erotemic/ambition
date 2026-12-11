@@ -48,6 +48,7 @@
                                 shape: Rect(offset: (83.0, 10.0), half_extents: (24.0, 26.0)),
                                 damage: 2, knockback: 200.0, knockback_growth: None,
                                 launch_dir: Some((1.0, -0.35)),
+                                depicted_by_owner: true,
                             )]),
                             (start_s: 0.82, end_s: 1.4, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],

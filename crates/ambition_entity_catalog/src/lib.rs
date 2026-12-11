@@ -1125,6 +1125,9 @@ pub struct HitVolume {
     /// volume (boss strikes, hazards). Unknown tags draw the default arc.
     #[serde(default)]
     pub vfx: Option<String>,
+    /// The owner's pose shows this volume during the active window.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub depicted_by_owner: bool,
     /// Where this volume's geometry comes from, stated apart from its effect.
     /// Absent in data: the moveset `shape`.
     #[serde(default, skip_serializing_if = "VolumeGeometry::is_moveset")]
@@ -2745,6 +2748,7 @@ impl MoveSpec {
                     status: _,
                     on_hit,
                     vfx: _,
+                    depicted_by_owner: _,
                     // Where geometry comes from names no technique.
                     geometry: _,
                     hit_sfx: _,

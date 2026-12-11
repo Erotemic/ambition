@@ -691,11 +691,11 @@ its owner page; select it with the trigger named here.
   open. Trigger: Android Smash release work. Owner:
   [Android Smash startup](engine/android-smash-startup-assets.md) and its
   [profiling handoff](engine/android-smash-startup-handoff-2026-11-08.md).
-- ▢ **Provider-defined technique, end to end (A11c), and the A12b
-  remainder.** A real provider-defined technique through edit, profile
-  validation, headless test, review and session-boundary activation; then
-  pin a prepared revision on playback and stop deep-cloning `MoveSpec` at
-  move start. Trigger: the first authored technique a game ships through
+- ▢ **Provider-defined technique, end to end (A11c).** A real
+  provider-defined technique through edit, profile validation, headless
+  test, review and session-boundary activation. (The A12b remainder, the
+  playback pin and the `MoveSpec` copy, was closed as decisions on
+  2026-12-11.) Trigger: the first authored technique a game ships through
   that road. Owner: [authored technique admission](engine/authored-technique-admission.md).
 - ▢ **Actor resources: prepared handles and the main-game economy.** Named
   resources live in a per-actor bank (Smash Limit, Ambition Mana); prepared

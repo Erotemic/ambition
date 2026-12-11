@@ -103,6 +103,12 @@ pub mod authored {
     /// The start of the name of a prop that is one variant of a group:
     /// `pick.<group>.<variant>.<k>` (`make_specs.py` `pick`).
     pub const PICK: &str = "pick.";
+    /// The start of the character id of each guest of the pool; a guest room
+    /// authors the whole pool and keeps at most one.
+    pub const GUEST_POOL: &str = "npc_hotel_guest_";
+    /// A corridor's housekeeping: the cart, and the housekeeper by it.
+    pub const HOUSEKEEPING_CART: &str = "housekeeping_cart";
+    pub const HOUSEKEEPER: &str = "npc_hotel_housekeeper";
 }
 
 /// Girdle's room: the Gödel number of `□∃x G(x)`, the conclusion of the
@@ -155,6 +161,19 @@ impl HotelAddress {
             Self::Guest(room) => format!("{GUEST}{}", room.digits()),
             Self::Courtyard(row) => format!("{COURTYARD}{}", row.digits()),
         }
+    }
+}
+
+/// The character id of an NPC placement.
+fn npc_of(record: &ambition_platformer2d::world::placements::PlacementRecord) -> Option<&str> {
+    use ambition_platformer2d::entity_catalog::placements::PlacementSchema;
+    use ambition_platformer2d::world::rooms::InteractionKindSpec;
+    match &record.schema {
+        PlacementSchema::Interactable(spec) => match &spec.kind {
+            InteractionKindSpec::Npc { character_id, .. } => character_id.as_deref(),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
@@ -248,6 +267,10 @@ impl HylbertHotel {
             exits.push(exit(guest_door(door as u32), guest_address(room), ROOM_DOOR));
             sign(&mut spec, &format!("{DOOR_SIGN}{door}"), door_sign(room));
         }
+        if !self.housekept(floor) {
+            spec.props.retain(|prop| prop.name != HOUSEKEEPING_CART);
+            spec.placements.retain(|record| npc_of(record) != Some(HOUSEKEEPER));
+        }
         // The last floor in budget has fewer rooms: the doors past its last
         // number are not there (no zone, so no drawn door, and no sign).
         for door in rooms.len() as u32..ROOMS_PER_FLOOR {
@@ -292,6 +315,20 @@ impl HylbertHotel {
         GUEST_ROOMS[rng.below(GUEST_ROOMS.len() as u64) as usize]
     }
 
+    /// Whether the housekeeper is at work on `floor` (her cart by the last
+    /// doors): one floor in three, chosen by its seed.
+    pub fn housekept(&self, floor: &FloorIndex) -> bool {
+        RoomSeed::derive(self.seed, "hotel.floor.housekeeping", &[floor.digits().as_bytes()]).rng().below(3) == 0
+    }
+
+    /// The guest of the pool who stays in ordinary room `room`, when it is
+    /// occupied: one of `pool` (the template's pool, in order), chosen by
+    /// its seed.
+    pub fn guest_of<'a>(&self, room: &RoomNumber, pool: &[&'a str]) -> Option<&'a str> {
+        let mut rng = RoomSeed::derive(self.seed, "hotel.guest.who", &[room.digits().as_bytes()]).rng();
+        (!pool.is_empty()).then(|| pool[rng.below(pool.len() as u64) as usize])
+    }
+
     /// Whether ordinary room `room` has a guest in it: two rooms in three,
     /// chosen by its seed.
     pub fn occupied(&self, room: &RoomNumber) -> bool {
@@ -323,6 +360,22 @@ impl HylbertHotel {
             None => true,
             Some((LUGGAGE, _)) if !occupied => false,
             Some((group, variant)) => chosen.get(group).is_some_and(|keep| keep == variant),
+        });
+        // The guest: one of the pool in an occupied room, none in a vacant one.
+        let pool: Vec<String> = spec
+            .placements
+            .iter()
+            .filter_map(npc_of)
+            .filter(|id| id.starts_with(GUEST_POOL))
+            .map(str::to_string)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let pool: Vec<&str> = pool.iter().map(String::as_str).collect();
+        let guest = occupied.then(|| self.guest_of(room, &pool)).flatten().map(str::to_string);
+        spec.placements.retain(|record| match npc_of(record) {
+            Some(id) if id.starts_with(GUEST_POOL) => guest.as_deref() == Some(id),
+            _ => true,
         });
     }
 

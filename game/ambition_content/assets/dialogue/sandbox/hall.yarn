@@ -7064,3 +7064,93 @@ Foldweaver: *it arches, then rolls forward and anchors again*
 -> How do you talk?
     Foldweaver: I bend my hood and flutter my fans. You are listening with your eyes. Good.
 ===
+
+title: hall_npc_hotel_guest_traveller
+---
+The Commercial Traveller: Volume aleph-null, sir? Very popular.
+-> Who are you?
+    The Commercial Traveller: I sell door to door. In this hotel that is a career for life.
+-> Anything else?
+    The Commercial Traveller: Every edition has one more volume than the last. The shelf is the customer's problem.
+===
+
+title: hall_npc_hotel_guest_tourist
+---
+The Lost Tourist: Is this the breakfast room?
+-> Who are you?
+    The Lost Tourist: I asked for the breakfast room and they gave me a number. It had a lot of digits.
+-> Anything else?
+    The Lost Tourist: The stairs only go up. I find that very confident of them.
+===
+
+title: hall_npc_hotel_guest_delegate
+---
+The Conference Delegate: Session aleph-one is after lunch.
+-> Who are you?
+    The Conference Delegate: The conference on infinity has a session for every session. The coffee breaks are the hard part.
+-> Anything else?
+    The Conference Delegate: I presented on countable sets. Questions went on all week.
+===
+
+title: hall_npc_hotel_guest_night_owl
+---
+The Night Owl: Who? Oh. Hello.
+-> Who are you?
+    The Night Owl: I read a book a night. The hotel's library has always one more.
+-> Anything else?
+    The Night Owl: At night you can hear the lift going up. It never seems to stop at the top.
+===
+
+title: hall_npc_hotel_guest_card_player
+---
+The Card Player: Cut the deck? Take your time.
+-> Who are you?
+    The Card Player: Infinite deck. You'd think the odds would be bad. They're not anything.
+-> Anything else?
+    The Card Player: I dealt a royal flush once. The next hand was also a royal flush. Different suit, if you can believe it.
+===
+
+title: hall_npc_hotel_guest_insomniac
+---
+The Insomniac: Room n plus one again.
+-> Who are you?
+    The Insomniac: Every night a new guest comes and every guest moves up one. I have not slept since room 3.
+-> Anything else?
+    The Insomniac: The manager says it is a privilege to be moved. I say it is a corridor.
+===
+
+title: hall_npc_hotel_guest_gentleman_horse
+---
+The Gentleman Horse: Neigh, thank you.
+-> Who are you?
+    The Gentleman Horse: The dinner has one course for each natural number. I am on the soup. Again.
+-> Anything else?
+    The Gentleman Horse: They seat the guests at a table with one more place. Very gracious. Very long.
+===
+
+title: hall_npc_hotel_guest_homing_pigeon
+---
+The Homing Pigeon: Always home, whatever the number.
+-> Who are you?
+    The Homing Pigeon: Give me any number and I'll find the room. It's a gift.
+-> Anything else?
+    The Homing Pigeon: Digits are just directions with ambition.
+===
+
+title: hall_npc_hotel_bellhop
+---
+The Bellhop: Bags, sir? To which room?
+-> Who are you?
+    The Bellhop: I carry bags to rooms that are always one more along. The tips are excellent, eventually.
+-> Anything else?
+    The Bellhop: The lift has two buttons that matter: Floor and Room. The rest is brass.
+===
+
+title: hall_npc_hotel_housekeeper
+---
+The Housekeeper: *folds a towel*
+-> Who are you?
+    The Housekeeper: Six rooms a floor, and always another floor. I never finish. I never run out of work, either.
+-> Anything else?
+    The Housekeeper: Fresh towels in every room. Every room. Do the sums on that and don't tell Hylbert.
+===

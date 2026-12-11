@@ -6272,7 +6272,8 @@
             body_kind: Floating,
             standing_height: Some(42.0),
             composition: None,
-            default_brain: "stand_still",
+            // Its `autonomous_profile` is its brain; no preset beside it.
+            default_brain: "",
             default_action_set: "peaceful",
             locomotion: Some((run_speed: 0.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((template: StandStill, aggro_radius: 0.0, attack_range: 0.0)),
@@ -15421,6 +15422,189 @@
                 hall: ["You pick a door, I show you a goat, you switch. Two times in three. Everybody switches eventually.", "Hundreds of mathematicians wrote in to say I was wrong. I sent each of them a goat."],
             ),
             hall_dialogue_id: Some("hall_npc_math_monty"),
+        ),
+        // Hylbert's Hotel: its guests (a pool; each occupied guest room holds
+        // one, chosen by its number) and its staff. Unnamed: no named story
+        // character is copied into a procedural room.
+        "npc_hotel_guest_traveller": (
+            display_name: "The Commercial Traveller",
+            // A commercial traveller in a bowler: he sells encyclopaedias with one more volume than the last edition. (renderer `data/townsfolk/hotel_guest_traveller.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_traveller_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 174 cm.
+            standing_height: Some(67.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*checks his sample case*", "Volume aleph-null, sir? Very popular."],
+                hall: ["I sell door to door. In this hotel that is a career for life.", "Every edition has one more volume than the last. The shelf is the customer's problem."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_traveller"),
+        ),
+        "npc_hotel_guest_tourist": (
+            display_name: "The Lost Tourist",
+            // A tourist in a sun hat who has been looking for the breakfast room since Tuesday. (renderer `data/townsfolk/hotel_guest_tourist.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_tourist_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 163 cm.
+            standing_height: Some(63.1),
+            composition: None,
+            default_brain: "townsfolk_roam",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*turns the map the other way up*", "Is this the breakfast room?"],
+                hall: ["I asked for the breakfast room and they gave me a number. It had a lot of digits.", "The stairs only go up. I find that very confident of them."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_tourist"),
+        ),
+        "npc_hotel_guest_delegate": (
+            display_name: "The Conference Delegate",
+            // A delegate to the hotel's never-ending conference on infinity. (renderer `data/townsfolk/hotel_guest_delegate.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_delegate_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 170 cm.
+            standing_height: Some(65.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*straightens one more badge*", "Session aleph-one is after lunch."],
+                hall: ["The conference on infinity has a session for every session. The coffee breaks are the hard part.", "I presented on countable sets. Questions went on all week."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_delegate"),
+        ),
+        "npc_hotel_guest_night_owl": (
+            display_name: "The Night Owl",
+            // An owl in a cardigan who reads all night and keeps the corridor's lamps company. (renderer `data/townsfolk/hotel_guest_night_owl.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_night_owl_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 168 cm.
+            standing_height: Some(65.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*turns a page, then another*", "Who? Oh. Hello."],
+                hall: ["I read a book a night. The hotel's library has always one more.", "At night you can hear the lift going up. It never seems to stop at the top."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_night_owl"),
+        ),
+        "npc_hotel_guest_card_player": (
+            display_name: "The Card Player",
+            // A card player who shuffles an infinite deck and has never dealt the same hand twice. (renderer `data/townsfolk/hotel_guest_card_player.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_card_player_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 178 cm.
+            standing_height: Some(68.9),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*shuffles*", "Cut the deck? Take your time."],
+                hall: ["Infinite deck. You'd think the odds would be bad. They're not anything.", "I dealt a royal flush once. The next hand was also a royal flush. Different suit, if you can believe it."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_card_player"),
+        ),
+        "npc_hotel_guest_insomniac": (
+            display_name: "The Insomniac",
+            // An insomniac in his dressing gown, moved to the next room every night this week. (renderer `data/townsfolk/hotel_guest_insomniac.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_insomniac_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 181 cm.
+            standing_height: Some(70.0),
+            composition: None,
+            default_brain: "townsfolk_roam",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*yawns*", "Room n plus one again."],
+                hall: ["Every night a new guest comes and every guest moves up one. I have not slept since room 3.", "The manager says it is a privilege to be moved. I say it is a corridor."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_insomniac"),
+        ),
+        "npc_hotel_guest_gentleman_horse": (
+            display_name: "The Gentleman Horse",
+            // A horse in tails, in town for a dinner with more courses than he expected. (renderer `data/townsfolk/hotel_guest_gentleman_horse.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_gentleman_horse_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 186 cm.
+            standing_height: Some(72.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*adjusts his bow tie with a hoof*", "Neigh, thank you."],
+                hall: ["The dinner has one course for each natural number. I am on the soup. Again.", "They seat the guests at a table with one more place. Very gracious. Very long."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_gentleman_horse"),
+        ),
+        "npc_hotel_guest_homing_pigeon": (
+            display_name: "The Homing Pigeon",
+            // A pigeon who always finds her room, whatever its number. (renderer `data/townsfolk/hotel_guest_homing_pigeon.chargen.yaml`.)
+            manifest: "sprites/full/hotel_guest_homing_pigeon_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 158 cm.
+            standing_height: Some(61.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_guest", "peaceful"],
+            barks: (
+                idle: ["*coos*", "Always home, whatever the number."],
+                hall: ["Give me any number and I'll find the room. It's a gift.", "Digits are just directions with ambition."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_guest_homing_pigeon"),
+        ),
+        "npc_hotel_bellhop": (
+            display_name: "The Bellhop",
+            // The bellhop of Hylbert's Hotel, in the hotel's claret and brass. (renderer `data/townsfolk/hotel_bellhop.chargen.yaml`.)
+            manifest: "sprites/full/hotel_bellhop_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 165 cm.
+            standing_height: Some(63.8),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_staff", "peaceful"],
+            barks: (
+                idle: ["Bags, sir? To which room?", "*polishes a brass button*"],
+                hall: ["I carry bags to rooms that are always one more along. The tips are excellent, eventually.", "The lift has two buttons that matter: Floor and Room. The rest is brass."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_bellhop"),
+        ),
+        "npc_hotel_housekeeper": (
+            display_name: "The Housekeeper",
+            // A housekeeper of Hylbert's Hotel, who makes up a floor's rooms and then the next floor's. (renderer `data/townsfolk/hotel_housekeeper.chargen.yaml`.)
+            manifest: "sprites/full/hotel_housekeeper_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 164 cm.
+            standing_height: Some(63.5),
+            composition: None,
+            default_brain: "townsfolk_roam",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "math_town", "hotel_staff", "peaceful"],
+            barks: (
+                idle: ["*folds a towel*", "Mind the cart, love."],
+                hall: ["Six rooms a floor, and always another floor. I never finish. I never run out of work, either.", "Fresh towels in every room. Every room. Do the sums on that and don't tell Hylbert."],
+            ),
+            hall_dialogue_id: Some("hall_npc_hotel_housekeeper"),
         ),
         // What stands behind Monty's doors on the ballroom stage
         // (`math_hotel_ballroom`), drawn to move

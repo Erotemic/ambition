@@ -6089,6 +6089,57 @@ fn a_held_button_walks_the_string_with_no_second_press() {
     );
 }
 
+#[test]
+fn a_held_forward_attack_repeats_its_authored_branch() {
+    let with_forward = |id, neutral, forward: &str| {
+        let mut step = chain_link(id, &[neutral], None);
+        let mut branch = step.windows[1].clone();
+        branch.tag = WindowTag::Cancelable {
+            into: vec![forward.into()],
+            condition: ambition_entity_catalog::CancelCondition::Always,
+            press: Some(AttackDir::Forward),
+        };
+        step.windows.push(branch);
+        step
+    };
+    let (mut app, body) = playing_app(MovesetContract {
+        verbs: [
+            (ATTACK_VERB.to_string(), "rise".to_string()),
+            ("attack_forward".to_string(), "rise".to_string()),
+        ]
+        .into_iter()
+        .collect(),
+        moves: vec![
+            with_forward("rise", "fall", "fall"),
+            with_forward("fall", "thrust", "rise"),
+            chain_link("thrust", &[], None),
+        ],
+    });
+    set_frame(&mut app, body, |f| {
+        f.attack_axis = ae::LocalAxes::new(0.5, 0.0);
+        f.melee_pressed = true;
+        f.melee_held = true;
+    });
+    app.update();
+    let mut walked = vec![playing(&app, body).expect("forward starts the rise")];
+    set_frame(&mut app, body, |f| f.melee_pressed = false);
+    for _ in 0..24 {
+        app.update();
+        if let Some(id) = playing(&app, body) {
+            if walked.last() != Some(&id) {
+                walked.push(id);
+            }
+        }
+    }
+    assert!(walked.starts_with(&["rise".into(), "fall".into(), "rise".into(), "fall".into()]));
+    assert!(!walked.iter().any(|id| id == "thrust"));
+    set_frame(&mut app, body, |f| f.melee_held = false);
+    for _ in 0..30 {
+        app.update();
+    }
+    assert_eq!(playing(&app, body), None);
+}
+
 /// ⭐ A STRING BRANCHES BY THE STICK. A cancel window authored for a
 /// direction (`Cancelable::press`) names the step a press aimed that way
 /// takes, ahead of the tilt the press would otherwise play. A neutral press

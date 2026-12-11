@@ -644,6 +644,7 @@ resource.travel_outcomes	resource-clone-custom-checksum	TravelOutcomes	bevy_ggrs
 resource.versus_match	resource-clone-custom-checksum	VersusMatch	bevy_ggrs clone snapshot + a checksum over the round, the phase and the per-team wins
 resource.world_time	resource-canonical	WorldTime	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 room.presence	component-clone	RoomPresence	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+room.scene_hold	component-clone	SceneHold	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 room.set_pieces	component-clone	RoomSetPieces	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 root.encounter_music_request	component-clone-custom-checksum	EncounterMusicRequest	bevy_ggrs clone snapshot + each room's source, tier, attempt, start tick, and optional track, in key order
 root.geometry	component-clone	RoomGeometry	bevy_ggrs clone snapshot; not in the session checksum

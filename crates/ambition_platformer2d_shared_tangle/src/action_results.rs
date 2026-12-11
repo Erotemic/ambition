@@ -908,6 +908,15 @@ impl ActionMailbox {
             ActionDelivery::Acknowledged | ActionDelivery::Retired)).map(|row| &row.result.ticket)
     }
 
+    /// The results published for `entry`'s request `request`, oldest first,
+    /// read in place: the answer to one ask, without a copy of the journal.
+    pub fn results_for<'a>(&'a self, entry: &'a str, request: u32) -> impl Iterator<Item = &'a ActionResult> + 'a {
+        self.journal
+            .iter()
+            .map(|row| &row.result)
+            .filter(move |result| result.ticket.request == request && result.ticket.entry == entry)
+    }
+
     pub fn history(&self) -> ActionResults {
         ActionResults {
             next_sequence: self.next_sequence,

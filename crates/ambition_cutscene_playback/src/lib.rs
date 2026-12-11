@@ -407,6 +407,40 @@ pub fn a_cutscene_hold_is_owed(
         || cast.iter().any(|health| health.health.invulnerable.holds(ambition_characters::actor::Invulnerability::CUTSCENE))
 }
 
+/// Tell each live room whether a scene holds it ([`SceneHold`] on its root),
+/// in the room's own vocabulary: a reader such as the story tick asks the
+/// room, not playback. Written after the tick, so the tick a scene ends
+/// releases its room; a room hidden for another's replay keeps its value.
+///
+/// [`SceneHold`]: ambition_platformer2d_shared_tangle::lifecycle::SceneHold
+pub fn publish_scene_holds(
+    mut commands: Commands,
+    active: Res<ActiveCutscene>,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    mut roots: Query<
+        (Entity, &LiveRoomInstance, Option<&mut ambition_platformer2d_shared_tangle::lifecycle::SceneHold>),
+        With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
+    >,
+) {
+    use ambition_platformer2d_shared_tangle::lifecycle::SceneHold;
+    for (root, room, hold) in &mut roots {
+        if replay.as_ref().is_some_and(|replay| !replay.allows(Some(*room))) {
+            continue;
+        }
+        let held = SceneHold(active.holds(Some(room.ordinal())));
+        match hold {
+            Some(mut hold) => {
+                if *hold != held {
+                    *hold = held;
+                }
+            }
+            None => {
+                commands.entity(root).try_insert(held);
+            }
+        }
+    }
+}
+
 /// Hold every body in a playing cutscene's room (every body, for a cutscene
 /// of the whole world), and release it when the cutscene ends. In a room's
 /// replay, only that room's bodies.
@@ -1264,6 +1298,7 @@ impl Plugin for CutsceneSchedulePlugin {
                 tick_active_cutscene.run_if(a_cutscene_plays),
                 // After the tick, so the tick a cutscene ends releases its room.
                 project_cutscene_hold.run_if(a_cutscene_hold_is_owed),
+                publish_scene_holds,
                 reserve_scene_objects.run_if(a_scene_reserves),
             )
                 .chain()

@@ -67,7 +67,9 @@ fn queue_story<P: Port<Value = StoryTick>>(
     admitted: Res<AdmittedExtensions>,
     time: Res<ambition_time::WorldTime>,
     mut invocations: ResMut<ExtensionInvocations>,
-    roots: Query<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>,
+    // A scene holding the room is the room's own fact (`SceneHold`, which
+    // playback publishes); a composition without playback has none.
+    roots: Query<(Entity, &LiveRoomInstance, Option<&ambition_platformer2d_shared_tangle::lifecycle::SceneHold>), With<RoomInstanceRoot>>,
     bodies: Query<(
         Entity,
         &SimId,
@@ -84,8 +86,6 @@ fn queue_story<P: Port<Value = StoryTick>>(
     save: Res<ambition_persistence::save::AmbitionGameSave>,
     #[cfg(feature = "dialogue")]
     conversation: Option<Res<ambition_conversation::ActiveConversation>>,
-    // A profile without the cutscene capability has no playback to wait on.
-    cutscene: Option<Res<ambition_cutscene::ActiveCutscene>>,
 ) {
     if time.sim_dt() <= 0.0 {
         return;
@@ -98,8 +98,8 @@ fn queue_story<P: Port<Value = StoryTick>>(
         .map(|entry| entry.descriptor.trigger.selector.to_string())
         .collect();
     let mut roots: Vec<_> = roots.iter().collect();
-    roots.sort_by_key(|(_, room)| **room);
-    for (root, room) in roots {
+    roots.sort_by_key(|(_, room, _)| **room);
+    for (root, room, scene_hold) in roots {
         if pace.scale_of(root) <= 0.0 {
             continue;
         }
@@ -116,7 +116,7 @@ fn queue_story<P: Port<Value = StoryTick>>(
             }
             commands.entity(root).insert(StoryBegun {begun: true});
         }
-        let busy = cutscene.as_ref().is_some_and(|active| active.holds(Some(room.ordinal())));
+        let busy = ambition_platformer2d_shared_tangle::lifecycle::SceneHold::held(scene_hold);
         #[cfg(feature = "dialogue")]
         let busy = busy || conversation
                 .as_ref()

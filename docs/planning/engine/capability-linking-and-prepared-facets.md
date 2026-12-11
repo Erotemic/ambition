@@ -568,8 +568,9 @@ two-owner publication proof or add another admission registry.
 
 **State:** the service is a selected contribution since 2026-12-06, and a
 content pack is admitted against what the engine group installs (receipts
-below). Open: a room's own cutscene requirements at admission, and three
-reads of live playback state.
+below). Open: a room's own cutscene requirements at admission, and two
+reads of live playback state (the story tick's moved to a room fact on
+2026-12-11).
 
 Use cutscene playback as the bounded candidate: it is already omittable, has
 authored scripts, a native stepper, rollback state and session retirement.
@@ -613,6 +614,17 @@ in the reader's own vocabulary that playback publishes when the reader
 should stop linking the contract's ECS half; the story tick's is the one
 with an order to settle first (it reads at `actor_think`, and playback
 changes in the cutscene phase).
+
+**Story tick, 2026-12-11.** Playback publishes `SceneHold` on each live
+room's root after its tick (`publish_scene_holds`), and the story tick reads
+it there; it no longer reads `ActiveCutscene` or knows how playback decides a
+hold (a scene of the whole world, a room's own, a skip). The fact is rollback
+state on the root (`room.scene_hold`, value-probed), not a projection rebuilt
+before its readers, because the story tick runs first in the tick; a room
+that rewinds gets its hold back. That was the runtime's only use of the
+cutscene crate, so `ambition_platformer2d_runtime` no longer depends on
+`ambition_cutscene`. The camera directive and the dialogue view's lines
+remain.
 
 **Admission, 2026-12-06.** The facade admitted a pack against the engine
 schemas minus the profile's declared omissions. The schemas are registered

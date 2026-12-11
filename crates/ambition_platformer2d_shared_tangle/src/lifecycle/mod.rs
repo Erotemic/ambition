@@ -32,6 +32,8 @@ pub use mint_recipes::{MintedItemBaseline, MintedItemDescription, RetainedMintRe
 mod restore_pin;
 pub use restore_pin::{CheckpointDomainPin, DomainRestoreInputs, PinnedDomainInputs, RestorePin, RestoreUnderPin};
 mod room_pace;
+mod scene_hold;
+pub use scene_hold::{scene_hold_probe, SceneHold};
 mod room_retirement;
 pub use room_retirement::{RetiringResidents, RoomRetirement};
 pub use room_pace::{RoomFreeze, RoomHolds, RoomPace, rooms_keep_their_own_clocks};

@@ -104,24 +104,23 @@ fn settle(
         }
         return;
     };
-    let rows = mailbox.history().entries;
     let ticket = mailbox.pending_ticket(entry, request).cloned();
-    let ours = |row: &&ambition_extension_sdk::action::ActionJournalEntry| {
-        row.result.ticket.request == request && row.result.ticket.entry == entry
-    };
     let succeeded = |stage: ActionStage| matches!(stage, ActionStage::Applied | ActionStage::Completed);
-    if cutscene.runtime.at_command() {
-        // Its first answer decides: admitted is enough, the work runs on.
-        let answer = rows.iter().filter(ours).find(|row| row.result.stage != ActionStage::Submitted);
-        if let Some(row) = answer {
-            let result = &row.result;
-            cutscene.runtime.settle_command(match result.stage {
-                ActionStage::Admitted | ActionStage::Applied | ActionStage::Completed => Ok(()),
-                stage => Err(format!("{} `{}`: {}", stage.as_str(), result.code, result.message)),
-            });
+    // A command's first answer decides (admitted is enough, the work runs on);
+    // an attempt's terminal one does.
+    let first_answer = mailbox.results_for(entry, request).find(|result| result.stage != ActionStage::Submitted).map(|result| {
+        match result.stage {
+            ActionStage::Admitted | ActionStage::Applied | ActionStage::Completed => Ok(()),
+            stage => Err(format!("{} `{}`: {}", stage.as_str(), result.code, result.message)),
         }
-    } else if let Some(row) = rows.iter().filter(ours).find(|row| row.result.terminal) {
-        cutscene.runtime.settle_attempt(succeeded(row.result.stage));
+    });
+    let terminal = mailbox.results_for(entry, request).find(|result| result.terminal).map(|result| result.stage);
+    if cutscene.runtime.at_command() {
+        if let Some(settled) = first_answer {
+            cutscene.runtime.settle_command(settled);
+        }
+    } else if let Some(stage) = terminal {
+        cutscene.runtime.settle_attempt(succeeded(stage));
     } else if cutscene.runtime.attempt_to_cancel().is_some() {
         let canceled = match (scope, ticket) {
             (Some(scope), Some(ticket)) => cancel_action(world, scope, &ticket),

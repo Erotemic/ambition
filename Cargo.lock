@@ -1671,7 +1671,6 @@ dependencies = [
  "ambition_combat",
  "ambition_combat_port",
  "ambition_conversation",
- "ambition_cutscene",
  "ambition_damage",
  "ambition_dev_tools",
  "ambition_dialog",

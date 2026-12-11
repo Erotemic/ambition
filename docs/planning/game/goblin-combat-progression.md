@@ -17,6 +17,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Role | Threat | Response | Next experiment |
 |---|---|---|---|
 | Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
+| Moor scavenger | Gun-sword shot after a planted aim | Leave the aim lane and close during recoil | Approach from the upper path |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
 | Veteran swordsman (proposed) | Parry, riposte and a choice of cuts | Bait the defense; vary attack timing | Reuse shared guard and strike paths |
@@ -111,8 +112,27 @@ the same rank. Retain all three Smash skins.
 - With Scout on the lower step at `686,304@40`, all three opponents
   jump up to it and land a strike. First contact is at tick 241 for the
   Raider, 234 for the spearman, and 265 for the brute.
-- All four raid-brute story tests passed on `d71b61da1b`. They cover the
-  case transfer during normal play and after a skip with rewind enabled.
+- All four raid-brute story tests passed. They cover the case transfer
+  during normal play and after a skip with rewind enabled. In the normal
+  Workshop replay, the raiders started planted cuts at ticks 737 and 749
+  and a running cut at tick 814.
+- In the Hard Workshop replay, Scout moved left for 26 ticks after the
+  Brute entered. The Brute started a shoulder check at tick 1201, hit Scout
+  for 2 HP at tick 1221, and used a planted maul on the next approach.
+- The west Moor pair used to fire on tick 62 and damage Scout on body
+  contact. Each scavenger now braces for half a second and fires one shot
+  down its committed aim lane. On Hard, the first shot hit for 4 HP on tick
+  82. Scout jumped over the lane and dealt 4 damage to the lead scavenger
+  at tick 114 while still at full health. The plane and orthographic takes
+  show the gun at the far hand during the aim and discharge. The held
+  gun-sword supplies the projectile and firing clock.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_moor player target/moor-pair.png 864x486 \
+  --player-at 744,616@40 --at-tick 53 --frames 28 --stride 3 --art-snapshot \
+  --player-holds jump@64 --player-holds left+jump@67 --player-holds left@78 \
+  --player-holds none@83 --player-holds attack+aim_left@97 --player-holds none@98
+```
 
 Use this take to inspect the spear point with the strike overlay.
 
@@ -158,24 +178,21 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin -
 
 ## Remaining work
 
-1. Review the Brute's shoulder check in the workshop raid. Keep the
-   sequence that starts when the Brute reaches one health. Review
-   scavenger spacing and weapon contact when Scout draws the Moor group.
-2. Reconcile the live move clocks with the art clocks for the remaining
+1. Reconcile the live move clocks with the art clocks for the remaining
    normal and Smash attacks. The alternate shiv lunge, rock toss and
    play-dead clips remain available for experiments.
-3. Review whether the three roles need any third attack after the standing
+2. Review whether the three roles need any third attack after the standing
    and running attacks have had more play time.
-4. Check where other broad strike polygons need to follow the weapon over
+3. Check where other broad strike polygons need to follow the weapon over
    time. The runtime samples sheet geometry at the start of each active
    window. The flail uses the existing continuous-hit rule across its
    adjacent windows. Use live debug volumes to check which other moves
    need frame samples in place of one convex union.
-5. When the platformer attacks stand out, select the fighter's final mix.
+4. When the platformer attacks stand out, select the fighter's final mix.
    Favor recognizable attacks over adding moves to fill slots. Keep variants
    of a signature move in the library even when not selected in Smash. A
    single goblin fighter can represent the combat vocabulary of the species.
-6. Deferred: alternate-facing publication and anatomical chirality migration.
+5. Deferred: alternate-facing publication and anatomical chirality migration.
    See `docs/planning/engine/directional-anatomy-and-chirality.md` if present.
 
 ## Acceptance checks

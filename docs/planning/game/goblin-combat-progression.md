@@ -107,6 +107,8 @@ the same rank. Retain all three Smash skins.
 - With Scout on the lower step at `686,304@40`, all three opponents
   jump up to it and land a strike. First contact is at tick 241 for the
   Raider, 234 for the spearman, and 265 for the brute.
+- All four raid-brute story tests passed on `d71b61da1b`. They cover the
+  case transfer during normal play and after a skip with rewind enabled.
 
 Use this take to inspect the spear point with the strike overlay.
 
@@ -133,6 +135,7 @@ deals 7 damage once at every contact distance, including a target placed
 2 units from the fighter. The rising leap reaches the target above the
 fighter for all three skins. The full and empty meters each produce a
 successful dive hit on the stage. The full-meter branch spends 60.
+The Smash suite on `d71b61da1b` passed 18 unit and 62 integration tests.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin --skin goblin_raider \
@@ -143,7 +146,7 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render --character goblin -
 
 ## Remaining work
 
-1. Review the two new strikes in the workshop group and keep the
+1. Review the two new strikes in the workshop group. Keep the
    beaten-at-one-health raid-brute sequence.
 2. Reconcile the live move clocks with the art clocks for the remaining
    normal and Smash attacks. The alternate shiv lunge, rock toss and

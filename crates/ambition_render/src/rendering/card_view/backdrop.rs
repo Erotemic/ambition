@@ -340,18 +340,6 @@ mod tests {
     }
 
     #[test]
-    fn layers_that_follow_less_of_the_camera_stand_further_back() {
-        let layer = |factor: f32, z: f32| ParallaxLayerVisual {
-            factor: Vec2::splat(factor), z, panel_scale: 1.0, travel: Vec2::ZERO, world_size: Vec2::ONE,
-        };
-        let depths = [0.0, 0.10, 0.20, 0.42, 0.60].map(|factor| layer_z(&layer(factor, -18.0)));
-        assert_eq!(depths[0], depths[1], "a flat backdrop stands with the sky");
-        assert!(depths[1..].windows(2).all(|pair| pair[0] < pair[1]), "{depths:?}");
-        assert!(depths[4] < PLAY_PLANE_Z);
-        assert!(layer_z(&layer(1.0, FOREGROUND_PARALLAX_Z)) > PLAY_PLANE_Z);
-    }
-
-    #[test]
     fn a_covered_view_keeps_the_card() {
         let panel = Rect::from_center_size(Vec2::ZERO, Vec2::splat(100.0));
         let seen = Rect::from_center_size(Vec2::new(5.0, 0.0), Vec2::new(80.0, 60.0));

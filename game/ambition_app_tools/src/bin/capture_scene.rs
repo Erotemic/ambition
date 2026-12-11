@@ -14,6 +14,7 @@ use ambition_app::app::{PresentationSetupSet, StartRoomOverride};
 use ambition_platformer2d::assets::materialization::CharacterLoadStates;
 use ambition_platformer2d::characters::load_demand::CharacterLoadDemand;
 use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
 use ambition_platformer2d::platformer::camera_layers::{FrontHudCamera, MainCamera};
 use ambition_platformer2d::platformer::schedule::SimScheduleExt;
 use ambition_platformer2d::render::rendering::card_view::{
@@ -95,9 +96,8 @@ struct SceneCaptureConfig {
     /// (`--interact-on-arrival`). A room capture's keys reach menus and
     /// lobbies, not gameplay, so this is how an interaction is filmed.
     interact_on_arrival: bool,
-    /// Press Interact on this sim tick (`--interact-at TICK`): a door or a
-    /// switch the player stands at (`--player-at`).
-    interact_at: Option<u64>,
+    /// Press Interact on these simulation ticks.
+    interact_at: Vec<u64>,
     /// Open the primary seat's menu on this page at this sim tick
     /// (`--open-menu PAGE[@TICK]`); `--press` then turns it.
     open_menu: Option<(ambition_app::menu::model::MenuPage, u64)>,
@@ -248,6 +248,8 @@ struct SceneCaptureConfig {
     player_flash_from: Option<u64>,
     /// The renderer for the gameplay view.
     renderer: CardViewSettings,
+    renderer_at: Vec<(u64, CardViewSettings)>,
+    quality_at: Vec<(u64, VisualQualityProfile)>,
     /// Every view's card orbit, in degrees (`--card-orbit YAW,PITCH`), as a
     /// middle drag would leave it.
     card_orbit: Option<Vec2>,
@@ -409,7 +411,7 @@ OPTIONS:
     --interact-on-arrival
                         press Interact on the tick --player-beside arrives
     --interact-at TICK  press Interact on sim tick TICK (a door or a switch
-                        the player stands at, --player-at)
+                        the player stands at, --player-at). Repeat for more.
     --open-menu PAGE[@TICK]
                         open the player's menu on PAGE (items, map, quest or
                         system) at sim tick TICK [default: 60], as Start does
@@ -451,6 +453,12 @@ OPTIONS:
     --card-view         draw the orthographic 3D card view (RV2) beside the
                         2D view, in the lower right of the same window
     --renderer KIND     plane (default), orthographic, perspective, oblique, or inset
+    --renderer-at KIND@TICK
+                        change the gameplay renderer at a sim tick. Repeat for more.
+    --quality-at PROFILE@TICK
+                        change the visual quality at a sim tick. Use @0 to set
+                        the initial quality. Repeat for more. This option
+                        requires AMBITION_QUALITY_PROFILE to be unset.
     --perspective-distance UNITS   set the reference camera distance in perspective
     --perspective-fov DEGREES      set the vertical field of view in perspective
     --scenery-depth SCALE          scale the distance between backdrop planes
@@ -639,10 +647,12 @@ fn main() {
         }
     };
 
-    eprintln!(
-        "capture_scene: visual quality `{}`",
-        ambition_platformer2d::render::capture::name_capture_quality_profile()
-    );
+    if config.quality_at.is_empty() {
+        eprintln!(
+            "capture_scene: visual quality `{}`",
+            ambition_platformer2d::render::capture::name_capture_quality_profile()
+        );
+    }
     match config.route.as_deref() {
         Some(route) => eprintln!(
             "capture_scene: route={route} size={}x{} out={}",
@@ -729,7 +739,7 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
         app.add_systems(Last, pace_the_clock_by_the_shots);
     }
     eprintln!("capture_scene: gameplay renderer {:?}", config.renderer);
-    if config.renderer.mode != CardViewMode::Plane || config.measure_from.is_some() {
+    if config.renderer.mode != CardViewMode::Plane || config.measure_from.is_some() || !config.renderer_at.is_empty() {
         app.insert_resource(config.renderer);
         app.add_plugins(CardViewPlugin);
         if let Some(degrees) = config.card_orbit {
@@ -752,6 +762,14 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
             app.add_systems(Update, orbit_every_view);
         }
     }
+    if !config.renderer_at.is_empty() || !config.quality_at.is_empty() {
+        app.add_systems(
+            Update,
+            select_capture_video_settings
+                .before(ViewCameraSet)
+                .before(ambition_platformer2d::render::quality::VisualQualitySet),
+        );
+    }
     if let Some((start, end)) = config.measure_from.zip(config.at_tick) {
         frame_timing::install(app, start, end, config.output.with_extension("frame-ms.json"));
     }
@@ -770,6 +788,30 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
             .before(bevy::asset::AssetEventSystems),
     );
     app.add_systems(Last, target_dump::dump_targets);
+}
+
+fn select_capture_video_settings(
+    config: Res<SceneCaptureConfig>,
+    tick: Option<Res<ambition_platformer2d::time::SimTick>>,
+    renderer: Option<ResMut<CardViewSettings>>,
+    mut settings: ResMut<UserSettings>,
+) {
+    let now = tick.map_or(0, |tick| tick.get());
+    if let Some((at, profile)) = config.quality_at.iter().rev().find(|(at, _)| *at <= now) {
+        if settings.video.quality.profile != *profile {
+            settings.video.quality.profile = *profile;
+            eprintln!("capture_scene: visual quality `{}` from sim tick {at}", profile.label());
+        }
+    }
+    if let Some((at, next)) = config.renderer_at.iter().rev().find(|(at, _)| *at <= now) {
+        if let Some(mut renderer) = renderer {
+            if renderer.mode != next.mode || renderer.projection != next.projection {
+                renderer.mode = next.mode;
+                renderer.projection = next.projection;
+                eprintln!("capture_scene: gameplay renderer {:?} {:?} from sim tick {at}", next.mode, next.projection);
+            }
+        }
+    }
 }
 
 fn check_capture_rewind(world: &mut World) {
@@ -2247,7 +2289,9 @@ impl SceneCaptureConfig {
         let mut press_during: Option<u32> = None;
         let mut player_beside: Option<(String, u64)> = None;
         let mut interact_on_arrival = false;
-        let mut interact_at = None;
+        let mut interact_at = Vec::new();
+        let mut renderer_at = Vec::new();
+        let mut quality_at = Vec::new();
         let mut open_menu = None;
         let mut flags: Vec<(String, u64)> = Vec::new();
         let mut save_flags: Vec<String> = Vec::new();
@@ -2451,7 +2495,7 @@ impl SceneCaptureConfig {
                     let Some(value) = args.get(i + 1) else {
                         return Err("--interact-at requires a tick".to_string());
                     };
-                    interact_at = Some(
+                    interact_at.push(
                         value.parse::<u64>().map_err(|_| format!("--interact-at wants a tick, got '{value}'"))?,
                     );
                     2
@@ -2590,6 +2634,22 @@ impl SceneCaptureConfig {
                         .ok_or("--renderer requires plane, orthographic, perspective, oblique, or inset")?;
                     renderer.mode = settings.mode;
                     renderer.projection = settings.projection;
+                    2
+                }
+                option @ ("--renderer-at" | "--quality-at") => {
+                    let (label, tick) = args.get(i + 1).and_then(|value| value.split_once('@'))
+                        .ok_or_else(|| format!("{option} requires NAME@TICK"))?;
+                    let tick = tick.parse::<u64>()
+                        .map_err(|_| format!("{option} requires a simulation tick, got '{tick}'"))?;
+                    if option == "--renderer-at" {
+                        let next = CardViewSettings::renderer(label)
+                            .ok_or_else(|| format!("unknown renderer '{label}'"))?;
+                        renderer_at.push((tick, next));
+                    } else {
+                        let profile = VisualQualityProfile::from_label(label)
+                            .ok_or_else(|| format!("unknown quality preset '{label}'"))?;
+                        quality_at.push((tick, profile));
+                    }
                     2
                 }
                 option @ ("--perspective-distance" | "--perspective-fov" | "--scenery-depth") => {
@@ -2993,6 +3053,11 @@ impl SceneCaptureConfig {
         if rewind_distance.is_some() && (route.is_some() || at_tick.is_none()) {
             return Err("--rewind-distance requires a room and --at-tick".into());
         }
+        if !quality_at.is_empty() && ambition_platformer2d::persistence::settings::profile_override_from_env().is_some() {
+            return Err("--quality-at requires AMBITION_QUALITY_PROFILE to be unset".into());
+        }
+        renderer_at.sort_by_key(|(tick, _)| *tick);
+        quality_at.sort_by_key(|(tick, _)| *tick);
 
         // A route has no room id and no focus point: the shell composes its
         // own surface and cameras.
@@ -3056,7 +3121,7 @@ impl SceneCaptureConfig {
                 follow_player: false,
                 player_beside: None,
                 interact_on_arrival: false,
-                interact_at: None,
+                interact_at: Vec::new(),
                 open_menu: None,
                 flags: Vec::new(),
                 save_flags: Vec::new(),
@@ -3104,6 +3169,8 @@ impl SceneCaptureConfig {
                 boss_blows: Vec::new(),
                 player_flash_from: None,
                 renderer,
+                renderer_at,
+                quality_at,
                 card_orbit: None,
                 look_depth,
                 camera_zoom,
@@ -3170,6 +3237,8 @@ impl SceneCaptureConfig {
             boss_blows,
             player_flash_from,
             renderer,
+            renderer_at,
+            quality_at,
             card_orbit,
             look_depth,
             camera_zoom,
@@ -3779,7 +3848,7 @@ fn place_player_beside(
         Without<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
     >,
 ) {
-    if config.interact_at == Some(tick.get()) {
+    if config.interact_at.contains(&tick.get()) {
         seats.primary_mut().interact_buffer_timer = 0.15;
     }
     let Some((id, arrival)) = config.player_beside.as_ref() else {
@@ -4440,6 +4509,7 @@ fn request_capture(
     mut commands: Commands,
     config: Res<SceneCaptureConfig>,
     target: Option<Res<SceneCaptureTarget>>,
+    renderer: Option<Res<CardViewSettings>>,
     card_cameras: Query<(&Camera, &RenderTarget), With<CardViewCamera>>,
     mut runtime: ResMut<SceneCaptureRuntime>,
     player_q: Query<
@@ -4612,7 +4682,7 @@ fn request_capture(
     let Some(target) = target else {
         return;
     };
-    if config.renderer.mode != CardViewMode::Plane
+    if renderer.is_some_and(|renderer| renderer.mode != CardViewMode::Plane)
         && !card_cameras.iter().any(|(camera, output)| {
             camera.is_active && camera.physical_target_size().is_some()
                 && output.as_image() == Some(&target.image)

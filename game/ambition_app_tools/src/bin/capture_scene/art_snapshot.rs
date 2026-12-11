@@ -93,6 +93,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                 }),
             }).unwrap_or_else(|| json!({"kind": "view_relative"}));
             backdrop_panels.push(json!({
+                "entity": format!("{:?}", entity.id()),
                 "image": panel.image.path().map(ToString::to_string),
                 "room": entity.get::<InRoomInstance>().map(|room| format!("{:?}", room.0)),
                 "position": place.translation.to_array(),
@@ -109,6 +110,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                 world.get_resource::<Assets<StandardMaterial>>()?.get(&handle.0)
             });
             backdrop_cards.push(json!({
+                "entity": format!("{:?}", entity.id()),
                 "image": material.and_then(|m| m.base_color_texture.as_ref()?.path()).map(ToString::to_string),
                 "position": place.translation.to_array(),
                 "size": place.scale.truncate().to_array(),
@@ -374,6 +376,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         "rollback": rewind,
         "sheet_generation": engine::sprite_sheet::baked_sheet_rons::current(&sprite_content).id(),
         "portal_carry_load":carry_load,
+        "visual_quality": world.get_resource::<engine::render::quality::ResolvedVisualQuality>().map(|quality| quality.profile.label()),
         "gameplay_outputs": gameplay_outputs, "visible_cast_bubbles": visible_cast_bubbles,
         "portal_outputs": portal_outputs,
         "backdrop_panels": backdrop_panels, "backdrop_cards": backdrop_cards,

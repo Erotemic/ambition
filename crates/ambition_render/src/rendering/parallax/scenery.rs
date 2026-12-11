@@ -107,6 +107,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn legacy_factors_set_room_depth() {
+        let depths = [0.0, 0.10, 0.20, 0.42, 0.60]
+            .map(|factor| SceneryLayout::depth_from(factor, -18.0));
+        assert_eq!(depths[0], depths[1]);
+        assert!(depths[1..].windows(2).all(|pair| pair[0] > pair[1]));
+        assert!(depths[4] > 0.0);
+        assert!(SceneryLayout::depth_from(1.0, FOREGROUND_PARALLAX_Z) < 0.0);
+    }
+
+    #[test]
     fn the_head_on_projection_agrees_with_the_perspective_camera() {
         let room = Rect::from_center_size(Vec2::new(55., 70.), Vec2::new(108., 63.));
         for (center, height, aspect, roll) in [

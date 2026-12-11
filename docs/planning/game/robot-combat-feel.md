@@ -141,6 +141,11 @@ What is built (`robot_slash`, in the sprite renderer):
 - The comet is a solid white band with a sharp inner edge, thin fibres
   behind it, and a little light on the air behind those. The rows with no
   direction (`side`, `up`, `down`) have the same parts.
+- The thrust now has a solid edge and thin fibres that taper to its point.
+  The slash effect uses the active strike's clock through contact. In a
+  Medium home-room take, the old effect gave way to a red shape at tick 82
+  while the thrust could still hit. The revised effect covers all seven
+  active ticks (76–82) and clears in recovery.
 - No frame has alpha at a side of its cell (a test in the renderer).
 - A move says its direction with its volume's `vfx`: `slash_rise` or
   `slash_fall`, in each pose. For an up strike, a rise goes from the body's
@@ -165,8 +170,7 @@ What is built (`robot_slash`, in the sprite renderer):
 3. The up swing and the down swing differ in the body's row and in which
    end of the slash has the light. If that is too quiet, the slash rows can
    differ more.
-4. The other arcs have no direction yet (see the third pass), and the
-   thrust's lance did not get the solid band and fibres.
+4. The other arcs have no direction yet (see the third pass).
 5. `blade_low` roots no one: the robot can walk in a low poke. If the low
    poke is to stop it, that is one flag.
 6. Enemies were tuned against a jab that rooted. The fastest string is the

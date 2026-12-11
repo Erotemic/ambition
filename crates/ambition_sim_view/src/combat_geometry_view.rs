@@ -9,6 +9,7 @@
 
 use ambition_combat::components::{CenteredAabb, DamageableVolumes};
 use ambition_combat::hitbox::{Hitbox, HitboxAnchor};
+use ambition_combat::moveset::{AttackerMoveInstance, MovePlayback, StrikeVolume};
 use ambition_combat::strike::HitboxHits;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
@@ -164,6 +165,8 @@ pub struct CombatStrikeGeometryView {
     /// row that omits it forces every consumer back to the `Hitbox` component
     /// this view exists to keep them away from.
     pub damage: i32,
+    /// Progress through the move window in the owner's proper time.
+    pub active_phase: Option<f32>,
     /// The distinction presentation actually needs: only a body-tracking strike
     /// stands in for somebody's attack, and only a body-tracking strike takes
     /// its owner's presentation translation.
@@ -351,20 +354,32 @@ pub fn rebuild_combat_strikes_view(
         Option<&HitboxHits>,
         bevy::prelude::Has<ambition_combat::strike::DepictedByOwner>,
         Option<&ambition_combat::strike::RayStrike>,
+        Option<&StrikeVolume>,
+        Option<&AttackerMoveInstance>,
     )>,
     owner_kinematics: Query<&ae::BodyKinematics>,
+    moves: Query<&MovePlayback>,
     rooms: LiveRooms,
     passages: Option<Res<BodyGeometry>>,
     mut view: ResMut<CombatStrikesView>,
 ) {
     let passages = passages.as_deref();
     view.strikes.clear();
-    for (strike, hitbox, hits, depicted_by_owner, ray) in &hitboxes {
+    for (strike, hitbox, hits, depicted_by_owner, ray, track, occurrence) in &hitboxes {
         let owner = owner_kinematics.get(hitbox.owner).ok();
         let Ok(volume) = hitbox.world_volume(owner) else { continue; };
         let room = rooms.stamped(strike).or_else(|| rooms.of(hitbox.owner));
         let (pieces, geometry_refusal) = passages.map(|passages| cut(ambition_combat::hitbox::strike_reach(Some(passages), hitbox, owner, room)))
             .unwrap_or((None, None));
+        let active_phase = track.zip(occurrence).and_then(|(track, occurrence)| {
+            let playback = moves.get(track.owner).ok()?;
+            if playback.instance != occurrence.0 {
+                return None;
+            }
+            let window = playback.spec.windows.get(track.window)?;
+            let duration = window.end_s - window.start_s;
+            (duration > 0.0).then(|| ((playback.t - window.start_s) / duration).clamp(0.0, 1.0))
+        });
         view.strikes.push(CombatStrikeGeometryView {
             volume,
             pieces,
@@ -372,6 +387,7 @@ pub fn rebuild_combat_strikes_view(
             strike,
             owner: hitbox.owner,
             damage: hitbox.damage,
+            active_phase,
             anchored_to_body: matches!(hitbox.anchor, HitboxAnchor::FollowOwner { .. }),
             depicted_by_owner,
             ray: ray.and_then(|ray| match hitbox.anchor {

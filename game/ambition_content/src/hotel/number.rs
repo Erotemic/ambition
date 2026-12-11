@@ -238,6 +238,17 @@ impl FloorIndex {
     pub fn sign_text(&self, max_chars: usize) -> String {
         abbreviate(&self.digits(), max_chars)
     }
+
+    /// The floor above, up the stair: `None` past the last floor in budget.
+    pub fn above(&self) -> Option<Self> {
+        Self::from_biguint(&self.0 + BigUint::one())
+    }
+
+    /// The floor below, down the stair: `None` for floor 0 (its stair down
+    /// is the lobby).
+    pub fn below(&self) -> Option<Self> {
+        (!self.is_ground()).then(|| Self(&self.0 - BigUint::one()))
+    }
 }
 
 impl std::fmt::Display for FloorIndex {
@@ -287,6 +298,12 @@ pub const MIN_ABBREVIATION_CHARS: usize = 3;
 /// only: the full digits stay the identity, and a reader that must have them
 /// reads them, never this text. `max_chars` must be at least
 /// [`MIN_ABBREVIATION_CHARS`].
+/// The last room in budget: the number of [`MAX_ROOM_NUMBER_DIGITS`] nines.
+pub fn last_room() -> RoomNumber {
+    RoomNumber::from_biguint(num_traits::pow(BigUint::from(10u8), MAX_ROOM_NUMBER_DIGITS) - BigUint::one())
+        .expect("the nines are in budget")
+}
+
 pub fn abbreviate(text: &str, max_chars: usize) -> String {
     debug_assert!(max_chars >= MIN_ABBREVIATION_CHARS, "{max_chars} characters cannot show both ends");
     let len = text.chars().count();

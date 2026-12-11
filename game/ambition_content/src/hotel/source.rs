@@ -39,7 +39,7 @@ pub mod authored {
     /// The lift's cabin, and its doors.
     pub const LIFT: &str = "math_hotel_lift";
     pub const LIFT_DOOR: &str = "math_hotel_lift_door";
-    /// Floor 0's corridor, with the hotel's named residents.
+    /// Floor 0's corridor, off the lobby.
     pub const GROUND_FLOOR: &str = "math_hotel_corridor";
     /// Every other floor's corridor.
     pub const FLOOR: &str = "math_hotel_floor";
@@ -51,12 +51,30 @@ pub mod authored {
     pub const GIRDLE_APARTMENT: &str = "math_hotel_girdle_apartment";
     /// A row of the courtyard where the orange trees grow.
     pub const COURTYARD: &str = "math_hotel_courtyard";
+    /// The named guests' rooms on floor 0, by their numbers.
+    pub const RESIDENTS: [(u64, &str); 3] =
+        [(3, "math_hotel_room_barber"), (4, "math_hotel_room_furrier"), (6, "math_hotel_room_goras")];
     /// Every template the hotel copies to its addresses.
-    pub const TEMPLATES: [&str; 7] =
-        [GROUND_FLOOR, FLOOR, GUEST_ROOMS[0], GUEST_ROOMS[1], SUITE, GIRDLE_APARTMENT, COURTYARD];
+    pub const TEMPLATES: [&str; 10] = [
+        GROUND_FLOOR,
+        FLOOR,
+        GUEST_ROOMS[0],
+        GUEST_ROOMS[1],
+        SUITE,
+        GIRDLE_APARTMENT,
+        COURTYARD,
+        RESIDENTS[0].1,
+        RESIDENTS[1].1,
+        RESIDENTS[2].1,
+    ];
 
-    /// Floor 0's corridor's way west, to the lobby.
+    /// A corridor's way west: down the stair to the floor below (floor 0's:
+    /// to the lobby).
     pub const CORRIDOR_WEST: &str = "corridor_west";
+    /// A corridor's way east, at the top of its stair: to the floor above.
+    pub const CORRIDOR_EAST: &str = "corridor_east";
+    /// The wall the last floor in budget has where its way east would be.
+    pub const EAST_CAP: &str = "east_cap";
     /// A floor's lift doors, at the west end of its corridor.
     pub const LIFT_LANDING: &str = "lift_landing";
     /// `guest_door_0` .. `guest_door_5`, west to east.
@@ -186,14 +204,30 @@ impl HylbertHotel {
         let template = Self::template(world, if floor.is_ground() { GROUND_FLOOR } else { FLOOR })?;
         let address = floor_address(floor);
         let mut spec = template.spec().instantiated_at(&address);
-        // Floor 0 opens off the lobby; every other floor's corridor starts
-        // at the lift. Its doors go to the lift's cabin, whose own doors
-        // open where the cabin stops (`super::lift`).
-        let mut exits = vec![if floor.is_ground() {
-            exit(CORRIDOR_WEST, LOBBY, LOBBY_TO_ROOMS)
-        } else {
-            exit(LIFT_LANDING, LIFT, LIFT_DOOR)
+        // The hotel is a helix, unrolled: a corridor's west end is the top
+        // of the floor below's stair (floor 0's: the lobby), and its stair
+        // climbs east to the floor above. Every floor but 0 has the lift's
+        // landing; its doors go to the cabin, whose own doors open where the
+        // cabin stops (`super::lift`).
+        let mut exits = vec![match floor.below() {
+            None => exit(CORRIDOR_WEST, LOBBY, LOBBY_TO_ROOMS),
+            Some(below) => exit(CORRIDOR_WEST, floor_address(&below), CORRIDOR_EAST),
         }];
+        if !floor.is_ground() {
+            exits.push(exit(LIFT_LANDING, LIFT, LIFT_DOOR));
+        }
+        match floor.above() {
+            Some(above) => exits.push(exit(CORRIDOR_EAST, floor_address(&above), CORRIDOR_WEST)),
+            // The last floor in budget: its stair ends at a wall where the
+            // way up was.
+            None => {
+                if let Some(zone) = spec.loading_zones.iter().find(|zone| zone.id == CORRIDOR_EAST) {
+                    let (min, size) = (zone.aabb.min, zone.aabb.max - zone.aabb.min);
+                    spec.world.blocks.push(ambition_platformer2d::engine_core::Block::solid(EAST_CAP, min, size));
+                }
+                spec.loading_zones.retain(|zone| zone.id != CORRIDOR_EAST);
+            }
+        }
         let rooms = floor.rooms();
         for (door, room) in rooms.iter().enumerate() {
             exits.push(exit(guest_door(door as u32), guest_address(room), ROOM_DOOR));
@@ -224,6 +258,9 @@ impl HylbertHotel {
         use authored::*;
         if *room == Self::girdle_room() {
             return GIRDLE_APARTMENT;
+        }
+        if let Some((_, template)) = RESIDENTS.iter().find(|(number, _)| room.value() == &num_bigint::BigUint::from(*number)) {
+            return template;
         }
         if room.is_square() {
             return SUITE;

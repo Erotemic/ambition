@@ -397,7 +397,8 @@
           "values": [
             "Default",
             "SceneArt",
-            "SceneLabel"
+            "SceneLabel",
+            "Continuous"
           ],
           "on_invalid": "refused",
           "default": "Default",

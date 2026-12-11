@@ -275,6 +275,19 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
         housekept += characters.len();
     }
     assert!((5..=40).contains(&housekept), "{housekept} of 60 floors housekept");
+    // Girdle's apartment and the courtyard: every way out is a way back
+    // (only row 0 has the gate, since the apartment's door comes back there).
+    for address in [girdle.clone(), "hotel/courtyard/0".into(), "hotel/courtyard/1".into(), "hotel/courtyard/7".into()] {
+        let room = rooms.resolve(&address).unwrap();
+        for zone in &room.spec().loading_zones {
+            assert_eq!(
+                rooms.way_of(&room, &zone.id),
+                ambition_platformer2d::world::rooms::ZoneWay::BothWays,
+                "`{address}` zone `{}`",
+                zone.id
+            );
+        }
+    }
     let sign = |n: &str| label_text(&rooms, &guest_address(&RoomNumber::parse(n).unwrap()), "guest_room_sign").unwrap();
     assert!(sign("12321").ends_with("(a palindrome)"), "{}", sign("12321"));
     assert!(sign("1000").ends_with("(a round number)"), "{}", sign("1000"));

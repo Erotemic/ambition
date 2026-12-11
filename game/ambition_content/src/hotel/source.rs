@@ -86,6 +86,7 @@ pub mod authored {
     /// The apartment's door to the courtyard, and each courtyard row's
     /// door back to the apartment.
     pub const COURTYARD_DOOR: &str = "courtyard_door";
+    pub const COURTYARD_SIGN: &str = "courtyard_sign";
     pub const COURTYARD_WEST: &str = "courtyard_west";
     pub const COURTYARD_EAST: &str = "courtyard_east";
 
@@ -413,10 +414,17 @@ impl HylbertHotel {
             "Girdle's courtyard: row {}",
             super::number::abbreviate(&row.digits(), DOOR_SIGN_CHARS)
         ));
-        // Every row has a gate back to the apartment, so no walk back
-        // through the rows is needed.
-        let apartment = guest_address(&Self::girdle_room());
-        let mut exits = vec![exit(COURTYARD_DOOR, apartment.clone(), COURTYARD_DOOR)];
+        // Only row 0 has the gate to the apartment: the apartment's door
+        // comes back to row 0, so a gate in any other row would be a way out
+        // with no return (the engine marks it so). A body walks the rows
+        // back west, as it walked them east.
+        let mut exits = Vec::new();
+        if row.west().is_none() {
+            exits.push(exit(COURTYARD_DOOR, guest_address(&Self::girdle_room()), COURTYARD_DOOR));
+        } else {
+            spec.loading_zones.retain(|zone| zone.id != COURTYARD_DOOR);
+            spec.debug_labels.retain(|label| label.name != COURTYARD_SIGN);
+        }
         if let Some(west) = row.west() {
             exits.push(exit(COURTYARD_WEST, HotelAddress::Courtyard(west).address(), COURTYARD_EAST));
         } else {

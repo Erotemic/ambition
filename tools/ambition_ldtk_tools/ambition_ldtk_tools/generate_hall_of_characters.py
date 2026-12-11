@@ -580,6 +580,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--boss-profiles", type=Path, default=BOSS_PROFILES)
     parser.add_argument("--boss-sheets", type=Path, default=BOSS_SHEETS)
     parser.add_argument("--print-summary", action="store_true")
+    parser.add_argument(
+        "--overwrite-hand-edits",
+        action="store_true",
+        help="Replace a hall room that changed since the generator last wrote it.",
+    )
     args = parser.parse_args(argv)
 
     from .ron_parse import dumps as ron_dumps
@@ -600,7 +605,7 @@ def main(argv: list[str] | None = None) -> int:
     specs = build_gallery_specs(main_ids, basement_ids, giant_ids, hall_dialogue_ids, chargen, bosses)
     if not args.spec_only:
         for spec in specs:
-            if not _apply_to_dedicated_ldtk(args.ldtk, spec):
+            if not _apply_to_dedicated_ldtk(args.ldtk, spec, args.overwrite_hand_edits):
                 return 1
     args.out.write_text(HEADER + ron_dumps(specs))
 
@@ -614,8 +619,10 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _apply_to_dedicated_ldtk(ldtk_path: Path, spec: dict[str, Any]) -> bool:
-    """Create or replace one generated room in the gallery world."""
+def _apply_to_dedicated_ldtk(ldtk_path: Path, spec: dict[str, Any], overwrite_hand_edits: bool = False) -> bool:
+    """Create or replace one generated room in the gallery world.
+    `overwrite_hand_edits` replaces a room that changed since the generator
+    last wrote it (for example after a merge took the other side's file)."""
     from ambition_ldtk_tools import area_authoring, world_init
 
     if not ldtk_path.exists():
@@ -636,6 +643,7 @@ def _apply_to_dedicated_ldtk(ldtk_path: Path, spec: dict[str, Any]) -> bool:
                 str(ldtk_path),
                 "--replace-existing",
                 "--no-repair",
+                *(["--overwrite-hand-edits"] if overwrite_hand_edits else []),
             ]
         )
     finally:

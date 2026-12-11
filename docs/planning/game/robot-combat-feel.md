@@ -188,6 +188,20 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
   --frames 30 --stride 2 --out target/robot-moving-string
 ```
 
+The downward air attack points its blade down during contact in both
+directions. Its former wide arc could hit beside Scout. The narrow thrust
+hit a Goblin at `(8, 0)` and missed at `(53, 0)` and `(-48, 0)` on the
+match stage. Medium takes show the thrust with its contact frames. In
+the Woods, Scout bounced after striking the spider at tick 62. Scout
+landed after the same attack from 88 pixels away.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character player_robot_v3 --verb attack_air_down \
+  --target-offset 8,0 --overlay off --adapter software \
+  --frames 24 --stride 1 --out target/robot-downward-thrust
+```
+
 ## Open
 
 1. Check the same contacts with the hardware renderer. The central hub

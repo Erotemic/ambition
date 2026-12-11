@@ -2057,7 +2057,7 @@
                                                     "sfx": Some("player.robot.slash.impact.pogo"),
                                                 }),
                                             )),
-                                            vfx: Some("slash_arc"),
+                                            vfx: Some("slash_poke"),
                                             geometry: Sprite,
                                             properties: (cuts_scenery: true),
                                             hit_sfx: Some("player.robot.slash.impact"),

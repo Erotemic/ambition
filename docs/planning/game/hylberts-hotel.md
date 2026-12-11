@@ -54,9 +54,10 @@ Templates (`math_hotel_corridor`, `math_hotel_floor`, the guest and resident
 rooms; `make_specs.py`) author no exits; `hotel::validate` refuses one that
 does, and a generated zone that leads nowhere.
 
-**Lobby.** The street door, Hylbert at the desk, the register (Girdle's
-encoding), the ballroom, the lift's brass doors (LIFT plaque) and the cold
-stone arch of the spectral wing, whose way back leads to the arch.
+**Lobby.** The street door, Hylbert at the desk, the bellhop, the register
+(Girdle's encoding), the guest directory (the named guests' rooms), the
+ballroom, the lift's brass doors (LIFT plaque, a lit call button) and the
+cold stone arch of the spectral wing, whose way back leads to the arch.
 
 **The lift** (`hotel::lift`, the simulation's authority; rollback row
 `content.hotel_lift`, durable section `hotel.lift`, reset with each session).
@@ -113,15 +114,26 @@ receipt kept 600 ticks after it settles. The shifting wing records a stay only
 when its crossing commits, and reserves the stay while its request is
 outstanding, so two requests never begin the same stay.
 
-**Guest rooms.** A perfect square is a suite; other rooms pick a template by
-seed (hotel seed 1729). An ordinary room is occupied two times in three
-(luggage and "Do not disturb") or "Vacant". A power of ten is "a round
-number", a palindrome "a palindrome". No named person is copied into a room.
-Each room has an apple (a durable object).
+**Guest rooms.** A perfect square is a suite; other rooms pick a template
+(a double room or a twin) by seed (hotel seed 1729). Each template authors
+its furniture from the hotel's set (`math_hotel_furniture.py`) as variants of
+groups (`pick.<group>.<variant>.<k>`: paper, bed, by the door, seat,
+painting, luggage); `HylbertHotel::furnish` keeps one variant of each by the
+room's seed. An ordinary room is occupied two times in three: luggage, "Do
+not disturb", and one guest of the hotel's unnamed pool (eight chargen
+guests, `npc_hotel_guest_*`, each with a conversation that points at
+something real in the hotel); a vacant room has none. A power of ten is "a
+round number", a palindrome "a palindrome". No named person is copied into a
+room. Each room has an apple (a durable object). The housekeeper and her
+cart are on one floor in three (`housekept`). A prop drawn in front of
+bodies (the floor in section) keeps the theme's ground decor off it.
 
 **Girdle.** Room 46138310684631787371750: the prime-power Gödel encoding of
-`□∃x G(x)` with □=1, ∃=2, x=3, G=4, (=5, )=6. His apartment has a kitchen and
-a courtyard door; every courtyard row has a gate back. The register prints the
+`□∃x G(x)` with □=1, ∃=2, x=3, G=4, (=5, )=6. His apartment has a kitchen from
+the hotel's set and a courtyard door. The courtyard is a walled garden of
+orange trees in planters, row after row; only row 0 has the gate back (the
+apartment's door returns there, so a gate in another row would be a way out
+with no return), and a body walks the rows back west. The register prints the
 encoding; Hylbert explains it and, after the Gram Reaper is cleared, gives the
 number. The panel takes it with or without either.
 
@@ -176,23 +188,41 @@ In order; each item ends with its evidence.
    every phase in a sync-test session with the save keeping its destination
    (`a_journey_replays_in_every_phase_…`), a save at a floor of a thousand
    digits (`a_save_at_a_distant_floor_…`), a holder's death
-   (`a_holder_that_dies_…`), a stale keypad. Open: a companion in the cabin,
-   a controller change at the panel.
-5. **Mechanical presentation:** door motion and timing, panel and call
-   button feedback, indicator animation, departure/arrival feel, sound and
-   camera, 2D and 2.5D.
-6. **Inhabitants and hotel art:** procedural guests and staff, bedroom
-   variety, a hotel furnishing set (beds, nightstands, wardrobes, luggage
-   racks, telephones, radiators, lamps, bathroom fixtures, housekeeping cart,
-   reception furniture), orange trees, apartment and courtyard pass.
+   (`a_holder_that_dies_…`), a stale keypad, a controller change at the panel
+   (`a_controller_change_closes_the_keypad_…`), two players and an idle
+   body in one cabin (`two_players_ride_one_cabin_…`). Open: a companion
+   (a following body, not an idle seat) in the cabin.
+5. **Mechanical presentation.** Landed: the doors open and shut by the
+   lift's state (`PropClip` phases, landing and cabin), lit call buttons, the
+   indicator's blinking arrow and floor, a band of light passing the cabin's
+   shut doors (ramping with the journey), the chime and shake at arrival,
+   plaques at each stair end, the hotel floor art in every room. Open: a
+   body's own pose at the panel and doors (it uses the engine's interact
+   pose), and a check of the presentation in 2.5D for the new rooms.
+6. **Inhabitants and hotel art.** Landed: the hotel's furniture set (beds,
+   nightstands, telephones, lamps, wardrobes, washstands, radiators, desks,
+   chairs, armchairs, luggage, trunks, housekeeping cart, paintings, a
+   window, three wallpapers; a stove, dresser and kitchen table; orange
+   trees; the courtyard's wall and ground), furnished by seed; eight guests,
+   a bellhop and a housekeeper (chargen), with a Hall wing. Evidence:
+   `named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number` (one
+   variant per group, every variant and every guest somewhere in 1..=300,
+   occupied rooms hold one guest, vacant none, the housekeeper with her
+   cart, every way out of the apartment and courtyard a way back), captures
+   of rooms 2–16, 3, 4, 6, floors 3 and 6, the lobby, the apartment and
+   courtyard rows 0 and 1 (quality `low`).
 7. **Visual acceptance** of every hotel place, then the regression gates.
 
 ## Placeholders and known shortcomings
 
-- Guest furniture reuses castle, household and café props; some props are the
-  Fascist Dimension's. Replace with the hotel set (item 6).
-- The courtyard's trees are orchard stand-ins for orange trees.
-- Ordinary rooms have luggage but no guest.
+- The lobby's chair, desk and palm are drawn in its backdrop; a reception
+  set of separate pieces would let the lobby vary.
+- Girdle's drafting table is the Math town office's (`math_office_drafting`).
+- Every guest room has an apple: infinite rooms give unbounded apples. An
+  apple is a small reward, but if it becomes valuable, keep it in one room
+  in several by seed.
+- Guests stand still or roam their room; they have no activity of their own
+  (reading, packing, card play).
 - `math_hotel_lift_shaft` art is unused since the lift became a cabin.
 
 ## Product acceptance

@@ -286,7 +286,9 @@ and results. The run (clock, lives, score, card) is the mode owner's
 `MaryOLevelState`. The end of a level is its live room's (O5, 2026-12-11):
 each live room root carries its own `FlagSequence`, with the seat that took
 its goal and its own tally dwell, so two live castles end apart and a second
-player cannot take over another's ending. A need found while authoring becomes engine work only when it is a
+player cannot take over another's ending. The trip out is the room's too:
+each root's own engine `Departure` moves its taker's body from that room.
+Warp pipes still ask the mode owner's departure for the primary player. A need found while authoring becomes engine work only when it is a
 reusable missing seam.
 
 ## Open acceptance

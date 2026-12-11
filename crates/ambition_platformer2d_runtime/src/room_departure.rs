@@ -36,8 +36,8 @@ pub struct DepartureSet;
 
 /// Drive every departure one tick.
 ///
-/// Resolves a new request against the active room, records the transition for
-/// the primary player each tick until the active room is the target (the
+/// Resolves a new request against the room it leaves, records the transition
+/// for the body it moves each tick until that body's room is the target (the
 /// lifecycle slot is earliest-sticky and the room transaction dedupes, so
 /// asking again is how a refused or dropped ask is retried), and ends the trip
 /// on arrival. A destination the session does not hold, or a trip that never
@@ -55,7 +55,7 @@ pub struct DepartureSet;
 #[allow(clippy::too_many_arguments)]
 pub fn drive_departures(
     time: Res<ambition_time::WorldTime>,
-    // The live room of the player the trip moves (OW1 Cut A). The sole live
+    // The live room of the body the trip moves (OW1 Cut A). The sole live
     // room was read, so while two rooms were live no level could end.
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     subjects: Query<
@@ -73,6 +73,14 @@ pub fn drive_departures(
             Without<ambition_combat::death_rules::OutOfPlay>,
         ),
     >,
+    // The bodies a departure can name ([`Departure::leave_with`]).
+    named: Query<(
+        &SimId,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        Option<&ambition_characters::control::DrivingParticipant>,
+        Has<ambition_combat::death_rules::OutOfPlay>,
+    )>,
     // Required (C07): every composition that drives departures has the
     // lifecycle-commit slot (measured 2026-10-03 over app_it, the demo suites
     // and the lib tests), as `admit_room_replay` beside it already requires.
@@ -82,31 +90,61 @@ pub fn drive_departures(
     mut admitted: ambition_combat::events::AdmittedReplays,
     mut departures: Query<&mut Departure>,
 ) {
-    let replay_admitted = admitted.read().count() > 0;
+    use ambition_platformer2d_shared_tangle::lifecycle::{live_room_of, LiveBodyId};
+    // The live room of each admitted replay's subject (`None`: nobody's).
+    let replayed: Vec<Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>> =
+        admitted.read().map(|replay| replay.subject.as_ref().and_then(|subject| subject.room)).collect();
     let Some(rooms) = rooms else {
         return;
     };
-    // The player the trip moves, and the room it leaves: that player's own
-    // live room. With no player, the sole live room.
-    let subject = subjects.single().ok().map(|(sim_id, stamp, root, driver)| {
-        (
-            ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::new(
-                sim_id.clone(),
-                ambition_platformer2d_shared_tangle::lifecycle::live_room_of(stamp, root),
-            ),
-            driver,
-        )
+    // The primary player, for a departure that names no body.
+    let primary = subjects.single().ok().map(|(sim_id, stamp, root, driver)| {
+        (LiveBodyId::new(sim_id.clone(), live_room_of(stamp, root)), driver.copied())
     });
-    let Some(definition) = rooms.definition_named(subject.as_ref().and_then(|(subject, _)| subject.room)) else {
-        return;
-    };
-    let spec = rooms.rooms().spec(definition);
-    let active = spec.id.clone();
     for mut departure in &mut departures {
+        if matches!(departure.state, DepartureState::Staying) {
+            continue;
+        }
+        // The body the trip moves, the room it leaves (that body's own live
+        // room; with no body, the sole live room), and whether it can be
+        // moved this tick.
+        let (room, mover) = match departure.body.clone() {
+            None => (primary.as_ref().and_then(|(subject, _)| subject.room), primary.clone()),
+            Some(body) => match named.iter().find(|(sim_id, ..)| **sim_id == body) {
+                Some((sim_id, stamp, root, driver, out_of_play)) => {
+                    let room = live_room_of(stamp, root);
+                    (room, (!out_of_play).then(|| (LiveBodyId::new(sim_id.clone(), room), driver.copied())))
+                }
+                None => {
+                    // Nobody to move: the trip is over, and the level that
+                    // asked sees it end.
+                    bevy::log::warn!(
+                        target: "ambition::room_departure",
+                        "the body `{body}` a level asked to move is gone; its departure ends"
+                    );
+                    departure.state = DepartureState::Staying;
+                    continue;
+                }
+            },
+        };
+        let Some(definition) = rooms.definition_named(room) else {
+            continue;
+        };
+        let spec = rooms.rooms().spec(definition);
+        let active = spec.id.clone();
+        // A named departure's replay is its own room's; the primary's is any.
+        let replay_of_this_room = match &departure.body {
+            None => !replayed.is_empty(),
+            Some(_) => replayed.iter().any(|replayed| replayed.is_none() || *replayed == room),
+        };
+        let replay_request = match (&departure.body, &mover) {
+            (Some(_), Some((subject, _))) => RoomReplayRequested::manual_of(subject.clone()),
+            _ => RoomReplayRequested::manual(),
+        };
         let target = match std::mem::take(&mut departure.state) {
             DepartureState::Staying => continue,
             DepartureState::Replaying { asked } => {
-                if replay_admitted {
+                if replay_of_this_room {
                     // The room is restarting: the trip is over.
                     continue;
                 }
@@ -118,7 +156,7 @@ pub fn drive_departures(
                     );
                     continue;
                 }
-                replay.write(RoomReplayRequested::manual());
+                replay.write(replay_request);
                 departure.state = DepartureState::Replaying {
                     asked: asked + time.sim_dt(),
                 };
@@ -140,7 +178,7 @@ pub fn drive_departures(
                         "the level asked to leave for room `{target}` and never arrived \
                          there in {DEPARTURE_GIVE_UP_S}s; replaying `{active}` instead"
                     );
-                    replay_this_room(&mut departure, &mut replay);
+                    replay_this_room(&mut departure, &mut replay, replay_request);
                     continue;
                 }
                 departure.state = DepartureState::Leaving {
@@ -151,7 +189,7 @@ pub fn drive_departures(
             }
         };
         let Some(target) = target else {
-            replay_this_room(&mut departure, &mut replay);
+            replay_this_room(&mut departure, &mut replay, replay_request);
             continue;
         };
         let Ok(destination) = rooms.rooms().resolve(&target) else {
@@ -160,7 +198,7 @@ pub fn drive_departures(
                 "the level asked to leave for room `{target}`, which this session \
                  does not hold; replaying `{active}` instead"
             );
-            replay_this_room(&mut departure, &mut replay);
+            replay_this_room(&mut departure, &mut replay, replay_request);
             continue;
         };
         if !matches!(departure.state, DepartureState::Leaving { .. }) {
@@ -175,7 +213,7 @@ pub fn drive_departures(
         }
         // No body this tick: keep the trip and ask next tick, until the
         // give-up replays.
-        let Some((subject, driver)) = subject.clone() else {
+        let Some((subject, driver)) = mover else {
             continue;
         };
         let _ = pending.record(
@@ -190,8 +228,8 @@ pub fn drive_departures(
 }
 
 /// Ask for this room again, and keep asking until a replay is admitted.
-fn replay_this_room(departure: &mut Departure, replay: &mut MessageWriter<RoomReplayRequested>) {
-    replay.write(RoomReplayRequested::manual());
+fn replay_this_room(departure: &mut Departure, replay: &mut MessageWriter<RoomReplayRequested>, request: RoomReplayRequested) {
+    replay.write(request);
     departure.state = DepartureState::Replaying { asked: 0.0 };
 }
 

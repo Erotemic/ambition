@@ -225,3 +225,33 @@ fn one_switch_ends_its_own_castle_and_no_other() {
     assert!(broken.is_broken(room, GOAL_GATE), "her castle's gate did not open");
     assert!(!broken.is_broken(other, GOAL_GATE), "the other castle's gate opened");
 }
+
+/// ⭐ The trip out of a castle is its room's, with whoever ended it. Bob takes
+/// her castle's idle switch and plays its ending to the tally: the castle's
+/// own departure asks to move Bob, from Bob's room. Her body stays where it
+/// is, and the mode owner's departure (her warp pipes') is not asked.
+#[test]
+fn a_castle_bob_ends_sends_bob_on_and_leaves_her_be() {
+    use ambition_platformer2d::session::Departure;
+    let mut app = seated_in_the_castle();
+    let (root, room, switch) = her_castle(&mut app);
+    let _bob = a_second_player(&mut app, room, on_the_switch(switch));
+    let body = her(&mut app);
+    let asked = (0..4800).any(|_| {
+        app.update();
+        app.world().get::<Departure>(root).is_some_and(Departure::is_leaving)
+    });
+    let sequence = sequence_in(&mut app, room).expect("the castle keeps its sequence");
+    assert!(asked, "Bob's castle ending never asked to leave: {sequence:?}");
+    let departure = app.world().get::<Departure>(root).cloned().expect("the castle's root carries its departure");
+    assert_eq!(departure.body, Some(SimId::placement("fixture_second_player")), "the castle's trip does not move its taker: {departure:?}");
+    assert_eq!(app.world().get::<InRoomInstance>(body).map(|at| at.0), Some(room), "she left a castle Bob ended");
+    let world = app.world_mut();
+    let owners: Vec<Departure> = world
+        .query_filtered::<&Departure, With<ambition_demo_mary_o::MaryOLevelState>>()
+        .iter(world)
+        .cloned()
+        .collect();
+    assert_eq!(owners.len(), 1, "one mode owner");
+    assert!(!owners[0].is_leaving(), "Bob's castle asked the mode owner's departure: {:?}", owners[0]);
+}

@@ -274,8 +274,18 @@ morning; both are implemented, see **Landed 2026-12-11** after it):
   remain in `flag.rs`, `castle_end.rs` or `bricks.rs`. The first seat whose
   body takes an idle goal is its taker, and the sequence drives that body
   only. The rescue scene is asked in the castle's room (`request_in`). The
-  transfer is still the run's `Departure`, and the authored next room is
-  still its destination.
+  transfer was then still the run's `Departure`, and the authored next room
+  is still its destination.
+- *Room-local departure (2026-12-11, after review).* The trip out of a
+  finished level is its room's too. Each live room root carries its own
+  engine `Departure` beside its sequence; the tally asks it with the taker's
+  body (`Departure::leave_with`). The engine's `drive_departures` moves a
+  named body from that body's own live room (its `next_room`, its seat), and
+  a replay fallback names that body (`RoomReplayRequested::manual_of`), so
+  only a replay of that room ends the trip. A departure that names no body
+  is the primary player's, as before (Sanic, Mary-O's warp pipes). Two
+  castles that end together each send their own taker on, and a castle Bob
+  ends moves Bob, not her.
 - *Witnesses* (`ambition_demo_mary_o_app`):
   `a_castle_is_its_rooms::one_switch_ends_its_own_castle_and_no_other`
   (her lizard dies, the rescue plays in her room only, a second live castle
@@ -285,7 +295,13 @@ morning; both are implemented, see **Landed 2026-12-11** after it):
   `rollback_room_memory::the_end_of_a_castle_resimulates_identically` (a GGRS
   sync test across the press, the bridge, the death and the gate: the boss
   dies once). The one-transfer half stays with
-  `the_switch_ends_the_castle`.
+  `the_switch_ends_the_castle`. The departure:
+  `a_castle_is_its_rooms::a_castle_bob_ends_sends_bob_on_and_leaves_her_be`
+  (the castle's own departure names Bob; her body and the mode owner's
+  departure stay) and, in the engine,
+  `two_players_two_live_rooms::a_departure_that_names_bob_moves_bob_from_his_own_room`
+  (Bob leaves his room for Alice's, his room retires, Alice is not moved),
+  beside its control `a_level_that_ends_beside_another_live_room_sends_its_player_on`.
 
 ### O6 — bind invocation roles through the existing call boundary
 

@@ -80,6 +80,22 @@ across the step down. A neutral hold at rest starts rise, fall, and thrust
 at ticks 0, 15, and 30. `a_held_forward_attack_repeats_its_authored_branch` checks
 repetition and release in the combat system.
 
+In the Godwin Barracks on Hard, Scout stepped out of the Iron Trooper's
+shove, closed the gap, and released the direction after the first
+press. The rise, fall, and thrust hit at ticks 93, 112, and 132.
+Scout kept 60 HP through the thrust. Holding full speed after the first
+hit carried Scout past the Trooper and the next two swings missed.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_barracks player target/robot-barracks-chain.png 864x486 \
+  --renderer plane --player-at 2353,680.3@40 --at-tick 74 --frames 28 --stride 3 \
+  --player-holds right@54 --player-holds none@67 --player-holds left@74 \
+  --player-holds left+attack@91 --player-holds left@92 --player-holds none@93 \
+  --player-holds attack@107 --player-holds none@108 \
+  --player-holds attack@123 --player-holds none@124
+```
+
 ## The second pass (2026-10-12)
 
 Jon, after he played it: the thrust reaches as far as the two swings; the
@@ -159,21 +175,57 @@ What is built (`robot_slash`, in the sprite renderer):
   (the tilt is 96 x 94), up 100 x 98 (the tilt is 87 x 84), down 155 x 39
   on the two sides. World units.
 
+The shared actor view now keeps the walk under an upper-body swing
+(`e7759478d6`). Two Medium takes of the home attack string on the match
+stage used the same positions, velocities, and attack frames. The revised
+actor view steps during recovery and into the next swing.
+`an_actor_keeps_its_walk_under_an_upper_body_swing` checks the clip request.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character player_robot_v3 --verb attack_forward --source-moveset \
+  --target-offset 57,0 --repress 17,34 --overlay off --adapter software \
+  --frames 30 --stride 2 --out target/robot-moving-string
+```
+
+The downward air attack points its blade down during contact in both
+directions. Its former wide arc could hit beside Scout. The narrow thrust
+hit a Goblin at `(8, 0)` and missed at `(53, 0)` and `(-48, 0)` on the
+match stage. Medium takes show the thrust with its contact frames. In
+the Woods, Scout bounced after striking the spider at tick 62. Scout
+landed after the same attack from 88 pixels away.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character player_robot_v3 --verb attack_air_down \
+  --target-offset 8,0 --overlay off --adapter software \
+  --frames 24 --stride 1 --out target/robot-downward-thrust
+```
+
+The upward air attack draws the blade above Scout and cuts back over the
+shoulder. The two active poses supply their own contact shapes. On the
+match stage the cut did 7 damage at `(5, -46)` and `(-15, -42)`. It missed
+at `(60, -43)`, `(-62, -43)`, and `(50, 0)`. Both facings were reviewed
+in Medium takes with the combat overlay off.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character player_robot_v3 --verb attack_air_up --target goblin \
+  --target-offset 5,-46 --overlay off --adapter software \
+  --frames 24 --stride 1 --out target/robot-upward-cut
+```
+
 ## Open
 
-1. **Play it.** Check the contacts and recovery against enemies in an
-   Ambition room. The central hub baseline confirms the movement and
-   repeat behavior. Its Medium capture uses the llvmpipe software driver.
-   GPU play remains open.
-2. The legs under a swing are by the names of the tracks, and for the
-   player only. A body of an NPC that swings in a walk slides.
-3. The up swing and the down swing differ in the body's row and in which
+1. Check the same contacts with the hardware renderer. The central hub
+   and Barracks takes use Medium with the llvmpipe software driver.
+2. The grounded up swing and down swing differ in the body's row and in which
    end of the slash has the light. If that is too quiet, the slash rows can
    differ more.
-4. The other arcs have no direction yet (see the third pass).
-5. `blade_low` roots no one: the robot can walk in a low poke. If the low
+3. The other arcs have no direction yet (see the third pass).
+4. `blade_low` roots no one: the robot can walk in a low poke. If the low
    poke is to stop it, that is one flag.
-6. Enemies were tuned against a jab that rooted. The fastest string is the
+5. Enemies were tuned against a jab that rooted. The fastest string is the
    old jab's pace (one each 0.24 s; the jab was 0.25 s), and it now moves.
 ## The fireball (2026-10-24)
 

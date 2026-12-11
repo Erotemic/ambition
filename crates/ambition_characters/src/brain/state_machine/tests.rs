@@ -1799,6 +1799,18 @@ mod melee_tactics {
         assert!(out.locomotion.x > 0.0, "control: a brute that does not lurk walks under it");
     }
 
+    #[test]
+    fn a_lurker_waits_if_a_long_strike_cannot_reach_the_platform() {
+        let mut brain = brute(MeleeTactics { lurk_px: 100.0, ..Default::default() });
+        let mut snapshot = snap(0.0, ae::Vec2::new(95.0, -60.0));
+        snapshot.melee_reach = Some(132.0);
+        snapshot.melee_rise_reach_px = Some(16.0);
+        assert!(!tick(&mut brain, &snapshot).melee_pressed);
+
+        snapshot.target_pos.y = 20.0;
+        assert!(tick(&mut brain, &snapshot).melee_pressed);
+    }
+
     /// With an ally between it and its foe, it hangs back out of reach; with
     /// the ally behind it, it goes in.
     #[test]

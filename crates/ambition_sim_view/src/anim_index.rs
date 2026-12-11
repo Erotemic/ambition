@@ -611,6 +611,7 @@ struct ActorAnimRow {
     body: Entity,
     id: String,
     frame: ActorAnimFrame,
+    move_legs: Option<CharacterAnim>,
     seen: u64,
     passage_clip: Option<&'static [&'static str]>,
 }
@@ -654,6 +655,7 @@ impl ActorAnimIndex {
                     body: Entity::PLACEHOLDER,
                     id,
                     frame,
+                    move_legs: None,
                     seen: index.generation,
                     passage_clip: None,
                 });
@@ -725,7 +727,7 @@ impl ActorAnimIndex {
         body: Entity,
         id: &str,
         room: Option<LiveRoomInstance>,
-    ) -> (&mut ActorAnimFrame, bool) {
+    ) -> (&mut ActorAnimRow, bool) {
         if let Some(slot) = self.slot_at(position, body) {
             let row = &mut self.rows[slot];
             row.seen = self.generation;
@@ -739,7 +741,7 @@ impl ActorAnimIndex {
                 row.frame.room = room;
                 self.placements_changed = true;
             }
-            return (&mut row.frame, false);
+            return (row, false);
         }
         let slot = self.rows.len();
         self.bodies.insert(body, slot);
@@ -747,6 +749,7 @@ impl ActorAnimIndex {
         self.rows.push(ActorAnimRow {
             body,
             id: id.to_owned(),
+            move_legs: None,
             seen: self.generation,
             passage_clip: None,
             frame: ActorAnimFrame {
@@ -764,7 +767,7 @@ impl ActorAnimIndex {
                 turn: crate::TurnClock::default(),
             },
         });
-        (&mut self.rows[slot].frame, true)
+        (&mut self.rows[slot], true)
     }
 }
 
@@ -779,9 +782,15 @@ pub(crate) fn advance_actor_anim_poses(
     index.begin_rebuild();
     for (position, a) in actors.iter().enumerate() {
         let free = free_pose(a.playback, a.anim_override);
-        let anim = a.anim_override.map_or_else(|| pick_actor_pose(&a), |pose| pose.0);
+        let swing = ambition_combat::moveset::melee_swing_of(a.playback, a.moveset);
+        let anim = a.anim_override.map_or_else(|| pick_actor_pose(&a, swing.as_ref()), |pose| pose.0);
         let anim = crate::pose_view::seated(anim, a.riding);
-        let (frame, added) = index.publish_at(position, a.body, a.feature_id.as_str(), rooms.of(a.body));
+        let (row, added) = index.publish_at(position, a.body, a.feature_id.as_str(), rooms.of(a.body));
+        row.move_legs = a.playback
+            .filter(|playback| playback.spec.upper_body_at(playback.t))
+            .map(|_| crate::pose_view::seated(pick_actor_pose(&a, None), a.riding))
+            .filter(|anim| legs_go_on_under(*anim));
+        let frame = &mut row.frame;
         let facing = ae::mirror_side(a.kin.facing, a.unmirrored);
         if !added {
             frame.stop = frame.stop.next(Some(frame.anim), anim, free, a.control, dt);
@@ -794,8 +803,10 @@ pub(crate) fn advance_actor_anim_poses(
     index.end_rebuild();
 }
 
-fn pick_actor_pose(a: &ActorPoseDataItem<'_, '_>) -> CharacterAnim {
-    let swing = ambition_combat::moveset::melee_swing_of(a.playback, a.moveset);
+fn pick_actor_pose(
+    a: &ActorPoseDataItem<'_, '_>,
+    swing: Option<&ambition_combat::components::MeleeSwing>,
+) -> CharacterAnim {
     ambition_character_sprites::pick_actor_anim(
         a.kin,
         a.ground,
@@ -805,7 +816,7 @@ fn pick_actor_pose(a: &ActorPoseDataItem<'_, '_>) -> CharacterAnim {
         a.env_contact,
         a.abilities,
         a.shield,
-        swing.as_ref(),
+        swing,
         // Gravity-free FLIGHT archetype (parrot / shark): the locomotion
         // tail reads Fly/Idle and the airborne gate is suppressed.
         actor_anim_state(a.health, a.combat, a.anim, a.config.tuning.is_aerial),
@@ -997,7 +1008,8 @@ pub(crate) fn rebuild_actor_anim_index(
         let distance_gait = ClipRequest::distance_gait(a.clocks.1, anim, free);
 
         // A charge takes priority over the move and keeps its clip as a fallback.
-        let clip = a.playback.filter(|playback| !playback.settled()).map(ClipRequest::for_move)
+        let clip = a.playback.filter(|playback| !playback.settled())
+            .map(|playback| ClipRequest::for_move(playback).over_legs(row.move_legs))
             .or_else(|| ClipRequest::movement_blink(anim, a.anim))
             .or_else(|| frame.turn.clip(anim, free))
             .or_else(|| frame.stop.clip(anim, free && distance_gait.is_none()))
@@ -1164,6 +1176,47 @@ mod tests {
         world.get_mut::<BodyCombat>(actor).unwrap().struck_occurrence = 3;
         world.run_schedule(FixedUpdate);
         assert_eq!(sample(world, "tumble"), (2, after.1));
+    }
+
+    #[test]
+    fn an_actor_keeps_its_walk_under_an_upper_body_swing() {
+        use ambition_characters::brain::action_set::{MeleeActionSpec, SwipeSpec};
+        use ambition_combat::moveset::ActorMoveset;
+        use ambition_entity_catalog::{MoveWindow, WindowTag, ATTACK_VERB};
+
+        let mut app = App::new();
+        app.init_resource::<ActorAnimIndex>()
+            .add_systems(FixedUpdate, advance_actor_anim_poses)
+            .add_systems(Update, rebuild_actor_anim_index);
+        let actor = spawn_pose_fixture(&mut app, "walker");
+        let mut moveset = ambition_characters::moveset_prefabs::build_actor_moveset(
+            None, Some(&MeleeActionSpec::Swipe(SwipeSpec::STRIKER_DEFAULT)), None, None,
+        ).unwrap();
+        let attack = &moveset.verbs[ATTACK_VERB];
+        let spec = moveset.moves.iter_mut().find(|spec| spec.id == *attack).unwrap();
+        spec.windows.push(MoveWindow {
+            start_s: 0.0,
+            end_s: 0.2,
+            tag: WindowTag::UpperBody,
+            volumes: Vec::new(),
+            motion_scale: 1.0,
+            sustain_effect: None,
+        });
+        let mut playback = MovePlayback::new(spec.clone(), 1.0);
+        playback.t = 0.1;
+        let world = app.world_mut();
+        world.entity_mut(actor).insert((ActorMoveset(moveset), playback));
+        world.get_mut::<BodyKinematics>(actor).unwrap().vel.x = 100.0;
+        world.run_schedule(FixedUpdate);
+        world.run_schedule(Update);
+        let frame = world.resource::<ActorAnimIndex>().get("walker").unwrap();
+        assert_eq!(frame.clip.as_ref().unwrap().head().legs, Some(CharacterAnim::Walk));
+
+        world.get_mut::<MovePlayback>(actor).unwrap().t = 0.3;
+        world.run_schedule(FixedUpdate);
+        world.run_schedule(Update);
+        let frame = world.resource::<ActorAnimIndex>().get("walker").unwrap();
+        assert_eq!(frame.clip.as_ref().unwrap().head().legs, None);
     }
 
     #[test]

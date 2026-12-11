@@ -1,0 +1,89 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_exploding_mite",
+            contracts: (moveset: Some((
+                verbs: {"attack": "fuse_bite"},
+                moves: [(
+                    id: "fuse_bite",
+                    display_name: Some("Fuse Bite"),
+                    clip: (clip: "slash", fallbacks: ["idle"]),
+                    duration_s: 0.585,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.26, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.26, end_s: 0.39, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (17.0, 8.0), half_extents: (7.0, 8.0)),
+                            damage: 1, knockback: 100.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.39, end_s: 0.585, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.26, kind: Impulse(local: (89.0, 0.0), mode: Set)),
+                        (at_s: 0.26, kind: HoldVelocity(seconds: 0.13)),
+                        (at_s: 0.39, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "npc_dividing_mite",
+            contracts: (moveset: Some((
+                verbs: {"attack": "cell_bite"},
+                moves: [(
+                    id: "cell_bite",
+                    display_name: Some("Cell Bite"),
+                    clip: (clip: "slash", fallbacks: ["idle"]),
+                    duration_s: 0.80,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.40, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.40, end_s: 0.56, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (22.0, 7.0), half_extents: (8.0, 8.0)),
+                            damage: 1, knockback: 130.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.14)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.56, end_s: 0.80, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.40, kind: Impulse(local: (70.0, 0.0), mode: Set)),
+                        (at_s: 0.40, kind: HoldVelocity(seconds: 0.16)),
+                        (at_s: 0.56, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "npc_dividing_mite_half",
+            contracts: (moveset: Some((
+                verbs: {"attack": "half_bite"},
+                moves: [(
+                    id: "half_bite",
+                    display_name: Some("Half Bite"),
+                    clip: (clip: "slash", fallbacks: ["idle"]),
+                    duration_s: 0.48,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.24, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.24, end_s: 0.36, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (13.0, 6.0), half_extents: (7.0, 8.0)),
+                            damage: 1, knockback: 94.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.36, end_s: 0.48, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.24, kind: Impulse(local: (76.0, 0.0), mode: Set)),
+                        (at_s: 0.24, kind: HoldVelocity(seconds: 0.12)),
+                        (at_s: 0.36, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

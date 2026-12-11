@@ -42,7 +42,7 @@
             chase_effort: 0.74,
             attack_cooldown_s: 0.32,
             shares_sightings: false,
-            tactics: (notice_s: 0.35, backs_out_of_melee_gap: true, waits_its_turn: true),
+            tactics: (notice_s: 0.35, backs_out_of_melee_gap: true, lurk_px: 62.0, waits_its_turn: true),
         ),
         "cyclops_defender": (
             template: MeleeBrute,
@@ -67,7 +67,7 @@
             attack_cooldown_s: 0.9,
             retreat_after_swing_s: 0.35,
             shares_sightings: false,
-            tactics: (notice_s: 0.45, waits_its_turn: true, backs_out_of_melee_gap: true),
+            tactics: (notice_s: 0.45, lurk_px: 118.0, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
         // It breathes fire from a standoff, and claws and bites a foe that
         // comes in close.
@@ -195,8 +195,8 @@
             attack_range: 140.0,
             patrol_effort: 0.5,
             chase_effort: 1.0,
-            // The telegraph (Jon 2026-10-30: "notice, space, telegraph, attack"): it plants and aims (its windup row) before it fires.
-            ranged_volley: Some((windup_s: 0.45, firing_s: 0.2, recovery_s: 1.0)),
+            // The ranger braces and locks the shot before firing once.
+            ranged_volley: Some((windup_s: 0.55, firing_s: 0.0, recovery_s: 1.18)),
             // First sight (the lookout's and the navigator's `notice` rows): the
             // cutlass up, the free hand pointing you out, a hail.
             tactics: (notice_s: 0.35),
@@ -579,17 +579,14 @@
         // A half's snap: its mandibles are smaller and quicker.
         "dividing_mite_half_swipe": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.24, active_s: 0.08, recover_s: 0.30, damage: 1, reach_px: 24.0)),
         ),
         "dividing_mite_swipe": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.30, active_s: 0.10, recover_s: 0.34, damage: 1, reach_px: 30.0)),
         ),
         // It snaps with its mandibles. It goes off only when it dies: the
         // blast is its death trait, at the end of its death row (the fuse).
         "exploding_mite_snap": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 28.0)),
         ),
         "goblin_raid_sword": (
             move_style: Walk,
@@ -614,9 +611,16 @@
             melee: Some(Swipe(windup_s: 0.26, active_s: 0.09, recover_s: 0.30, damage: 2, reach_px: 44.0, armored: true)),
         ),
         // The standoff shooter. Its fire cooldown lives on its policy.
-        "pirate_bolt": (
+        "pirate_flintlock": (
             move_style: Walk,
-            ranged: Some(Bolt(speed: 500.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Pistol,
+                speed: 500.0,
+                damage: 1,
+                visual: Some("pistol_round"),
+                discharge: Some((muzzle: Offset(x: 0.21, y: -0.13), recoil: 42.0,
+                    fire_sfx: Some("enemy.pirate.pistol_shoot"))),
+            ))),
         ),
         "shark_bite": (
             move_style: Float,
@@ -914,7 +918,6 @@
         ),
         "aurochs_charge": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.75, active_s: 0.4, recover_s: 1.0, damage: 3, reach_px: 66.0, step_px: 0.0, rush_px: 260.0, armored: true)),
         ),
         // A stationary stinger; the explicit move table places the damage at the cursor tip.
         "dangling_pointer_sting": (
@@ -1019,7 +1022,6 @@
         ),
         "steppe_wolf_lunge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 120.0)),
         ),
         "life_spaceship_dash": (
             move_style: Float,
@@ -1060,7 +1062,6 @@
         ),
         "coral_crab_pinch": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.35, active_s: 0.1, recover_s: 0.4, damage: 1, reach_px: 30.0)),
         ),
         "monsoon_squall_rain": (
             move_style: Float,
@@ -1093,7 +1094,6 @@
         // throws coins, and swats with his money sack when you come close.
         "steam_automaton_punch": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.9, active_s: 0.25, recover_s: 1.1, damage: 3, reach_px: 56.0, step_px: 12.0, rush_px: 0.0, armored: true)),
         ),
         "soot_sprite_rush": (
             move_style: Float,
@@ -1119,7 +1119,6 @@
         ),
         "cave_lion_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.3, recover_s: 0.7, damage: 2, reach_px: 50.0, step_px: 0.0, rush_px: 200.0)),
         ),
         "hippo_chomp": (
             move_style: WalkHeavy,
@@ -1161,7 +1160,6 @@
         ),
         "clouded_leopard_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.55, active_s: 0.3, recover_s: 0.7, damage: 2, reach_px: 48.0, step_px: 0.0, rush_px: 210.0)),
         ),
         // The tanuki puffs itself up (its windup row) and bowls into you.
         "tanuki_bowl": (
@@ -1261,7 +1259,6 @@
         // aglow and spits molten bronze from a distance.
         "tiger_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.3, recover_s: 0.8, damage: 2, reach_px: 60.0, step_px: 0.0, rush_px: 220.0)),
         ),
         "indus_unicorn_charge": (
             move_style: Walk,
@@ -1283,11 +1280,9 @@
         // with its dagger claw.
         "smilodon_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.3, recover_s: 0.9, damage: 2, reach_px: 64.0, step_px: 0.0, rush_px: 210.0)),
         ),
         "jaguar_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.45, active_s: 0.25, recover_s: 0.6, damage: 2, reach_px: 56.0, step_px: 0.0, rush_px: 190.0)),
         ),
         "llama_spit": (
             move_style: Walk,
@@ -1330,7 +1325,6 @@
         // its tail lashing (its windup row), then darts in and bites.
         "coconut_crab_pinch": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.5, active_s: 0.12, recover_s: 0.55, damage: 2, reach_px: 40.0)),
         ),
         "frigatebird_swoop": (
             move_style: Float,
@@ -1359,29 +1353,15 @@
             melee: Some(Lunge(windup_s: 0.5, active_s: 0.3, recover_s: 0.6, damage: 1, reach_px: 44.0, step_px: 0.0, rush_px: 220.0)),
         ),
 
-        // The haunted floors of Hylbert's Hotel (Jon, 2026-10-31: spectral
-        // enemies with attacks and hitboxes). Each attack's times match its
-        // sheet's `attack_side` row (`targets/characters/<id>.py`); its reach
-        // is its hitbox in front of it. Change them together.
-        // The Eigenghost lances along its eigenvector: it squeezes across
-        // (frames 0-3, 70 ms), its arm springs out (4-5), and it eases back.
+        // The movesets for the Hotel ghosts name their contact poses.
         "eigenghost_lance": (
             move_style: Float,
-            melee: Some(Swipe(windup_s: 0.28, active_s: 0.14, recover_s: 0.42, damage: 1, reach_px: 46.0)),
         ),
-        // The Spectral Perturbation's core lunge: its ring tilts and shards
-        // draw in (0-4, 60 ms), it darts, committed (5-8), and hangs splayed
-        // and open after (9-13): the punish window.
         "spectral_perturbation_lunge": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.30, active_s: 0.24, recover_s: 0.50, damage: 1, reach_px: 40.0, step_px: 0.0, rush_px: 190.0)),
         ),
-        // The Decomposing Specter's spectral slash: it coils and raises its
-        // claw (0-3), holds the tell (4-6), sweeps a wide crescent (7-10),
-        // and slumps open (11-15).
         "decomposing_specter_slash": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.42, active_s: 0.24, recover_s: 0.45, damage: 2, reach_px: 58.0)),
         ),
         // The Barrow Wight lifts its grave marker, brings it down, and pulls it off the floor.
         "barrow_wight_slam": (
@@ -1433,7 +1413,6 @@
         ),
         "fantasy_bellback_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.65, active_s: 0.22, recover_s: 0.90, damage: 3, reach_px: 42.0, step_px: 0.0, rush_px: 92.0)),
         ),
         // The Barrow King winds up his claw across the first seven frames
         // of his attack row and sweeps on frames 7–10. He is armored once
@@ -1442,12 +1421,8 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.24, recover_s: 0.68, damage: 4, reach_px: 58.0, armored: true)),
         ),
-        // The Shift Operator's shove: she raises and turns her key (0-3, 70
-        // ms), shoves a wave of chevrons one room along (4-6), and leans out,
-        // open, after (7-9).
         "shift_operator_shove": (
             move_style: Float,
-            melee: Some(Swipe(windup_s: 0.28, active_s: 0.21, recover_s: 0.40, damage: 1, reach_px: 62.0)),
         ),
         // The Quantum Die's spooky action at a distance: its entangled twin
         // forms ahead and the thread draws taut (0-4, 65 ms), it collapses
@@ -1894,7 +1869,6 @@
         // Gargoyle: a heavy claw rake with a long recovery.
         "giant_spider_bite": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.48, active_s: 0.14, recover_s: 0.46, damage: 1, reach_px: 42.0, step_px: 0.0, rush_px: 72.0)),
         ),
         // Chupacabra: a fast crouching lunge and bite. Renderer: 400/125/475 ms.
         "chupacabra_bite": (
@@ -1939,11 +1913,9 @@
         ),
         "treant_branch_sweep": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.84, active_s: 0.24, recover_s: 0.92, damage: 3, reach_px: 76.0, armored: true)),
         ),
         "gargoyle_rake": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.66, active_s: 0.18, recover_s: 0.84, damage: 2, reach_px: 62.0)),
         ),
         // Air elemental: a quick gusting lash from a hovering cloud spirit.
         "air_elemental_gust": (
@@ -3099,7 +3071,7 @@
             standing_height: Some(65.0),
             composition: None,
             default_brain: "",
-            default_action_set: "pirate_bolt",
+            default_action_set: "pirate_flintlock",
             provoked_profile: Some("pirate_boarder"),
             // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
             // and each shape's policy is a shared `autonomous_profiles` entry. The run
@@ -3127,7 +3099,7 @@
             standing_height: Some(67.0),
             composition: None,
             default_brain: "",
-            default_action_set: "pirate_bolt",
+            default_action_set: "pirate_flintlock",
             provoked_profile: Some("pirate_boarder"),
             // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
             // and each shape's policy is a shared `autonomous_profiles` entry. The run
@@ -5132,12 +5104,13 @@
             // No contact damage: a touch that hurt gave its foe the post-hit
             // grace that the blast then landed in.
             autonomous_profile: Some((
-                template: Smash,
+                template: MeleeBrute,
                 aggro_radius: 460.0,
                 attack_range: 50.0,
+                attack_cooldown_s: 0.50,
+                tactics: (notice_s: 0.25, backs_out_of_melee_gap: true, waits_its_turn: true),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "robot"],
             cues: (tell: Some("enemy.exploding_mite.tell"), swing: Some("enemy.exploding_mite.swing")),
         barks: (
@@ -5174,11 +5147,12 @@
             // platformer has no business knowing what an Ambition mite becomes.
             death_traits: Some((divides_into: Some("npc_dividing_mite_half"), death_sound: Some("enemy.slime.split"), corpse: Some(Gone))),
             locomotion: Some((run_speed: 130.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.70, amount: 1)),
             autonomous_profile: Some((
-                template: Smash,
+                template: MeleeBrute,
                 aggro_radius: 380.0,
                 attack_range: 55.0,
+                attack_cooldown_s: 0.55,
+                tactics: (notice_s: 0.30, backs_out_of_melee_gap: true, waits_its_turn: true),
             )),
             max_health: Some(4),
             tags: ["enemy", "robot"],
@@ -5205,11 +5179,12 @@
             // not split again.
             death_traits: Some((corpse: Some(Vanish))),
             locomotion: Some((run_speed: 175.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.60, amount: 1)),
             autonomous_profile: Some((
-                template: Smash,
+                template: MeleeBrute,
                 aggro_radius: 380.0,
                 attack_range: 45.0,
+                attack_cooldown_s: 0.46,
+                tactics: (notice_s: 0.18, backs_out_of_melee_gap: true, waits_its_turn: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "robot"],
@@ -9093,7 +9068,6 @@
             composition: None,
             default_action_set: "eigenghost_lance",
             locomotion: Some((run_speed: 90.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.4, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 520.0,
@@ -9124,7 +9098,6 @@
             composition: None,
             default_action_set: "spectral_perturbation_lunge",
             locomotion: Some((run_speed: 120.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.45, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 640.0,
@@ -9164,10 +9137,9 @@
                 chase_effort: 0.8,
                 retreat_after_swing_s: 0.45,
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "spectral", "undead", "math", "hylberts_hotel"],
             cues: (notice: Some("enemy.decomposing_specter.notice"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.decomposing_specter.swing"), hit: Some("enemy.decomposing_specter.hit")),
         barks: (
@@ -9487,7 +9459,6 @@
             composition: None,
             default_action_set: "shift_operator_shove",
             locomotion: Some((run_speed: 95.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 560.0,
@@ -10613,7 +10584,6 @@
             composition: None,
             default_action_set: "aurochs_charge",
             locomotion: Some((run_speed: 110.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.7, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 600.0,
@@ -10622,7 +10592,7 @@
                 chase_effort: 0.9,
                 // Slow between charges: the gap is the opening.
                 attack_cooldown_s: 1.1,
-                tactics: (notice_s: 0.6, footsies: Some((hold_px: 180.0, wait_s: 0.8))),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true, footsies: Some((hold_px: 180.0, wait_s: 0.8))),
             )),
             max_health: Some(10),
             mass: Some(7.0),
@@ -11490,10 +11460,10 @@
                 // In with the lunge, and out again before you turn.
                 retreat_after_swing_s: 0.4,
                 attack_cooldown_s: 0.6,
-                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.3, backs_out_of_melee_gap: true, waits_its_turn: true,
+                    footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "steppe", "beast"],
         barks: (
             on_hit: ["Yip!", "Grrr. Noted."],
@@ -11557,10 +11527,10 @@
                 // A scuttle in, one snap, and sideways out again.
                 retreat_after_swing_s: 0.35,
                 attack_cooldown_s: 0.45,
-                tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 60.0, wait_s: 0.5)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.35, backs_out_of_melee_gap: true, waits_its_turn: true,
+                    footsies: Some((hold_px: 60.0, wait_s: 0.5)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "sea"],
         barks: (
             on_hit: ["Not the reef!", "Clack! Clack!"],
@@ -11723,7 +11693,6 @@
             composition: None,
             default_action_set: "steam_automaton_punch",
             locomotion: Some((run_speed: 80.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,
@@ -11732,7 +11701,7 @@
                 chase_effort: 0.8,
                 // The pressure is spent after the punch: that is the opening.
                 attack_cooldown_s: 1.2,
-                tactics: (notice_s: 0.6),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
             )),
             max_health: Some(10),
             mass: Some(6.0),
@@ -12070,10 +12039,11 @@
                 patrol_effort: 0.5,
                 chase_effort: 1.0,
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 150.0, wait_s: 0.7)), flinch_back_s: 0.3),
+                retreat_after_swing_s: 0.28,
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 150.0, wait_s: 0.7)), flinch_back_s: 0.3),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "taiwan", "beast"],
         barks: (
             on_hit: ["*a hiss through very long teeth*", "*its tail lashes*"],
@@ -12508,7 +12478,6 @@
             composition: None,
             default_action_set: "cave_lion_pounce",
             locomotion: Some((run_speed: 200.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 600.0,
@@ -12517,7 +12486,8 @@
                 chase_effort: 0.9,
                 // It stalks to a pounce's length, crouches, and leaps.
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 160.0, wait_s: 0.7)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 160.0, wait_s: 0.7)), flinch_back_s: 0.3),
             )),
             max_health: Some(6),
             mass: Some(4.0),
@@ -12735,11 +12705,10 @@
                 chase_effort: 0.9,
                 // It keeps a pounce away, crouches, and leaps.
                 attack_cooldown_s: 1.0,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 160.0, wait_s: 0.7))),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true, footsies: Some((hold_px: 160.0, wait_s: 0.7))),
             )),
             max_health: Some(6),
             mass: Some(4.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "south_asia", "cat"],
         barks: (
             on_hit: ["RRRAOWR!", "*a flat-eared snarl*"],
@@ -12845,11 +12814,10 @@
                 chase_effort: 0.9,
                 // It keeps a pounce away, crouches, and leaps.
                 attack_cooldown_s: 1.1,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 150.0, wait_s: 0.7))),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
             )),
             max_health: Some(6),
             mass: Some(4.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "beringia", "cat"],
         barks: (
             on_hit: ["RRRAWR!", "Mind the teeth. They break, you know."],
@@ -12882,11 +12850,11 @@
                 // In with the pounce, and away into the maize again.
                 retreat_after_swing_s: 0.4,
                 attack_cooldown_s: 0.8,
-                tactics: (notice_s: 0.4, footsies: Some((hold_px: 130.0, wait_s: 0.5)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 130.0, wait_s: 0.5)), flinch_back_s: 0.3),
             )),
             max_health: Some(4),
             mass: Some(2.5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "first_maize", "cat"],
         barks: (
             on_hit: ["Hrrff!", "Not the spots!"],
@@ -13132,7 +13100,6 @@
             composition: None,
             default_action_set: "coconut_crab_pinch",
             locomotion: Some((run_speed: 150.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 440.0,
@@ -13142,7 +13109,8 @@
                 // A pinch, and a slow step back sideways with the claw up.
                 retreat_after_swing_s: 0.45,
                 attack_cooldown_s: 0.8,
-                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.6)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.45, backs_out_of_melee_gap: true, waits_its_turn: true,
+                    footsies: Some((hold_px: 80.0, wait_s: 0.6)), flinch_back_s: 0.3),
             )),
             max_health: Some(5),
             mass: Some(2.5),
@@ -14040,10 +14008,9 @@
             abilities: Some([Walk, Attack]),
             autonomous_profile: Some((template: MeleeBrute, aggro_radius: 270.0, attack_range: 106.0,
                 patrol_effort: 0.25, chase_effort: 0.72, attack_cooldown_s: 1.35,
-                shares_sightings: false, tactics: (notice_s: 0.62))),
+                shares_sightings: false, tactics: (notice_s: 0.62, backs_out_of_melee_gap: true))),
             max_health: Some(12),
             poise: Some(2),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["fantasy", "animal", "goat", "enemy"],
             fallback_dialogue: ["The goat stamps and takes a step back."],
         ),
@@ -14150,16 +14117,24 @@
         "npc_goblin_scavenger": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin Scavenger",
+            gesture_hand: Far,
             manifest: "sprites/full/goblin_raider_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
-            default_action_set: "striker_swipe",
+            default_action_set: "bare_hands",
             held_item: Some("gun_sword"),
-            attack_vfx: Some("goblin_strike_fx"),
             locomotion: Some((run_speed: 180.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.80, amount: 1)),
-            named_autonomous_profile: Some("medium_striker"),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 325.0,
+                attack_range: 300.0,
+                patrol_effort: 0.2,
+                chase_effort: 0.65,
+                ranged_volley: Some((windup_s: 0.50, firing_s: 0.0, recovery_s: 0.95)),
+                tactics: (backs_out_of_melee_gap: true),
+            )),
+            cues: (tell: Some("enemy.pirate_lookout.tell")),
             max_health: Some(8),
             tags: ["enemy", "intro", "valley_outskirts", "goblin"],
             barks: (
@@ -19370,6 +19345,45 @@
         ),
         // The first slice west of Dry Dock: Halfway Siding, the Number 9
         // freight, Clinker Flats (`techno-western-frontier-first-slice.md`).
+        "npc_capital_dispatcher": (
+            display_name: "Nell Valera",
+            manifest: "sprites/full/capital_dispatcher_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(66.3),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (idle: ["Keep the baggage line clear."]),
+        ),
+        "npc_capital_vendor": (
+            display_name: "Rima Cole",
+            manifest: "sprites/full/capital_vendor_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(62.0),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (idle: ["Fresh rolls on the left."]),
+        ),
+        "npc_capital_salvager": (
+            display_name: "Merritt Voss",
+            manifest: "sprites/full/capital_salvager_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(68.1),
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            locomotion_preset: Some("hall_walk"),
+            tags: ["townsfolk", "frontier", "peaceful"],
+            cast: (importance: Background),
+            barks: (idle: ["Brass low, steel high."]),
+        ),
         "npc_frontier_station_agent": (
             display_name: "Augusta Pell",
             // A human, the station agent of Halfway Siding.
@@ -20838,10 +20852,9 @@
                 retreat_after_swing_s: 0.45,
                 attack_cooldown_s: 0.85,
                 shares_sightings: false,
-                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25),
+                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "spider", "arachnid"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -21030,11 +21043,10 @@
                 patrol_effort: 0.30,
                 chase_effort: 0.78,
                 shares_sightings: false,
-                tactics: (notice_s: 0.52),
-                ranged_volley: Some((windup_s: 0.72, firing_s: 0.18, recovery_s: 1.10)),
+                tactics: (notice_s: 0.52, backs_out_of_melee_gap: true),
+                ranged_volley: Some((windup_s: 0.72, firing_s: 0.0, recovery_s: 1.10)),
             )),
             max_health: Some(9),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "manticore", "quadruped", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -21063,11 +21075,10 @@
                 chase_effort: 0.78,
                 shares_sightings: false,
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.52),
+                tactics: (notice_s: 0.52, backs_out_of_melee_gap: true),
             )),
             max_health: Some(12),
             mass: Some(6.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "treant", "plant", "wood", "multileg", "rooted"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -21096,11 +21107,10 @@
                 chase_effort: 0.80,
                 attack_cooldown_s: 1.10,
                 shares_sightings: false,
-                tactics: (notice_s: 0.52, waits_its_turn: true),
+                tactics: (notice_s: 0.52, waits_its_turn: true, backs_out_of_melee_gap: true),
             )),
             max_health: Some(7),
             mass: Some(4.5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "gargoyle", "stone", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (

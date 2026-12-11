@@ -3079,21 +3079,29 @@ impl MoveSpec {
         self.strike_bounds().far_side
     }
 
-    /// The side and downward reach of the authored contact regions.
+    /// The reach of the authored contact regions in body-local axes.
     pub fn strike_bounds(&self) -> StrikeReach {
-        let (near, far, down) = self.windows
+        let (near, far, up, down) = self.windows
             .iter()
             .filter(|w| matches!(w.tag, WindowTag::Active))
             .flat_map(|w| &w.volumes)
             .filter(|v| v.can_hit())
-            .fold((f32::INFINITY, 0.0_f32, 0.0_f32), |(near, far, down), volume| {
+            .fold((f32::INFINITY, 0.0_f32, 0.0_f32, 0.0_f32), |(near, far, up, down), volume| {
                 let bounds = volume.shape.coverage_box();
                 let inside = if volume.geometry.is_moveset() { bounds.min.0 } else { 0.0 };
-                (near.min(inside), far.max(bounds.max.0), down.max(bounds.max.1))
+                (near.min(inside), far.max(bounds.max.0), up.max(-bounds.min.1), down.max(bounds.max.1))
             });
-        let capture_reach = self.active_captures().map(|p| p.reach_x()).reduce(f32::max);
-        let near_side = if capture_reach.is_some() || !near.is_finite() { 0.0 } else { near.max(0.0) };
-        StrikeReach { near_side, far_side: far.max(capture_reach.unwrap_or(0.0)), down }
+        let mut reach = StrikeReach { near_side: near.max(0.0), far_side: far, up, down };
+        if !near.is_finite() {
+            reach.near_side = 0.0;
+        }
+        for capture in self.active_captures() {
+            let (min, _) = capture.coverage();
+            reach.near_side = 0.0;
+            reach.far_side = reach.far_side.max(capture.reach_x());
+            reach.up = reach.up.max(-min.1);
+        }
+        reach
     }
 
     /// Time until the first active hit, capture, or sustained hazard.
@@ -3410,6 +3418,8 @@ pub struct StrikeReach {
     pub near_side: f32,
     /// The farthest contact along the facing direction.
     pub far_side: f32,
+    /// The farthest contact above the body center.
+    pub up: f32,
     /// The farthest contact toward the body's feet.
     pub down: f32,
 }

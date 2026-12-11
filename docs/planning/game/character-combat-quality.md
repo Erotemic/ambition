@@ -372,7 +372,9 @@ both directions with ordinary movement inputs.
   space and landed a 2-damage thrust at the spearhead. The second facing
   showed the same tell and contact. Scout stepped out of the lane and took
   no damage, then reduced the Kobold from 6 to 5 HP on the way back in.
-  Ledge behavior still needs review.
+  The Drake and Kobold wait beside the high platforms and resume their
+  attacks when Scout returns to the floor.
+  [Ledge takes](enemy-patterns.md#drake-and-kobold-ledge-spacing).
 - In `intro_barrow_reliquary`, grounded Scout stood below the original cold
   stream. The door now opens during the windup. The lower shelf emits the
   stream through a matching hit region that deals 3 damage to standing
@@ -595,6 +597,71 @@ from the drop. Both attacks leave time for a counter.
 brings his cutlass down into a low lane. Each cut follows its weapon
 and leaves time for Scout to hit back.
 [Live review](enemy-patterns.md#pirate-cutlasses).
+
+**Pirate Lookout.** The Lookout aims, holds the pistol while it fires,
+and recoils after the round leaves the muzzle. Scout jumped the shot
+and hit during recovery. [Live review](enemy-patterns.md#pirate-flintlock).
+
+**Mounted pirates.** The Raiders and Iron Mary keep their aiming poses
+at release. Mary's rounds leave the held gun-sword on her shark.
+[Live review](enemy-patterns.md#mounted-pirate-gun-swords).
+
+**Woods spider and gargoyle.** The spider drives its fangs forward.
+The gargoyle brings a forepaw down into the ground lane. Scout can
+avoid either strike and hit during recovery at full health. The
+gargoyle's rake passes below Scout on the raised Cistern footing.
+[Live review](enemy-patterns.md#woods-spider-and-gargoyle).
+
+**Bellback and Manticore.** The goat lowers its horns before charging.
+The Manticore uses a forepaw at close range and locks a tail shot from
+farther away. Scout jumped over each close strike and hit during recovery.
+[Live review](enemy-patterns.md#bellback-and-manticore).
+
+**Treant.** The branch sweeps the close ground lane. The roots crack
+the floor farther ahead before the spikes rise. Scout can jump the
+branch or step inside the spike lane and hit during recovery.
+[Live review](enemy-patterns.md#treant-branch-and-roots).
+
+**Hotel ghosts.** The Eigenghost stretches its vector, the Spectral
+Perturbation dives through a low lane, and the Decomposing Specter
+sweeps its claw. Scout can avoid each attack and return during recovery.
+[Live review](enemy-patterns.md#hotel-ghosts).
+
+**Steppe Wolf and Aurochs.** The wolf springs and bites, then backs away.
+The Aurochs drives its horns through the ground lane and stops for a head
+toss. Scout can step clear of either attack and return during recovery.
+[Live review](enemy-patterns.md#steppe-wolf-and-aurochs).
+
+**Steam Automaton.** The pressure gauge and piston share a charge, strike,
+and vent cycle. The piston strikes at Scout's torso height. Scout can
+step out and return during the vent at full health.
+[Live review](enemy-patterns.md#steam-automaton).
+
+**Jaguar and Tiger.** The forepaw reach follows the pounce. Scout can
+jump the attack and hit during landing recovery. The Jaguar can retreat
+sooner. The Tiger covers more ground and leaves a longer opening.
+[Live review](enemy-patterns.md#jaguar-and-tiger).
+
+**Coconut Crab and Coral Crab.** Each crab raises its claw, snaps in the
+ground lane, and scuttles back. The larger crab takes longer to commit.
+Scout can jump both strikes and return during recovery.
+[Live review](enemy-patterns.md#coconut-crab-and-coral-crab).
+
+**Cave Lion, Clouded Leopard, and Smilodon.** The lion uses a long
+forepaw strike, the leopard a quick pounce, and Smilodon a lower leap
+with a delayed bite. Scout can jump each and hit during recovery.
+[Live review](enemy-patterns.md#cave-lion-clouded-leopard-and-smilodon).
+
+**Mites.** The mandibles give each bite its own tell and contact. Scout
+can jump the bite and hit during recovery. The Exploding Mite burns
+its fuse after death. The Dividing Mite's halves approach and bite
+after the split.
+[Live review](enemy-patterns.md#exploding-and-dividing-mites).
+
+**Shift Operator.** The key sends the chevrons down to Scout's lane.
+Their visible path supplies the contact shape. Scout can cross behind
+the key and hit during recovery.
+[Live review](enemy-patterns.md#shift-operator).
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

@@ -245,6 +245,43 @@ conscript starts on the wall. The spectral wolf starts on the road.
 - **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`, `math_town_interiors.rs` (`the_gate_hall_opens_on_the_street_floors_level`).
 
+## Western capital
+
+The Iron Road wraps around the Frontier. The railway and the desert
+road share each room. The train stands on the upper route. A fall between
+cars lands on the road below. Strandbeests roam the flat road.
+
+From Halfway Siding, cross the trestle to Sprocket Row and take the stairs
+at the passenger station. A drop through the loose planks on the bridge
+leads to the Number 9 freight. The station platforms have a stair to the
+desert road. Clinker Flats and Dry Dock have their own station entrances.
+
+The eastbound route from the Siding platform to the Capital platform
+covers 28,672 world units. The full loop covers 64,944. Both routes wrap
+at the seam between the Outer Salt Plain and the West Salt Plain.
+`rail_belt.py` assigns the rail and road links from the same room order.
+New town spokes can use either route at a station.
+
+The capital extends east from its passenger terminus through Terrace
+Market, the salvage yard, the Waterworks, the Civic Concourse, and
+Copper Ward. The terminus and market share a raised walk. A second walk
+links the salvage yard to Copper Ward. The Civic Concourse has a stair
+to Civic Heights. Copper Ward has its own railway platform.
+
+Oiler's workshop has a front door on the market and a loading bay in
+the salvage yard. Take the street or pass through the workshop to
+return to the market.
+
+Dial `SIDELINE` to arrive at the Civic Concourse gate.
+
+Nell Valera dispatches trains, Rima Cole sells bread, and Merritt Voss
+sorts salvage. Galwah writes above the market. Oiler and Fia work at
+separate benches in the workshop.
+
+The Frontier room generator reads the capital layout from `capital.py`.
+The city uses a room-space skyline card behind the station, market
+buildings, and yard.
+
 ## Not yet
 
 - **A hit-breakable wall** (`district_kit.breakable_wall`, broken for good in the save) is the other kind of secret: the catacombs' cracked wall hides the ossuary of the other founders. A breakable draws UNDER the room's scenery (the block band), so the room's art leaves a window over it (the canvas's alpha cut away).

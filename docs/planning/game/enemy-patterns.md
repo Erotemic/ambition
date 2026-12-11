@@ -380,6 +380,11 @@ Tower platform. Scout stepped out of the strike and hit back at
 tick 125 with 60 HP in the Gatehouse. The renderer tests cover its
 gait on floors, ramps, walls, and ceilings.
 
+The crawler now uses its attachment frame to aim and pursue while it clings.
+In the paired wall fixtures, Scout stood below the crawler and 5 px toward
+the room. Both crawlers faced down and hit for 2 HP at tick 91 on Hard while
+still attached. The Gatehouse floor check hit for 2 HP at tick 104.
+
 ```bash
 AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
   castle_godwin_gatehouse player target/searchlight-counter.png 864x486 \
@@ -511,13 +516,290 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds right+attack@131 --player-holds right@132 --player-holds none@137
 ```
 
-## Not yet
+## Pirate flintlock
 
-- The Drake and Kobold Spearman use `backs_out_of_melee_gap`. The body
-  supplies the near edge of its current strike. The controller can step back
-  before starting the attack. Rendered Sandbox takes show both attacks
-  reaching Scout after a backstep. Ledge behavior needs review.
-  [Combat quality review](character-combat-quality.md#first-vertical-slice).
+The Lookout holds the pistol through aim, muzzle flash, and recoil.
+The projectile leaves the barrel. In the Lighthouse, the shot dealt
+2 damage at ticks 116 and 119 from the two sides on Hard. On the Reef
+perch, the shot dealt 2 damage at tick 101 from each side. In the
+Lighthouse, Scout jumped the shot and defeated the Lookout at tick 151
+with full health. The Navigator shares the flintlock artwork and action.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene pirate_lighthouse_point \
+  player target/lookout-shot.png 864x486 --renderer plane \
+  --player-at 1376,808@40 --at-tick 66 --frames 26 --stride 3 --art-snapshot
+```
+
+## Mounted pirate gun-swords
+
+Iron Mary and the Raiders stay in their aiming poses through release and
+recoil. Mary's heavy gun-sword fires from its barrel with the same visual
+and sound as the crew's gun-swords. In the Sky Lookout on Hard, her first
+shot dealt 6 damage at tick 88 when Scout stood in its lane. Scout stepped
+left at tick 67 and avoided the same shot. The Medium take shows the shot
+follow the gun-sword's aim while Mary rides her shark.
+
+## Woods spider and gargoyle
+
+The Woods spider raises its front legs and drives its fangs forward. The
+gargoyle raises its forepaw and rakes the floor. Their bodies can touch
+Scout during the warning or recovery. The fangs and claws deal the damage.
+In the old Cistern take, contact with the gargoyle's body dealt damage
+before the first rake. In the revised take, the first rake dealt 4 damage
+at tick 117 into standing Scout from each side on level ground. It also
+hit from both sides on the Alder Descent. Scout on the raised west footing
+in the Cistern was above the claw. The revised spider bite dealt 2 damage
+at tick 100 or 101, depending on the facing.
+
+Scout stepped out of the bite and hit the spider at tick 125 with 60 HP.
+Scout stepped out of the rake and returned to hit at tick 145 with 60 HP.
+The Medium clips show the spider's fangs and the gargoyle's forepaw at
+first contact. A second Cistern clip shows the space to return during
+recovery. Renderer tests cover the two poses.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_barrow_cistern \
+  player target/gargoyle-counter.png 864x486 --renderer plane \
+  --player-at 1428,407.99997@40 --at-tick 96 --frames 28 --stride 3 --art-snapshot \
+  --player-holds right@105 --player-holds none@113 --player-holds left@124 \
+  --player-holds none@140 --player-holds attack@143 --player-holds none@144
+```
+
+## Drake and Kobold ledge spacing
+
+After Scout jumped to the lower platform, the Drake repeatedly bit below
+him. The Kobold ran back and forth below the upper platform. Both now use
+the upward reach of their move and wait beside the platform. On Hard, the
+Drake landed its bite at tick 307 after Scout left the platform. The Kobold
+landed its thrust at tick 344 after Scout crossed both platforms and came
+down to the floor. Both still step back to make room for their attack.
+`a_lurker_waits_if_a_long_strike_cannot_reach_the_platform` checks this
+decision for a long, low strike.
+
+## Bellback and Manticore
+
+Bellback stamps, lowers its horns, and charges along the ground. In the
+Old Watch, the horn strike dealt 6 damage at ticks 122 and 123 from the
+two sides on Hard. Scout jumped at tick 107 and hit during recovery at
+tick 141 with full health. The Medium take shows the lowered head in
+contact and the body clear of Scout during the jump.
+
+The Manticore draws back a forepaw for its close strike. On the Alder
+Descent, the paw dealt 4 damage at tick 99 from each side. Scout jumped
+at tick 91 and hit back at tick 127 with full health. From farther away,
+the Manticore aims its tail and locks a lane for one spine. The east shot
+hit Scout on the step at tick 126. A jump at tick 103 avoided that shot.
+On the west side, the sheep can intercept the shot. The aiming pose uses
+time since the lane locked. The paw and the tail have separate warning
+poses in the Medium takes.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_mountain_descent \
+  player target/manticore-counter.png 864x486 --renderer plane \
+  --player-at 1141,632@40 --at-tick 83 --frames 21 --stride 3 --art-snapshot \
+  --player-holds jump@91 --player-holds none@109 --player-holds left@119 \
+  --player-holds none@124 --player-holds attack@125 --player-holds none@126
+```
+
+## Treant branch and roots
+
+The Treant plants for its low branch sweep. It backs up if Scout stands
+inside the branch's reach. The sweep hit from each side in the Old Watch.
+From farther away, the Treant plants its roots, cracks the ground ahead,
+and raises spikes there. The crack remains visible during the windup.
+Both Uproot lanes dealt 6 damage at tick 139 on Hard. Scout stepped
+toward the trunk ahead of the spikes and hit at tick 153 with full health.
+Scout also jumped the branch and hit during recovery at full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_old_watch \
+  player target/treant-response.png 864x486 --renderer plane \
+  --player-at 1062,392@40 --at-tick 107 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@120 --player-holds none@138 \
+  --player-holds attack@151 --player-holds none@152
+```
+
+## Hotel ghosts
+
+The Eigenghost gathers its shroud, then stretches its bright eigenvector
+toward Scout. The vector dealt 2 damage at tick 143 from each side in the
+Shifting Entry on Hard. Scout stepped back, then returned and hit at tick
+173 with full health.
+
+The Spectral Perturbation draws in its shards and dives down and forward
+with its core exposed. The dart reached Scout at tick 179 from each side
+in the Eigen Gallery. Scout stepped out after the dart began, returned,
+and defeated the ghost at tick 231 without taking damage.
+
+The Decomposing Specter holds its claw high and sweeps through two lanes.
+The lower lane dealt 4 damage at ticks 107 and 110 from the two sides in
+the Shifting Closet. Scout stepped out, then hit the specter at tick 129
+with full health. Contact during approach leaves Scout unharmed for all
+three ghosts.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_hotel_eigen_gallery \
+  player target/ghost-dart-response.png 864x486 --renderer plane \
+  --player-at 1643.7727,513@40 --at-tick 154 --frames 31 --stride 3 --art-snapshot \
+  --player-holds right@166 --player-holds none@193 --player-holds left@196 \
+  --player-holds none@212 --player-holds attack+aim_left@214 --player-holds none@215
+```
+
+## Steppe Wolf and Aurochs
+
+The Steppe Wolf crouches, springs forward, and bites. In First Farmers of
+Europe, the bite dealt 2 damage at tick 83 from each side on Hard. Scout
+stepped out of the lunge and hit the wolf at tick 105 with full health.
+
+The Aurochs paws the ground, charges with its horns low, and lifts its head
+during recovery. The horns dealt 6 damage at ticks 136 and 137 from the
+two sides. Scout stepped away during the charge and hit at tick 177 with
+full health. The Medium takes show contact at the jaws and horns.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_farmers_of_europe \
+  player target/aurochs-response.png 864x486 --renderer plane \
+  --player-at 1259,532.99994@40 --at-tick 112 --frames 28 --stride 3 --art-snapshot \
+  --player-holds left@119 --player-holds none@145 --player-holds right@147 \
+  --player-holds none@172 --player-holds attack@175 --player-holds none@176
+```
+
+## Steam Automaton
+
+The Steam Automaton builds pressure, drives its piston down into Scout's
+lane, then stops to vent. The piston dealt 6 damage at tick 130 from
+both sides on Hard in the Steam Plant. Scout walked out of the strike
+and returned to hit at tick 176 with full health. Cabinet contact is
+safe. The Medium take shows the piston reach Scout's torso.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene eureka_steam_plant \
+  player target/steam-piston-response.png 864x486 --renderer plane \
+  --player-at 1734,888@40 --at-tick 100 --frames 30 --stride 3 --art-snapshot \
+  --player-holds right@112 --player-holds none@138 --player-holds left@142 \
+  --player-holds none@165 --player-holds attack@174 --player-holds none@175
+```
+
+## Jaguar and Tiger
+
+The Jaguar crouches, pounces with its forepaws, and backs away after its
+short landing. The Tiger holds its crouch longer, crosses farther, and
+takes longer to recover. Their forepaws are dangerous while extended.
+Scout can pass an idle cat safely.
+
+On Hard, the Jaguar dealt 4 damage from each side at tick 94 in First
+Maize. The Tiger dealt 4 from each side at tick 110 in Joseon. Jumping
+over the first pounce let Scout hit the Jaguar at tick 125 and the Tiger
+at tick 150. Scout had full health at both counters.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_maize \
+  player target/jaguar-response.png 864x486 --renderer plane \
+  --player-at 1798,559@40 --at-tick 77 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@88 --player-holds none@105 --player-holds left@111 \
+  --player-holds none@117 --player-holds attack@123 --player-holds none@124
+```
+
+## Coconut Crab and Coral Crab
+
+The Coconut Crab raises its large claw before a long snap. The Coral Crab
+brings both claws up and snaps sooner with the large one. In the old Coral
+Crab take, its body hurt Scout before the claw closed. The shell is safe
+to touch. Claw damage now starts on the first closed frame.
+
+On Hard the Coconut Crab dealt 4 damage at tick 106 from either side in
+Lapita Voyagers. The Coral Crab dealt 2 at tick 83 from either side in
+the Austronesian Islands. Scout jumped the Coconut Crab's snap and hit
+at tick 149. A short hop let Scout hit the Coral Crab at tick 103.
+Scout had full health at both counters.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_austronesian_islands \
+  player target/coral-crab-response.png 864x486 --renderer plane \
+  --player-at 2379,560.99994@40 --at-tick 64 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@75 --player-holds none@79 --player-holds left@86 \
+  --player-holds none@97 --player-holds attack@101 --player-holds none@102
+```
+
+## Cave Lion, Clouded Leopard, and Smilodon
+
+The Cave Lion drives its forepaws forward, then has a long landing.
+The Clouded Leopard bounds sooner and backs away. Smilodon closes the
+gap before it crouches. Its low pounce puts the bite after takeoff,
+when it lowers its head and closes its jaws.
+
+On Hard, all three dealt 4 damage from both sides. The Cave Lion hit
+at tick 110 in Ice Age Europe. The Clouded Leopard hit at ticks 98
+and 105 in Taiwan. Smilodon hit at tick 122 in Beringia. Scout jumped
+their attacks and hit back at ticks 138, 121, and 149, respectively.
+Scout had full health through every counter. The Medium takes show
+the initial leap and the lower bite of Smilodon.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_beringia \
+  player target/smilodon-response.png 864x486 --renderer plane \
+  --player-at 1507,1191@40 --at-tick 101 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@111 --player-holds none@131 --player-holds left@133 \
+  --player-holds none@139 --player-holds attack@147 --player-holds none@148
+```
+
+## Exploding and Dividing Mites
+
+The mites rear back and close their mandibles into a short bite. The
+Exploding Mite commits quickly. The Dividing Mite holds its tell longer.
+Its halves recover faster. Only the closed mandibles deal damage while
+the mites are alive.
+
+On Hard, the Exploding Mite's bite took 2 HP from either side in the
+Volatile Cache. The Dividing Mite took 2 HP from either side in the
+Collider. Scout jumped the first Collider bite and hit at tick 118 at
+full health. A separate strike killed the parent. The Medium take
+shows two halves emerge, approach Scout, and bite.
+
+In the Volatile Cache, Scout killed a mite at tick 59. The fuse burned
+while the corpse slid away. Following the corpse cost 6 HP at tick 117
+on Hard. Staying outside the blast kept Scout at full health through
+detonation. The Medium take shows the fuse and burst.
+The three `a_mite_becomes_its_finale_when_its_death_row_ends` integration
+tests passed.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
+  player target/mite-fuse.png 864x486 --renderer plane \
+  --player-at 354.3657,466@40 --at-tick 49 --frames 28 --stride 3 --art-snapshot \
+  --player-holds attack+aim_left@42 --player-holds none@43 \
+  --player-holds left@74 --player-holds none@112
+```
+
+## Unlit Void Star
+
+The Unlit Void Star is a moving contact hazard. In the Void Wastes,
+standing Scout lost 2 HP on contact at tick 86 on Hard. Scout jumped at
+tick 77, moved left from ticks 83 to 102, and landed behind the star at
+full health. The star kept moving along the floor.
+
+## Shift Operator
+
+The Shift Operator raises her key, turns it down, and sends four
+chevrons along a sloped lane. Three samples of that lane supply the
+strike. Her trailing plaques are safe to pass through.
+
+In Shifting Checkout on Hard, the wave dealt 2 damage at tick 174 from
+the right and at tick 171 from the left. Scout crossed behind the key
+before it released and hit at tick 189 with full health. The Medium
+take shows the key and chevrons reach Scout's height.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_shifting_checkout \
+  player target/operator-response.png 864x486 --renderer plane \
+  --player-at 665.8837,540.5739@40 --at-tick 138 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@153 --player-holds none@168 --player-holds right@181 \
+  --player-holds none@186 --player-holds attack@187 --player-holds none@188
+```
+
+## Shared tactics in play
+
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It
   also makes space to turn when a target crosses behind the body within
   its turn band. The solo Raider used to cut away from Scout in that

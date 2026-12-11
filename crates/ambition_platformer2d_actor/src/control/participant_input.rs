@@ -201,6 +201,7 @@ pub fn tick_controlled_brains(
             // generation is therefore inactive here.
             attack_kit: Vec::new(),
             melee_reach: None,
+            melee_rise_reach_px: None,
             melee_drop_reach_px: 0.0,
             melee_gap_px: 0.0,
             running: false,

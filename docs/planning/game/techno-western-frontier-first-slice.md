@@ -1,5 +1,9 @@
 # Techno-western frontier: first playable slice
 
+The [Iron Road](world-composition.md#western-capital) now connects Halfway
+Siding to the Western capital. The freight stands over the desert road.
+The record below describes the first assembly.
+
 **Status:** Implementation handoff, not approved canon. Read `docs/brainstorms/2026-11-20-hobford-gates-and-frontier.md` for intent and ownership of ideas. This task is separate from the cowboy robot chicken boss already under construction.
 
 ## Goal

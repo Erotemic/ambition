@@ -1901,14 +1901,6 @@
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.4, active_s: 0.125, recover_s: 0.475, damage: 1, reach_px: 38.0, step_px: 0.0, rush_px: 56.0)),
         ),
-        "giant_rat_bite": (
-            move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.32, active_s: 0.12, recover_s: 0.36, damage: 1, reach_px: 28.0, step_px: 0.0, rush_px: 62.0)),
-        ),
-        "plague_rat_bite": (
-            move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.56, active_s: 0.16, recover_s: 0.64, damage: 2, reach_px: 42.0, step_px: 0.0, rush_px: 78.0)),
-        ),
         "imp_ember": (
             move_style: Float,
             ranged: Some(Weapon((
@@ -20900,7 +20892,7 @@
             body_kind: Standard,
             standing_height: Some(32.0),
             composition: None,
-            default_action_set: "giant_rat_bite",
+            default_action_set: "peaceful",
             locomotion: Some((run_speed: 235.0, move_style: Walk)),
             abilities: Some([Walk, Attack]),
             autonomous_profile: Some((
@@ -20912,10 +20904,9 @@
                 retreat_after_swing_s: 0.35,
                 attack_cooldown_s: 0.55,
                 shares_sightings: true,
-                tactics: (notice_s: 0.4, waits_its_turn: true, footsies: Some((hold_px: 65.0, wait_s: 0.35)), flinch_back_s: 0.25),
+                tactics: (notice_s: 0.4, waits_its_turn: true, backs_out_of_melee_gap: true, footsies: Some((hold_px: 65.0, wait_s: 0.35)), flinch_back_s: 0.25),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -20933,7 +20924,7 @@
             body_kind: Standard,
             standing_height: Some(50.0),
             composition: None,
-            default_action_set: "plague_rat_bite",
+            default_action_set: "peaceful",
             locomotion: Some((run_speed: 175.0, move_style: Walk)),
             abilities: Some([Walk, Attack]),
             autonomous_profile: Some((
@@ -20945,10 +20936,9 @@
                 retreat_after_swing_s: 0.25,
                 attack_cooldown_s: 0.8,
                 shares_sightings: true,
-                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25),
+                tactics: (notice_s: 0.45, waits_its_turn: true, backs_out_of_melee_gap: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped", "plague"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (

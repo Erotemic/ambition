@@ -1,0 +1,70 @@
+// The Giant Rat springs. The Plague Rat stays on the ground and drives its shoulder forward.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "giant_rat",
+            contracts: (moveset: Some((
+                verbs: {"attack": "giant_rat_spring"},
+                moves: [(
+                    id: "giant_rat_spring",
+                    display_name: Some("Rat Spring"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 0.80,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.32, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.32, end_s: 0.44, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (26.0, -5.0), half_extents: (8.0, 7.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.23)),
+                        )]),
+                        (start_s: 0.44, end_s: 0.80, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.32, kind: Impulse(local: (430.0, -125.0), mode: Set)),
+                        (at_s: 0.32, kind: HoldVelocity(seconds: 0.12)),
+                        (at_s: 0.44, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "plague_rat",
+            contracts: (moveset: Some((
+                verbs: {"attack": "plague_rat_maul"},
+                moves: [(
+                    id: "plague_rat_maul",
+                    display_name: Some("Plague Rat Maul"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 1.35,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.55, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.55, end_s: 0.65, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (39.0, 5.0), half_extents: (8.0, 8.0)),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 175.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.19)),
+                        )]),
+                        (start_s: 0.65, end_s: 0.75, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (38.0, 10.0), half_extents: (8.0, 8.0)),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 175.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.19)),
+                        )]),
+                        (start_s: 0.75, end_s: 1.35, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.55, kind: Impulse(local: (225.0, 0.0), mode: Set)),
+                        (at_s: 0.55, kind: HoldVelocity(seconds: 0.19)),
+                        (at_s: 0.74, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

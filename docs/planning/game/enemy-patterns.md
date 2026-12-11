@@ -470,6 +470,27 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds right@161 --player-holds none@162 --player-holds attack@164 --player-holds none@165
 ```
 
+### Barrow rats
+
+The Giant Rat rears and makes a short spring. The Plague Rat braces
+on its hind paws and drives its shoulders into a grounded bite.
+Previously both rats could damage Scout on body contact between bites.
+Both now hit with the jaws in either facing. The spring took 2 HP in
+the Cistern on Hard. The maul took 4 HP in the Bone Choir and Salt Run.
+
+Scout stepped away from the maul and struck during recovery at tick
+180 with 60 HP. In the Cistern, Scout stepped back and hit the Giant
+Rat at tick 68. Scout also jumped the spring and struck at tick 74
+with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  intro_barrow_cistern player target/giant-rat-counter.png 864x486 \
+  --renderer plane --player-at 480.65277,408@40 --at-tick 40 --frames 20 --stride 3 \
+  --player-holds jump@41 --player-holds none@60 --player-holds right@65 \
+  --player-holds right+attack@72 --player-holds right@73 --player-holds none@76
+```
+
 ## Pirate cutlasses
 
 The Viper's old strike could hit below the raised sword. The revised

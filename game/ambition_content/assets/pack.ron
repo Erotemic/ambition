@@ -46,6 +46,7 @@
         (path: "data/cutscenes/sandbox.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/intro.ron", schema: "cutscene_library", version: 1),
         (path: "data/cutscenes/boss_stage.ron", schema: "cutscene_library", version: 1),
+        (path: "data/cutscenes/gnu_ton.ron", schema: "cutscene_library", version: 1),
         // ⭐⭐ EVERY MOVE TABLE THIS PROVIDER AUTHORS IS CONTENT, NOT CODE
         // (fast-iteration I2, step 5). No `authored/*.rs` and no robot lineage
         // code compiles a moveset into the host any more;

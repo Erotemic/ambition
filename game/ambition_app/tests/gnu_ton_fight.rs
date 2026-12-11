@@ -3279,6 +3279,7 @@ fn both_gnu_ton_fists_keep_their_owner_through_scaled_pairs_and_a_third_cut() {
 fn beaten_in_his_prelude_gnu_ton_leaves_by_the_door_and_does_not_die() {
     use ambition_platformer2d::combat::components::{ActorIdentity, DeathBeat};
     use ambition_platformer2d::session::rooms::passage::{PassageKind, ZonePassage};
+    use ambition_platformer2d::vfx::vfx::{VfxInRoom, VfxMessage};
     let opts = crate::common::sandbox_options()
         .with_timestep(TimestepMode::fixed_60hz())
         .with_required_start_room("gnu_ton_approach");
@@ -3290,44 +3291,55 @@ fn beaten_in_his_prelude_gnu_ton_leaves_by_the_door_and_does_not_die() {
     let duelist = |sim: &mut Platformer2dSimHarness| {
         let world = sim.world_mut();
         let mut q = world.query::<(Entity, &ActorIdentity)>();
-        q.iter(world).find(|(_, id)| id.name == ambition_content::bosses::gnu_ton::prelude::NAME).map(|(e, _)| e)
+        q.iter(world).find(|(_, id)| id.name == "GNU-ton").map(|(e, _)| e)
     };
     let him = duelist(&mut sim).expect("the prelude room has its GNU-ton");
+    let placement = sim.world().get::<ActorIdentity>(him).expect("he has an identity").id.clone();
     {
         let mut health = sim.world_mut().get_mut::<BodyHealth>(him).expect("he has health");
         let beaten = health.max() - (health.max() as f32 * 0.25).ceil() as i32;
         health.damage(beaten);
     }
     let mut passage_from = None;
-    let mut dead_at = None;
+    let mut gone_at = None;
     let mut death_row = 0.0f32;
+    let mut said = Vec::new();
     for tick in 0..60 * 12 {
         sim.step(AgentAction::default());
         let world = sim.world();
+        said.extend(world.resource::<bevy::prelude::Messages<VfxInRoom>>().iter_current_update_messages()
+            .filter_map(|message| match &message.vfx {
+                VfxMessage::SpeechBubble { text, .. } => Some(text.clone()),
+                _ => None,
+            }));
         let Ok(entity) = world.get_entity(him) else {
+            gone_at = Some(tick);
             break;
         };
+        assert!(entity.get::<BodyHealth>().is_some_and(|h| h.alive()), "he died on his way out, at tick {tick}");
         if passage_from.is_none() && entity.contains::<ZonePassage>() {
             passage_from = Some(tick);
-        }
-        if dead_at.is_none() && entity.get::<BodyHealth>().is_some_and(|h| !h.alive()) {
-            dead_at = Some(tick);
         }
         if let Some(beat) = entity.get::<DeathBeat>().filter(|beat| beat.since_s.is_some()) {
             death_row = death_row.max(beat.row_s);
         }
-        if dead_at.is_some_and(|dead| tick > dead + 30) {
-            break;
-        }
     }
     let passage_from = passage_from.expect("he did not go through the door: no passage played");
-    let dead_at = dead_at.expect("he never left the room");
+    let gone_at = gone_at.expect("he never left the room");
+    assert_eq!(said, ["Enough! A body in motion... stays in MOTION!", "To the gnu!"], "his lines as he runs and at the door");
     let walk_in = (ZonePassage::entering_s(PassageKind::Door) * 60.0) as i32 - 1;
     assert!(
-        dead_at as i32 - passage_from as i32 >= walk_in,
-        "he left at tick {dead_at}, before the door's passage ({passage_from} + {walk_in}) had played"
+        gone_at as i32 - passage_from as i32 >= walk_in,
+        "he left at tick {gone_at}, before the door's passage ({passage_from} + {walk_in}) had played"
     );
     assert_eq!(death_row, 0.0, "going through the door played a death row");
+    // Gone for good: the room does not build him again.
+    for _ in 0..2 {
+        sim.step(AgentAction::default());
+    }
+    let save = sim.world().resource::<ambition_platformer2d::session::AmbitionGameSave>();
+    assert!(save.data().flags().iter().any(|flag| flag.on && flag.id.contains(placement.as_str())),
+        "nothing records that {placement} is gone");
 }
 
 /// Under the shared fighter he is drawn as a fighter body is (the

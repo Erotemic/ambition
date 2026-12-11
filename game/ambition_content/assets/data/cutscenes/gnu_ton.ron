@@ -1,0 +1,38 @@
+// GNU-ton's scenes (schema `cutscene_library`).
+//
+// Beaten down in a room before his hall (under 30% of his health), he stops
+// fighting and runs for the way to his giant. The scene holds only him
+// (`holds: Cast`): the player plays on, and he cannot be hurt while it has
+// him. He leaves the world for good (`actor.exit_through`): through a door
+// as a body goes through a door, at a side passage when he touches its edge;
+// either way his placement is not built again. In the arena he is the boss.
+[
+    (
+        id: "gnu_ton_runs_for_his_giant",
+        holds: Cast,
+        starts_in: ["gnu_ton_approach"],
+        starts_when: Some("actor.health_at_most @gnu 0.3"),
+        roles: [("gnu", Character("npc_gnu_ton"))],
+        beats: [
+            Say(role: "gnu", text: "Enough! A body in motion... stays in MOTION!"),
+            Command(line: "actor.exit_through @gnu gnu_ton_approach_to_arena runs_where_sent"),
+            WaitFor(condition: "actor.arrived @gnu", seconds_at_most: 10.0),
+            Say(role: "gnu", text: "To the gnu!"),
+            WaitFor(condition: "actor.gone @gnu", seconds_at_most: 4.0),
+        ],
+        seen_flag: None,
+    ),
+    (
+        id: "gnu_ton_runs_from_the_works",
+        holds: Cast,
+        starts_in: ["gnu_ton_works_approach"],
+        starts_when: Some("actor.health_at_most @gnu 0.3"),
+        roles: [("gnu", Character("npc_gnu_ton"))],
+        beats: [
+            Say(role: "gnu", text: "Enough! A body in motion... stays in MOTION!"),
+            Command(line: "actor.exit_through @gnu approach_arena_door runs_where_sent"),
+            WaitFor(condition: "actor.gone @gnu", seconds_at_most: 10.0),
+        ],
+        seen_flag: None,
+    ),
+]

@@ -26,6 +26,7 @@ ambition_combat = { path = "../ambition_combat" }
 ambition_held_items = { path = "../ambition_held_items" }
 ambition_persistence = { path = "../ambition_persistence" }
 ambition_sfx = { path = "../ambition_sfx" }
+ambition_vfx = { path = "../ambition_vfx" }
 ambition_time = { path = "../ambition_time" }
 ambition_input = { path = "../ambition_input" }
 ambition_dialog = { path = "../ambition_dialog", features = ["input"], optional = true }

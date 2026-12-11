@@ -119,6 +119,7 @@ pub(super) fn convert_loading_zone(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissi
         None | Some("Default") => LoadingZonePresentation::Default,
         Some("SceneArt") => LoadingZonePresentation::SceneArt,
         Some("SceneLabel") => LoadingZonePresentation::SceneLabel,
+        Some("Continuous") => LoadingZonePresentation::Continuous,
         Some(value) => return Err(format!("LoadingZone '{name}' has unknown presentation '{value}'")),
     };
     let presentation = match field_string(entity, "door_skin").filter(|skin| !skin.trim().is_empty()) {

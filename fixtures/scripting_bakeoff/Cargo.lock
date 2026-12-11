@@ -148,6 +148,7 @@ name = "ambition_replay_messages"
 version = "0.1.0"
 dependencies = [
  "bevy_ecs",
+ "tracing",
 ]
 
 [[package]]

@@ -180,6 +180,55 @@ pub fn queue_boss_conducts(
     }
 }
 
+/// Read the actual summoned bodies of this boss, in its live room.
+/// Use spawn provenance, not the shared boss behavior ID, for ownership.
+pub fn roster_of(world: &World, scope: Entity) -> Option<ambition_boss_special_port::BossRoster> {
+    use ambition_boss_special_port::{BossRoster, BossSummonView};
+    use ambition_combat::components::{EncounterMob, FeatureId};
+    use ambition_platformer2d_shared_tangle::{construction::SpawnOrigin, lifecycle::InRoomInstance, sim_id::SimId};
+    let config = world.get::<BossConfig>(scope)?;
+    let encounter = world.get::<BossEncounter>(scope)?;
+    let owner = world.get::<SimId>(scope)?;
+    let room = world.get::<InRoomInstance>(scope);
+    let mut summons: Vec<BossSummonView> = world.iter_entities().filter_map(|body| {
+        if !matches!(body.get::<SpawnOrigin>(), Some(SpawnOrigin::Dynamic { parent, .. }) if parent == owner)
+            || body.get::<InRoomInstance>() != room
+            || body.get::<EncounterMob>()?.encounter_id != config.behavior.id
+        { return None; }
+        let id = &body.get::<FeatureId>()?.0;
+        let (label, serial) = summon_identity(id, &config.id)?;
+        let kin = body.get::<ae::BodyKinematics>()?;
+        let health = body.get::<BodyHealth>()?;
+        Some(BossSummonView {
+            label, serial, position: kin.pos.to_array(), health: health.current(), alive: health.alive(),
+        })
+    }).collect();
+    summons.sort_by(|a, b| (&a.label, &a.serial).cmp(&(&b.label, &b.serial)));
+    Some(BossRoster { phase: encounter.encounter_phase().label().into(), summons })
+}
+
+fn summon_identity(id: &str, boss_id: &str) -> Option<(String, Vec<u32>)> {
+    let (label, tail) = id.split_once(':')?;
+    if label.is_empty() { return None; }
+    let tail = tail.strip_prefix(boss_id)?;
+    let serial = if tail.is_empty() { Vec::new() } else {
+        tail.strip_prefix(':')?.split(':').map(str::parse::<u32>).collect::<Result<Vec<_>, _>>().ok()?
+    };
+    Some((label.into(), serial))
+}
+
+#[cfg(test)]
+mod summon_identity_tests {
+    use super::summon_identity;
+    #[test]
+    fn a_summon_identity_is_scoped_to_the_complete_boss_id() {
+        assert_eq!(summon_identity("basis:hall:reaper:12:2", "hall:reaper"), Some(("basis".into(), vec![12, 2])));
+        assert_eq!(summon_identity("basis:hall:reaper_other:12:2", "hall:reaper"), None);
+        assert_eq!(summon_identity("basis:hall:reaper:bad", "hall:reaper"), None);
+        assert_eq!(summon_identity("basis:hall:reaper", "hall:reaper"), Some(("basis".into(), vec![])));
+    }
+}
+
 /// The move a body plays, as the boss that tracks it sees it.
 fn swing_of(playback: &ambition_combat::moveset::MovePlayback) -> BodySwing {
     use ambition_entity_catalog::WindowTag;

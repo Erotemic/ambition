@@ -37,13 +37,22 @@ A number over the budget, zero, empty or not decimal is refused with words.
 The last floor in budget has only its rooms in budget; its other doors are
 not there (no zone, no sign). Courtyard rows have their own budget.
 
-**Floors.** Floor 0's corridor opens off the lobby and holds rooms 1–6, the
-named residents (Paradox Barber, Joseph Furrier, Python Goras) and the
-trolley. Every other floor's corridor has the lift's landing at its west end
-and a wall at its east end: no corridor leads to another floor. Templates
-(`math_hotel_corridor`, `math_hotel_floor`, the guest rooms; `make_specs.py`)
-author no exits; `hotel::validate` and `check_world_graph_is_navigable.py`
-refuse one that does, and a generated zone that leads nowhere.
+**Floors: a helix, unrolled.** The hotel is one continuous place. Each
+floor's corridor is level, with its six numbered doors and (floors 1 and up)
+the lift's landing near its west end; at its east end a stair climbs 96 to a
+landing whose edge leads into the next floor's west end. Holding right climbs
+floor after floor (no jump, no up, no door); holding left walks back down to
+the lobby. Floor 0's west end is the lobby. The last floor in budget has no
+way up: a wall stands where its edge zone would be. The seam's two zones are
+`Continuous` (no arrival flash or burst) and a body tall, so an arrival
+stands on the floor; a corridor is 640 tall with a deep floor, so the camera
+follows the walker up the stair and the walker keeps its place on screen
+across the seam (measured: within 5 px). The lift is express travel within
+this same place. Floor 0's rooms 3, 4 and 6 are the named guests' rooms (the
+paradox barber, Joseph Furrier, Python Goras), the same room by any route.
+Templates (`math_hotel_corridor`, `math_hotel_floor`, the guest and resident
+rooms; `make_specs.py`) author no exits; `hotel::validate` refuses one that
+does, and a generated zone that leads nowhere.
 
 **Lobby.** The street door, Hylbert at the desk, the register (Girdle's
 encoding), the ballroom, the lift's brass doors (LIFT plaque) and the cold
@@ -153,7 +162,14 @@ In order; each item ends with its evidence.
    resolved definition still held (live roots, rollback frames, plans); a
    walk through 36 more rooms keeps it at 3, with save flags, ledger rows,
    live roots and load plans unchanged. Done.
-4. **Verification.** Landed: two players and one panel
+4. **Verification.** Topology (2026-12-10 maintainer playtest: the residents'
+   corridor was cut off from the lift's floors, and no floor led to the next
+   on foot): `holding_right_climbs_floor_after_floor_and_holding_left_comes_back`,
+   `each_floor_leads_to_its_neighbours_at_every_size` (to the end of the
+   budget), `a_named_guests_room_is_one_room_on_foot_and_by_lift`,
+   `the_lift_and_the_stairs_are_one_hotel` (ride to a floor of twenty-one
+   digits, walk to both neighbours, call the lift from the floor below, ride
+   home; walk up two floors and call it home). Landed: two players and one panel
    (`the_panel_has_one_user_…`), competing and duplicate requests and a full
    book (`a_request_with_no_receipt_…`), an object left in the cabin rides
    and stays one (`an_apple_left_in_the_lift_…`), a journey replayed in

@@ -125,6 +125,10 @@ pub enum CutsceneBeat {
     CameraTrack { roles: Vec<String>, seconds: f32 },
     /// Include these beats only if the flag is unset when playback starts.
     BeforeFact { flag: String, beats: Vec<CutsceneBeat> },
+    /// The body bound to `role` says `text` in a bubble over its head, while
+    /// the scene goes on (a bark, not a line of dialogue: nobody answers it).
+    /// Instant. A skip shows nothing.
+    Say { role: String, text: String },
     /// Play the sound cue `cue`: everywhere, or at `at` (a point in the
     /// room, in the room's own pixels). Instant. A skip plays nothing.
     Sound {
@@ -303,6 +307,7 @@ impl CutsceneRuntime {
             | CutsceneBeat::AllowDamage { .. }
             | CutsceneBeat::BeforeFact { .. }
             | CutsceneBeat::Sound { .. }
+            | CutsceneBeat::Say { .. }
             | CutsceneBeat::Branch { .. }
             | CutsceneBeat::Attempt { .. } => CutscenePresentation {
                 fade_alpha: standing,
@@ -419,6 +424,7 @@ impl CutsceneBeat {
             Self::Fall { character } => Some(CutsceneEvent::CharacterFell { character: character.clone() }),
             Self::Command { line } => Some(CutsceneEvent::CommandAsked { line: line.clone() }),
             Self::Sound { cue, at } => Some(CutsceneEvent::SoundAsked { cue: cue.clone(), at: *at }),
+            Self::Say { role, text } => Some(CutsceneEvent::Said { role: role.clone(), text: text.clone() }),
             _ => None,
         }
     }
@@ -492,6 +498,28 @@ pub struct CutsceneScript {
     /// The roles its calls name as `@role`, and who plays each.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub roles: Vec<(String, RoleCast)>,
+    /// Whom the scene holds while it plays ([`SceneHold`]): every body in its
+    /// room (the default), or only its cast.
+    #[serde(default, skip_serializing_if = "SceneHold::is_room")]
+    pub holds: SceneHold,
+}
+
+/// Whom a playing scene holds.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SceneHold {
+    /// Every body in its room waits while it plays, and a player can skip it.
+    #[default]
+    Room,
+    /// Only its cast: the room plays on around it, nobody skips it, and it
+    /// says nothing a player must answer (no `Dialogue`). A boss that flees
+    /// mid-fight while the player keeps moving.
+    Cast,
+}
+
+impl SceneHold {
+    pub fn is_room(&self) -> bool {
+        *self == Self::Room
+    }
 }
 
 impl CutsceneScript {
@@ -508,6 +536,7 @@ impl CutsceneScript {
             starts_when: None,
             starts_in: Vec::new(),
             roles: Vec::new(),
+            holds: SceneHold::Room,
         }
     }
 
@@ -535,6 +564,8 @@ impl CutsceneScript {
             starts_when: Option<String>,
             #[serde(default)]
             roles: Vec<(String, RoleCast)>,
+            #[serde(default)]
+            holds: SceneHold,
         }
         let read: Composed = ron::from_str(ron_text).map_err(|e| format!("the scene does not read: {e}"))?;
         let _ = read.id;
@@ -552,7 +583,7 @@ impl CutsceneScript {
             return Err(format!("beat {index}: {problem}"));
         }
         Ok(Self { id: id.to_owned(), beats: read.beats, seen_flag: read.seen_flag, starts_when: None, starts_in: Vec::new(),
-            roles: read.roles })
+            roles: read.roles, holds: read.holds })
     }
 }
 
@@ -581,6 +612,8 @@ pub fn beat_problem(beat: &CutsceneBeat) -> Option<String> {
         CutsceneBeat::BeforeFact { flag, beats } => (flag.trim().is_empty() || beats.is_empty())
             .then(|| "the guarded section needs a flag and beats".to_string()),
         CutsceneBeat::Command { line } => line.trim().is_empty().then(|| "the command line is empty".to_string()),
+        CutsceneBeat::Say { role, text } => (role.trim().is_empty() || text.trim().is_empty())
+            .then(|| "a line said needs a role and words".to_string()),
         CutsceneBeat::Sound { cue, at } => (cue.trim().is_empty() || at.is_some_and(|at| at.iter().any(|v| !v.is_finite())))
             .then(|| "the sound needs a cue and a finite point".to_string()),
         CutsceneBeat::Branch { condition, .. } =>
@@ -763,6 +796,7 @@ impl CutsceneRuntime {
             | CutsceneBeat::Fall { .. }
             | CutsceneBeat::Command { .. }
             | CutsceneBeat::Sound { .. }
+            | CutsceneBeat::Say { .. }
             | CutsceneBeat::AllowDamage { .. }
             | CutsceneBeat::BeforeFact { .. } => true,
             CutsceneBeat::Branch { condition, .. } => {
@@ -849,8 +883,8 @@ impl CutsceneRuntime {
                     return out;
                 }
             } else {
-                // A skip shows nothing, so it plays no sound.
-                if !matches!(beat, CutsceneBeat::Sound { .. }) {
+                // A skip shows nothing, so it plays no sound and says nothing.
+                if !matches!(beat, CutsceneBeat::Sound { .. } | CutsceneBeat::Say { .. }) {
                     out.extend(beat.consequence());
                 }
                 out.push(CutsceneEvent::BeatEntered { index: self.beat_index, beat });
@@ -898,6 +932,8 @@ pub enum CutsceneEvent {
     CommandAsked { line: String },
     /// A `Sound` beat: play the cue, everywhere or at a point of the room.
     SoundAsked { cue: String, at: Option<[f32; 2]> },
+    /// A `Say` beat: the body bound to `role` says `text` in a bubble.
+    Said { role: String, text: String },
     Completed,
 }
 
@@ -970,7 +1006,9 @@ impl PlayingCutscene {
     /// ordinal)? A cutscene of the whole world holds every body; a room's
     /// holds the bodies in its room, and a body whose room cannot be told.
     pub fn holds(&self, room: Option<u32>) -> bool {
-        !self.runtime.skipping && (self.room.is_none() || room.is_none() || self.room == room)
+        self.runtime.script.holds.is_room()
+            && !self.runtime.skipping
+            && (self.room.is_none() || room.is_none() || self.room == room)
     }
 
     /// The seat that answers this cutscene, out of `seats` (each seat with
@@ -1593,6 +1631,7 @@ mod tests {
             events.iter().filter_map(|event| match event {
                 CutsceneEvent::CommandAsked { line } => Some(line.clone()),
                 CutsceneEvent::SoundAsked { cue, .. } => Some(format!("sound {cue}")),
+                CutsceneEvent::Said { role, .. } => Some(format!("say {role}")),
                 _ => None,
             }).collect()
         };
@@ -1654,6 +1693,29 @@ mod tests {
             let heard = runtime.tick_asking(0.1, false, |_| false);
             assert!(heard.iter().any(|event| matches!(event, CutsceneEvent::CommandAsked { line } if line == "gave_up")));
         }
+    }
+
+    /// A SCENE CAN HOLD ONLY ITS CAST. It does not hold its room, and its
+    /// `Say` beat is a bubble the playback shows while the scene goes on; a
+    /// skip says nothing. Whom it holds, and what it says, survive a rewind.
+    #[test]
+    fn a_scene_that_holds_its_cast_lets_the_room_play_and_says_its_lines() {
+        use ambition_platformer2d_core::snapshot::{Reader, SnapshotState};
+        let script = CutsceneScript::composed("flees", r#"(holds: Cast, roles: [("him", Character("npc"))],
+            beats: [Say(role: "him", text: "Enough!"), Wait(seconds: 1.0)])"#).expect("reads");
+        assert_eq!(script.holds, SceneHold::Cast);
+        let playing = ActiveCutscene::playing(CutsceneRuntime::new(script.clone()), Some(1));
+        assert!(!playing.holds(Some(1)), "a scene of its cast holds its room");
+        let mut bytes = Vec::new();
+        playing.encode(&mut bytes);
+        let restored = ActiveCutscene::decode(&mut Reader::new(&bytes)).expect("decodes");
+        assert_eq!(restored.iter().next().map(|scene| scene.runtime.script.as_ref()), Some(&script), "the scene survives a rewind");
+
+        let said = CutsceneRuntime::new(script.clone()).tick(0.1, false);
+        assert!(said.iter().any(|event| matches!(event, CutsceneEvent::Said { role, text } if role == "him" && text == "Enough!")));
+        let mut skipped = CutsceneRuntime::new(script);
+        skipped.begin_skip();
+        assert!(!skipped.tick(0.1, false).iter().any(|event| matches!(event, CutsceneEvent::Said { .. })), "a skip says nothing");
     }
 
     #[test]
@@ -1779,6 +1841,7 @@ mod snapshot {
     const SOUND: u32 = 14;
     const BRANCH: u32 = 15;
     const ATTEMPT: u32 = 16;
+    const SAY: u32 = 17;
 
     impl SnapshotState for CutsceneBeat {
         fn encode(&self, out: &mut Vec<u8>) {
@@ -1873,6 +1936,11 @@ mod snapshot {
                         put_f32(out, *y);
                     }
                 }
+                Self::Say { role, text } => {
+                    put_u32(out, SAY);
+                    put_str(out, role);
+                    put_str(out, text);
+                }
                 Self::Branch { condition, then, otherwise } => {
                     put_u32(out, BRANCH);
                     put_str(out, condition);
@@ -1952,6 +2020,7 @@ mod snapshot {
                     cue: reader.str()?.to_owned(),
                     at: if reader.bool()? { Some([reader.f32()?, reader.f32()?]) } else { None },
                 },
+                SAY => Self::Say { role: reader.str()?.to_owned(), text: reader.str()?.to_owned() },
                 BRANCH => Self::Branch {
                     condition: reader.str()?.to_owned(),
                     then: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
@@ -2007,6 +2076,7 @@ mod snapshot {
                     }
                 }
             }
+            put_bool(out, self.holds == SceneHold::Cast);
         }
 
         fn decode(reader: &mut Reader<'_>) -> Option<Self> {
@@ -2042,6 +2112,7 @@ mod snapshot {
                 starts_when: None,
                 starts_in: Vec::new(),
                 roles,
+                holds: if reader.bool()? { SceneHold::Cast } else { SceneHold::Room },
             })
         }
     }

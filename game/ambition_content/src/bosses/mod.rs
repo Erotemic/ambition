@@ -467,13 +467,6 @@ impl Plugin for AmbitionBossContentPlugin {
                     .after(ambition_platformer2d_shared_tangle::schedule::CombatSet::Settle),
             ),
         );
-        // Set GNU-ton's retreat command before the AI writes movement input.
-        app.add_scoped_systems(
-            sim,
-            crate::AMBITION_RULES,
-            gnu_ton::prelude::flee_to_the_hall
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep),
-        );
         #[cfg(feature = "portal_render")]
         app.add_scoped_systems(
             sim,

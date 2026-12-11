@@ -217,6 +217,13 @@ own binding/admission point (SS7). None needs a new scripting language.
   gone), and the recovery at the siding (`custody.held_by_a_player
   placement:intro_bench_case`, a new custody question). Witnesses:
   `the_raid_brute_takes_the_case` (all four).
+- **Scenes that hold only their cast (2026-12-10):** `holds: Cast` on a
+  script leaves the room to play: the scene protects and directs its roles
+  only, no one can skip or answer it, and a `Dialogue` beat in it is refused
+  when the line is checked. `Say { role, text }` puts a line over a role's
+  body (a speech bubble). Customer: GNU-ton's prelude retreat
+  (`data/cutscenes/gnu_ton.ron`: `actor.health_at_most @gnu 0.3` starts it,
+  `actor.exit_through` takes him out of the world).
 - **The acceptance scene** (all content): `intro_brute_takes_the_case`
   (2026-11-17; it replaced the last raider running at two fallen, which
   left the Creator's death unexplained). The raid's second wave is a brute

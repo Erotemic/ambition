@@ -7,7 +7,7 @@ crates/ambition_combat/src/extension.rs	4	a6f9c44535332e26
 crates/ambition_combat/src/projectile_spawn/pending.rs	24	cd2b9c5f11f1776b
 crates/ambition_combat/src/rollback_registration.rs	50	f11b46d13b403c94
 crates/ambition_combat/src/snapshot_impls.rs	98	285a4f97360cd2e0
-crates/ambition_cutscene/src/lib.rs	122	cc5ce0bf5ee2c784
+crates/ambition_cutscene/src/lib.rs	126	d9f69a3867185a93
 crates/ambition_cutscene_playback/src/script_port.rs	1	9e2720c86e063ff7
 crates/ambition_encounter/src/snapshot_impls.rs	37	4d268275def8bd1a
 crates/ambition_geometry/src/snapshot_impls.rs	3	e0ef1bcfa031cd62

@@ -538,7 +538,7 @@ fn the_approach_leads_to_gnu_tons_arena() {
     let duelist = {
         let world = sim.world_mut();
         let mut actors = world.query::<(bevy::prelude::Entity, &ActorIdentity)>();
-        actors.iter(world).find(|(_, id)| id.name == ambition_content::bosses::gnu_ton::prelude::NAME)
+        actors.iter(world).find(|(_, id)| id.name == "GNU-ton")
             .expect("GNU-ton stands on the tower").0
     };
     {

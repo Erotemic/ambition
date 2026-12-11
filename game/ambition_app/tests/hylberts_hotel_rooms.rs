@@ -36,10 +36,9 @@ fn came_out_of(app: &mut bevy::prelude::App, zone: &str) {
     assert!((at.x - door.x).abs() < 96.0, "the body is at {at:?}, not at `{zone}` ({door:?})");
 }
 
-/// Walk east from the lobby into floor 0's corridor, into the rooms at both
-/// of its ends and back: each door leads to its own room, the way back
-/// comes out of the same door, and the corridor's west end is the lobby.
-/// Its east end is a wall: no corridor leads to another floor.
+/// Floor 0 is walked from the lobby into the rooms at both of its ends and
+/// back: each door leads to its own room, and the way back comes out of the
+/// same door.
 #[test]
 fn floor_zero_is_walked_from_the_lobby_into_its_end_rooms_and_back() {
     let mut app = a_session_in(LOBBY);
@@ -49,12 +48,106 @@ fn floor_zero_is_walked_from_the_lobby_into_its_end_rooms_and_back() {
         go(&mut app, "hotel/floor/0", Some("guest_room_door"));
         came_out_of(&mut app, door);
     }
-    let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world()).unwrap().clone();
-    let zones: Vec<&str> = definition.spec().loading_zones.iter().map(|zone| zone.id.as_str()).collect();
-    assert!(!zones.contains(&"corridor_east"), "floor 0's corridor has no way to another floor: {zones:?}");
     go(&mut app, LOBBY, Some("corridor_west"));
     // An edge exit sets the body down a step inside the edge.
     assert!(standing(&mut app).x > 1100.0, "back at the lobby's east end, not {:?}", standing(&mut app));
+}
+
+/// Hold one arrow key, and nothing else, until the live room is `target`:
+/// no jump, no up, no door. Returns the frames it took. Panics, naming where
+/// the body stood, if the room does not change.
+fn hold_until(app: &mut bevy::prelude::App, key: bevy::prelude::KeyCode, target: &str) -> usize {
+    use leafwing_input_manager::prelude::Buttonlike;
+    let from = live_room(app);
+    key.press(app.world_mut());
+    for frame in 0..1200 {
+        app.update();
+        if live_room(app) == target {
+            key.release(app.world_mut());
+            return frame;
+        }
+    }
+    key.release(app.world_mut());
+    panic!("holding {key:?} from `{from}` never reached `{target}`; the body stands at {:?} in `{}`", standing(app), live_room(app));
+}
+
+/// The body stands on ground (it is not falling) after `frames` frames.
+fn stands_on_ground(app: &mut bevy::prelude::App) -> bool {
+    let body = primary_body(app);
+    app.world().get::<ae::BodyGroundState>(body).is_some_and(|ground| ground.on_ground)
+}
+
+/// The hotel is one continuous place: holding right from the lobby walks
+/// through floor 0 (past the named guests' doors), up its stair into floor 1
+/// and on, floor after floor; holding left walks back down to the lobby.
+/// Each arrival stands on the floor at once (no fall: the stair's top meets
+/// the next corridor's floor).
+#[test]
+fn holding_right_climbs_floor_after_floor_and_holding_left_comes_back() {
+    use bevy::prelude::KeyCode;
+    let mut app = a_session_in(LOBBY);
+    let mut path = vec![LOBBY.to_string()];
+    for floor in 0..=3 {
+        let target = format!("hotel/floor/{floor}");
+        hold_until(&mut app, KeyCode::ArrowRight, &target);
+        app.update();
+        assert!(stands_on_ground(&mut app), "the arrival on `{target}` stands on its floor at {:?}", standing(&mut app));
+        assert!(standing(&mut app).x < 120.0, "`{target}` is entered at its west end, not {:?}", standing(&mut app));
+        path.push(target);
+    }
+    for floor in (0..=2).rev() {
+        let target = format!("hotel/floor/{floor}");
+        hold_until(&mut app, KeyCode::ArrowLeft, &target);
+        app.update();
+        assert!(stands_on_ground(&mut app), "the arrival on `{target}` stands at the top of its stair: {:?}", standing(&mut app));
+        assert!(standing(&mut app).x > 1480.0, "`{target}` is entered at the top of its stair, not {:?}", standing(&mut app));
+    }
+    hold_until(&mut app, KeyCode::ArrowLeft, LOBBY);
+    assert_eq!(path, [LOBBY, "hotel/floor/0", "hotel/floor/1", "hotel/floor/2", "hotel/floor/3"]);
+}
+
+/// Each floor's corridor leads to its neighbours, by address, at every
+/// size: floor 0 west to the lobby, floor f east to floor f + 1's west end
+/// and west to floor f − 1's stair top, at the floors of a few digits, of
+/// five hundred, and at the end of the budget, where the last floor's stair
+/// ends at a wall. Each arrival zone is a body tall at its floor (so an
+/// arrival stands on it), and the two sides of each seam are the same height
+/// over their floors.
+#[test]
+fn each_floor_leads_to_its_neighbours_at_every_size() {
+    use ambition_content::hotel::number::{last_room, FloorIndex};
+    use ambition_content::hotel::source::floor_address;
+    let mut app = crate::alices_reading_reaches_bob::the_shipped_session();
+    let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+        ambition_platformer2d::world::rooms::RoomSet,
+    >(app.world_mut())
+    .expect("the session keeps its room set")
+    .clone();
+    let exit = |address: &str, zone: &str| {
+        rooms.resolve(address).unwrap().exit_through(zone).map(|exit| (exit.to_room.clone(), exit.to_zone.clone()))
+    };
+    assert_eq!(exit("hotel/floor/0", "corridor_west"), Some((LOBBY.to_string(), "math_hotel_lobby_east".to_string())));
+    let big = |lead: char, digits: usize| FloorIndex::parse(&std::iter::once(lead).chain(std::iter::repeat_n('9', digits - 1)).collect::<String>()).unwrap();
+    let last = last_room().floor();
+    let below_last = last.below().unwrap();
+    for floor in [FloorIndex::ground(), FloorIndex::from_u64(1).unwrap(), FloorIndex::from_u64(41).unwrap(), big('4', 500), below_last.clone()] {
+        let above = floor.above().expect("a floor above");
+        let (here, there) = (floor_address(&floor), floor_address(&above));
+        assert_eq!(exit(&here, "corridor_east"), Some((there.clone(), "corridor_west".to_string())), "{here} up");
+        assert_eq!(exit(&there, "corridor_west"), Some((here.clone(), "corridor_east".to_string())), "{there} down");
+        // The seam's two zones: a body tall, over their floors.
+        let zone = |address: &str, id: &str| {
+            rooms.resolve(address).unwrap().spec().loading_zones.iter().find(|zone| zone.id == id).unwrap().aabb
+        };
+        let (up, down) = (zone(&here, "corridor_east"), zone(&there, "corridor_west"));
+        assert_eq!(up.max.y - up.min.y, down.max.y - down.min.y, "the seam's zones are one height");
+    }
+    let last_address = floor_address(&last);
+    let room = rooms.resolve(&last_address).unwrap();
+    assert!(room.exit_through("corridor_east").is_none(), "the last floor in budget has no way up");
+    assert!(room.spec().loading_zones.iter().all(|zone| zone.id != "corridor_east"));
+    assert!(room.spec().world.blocks.iter().any(|block| block.name == "east_cap"), "its stair ends at a wall");
+    assert_eq!(exit(&last_address, "corridor_west"), Some((floor_address(&below_last), "corridor_east".to_string())));
 }
 
 /// The haunted spectral wing is entered from the lobby by its own door and
@@ -124,7 +217,7 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     .expect("the session keeps its room set")
     .clone();
     let mut states = std::collections::BTreeMap::<String, usize>::new();
-    for n in 1..=300u64 {
+    for n in (1..=300u64).filter(|n| ![3, 4, 6].contains(n)) {
         let address = guest_address(&RoomNumber::from_u64(n).unwrap());
         assert!(characters_in(&rooms, &address).is_empty(), "`{address}` places {:?}", characters_in(&rooms, &address));
         if let Some(state) = label_text(&rooms, &address, "guest_room_state") {
@@ -137,6 +230,12 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     assert_eq!(states.len(), 2, "both occupied and vacant rooms: {states:?}");
     let girdle = guest_address(&HylbertHotel::girdle_room());
     assert_eq!(characters_in(&rooms, &girdle), ["npc_girdle"]);
+    // The named guests of floor 0 are in their own numbered rooms, and in
+    // no corridor.
+    for (n, character) in [(3, "npc_paradox_barber"), (4, "npc_joseph_furrier"), (6, "npc_python_goras")] {
+        assert_eq!(characters_in(&rooms, &guest_address(&RoomNumber::from_u64(n).unwrap())), [character]);
+    }
+    assert!(characters_in(&rooms, "hotel/floor/0").is_empty());
     let sign = |n: &str| label_text(&rooms, &guest_address(&RoomNumber::parse(n).unwrap()), "guest_room_sign").unwrap();
     assert!(sign("12321").ends_with("(a palindrome)"), "{}", sign("12321"));
     assert!(sign("1000").ends_with("(a round number)"), "{}", sign("1000"));
@@ -982,6 +1081,139 @@ mod carried {
         assert_eq!(back.len(), 1, "the cabin builds the apple again, once");
         let again = pos(&sim, back[0]);
         assert!((again.0 - dropped.0).abs() < 2.0 && (again.1 - dropped.1).abs() < 8.0, "where it was put down: {again:?} vs {dropped:?}");
+    }
+
+    /// Take the lift's panel (Interact at it) and ask for `to`; run until the
+    /// journey ends.
+    fn ride_to(sim: &mut Platformer2dSimHarness, to: &ambition_content::hotel::number::FloorIndex) {
+        use ambition_content::hotel::lift::{HotelLift, LiftRequested};
+        let panel = {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
+            definition
+                .spec()
+                .placements
+                .iter()
+                .find(|record| record.id.as_str().contains("hotel_lift_panel") || record.name == "the lift panel")
+                .expect("the cabin has its panel")
+                .aabb
+                .center()
+        };
+        sim.teleport_player((panel.x, panel.y));
+        for frame in 0..60 {
+            sim.step(AgentAction { interact: frame % 4 == 0, ..base() });
+            if sim.world().resource::<HotelLift>().holder.is_some() {
+                break;
+            }
+        }
+        let holder = sim.world().resource::<HotelLift>().holder.clone().expect("the panel is taken");
+        let ticket = sim.world().resource::<HotelLift>().arrivals + 100;
+        ambition_platformer2d::platformer::host_intents::write_host_intent(
+            sim.world_mut(),
+            LiftRequested { body: holder, to: to.clone(), sought: None, ticket },
+        );
+        settle(sim, 5);
+        for _ in 0..800 {
+            if sim.world().resource::<HotelLift>().journey.is_none() && sim.world().resource::<HotelLift>().stop == *to {
+                break;
+            }
+            sim.step(base());
+        }
+        assert_eq!(sim.world().resource::<HotelLift>().stop, *to, "the lift stopped at the floor asked for");
+        settle(sim, 10);
+    }
+
+    /// Press the lift doors at the landing of the live floor (a call), and
+    /// wait until the cabin stands there with its doors open.
+    fn call_the_lift(sim: &mut Platformer2dSimHarness, here: &ambition_content::hotel::number::FloorIndex) {
+        use ambition_content::hotel::lift::HotelLift;
+        let doors = {
+            let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
+            definition.spec().loading_zones.iter().find(|zone| zone.id == "lift_landing").expect("a landing").aabb.center()
+        };
+        sim.teleport_player((doors.x, doors.y));
+        for frame in 0..12 {
+            sim.step(AgentAction { interact: frame % 4 == 0, ..base() });
+        }
+        for _ in 0..1200 {
+            let lift = sim.world().resource::<HotelLift>();
+            if lift.stop == *here && lift.doors_open() {
+                break;
+            }
+            sim.step(base());
+        }
+        let lift = sim.world().resource::<HotelLift>();
+        assert!(lift.stop == *here && lift.doors_open(), "the call brought the lift: {:?} {:?}", lift.stop, lift.journey);
+    }
+
+    /// Barber's room (room 3) is one room on foot and by lift: walked to from
+    /// the lobby, its apple taken; then reached by riding to floor 1 and
+    /// walking down the stair to floor 0: the same barber, and no second
+    /// apple.
+    #[test]
+    fn a_named_guests_room_is_one_room_on_foot_and_by_lift() {
+        let mut sim = fixed_60hz_room_sim(super::LOBBY);
+        settle(&mut sim, 10);
+        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "guest_door_2"), "hotel/guest/3");
+        let barbers = |sim: &mut Platformer2dSimHarness| {
+            let mut query = sim.world_mut().query::<&ambition_platformer2d::characters::actor::CharacterForm>();
+            query.iter(sim.world()).filter(|form| form.id() == "npc_paradox_barber").count()
+        };
+        assert_eq!(barbers(&mut sim), 1, "the barber is at home");
+        let (item, authored) = {
+            let mut query = sim.world_mut().query::<(Entity, &SimId, &ambition_platformer2d::held_items::ItemCustody)>();
+            query
+                .iter(sim.world())
+                .find(|(_, id, custody)| custody.in_world() && id.as_str().contains("guest%2F3#") && id.as_str().ends_with("resident_apple"))
+                .map(|(entity, id, _)| (entity, id.clone()))
+                .expect("room 3 has its apple")
+        };
+        sim.teleport_player(pos(&sim, item));
+        sim.step(AgentAction { attack: true, ..base() });
+        sim.step(base());
+        assert!(matches!(custody(&sim, item), Some(ambition_platformer2d::held_items::ItemCustody::Held { .. })), "picked up");
+        assert_eq!(through(&mut sim, "guest_room_door"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "corridor_west"), super::LOBBY);
+        assert_eq!(through(&mut sim, "math_hotel_lobby_lift"), "math_hotel_lift");
+        ride_to(&mut sim, &ambition_content::hotel::number::FloorIndex::from_u64(1).unwrap());
+        assert_eq!(through(&mut sim, "math_hotel_lift_door"), "hotel/floor/1");
+        assert_eq!(through(&mut sim, "corridor_west"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "guest_door_2"), "hotel/guest/3");
+        assert_eq!(barbers(&mut sim), 1, "the same barber, once");
+        let apples = occurrences(&mut sim, &authored);
+        assert_eq!(apples.len(), 1, "one apple: the one in hand");
+        assert!(matches!(custody(&sim, apples[0]), Some(ambition_platformer2d::held_items::ItemCustody::Held { .. })));
+    }
+
+    /// Ride to a floor of twenty-one digits, walk up to the floor above and
+    /// down past it to the floor below, call the lift there, and ride home
+    /// to the lobby. Then walk up from the lobby two floors and call it again.
+    #[test]
+    fn the_lift_and_the_stairs_are_one_hotel() {
+        use ambition_content::hotel::number::FloorIndex;
+        use ambition_content::hotel::source::floor_address;
+        let far = FloorIndex::parse("100000000000000000000").unwrap();
+        let (above, below) = (far.above().unwrap(), far.below().unwrap());
+        let mut sim = fixed_60hz_room_sim("math_hotel_lift");
+        settle(&mut sim, 10);
+        ride_to(&mut sim, &far);
+        assert_eq!(through(&mut sim, "math_hotel_lift_door"), floor_address(&far));
+        assert_eq!(through(&mut sim, "corridor_east"), floor_address(&above));
+        assert_eq!(through(&mut sim, "corridor_west"), floor_address(&far));
+        assert_eq!(through(&mut sim, "corridor_west"), floor_address(&below));
+        call_the_lift(&mut sim, &below);
+        assert_eq!(through(&mut sim, "lift_landing"), "math_hotel_lift");
+        ride_to(&mut sim, &FloorIndex::ground());
+        assert_eq!(through(&mut sim, "math_hotel_lift_door"), super::LOBBY);
+        // On foot up two floors, and the lift called home from there.
+        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "corridor_east"), "hotel/floor/1");
+        assert_eq!(through(&mut sim, "corridor_east"), "hotel/floor/2");
+        let two = FloorIndex::from_u64(2).unwrap();
+        call_the_lift(&mut sim, &two);
+        assert_eq!(through(&mut sim, "lift_landing"), "math_hotel_lift");
+        ride_to(&mut sim, &FloorIndex::ground());
+        assert_eq!(through(&mut sim, "math_hotel_lift_door"), super::LOBBY);
     }
 
     /// AW4: an apple of a guest room, carried to the lobby and put down,

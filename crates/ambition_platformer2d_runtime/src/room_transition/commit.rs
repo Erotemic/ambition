@@ -415,6 +415,17 @@ impl RoomTransitionApplication<'_, '_> {
             }
         }
         let transfers: Vec<_> = intent.transfers().collect();
+        // An edge crossing into zones the scene goes on through.
+        let continuous = intent.edge_exit()
+            && !transfers.is_empty()
+            && transfers.iter().all(|transfer| match &transfer.arrival {
+                ambition_platformer2d_session::lifecycle_commit::RoomArrival::Through(zone) => plan
+                    .spec()
+                    .loading_zones
+                    .iter()
+                    .any(|candidate| candidate.id == *zone && candidate.presentation == world_rooms::LoadingZonePresentation::Continuous),
+                _ => false,
+            });
         let mut resolved = vec![false; members.len()];
         for (index, transfer) in transfers.iter().enumerate() {
             // A symbolic arrival is found here, in the prepared destination.
@@ -549,7 +560,7 @@ impl RoomTransitionApplication<'_, '_> {
         );
         Ok(StagedRoomTransition {
             publication, scope: CrossingScope { retiring: retiring.into_iter().collect(), other_rooms_stay },
-            members, target_room_id: plan.room_id().to_owned(), edge_exit: intent.edge_exit(), door_sfx,
+            members, target_room_id: plan.room_id().to_owned(), edge_exit: intent.edge_exit(), continuous, door_sfx,
             target_world: plan.spec().world.clone(),
             target_zones: plan.spec().loading_zones.clone(),
             resets_clock: intent.rebuilds_source_room(),
@@ -575,6 +586,10 @@ pub struct StagedRoomTransition {
     /// The address of the room crossed into.
     pub target_room_id: String,
     pub edge_exit: bool,
+    /// An edge crossing whose every arrival zone is
+    /// [`world_rooms::LoadingZonePresentation::Continuous`]: the scene goes
+    /// on, and the arrival has no flash and no burst.
+    pub continuous: bool,
     /// The zone cue and the position to play it at: where the body stood BEFORE
     /// the transit.
     pub door_sfx: Option<(String, ae::Vec2)>,
@@ -682,7 +697,7 @@ impl RoomTransitionFinalize<'_, '_> {
             };
             if let Ok(mut combat) = self.bodies.combat.get_mut(subject) {
                 combat.reset();
-                combat.hit_flash = if through_a_passage { 0.0 }
+                combat.hit_flash = if through_a_passage || staged.continuous { 0.0 }
                     else if staged.edge_exit { feel.edge_transition_flash }
                     else { feel.door_transition_flash };
             }
@@ -696,7 +711,9 @@ impl RoomTransitionFinalize<'_, '_> {
                 log.record(subject, ambition_platformer2d_shared_tangle::class_b::ClassBRemap::RoomTransition);
             }
             let arrival_room = self.rooms.of(subject);
-            if staged.edge_exit {
+            if staged.continuous {
+                // The scene goes on: no burst.
+            } else if staged.edge_exit {
                 self.effects.vfx.for_room(arrival_room).write(VfxMessage::Burst {
                     pos: arrival_pos, count: 18, speed: 260.0,
                     color: [0.35, 0.95, 1.0, 0.75], kind: ParticleKind::Dust,

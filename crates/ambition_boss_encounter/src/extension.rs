@@ -78,6 +78,11 @@ pub fn install_conduct(app: &mut App) {
         // It conducts each boss; with none there is nothing to conduct.
         crate::conduct::queue_boss_conducts.run_if(any_with_component::<crate::BossEncounter>),
     );
+    app.install_extension_observation::<ambition_boss_special_port::BossRosterPort>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        crate::conduct::roster_of,
+    );
     app.install_extension_observation::<ambition_boss_special_port::MountViewPort>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",

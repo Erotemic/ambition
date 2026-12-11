@@ -149,6 +149,19 @@ impl ContentSchemaHandler for BossEncounterSchema {
             ));
         }
 
+        // The intro's scene. Playback skips a queued id it has no script for,
+        // so a misspelled name would wake the boss with nothing holding the
+        // room. Exact, as the runtime queues it.
+        if let Some(scene) = spec.intro_scene.as_deref() {
+            out.refer(PendingRef::new(
+                SchemaId::new(ambition_cutscene::content_schema::CUTSCENE_LIBRARY_SCHEMA),
+                scene,
+                "cutscene",
+                id.clone(),
+                "intro_scene",
+            ));
+        }
+
         // The fragment: one encounter, which `aggregate` keys into the book.
         out.lower(spec);
     }

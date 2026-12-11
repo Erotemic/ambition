@@ -1449,7 +1449,7 @@ impl CutsceneLibrary {
 /// It lives here, beside the script format and the playback resources, so that
 /// any gameplay domain can REQUEST a cutscene without reaching up into whatever
 /// crate happens to host the playback systems. That is what it is for: the boss
-/// domain asks for `boss_intro_<id>` and knows nothing else about cutscenes.
+/// domain asks for an encounter's `intro_scene` and knows nothing else about cutscenes.
 ///
 /// ⛔⛔ **EVERY PRODUCER MUST RUN INSIDE THE REWINDING SIMULATION SCHEDULE.**
 /// The queue HOLDS ACROSS FRAMES (`drain_cutscene_triggers` returns without

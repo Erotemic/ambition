@@ -4158,6 +4158,21 @@ fn lab_banner(library: &ambition_cutscene::CutsceneLibrary) -> Option<String> {
 }
 
 /// The shipped pack with `cutscene_lab_intro`'s banner reworded.
+/// The shipped pack without `data/cutscenes/sandbox.ron`. The file also
+/// holds Wolfenstein's intro, which his encounter names, so the candidate
+/// stops naming it: a pack that drops a script cannot keep a reference to it.
+fn pack_without_the_sandbox_cutscenes() -> ambition_content_pack::PreparedContentPack {
+    crate::pack::compile_pack_omitting_with(&["data/cutscenes/sandbox.ron"], |declared, text| {
+        if declared != "data/boss_encounters/wolfenstein_boss.ron" {
+            return text;
+        }
+        let out = text.replacen("intro_scene: Some(\"boss_intro_wolfenstein_boss\"),", "", 1);
+        assert_ne!(out, text, "Wolfenstein's encounter no longer names his intro");
+        out
+    })
+    .expect("compiles")
+}
+
 fn pack_with_a_reworded_lab_banner() -> ambition_content_pack::PreparedContentPack {
     let mut edited = false;
     let pack = crate::pack::compile_pack_with(|declared, text| {
@@ -4244,7 +4259,7 @@ fn a_cutscene_publication_replaces_only_the_rows_the_pack_owns() {
 fn a_cutscene_file_the_candidate_drops_removes_its_rows_and_only_its_rows() {
     let mut world = world_with_cutscenes_and_one_foreign_row();
     let dropped_ids: Vec<String> = crate::dialogue::cutscene_defaults::cutscene_scripts_of(
-        &crate::pack::compile_pack_omitting(&["data/cutscenes/sandbox.ron"]).expect("compiles"),
+        &pack_without_the_sandbox_cutscenes(),
     )
     .into_iter()
     .map(|script| script.id)
@@ -4254,7 +4269,7 @@ fn a_cutscene_file_the_candidate_drops_removes_its_rows_and_only_its_rows() {
         "the premise: the sandbox file is where cutscene_lab_intro lives"
     );
 
-    let candidate = crate::pack::compile_pack_omitting(&["data/cutscenes/sandbox.ron"]).expect("compiles");
+    let candidate = pack_without_the_sandbox_cutscenes();
     crate::reload::publish_participant_families(&mut world, &candidate);
     let library = world.resource::<ambition_cutscene::CutsceneLibrary>();
     assert!(library.get("cutscene_lab_intro").is_none(), "a dropped file's row survived");
@@ -4323,7 +4338,7 @@ fn a_candidate_cutscene_that_replaces_ambitions_own_row_is_admitted() {
 #[test]
 fn a_candidate_dropping_a_cutscene_a_foreign_row_now_holds_leaves_the_foreign_row() {
     let mut world = world_where_a_foreign_provider_holds_the_lab_cutscene();
-    let candidate = crate::pack::compile_pack_omitting(&["data/cutscenes/sandbox.ron"]).expect("compiles");
+    let candidate = pack_without_the_sandbox_cutscenes();
     crate::reload::candidate_cutscene_ownership(&world, &candidate)
         .expect("dropping the id is not an overwrite");
     crate::reload::publish_participant_families(&mut world, &candidate);

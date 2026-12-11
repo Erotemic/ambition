@@ -25,6 +25,8 @@
     music_phase1: "",
     music_phase2: "",
     music_enrage: "",
+    // Holds the hall while he wakes, the first time.
+    intro_scene: Some("boss_intro_wolfenstein_boss"),
     // He sleeps on his throne in the dark until you come near enough to see
     // him; then his intro starts.
     wake_radius: Some(380.0),

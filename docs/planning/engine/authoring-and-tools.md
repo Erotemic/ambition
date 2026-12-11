@@ -276,7 +276,10 @@ A boss's `retreat_scene` is a typed `cutscene_library` reference since
 2026-12-11. Playback skips an id with no script, so a misspelled scene had
 released the boss and played nothing. The boss profile schema now declares
 the reference, and the pack refuses the name at preparation, naming the
-field.
+field. A boss's intro scene followed the same day. The encounter queued
+`boss_intro_<id>` by convention, so a rename silently orphaned the scene.
+It is now the encounter's `intro_scene` field, which the schema resolves the
+same way; Wolfenstein's is the one encounter that names one.
 
 This is an output contract, not a mandate to replace every domain's internal error
 type. Compose existing diagnostics at the preparation boundary. Source spans are

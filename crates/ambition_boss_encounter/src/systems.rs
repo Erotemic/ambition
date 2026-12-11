@@ -380,7 +380,7 @@ pub fn update_boss_encounters(
                     .map(|reveal| reveal.lead.as_str())
                     .or(feature.config.behavior.title.as_deref()),
             };
-            publish_events(&archetype_id, &bill, ev, cutscene_queue.as_deref_mut(), &mut banner,
+            publish_events(feature.config.seed.encounter.intro_scene.as_deref(), &bill, ev, cutscene_queue.as_deref_mut(), &mut banner,
                 rooms.live().of(boss_entity),
             );
             // the transition edge, from the authority that commits it. Every

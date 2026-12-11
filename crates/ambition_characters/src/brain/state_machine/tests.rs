@@ -1291,6 +1291,34 @@ fn a_blocked_dive_ends_in_recovery() {
     assert_eq!(state.phase, AerialPhase::Recover);
 }
 
+#[test]
+fn a_diving_bird_keeps_its_approach_through_contact() {
+    let mut state = AerialState {
+        phase: AerialPhase::Strike,
+        waypoint: ae::Vec2::new(20.0, 60.0),
+        initialized: true,
+        noticed: true,
+        ..AerialState::default()
+    };
+    let mut snapshot = BrainSnapshot::idle();
+    snapshot.target_alive = true;
+    snapshot.target_pos = ae::Vec2::new(40.0, 60.0);
+    snapshot.attack_windup_remaining = 0.15;
+    let cfg = aerial_cfg(1.0);
+    let mut out = crate::actor::control::ActorControlFrame::default();
+
+    tick_aerial(&cfg, &mut state, &snapshot, &mut out);
+    assert_eq!(state.phase, AerialPhase::Strike);
+    assert!(out.velocity_target.vec().y > 0.0);
+    snapshot.attack_windup_remaining = 0.0;
+    snapshot.attack_active_remaining = 0.05;
+    tick_aerial(&cfg, &mut state, &snapshot, &mut out);
+    assert_eq!(state.phase, AerialPhase::Strike);
+    snapshot.attack_active_remaining = 0.0;
+    tick_aerial(&cfg, &mut state, &snapshot, &mut out);
+    assert_eq!(state.phase, AerialPhase::Recover);
+}
+
 // ── ADR 0034 increment 1: what each brain needs supplied ─────────────────────
 
 mod perception_requirement_tests {

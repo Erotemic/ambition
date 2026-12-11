@@ -1451,6 +1451,8 @@ pub enum AerialPhase {
     Stalk,
     /// Hostile: committed dive at the target.
     Dive,
+    /// Hostile: approach the strike point through windup and contact.
+    Strike,
     /// Hostile: peeling off + climbing after a dive.
     Recover,
 }
@@ -1460,7 +1462,7 @@ pub struct AerialState {
     pub phase: AerialPhase,
     /// Sim time at which the current dwell/recover ends.
     pub phase_until: f32,
-    /// Current fly-to target (lively).
+    /// Current perch or point for a committed strike.
     pub waypoint: ae::Vec2,
     /// Home anchor — captured from the actor's position on the first tick, so
     /// the brain needs no spawn coordinate threaded through construction. For a
@@ -1683,6 +1685,7 @@ fn tick_aerial_hostile(
     // The reach of the dive peck is that of the body's attack move (Q35). The
     // cfg distance is only for a body with no attack move.
     let attack_range = snapshot.melee_reach.unwrap_or(cfg.attack_range);
+    let recover_s = 1.1;
 
     match state.phase {
         AerialPhase::Stalk => {
@@ -1718,19 +1721,35 @@ fn tick_aerial_hostile(
         AerialPhase::Dive => {
             state.mode = CharacterAiMode::Attack;
             let dive_dir = to_t.normalize_or_zero();
-            let above_foe = -frame_to_local(snapshot, ae::WorldVec2(pos - target)).y;
+            let from_foe = frame_to_local(snapshot, ae::WorldVec2(pos - target));
             out.velocity_target = ae::WorldVec2(dive_dir * cfg.dive_speed);
             // A jump press with the dive's downward steer can pass through a one-way ledge.
-            out.jump_pressed = above_foe > attack_range;
+            out.jump_pressed = from_foe.y < -attack_range;
             if dist <= attack_range && snapshot.attack_cooldown_remaining <= 0.0 {
                 out.melee_pressed = true;
+                let side = from_foe.x.signum_or(-snapshot.actor_facing);
+                let gap = 0.5 * (snapshot.melee_gap_px + attack_range);
+                state.waypoint = target + frame_to_world(snapshot, ae::LocalAxes::new(side * gap, 0.0)).vec();
+                state.phase = AerialPhase::Strike;
+            } else {
+                // Exit a dive that a solid surface stops.
+                let stalled = now - state.phase_until > 0.35
+                    && snapshot.actor_vel.dot(dive_dir) < cfg.dive_speed * 0.10;
+                if dist <= attack_range || from_foe.y > 8.0 || stalled {
+                    state.phase = AerialPhase::Recover;
+                    state.phase_until = now + recover_s;
+                }
             }
-            // Exit a dive that a solid surface stops.
-            let stalled = now - state.phase_until > 0.35
-                && snapshot.actor_vel.dot(dive_dir) < cfg.dive_speed * 0.10;
-            if dist <= attack_range || above_foe < -8.0 || stalled {
+        }
+        AerialPhase::Strike => {
+            state.mode = CharacterAiMode::Attack;
+            if snapshot.attack_windup_remaining > 0.0 || snapshot.attack_active_remaining > 0.0 {
+                let approach = ae::WorldVec2(state.waypoint - pos);
+                out.velocity_target = ae::WorldVec2((approach.vec() * 10.0).clamp_length_max(cfg.dive_speed));
+                out.jump_pressed = frame_to_local(snapshot, approach).y > 0.0;
+            } else {
                 state.phase = AerialPhase::Recover;
-                state.phase_until = now + 1.1;
+                state.phase_until = now + recover_s;
             }
         }
         AerialPhase::Recover => {

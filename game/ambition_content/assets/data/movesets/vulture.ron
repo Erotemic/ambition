@@ -1,0 +1,27 @@
+// The Vulture shows the dive before it strikes with its bill.
+// Jon's 2026-10-30 pattern is to circle, hang, and then dive.
+(
+    schema_version: 1,
+    entities: [(
+        id: "vulture",
+        contracts: (moveset: Some((
+            verbs: {"attack": "vulture_tear", "attack_air": "vulture_tear"},
+            moves: [(
+                id: "vulture_tear",
+                display_name: Some("Dive Peck"),
+                clip: (clip: "slash"),
+                duration_s: 0.8,
+                windows: [
+                    (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: []),
+                    (start_s: 0.30, end_s: 0.50, tag: Active, volumes: [(
+                        shape: Rect(offset: (26.0, 5.0), half_extents: (13.0, 13.0)),
+                        depicted_by_owner: true,
+                        damage: 2, knockback: 150.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.2)),
+                    )]),
+                    (start_s: 0.50, end_s: 0.8, tag: Recovery, volumes: []),
+                ],
+            )],
+        ))),
+    )],
+)

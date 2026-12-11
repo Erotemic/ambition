@@ -502,6 +502,12 @@ opponents landed their authored strike. Scout stepped out of the Emu's
 kick and struck back at full health.
 [Live review](enemy-patterns.md#ground-birds).
 
+**Vulture.** The Treetops dive crosses the one-way walkway when Scout
+stands below it. The Vulture completes its approach through the bill
+strike before it climbs. The bill landed on the walkway. Scout then
+evaded the same attack and hit during recovery at full health.
+[Live review](enemy-patterns.md#aerial-approach).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

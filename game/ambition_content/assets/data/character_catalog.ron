@@ -9005,7 +9005,6 @@
             default_action_set: "vulture_tear",
             // A bird states its own flight, as the parrot does.
             locomotion: Some((run_speed: 165.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.55, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 700.0,

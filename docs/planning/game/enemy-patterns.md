@@ -132,9 +132,24 @@ landed its bill strike on the flat review floor.
 
 The Treetops Vulture used to spend the rest of its dive above the
 walkway while Scout stood below it. It now asks for the usual one-way
-drop during a steep dive. The same room take shows it below the walkway
-and in range to start its bite. A stalled dive ends in recovery.
-`a_blocked_dive_ends_in_recovery` checks that transition.
+drop during a steep dive. It finishes the approach on the side from
+which it started its strike. The bill is dangerous until the contact
+pose ends. A stalled dive ends in recovery. The brain tests cover both
+transitions.
+
+On the Treetops walkway, the bill hit stationary Scout at tick 183 for
+4 HP on Hard. Scout stepped left during the windup in the second take,
+came back after the bill had closed, and hit the Vulture at tick 205
+with 60 HP. The dive below the walkway also reached Scout. The game
+ignored that hit during the protection from a separate enemy's strike.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  primeval_treetops player target/vulture-counter.png 864x486 \
+  --renderer plane --player-at 2355.9,281.1@40 --at-tick 151 --frames 27 --stride 3 \
+  --player-holds left@165 --player-holds none@185 --player-holds right@188 --player-holds none@202 \
+  --player-holds attack@203 --player-holds none@204
+```
 
 ## Castle Godwin (done 2026-10-30)
 

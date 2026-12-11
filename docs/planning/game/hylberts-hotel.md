@@ -229,6 +229,11 @@ no hotel behaviour changed):
    follows the walk surface. Map commit `c7b1c1fa` aligns the Spectral Gap
    art with the two floors. Use `capture_scene` at quality `medium` to check
    the room art and the position of the signs and walk surfaces.
+   The corridor has deep window frames and door surrounds. Its cutaway
+   rail is in front of the walk surface. The windows show a gallery and
+   skyline at separate depths. The floor number selects one of 18
+   combinations of these three layers. The same floor has the same
+   composition on return.
 7. **Visual acceptance** of every hotel place, then the regression gates.
 
 ## Placeholders and known shortcomings

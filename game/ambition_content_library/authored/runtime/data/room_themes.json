@@ -113,6 +113,18 @@
         "near_background": {"center": [108.0, -22.0], "extent": [2310.0, 1250.0], "depth": 345.0}
       }
     },
+    "hotel_corridor_depth": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "hotel_town_dusk", "far_backplate": "none", "near_background": "hotel_corridor_gallery",
+        "foreground_atmosphere": "none", "foreground": "hotel_corridor_balustrade"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 115.0], "extent": [3350.0, 1890.0], "depth": 1130.0},
+        "near_background": {"center": [32.0, 10.0], "extent": [2090.0, 944.0], "depth": 300.0},
+        "foreground": {"center": [0.0, -222.0], "extent": [1780.0, 156.0], "depth": -148.0}
+      }
+    },
     "hotel_garden_depth": {
       "base": "math_interior",
       "layers": {

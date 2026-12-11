@@ -176,7 +176,16 @@
             attack_range: 36.0,
             patrol_effort: 0.5,
             chase_effort: 1.0,
-            tactics: (notice_s: 0.3),
+            tactics: (notice_s: 0.3, backs_out_of_melee_gap: true),
+        ),
+        "ninja_examiner": (
+            template: MeleeBrute,
+            aggro_radius: 460.0,
+            attack_range: 45.0,
+            patrol_effort: 0.5,
+            chase_effort: 1.0,
+            attack_cooldown_s: 0.34,
+            tactics: (notice_s: 0.3, backs_out_of_melee_gap: true),
         ),
         // The dojo's heavies (the Ninja Heavy, the Bruiser, the Wrestler):
         // close and bring the kanabo down, as the brute preset they ran did,
@@ -1513,6 +1522,9 @@
                 discharge: Some((muzzle: Offset(x: 0.978, y: -0.196), recoil: 0.0)),
                 refire_s: 0.5, max_live: Some(1),
             ))),
+        ),
+        "ninja_blade": (
+            move_style: Walk,
         ),
         "striker_swipe": (
             move_style: Walk,
@@ -4066,7 +4078,7 @@
             standing_height: Some(65.8),
             composition: None,
             default_brain: "",
-            default_action_set: "striker_swipe",
+            default_action_set: "ninja_blade",
             // The striker preset's chase speed, so the duelist closes at the
             // pace it always did.
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
@@ -4091,12 +4103,11 @@
             standing_height: Some(65.8),
             composition: None,
             default_brain: "",
-            default_action_set: "striker_swipe",
+            default_action_set: "ninja_blade",
             // A body that can fight where it is placed as an enemy: the
             // examiner of the Ninja Village's rank exam.
             locomotion: Some((run_speed: 230.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
-            named_autonomous_profile: Some("medium_striker"),
+            named_autonomous_profile: Some("ninja_examiner"),
             max_health: Some(5),
             tags: ["ninja", "enemy"],
             cues: (tell: Some("enemy.ninja_duelist.tell"), swing: Some("enemy.shadow_oni.slash")),
@@ -4116,7 +4127,7 @@
             standing_height: Some(65.8),
             composition: None,
             default_brain: "",
-            default_action_set: "striker_swipe",
+            default_action_set: "ninja_blade",
             // The striker preset's chase speed, so the duelist closes at the
             // pace it always did.
             locomotion: Some((run_speed: 110.0, move_style: Walk)),

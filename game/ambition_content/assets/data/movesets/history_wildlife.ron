@@ -2,6 +2,108 @@
     schema_version: 1,
     entities: [
         (
+            id: "cave_lion",
+            contracts: (moveset: Some((
+                verbs: {"attack": "lion_pounce"},
+                moves: [(
+                    id: "lion_pounce",
+                    display_name: Some("Lion Pounce"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.60,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.64, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.64, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (52.0, -11.0), half_extents: (12.0, 11.0)),
+                            damage: 2, knockback: 192.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.23)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.80, end_s: 0.88, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (43.0, 3.0), half_extents: (13.0, 10.0)),
+                            damage: 2, knockback: 192.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.23)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.88, end_s: 1.60, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.64, kind: Impulse(local: (185.0, 0.0), mode: Set)),
+                        (at_s: 0.64, kind: HoldVelocity(seconds: 0.24)),
+                        (at_s: 0.64, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.88, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "clouded_leopard",
+            contracts: (moveset: Some((
+                verbs: {"attack": "canopy_pounce"},
+                moves: [(
+                    id: "canopy_pounce",
+                    display_name: Some("Canopy Pounce"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.045,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.44, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.44, end_s: 0.55, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (47.0, -11.0), half_extents: (10.0, 9.0)),
+                            damage: 2, knockback: 142.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.55, end_s: 0.605, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (38.0, 1.0), half_extents: (12.0, 9.0)),
+                            damage: 2, knockback: 142.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.605, end_s: 1.045, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.44, kind: Impulse(local: (225.0, 0.0), mode: Set)),
+                        (at_s: 0.44, kind: HoldVelocity(seconds: 0.165)),
+                        (at_s: 0.44, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.605, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "smilodon",
+            contracts: (moveset: Some((
+                verbs: {"attack": "sabre_bite"},
+                moves: [(
+                    id: "sabre_bite",
+                    display_name: Some("Sabre Bite"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.785,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.765, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.765, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (54.0, -8.0), half_extents: (11.0, 12.0)),
+                            damage: 2, knockback: 174.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.85, end_s: 0.935, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (50.0, 2.0), half_extents: (11.0, 11.0)),
+                            damage: 2, knockback: 174.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.935, end_s: 1.785, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.68, kind: Impulse(local: (128.0, 0.0), mode: Set)),
+                        (at_s: 0.68, kind: HoldVelocity(seconds: 0.255)),
+                        (at_s: 0.765, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.935, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "coconut_crab",
             contracts: (moveset: Some((
                 verbs: {"attack": "coconut_snap"},

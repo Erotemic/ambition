@@ -647,6 +647,11 @@ ground lane, and scuttles back. The larger crab takes longer to commit.
 Scout can jump both strikes and return during recovery.
 [Live review](enemy-patterns.md#coconut-crab-and-coral-crab).
 
+**Cave Lion, Clouded Leopard, and Smilodon.** The lion uses a long
+forepaw strike, the leopard a quick pounce, and Smilodon a lower leap
+with a delayed bite. Scout can jump each and hit during recovery.
+[Live review](enemy-patterns.md#cave-lion-clouded-leopard-and-smilodon).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

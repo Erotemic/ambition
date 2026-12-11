@@ -722,6 +722,28 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_austronesian_
   --player-holds none@97 --player-holds attack@101 --player-holds none@102
 ```
 
+## Cave Lion, Clouded Leopard, and Smilodon
+
+The Cave Lion drives its forepaws forward, then has a long landing.
+The Clouded Leopard bounds sooner and backs away. Smilodon closes the
+gap before it crouches. Its low pounce puts the bite after takeoff,
+when it lowers its head and closes its jaws.
+
+On Hard, all three dealt 4 damage from both sides. The Cave Lion hit
+at tick 110 in Ice Age Europe. The Clouded Leopard hit at ticks 98
+and 105 in Taiwan. Smilodon hit at tick 122 in Beringia. Scout jumped
+their attacks and hit back at ticks 138, 121, and 149, respectively.
+Scout had full health through every counter. The Medium takes show
+the initial leap and the lower bite of Smilodon.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_beringia \
+  player target/smilodon-response.png 864x486 --renderer plane \
+  --player-at 1507,1191@40 --at-tick 101 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@111 --player-holds none@131 --player-holds left@133 \
+  --player-holds none@139 --player-holds attack@147 --player-holds none@148
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

@@ -1122,7 +1122,6 @@
         ),
         "cave_lion_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.3, recover_s: 0.7, damage: 2, reach_px: 50.0, step_px: 0.0, rush_px: 200.0)),
         ),
         "hippo_chomp": (
             move_style: WalkHeavy,
@@ -1164,7 +1163,6 @@
         ),
         "clouded_leopard_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.55, active_s: 0.3, recover_s: 0.7, damage: 2, reach_px: 48.0, step_px: 0.0, rush_px: 210.0)),
         ),
         // The tanuki puffs itself up (its windup row) and bowls into you.
         "tanuki_bowl": (
@@ -1285,7 +1283,6 @@
         // with its dagger claw.
         "smilodon_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.3, recover_s: 0.9, damage: 2, reach_px: 64.0, step_px: 0.0, rush_px: 210.0)),
         ),
         "jaguar_pounce": (
             move_style: Walk,
@@ -12485,7 +12482,6 @@
             composition: None,
             default_action_set: "cave_lion_pounce",
             locomotion: Some((run_speed: 200.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 600.0,
@@ -12494,7 +12490,8 @@
                 chase_effort: 0.9,
                 // It stalks to a pounce's length, crouches, and leaps.
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 160.0, wait_s: 0.7)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 160.0, wait_s: 0.7)), flinch_back_s: 0.3),
             )),
             max_health: Some(6),
             mass: Some(4.0),

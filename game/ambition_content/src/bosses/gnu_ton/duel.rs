@@ -298,19 +298,18 @@ pub fn duel_gnu_ton(
             &mut ambition_platformer2d_core::ActorSurfaceState,
             Option<&ambition_platformer2d_core::AuthoredMovementTuning>,
             Option<&ConductedSequence>,
-            Has<ambition_mount::Mounted>,
             Has<ambition_characters::control::CommandedVelocity>,
             Option<&mut ambition_combat::components::CombatTuning>,
         ),
     )>,
 ) {
     use ambition_platformer2d_core as ae;
-    use ae::{claim_pose_hold, release_pose_hold, AbilityContribution, AbilitySet, PoseHold};
+    use ae::{AbilityContribution, AbilitySet};
     use ambition_combat::components::PressesEnterAtStrike;
     use ambition_characters::brain::fighter::{profile_for_level, FighterCfg, FighterState};
 
     for (entity, config, health, records, mut moveset, mut intent, mut playback, duel, row,
-        (mut brain, mut flight, mut verbs, mut surface, movement, sequence, mounted, driven, combat)) in &mut scholars
+        (mut brain, mut flight, mut verbs, mut surface, movement, sequence, _driven, combat)) in &mut scholars
     {
         if config.behavior.id != GNU_TON_ID {
             continue;
@@ -381,7 +380,6 @@ pub fn duel_gnu_ton(
                 });
                 flight.fly_enabled = false;
                 surface.gravity_scale = 1.0;
-                release_pose_hold(&mut commands, entity, PoseHold::Ride);
                 duel.playing = None;
                 duel.started = false;
             }
@@ -420,9 +418,6 @@ pub fn duel_gnu_ton(
             moveset.0.verbs = pattern.verbs;
             flight.fly_enabled = pattern.fly_enabled;
             surface.gravity_scale = pattern.gravity_scale;
-            if mounted && !driven {
-                claim_pose_hold(&mut commands, entity, PoseHold::Ride);
-            }
             if let Some(pb) = playback.as_mut() {
                 cancel_move_playback(&mut commands, entity, pb, MoveEnd::Interrupted);
                 playback = None;

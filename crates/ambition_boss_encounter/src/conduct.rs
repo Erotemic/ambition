@@ -251,15 +251,17 @@ pub(crate) struct LimbSurfaceContact(pub ae::Vec2);
 
 pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_port::MountView> {
     use ambition_boss_special_port::{MountLimb, MountView};
-    let ridden = world.get::<ambition_mount::RidingOn>(scope);
-    let mount = match ridden {
-        Some(riding) => riding.mount,
+    let mount = match conducted_host(world, scope) {
+        Some((host, _)) => host,
         None => { world.get::<ambition_characters::actor::LimbRig>(scope)?; scope }
     };
+    let conducts = mount != scope;
     let kin = world.get::<ae::BodyKinematics>(mount)?;
     let unmirrored = world.get::<ae::Unmirrored>(mount).is_some();
+    // Its seat (the place on it a body of the boss's size stands, as the
+    // character authors it), whether the boss rides it or stands there.
     let saddle = world.get::<ambition_mount::Mountable>(mount).and_then(|mountable| {
-        ridden?;
+        conducts.then_some(())?;
         let mut rider = *world.get::<ae::BodyKinematics>(scope)?;
         if let Some(size) = world.get::<ambition_mount::MountedSize>(scope) {
             rider.canonical_size = size.0;
@@ -334,14 +336,71 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
     })
 }
 
-/// Find the named limb on the ridden rig or the boss's own rig.
+/// The body a boss conducts besides its own: the one it fights beside (its
+/// room's `fights_beside`, `RoomSpec::boss_partners`: a member of its fight,
+/// which nothing carries or steers), else the mount it rides. GNU-ton
+/// conducts the giant he fights beside; a rider-boss conducts its mount.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct ConductedHosts<'w, 's> {
+    riders: Query<'w, 's, &'static ambition_mount::RidingOn>,
+    specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs<'w, 's>>,
+    bosses: Query<'w, 's, (Entity, &'static BossConfig, Option<&'static ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
+    bodies: Query<'w, 's, (
+        Entity,
+        &'static ambition_platformer2d_shared_tangle::sim_id::SimId,
+        Option<&'static ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    )>,
+}
+
+impl ConductedHosts<'_, '_> {
+    /// The body `boss` conducts, if any.
+    pub fn of(&self, boss: Entity) -> Option<Entity> {
+        self.partner_of(boss).or_else(|| self.riders.get(boss).ok().map(|riding| riding.mount))
+    }
+
+    /// The body `boss` fights beside, in its live room.
+    pub fn partner_of(&self, boss: Entity) -> Option<Entity> {
+        let (_, config, room) = self.bosses.get(boss).ok()?;
+        let partner = self.specs.as_ref()?.spec_of(boss)?.boss_partner_of(&config.id)?;
+        let wanted = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(partner);
+        self.bodies.iter().find(|(_, id, at)| **id == wanted && *at == room).map(|(body, ..)| body)
+    }
+
+    /// Whether some boss conducts `body` now.
+    pub fn is_conducted(&self, body: Entity) -> bool {
+        self.riders.iter().any(|riding| riding.mount == body)
+            || self.bosses.iter().any(|(boss, ..)| self.partner_of(boss) == Some(body))
+    }
+}
+
+/// [`ConductedHosts::of`] at an exclusive-world boundary, and whether the
+/// boss rides it (`false`: it fights beside it).
+pub fn conducted_host(world: &World, boss: Entity) -> Option<(Entity, bool)> {
+    let partner = (|| {
+        let config = world.get::<BossConfig>(boss)?;
+        let partner = ambition_platformer2d_world::rooms::live_room_spec_of(world, boss)?.boss_partner_of(&config.id)?;
+        let wanted = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(partner);
+        let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(boss).copied();
+        let mut bodies = world.try_query::<(
+            Entity,
+            &ambition_platformer2d_shared_tangle::sim_id::SimId,
+            Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+        )>()?;
+        bodies.iter(world).find(|(_, id, at)| **id == wanted && at.copied() == room).map(|(body, ..)| body)
+    })();
+    partner
+        .map(|partner| (partner, false))
+        .or_else(|| world.get::<ambition_mount::RidingOn>(boss).map(|riding| (riding.mount, true)))
+}
+
+/// Find the named limb on the conducted rig or the boss's own rig.
 fn conducted_limb(
     rider: Entity,
     slot: &str,
-    riders: &Query<&ambition_mount::RidingOn>,
+    hosts: &ConductedHosts,
     rigs: &Query<&ambition_characters::actor::LimbRig>,
 ) -> Option<Entity> {
-    let host = riders.get(rider).map_or(rider, |riding| riding.mount);
+    let host = hosts.of(rider).unwrap_or(rider);
     let rig = rigs.get(host).ok()?;
     rig.limbs.iter().find(|(name, _)| name.as_str() == slot).map(|(_, &limb)| limb)
 }
@@ -362,7 +421,7 @@ pub(crate) fn pose_limbs(
     poses: ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     mut limbs: Query<(
         &mut ae::BodyKinematics,
@@ -377,7 +436,7 @@ pub(crate) fn pose_limbs(
     let mut composed = ambition_platformer2d_world::collision::ComposedRooms::default();
     for submitted in requests {
         let pose = submitted.value;
-        let Some(limb) = conducted_limb(submitted.scope, &pose.slot, &riders, &rigs) else {
+        let Some(limb) = conducted_limb(submitted.scope, &pose.slot, &hosts, &rigs) else {
             warn!(
                 "extension entry {} asked to pose limb {:?} of the rig for {:?}, which it does not have; refused",
                 submitted.entry, pose.slot, submitted.scope
@@ -443,7 +502,7 @@ pub fn drain_limb_bonds(
 /// is from its host's body. This adapter is the one writer of the start.
 pub fn bond_limbs(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::LimbBond>>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     starts: Query<(Entity, &ambition_characters::actor::LimbBondStart)>,
     mut commands: Commands,
@@ -452,7 +511,7 @@ pub fn bond_limbs(
     let mut asked: Vec<Entity> = Vec::new();
     for submitted in requests {
         let bond = submitted.value;
-        let Some(limb) = conducted_limb(submitted.scope, &bond.slot, &riders, &rigs) else {
+        let Some(limb) = conducted_limb(submitted.scope, &bond.slot, &hosts, &rigs) else {
             warn!(
                 "extension entry {} asked for the bond of limb {:?} of the rig for {:?}, which it does not have; refused",
                 submitted.entry, bond.slot, submitted.scope
@@ -483,13 +542,13 @@ pub fn drain_limb_openings(
 /// refuses damage (its scripted invulnerability).
 pub fn open_limbs(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::LimbOpening>>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     mut limbs: Query<&mut BodyHealth, Without<BossConfig>>,
 ) {
     for submitted in requests {
         let opening = submitted.value;
-        let Some(Ok(mut health)) = conducted_limb(submitted.scope, &opening.slot, &riders, &rigs).map(|limb| limbs.get_mut(limb))
+        let Some(Ok(mut health)) = conducted_limb(submitted.scope, &opening.slot, &hosts, &rigs).map(|limb| limbs.get_mut(limb))
         else {
             warn!(
                 "extension entry {} asked to open limb {:?} of the rig for {:?}, which it does not have; refused",
@@ -538,7 +597,7 @@ pub fn drain_limb_strikes(
 /// limb is in cuts it; each limb not asked for lets its box go.
 pub fn strike_with_limbs(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::LimbStrike>>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     held: Query<(Entity, &LimbStrikeBox)>,
     mut commands: Commands,
@@ -547,7 +606,7 @@ pub fn strike_with_limbs(
     let mut asked: Vec<Entity> = Vec::new();
     for submitted in requests {
         let strike = submitted.value;
-        let Some(limb) = conducted_limb(submitted.scope, &strike.slot, &riders, &rigs) else {
+        let Some(limb) = conducted_limb(submitted.scope, &strike.slot, &hosts, &rigs) else {
             warn!(
                 "extension entry {} asked for a strike of limb {:?} of the rig for {:?}, which it does not have; refused",
                 submitted.entry, strike.slot, submitted.scope
@@ -619,14 +678,14 @@ const PASSED_BLOW_FLASH_S: f32 = 0.18;
 #[allow(clippy::type_complexity)]
 pub fn pass_limb_blows(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::LimbBlow>>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     mut limbs: Query<&mut BodyHealth, Without<BossConfig>>,
     mut bosses: Query<(&mut BodyHealth, &mut ambition_characters::actor::BodyCombat, &BossEncounter), With<BossConfig>>,
 ) {
     for submitted in requests {
         let blow = submitted.value;
-        let Some(Ok(mut limb)) = conducted_limb(submitted.scope, &blow.slot, &riders, &rigs).map(|limb| limbs.get_mut(limb))
+        let Some(Ok(mut limb)) = conducted_limb(submitted.scope, &blow.slot, &hosts, &rigs).map(|limb| limbs.get_mut(limb))
         else {
             warn!(
                 "extension entry {} asked to pass a blow of limb {:?} of the rig for {:?}, which it does not have; refused",
@@ -666,14 +725,14 @@ pub fn drain_mount_launches(
 /// rides; the body step spends it.
 pub fn launch_mounts(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountLaunch>>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     mut flights: Query<&mut ae::BodyFlightState>,
 ) {
     for submitted in requests {
         let launch = submitted.value;
-        let Some(Ok(mut flight)) = riders.get(submitted.scope).ok().map(|riding| flights.get_mut(riding.mount)) else {
+        let Some(Ok(mut flight)) = hosts.of(submitted.scope).map(|host| flights.get_mut(host)) else {
             warn!(
-                "extension entry {} asked to launch the mount of {:?}, which rides no body that can fly; refused",
+                "extension entry {} asked to launch the mount of {:?}, which conducts no body that can fly; refused",
                 submitted.entry, submitted.scope
             );
             continue;
@@ -707,11 +766,11 @@ pub struct ScriptedMountWalk;
 /// left alone.
 pub fn retire_mount_walks_without_a_rider(
     walked: Query<Entity, With<ScriptedMountWalk>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     mut commands: Commands,
 ) {
     for mount in &walked {
-        if riders.iter().any(|riding| riding.mount == mount) {
+        if hosts.is_conducted(mount) {
             continue;
         }
         commands
@@ -725,17 +784,17 @@ pub fn retire_mount_walks_without_a_rider(
 /// (`ambition_mount::steer_mount_from_rider`).
 pub fn walk_mounts(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::MountWalk>>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     mounts: Query<(&ae::BodyKinematics, Option<&ambition_characters::control::CommandedMove>)>,
     mut commands: Commands,
 ) {
     for submitted in requests {
         let walk = submitted.value;
         let Some((mount, (kin, walking))) =
-            riders.get(submitted.scope).ok().and_then(|riding| mounts.get(riding.mount).ok().map(|m| (riding.mount, m)))
+            hosts.of(submitted.scope).and_then(|host| mounts.get(host).ok().map(|m| (host, m)))
         else {
             warn!(
-                "extension entry {} asked to walk the mount of {:?}, which rides no body; refused",
+                "extension entry {} asked to walk the mount of {:?}, which conducts no body; refused",
                 submitted.entry, submitted.scope
             );
             continue;
@@ -1078,7 +1137,7 @@ pub fn drain_drawn_rows<L: ambition_extension_host::LowersIn>(
 /// adapter is `drain_drawn_rows.pipe(draw_rows)`.
 pub fn draw_rows(
     In(requests): In<Vec<ambition_extension_host::Submitted<DrawnRow>>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: ConductedHosts,
     rigs: Query<&ambition_characters::actor::LimbRig>,
     mut rows: Query<Option<&mut ambition_sprite_sheet::character::PinnedRow>>,
     mut commands: Commands,
@@ -1087,8 +1146,8 @@ pub fn draw_rows(
         let drawn = submitted.value;
         let part = match &drawn.on {
             DrawnPart::Body => Some(submitted.scope),
-            DrawnPart::Mount => riders.get(submitted.scope).ok().map(|riding| riding.mount),
-            DrawnPart::Limb(slot) => conducted_limb(submitted.scope, slot, &riders, &rigs),
+            DrawnPart::Mount => hosts.of(submitted.scope),
+            DrawnPart::Limb(slot) => conducted_limb(submitted.scope, slot, &hosts, &rigs),
             DrawnPart::Layer | DrawnPart::UpperBody => Some(submitted.scope),
         };
         let Some((part, Ok(row))) = part.map(|part| (part, rows.get_mut(part))) else {

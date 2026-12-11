@@ -25,8 +25,13 @@ with entity-local phase state and an optional encounter wrapper.
   `BodyCombat`. `BossEncounter` is encounter state only.
 - Boss strikes run on the moveset runtime. `BossAttackState` is a projection of
   the live `MovePlayback`.
-- GNU-ton is the ADR 0020 mounted pair with drivable limb actors and possession
-  verbs.
+- GNU-ton and his giant are two combatants of one encounter, not a mounted
+  pair (2026-12-11): the scholar's `BossSpawn` names the giant by
+  `fights_beside` (`RoomSpec::boss_partners`), and the boss domain's
+  `conducted_host` gives his conductor that partner (else a mount a boss
+  genuinely rides, as the Boss of the Game rides Full Stack). The giant keeps
+  its limb actors and its `BackLedge`; ADR 0020 mounting is unchanged for the
+  riders that remain.
 - Boss profiles, encounters, the seed library and validator bands are
   content-pack data (`boss_profiles`, `boss_encounter`, `boss_seed_library`,
   `boss_validator_bands` in `game/ambition_content/assets/pack.ron`).

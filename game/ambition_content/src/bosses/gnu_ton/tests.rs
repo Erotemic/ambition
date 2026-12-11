@@ -88,83 +88,40 @@ fn giant_head_hurtbox_overlaps_the_body_envelope() {
 
 
 
-/// G4 (ADR 0020): the reauthored arena spawns the LINKED PAIR — the
-/// `gnu_ton_rider` BossSpawn welded to the `giant_gnu` EnemySpawn mount via
-/// a `mounted_on` EntityRef — not the fused single `gnu_ton` boss. This
-/// pins the full authoring→conversion chain (`convert_boss_spawn` emitting a
-/// `mount_links` entry) end-to-end off the embedded sandbox.ldtk.
+/// The arena authors GNU-ton and his giant as two actors of one fight: the
+/// `gnu_ton_rider` BossSpawn fights beside (`fights_beside`) the `giant_gnu`
+/// EnemySpawn, and rides nothing (no `mounted_on`, no mount link). This pins
+/// the authoring→conversion chain off the embedded sandbox.ldtk.
 #[test]
-fn arena_spawns_the_adr0020_linked_pair() {
+fn the_arena_authors_the_scholar_beside_his_giant_not_on_it() {
     use ambition_entity_catalog::placements::{BossBrain, CharacterBrain};
     use ambition_platformer2d_ldtk::LdtkProject;
 
-    // `to_room_set` reads the world manifest + resolves spawn display names
-    // through stable authored ids; this test names the provider-owned manifest
-    // it composes the partial project against.
     let manifest = crate::worlds::world_manifest();
     let mut project =
         LdtkProject::load_default_for_dev(&manifest).expect("sandbox LDtk should load");
-    // Compose ONLY the arena area. The full sandbox composes portal rooms
-    // whose entities need the `portal_ldtk` feature (off in this test build);
-    // the arena itself has no portal entities, so scoping to it keeps the
-    // conversion-level assertion (`convert_boss_spawn` → `mount_links`) light.
-    project
-        .levels
-        .retain(|level| level.identifier == "gnu_ton_arena");
+    // Only the arena: the full sandbox composes portal rooms whose entities
+    // need the `portal_ldtk` feature (off in this test build).
+    project.levels.retain(|level| level.identifier == "gnu_ton_arena");
     let room_set = project
-        .to_room_set(
-            &manifest,
-            &ambition_platformer2d_ldtk::LdtkVocabulary::engine(),
-        )
+        .to_room_set(&manifest, &ambition_platformer2d_ldtk::LdtkVocabulary::engine())
         .expect("gnu_ton_arena composes");
-    let arena = room_set
-        .rooms()
-        .iter()
-        .find(|r| r.id == "gnu_ton_arena")
-        .expect("gnu_ton_arena room exists");
+    let arena = room_set.rooms().iter().find(|r| r.id == "gnu_ton_arena").expect("gnu_ton_arena room exists");
 
-    // Exactly one authored mount link: the rider BossSpawn → the giant mount.
-    assert_eq!(
-        arena.mount_links.len(),
-        1,
-        "the reauthored arena must emit exactly one mount link (rider → mount)"
-    );
-    let (rider_id, mount_id) = &arena.mount_links[0];
-
-    // The mount side is the brainless `giant_gnu` EnemySpawn (the carried giant).
-    let mount = arena
-        .enemy_spawns
-        .iter()
-        .find(|e| &e.id == mount_id)
-        .expect("mount-link target resolves to an authored EnemySpawn");
+    assert!(arena.mount_links.is_empty(), "nothing in the arena rides anything: {:?}", arena.mount_links);
+    assert_eq!(arena.boss_partners.len(), 1, "the scholar fights beside one giant");
+    let (scholar_id, giant_id) = &arena.boss_partners[0];
+    let giant = arena.enemy_spawns.iter().find(|e| &e.id == giant_id).expect("the partner is an authored EnemySpawn");
     assert!(
-        matches!(&mount.payload.brain, CharacterBrain::Custom(id) if id == "giant_gnu"),
-        "the mount is the giant_gnu archetype, got {:?}",
-        mount.payload
+        matches!(&giant.payload.brain, CharacterBrain::Custom(id) if id == "giant_gnu"),
+        "the partner is the giant_gnu, got {:?}",
+        giant.payload
     );
-
-    // The rider side is the `gnu_ton_rider` BossSpawn (the encounter boss).
-    let rider = arena
-        .boss_spawns
-        .iter()
-        .find(|b| &b.id == rider_id)
-        .expect("mount-link source resolves to an authored BossSpawn");
+    let scholar = arena.boss_spawns.iter().find(|b| &b.id == scholar_id).expect("the partner's boss is an authored BossSpawn");
     assert!(
-        matches!(
-            &rider.payload,
-            BossBrain::PhaseScript { script_id } if script_id == "gnu_ton_rider"
-        ),
-        "the rider is the gnu_ton_rider phase-script boss, got {:?}",
-        rider.payload
-    );
-
-    // The fused single-boss authoring is gone: nothing spawns `gnu_ton`.
-    assert!(
-        !arena.boss_spawns.iter().any(|b| matches!(
-            &b.payload,
-            BossBrain::PhaseScript { script_id } if script_id == "gnu_ton"
-        )),
-        "the arena must no longer spawn the fused gnu_ton boss — it is the split pair now"
+        matches!(&scholar.payload, BossBrain::PhaseScript { script_id } if script_id == "gnu_ton_rider"),
+        "the boss is the scholar's phase script, got {:?}",
+        scholar.payload
     );
 }
 

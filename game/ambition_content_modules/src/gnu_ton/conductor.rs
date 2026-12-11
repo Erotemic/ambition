@@ -2183,12 +2183,16 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 })?;
                 c.posed = true;
             }
-            None if c.posed => {
-                // He is back in the saddle: the gnu carries him again.
-                inv.submit::<ConductedPosePort>(ConductedPose { pose: None, side: None })?;
-                c.posed = false;
+            // He stands at his seat on the giant's shoulder, and goes where it
+            // goes. Nothing carries him: he is his own body, and his
+            // conductor keeps him at his post.
+            None => {
+                inv.submit::<ConductedPosePort>(ConductedPose {
+                    pose: Some(BodyPose { position: a(saddle), velocity: giant.velocity }),
+                    side: None,
+                })?;
+                c.posed = true;
             }
-            None => {}
         },
     }
 

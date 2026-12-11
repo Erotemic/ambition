@@ -494,7 +494,7 @@ pub struct DrawnRowPort;
 pub enum DrawnPart {
     /// The body the invocation ran for.
     Body,
-    /// The mount that body rides.
+    /// The body that body conducts (fights beside, else rides).
     Mount,
     /// The limb in this slot of that mount's rig.
     Limb(String),
@@ -619,11 +619,12 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(DrawnRowPort);
 
-/// Observe the ridden mount or the boss's own limbs.
+/// Observe the body the boss conducts, or the boss's own limbs.
 ///
 /// Port card:
 ///
-/// * **Operation** — the body the boss rides (its `RidingOn`): where it is,
+/// * **Operation** — the body the boss conducts (the one it fights beside,
+///   its room's `fights_beside`, else the one it rides): where it is,
 ///   how fast it moves, its size, the side it faces and whether its art
 ///   turns with it; its back, when its character authors one
 ///   (`ambition_mount::BackLedge`), as a world box, and each ledge of
@@ -707,7 +708,7 @@ impl Port for MountViewPort {
     }
 }
 
-/// Request the pose of a limb on the ridden mount or the boss's own rig.
+/// Request the pose of a limb of the conducted body or of the boss's own rig.
 ///
 /// Port card:
 ///
@@ -720,8 +721,8 @@ impl Port for MountViewPort {
 ///   A stowed limb follows the host without sweeping from its last position.
 /// * **Owner** — `ambition_boss_encounter::conduct`.
 /// * **Scope** — the boss the invocation ran for. The limb is `slot` of the
-///   rig of the mount the boss rides (`ambition.boss.mount`). A boss that
-///   rides nothing, or a slot the rig does not have, is refused with a
+///   rig of the body the boss conducts (`ambition.boss.mount`). A boss that
+///   conducts no body, or a slot the rig does not have, is refused with a
 ///   warning.
 /// * **Time** — `boss_conduct`, this tick: the last word before combat
 ///   reads the limb.
@@ -767,8 +768,8 @@ impl Port for LimbPosePort {
     }
 }
 
-/// The request port marker for where the bond of a limb of the mount a boss
-/// rides starts.
+/// The request port marker for where the bond of a limb of the body a boss
+/// conducts starts.
 ///
 /// Port card:
 ///
@@ -782,7 +783,7 @@ impl Port for LimbPosePort {
 /// * **Owner** — `ambition_boss_encounter::conduct`, which keeps the limb's
 ///   `LimbBondStart`. The limb's view carries it.
 /// * **Scope** — the boss the invocation ran for; the limb is `slot` of the
-///   rig of the mount it rides. A boss that rides nothing, or a slot the rig
+///   rig of the body it conducts. A boss that conducts no body, or a slot the rig
 ///   does not have, is refused with a warning.
 /// * **Time** — `boss_conduct`.
 pub struct LimbBondPort;
@@ -809,7 +810,7 @@ impl Port for LimbBondPort {
     }
 }
 
-/// The request port marker for whether a limb of the mount a boss rides can
+/// The request port marker for whether a limb of the body a boss conducts can
 /// be struck.
 ///
 /// Port card:
@@ -819,7 +820,7 @@ impl Port for LimbBondPort {
 ///   it; the last request of a tick stands, and it stays until the next.
 /// * **Owner** — `ambition_boss_encounter::conduct`.
 /// * **Scope** — the boss the invocation ran for; the limb is `slot` of the
-///   rig of the mount it rides. A boss that rides nothing, or a slot the rig
+///   rig of the body it conducts. A boss that conducts no body, or a slot the rig
 ///   does not have, is refused with a warning.
 /// * **Time** — `boss_conduct`, this tick: combat reads it after.
 pub struct LimbOpeningPort;
@@ -845,7 +846,7 @@ impl Port for LimbOpeningPort {
     }
 }
 
-/// The request port marker for a blow that a limb of the ridden mount took,
+/// The request port marker for a blow that a limb of the conducted body took,
 /// passed on to the boss.
 ///
 /// Port card:
@@ -857,7 +858,7 @@ impl Port for LimbOpeningPort {
 ///   blow the module already passed on does not hurt the boss twice.
 /// * **Owner** — `ambition_boss_encounter::conduct`.
 /// * **Scope** — the boss the invocation ran for; the limb is `slot` of the
-///   rig of the mount it rides. A boss that rides nothing, or a slot the rig
+///   rig of the body it conducts. A boss that conducts no body, or a slot the rig
 ///   does not have, is refused with a warning. A limb that lost nothing
 ///   changes nothing.
 /// * **Time** — `boss_conduct`, this tick.
@@ -899,7 +900,7 @@ impl Port for LimbBlowPort {
 /// * **Owner** — `ambition_boss_encounter::conduct`, which keeps the limb's
 ///   `LimbStrikeBox`.
 /// * **Scope** — the boss the invocation ran for; the limb is `slot` of the
-///   rig of the mount it rides. A boss that rides nothing, or a slot the rig
+///   rig of the body it conducts. A boss that conducts no body, or a slot the rig
 ///   does not have, is refused with a warning.
 /// * **Time** — `boss_conduct`; combat resolves the box this tick.
 pub struct LimbStrikePort;
@@ -942,7 +943,7 @@ impl Port for LimbStrikePort {
     }
 }
 
-/// The request port marker for a launch of the mount a boss rides.
+/// The request port marker for a launch of the body a boss conducts.
 ///
 /// Port card:
 ///
@@ -952,7 +953,8 @@ impl Port for LimbStrikePort {
 ///   hop), not a hit: it does not tumble.
 /// * **Owner** — `ambition_boss_encounter::conduct`.
 /// * **Scope** — the boss the invocation ran for; the mount is the body it
-///   rides. A boss that rides nothing is refused with a warning.
+///   conducts (fights beside, else rides). A boss that conducts no body is
+///   refused with a warning.
 /// * **Time** — `boss_conduct`; the next body step moves the mount.
 pub struct MountLaunchPort;
 
@@ -977,7 +979,7 @@ impl Port for MountLaunchPort {
     }
 }
 
-/// The request port marker for a walk of the mount a boss rides.
+/// The request port marker for a walk of the body a boss conducts.
 ///
 /// Port card:
 ///
@@ -987,7 +989,8 @@ impl Port for MountLaunchPort {
 ///   walks, its rider does not steer it.
 /// * **Owner** — `ambition_boss_encounter::conduct`.
 /// * **Scope** — the boss the invocation ran for; the mount is the body it
-///   rides. A boss that rides nothing is refused with a warning.
+///   conducts (fights beside, else rides). A boss that conducts no body is
+///   refused with a warning.
 /// * **Time** — `boss_conduct`; the walk stands until the next request, and
 ///   the next body step moves the mount.
 pub struct MountWalkPort;

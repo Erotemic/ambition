@@ -412,6 +412,28 @@ transfer, healing requests, or spent openings. The first hammer, the stomp
 route, and the tree platforms give access to direct combat. The app tests
 strike an attached fist and a detached fist and check the scholar's health.
 
+### 16. A stranded scholar's two roads up cross
+
+A scholar on the hall floor has two of his own pairs up to the giant: the
+recovery pair (`recover_through_portal`, slot 4), which lingers
+`RETURN_PAIR_LENGTH` (4.5 s) so a pursuer can follow, and a stomp's route
+(`hold_stomp_route`, slot 5), which keeps the stomp's own 3.1 s clock. Phase 2
+stomps often, and the floor fighter walks to an open stomp route. The
+recovery pair then opens beside the route's floor end, overlaps it and
+fizzles (the portal host refuses an overlapping pair), and he goes up the
+stomp route, which closes within a second of his use.
+
+- Measured 2026-12-11 in `stranded_on_the_floor_he_returns_and_the_player_can_follow`,
+  before and after GNU-ton stopped riding his giant: on both trees his first
+  recovery pair fizzles against the stomp route. Before, his second recovery
+  happened to fall between stomp routes; after (his seat posed by his
+  conductor, a sub-pixel change), the fighter reaches the stomp route first.
+- The test now holds each road to what it promises: the recovery pair is
+  open a second after he crosses; a stomp's route is followed at once.
+- Not fixed: whether the stomp route should linger for a pursuer, or the
+  recovery pair should wait for, or avoid, an open stomp route, is a fight
+  design choice.
+
 ## Related work
 
 - Correct the arena completion rule (13) and the identity of portal pairs,

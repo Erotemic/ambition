@@ -93,8 +93,19 @@ fn beaten_he_yields_at_the_end_of_his_finale_and_the_player_can_talk_to_him() {
     assert!(!world.get::<ActorAggression>(him).expect("his aggression").is_aggressive());
     // Nothing conducts him: his finale's clock stops where he yielded.
     let stopped = conductor_of(world, him).and_then(|view| view.finale);
-    // He rests on the giant's shoulder: it carries him.
-    assert!(world.get::<ambition_platformer2d::mount::Mounted>(him).is_some(), "the giant does not carry him");
+    // He rests on his giant's shoulder: he does not ride it, its ledge holds
+    // him up where his finale left him.
+    let (giant, rides) = ambition_platformer2d::boss_encounter::conduct::conducted_host(world, him).expect("his giant");
+    assert!(!rides, "he rides his giant: the arena authors them as partners");
+    let (his, its) = (world.get::<ae::BodyKinematics>(him).expect("his body"), world.get::<ae::BodyKinematics>(giant).expect("its body"));
+    {
+        let (his, its) = (his.aabb(), its.aabb());
+        let x = (his.min.x + his.max.x) * 0.5;
+        assert!(
+            (its.min.x..=its.max.x).contains(&x) && his.max.y <= (its.min.y + its.max.y) * 0.5,
+            "he does not rest on his giant: he stands at {his:?}, it at {its:?}"
+        );
+    }
     // No bar: he is not fought.
     let id = world.get::<FeatureId>(him).expect("his id").as_str().to_string();
     let fought = world.resource::<ambition_platformer2d::sim_view::BossRenderIndex>().get(&id).map(|view| view.fighting);

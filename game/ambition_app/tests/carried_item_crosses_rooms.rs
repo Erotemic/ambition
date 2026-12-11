@@ -1046,9 +1046,9 @@ fn declared_limbs(sim: &Platformer2dSimHarness, mount: Entity) -> usize {
 /// rider → mount → limbs is protected by the same sentence that protects a
 /// carried axe, with nothing per-relation anywhere in the ledger.
 ///
-/// Measured in `gnu_ton_arena`, whose boss rides a mount with two hands and a
-/// hoof: every identity appears, including the limbs' own
-/// `placement:EnemySpawn-6836/0`, `/1` and `/2`.
+/// Measured in `gnu_ton_arena` on its giant (two hands and a hoof), ridden by a
+/// pirate: every identity appears, including the limbs' own `/0`, `/1` and
+/// `/2`.
 ///
 /// the second crossing is deliberate. The door out of `hall_of_bosses` does
 /// not lead back, so this is not a round trip — it is two transitions while
@@ -1064,9 +1064,7 @@ fn declared_limbs(sim: &Platformer2dSimHarness, mount: Entity) -> usize {
 #[test]
 fn the_whole_attachment_closure_is_recorded_as_being_in_custody() {
     use ambition_platformer2d::characters::actor::limb::LimbRig;
-    use ambition_platformer2d::characters::brain::Brain;
     use ambition_platformer2d::engine_core::BodyKinematics;
-    use ambition_platformer2d::mount::RidingOn;
     use ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences;
 
     let mut sim = fixed_60hz_room_sim("gnu_ton_arena");
@@ -1075,14 +1073,10 @@ fn the_whole_attachment_closure_is_recorded_as_being_in_custody() {
     // fight.
     crate::common::doors_cross_at_once(&mut sim);
     settle(&mut sim, 30);
-    let (rider, mount) = {
-        let world = sim.world_mut();
-        let mut q = world.query::<(Entity, &RidingOn, &Brain)>();
-        q.iter(world)
-            .next()
-            .map(|(entity, riding, _)| (entity, riding.mount))
-            .expect("'gnu_ton_arena' authors a rider on a mount")
-    };
+    // The arena's giant, ridden by a pirate (GNU-ton fights beside it and
+    // does not ride it).
+    let mount = crate::common::the_arena_giant(&mut sim);
+    let rider = crate::common::board_a_pirate(&mut sim, mount, "closure_rider");
     let mount_id = sim
         .world()
         .get::<SimId>(mount)

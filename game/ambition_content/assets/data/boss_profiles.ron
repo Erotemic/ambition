@@ -333,9 +333,8 @@
         character: "npc_gnu_ton_boss",
         reward_ability: Some("fireball"),
         signature_gauntlet: Some("meteor"),
-        // ADR 0020: this boss RIDES a "giant"-class mount. `spawn_boss` attaches
-        // the CanPilot tag from this list.
-        pilotable_mount_classes: ["giant"],
+        // He rides nothing: he fights beside his giant (the arena's
+        // `fights_beside`) and stands on its shoulders.
         // Possess the scholar and your verbs conduct his fists.
         possessed_verbs: [
             ("attack", "demonstrate"),

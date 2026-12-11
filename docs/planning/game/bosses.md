@@ -957,16 +957,20 @@ apples, and one-way platforms from the Science arena.
   Both giants are standing surfaces. GNU-ton's defeat
   clears the encounter and opens the way home.
 
-The mount exposes the saddle position through `MountView`. It writes the rider
-pose only when the saddle has the sole pose hold. The encounter can keep the
-mount relation for its limbs while the rider moves through a portal on his own.
+GNU-ton and each giant are separate combatants who fight together; neither
+rides nor carries the other (2026-12-11). The arena's `BossSpawn` names its
+giant by `fights_beside` (`RoomSpec::boss_partners`), and his conductor reads
+and directs the giant through the boss domain's conducted host
+(`conducted_host`: the partner, else a mount the boss genuinely rides). His
+seat on the shoulder is where his conductor poses him each tick; the giant's
+shoulder ledges are ground any body stands on. His facing is his own.
 Portal pairs, projectile bodies, encounter clocks, and duel choices are included
 in rollback state. Camera framing uses the presented body positions and the
 live room of each view.
 
 See [encounter debts](gnu-ton-fight-debts.md) for work on the art and its
 attachment points. The defeat sequence retains the giant's response, the
-last apple, and its return of the scholar to the saddle.
+last apple, and its return of the scholar to his seat on the shoulder.
 
 At the end of the defeat sequence he yields, and the player can talk to him
 (`gnu_ton_at_rest`). His conductor asks for it through the boss domain's

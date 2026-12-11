@@ -298,10 +298,10 @@ this owner. It does not select a migration of every interactive object.
 the schedule at the publication commit; a temporary probe showed the held
 second kept. The native hold acceptance landed on 2026-12-11
 (`a_held_room_keeps_its_platforms_return_across_retirement`): a held room
-retires and its rebuilt platform keeps the live remainder. Two parts remain,
+retires and its rebuilt platform keeps the live remainder. The same run
+resimulates under a GGRS sync test across the retirement and the rebuild
+(`a_held_rooms_return_resimulates_across_its_retirement`). One part remains,
 recorded at OW5:
-- a rewind across the replacement, which needs an input-driven break and
-  hold, because a sync test rolls back the fixture's direct writes;
 - a publication that retires and rebuilds the same occurrence in one
   commit, whose candidate still reads the deadline from before the
   transfer.

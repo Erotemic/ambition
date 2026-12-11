@@ -10,7 +10,7 @@
 
 #![cfg(feature = "rl_sim")]
 
-use ambition_app::{AgentAction, Platformer2dSimHarness};
+use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::breakables::BreakableFeature;
 use ambition_platformer2d::world_returns::RespawnTimer;
 use ambition_platformer2d::combat::components::{ FeatureName, };
@@ -341,20 +341,39 @@ struct PacedReturn {
 /// slows a room, and Alice is in the hub). Bob walks to the hub, which
 /// retires his room, and Alice crosses back, which rebuilds it.
 fn a_paced_platform_left_by_bob(paced: bool) -> PacedReturn {
+    a_paced_platform_left_by_bob_in(paced, false).0
+}
+
+/// [`a_paced_platform_left_by_bob`], under a GGRS sync test when
+/// `rolled_back`: every frame is rolled back and resimulated, across the
+/// commit that retires the room and the one that rebuilds it. The break, the
+/// hold and Bob's move to the door are setup, so each is rebased into the
+/// rollback baseline. Returns the rollback's health and load count too.
+fn a_paced_platform_left_by_bob_in(paced: bool, rolled_back: bool) -> (PacedReturn, Result<(), String>, u64) {
     use crate::two_players_two_live_rooms::{bob_goes_from, live_rooms};
     use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, RoomPace};
     const LONG_S: f32 = 6.0;
-    let (mut sim, _) = crate::two_players_two_live_rooms::alice_leaves_bob_in(
+    let mut options = crate::common::fixed_60hz_room_options(ROOM);
+    if rolled_back {
+        options = options.with_sync_test_rollback_settings(4, 10).with_rollback_players(2);
+    }
+    // `cross_to` writes Alice's body every frame, which a sync test would
+    // resimulate away; the door walk rebases its one placement.
+    let cross: fn(&mut Platformer2dSimHarness, &str) -> String =
+        if rolled_back { crate::common::walk_through_the_door_to } else { cross_to };
+    let (mut sim, _) = crate::two_players_two_live_rooms::alice_leaves_bob_with(
+        Platformer2dSimHarness::new_with_options(options).expect("the room boots"),
         ROOM,
         HUB,
         Some(ambition_platformer2d::characters::control::PlayerSlot(1)),
-        cross_to,
+        cross,
     );
     let rooms = live_rooms(&mut sim);
     let room_of = |id: &str| rooms.iter().find(|(_, at)| at == id).map(|(room, _)| *room)
         .unwrap_or_else(|| panic!("precondition: {id} is live"));
     let (bobs, hub) = (room_of(ROOM), room_of(HUB));
     let broke_at = break_the_platform_for(&mut sim, LONG_S);
+    sim.rebase_rollback_history().expect("the rollback history rebases");
     settle(&mut sim, 2);
     let set_pace = |sim: &mut Platformer2dSimHarness, pace: RoomPace| {
         let world = sim.world_mut();
@@ -365,6 +384,7 @@ fn a_paced_platform_left_by_bob(paced: bool) -> PacedReturn {
     if paced {
         let now = sim.world().resource::<ambition_platformer2d::time::SimTick>().0;
         set_pace(&mut sim, RoomPace { held_until: now + 60, clock_scale: 1.0 });
+        sim.rebase_rollback_history().expect("the rollback history rebases");
         settle(&mut sim, 90);
     }
     let (broken, remaining) = platform(&mut sim).expect("Bob's room is live");
@@ -382,15 +402,17 @@ fn a_paced_platform_left_by_bob(paced: bool) -> PacedReturn {
     .find(|((room, _), _)| room == ROOM)
     .map(|(_, due)| due)
     .expect("the retired room keeps the platform's return");
-    assert_eq!(cross_to(&mut sim, ROOM), ROOM);
+    assert_eq!(cross(&mut sim, ROOM), ROOM);
     let (broken, remaining) = platform(&mut sim).expect("Alice rebuilt the room");
-    PacedReturn {
+    let run = PacedReturn {
         due,
         live_due,
         first_due: broke_at + LONG_S,
         rebuilt: (broken, remaining.unwrap_or(0.0)),
         rebuilt_expected: due - now(&sim),
-    }
+    };
+    let loads = sim.rollback_execution_stats().map_or(0, |stats| stats.lifetime_load_runs);
+    (run, sim.rollback_health(), loads)
 }
 
 /// OW5: a room's hold does not shorten the return of a platform
@@ -424,3 +446,24 @@ fn a_held_room_keeps_its_platforms_return_across_retirement() {
     }
 }
 
+/// OW5, the rewind across the replacement: the held room's retirement and
+/// rebuild under a GGRS sync test, which rolls back and resimulates every
+/// frame across the commit that moves the live remainder into the schedule
+/// and the one that rebuilds the room. The resimulation reaches the same
+/// world and the same return. The control that a rollback ran is the load
+/// count.
+#[test]
+fn a_held_rooms_return_resimulates_across_its_retirement() {
+    let (run, health, loads) = a_paced_platform_left_by_bob_in(true, true);
+    assert!(loads > 0, "control: the sync test never rolled back, so it checked nothing");
+    assert_eq!(health, Ok(()), "the held room's retirement and rebuild did not resimulate to one world");
+    let (broken, remaining) = run.rebuilt;
+    assert!(
+        run.live_due - run.first_due > 0.9
+            && (run.due - run.live_due).abs() <= 2.0 / 60.0
+            && broken
+            && (remaining - run.rebuilt_expected).abs() <= 2.0 / 60.0,
+        "under rollback: due {:.3}, live remainder said {:.3}, first record {:.3}; rebuilt ({broken}, {remaining:.3}) against {:.3}",
+        run.due, run.live_due, run.first_due, run.rebuilt_expected,
+    );
+}

@@ -241,16 +241,18 @@ runs on. His room's `RoomPace` holds it for a second, as an impact hold
 does, and Bob then walks to the hub, which retires the room. The live timer
 fell 0.98 s behind the first record. The schedule takes the live remainder
 (within a frame), and Alice's rebuild finds the platform broken for exactly
-what remains. The control at the shared pace shows no drift. Two parts are
-still not built:
+what remains. The control at the shared pace shows no drift. On the other
+cases:
 - A room slowdown is not a separate case. Only Player 1's bullet time
   slows a room, `ease_room_clocks` eases any other room's scale back to 1,
   and the timer reads both pace kinds through the same `RoomFreeze::scale_of`.
-- The rewind across the replacement. Measured: under the GGRS sync test the
-  fixture's direct break is rolled back before the hold, because a write
-  between frames does not survive the reload. The rewind witness needs a
-  break and a hold driven by input, a connect in Bob's room. That is a
-  scenario of its own.
+- Rewind across the replacement: built the same day as
+  `a_held_rooms_return_resimulates_across_its_retirement`. The same run
+  under a GGRS sync test rolls back and resimulates every frame across the
+  retirement commit and the rebuild. Health stays OK, loads ran, and the
+  return is unchanged. The break, the hold and Bob's move to the door are
+  setup writes, so each is rebased into the rollback baseline
+  (`rebase_rollback_history`; `bob_goes_from` now rebases its move).
 
 The same-occurrence rebuild remains, as above.
 

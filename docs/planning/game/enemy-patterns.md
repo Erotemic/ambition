@@ -547,7 +547,11 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_barrow_cistern 
 - The Drake and Kobold Spearman use `backs_out_of_melee_gap`. The body
   supplies the near edge of its current strike. The controller can step back
   before starting the attack. Rendered Sandbox takes show both attacks
-  reaching Scout after a backstep. Ledge behavior needs review.
+  reaching Scout after a backstep. In the Hard ledge takes, Scout used three
+  attacks to provoke each defender, then jumped onto a platform. The Drake
+  repeatedly bit below the lower platform. The Kobold ran back and forth
+  below the upper platform. Review how each defender holds position when
+  the platform puts Scout outside the reach of its attack.
   [Combat quality review](character-combat-quality.md#first-vertical-slice).
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It
   also makes space to turn when a target crosses behind the body within

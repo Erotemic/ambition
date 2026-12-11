@@ -940,6 +940,29 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@115 --player-holds attack@121 --player-holds none@122
 ```
 
+## Macaques
+
+The two macaques used to run through Scout on the grab. Body contact
+sometimes dealt damage before the attack. The Japanese macaque now
+crouches and gives a short, low reach. The rhesus crouches, makes a
+short jump, and brings its hands down as it lands. The hand samples
+cause the damage. The body can touch Scout safely.
+
+On Hard, the low reach dealt 2 at ticks 82 and 83 on opposite sides
+in Jomon. The jump dealt 2 at tick 90 from either side in Company Raj
+and from the right on the Dhaka platform. Scout stepped back and hit
+during recovery at tick 103 in Jomon and tick 115 in Company Raj and
+Dhaka. Scout kept full health in each response. The rhesus stayed on
+the platform through repeated jumps.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_company_raj \
+  player target/rhesus-response.png 864x486 --renderer plane \
+  --player-at 2588,558@40 --at-tick 63 --frames 25 --stride 3 --art-snapshot \
+  --player-holds left@77 --player-holds none@88 --player-holds right@106 \
+  --player-holds none@111 --player-holds attack@113 --player-holds none@114
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

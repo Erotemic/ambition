@@ -696,6 +696,11 @@ cut or draws it low and steps into a rising cut. The tell and the
 recovery differ. Scout can clear either strike and return a hit.
 [Live review](enemy-patterns.md#oni-leader).
 
+**Macaques.** The Japanese macaque reaches low. The rhesus jumps
+forward and reaches with its palms. The attack windows follow each
+hand pose. Both stop close enough for a return strike.
+[Live review](enemy-patterns.md#macaques).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

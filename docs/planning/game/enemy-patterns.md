@@ -69,8 +69,8 @@ The pin system is `ambition_combat::telegraph_rows::pin_telegraph_rows` (`crates
 | ostrich, ostrich hen | strut just out of reach, then the kick, then away |
 | cassowary | waits, waits, kicks hard |
 | shoebill | the long stare (holds far off), then the lunge |
-| pachycephalosaurus | holds its distance; dome aimed and a foot scraping; a 220 px head-down rush; dazed after |
-| triceratops | horns lowered and pawing; a 260 px gore charge; a second to turn its bulk round |
+| pachycephalosaurus | holds its distance and scrapes a foot; charges about 210 px with its dome down; stops to recover |
+| triceratops | lowers its horns and paws the ground; charges about 250 px; stops for about a second |
 | dilophosaurus | coils with its jaws wide before each spit |
 | parrot, owl, swallows, vulture | hang over the player (0.25-0.6 s) before each dive, pitched nose-down, wings flared (their windup rows) |
 | kiwi, chickens, penguins | skittish, or taking turns |
@@ -149,6 +149,37 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --renderer plane --player-at 2355.9,281.1@40 --at-tick 151 --frames 27 --stride 3 \
   --player-holds left@165 --player-holds none@185 --player-holds right@188 --player-holds none@202 \
   --player-holds attack@203 --player-holds none@204
+```
+
+### Heavy charges
+
+On The Run the Pachycephalosaurus plants for its tell, runs low, and
+strikes with the dome. The dome hit stationary Scout at tick 118 for
+6 HP on Hard. The charge also hit in the opposite direction on the
+flat review floor. In the room take below, Scout jumped the charge
+and struck from behind at tick 163 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  primeval_run player target/pachy-counter.png 864x486 \
+  --renderer plane --player-at 1252,436@40 --at-tick 91 --frames 29 --stride 3 \
+  --player-holds jump@103 --player-holds none@128 --player-holds left@151 --player-holds none@159 \
+  --player-holds attack@161 --player-holds none@162
+```
+
+In the Tar Pits, the Triceratops lowers its horns and gallops. Its horn
+strike did 8 HP on Hard in each direction. It backs out when Scout is
+inside its turning space. On the flat review floor, the next charge
+turned toward Scout and landed. It stops at the Tar Pits ledge, and the
+horns did no damage to Scout on the lower floor. In the take below,
+Scout jumped the charge and struck at tick 175 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  primeval_tar_pits player target/trice-counter.png 864x486 \
+  --renderer plane --player-at 1924,542@40 --at-tick 104 --frames 35 --stride 3 \
+  --player-holds jump@116 --player-holds none@144 --player-holds right@150 --player-holds none@172 \
+  --player-holds attack@173 --player-holds none@174
 ```
 
 ## Castle Godwin (done 2026-10-30)

@@ -508,6 +508,13 @@ strike before it climbs. The bill landed on the walkway. Scout then
 evaded the same attack and hit during recovery at full health.
 [Live review](enemy-patterns.md#aerial-approach).
 
+**Heavy dinosaurs.** The Pachycephalosaurus and Triceratops charge
+with their heads lowered and stride through contact. Their bodies used
+to hurt Scout independently of the attack. The dome and horns now
+deliver the hit. Each charge landed in both directions. Scout jumped
+both charges and reached each dinosaur during recovery at full health.
+[Live review](enemy-patterns.md#heavy-charges).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

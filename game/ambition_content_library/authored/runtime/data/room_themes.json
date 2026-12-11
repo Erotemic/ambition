@@ -25,6 +25,20 @@
         "foreground": "none"
       }
     },
+    "math_hotel_square": {
+      "base": "math_town",
+      "layers": {
+        "sky": "hotel_square_sky",
+        "far_backplate": "hotel_square_spire",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 215.0], "extent": [4200.0, 2440.0], "depth": 1550.0},
+        "far_backplate": {"center": [-46.0, 288.0], "extent": [1332.0, 1404.0], "depth": 440.0}
+      }
+    },
     "math_academic_district": {
       "base": "math_town",
       "layers": {

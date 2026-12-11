@@ -13,14 +13,17 @@ use crate::common::world::{a_session_in, go};
 const ZENO: &str = "math_zeno_aqueduct";
 const STREET: &str = "math_town_street";
 const AQUEDUCT_END: &str = "math_aqueduct_end";
+const HOTEL_SQUARE: &str = "math_hotel_square";
 
 #[test]
 #[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_aqueduct_runs_from_town_out_to_zenos_reservoir_and_back() {
     let mut app = a_session_in(ZENO);
     go(&mut app, AQUEDUCT_END, Some("math_zeno_aqueduct_east"));
-    go(&mut app, STREET, Some("math_aqueduct_end_east"));
-    go(&mut app, AQUEDUCT_END, Some("math_town_street_aqueduct_west"));
+    go(&mut app, HOTEL_SQUARE, Some("math_aqueduct_end_east"));
+    go(&mut app, STREET, Some("math_hotel_square_deck_east"));
+    go(&mut app, HOTEL_SQUARE, Some("math_town_street_aqueduct_west"));
+    go(&mut app, AQUEDUCT_END, Some("math_hotel_square_deck_west"));
     go(&mut app, ZENO, Some("math_aqueduct_end_west"));
 }
 

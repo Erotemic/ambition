@@ -30,14 +30,12 @@ go back.
 
 ## Current behaviour
 
-**Entrance.** From the Gate Hall, take the stairs on Euclid Street up to the
-aqueduct and walk west to Gate Bluff. The hotel stands above the deck. Its
-exterior gallery winds around a square stone core. Each turn has a level
-hall and a short stair at the west bend. The far gallery shows behind the
-stair. Stack copies of `math_hotel_helix` 79 units apart. The frames overlap
-by two units at the joins. Use
-`math_hotel_helix_fade` at the top to let the gallery fade into the sky.
-Gate Bluff shows six turns.
+**Entrance.** Walk east from the Gate Hall into Hotel Square. The hotel
+front stands on the square. A short set of steps leads to the recessed
+lobby entrance between the conservatories. The aqueduct crosses behind
+the front and in front of the spire. The spire repeats a square gallery
+with a short stair at the west bend. The backdrop stacks ten copies of
+`math_hotel_helix` and uses the fade at the top.
 
 **Addresses.** `hotel/floor/<f>`, `hotel/guest/<n>`, `hotel/courtyard/<k>`
 (canonical decimal, `game/ambition_content/src/hotel/`). Room n is on floor
@@ -63,7 +61,7 @@ Templates (`math_hotel_corridor`, `math_hotel_floor`, the guest and resident
 rooms; `make_specs.py`) author no exits; `hotel::validate` refuses one that
 does, and a generated zone that leads nowhere.
 
-**Lobby.** The door to Gate Bluff, Hylbert at the desk, the bellhop, the register
+**Lobby.** The door to Hotel Square, Hylbert at the desk, the bellhop, the register
 (Girdle's encoding), the guest directory (the named guests' rooms), the
 ballroom, the lift's brass doors (LIFT plaque, a lit call button) and the
 cold stone arch of the spectral wing, whose way back leads to the arch.

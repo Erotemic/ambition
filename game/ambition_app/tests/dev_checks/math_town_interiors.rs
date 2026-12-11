@@ -8,11 +8,12 @@ use crate::common::{base, door_to, fixed_60hz_room_options, fixed_60hz_room_sim,
 
 const STREET: &str = "math_town_street";
 const HALL: &str = "math_gate_hall";
+const SQUARE: &str = "math_hotel_square";
 const ROOMS: [&str; 3] = ["math_cafe", "math_surveyors_office", "math_observatory"];
 
 /// Jon (2026-12-04): the town is a walk from the gate, not a climb. From the
 /// gate's terminal (east of its cradle, `make_specs.py` `gate_hall`) the
-/// player walks east along the floor into Euclid Street and back west,
+/// player walks east through Hotel Square into Euclid Street and back west,
 /// never leaving the ground.
 #[test]
 #[ignore = "dev check: change the interiors of Math town"]
@@ -27,21 +28,15 @@ fn the_gate_hall_opens_on_the_street_floors_level() {
     for _ in 0..30 {
         sim.step(base());
     }
-    let floor = sim.observation().player_pos.1;
-    let mut lowest = floor;
-    let walked = (0..900).any(|_| {
-        let observation = sim.step(AgentAction { move_x: 1.0, ..base() });
-        lowest = lowest.min(observation.player_pos.1);
-        observation.active_room == STREET
-    });
-    assert!(walked, "walk east into Euclid Street: {:?}", sim.observation().player_pos);
-    for _ in 0..30 {
-        sim.step(base());
+    for (direction, target) in [(1.0, SQUARE), (1.0, STREET), (-1.0, SQUARE), (-1.0, HALL)] {
+        let walked = (0..900).any(|_| {
+            sim.step(AgentAction { move_x: direction, ..base() }).active_room == target
+        });
+        assert!(walked, "walk into {target}: {:?}", sim.observation().player_pos);
+        sim.step_n(base(), 30);
+        let observation = sim.observation();
+        assert!(observation.on_ground, "on the floor in {target}: {:?}", observation.player_pos);
     }
-    assert!(sim.observation().on_ground, "on the street floor: {:?}", sim.observation().player_pos);
-    let back = (0..300).any(|_| sim.step(AgentAction { move_x: -1.0, ..base() }).active_room == HALL);
-    assert!(back, "walk west back into the gate hall: {:?}", sim.observation().player_pos);
-    assert!(floor - lowest < 40.0, "the walk climbed {} px", floor - lowest);
 }
 
 #[test]

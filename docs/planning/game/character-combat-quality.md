@@ -508,6 +508,12 @@ strike before it climbs. The bill landed on the walkway. Scout then
 evaded the same attack and hit during recovery at full health.
 [Live review](enemy-patterns.md#aerial-approach).
 
+**Parrot, owl, and swallows.** The parrot strikes with its beak and the
+owl strikes with its talons. Scout evaded and punished both in their
+rooms. The swallows share a bill strike. The dive now aims that strike
+using its committed facing when the bird passes over Scout.
+[Live review](enemy-patterns.md#aerial-approach).
+
 **Heavy dinosaurs.** The Pachycephalosaurus and Triceratops charge
 with their heads lowered and stride through contact. Their bodies used
 to hurt Scout independently of the attack. The dome and horns now

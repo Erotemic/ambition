@@ -1328,6 +1328,29 @@ fn a_blocked_dive_ends_in_recovery() {
 }
 
 #[test]
+fn a_diving_bird_aims_into_its_turn_band_with_its_committed_facing() {
+    let mut state = AerialState {
+        phase: AerialPhase::Dive,
+        initialized: true,
+        noticed: true,
+        ..AerialState::default()
+    };
+    let mut snapshot = BrainSnapshot::idle();
+    snapshot.actor_pos = ae::Vec2::new(-0.5, -18.0);
+    snapshot.actor_facing = -1.0;
+    snapshot.actor_half_width = 10.0;
+    snapshot.target_alive = true;
+    snapshot.melee_reach = Some(26.0);
+    snapshot.melee_gap_px = 12.0;
+    let mut out = crate::actor::control::ActorControlFrame::default();
+
+    tick_aerial(&aerial_cfg(1.0), &mut state, &snapshot, &mut out);
+    assert!(out.melee_pressed);
+    assert_eq!(out.facing, -1.0);
+    assert!(state.waypoint.x > snapshot.target_pos.x);
+}
+
+#[test]
 fn a_diving_bird_keeps_its_approach_through_contact() {
     let mut state = AerialState {
         phase: AerialPhase::Strike,

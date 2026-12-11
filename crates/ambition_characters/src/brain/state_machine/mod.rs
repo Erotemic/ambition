@@ -1551,6 +1551,9 @@ fn tick_aerial(
     *out = crate::actor::control::ActorControlFrame::neutral();
     let pos = snapshot.actor_pos;
     let now = snapshot.sim_time;
+    if snapshot.target_alive {
+        out.facing = snapshot.face_toward(local_target_side(snapshot));
+    }
 
     if cfg.aggressiveness > 0.0 {
         tick_aerial_hostile(cfg, state, snapshot, out, pos, now);
@@ -1558,14 +1561,11 @@ fn tick_aerial(
         tick_aerial_lively(cfg, state, snapshot, out, pos, now);
     }
 
-    // Face the target if engaged, else the direction of travel. A velocity is
-    // not a distance, so travel keeps the minimum band rather than the body's.
-    out.facing = if snapshot.target_alive {
-        snapshot.face_toward(frame_to_local(snapshot, ae::WorldVec2(snapshot.target_pos - pos)).x)
-    } else {
+    // A travel direction uses the minimum turn band.
+    if !snapshot.target_alive {
         let travel = frame_to_local(snapshot, out.velocity_target).x;
-        crate::brain::face_toward(snapshot.actor_facing, travel, 0.0)
-    };
+        out.facing = crate::brain::face_toward(snapshot.actor_facing, travel, 0.0);
+    }
 }
 
 fn tick_aerial_lively(
@@ -1746,9 +1746,9 @@ fn tick_aerial_hostile(
             out.jump_pressed = from_foe.y < -attack_range;
             if dist <= attack_range && snapshot.attack_cooldown_remaining <= 0.0 {
                 out.melee_pressed = true;
-                let side = from_foe.x.signum_or(-snapshot.actor_facing);
                 let gap = 0.5 * (snapshot.melee_gap_px + attack_range);
-                state.waypoint = target + frame_to_world(snapshot, ae::LocalAxes::new(side * gap, 0.0)).vec();
+                // Use the committed facing when the dive crosses the target in the turn band.
+                state.waypoint = target + frame_to_world(snapshot, ae::LocalAxes::new(-out.facing * gap, 0.0)).vec();
                 state.phase = AerialPhase::Strike;
             } else {
                 // Exit a dive that a solid surface stops.

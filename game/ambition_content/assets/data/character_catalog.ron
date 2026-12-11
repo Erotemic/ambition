@@ -3202,7 +3202,6 @@
             // THE BODY. A bird states its own flight: `body_kind: Floating` is a
             // footprint fact and is not locomotion authority.
             locomotion: Some((run_speed: 240.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.55, amount: 1)),
             // It stalks to an altitude above its target, dives, pecks on contact and
             // peels off to recover. A stochastic parrot repeats what it hears and
             // squawks what it sees, so it relays sightings with the crew it flies with.
@@ -8706,7 +8705,6 @@
             default_action_set: "owl_talons",
             // A bird states its own flight, as the parrot does.
             locomotion: Some((run_speed: 185.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.55, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 620.0,
@@ -8947,7 +8945,6 @@
                 tactics: (dive_tell_s: 0.25),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion", "swallow"],
             cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
         barks: (
@@ -8985,7 +8982,6 @@
                 tactics: (dive_tell_s: 0.25),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion", "swallow"],
             cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
         barks: (

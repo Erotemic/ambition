@@ -151,6 +151,26 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@203 --player-holds none@204
 ```
 
+The Treetops parrot strikes with its beak. The Canopy owl lands talons
+first. On Hard, the first strike did 2 HP for the parrot and 4 HP for
+the owl. Scout stepped out of each dive and returned a blade hit at
+full health at ticks 162 and 240, respectively.
+
+The swallows share a short peck. The European swallow used to pass the
+center of Scout's body just before the attack and fly to the side its
+beak faced away from. Its approach now uses the facing of the strike.
+Both swallows landed their first peck in each direction on the flat
+review floor. `a_diving_bird_aims_into_its_turn_band_with_its_committed_facing`
+checks the approach.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  primeval_treetops player target/parrot-counter.png 864x486 \
+  --renderer plane --player-at 664.94946,385.81702@40 --at-tick 103 --frames 27 --stride 3 \
+  --player-holds left@119 --player-holds none@136 --player-holds right@141 --player-holds none@159 \
+  --player-holds attack@160 --player-holds none@161
+```
+
 ### Heavy charges
 
 On The Run the Pachycephalosaurus plants for its tell, runs low, and
@@ -189,7 +209,8 @@ each direction hit stationary Scout for 2 HP on Hard in the Tar Pits.
 It also hit Scout on the upper walkway in The Run. At close
 range, the dinosaur bites instead. On the flat review floor Scout
 started inside its reach. It stepped back and landed its first bite at
-tick 97, after the old controller missed five bites in that position.
+tick 97. In the first test of the authored bite, it missed its first
+five attempts from that position.
 The controller waits for the bite and its recovery before it starts a
 spit warning. `a_skirmisher_makes_space_and_finishes_a_melee_move_before_aiming`
 checks this sequence.

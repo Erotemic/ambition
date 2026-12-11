@@ -1,6 +1,10 @@
-// The four forms use one body plan. Each form has its own clock and reach.
-// The last form strikes the floor. The attack volume stays near the floor.
-// The dash attacks move the body with the native move system.
+// Power Creep combat: 24-sample authored attack rows, native move clocks.
+// IV/V rushes use bounded, gravity-relative launch impulses. They do not
+// grant flight, and their grounded recovery is arena/terrain dependent.
+// Each active box is measured from the visible attacking parts in that span
+// of the side view, using the authored body box and standing height. Ground
+// electricity is low; no passive body-contact damage or invisible wing hits.
+// V uses the native Skirmisher volley at range, MeleeBrute kin use normal/dash.
 (
     schema_version: 1,
     entities: [
@@ -14,15 +18,15 @@
                     (
                         id: "power_creep_1_strike", display_name: Some("Snap"),
                         clip: (clip: "attack_side", fallbacks: ["idle"]),
-                        duration_s: 1.0,
+                        duration_s: 0.960,
                         windows: [
-                            (start_s: 0.0, end_s: 0.4, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.4, end_s: 0.62, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (25.50, 0.75), half_extents: (11.25, 9.75)),
-                                damage: 1, knockback: 75.0, knockback_growth: None,
+                            (start_s: 0.0, end_s: 0.360, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.360, end_s: 0.520, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (25.710, -4.710), half_extents: (7.930, 10.930)),
+                                damage: 1, knockback: 75.000, knockback_growth: None,
                                 launch_dir: Some((1.0, -0.35)),
                             )]),
-                            (start_s: 0.62, end_s: 1.0, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.520, end_s: 0.960, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
@@ -42,17 +46,17 @@
                     verbs: {"attack": "power_creep_2_strike", "attack_dash": "power_creep_2_rush"},
                     moves: [
                     (
-                        id: "power_creep_2_strike", display_name: Some("Claw Swipe"),
+                        id: "power_creep_2_strike", display_name: Some("Claw Rake"),
                         clip: (clip: "attack_side", fallbacks: ["idle"]),
-                        duration_s: 1.2,
+                        duration_s: 1.200,
                         windows: [
-                            (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.48, end_s: 0.78, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (46.08, 9.60), half_extents: (19.20, 20.16)),
-                                damage: 2, knockback: 165.0, knockback_growth: None,
+                            (start_s: 0.0, end_s: 0.450, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.450, end_s: 0.650, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (37.180, 15.530), half_extents: (16.560, 7.620)),
+                                damage: 2, knockback: 160.000, knockback_growth: None,
                                 launch_dir: Some((1.0, -0.35)),
                             )]),
-                            (start_s: 0.78, end_s: 1.2, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.650, end_s: 1.200, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
@@ -62,22 +66,22 @@
                     ),
                     (
                         id: "power_creep_2_rush", display_name: Some("Pounce"),
-                        clip: (clip: "attack_dash", fallbacks: ["attack_side", "idle"]),
-                        duration_s: 1.2,
+                        clip: (clip: "attack_dash", fallbacks: ["idle"]),
+                        duration_s: 1.200,
                         windows: [
-                            (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.48, end_s: 0.78, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (39.31, 5.76), half_extents: (18.24, 13.44)),
-                                damage: 2, knockback: 140.25, knockback_growth: None,
+                            (start_s: 0.0, end_s: 0.400, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.400, end_s: 0.700, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (31.530, 15.060), half_extents: (16.560, 8.090)),
+                                damage: 2, knockback: 150.000, knockback_growth: None,
                                 launch_dir: Some((1.0, -0.35)),
                             )]),
-                            (start_s: 0.78, end_s: 1.2, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.700, end_s: 1.200, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
-                            (at_s: 0.48, kind: Impulse(local: (270.0, 0.0), mode: Set)),
-                            (at_s: 0.48, kind: HoldVelocity(seconds: 0.195)),
-                            (at_s: 0.675, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.400, kind: Impulse(local: (250.000, 0.0), mode: Set)),
+                            (at_s: 0.400, kind: HoldVelocity(seconds: 0.240)),
+                            (at_s: 0.640, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
@@ -94,17 +98,23 @@
                     verbs: {"attack": "power_creep_3_strike", "attack_dash": "power_creep_3_rush"},
                     moves: [
                     (
-                        id: "power_creep_3_strike", display_name: Some("Arc Claw"),
+                        id: "power_creep_3_strike", display_name: Some("Twin Arc Claw"),
                         clip: (clip: "attack_side", fallbacks: ["idle"]),
-                        duration_s: 1.4,
+                        duration_s: 1.680,
                         windows: [
-                            (start_s: 0.0, end_s: 0.6, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.6, end_s: 1.0, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (75.81, 19.53), half_extents: (37.91, 28.72)),
-                                damage: 3, knockback: 250.0, knockback_growth: None,
+                            (start_s: 0.0, end_s: 0.560, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.560, end_s: 0.770, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (71.810, 24.430), half_extents: (40.600, 15.200)),
+                                damage: 2, knockback: 110.000, knockback_growth: Some(0.0),
                                 launch_dir: Some((1.0, -0.35)),
                             )]),
-                            (start_s: 1.0, end_s: 1.4, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.770, end_s: 0.980, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.980, end_s: 1.190, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (78.160, 16.120), half_extents: (41.090, 16.670)),
+                                damage: 2, knockback: 255.000, knockback_growth: None,
+                                launch_dir: Some((1.0, -0.35)),
+                            )]),
+                            (start_s: 1.190, end_s: 1.680, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
@@ -114,22 +124,22 @@
                     ),
                     (
                         id: "power_creep_3_rush", display_name: Some("Arc Rush"),
-                        clip: (clip: "attack_dash", fallbacks: ["attack_side", "idle"]),
-                        duration_s: 1.4,
+                        clip: (clip: "attack_dash", fallbacks: ["idle"]),
+                        duration_s: 1.440,
                         windows: [
-                            (start_s: 0.0, end_s: 0.6, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.6, end_s: 1.0, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (67.20, 10.20), half_extents: (32.30, 23.80)),
-                                damage: 3, knockback: 212.5, knockback_growth: None,
+                            (start_s: 0.0, end_s: 0.540, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.540, end_s: 0.900, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (57.640, 24.910), half_extents: (40.110, 17.640)),
+                                damage: 3, knockback: 230.000, knockback_growth: None,
                                 launch_dir: Some((1.0, -0.35)),
                             )]),
-                            (start_s: 1.0, end_s: 1.4, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.900, end_s: 1.440, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
-                            (at_s: 0.6, kind: Impulse(local: (305.0, 0.0), mode: Set)),
-                            (at_s: 0.6, kind: HoldVelocity(seconds: 0.26)),
-                            (at_s: 0.86, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.540, kind: Impulse(local: (300.000, 0.0), mode: Set)),
+                            (at_s: 0.540, kind: HoldVelocity(seconds: 0.300)),
+                            (at_s: 0.840, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
@@ -148,15 +158,15 @@
                     (
                         id: "power_creep_4_strike", display_name: Some("Thunderclap"),
                         clip: (clip: "attack_side", fallbacks: ["idle"]),
-                        duration_s: 1.8,
+                        duration_s: 1.920,
                         windows: [
-                            (start_s: 0.0, end_s: 0.78, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.78, end_s: 1.28, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (60.58, 53.37), half_extents: (105.29, 33.17)),
-                                damage: 7, knockback: 540.0, knockback_growth: None,
+                            (start_s: 0.0, end_s: 0.800, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.800, end_s: 1.120, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (84.375, 45.312), half_extents: (80.729, 29.167)),
+                                damage: 7, knockback: 540.000, knockback_growth: None,
                                 launch_dir: Some((1.0, -0.35)),
                             )]),
-                            (start_s: 1.28, end_s: 1.8, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 1.120, end_s: 1.920, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
@@ -165,23 +175,81 @@
                                 roots_steering: true, stops_at_ledge: true),
                     ),
                     (
-                        id: "power_creep_4_rush", display_name: Some("Thunder Rush"),
-                        clip: (clip: "attack_dash", fallbacks: ["attack_side", "idle"]),
-                        duration_s: 1.8,
+                        id: "power_creep_4_rush", display_name: Some("Wing Pounce"),
+                        clip: (clip: "attack_dash", fallbacks: ["idle"]),
+                        duration_s: 1.680,
                         windows: [
-                            (start_s: 0.0, end_s: 0.78, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.78, end_s: 1.28, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (107.81, 18.00), half_extents: (57.00, 42.00)),
-                                damage: 5, knockback: 430.0, knockback_growth: None,
+                            (start_s: 0.0, end_s: 0.630, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.630, end_s: 1.050, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (118.229, 8.854), half_extents: (88.542, 57.292)),
+                                damage: 5, knockback: 430.000, knockback_growth: None,
                                 launch_dir: Some((1.0, -0.35)),
                             )]),
-                            (start_s: 1.28, end_s: 1.8, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 1.050, end_s: 1.680, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
-                            (at_s: 0.78, kind: Impulse(local: (340.0, 0.0), mode: Set)),
-                            (at_s: 0.78, kind: HoldVelocity(seconds: 0.325)),
-                            (at_s: 1.105, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.630, kind: Impulse(local: (365.000, -320.000), mode: Set)),
+                            (at_s: 0.630, kind: HoldVelocity(seconds: 0.350)),
+                            (at_s: 0.980, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        ],
+                        gates: (grounded: Some(true), forbidden_while_held: true,
+                                roots_steering: true, stops_at_ledge: true),
+                    ),
+                    ],
+                )),
+            ),
+        ),
+        (
+            id: "power_creep_5",
+            contracts: (
+                body: None, hurtboxes: None, presentation: None,
+                moveset: Some((
+                    verbs: {"attack": "power_creep_5_strike", "attack_dash": "power_creep_5_rush"},
+                    moves: [
+                    (
+                        id: "power_creep_5_strike", display_name: Some("Final Escalation"),
+                        clip: (clip: "attack_side", fallbacks: ["idle"]),
+                        duration_s: 2.400,
+                        windows: [
+                            (start_s: 0.0, end_s: 1.000, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 1.000, end_s: 1.300, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (150.600, 72.600), half_extents: (122.400, 46.800)),
+                                damage: 7, knockback: 240.000, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.35)),
+                            )]),
+                            (start_s: 1.300, end_s: 1.500, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 1.500, end_s: 1.800, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (165.300, 99.600), half_extents: (165.300, 18.600)),
+                                damage: 5, knockback: 770.000, knockback_growth: None,
+                                launch_dir: Some((1.0, -0.35)),
+                            )]),
+                            (start_s: 1.800, end_s: 2.400, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        ],
+                        gates: (grounded: Some(true), forbidden_while_held: true,
+                                roots_steering: true, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "power_creep_5_rush", display_name: Some("Storm Pounce"),
+                        clip: (clip: "attack_dash", fallbacks: ["idle"]),
+                        duration_s: 1.920,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.720, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.720, end_s: 1.200, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (202.200, 12.600), half_extents: (153.600, 92.400)),
+                                damage: 9, knockback: 650.000, knockback_growth: None,
+                                launch_dir: Some((1.0, -0.35)),
+                            )]),
+                            (start_s: 1.200, end_s: 1.920, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.720, kind: Impulse(local: (435.000, -420.000), mode: Set)),
+                            (at_s: 0.720, kind: HoldVelocity(seconds: 0.400)),
+                            (at_s: 1.120, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),

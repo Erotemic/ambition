@@ -122,6 +122,8 @@ th.sorted { color: var(--fg); }
 td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stage { display: grid; place-items: center; min-height: 260px; border-radius: 4px; overflow: hidden; }
 .stage img, .stage canvas { max-width: 100%; }
+#transform-gifs .controls[hidden] { display: none; }
+.transform-gif-preview img { display: block; max-width: 100%; height: auto; }
 .stage.scroll { display: block; overflow: auto; max-height: 80vh; }
 .zoomer { position: relative; height: min(70vh, 640px); overflow: hidden; border-radius: 4px; cursor: grab; touch-action: none; user-select: none; }
 .zoomer.dragging { cursor: grabbing; }

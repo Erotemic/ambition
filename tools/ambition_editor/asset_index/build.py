@@ -367,6 +367,8 @@ def _catalog(repo: Path, out: Path, products, assets, ev, uses, placements, foun
 
 
 def main(argv: list[str] | None = None) -> int:
+    from . import transform_gifs
+
     parser = argparse.ArgumentParser(prog="asset_index", description=__doc__.split("\n", 1)[0])
     sub = parser.add_subparsers(dest="command", required=True)
     pre = sub.add_parser("preflight", help="list or prepare the generated products a world, room, or character needs")
@@ -397,6 +399,14 @@ def main(argv: list[str] | None = None) -> int:
         page.add_argument("--authorship", action="store_true", help="read Git authorship and history previews")
         page.add_argument("--open", action="store_true", help="open the page in a browser when built")
         page.add_argument("--no-cargo", action="store_true", help="do not rebuild a content check binary older than the engine's Rust sources")
+    gif = sub.add_parser("transform-gif", help="export a character's published transforms as a looping GIF")
+    gif.add_argument("character", help="character ID or provider:id")
+    gif.add_argument("--form", help="choose the related form by ID")
+    gif.add_argument("--list", action="store_true", help="list the available GIFs")
+    gif.add_argument("--hold-ms", type=int, default=transform_gifs.HOLD_MS,
+                     help="extra time at each endpoint in milliseconds (default: %(default)s)")
+    gif.add_argument("-o", "--output", type=Path, help="output GIF path")
+    gif.add_argument("--out", type=Path, help="asset inspector index directory")
     characters.add_parser(sub)
     n = sub.add_parser("reviews", help="read asset reviews and the work they ask for, or save a review")
     n.add_argument("action", choices=("backlog", "list", "add"),
@@ -493,6 +503,24 @@ def main(argv: list[str] | None = None) -> int:
         return reviews.cli(repo, out, args)
     if args.command == "characters":
         return characters.cli(repo, out, args)
+    if args.command == "transform-gif":
+        try:
+            if not (out / "catalog.js").is_file():
+                build(repo, out, previews=False, log=lambda line: print(line, file=sys.stderr))
+            catalog = reviews.read_catalog(out)
+            if args.list:
+                for choice in transform_gifs.sequences(catalog, args.character):
+                    print(f"{choice.form or args.character}\t{choice.label}")
+                return 0
+            choice = transform_gifs.select(catalog, args.character, args.form)
+            destination = args.output or Path(choice.filename)
+            data = transform_gifs.encode(catalog, out, choice, hold_ms=args.hold_ms)
+            replace_generated_file(destination, data)
+            print(destination)
+            return 0
+        except (ValueError, OSError, ImportError, KeyError) as error:
+            print(f"transform-gif: {error}", file=sys.stderr)
+            return 1
     if args.command not in ("build", "serve"):
         report = inventory.collect(repo, out, profile=args.profile, python=args.renderer_python, binary=args.content_binary,
                                    deep=args.deep, runtime_path=args.runtime_snapshot, discovery=False)

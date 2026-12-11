@@ -437,6 +437,13 @@ a live body of the character did not get where a scene sent it: no route gets th
 
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
+### `actor.wounded_by <character> <attacker>`
+
+a hit of the attacker (a body, or an object it threw) took health from a live body of the character
+
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<attacker>` (Individual): `@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement
+
 ### `body.can <verb>`
 
 true while the body the player is driving has this ability GRANTED — a capability, so it does not change with what the body is doing

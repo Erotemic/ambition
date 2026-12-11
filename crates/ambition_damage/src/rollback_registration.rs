@@ -15,6 +15,7 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         );
 
     const OWNER: &str = env!("CARGO_PKG_NAME");
+    registrar.rollback_component_clone::<crate::wounds::WoundedBy>(OWNER, "body.wounded_by");
     registrar.clear_message_on_rollback::<crate::WalletShieldSpent>(
         OWNER,
         "message.wallet_shield_spent",

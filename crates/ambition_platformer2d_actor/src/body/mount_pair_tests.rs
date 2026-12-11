@@ -984,16 +984,14 @@ fn giant_gnu_mount_and_gnu_ton_rider_dismount_bridge_end_to_end() {
     }
 
     // (3) A rider whose encounter answers `mount_died` with an on-foot phase.
+    // The profile lends its encounter data only: the shipped GNU-ton fights
+    // beside his giant and holds no licence to ride it (2026-12-11); this
+    // rider is given one below, as a boss assembly gives a riding boss.
     let profile = BossProfile::from_id(
         ambition_boss_encounter::test_boss_catalog(),
         "gnu_ton_rider",
     )
     .expect("gnu_ton_rider boss profile+encounter are authored");
-    assert_eq!(
-        profile.behavior.pilotable_mount_classes,
-        vec!["giant".to_string()],
-        "the rider boss pilots the 'giant' mount class",
-    );
     let mut triggers = PhaseTrigger::intrinsic_from_spec(&profile.encounter);
     triggers.push(PhaseTrigger {
         when: PhaseTriggerCondition::External("mount_died".into()),

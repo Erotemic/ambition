@@ -4,15 +4,13 @@
 //! `starts_when` in `intro.ron`): the brute's when he is beaten in the
 //! workshop, the Creator's last words once the case is in transit, and the
 //! recovery when a player holds the case. The breach scene asks the barn
-//! door itself (`breakable.broken`). What is left here is what the scenes
-//! cannot ask: whose bomb wounded the Creator, and which story objects a
-//! player may not take.
+//! door itself (`breakable.broken`), and the brute's scene asks whether his
+//! own bomb wounded the Creator (`actor.wounded_by`). What is left here is
+//! what the scenes cannot say: which story objects a player may not take.
 
 use ambition_combat::events::SetFlagsRequested;
 use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::damage::BodyHitResolved;
 use ambition_platformer2d::engine_core::{BodyKinematics, SweepSample, Vec2};
-use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_platformer2d_shared_tangle::{
     authored_logic::{AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, PublishCommand, PublishCondition, WhyNot},
     lifecycle::{AuthoredOccurrences, InRoomInstance, OccurrenceWhereabouts, RoomReplay, RoomWrite},
@@ -22,15 +20,12 @@ use ambition_platformer2d_shared_tangle::{
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_held_items::{GroundItem, ItemCustody};
 use bevy::ecs::system::SystemState;
-use bevy::prelude::{App, Commands, Entity, IntoScheduleConfigs, MessageWriter, Query, Res, ResMut, World};
+use bevy::prelude::{App, Commands, Entity, IntoScheduleConfigs, Query, Res, ResMut, World};
 
 const CASE: &str = "intro_bench_case";
-/// The scene whose bomb wounds the Creator, and its role for that bomb.
-const BRUTE_SCENE: &str = "intro_brute_takes_the_case";
-const BRUTE_BOMB_ROLE: &str = "brute_bomb";
 /// The roles the workshop's scenes bind to the bombs they draw. A bound bomb
 /// in the workshop is the story's: a player cannot take it.
-const STORY_BOMB_ROLES: &[&str] = &[BRUTE_BOMB_ROLE, "breach_bomb"];
+const STORY_BOMB_ROLES: &[&str] = &["brute_bomb", "breach_bomb"];
 const SIDING: &str = "intro_freight_yard";
 const RECOVERY_MARK: &str = "intro_case_recovery";
 const WORKSHOP: &str = "intro_wake_room";
@@ -70,14 +65,9 @@ pub(super) fn install(app: &mut App, schedule: bevy::ecs::schedule::InternedSche
 
 fn observe_workshop(
     mut commands: Commands,
-    mut hits: ReplayMessageReader<BodyHitResolved>,
-    tick: Res<ambition_time::SimTick>,
-    save: Res<ambition_persistence::save::AmbitionGameSave>,
     specs: Option<LiveRoomSpecs>,
     replay: Option<Res<RoomReplay>>,
-    cast: Query<&CharacterForm>,
     objects: Query<(Entity, &SimId, &ItemCustody, Option<&ambition_held_items::ErrandPickupOnly>), bevy::prelude::With<GroundItem>>,
-    mut flags: MessageWriter<SetFlagsRequested>,
     active: Res<ambition_platformer2d::cutscene::ActiveCutscene>,
 ) {
     let Some(specs) = specs else { return };
@@ -86,40 +76,6 @@ fn observe_workshop(
     let name_of = |room| {
         specs.definition_in(room).map(|definition| specs.rooms().spec(definition).id.as_str())
     };
-    let mut record = |flag: &str, room| {
-        if !save.data().flag(flag) && allowed(Some(room)) {
-            flags.write(SetFlagsRequested {
-                reply: None,
-                changes: vec![(flag.to_string(), true)],
-                written: Some(RoomWrite { room, tick: tick.0 }),
-            });
-        }
-    };
-    // THE BRUTE'S BOMB IS AN OCCURRENCE, NOT A KIND. The scene binds the
-    // bomb the brute draws to its `brute_bomb` role; only a hit by that exact
-    // object, in the room the scene plays in, wounds the Creator for the
-    // story. Another bomb is another object. The role outlives the object,
-    // so a blast is still that bomb's after the bomb has gone.
-    let brute_bomb = |room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance| {
-        active
-            .iter()
-            .find(|scene| scene.script_id() == BRUTE_SCENE && scene.room == Some(room.ordinal()))
-            .and_then(|scene| scene.role(BRUTE_BOMB_ROLE))
-            .map(|id| SimId::from_snapshot(id.to_owned()))
-    };
-    for hit in hits.read() {
-        let Some(room) = hit.identity.room else { continue };
-        let Some(bomb_id) = brute_bomb(room) else { continue };
-        if hit.attacker_identity.as_ref().and_then(|id| id.id.as_ref()) != Some(&bomb_id)
-            || hit.resolution.damage_applied() <= 0
-            || !cast.get(hit.body).is_ok_and(|form| form.id() == "npc_creator")
-        {
-            continue;
-        }
-        if name_of(room) == Some(WORKSHOP) {
-            record("intro_dennis_wounded", room);
-        }
-    }
     let case = SimId::placement(CASE);
     // The bombs the workshop's scenes bound: a player cannot catch or take
     // them while they are in the workshop, so the door and the wound happen.

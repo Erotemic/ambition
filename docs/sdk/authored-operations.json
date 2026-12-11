@@ -1280,6 +1280,24 @@
       "summary": "a live body of the character did not get where a scene sent it: no route gets there, or its tries ran out"
     },
     {
+      "id": "actor.wounded_by",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "attacker",
+          "summary": "`@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a hit of the attacker (a body, or an object it threw) took health from a live body of the character"
+    },
+    {
       "id": "body.can",
       "kind": "condition",
       "params": [
@@ -1539,14 +1557,14 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "1286d1402919e3cd",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "442677aca26bfa8c",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "e4a27758c0d62f2f",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "acd4d81b5f7b83cd",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4ed517a25548bda0",
     "crates/ambition_platformer2d_runtime/src/world_schedule.rs": "2f1b828366ac2440",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
-    "game/ambition_content/src/intro/workshop.rs": "4009d08855826cfc",
+    "game/ambition_content/src/intro/workshop.rs": "2d10c4bb43c1486f",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d"
   }

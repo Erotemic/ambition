@@ -93,7 +93,12 @@
                     // The throw answers at its release beat; the bomb is armed
                     // by the throw and goes off where it lands.
                     Attempt(line: "actor.throw @brute @dennis", seconds_at_most: 2.0, if_late: Cancel, then: [
-                        WaitFor(condition: "world.flag_set intro_dennis_wounded", seconds_at_most: 6.0),
+                        // Only this bomb wounds him for the story: another
+                        // charge is another object.
+                        WaitFor(condition: "actor.wounded_by @dennis @brute_bomb", seconds_at_most: 6.0),
+                        Branch(condition: "actor.wounded_by @dennis @brute_bomb", then: [
+                            SetFlag(id: "intro_dennis_wounded", on: true),
+                        ]),
                         Wait(seconds: 0.3),
                     ]),
                 ]),

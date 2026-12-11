@@ -647,6 +647,19 @@ A save after departure restores the final conversation and the same case at
 the siding. Still open: a general recovery policy when a required command
 is refused.
 
+*A scene's own failure policy (2026-12-11).* Until a general one exists, a
+scene declares its own with what it already has: it waits on the success
+**or** the named failure (`actor.arrived @gnu or actor.walk_failed @gnu`,
+`actor.gone @gnu or actor.departure_refused @gnu`), branches on the success,
+and on failure ends the work it started (`actor.release @gnu` takes back the
+departure) instead of leaving the body under a direction no one watches.
+A room scene with a seen flag plays once, so a failed run is not tried, or
+spoken, again. GNU-ton's two retreats (`cutscenes/gnu_ton.ron`) are the
+customers: checked with the way out moved out of reach, he says his first
+line once, the scene ends at its 10 s bound, and he fights on, alive and
+with no departure. The walk to an unreachable zone did not answer
+`walk_failed`: the bound decided it.
+
 *Save recovery during the bomb's flight (checked 2026-11-27).* The save
 written the tick the bomb leaves the brute's hand holds no fact of the
 throw: `intro_dennis_wounded`, `intro_case_taken` and the scene's seen flag

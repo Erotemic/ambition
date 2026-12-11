@@ -342,6 +342,10 @@ Step 4, done (2026-12-11):
 - Kept: `gnu_ton_rider` as his boss id (saves-adjacent data, music cues, sheets
   and the renderer's target name it); `BackLedge`; the giant's `Mountable`
   saddle point, which the conductor reads as his seat.
+- Step 5, done: each retreat waits on its success or a named failure,
+  releases him on failure, and plays once (seen flag), so a failed run is
+  neither retried nor announced again ([story sequences](story-sequences.md)
+  SS8).
 - Riding witnesses moved to a pirate boarding the arena giant
   (`the_arena_giant`, `board_a_pirate`); `pirate_sky_lookout` still authors
   real riders. Fight debt 16 records the stranded scholar's two roads up.

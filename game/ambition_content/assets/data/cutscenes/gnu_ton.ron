@@ -6,6 +6,11 @@
 // him. He leaves the world for good (`actor.exit_through`): through a door
 // as a body goes through a door, at a side passage when he touches its edge;
 // either way his placement is not built again. In the arena he is the boss.
+//
+// A run that fails (no route to the way out, its tries spent, or a way out
+// that will not take him) ends the scene with him released to his own brain:
+// he fights on where he stands, and says nothing more. Each scene plays once
+// (its seen flag), so a failed run is not tried, or announced, again.
 [
     (
         id: "gnu_ton_runs_for_his_giant",
@@ -16,11 +21,17 @@
         beats: [
             Say(role: "gnu", text: "Enough! A body in motion... stays in MOTION!"),
             Command(line: "actor.exit_through @gnu gnu_ton_approach_to_arena runs_where_sent"),
-            WaitFor(condition: "actor.arrived @gnu", seconds_at_most: 10.0),
-            Say(role: "gnu", text: "To the gnu!"),
-            WaitFor(condition: "actor.gone @gnu", seconds_at_most: 4.0),
+            WaitFor(condition: "actor.arrived @gnu or actor.walk_failed @gnu", seconds_at_most: 10.0),
+            Branch(
+                condition: "actor.arrived @gnu",
+                then: [
+                    Say(role: "gnu", text: "To the gnu!"),
+                    WaitFor(condition: "actor.gone @gnu or actor.departure_refused @gnu", seconds_at_most: 4.0),
+                ],
+            ),
+            Branch(condition: "actor.gone @gnu", otherwise: [Command(line: "actor.release @gnu")]),
         ],
-        seen_flag: None,
+        seen_flag: Some("gnu_ton_ran_for_his_giant"),
     ),
     (
         id: "gnu_ton_runs_from_the_works",
@@ -31,8 +42,12 @@
         beats: [
             Say(role: "gnu", text: "Enough! A body in motion... stays in MOTION!"),
             Command(line: "actor.exit_through @gnu approach_arena_door runs_where_sent"),
-            WaitFor(condition: "actor.gone @gnu", seconds_at_most: 10.0),
+            WaitFor(
+                condition: "actor.gone @gnu or actor.walk_failed @gnu or actor.departure_refused @gnu",
+                seconds_at_most: 10.0,
+            ),
+            Branch(condition: "actor.gone @gnu", otherwise: [Command(line: "actor.release @gnu")]),
         ],
-        seen_flag: None,
+        seen_flag: Some("gnu_ton_ran_from_the_works"),
     ),
 ]

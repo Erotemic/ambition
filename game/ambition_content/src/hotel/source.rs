@@ -92,6 +92,9 @@ pub mod authored {
     /// The debug labels a generated room writes its numbers on.
     pub const DOOR_SIGN: &str = "guest_door_sign_";
     pub const FLOOR_SIGN: &str = "corridor_sign";
+    /// The words over each end of a corridor: up the stair, and down.
+    pub const STAIR_UP_SIGN: &str = "stair_up_sign";
+    pub const STAIR_DOWN_SIGN: &str = "stair_down_sign";
     pub const ROOM_SIGN: &str = "guest_room_sign";
     /// An ordinary room's occupancy card, and the occupant's luggage.
     pub const STATE_SIGN: &str = "guest_room_state";
@@ -249,6 +252,14 @@ impl HylbertHotel {
             last.sign_text(DOOR_SIGN_CHARS)
         );
         sign(&mut spec, FLOOR_SIGN, text.clone());
+        // Each end of the corridor says where it leads.
+        let up = floor.above().map(|above| format!("Floor {} \u{25B2}", above.sign_text(DOOR_SIGN_CHARS))).unwrap_or_default();
+        sign(&mut spec, STAIR_UP_SIGN, up);
+        let down = match floor.below() {
+            Some(below) => format!("\u{25BC} Floor {}", below.sign_text(DOOR_SIGN_CHARS)),
+            None => "\u{25BC} Lobby".to_string(),
+        };
+        sign(&mut spec, STAIR_DOWN_SIGN, down);
         spec.metadata.title = Some(format!("Hylbert's Hotel: {}", text.to_lowercase()));
         Ok(ResolvedRoom { spec, exits })
     }

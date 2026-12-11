@@ -19,10 +19,10 @@
                         (start_s: 0.65, end_s: 0.91, tag: Active, motion_scale: 0.0, volumes: [
                             (shape: Rect(offset: (41.0, 31.0), half_extents: (21.0, 9.0)),
                              damage: 3, knockback: 150.0, knockback_growth: Some(0.0),
-                             launch_dir: Some((1.0, -0.35))),
+                             launch_dir: Some((1.0, -0.35)), depicted_by_owner: true),
                             (shape: Rect(offset: (-41.0, 31.0), half_extents: (21.0, 9.0)),
                              damage: 3, knockback: 150.0, knockback_growth: Some(0.0),
-                             launch_dir: Some((-1.0, -0.35))),
+                             launch_dir: Some((-1.0, -0.35)), depicted_by_owner: true),
                         ]),
                         (start_s: 0.91, end_s: 1.56, tag: Recovery, volumes: [], motion_scale: 0.0),
                     ],

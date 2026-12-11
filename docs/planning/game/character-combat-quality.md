@@ -404,8 +404,17 @@ In the Wheelworks, the sewing machine's needle passed above Scout's
 damageable torso. The needle now strikes at sewing-plate height and
 retracts sooner. The new jab took 2 HP from grounded Scout. A jump cleared
 the full jab, and the return strike reduced the machine from 4 to 3 HP.
-Scout lost 1 HP during the return. The washer, vacuum, blender and toaster
-still need their own reviews.
+Scout lost 1 HP during the return.
+
+The washer's two floor crests cover its two active regions. Standing
+Scout took 3 damage from either side. After the red stand-ins were
+removed, Scout jumped the right-hand crest, kept 60 HP and reduced the
+washer from 7 to 6 HP during recovery.
+
+The vacuum used its suction and snap in the Wheelworks. In the first
+stationary take the suction volume was live at ticks 130 to 150, but
+Scout kept the same position and zero velocity. The pull and snap still
+need review. The blender and toaster also need their own takes.
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

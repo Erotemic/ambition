@@ -338,6 +338,13 @@ pub struct ModuleDraft {
     /// Each content pack a module ships, with the module that declared it.
     #[cfg(feature = "content_pack")]
     content_packs: Vec<(String, &'static crate::content::EmbeddedPack)>,
+    /// The schemas each content domain reads, with the module that mounted it.
+    #[cfg(feature = "content_pack")]
+    domain_schemas: Vec<(String, crate::content::SchemaRegistration)>,
+    /// What admission prepared from `content_packs`, read by each content
+    /// domain's installer.
+    #[cfg(feature = "content_pack")]
+    admitted: std::sync::Arc<std::sync::OnceLock<Vec<crate::content::PreparedContentPack>>>,
 }
 
 impl ModuleDraft {
@@ -492,6 +499,30 @@ impl ModuleDraft {
         D: Plugin + ambition_platformer2d_core::snapshot::DomainDeclaration,
     {
         self.capabilities.push(Box::new(move |app: &mut App| {
+            app.add_plugins(plugin);
+            crate::engine_preset::declare_domain_rows::<D>(app);
+        }));
+        self
+    }
+
+    /// Declare a domain whose tuning or definitions are authored content
+    /// ([`ContentDomain`](crate::content::ContentDomain)).
+    ///
+    /// As [`Self::domain`], and the composition also admits this module's
+    /// packs against the schemas the domain reads, then hands the domain what
+    /// they prepared before installing it. The game ships the files; it does
+    /// not register the domain's schema or carry the lowered value across.
+    #[cfg(feature = "content_pack")]
+    pub fn content_domain<D>(&mut self, mut plugin: D) -> &mut Self
+    where
+        D: Plugin + ambition_platformer2d_core::snapshot::DomainDeclaration + crate::content::ContentDomain,
+    {
+        for schema in D::content_schemas() {
+            self.domain_schemas.push((self.defining.clone(), schema));
+        }
+        let admitted = self.admitted.clone();
+        self.capabilities.push(Box::new(move |app: &mut App| {
+            plugin.admit(admitted.get().map(Vec::as_slice).unwrap_or(&[]));
             app.add_plugins(plugin);
             crate::engine_preset::declare_domain_rows::<D>(app);
         }));
@@ -923,15 +954,25 @@ impl PlatformerApp {
             let omitted = crate::engine_preset::unoffered_content_capabilities(
                 profile.as_ref().map_or(&[], |profile| profile.omits),
             );
-            let schemas = ambition_engine_schemas::engine_schemas_without(&omitted);
-            for (module, pack) in &draft.content_packs {
-                if let Err(failure) = pack.compile_with(&schemas) {
+            let mut schemas = ambition_engine_schemas::engine_schemas_without(&omitted);
+            for (module, schema) in &draft.domain_schemas {
+                if let Err(refusal) = schemas.register(schema.clone()) {
                     problems.push(format!(
-                        "module `{module}` declares a content pack this composition cannot admit{}:\n{failure}",
-                        profile.as_ref().map(|profile| format!(" (profile `{}`)", profile.name)).unwrap_or_default()
+                        "module `{module}` mounts a content domain this composition cannot admit: {}", refusal.message
                     ));
                 }
             }
+            let mut admitted = Vec::new();
+            for (module, pack) in &draft.content_packs {
+                match pack.compile_with(&schemas) {
+                    Ok(prepared) => admitted.push(prepared),
+                    Err(failure) => problems.push(format!(
+                        "module `{module}` declares a content pack this composition cannot admit{}:\n{failure}",
+                        profile.as_ref().map(|profile| format!(" (profile `{}`)", profile.name)).unwrap_or_default()
+                    )),
+                }
+            }
+            let _ = draft.admitted.set(admitted);
         }
 
         if !problems.is_empty() {

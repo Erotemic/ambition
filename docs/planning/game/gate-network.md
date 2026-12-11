@@ -165,6 +165,7 @@ from the start.
 | `LEGACY` (hidden) | `boss_lobby_gate` | `boss_lobby` | the stage door to the final boss ([final-boss](final-boss.md)); the green room's door home to the lobby | yes |
 | `LEADENSADDLE` | `frontier_pad_gate` | `frontier_landing_pad` | east into Dry Dock, up through the refinery to Marshal Gallus's corral ([leadensaddle](leadensaddle.md)) | yes |
 | `SIDING` | `frontier_siding_gate` | `frontier_siding_station` | Halfway Siding's street, the inn, the trestle (down onto the Number 9 freight), on to Clinker Flats and the rail line east to Pad Three ([first slice](techno-western-frontier-first-slice.md)) | yes |
+| `SIDELINE` | `frontier_capital_gate` | `frontier_capital_civic` | Civic Concourse in the Western capital, with stairs to the heights. ([Iron Road](world-composition.md#western-capital)) | yes |
 | `DEALINGS` | `business_plaza_gate` | `business_founders_plaza` | Capital: Founders' Plaza, Records & Processing east of it, the Business College by a door ([business dimension](business-dimension.md)) | yes |
 | `LATENT` | `neural_callosum_gate` | `neural_callosum` | the Callosum: the Neural Cathedral west, the Weights east and the Echo Chamber in it ([neural dimension](neural-dimension.md)) | yes |
 | `LEGAL` | `authority_concourse_gate` | `authority_concourse` | the Gate Authority's capital: the Concourse and the baggage hall under it, Authority Plaza east, the Manifest Office by a door ([central hub](central-hub-dimension.md)) | yes |

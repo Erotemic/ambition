@@ -92,26 +92,25 @@ Implement `ContentSchemaHandler` and return a `SchemaRegistration`. See
 rules — `deny_unknown_fields`, a semantic canonical form, and lowering only when
 the facet is clean.
 
-A game installs it beside the engine's:
+The lowered content must reach the running capability. A plugin that only
+calls `init_resource::<Profiles>()` runs its built-in defaults while the
+compiler accepts authored values. Implement `ContentDomain`
+(`ambition_content_pack`) on the plugin: it names the schemas it reads, and
+takes what the composition's packs prepared before it installs.
 
 ```rust
-let mut registry = ambition_platformer2d::content::engine_schemas();
-registry.register(my_mechanic::my_schema())?;
+impl ContentDomain for MyPlugin {
+    fn content_schemas() -> Vec<SchemaRegistration> { vec![my_schema()] }
+    fn admit(&mut self, packs: &[PreparedContentPack]) { /* read your lowered value */ }
+}
 ```
 
-The lowered content must reach the running capability. For example, a plugin
-that only calls `init_resource::<Profiles>()` may use built-in defaults despite
-the compiler accepting authored values.
-
-Take the LOWERED artifact at mount time:
-
-```rust
-module.capability(my_mechanic::MyPlugin::from_prepared(&pack)?);
-```
-
-Consume the artifact returned by `FacetOutcome::lower` rather than parsing
-authored input again. If required content was not prepared, return an error;
-only use defaults when the composition explicitly requests them.
+The game ships the file in its pack and mounts the plugin with
+`module.content_pack(&PACK).content_domain(MyPlugin::default())`. The
+composition admits the pack against the engine's schemas and yours, refuses a
+schema id two owners claim, and calls `admit` before installing the plugin. The
+game registers no schema and carries no lowered value. Consume the artifact
+`FacetOutcome::lower` returned; do not parse authored input again.
 
 ## 3. A semantic action
 

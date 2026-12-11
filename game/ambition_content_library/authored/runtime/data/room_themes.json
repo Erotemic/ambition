@@ -933,6 +933,34 @@
         "foreground": "none"
       }
     },
+    "frontier_rail_belt": {
+      "base": "frontier",
+      "layers": {
+        "sky": "frontier_planet_sky",
+        "far_backplate": "frontier_mesa_country",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 360.0], "extent": [9600.0, 3750.0], "depth": 1600.0},
+        "far_backplate": {"center": [0.0, -240.0], "extent": [7450.0, 2260.0], "depth": 980.0}
+      }
+    },
+    "frontier_rail_belt_city": {
+      "base": "frontier",
+      "layers": {
+        "sky": "frontier_planet_sky",
+        "far_backplate": "frontier_capital_skyline",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 360.0], "extent": [9600.0, 3750.0], "depth": 1600.0},
+        "far_backplate": {"center": [0.0, -240.0], "extent": [6400.0, 2260.0], "depth": 740.0}
+      }
+    },
     "frontier_capital": {
       "base": "frontier",
       "layers": {

@@ -96,59 +96,36 @@ pub struct PulseBody {
 /// the host composition installs each declaration into the registries it owns.
 #[derive(Debug, Default)]
 pub struct PulsePlugin {
-    /// What the composition compiled, or `None` for the built-in defaults.
-    ///
-    /// this field is the fix for an authority split the compiler program
-    /// exists to prevent. The schema was
-    /// registered, packs VALIDATED and LOWERED correctly, and the plugin then
-    /// called `init_resource::<PulseProfiles>()` — the built-in defaults. So a
-    /// game could author a radius, watch the compiler accept it, mount the
-    /// capability, and pulse at the default radius forever. The compiler was
-    /// validating content the runtime ignored, which is worse than not
-    /// validating it.
+    /// What the composition's packs prepared ([`ContentDomain::admit`](ambition_content_pack::ContentDomain::admit)),
+    /// or `None` for the built-in defaults. Installed as the plugin builds, so
+    /// the profiles the compiler validated are the ones that run.
     profiles: Option<PulseProfiles>,
 }
 
-impl PulsePlugin {
-    /// Mount with the profiles a compiled pack prepared.
-    ///
-    /// Consumes the artifact `FacetOutcome::lower` produced — the same value the compiler validated
-    /// — rather than re-reading the authored file.
-    ///
-    /// `Err` when the pack prepared no pulse profiles: a composition that asked
-    /// for authored tuning and got none should hear about it, not silently run
-    /// the defaults. That silence is precisely what this constructor replaces.
-    pub fn from_prepared(
-        pack: &ambition_content_pack::PreparedContentPack,
-    ) -> Result<Self, PulseContentMissing> {
-        let lowered = pack
-            .lowered::<Vec<PulseProfile>>(&ambition_content_pack::SchemaId::new(PULSE_SCHEMA))
-            .ok_or(PulseContentMissing {
-                pack: pack.namespace.0.clone(),
-            })?;
-        Ok(Self {
-            profiles: Some(PulseProfiles::from_prepared(lowered.clone())),
-        })
+/// The capability reads its profiles from authored content. A composition
+/// that mounts it with `ModuleDraft::content_domain` admits a pack stating
+/// `pulse_profile` and hands over what it prepared, so the radius a game
+/// authors is the radius it pulses at.
+impl ambition_content_pack::ContentDomain for PulsePlugin {
+    fn content_schemas() -> Vec<ambition_content_pack::SchemaRegistration> {
+        vec![pulse_schema()]
+    }
+
+    /// Every admitted pack's profiles, in pack order. No pack states any: the
+    /// built-in defaults, as `PulsePlugin::default()` mounts them.
+    fn admit(&mut self, packs: &[ambition_content_pack::PreparedContentPack]) {
+        let schema = ambition_content_pack::SchemaId::new(PULSE_SCHEMA);
+        let authored: Vec<PulseProfile> = packs
+            .iter()
+            .filter_map(|pack| pack.lowered::<Vec<PulseProfile>>(&schema))
+            .flatten()
+            .cloned()
+            .collect();
+        if !authored.is_empty() {
+            self.profiles = Some(PulseProfiles::from_prepared(authored));
+        }
     }
 }
-
-/// A pack that prepared no pulse profiles, named so the refusal is actionable.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PulseContentMissing {
-    pub pack: String,
-}
-
-impl std::fmt::Display for PulseContentMissing {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "pack '{}' prepared no `{PULSE_SCHEMA}` profiles. Either register              `capability_demo::pulse_schema()` and author one, or mount              `PulsePlugin::default()` and say that the defaults are intended",
-            self.pack
-        )
-    }
-}
-
-impl std::error::Error for PulseContentMissing {}
 
 impl Plugin for PulsePlugin {
     fn build(&self, app: &mut App) {

@@ -476,7 +476,7 @@ fn the_result_is_a_function_of_sim_ticks_not_of_which_schedule_runs_them() {
 /// time. It authors profiles that differ from the defaults in every field,
 /// compiles them, mounts the capability, FIRES, and measures the body.
 ///
-/// PROBED: with `PulsePlugin::default()` in place of `from_prepared`, the pushed
+/// PROBED: with the `admit` call removed, the pushed
 /// body reports the default force and the assertion names both numbers.
 #[test]
 fn authored_profile_values_reach_a_fired_pulse_not_just_the_lowered_artifact() {
@@ -494,7 +494,8 @@ fn authored_profile_values_reach_a_fired_pulse_not_just_the_lowered_artifact() {
 )"#;
 
     let pack = compile_pack("acceptance", AUTHORED).expect("the pack compiles");
-    let plugin = PulsePlugin::from_prepared(&pack).expect("the pack prepared profiles");
+    let mut plugin = PulsePlugin::default();
+    ambition_content_pack::ContentDomain::admit(&mut plugin, &[pack]);
 
     let mut app = App::new();
     app.set_sim_schedule(HostSim);
@@ -543,39 +544,6 @@ fn authored_profile_values_reach_a_fired_pulse_not_just_the_lowered_artifact() {
     assert_eq!(
         cooldown, 7,
         "the authored cooldown of 7 did not reach the runtime (the default is 45)"
-    );
-}
-
-/// A pack that prepared no profiles is a REFUSAL, not a silent default.
-///
-/// The other half of the seam: a composition that asked for authored tuning and
-/// got none must hear about it. Silently running the defaults is exactly the
-/// behaviour the finding above describes.
-#[test]
-fn a_pack_without_pulse_profiles_refuses_rather_than_defaulting() {
-    // A pack whose schema registry has no pulse schema lowers no pulse artifact.
-    let root = std::env::temp_dir().join("capability_demo_test/empty_pack");
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(&root).expect("temp dir");
-    let draft = ContentPackDraft::read_manifest(
-        root,
-        ContentPackManifest {
-            id: PackId("pulse_pack".into()),
-            version: PackVersion("1.0.0".into()),
-            namespace: ModuleNamespace("demo".into()),
-            requires: Vec::new(),
-            libraries: Vec::new(),
-            sources: Vec::new(),
-        },
-    )
-    .expect("an empty pack is a valid draft");
-    let pack = compile(&draft, &SchemaRegistry::new(), &AssetsUnchecked).expect("compiles");
-
-    let refusal = PulsePlugin::from_prepared(&pack).expect_err("no profiles is a refusal");
-    let rendered = refusal.to_string();
-    assert!(
-        rendered.contains("demo") && rendered.contains("PulsePlugin::default()"),
-        "the refusal must name the pack and the deliberate alternative, got: {rendered}"
     );
 }
 

@@ -63,7 +63,18 @@ the verbs moved too: a plugin offers its semantic actions from `build`
 (`ambition_input::OfferActions`), assembly builds the registry from the
 engine's actions and every offer and still refuses two owners for one id,
 and `ModuleDraft::actions` is gone. Pulse mounts with one call,
-`module.domain(PulsePlugin::default())`.
+`module.domain(PulsePlugin::default())`. The content half followed: the
+game used to register Pulse's schema beside the engine's, compile its pack and
+pass the lowered profiles to `PulsePlugin::from_prepared`, while the
+composition compiled the same pack at admission and discarded it. A plugin
+now implements `ContentDomain` (`ambition_content_pack`): it names the
+schemas it reads and takes what the admitted packs prepared.
+`ModuleDraft::content_domain` admits the module's packs against those schemas
+too and hands the plugin the prepared packs before it installs. The demo
+game ships `pulse.ron` in its pack and mounts with
+`content_pack(&PACK).content_domain(PulsePlugin::default())`; the authored
+profile is the one that runs. `from_prepared` and `PulseContentMissing` are
+gone.
 
 ## A selected composition is the public unit
 

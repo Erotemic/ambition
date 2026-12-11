@@ -11,9 +11,10 @@
 | [`headless`](src/headless.rs) | Headless simulation entry point. |
 | [`host`](src/host/mod.rs) | Host-platform integration: per-OS plugin selection (desktop, android, …) and window/display-mode controls. |
 | [`menu`](src/menu/mod.rs) | Game-side menu host stack: backend-agnostic page model, dispatcher, item effects, and the flat-grid / 3D-cube presentation hosts. |
+| [`operation_reference`](src/operation_reference.rs) | The authored-operation reference: the commands and conditions the assembled game publishes, rendered from its own catalogs (never from source text) as `docs/sdk/authored-operations.md` for a reader and `authored-operations.json` for tools (`scripts/lib/task_packet.py`). |
 | [`rl_sim`](src/rl_sim/mod.rs) | Ambition's binding of the reusable [`ambition_sim_harness`] to its own content. |
 
-_6 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_7 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

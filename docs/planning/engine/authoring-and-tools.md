@@ -206,6 +206,29 @@ said, not shown as an empty list. A git search that exits with an error is
 printed as a failed search, never read as no match. The packet's tests
 cover each of these on a scratch repository.
 
+**A reference that says whether it is current (fourth iteration,
+2026-12-10).** The check above caught an id missing from the reference, but
+not a changed parameter, result or cancellation, or a removed operation.
+- Each catalog row records the file of the call that published it
+  (`#[track_caller]` on `publish_command`, `publish_deferred_command`,
+  `publish_condition` and `publish_subject_condition`). The reference lists
+  it as `published_at`, and records a digest of each such file under
+  `sources` (64-bit FNV-1a, `ambition_app::operation_reference::source_digest`).
+- The renderer is one function, `ambition_app::operation_reference::render`.
+  The generator calls it. So does the app test
+  `the_operation_reference_is_current`, which regenerates the operations and
+  compares them with the committed reference. Any change to an operation
+  fails there until the reference is regenerated (or `AMBITION_BLESS=1`).
+  The digests are not compared, so an edit that changes no operation creates
+  no obligation.
+- Between regenerations the packet recomputes the digests and names the
+  publishing files that changed since: "may be stale; the app test decides".
+  It never parses Rust for the operations themselves.
+- Limit: a digest covers the file of the publishing call. A descriptor
+  written in another file (the custody conditions, in `conditions.rs`,
+  published from `lib.rs`) changes without a digest saying so. The app test
+  still catches it.
+
 ## A3 - intent-level mutation and reviewable plans
 
 Direct edits are appropriate for simple source formats. Fragile formats such as

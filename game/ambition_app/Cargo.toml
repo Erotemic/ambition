@@ -258,6 +258,8 @@ ambition_menu_kaleidoscope = { path = "../ambition_menu_kaleidoscope", optional 
 # (the F1 numeric panel). Both draw, so `render` selects it; it brings
 # `bevy_render` and `bevy_pbr`, which a simulation-only build must not link.
 bevy = { version = "0.19.1", default-features = false, features = ["ui_api"] }
+# The authored-operation reference (`operation_reference`) is JSON.
+serde_json = "1"
 bevy_common_assets = { version = "0.17", features = ["ron"] }
 bevy_yarnspinner = { version = "0.9", optional = true }
 bevy-inspector-egui = { version = "0.37", optional = true }
@@ -362,7 +364,5 @@ ambition_demo_pocket = { path = "../ambition_demo_pocket" }
 # Compiler-confirmed unused under default AND --all-features at [dependencies]
 ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
 # (-W unused_crate_dependencies, docs/planning/triage/unused-dependency-census.md,
-# 2026-09-18): only tests/replay_fixture_regression.rs (serde) and
-# tests/gravity_symmetry_room.rs (serde_json) name these directly.
+# 2026-09-18): only tests/replay_fixture_regression.rs (serde) names this directly.
 serde = { workspace = true }
-serde_json = "1"

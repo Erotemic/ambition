@@ -48,6 +48,7 @@ pub mod dev;
 pub mod headless;
 pub mod host;
 pub mod menu;
+pub mod operation_reference;
 #[cfg(feature = "rl_sim")]
 pub mod rl_sim;
 

@@ -206,13 +206,39 @@ def published_in_source(root: Path) -> dict[str, str]:
     return found
 
 
+def source_digest(data: bytes) -> str:
+    """The 64-bit FNV-1a digest the reference records for each publishing
+    file (`ambition_app::operation_reference::source_digest`)."""
+    value = 0xCBF29CE484222325
+    for byte in data:
+        value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return f"{value:016x}"
+
+
+def changed_sources(root: Path, reference: dict) -> list[str] | None:
+    """The publishing files whose content differs from when the reference
+    was generated (or that are gone): the reference may be stale for their
+    operations. `None` when the reference records no digests."""
+    sources = reference.get("sources")
+    if sources is None:
+        return None
+    changed = []
+    for path, digest in sorted(sources.items()):
+        file = root / path
+        if not file.is_file() or digest != source_digest(file.read_bytes()):
+            changed.append(path)
+    return changed
+
+
 def operations(root: Path, query: list[tuple[str, set[str]]], limit: int) -> dict:
     """The published commands and conditions whose id or summary carries the
     most concepts, from the generated reference: the contract an author calls
     (`actor.walk_to <character> <place> <brain>`), where it is published, when
     it answers and with what, and what a cancellation does. With it, what
     the reference does not cover: ids published in source and absent from it,
-    or the reference itself missing."""
+    or the reference itself missing; and the publishing files changed since
+    it was generated (`changed`), whose operations it may describe as they
+    were."""
     source = published_in_source(root)
     path = root / REFERENCE
     if not path.exists():
@@ -225,18 +251,20 @@ def operations(root: Path, query: list[tuple[str, set[str]]], limit: int) -> dic
         if not hit:
             continue
         in_id = matched(query, parts(op["id"]))
-        found.append({**op, "params": [param["name"] for param in op["params"]], "at": source.get(op["id"]),
+        found.append({**op, "params": [param["name"] for param in op["params"]],
+                      "at": source.get(op["id"]) or op.get("published_at"),
                       "score": 2 * len(in_id) + len(hit)})
     found.sort(key=lambda row: (-row["score"], row["id"]))
     listed = {op["id"] for op in reference["operations"]}
-    return {"rows": found[:limit], "missing": sorted(set(source) - listed), "reference": REFERENCE}
+    return {"rows": found[:limit], "missing": sorted(set(source) - listed), "reference": REFERENCE,
+            "changed": changed_sources(root, reference)}
 
 
 def build(root: Path, query_text: str, limit: int = 5) -> dict:
     query = concepts(query_text)
     FAILED.clear()
     if not query:
-        return {"query": query_text, "concepts": [], "owners": [], "content": [], "docs": [], "tests": [], "operations": {"rows": [], "missing": [], "reference": REFERENCE},
+        return {"query": query_text, "concepts": [], "owners": [], "content": [], "docs": [], "tests": [], "operations": {"rows": [], "missing": [], "reference": REFERENCE, "changed": []},
                 "searched": {"paths": 0, "untracked": 0, "submodules": [], "under": list(CORPUS)}}
     packages = members(root)
     dirs = sorted(((d, p) for p, (d, _) in packages.items()), key=lambda item: -len(item[0]))
@@ -311,7 +339,7 @@ def render(packet: dict, index_note: str | None) -> str:
     if ops["reference"] is None:
         out.append(f"\nOperations: ⛔ the reference {REFERENCE} is missing, so none are listed "
                    f"({len(ops['missing'])} are published in source); generate it: {REGENERATE}")
-    elif ops["rows"] or ops["missing"]:
+    elif ops["rows"] or ops["missing"] or ops.get("changed"):
         out.append(f"\nOperations an author calls (from {ops['reference']}, generated from the published catalogs)")
         for op in ops["rows"]:
             where = f" — {op['at']}" if op["at"] else ""
@@ -326,6 +354,15 @@ def render(packet: dict, index_note: str | None) -> str:
             shown = ", ".join(ops["missing"][:6]) + (" ..." if len(ops["missing"]) > 6 else "")
             out.append(f"  ⛔ {len(ops['missing'])} id(s) published in source are not in the reference, so a match "
                        f"can be missing above: {shown}; regenerate: {REGENERATE}")
+        changed = ops.get("changed")
+        if changed is None:
+            out.append(f"  ⚠ the reference records no digests of its publishing files, so whether it is current "
+                       f"is unknown; regenerate: {REGENERATE}")
+        elif changed:
+            shown = ", ".join(changed[:4]) + (" ..." if len(changed) > 4 else "")
+            out.append(f"  ⚠ {len(changed)} publishing file(s) changed since the reference was generated, so their "
+                       f"operations may be stale above: {shown}. The app test `the_operation_reference_is_current` "
+                       f"decides; regenerate: {REGENERATE}")
     out.append("\nLikely owners")
     if not packet["owners"]:
         out.append("  none: no crate names enough of these words. Try fewer or more specific words.")

@@ -13,6 +13,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "retire a body that reached its last mark"
     },
     {
@@ -46,6 +47,7 @@
           "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "each named body reaches into its own goods and draws one of an item into its empty hand, as a physical object; wait on `actor.holds`"
     },
     {
@@ -66,6 +68,7 @@
           "summary": "`left`, `right`, a character id to face toward, or `@role`: one bound body"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "turn each body of a character in the asking room left, right, or toward another character"
     },
     {
@@ -140,6 +143,7 @@
           "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "send a body with an empty hand to pick up an item by its placement id; asked for a result, it answers when the errand ends"
     },
     {
@@ -191,6 +195,7 @@
           "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "set each body of a character on the nearest body of another character, as a provocation does; asked for a result (one body), it answers when the fight ends"
     },
     {
@@ -221,6 +226,7 @@
           "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "walk bodies to separate points from a named place, in simulation identity order"
     },
     {
@@ -246,6 +252,7 @@
           "summary": "how many, a whole number of at least 1"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "give each named body this many of an item, into its own goods (no participant's bag pays); `actor.draw` takes one out"
     },
     {
@@ -266,6 +273,7 @@
           "summary": "`@role`: the one body that takes it, or a character id with one live body in the room"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "a body gives the object in its hand to another body's empty hand"
     },
     {
@@ -296,6 +304,7 @@
           "summary": "how long it flies before it leaves the world"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "knock a body clean out: it flies and spins through the room's solids, then leaves the scene in a knockout blast"
     },
     {
@@ -358,6 +367,7 @@
           "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "send each body of a character in the asking room out through a loading zone; asked for a result (one body), it answers at the crossing"
     },
     {
@@ -378,6 +388,7 @@
           "summary": "`playable`, where the fight is, or `behind`, the backdrop plane behind it"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "move a body into the playable plane or the backdrop plane behind it (a prize steps out of its alcove)"
     },
     {
@@ -403,6 +414,7 @@
           "summary": "`loop` the row, or `hold` its last frame"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "draw each body of a character in the asking room with a named row of its sheet, until released"
     },
     {
@@ -428,6 +440,7 @@
           "summary": "vertical world velocity in pixels per second"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "push the named bodies at a specified velocity without damage or hitstun"
     },
     {
@@ -443,6 +456,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "give each body of a character in the asking room its own brain again, and no errand of place"
     },
     {
@@ -463,6 +477,7 @@
           "summary": "pixels from the body: every other body this near is thrown back"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "throw back every other body near each body of a character in the asking room"
     },
     {
@@ -478,6 +493,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "each named body puts the object in its hand away into its own goods"
     },
     {
@@ -498,6 +514,7 @@
           "summary": "the dialogue node the conversation enters"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "the nearest player in the room talks to this body, entering a dialogue node"
     },
     {
@@ -531,6 +548,7 @@
           "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "each named body throws what its hand holds at the nearest body of another character (or a bound `@role`); a bomb is armed by the throw"
     },
     {
@@ -564,6 +582,7 @@
           "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "each named body throws what its hand holds on an arc that lands at a named place in its room"
     },
     {
@@ -614,6 +633,7 @@
           "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "send each body of a character in the asking room to a named place, to stay there; asked for a result (one body), it answers when the walk ends"
     },
     {
@@ -629,6 +649,7 @@
           "summary": "the catalog character id the body wears or was placed as (`npc_alice`)"
         }
       ],
+      "published_at": "crates/ambition_conversation/src/plugin.rs",
       "summary": "bring the nearest body of this character, within earshot, into the live conversation"
     },
     {
@@ -644,6 +665,7 @@
           "summary": "the catalog character id the body wears or was placed as (`npc_alice`)"
         }
       ],
+      "published_at": "crates/ambition_conversation/src/plugin.rs",
       "summary": "take the body of this character out of the live conversation"
     },
     {
@@ -683,6 +705,7 @@
           "summary": "the stable signal key its objective consumes"
         }
       ],
+      "published_at": "crates/ambition_encounter/src/authored_commands.rs",
       "summary": "record a stable signal key against a live encounter's objective"
     },
     {
@@ -717,6 +740,7 @@
           "summary": "the encounter occurrence to start, as `encounter:<id>`"
         }
       ],
+      "published_at": "crates/ambition_encounter/src/authored_commands.rs",
       "summary": "start a live encounter that is inactive; any other phase ignores it"
     },
     {
@@ -739,6 +763,7 @@
           "summary": "the id of the room whose state changes"
         }
       ],
+      "published_at": "game/ambition_content/src/room_look_state.rs",
       "summary": "move a two-state room to its next state: balanced, corrupt, pure"
     },
     {
@@ -764,6 +789,7 @@
           "summary": "how long it blinks: 0 stops it, a negative number blinks until stopped"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
       "summary": "turn the room's props of a name on and off, as stage lights flash"
     },
     {
@@ -799,6 +825,7 @@
           "summary": "how long it takes, in seconds of the room"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
       "summary": "move a repeating prop along one axis with a wrapped offset"
     },
     {
@@ -819,6 +846,7 @@
           "summary": "whether the props are drawn"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
       "summary": "draw or hide the room's props of a name"
     },
     {
@@ -849,6 +877,7 @@
           "summary": "how long it takes, in seconds of the room"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
       "summary": "slide the room's props of a name to an offset from their authored place, eased"
     },
     {
@@ -874,6 +903,7 @@
           "summary": "how long it takes, in seconds of the room"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs",
       "summary": "rotate a room prop about its center"
     },
     {
@@ -883,6 +913,7 @@
       "kind": "command",
       "outcomes": [],
       "params": [],
+      "published_at": "game/ambition_content/src/intro/workshop.rs",
       "summary": "send the case in the brute's custody to the freight siding"
     },
     {
@@ -910,6 +941,7 @@
           "summary": "true to record the fact, false to unrecord it"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "record or unrecord the named world-fact flag in the save"
     },
     {
@@ -925,6 +957,7 @@
           "summary": "the sound cue id, as the sound bank spells it"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "play the named sound cue in the asking room"
     },
     {
@@ -937,6 +970,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "every live body of the character stands where it was sent, and one lives"
     },
     {
@@ -949,6 +983,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "a live body of the character is down to the health its character stops at"
     },
     {
@@ -971,6 +1006,7 @@
           "summary": "how many, a whole number of at least 1"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "a named body's own goods hold at least this many of an item"
     },
     {
@@ -988,6 +1024,7 @@
           "summary": "how many live bodies of the character"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "exactly this many bodies of the character are live"
     },
     {
@@ -1000,6 +1037,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "the body a scene sent out through a zone went through it: into a live room, where it lives on, or out of the live rooms"
     },
     {
@@ -1012,6 +1050,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "the body a scene sent out through a zone stays: it cannot leave whole, or does not fit where the zone puts it"
     },
     {
@@ -1034,6 +1073,7 @@
           "summary": "a room's id (`intro_wake_room`): only bodies in that live room count"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "exactly this many bodies of the character have fallen in the named room"
     },
     {
@@ -1051,6 +1091,7 @@
           "summary": "how many live bodies of the character"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "exactly this many bodies of the character have fallen and lie where they fell"
     },
     {
@@ -1063,6 +1104,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "no body of the character is live"
     },
     {
@@ -1080,6 +1122,7 @@
           "summary": "a bound role in the live room to check"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "each live body of the character in the role's room reached its mark"
     },
     {
@@ -1102,6 +1145,7 @@
           "summary": "a bound role in the live room to check"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "exactly this many bodies of the character are live in the role's room"
     },
     {
@@ -1119,6 +1163,7 @@
           "summary": "an item id of the game's item catalog (`bomb`, `healthcell`, ...)"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "a named body's hand holds an item of this definition (a catalog id such as `bomb`, or a held-item id)"
     },
     {
@@ -1136,6 +1181,7 @@
           "summary": "`@role` bound to one physical item, or the stable placement id of a physical item"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "the named body has custody of this exact physical item"
     },
     {
@@ -1148,6 +1194,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "every live body of the character has an answer for the walk a scene sent it on: it arrived, no route gets there, or its tries ran out; and one lives"
     },
     {
@@ -1160,6 +1207,7 @@
           "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "a live body of the character did not get where a scene sent it: no route gets there, or its tries ran out"
     },
     {
@@ -1172,6 +1220,7 @@
           "summary": "an `AbilitySet` field name, spelled exactly (`wall_climb`, `double_jump`, `fly`)"
         }
       ],
+      "published_at": "crates/ambition_abilities/src/body_conditions.rs",
       "summary": "true while the body the player is driving has this ability GRANTED — a capability, so it does not change with what the body is doing"
     },
     {
@@ -1184,6 +1233,7 @@
           "summary": "the vertical opening in world units; the body fits when it is no taller"
         }
       ],
+      "published_at": "crates/ambition_abilities/src/body_conditions.rs",
       "summary": "true while the body the player is driving is no taller than this opening RIGHT NOW — posture, so crouching changes the answer"
     },
     {
@@ -1196,6 +1246,7 @@
           "summary": "the boss id, as the authored placement and the save spell it"
         }
       ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
       "summary": "true while the named boss sleeps or once it has been defeated: false from its intro to its fall"
     },
     {
@@ -1208,6 +1259,7 @@
           "summary": "the boss id, as the authored placement and the save spell it"
         }
       ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
       "summary": "true once the named boss has been defeated, as the save records it"
     },
     {
@@ -1220,6 +1272,7 @@
           "summary": "the boss id, as the authored placement and the save spell it"
         }
       ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
       "summary": "true once the named boss fights (it has left its sleep and its intro) or has been defeated"
     },
     {
@@ -1232,6 +1285,7 @@
           "summary": "the boss id, as the authored placement and the save spell it"
         }
       ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
       "summary": "true once the named boss fights its second phase or later, or has been defeated"
     },
     {
@@ -1244,6 +1298,7 @@
           "summary": "the authored occurrence being asked about"
         }
       ],
+      "published_at": "crates/ambition_held_items/src/lib.rs",
       "summary": "true while the named occurrence is in the hand of a body a player drives"
     },
     {
@@ -1256,6 +1311,7 @@
           "summary": "the authored occurrence being asked about"
         }
       ],
+      "published_at": "crates/ambition_held_items/src/lib.rs",
       "summary": "true while the named occurrence is carried by any body"
     },
     {
@@ -1268,6 +1324,7 @@
           "summary": "the encounter id, as the authored level and the save spell it"
         }
       ],
+      "published_at": "crates/ambition_encounter_features/src/conditions.rs",
       "summary": "true once the named encounter has been cleared, as the save records it"
     },
     {
@@ -1280,6 +1337,7 @@
           "summary": "the item kind, spelled loosely (`HealthPotion`, `health_potion`, `healthcell`)"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_items/src/conditions.rs",
       "summary": "true while the player's bag holds at least one of the named item kind"
     },
     {
@@ -1292,6 +1350,7 @@
           "summary": "the quest id, as the authored roster and the save spell it"
         }
       ],
+      "published_at": "game/ambition_content/src/quests/conditions.rs",
       "summary": "true while the named quest is in progress, as the save records it"
     },
     {
@@ -1304,12 +1363,14 @@
           "summary": "the cost in coins, as the authored shop line spells it"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_items/src/wallet_conditions.rs",
       "summary": "true while the player's wallet holds at least the named price"
     },
     {
       "id": "workshop.raid_in_progress",
       "kind": "condition",
       "params": [],
+      "published_at": "game/ambition_content/src/intro/workshop.rs",
       "summary": "the raiders have been called and the case is still in the workshop"
     },
     {
@@ -1327,6 +1388,7 @@
           "summary": "the threshold"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "true once the named world count is at least the given number (an absent count is 0)"
     },
     {
@@ -1339,6 +1401,7 @@
           "summary": "the world-fact flag id, as the save layer spells it"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "true once the named world-fact flag has been set in the save"
     },
     {
@@ -1351,6 +1414,7 @@
           "summary": "the latched switch id, as the save layer and the authored level spell it"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "true while the named world mechanism is latched on in the save"
     },
     {
@@ -1368,8 +1432,26 @@
           "summary": "the value, written as text: `lowered`, `3`, `true`"
         }
       ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_facts.rs",
       "summary": "true while the named world value is the given text, whole number or truth"
     }
   ],
-  "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk"
+  "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
+  "sources": {
+    "crates/ambition_abilities/src/body_conditions.rs": "e77c970a9091aa3f",
+    "crates/ambition_boss_encounter/src/conditions.rs": "0dbcf117b7f91fc2",
+    "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
+    "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
+    "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
+    "crates/ambition_held_items/src/lib.rs": "1286d1402919e3cd",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "41b3f334e61d12cd",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "acd4d81b5f7b83cd",
+    "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
+    "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
+    "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4ed517a25548bda0",
+    "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
+    "game/ambition_content/src/intro/workshop.rs": "31b0ccee691f875f",
+    "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
+    "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d"
+  }
 }

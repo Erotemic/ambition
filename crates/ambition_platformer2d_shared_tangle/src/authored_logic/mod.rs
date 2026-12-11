@@ -407,6 +407,8 @@ struct Registered {
     evaluate: ConditionEvaluator,
     /// `None` for a question that is not about one subject (a world flag).
     evaluate_for: Option<SubjectConditionEvaluator>,
+    /// The source file of the call that published it.
+    published_at: &'static str,
 }
 
 /// The composed, read-only catalog of every condition the installed engine can
@@ -444,6 +446,7 @@ impl ConditionCatalog {
         descriptor: ConditionDescriptor,
         evaluate: ConditionEvaluator,
         evaluate_for: Option<SubjectConditionEvaluator>,
+        published_at: &'static str,
     ) {
         let id = descriptor.id.clone();
         if let Some(existing) = self.rows.get(&id) {
@@ -458,8 +461,16 @@ impl ConditionCatalog {
                 descriptor,
                 evaluate,
                 evaluate_for,
+                published_at,
             },
         );
+    }
+
+    /// The source file of the call that published `id` (the generated
+    /// operation reference names it, so a reader can tell which files a
+    /// reference was made from).
+    pub fn published_at(&self, id: &ConditionId) -> Option<&'static str> {
+        self.rows.get(id).map(|row| row.published_at)
     }
 
     /// Every published condition, in id order.
@@ -1106,6 +1117,7 @@ pub trait PublishCondition {
 }
 
 impl PublishCondition for App {
+    #[track_caller]
     fn publish_condition(
         &mut self,
         descriptor: ConditionDescriptor,
@@ -1114,10 +1126,11 @@ impl PublishCondition for App {
         self.init_resource::<ConditionCatalog>();
         self.world_mut()
             .resource_mut::<ConditionCatalog>()
-            .publish(descriptor, evaluate, None);
+            .publish(descriptor, evaluate, None, std::panic::Location::caller().file());
         self
     }
 
+    #[track_caller]
     fn publish_subject_condition(
         &mut self,
         descriptor: ConditionDescriptor,
@@ -1127,7 +1140,7 @@ impl PublishCondition for App {
         self.init_resource::<ConditionCatalog>();
         self.world_mut()
             .resource_mut::<ConditionCatalog>()
-            .publish(descriptor, evaluate, Some(evaluate_for));
+            .publish(descriptor, evaluate, Some(evaluate_for), std::panic::Location::caller().file());
         self
     }
 }

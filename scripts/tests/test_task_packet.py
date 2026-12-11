@@ -98,3 +98,20 @@ def test_a_failed_search_is_recorded_not_read_as_no_match(tmp_path):
 def test_a_query_of_only_common_words_says_so_instead_of_listing_everything():
     packet = tp.build(REPO, "how to do it")
     assert packet["owners"] == [] and "No content words" in tp.render(packet, None)
+
+
+def test_a_publishing_file_changed_since_generation_is_reported_as_possibly_stale(tmp_path):
+    _repo_with_a_published_walk(tmp_path)
+    (tmp_path / "docs" / "sdk").mkdir(parents=True)
+    source = "crates/c/src/lib.rs"
+    digest = tp.source_digest((tmp_path / source).read_bytes())
+    reference = ('{"sources": {"%s": "%s"}, "operations": [{"kind": "command", "id": "actor.walk_to", '
+                 '"summary": "walk a body to a place", "params": [], "published_at": "%s"}]}') % (source, digest, source)
+    (tmp_path / tp.REFERENCE).write_text(reference)
+    assert tp.operations(tmp_path, tp.concepts("walk"), 5)["changed"] == []
+    with open(tmp_path / source, "a") as edit:
+        edit.write("// an edit\n")
+    ops = tp.operations(tmp_path, tp.concepts("walk"), 5)
+    assert ops["changed"] == [source]
+    (tmp_path / "Cargo.toml").write_text("[workspace]\nmembers = []\n")
+    assert "may be stale" in tp.render(tp.build(tmp_path, "walk"), None)

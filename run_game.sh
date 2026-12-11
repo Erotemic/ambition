@@ -271,8 +271,8 @@ Options and mode aliases:
   validate-only,
   --validate-only         Validate LDtk and exit.
   --features LIST         Add extra comma-separated cargo features.
-  --card-view             Start Ambition with the side-on 2.5D view.
-  --renderer KIND         Start Ambition with plane, orthographic, or perspective.
+  --card-view             Select orthographic 2.5D in Ambition.
+  --renderer KIND         Select plane, orthographic, or perspective (desktop default).
   --no-default-features   Pass --no-default-features to cargo.
   -j, --jobs N            Pass cargo --jobs N.
   --jobs=N                Pass cargo --jobs N.

@@ -596,7 +596,7 @@ pub struct PortalViewRig {
     nested_seed: Option<nested::Seed>,
     backdrop_slot: usize,
     parallax_anchor: Vec2,
-    parallax_visible_view: Option<Vec2>,
+    parallax_view: Option<geometry::CaptureCameraFrame>,
     rebuild: RebuildKey,
     /// Temporal blend state, 0 = minimum cone, 1 = full visible wedge;
     /// approaches the 4-corner visibility fraction at `blend_rate`/s and is
@@ -700,7 +700,12 @@ impl PortalViewRig {
 
     /// Width and height of the full mapped view along the world axes.
     pub fn parallax_visible_view(&self) -> Option<Vec2> {
-        self.parallax_visible_view
+        self.parallax_view.map(geometry::CaptureCameraFrame::world_extent)
+    }
+
+    /// Height of the full mapped view along its own vertical axis.
+    pub fn parallax_view_height(&self) -> Option<f32> {
+        self.parallax_view.map(|view| view.size.y)
     }
 }
 
@@ -1436,7 +1441,7 @@ pub fn sync_portal_view_cones(
                 }
                 let anchor = mapped_view.map_or(uncropped_center, |view| view.center);
                 rig.parallax_anchor = frame.to_render(anchor, 0.0).truncate();
-                rig.parallax_visible_view = mapped_view.map(geometry::CaptureCameraFrame::world_extent);
+                rig.parallax_view = mapped_view;
                 rig.exit_plane = crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal);
                 if let RenderTarget::Image(image) = &*target {
                     let draw = PortalClipMaterial::window(
@@ -1599,7 +1604,7 @@ pub fn sync_portal_view_cones(
                         0.0,
                     )
                     .truncate(),
-                parallax_visible_view: mapped_view.map(geometry::CaptureCameraFrame::world_extent),
+                parallax_view: mapped_view,
                 rebuild,
                 blend,
                 shown,

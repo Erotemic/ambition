@@ -130,6 +130,16 @@ pub struct PresentedViewFrame {
     pub orthographic_scale: f32,
 }
 
+pub(super) const REFERENCE_FOV_DEGREES: f32 = 22.0;
+#[cfg(feature = "card_view")]
+pub(super) const REFERENCE_LENS_DISTANCE: f32 = 1000.0;
+pub(super) const PERSPECTIVE_NEAR: f32 = 1.0;
+
+/// Eye distance for a play-plane height and a vertical field of view.
+pub(super) fn perspective_eye_distance(height: f32, fov_degrees: f32) -> f32 {
+    height / (2.0 * (fov_degrees.to_radians() * 0.5).tan())
+}
+
 /// This frame's [`PresentedViewFrame`] of each presented view.
 ///
 /// Rebuilt every run of [`present_view_frames`]. A view that is not framed

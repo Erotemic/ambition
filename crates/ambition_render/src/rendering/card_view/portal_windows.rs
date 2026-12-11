@@ -25,7 +25,7 @@ use crate::rendering::camera::coverage::{OutputFootprint, projected_footprint};
 use projection::PortalProjection;
 
 #[derive(Component)]
-pub(super) struct SpatialPortalCamera;
+pub struct SpatialPortalCamera;
 
 struct Capture {
     camera: Entity,
@@ -63,9 +63,9 @@ impl SpatialPortalCaptures {
 
     /// The pose, the projection kind (true for perspective) and the
     /// footprint of the capture of each rig.
-    pub(super) fn sights(&self) -> impl Iterator<Item = (Entity, Transform, bool, OutputFootprint)> + '_ {
-        self.by_rig.iter().filter_map(|(&rig, capture)| {
-            Some((rig, capture.pose, capture.perspective, capture.footprint()?))
+    pub(super) fn sights(&self) -> impl Iterator<Item = (Entity, Transform, bool, Option<OutputFootprint>)> + '_ {
+        self.by_rig.iter().map(|(&rig, capture)| {
+            (rig, capture.pose, capture.perspective, capture.footprint())
         })
     }
 }

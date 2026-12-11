@@ -89,6 +89,9 @@ pub(super) mod portal_windows;
 mod world_mesh;
 
 pub use world_mesh::{install_card_mesh_material, CardMaterialSource};
+pub use backdrop::SpatialBackdrop;
+#[cfg(feature = "portal_render")]
+pub use portal_windows::SpatialPortalCamera;
 pub(crate) use gameplay::PlaneCameraForCard;
 pub use gameplay::VisibleCardSources;
 
@@ -119,7 +122,10 @@ use super::actors::rigged::{
 use super::dash_afterimage::DashAfterimage;
 use super::posed_hand::HeldArtOf;
 use super::camera::coverage::{GameplayOutputs, OutputFootprint};
-use super::camera::{PresentedViewFrame, PresentedViewFrames, ViewCameraSet};
+use super::camera::{
+    perspective_eye_distance, PresentedViewFrame, PresentedViewFrames, ViewCameraSet,
+    PERSPECTIVE_NEAR, REFERENCE_FOV_DEGREES, REFERENCE_LENS_DISTANCE,
+};
 use super::moving_platforms::{MovingPlatformVisual, PlatformLooks, SeatedInVessel};
 use super::primitives::{AnimatedWorldSpriteTint, PropVisual, SpatialSceneryDepth, WorldSprite};
 use super::worn_gear_visuals::{GearLayer, WornGearOrder, WornGearVisual};
@@ -167,9 +173,6 @@ const NEAR_PANEL_GAP: f32 = 1.0;
 const PLATFORM_PART_DEPTH: f32 = 0.05;
 /// How far the camera stands from what it looks at.
 const CAMERA_DISTANCE: f32 = 2000.0;
-const PERSPECTIVE_DISTANCE: f32 = 1000.0;
-const REFERENCE_FOV: f32 = 22.0;
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CardProjection {
     #[default]
@@ -238,8 +241,8 @@ impl CardViewSettings {
         Self {
             mode: CardViewMode::Gameplay,
             projection: CardProjection::Orthographic,
-            perspective_distance: PERSPECTIVE_DISTANCE,
-            perspective_fov: REFERENCE_FOV,
+            perspective_distance: REFERENCE_LENS_DISTANCE,
+            perspective_fov: REFERENCE_FOV_DEGREES,
             scenery_depth: 1.0,
             yaw_radians: 18f32.to_radians(),
             pitch_radians: 9f32.to_radians(),
@@ -269,6 +272,11 @@ impl CardViewSettings {
         }
     }
 
+    pub(in crate::rendering) fn eye_distance(&self, play_height: f32) -> f32 {
+        perspective_eye_distance(play_height, self.perspective_fov)
+            * (self.perspective_distance / REFERENCE_LENS_DISTANCE)
+    }
+
     pub(in crate::rendering) fn lens(&self, plane_scale: f32) -> Projection {
         let scale = self.projection_scale(plane_scale);
         match self.projection {
@@ -278,7 +286,7 @@ impl CardViewSettings {
             }),
             CardProjection::Perspective => Projection::Perspective(PerspectiveProjection {
                 fov: self.perspective_fov.to_radians(),
-                near: 1.0,
+                near: PERSPECTIVE_NEAR,
                 far: card_camera_projection().far,
                 ..default()
             }),
@@ -695,10 +703,8 @@ pub fn card_camera_transform(
     let distance = match settings.projection {
         CardProjection::Orthographic => CAMERA_DISTANCE,
         CardProjection::Perspective => {
-            // Move the eye when the room scale changes. A scaling aperture transports the eye by this ratio.
-            let view_height = logical_height * settings.projection_scale(orbit.plane_scale(frame.orthographic_scale));
-            let reference_height = 2.0 * PERSPECTIVE_DISTANCE * (REFERENCE_FOV.to_radians() * 0.5).tan();
-            settings.perspective_distance * view_height / reference_height
+            let plane_scale = settings.projection_scale(orbit.plane_scale(frame.orthographic_scale));
+            settings.eye_distance(logical_height * plane_scale)
         }
     };
     Transform::from_translation(target + rotation * Vec3::Z * distance).with_rotation(rotation)

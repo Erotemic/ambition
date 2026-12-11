@@ -1,5 +1,20 @@
 {
   "backdrops": {
+    "perspective_layering_exhibit": {
+      "base": "math_town",
+      "layers": {
+        "sky": "depth_exhibit_city",
+        "far_backplate": "none",
+        "near_background": "depth_exhibit_garden",
+        "foreground_atmosphere": "none",
+        "foreground": "depth_exhibit_tower"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 58.0], "extent": [2048.0, 1120.0], "depth": 760.0},
+        "near_background": {"center": [0.0, 58.0], "extent": [2048.0, 1120.0], "depth": 230.0},
+        "foreground": {"center": [0.0, 58.0], "extent": [2048.0, 1120.0], "depth": -125.0}
+      }
+    },
     "math_open_polyhedra": {
       "base": "math_town",
       "layers": {
@@ -50,6 +65,21 @@
         "foreground": "none"
       }
     },
+    "math_fractal_woodland": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_clear_sky",
+        "far_backplate": "math_terraced_quarters",
+        "near_background": "math_mosaic_gardens",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 75.0], "extent": [4350.0, 2500.0], "depth": 1420.0},
+        "far_backplate": {"center": [130.0, -10.0], "extent": [3380.0, 1920.0], "depth": 740.0},
+        "near_background": {"center": [-124.0, -98.0], "extent": [3060.0, 1650.0], "depth": 245.0}
+      }
+    },
     "math_hotel_corridor": {
       "base": "math_interior",
       "layers": {
@@ -58,6 +88,63 @@
         "near_background": "none",
         "foreground_atmosphere": "none",
         "foreground": "none"
+      }
+    },
+    "hotel_reception_depth": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "hotel_town_dusk", "far_backplate": "none", "near_background": "hotel_arcade_depth",
+        "foreground_atmosphere": "none", "foreground": "hotel_reception_canopy"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 85.0], "extent": [2900.0, 1660.0], "depth": 1040.0},
+        "near_background": {"center": [48.0, -95.0], "extent": [1950.0, 1050.0], "depth": 290.0},
+        "foreground": {"center": [0.0, 46.0], "extent": [1410.0, 510.0], "depth": -112.0}
+      }
+    },
+    "hotel_numbered_depth": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "hotel_town_dusk", "far_backplate": "none", "near_background": "hotel_arcade_depth",
+        "foreground_atmosphere": "none", "foreground": "none"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 115.0], "extent": [3350.0, 1890.0], "depth": 1130.0},
+        "near_background": {"center": [108.0, -22.0], "extent": [2310.0, 1250.0], "depth": 345.0}
+      }
+    },
+    "hotel_garden_depth": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "hotel_town_dusk", "far_backplate": "none", "near_background": "hotel_arcade_depth",
+        "foreground_atmosphere": "none", "foreground": "none"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 70.0], "extent": [3430.0, 1840.0], "depth": 985.0},
+        "near_background": {"center": [26.0, -98.0], "extent": [2510.0, 1180.0], "depth": 330.0}
+      }
+    },
+    "hotel_theatre_depth": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "hotel_theatre_loges", "far_backplate": "none", "near_background": "none",
+        "foreground_atmosphere": "none", "foreground": "hotel_theatre_canopy"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 92.0], "extent": [2080.0, 1160.0], "depth": 395.0},
+        "foreground": {"center": [0.0, 83.0], "extent": [1620.0, 680.0], "depth": -115.0}
+      }
+    },
+    "hotel_spectral_depth": {
+      "base": "math_haunted",
+      "layers": {
+        "sky": "hotel_spectral_distance", "far_backplate": "none", "near_background": "hotel_spectral_arcade",
+        "foreground_atmosphere": "none", "foreground": "hotel_spectral_canopy"
+      },
+      "spatial": {
+        "sky": {"center": [0.0, 140.0], "extent": [3900.0, 2060.0], "depth": 1240.0},
+        "near_background": {"center": [70.0, -42.0], "extent": [2550.0, 1340.0], "depth": 410.0},
+        "foreground": {"center": [0.0, 120.0], "extent": [2110.0, 770.0], "depth": -90.0}
       }
     },
     "math_hotel_arcade": {

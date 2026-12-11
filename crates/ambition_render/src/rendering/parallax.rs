@@ -22,7 +22,11 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use ambition_platformer2d_world::rooms::RoomMetadata;
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::PortalViewRig;
-use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxLayerAsset, ParallaxTheme, ParallaxThemeLayers};
+use ambition_sprite_sheet::game_assets::{BackdropPlacement, GameAssets, ParallaxLayerAsset, ParallaxTheme, ParallaxThemeLayers};
+
+pub(super) mod scenery;
+pub use scenery::SceneryLayout;
+use scenery::HeadOnEye;
 
 /// Select and place the backdrop before other cameras copy it.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -51,6 +55,11 @@ pub struct ParallaxPanel {
 }
 
 impl ParallaxPanel {
+    /// The panel size in world units and its sample region in image pixels.
+    pub fn geometry(&self) -> (Option<Vec2>, Option<Rect>) {
+        (self.size, self.rect)
+    }
+
     pub(super) fn sprite(&self) -> Sprite {
         Sprite {
             image: self.image.clone(),
@@ -83,6 +92,7 @@ impl TiledParallax {
     pub fn with_panel(self, image: Handle<Image>, color: Color, factor: Vec2, z: f32) -> impl Bundle {
         (
             self,
+            SceneryLayout::tiled(self.units_per_texel, factor.x, z),
             ParallaxPanel { image, color, ..default() },
             ParallaxLayerVisual {
                 factor, z, panel_scale: self.coverage, travel: Vec2::ZERO, world_size: Vec2::ONE,
@@ -191,13 +201,13 @@ impl super::per_view::FollowsEachView for ParallaxLayerVisual {
     fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
         // Not its `Name`: `entity.name` is registered for rollback, and the
         // coverage contract would then sweep the per-view set.
-        builder.allow::<(ParallaxPanel, BoundParallaxLayer, ParallaxWrap, TiledParallax, RenderLayers, ProjectionRestingLayers, RoomVisual)>();
+        builder.allow::<(ParallaxPanel, SceneryLayout, BoundParallaxLayer, ParallaxWrap, TiledParallax, RenderLayers, ProjectionRestingLayers, RoomVisual)>();
     }
 }
 
 /// The selected backdrop of one live room. The room owns these images until
 /// the replacement can draw in each view.
-#[derive(Component, Debug, PartialEq, Eq)]
+#[derive(Component, Debug, PartialEq)]
 pub struct PresentedRoomParallax {
     theme: ParallaxTheme,
     layers: ParallaxThemeLayers,
@@ -205,6 +215,7 @@ pub struct PresentedRoomParallax {
     flat: bool,
     max_layers: usize,
     room_shaders: bool,
+    placements: [Option<BackdropPlacement>; ParallaxLayerAsset::STACK.len()],
 }
 
 impl PresentedRoomParallax {
@@ -347,24 +358,14 @@ fn spawn_parallax_layers(
     } else {
         &[None]
     };
-    for (spec, slot) in RUNTIME_PARALLAX_LAYERS
+    let has_foreground = metadata.visual_profile.foreground_treatment.as_deref() != Some("none");
+    for (spec, image, slot) in RUNTIME_PARALLAX_LAYERS
         .iter()
+        .filter(|spec| spec.asset != ParallaxLayerAsset::Foreground || (has_foreground && !backdrop.flat))
+        .filter_map(|spec| backdrop.layers.get(spec.asset).map(|image| (spec, image)))
         .take(if backdrop.flat { 4 } else { backdrop.max_layers })
-        .flat_map(|spec| slots.iter().map(move |slot| (spec, *slot)))
+        .flat_map(|(spec, image)| slots.iter().map(move |slot| (spec, image, *slot)))
     {
-        // A room says `foreground_treatment: none` when its play is at every
-        // height of the view (a course with loops): the layer in front of
-        // the play would be over it.
-        if spec.asset == ParallaxLayerAsset::Foreground
-            && metadata.visual_profile.foreground_treatment.as_deref() == Some("none")
-        {
-            continue;
-        }
-        let Some(image) = backdrop.layers.get(spec.asset) else {
-            continue;
-        };
-        // No size here: the extent depends on the drawing viewport, and no view is in
-        // scope. `sync_parallax_layers` sizes it against the owning view.
         // Every other panel mirrored, so each seam meets its own edge. A
         // room whose sky does not scroll is mirrored as a whole, or not, by
         // its name: two rooms of one theme do not have the same wall behind
@@ -373,19 +374,20 @@ fn spawn_parallax_layers(
             Some(slot) => slot.rem_euclid(2) == 1,
             None => room_mirrors_its_backdrop(&world.name, backdrop.alternate.is_some()),
         };
+        let visual = ParallaxLayerVisual {
+            factor: if backdrop.flat { Vec2::ZERO } else { Vec2::new(spec.factor, spec.factor_y.unwrap_or(spec.factor)) },
+            z: spec.z,
+            panel_scale: spec.panel_scale,
+            travel: Vec2::ZERO,
+            world_size: Vec2::new(world.size.x.max(1.0), world.size.y.max(1.0)),
+        };
         let mut layer = commands.spawn_session_scoped(
             session_scope,
             (
                 ParallaxPanel { image: image.clone(), flip_x, ..default() },
                 Transform::from_translation(Vec3::new(0.0, 0.0, spec.z)),
                 Visibility::Inherited,
-                ParallaxLayerVisual {
-                    factor: if backdrop.flat { Vec2::ZERO } else { Vec2::new(spec.factor, spec.factor_y.unwrap_or(spec.factor)) },
-                    z: spec.z,
-                    panel_scale: spec.panel_scale,
-                    travel: Vec2::ZERO,
-                    world_size: Vec2::new(world.size.x.max(1.0), world.size.y.max(1.0)),
-                },
+                visual,
                 BoundParallaxLayer {
                     theme,
                     asset: spec.asset,
@@ -401,6 +403,18 @@ fn spawn_parallax_layers(
                 )),
             ),
         );
+        // The flat picture and the registered two-state sky use a view composition.
+        if !backdrop.flat && backdrop.alternate.is_none() {
+            let authored = ParallaxLayerAsset::STACK.iter().zip(backdrop.placements)
+                .find_map(|(&slot, place)| (slot == spec.asset).then_some(place)).flatten();
+            layer.insert(authored.map_or_else(
+                || SceneryLayout::migrate(&visual),
+                |place| SceneryLayout::Finite {
+                    room: Rect::from_center_size(place.center.into(), place.extent.into()),
+                    depth: place.depth,
+                },
+            ));
+        }
         if let (Some(slot), Some(scroll)) = (slot, scroll) {
             layer.insert(ParallaxWrap { slot, speed_px_s: scroll * spec.factor });
         }
@@ -488,6 +502,9 @@ pub fn present_live_room_parallax(
             flat: budget.is_some_and(|q| !q.parallax.enabled),
             max_layers: budget.and_then(|q| q.parallax.max_layers).unwrap_or(usize::MAX),
             room_shaders: budget.is_none_or(|q| q.shaders.draws_screen_shaders()),
+            placements: std::array::from_fn(|index| {
+                assets.room_themes.backdrop_placement(theme, ParallaxLayerAsset::STACK[index])
+            }),
         };
         let previous = presented.iter().find(|(_, stamp, _)| stamp.0 == room);
         if previous.is_some_and(|(_, _, selected)| *selected == replacement) {
@@ -575,10 +592,12 @@ pub fn sync_parallax_layers(
             Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
             Option<&ParallaxWrap>,
             Option<&TiledParallax>,
+            Option<&SceneryLayout>,
         ),
         (Without<Camera>, Without<PortalCaptureParallaxLayerVisual>),
     >,
     time: Option<Res<Time>>,
+    #[cfg(feature = "card_view")] card_settings: Option<Res<super::card_view::CardViewSettings>>,
     #[cfg(feature = "portal_render")] parallax_carry: Option<
         Res<ambition_portal2d_presentation::PortalParallaxCarry>,
     >,
@@ -593,7 +612,7 @@ pub fn sync_parallax_layers(
     };
     #[cfg(not(feature = "portal_render"))]
     let carried = |_view: Option<Entity>, _camera: Vec2| Vec2::ZERO;
-    for (mut transform, mut panel, mut visibility, mut layer, key, stamp, wrap, tiled) in &mut layers {
+    for (mut transform, mut panel, mut visibility, mut layer, key, stamp, wrap, tiled, layout) in &mut layers {
         // A room's panel is drawn only by a view that frames that room: a view
         // of another live room declines it (V4c).
         let Some(sight) = sights.sight_for(key, stamp) else {
@@ -607,6 +626,28 @@ pub fn sync_parallax_layers(
         let (camera_xy, visible, drawn_for) = (sight.center, sight.world_extent(), Some(sight.view));
         if *visibility == Visibility::Hidden {
             *visibility = Visibility::Inherited;
+        }
+
+        if let Some(layout) = layout {
+            let eye = HeadOnEye::new(camera_xy, sight.size.y);
+            #[cfg(feature = "card_view")]
+            let (eye, depth) = card_settings.as_deref().map_or((eye, layout.depth()), |settings| {
+                (HeadOnEye { distance: settings.eye_distance(sight.size.y), ..eye },
+                 layout.depth() * settings.scenery_depth)
+            });
+            #[cfg(not(feature = "card_view"))]
+            let depth = layout.depth();
+            if let Some(sample) = layout.project(eye, sight.bounds(), depth, wrap, elapsed_s) {
+                transform.set_if_neq(Transform::from_translation(sample.rect.center().extend(layer.z)));
+                let size = Some(sample.rect.size());
+                if panel.size != size || panel.rect != sample.texels {
+                    panel.size = size;
+                    panel.rect = sample.texels;
+                }
+            } else if panel.size.is_some() {
+                panel.size = None;
+            }
+            continue;
         }
 
         if let Some(tiled) = tiled {
@@ -648,7 +689,7 @@ pub(crate) fn bind_parallax_sprites(
         camera.is_active.then_some(layers.unwrap_or_default())
     }).collect();
     for (entity, panel, layers, visibility, sprite) in &mut panels {
-        let wanted = *visibility != Visibility::Hidden
+        let wanted = *visibility != Visibility::Hidden && panel.size.is_some()
             && masks.iter().any(|mask| mask.intersects(layers.unwrap_or_default()));
         match (wanted, sprite) {
             (true, Some(mut sprite)) => panel.bind(&mut sprite),
@@ -664,10 +705,11 @@ pub fn sync_portal_capture_parallax_layers(
     mut commands: Commands,
     active_session: Option<Res<ActiveSessionScope>>,
     time: Option<Res<Time>>,
+    #[cfg(feature = "card_view")] card_settings: Option<Res<super::card_view::CardViewSettings>>,
     sources: Query<
         (
             Entity, &ParallaxPanel, &ParallaxLayerVisual, Option<&InRoomInstance>,
-            Option<&ParallaxWrap>, Option<&TiledParallax>,
+            Option<&ParallaxWrap>, Option<&TiledParallax>, Option<&SceneryLayout>,
         ),
         (
             Without<PortalCaptureParallaxLayerVisual>,
@@ -688,6 +730,30 @@ pub fn sync_portal_capture_parallax_layers(
         return;
     };
     let elapsed_s = time.map_or(0.0, |time| time.elapsed_secs());
+    let project = |layout: &SceneryLayout, rig: &PortalViewRig, wrap: Option<&ParallaxWrap>| {
+        let center = rig.parallax_anchor();
+        let height = rig.parallax_view_height()?;
+        let visible = Rect::from_center_size(center, rig.parallax_visible_view()?);
+        let eye = HeadOnEye::new(center, height);
+        #[cfg(feature = "card_view")]
+        let (eye, depth) = card_settings.as_deref().map_or((eye, layout.depth()), |settings| {
+            (HeadOnEye { distance: settings.eye_distance(height), ..eye }, layout.depth() * settings.scenery_depth)
+        });
+        #[cfg(not(feature = "card_view"))]
+        let depth = layout.depth();
+        layout.project(eye, visible, depth, wrap, elapsed_s)
+    };
+    let place = |panel: &ParallaxPanel, layer: &ParallaxLayerVisual, rig: &PortalViewRig,
+                 wrap: Option<&ParallaxWrap>, tiled: Option<&TiledParallax>, layout: Option<&SceneryLayout>| {
+        if let Some(layout) = layout {
+            if let Some(sample) = project(layout, rig, wrap) {
+                let transform = Transform::from_translation(sample.rect.center().extend(layer.z));
+                return (transform, ParallaxPanel { size: Some(sample.rect.size()), rect: sample.texels, ..panel.clone() });
+            }
+            return (Transform::default(), ParallaxPanel { size: None, rect: None, ..panel.clone() });
+        }
+        portal_backdrop_layout(panel, layer, rig, wrap, tiled, elapsed_s)
+    };
     let belongs_to_capture = |rig: &PortalViewRig,
                               layer: &ParallaxLayerVisual,
                               stamp: Option<&InRoomInstance>| {
@@ -695,7 +761,7 @@ pub fn sync_portal_capture_parallax_layers(
     };
     let mut live: HashSet<(Entity, Entity)> = HashSet::new();
     for (entity, copy, mut drawn_panel, mut transform) in &mut copies {
-        let Ok((_, panel, source_layer, stamp, wrap, tiled)) = sources.get(copy.source) else {
+        let Ok((_, panel, source_layer, stamp, wrap, tiled, layout)) = sources.get(copy.source) else {
             commands.entity(entity).despawn();
             continue;
         };
@@ -708,20 +774,20 @@ pub fn sync_portal_capture_parallax_layers(
             continue;
         }
         live.insert((copy.rig, copy.source));
-        let (placed, panel) = portal_backdrop_layout(panel, source_layer, rig, wrap, tiled, elapsed_s);
+        let (placed, panel) = place(panel, source_layer, rig, wrap, tiled, layout);
         drawn_panel.set_if_neq(panel);
         transform.set_if_neq(placed);
     }
 
     for (rig_entity, rig) in &rigs {
-        for (source_entity, panel, source_layer, stamp, wrap, tiled) in &sources {
+        for (source_entity, panel, source_layer, stamp, wrap, tiled, layout) in &sources {
             if live.contains(&(rig_entity, source_entity))
                 || !belongs_to_capture(rig, source_layer, stamp)
             {
                 continue;
             }
-            let (transform, panel) = portal_backdrop_layout(panel, source_layer, rig, wrap, tiled, elapsed_s);
-            commands.spawn_session_scoped(
+            let (transform, panel) = place(panel, source_layer, rig, wrap, tiled, layout);
+            let mut entity = commands.spawn_session_scoped(
                 session_scope,
                 (
                     panel,
@@ -740,6 +806,12 @@ pub fn sync_portal_capture_parallax_layers(
                     )),
                 ),
             );
+            if let Some(layout) = layout {
+                entity.insert(*layout);
+            }
+            if let Some(wrap) = wrap {
+                entity.insert(*wrap);
+            }
         }
     }
 }

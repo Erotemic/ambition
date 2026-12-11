@@ -773,7 +773,11 @@ fn tick_melee_brute(
         crate::actor::ai::CharacterAiIntent::Attack { .. } => {
             let toward = local_target_side(snapshot);
             out.facing = snapshot.face_toward(toward);
-            if tactics.backs_out_of_melee_gap && !swinging && toward.abs() < snapshot.melee_gap_px {
+            // The target must clear the turn band before the body can face it.
+            let target_behind = out.facing * toward < 0.0;
+            if tactics.backs_out_of_melee_gap && !swinging
+                && (toward.abs() < snapshot.melee_gap_px || target_behind)
+            {
                 let away = if toward == 0.0 { -snapshot.actor_facing } else { -toward.signum() };
                 out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(away * cfg.chase_speed, 0.0));
                 return;

@@ -236,3 +236,93 @@ fn an_id_read_back_from_authored_text_refuses_instead_of_panicking() {
          spellings of one id"
     );
 }
+
+/// Which cancellation owners were asked, in order.
+#[derive(Resource, Default)]
+struct OwnersAsked(Vec<&'static str>);
+
+fn queue_work(_: &mut World, _: &[AuthoredArg], _: &crate::authored_logic::CommandContext) -> CommandOutcome {
+    CommandOutcome::Queued
+}
+
+/// An owner that has lost its work.
+fn owner_that_lost_it(
+    world: &mut World,
+    _: &crate::action_results::ActionReply,
+) -> Result<(), crate::action_results::ActionCancellationRefusal> {
+    world.resource_mut::<OwnersAsked>().0.push("lost");
+    Err(crate::action_results::ActionCancellationRefusal::WorkNotHeld)
+}
+
+/// An owner that would settle any ticket it is shown.
+fn owner_that_settles(
+    world: &mut World,
+    _: &crate::action_results::ActionReply,
+) -> Result<(), crate::action_results::ActionCancellationRefusal> {
+    world.resource_mut::<OwnersAsked>().0.push("settles");
+    Ok(())
+}
+
+/// A CANCELLATION GOES TO THE OPERATION THAT ADMITTED THE TICKET. The
+/// ticket remembers the command it was admitted into, and only that
+/// command's owner answers: an owner that lost its work refuses, and no other
+/// owner's willingness turns that into a success. Work no command holds yet
+/// (not run) and work waiting in a ticket-checking queue are stopped without
+/// asking anyone.
+#[test]
+fn a_cancellation_goes_to_the_operation_that_admitted_the_ticket() {
+    use crate::action_results::{
+        begin_action, cancel_action, register_action_domain, ActionCancellationPolicy, ActionCancellationRefusal,
+        ActionMailbox, ActionOutcomeWork,
+    };
+    use crate::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
+    use crate::sim_id::SimId;
+    use ambition_extension_sdk::action::{ActionStage, ReplyTo};
+    let mut app = App::new();
+    app.add_message::<RunAuthoredCommand>()
+        .init_resource::<OwnersAsked>()
+        .init_resource::<ActionOutcomeWork>()
+        .publish_deferred_command(descriptor("probe", "lost"), queue_work,
+            Deferred { outcomes: &[], cancel: DeferredCancel::Owner(owner_that_lost_it) })
+        .publish_deferred_command(descriptor("probe", "settles"), queue_work,
+            Deferred { outcomes: &[], cancel: DeferredCancel::Owner(owner_that_settles) })
+        .publish_deferred_command(descriptor("probe", "queued"), queue_work,
+            Deferred { outcomes: &[], cancel: DeferredCancel::PendingTicket });
+    register_action_domain(&mut app, "authored.command", ActionCancellationPolicy::Handler(cancel_authored_command));
+    let world = app.world_mut();
+    let session = SessionScopedEntity(SessionScopeId(1));
+    let room = LiveRoomInstance::ACTIVATION;
+    world.spawn((RoomInstanceRoot, room, session));
+    let caller = world.spawn((session, InRoomInstance(room), SimId::placement("script"), ActionMailbox::default())).id();
+    let ask = |world: &mut World, request: u32, verb: &str| {
+        let asked = ReplyTo { request, selector: "test::story/result".into() };
+        let reply = begin_action(world, caller, "test::story/tick", "authored.command", Some(&asked), 0).reply.unwrap();
+        world.write_message(RunAuthoredCommand::new(CommandId::new("probe", verb),
+            vec![AuthoredArg::Name("C".into())], crate::authored_logic::AuthoredAsk::new("probe", "a test"))
+            .with_reply(Some(reply.clone())));
+        reply.ticket
+    };
+    let lost = ask(world, 0, "lost");
+    let settles = ask(world, 1, "settles");
+    let queued = ask(world, 2, "queued");
+    run_requested_authored_commands(world);
+    let not_run = ask(world, 3, "lost");
+    let stage = |world: &World, ticket| world.get::<ActionMailbox>(caller).unwrap().history().entries.into_iter()
+        .rev().find(|row| &row.result.ticket == ticket).map(|row| (row.result.stage, row.result.code)).unwrap();
+
+    assert_eq!(cancel_action(world, caller, &lost), Err(ActionCancellationRefusal::WorkNotHeld));
+    assert_eq!(world.resource::<OwnersAsked>().0, ["lost"], "only the admitting command's owner is asked");
+    assert_eq!(stage(world, &lost), (ActionStage::Admitted, "command_admitted".into()), "a refusal leaves the ticket pending");
+
+    assert_eq!(cancel_action(world, caller, &settles), Ok(()));
+    assert_eq!(world.resource::<OwnersAsked>().0, ["lost", "settles"]);
+    assert_eq!(stage(world, &settles), (ActionStage::Canceled, "caller_canceled".into()));
+    assert_eq!(cancel_action(world, caller, &settles), Err(ActionCancellationRefusal::AlreadyTerminal),
+        "a second cancellation finds the answer");
+
+    assert_eq!(cancel_action(world, caller, &queued), Ok(()));
+    assert_eq!(cancel_action(world, caller, &not_run), Ok(()));
+    assert_eq!(world.resource::<OwnersAsked>().0, ["lost", "settles"], "unheld work asks no owner");
+    run_requested_authored_commands(world);
+    assert_eq!(stage(world, &not_run), (ActionStage::Canceled, "caller_canceled".into()), "a canceled request does not run");
+}

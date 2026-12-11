@@ -42,10 +42,13 @@
 //! draw or throw sent with an action reply (a script's `story_command`) names
 //! one body, is `Queued`, and its ticket settles at the beat: `applied`
 //! (`item_drawn`, `item_thrown`, naming the object) when the hand changed,
-//! `failed` with the reason when the beat made nothing, and nothing happens
-//! at a beat whose ticket was canceled (a draw gives its quantity back). A
-//! body that leaves the world mid-gesture takes its gesture with it, and the
-//! ticket is left to the mailbox's own expiry.
+//! `failed` with the reason when the beat made nothing. A cancellation before
+//! the beat is settled by the gesture's owner before it answers
+//! ([`cancel_item_gesture`]): the gesture ends, a draw's quantity is back in
+//! the goods, and a throw's object is still in the hand, so the very next
+//! command can use them. After the beat the ticket has its answer. A body
+//! that leaves the world mid-gesture takes its gesture with it, and a
+//! cancellation of its ticket is refused (`cancel_work_not_held`).
 
 use ambition_combat::held_items::{HeldItem, HeldSource};
 use ambition_held_items::{GroundItem, ItemCustody};
@@ -198,14 +201,14 @@ const PLACE: ParamSpec = ParamSpec {
     summary: "a name in the body's room: a sign, a placement, a prop or a zone",
 };
 
-/// What a draw answers at its grip. The gesture checks its ticket at the
-/// beat: a draw canceled before then gives the quantity back to the goods.
+/// What a draw answers at its grip. A draw canceled before then gives the
+/// quantity back to the goods at once ([`cancel_item_gesture`]).
 const DRAW_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
     ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("item_drawn", ambition_extension_sdk::action::ActionStage::Applied, "the hand holds the drawn object"),
     ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("draw_made_nothing", ambition_extension_sdk::action::ActionStage::Failed, "the draw made nothing; the item went back to the body's goods"),
 ];
 /// What a throw answers at its release. A throw canceled before then keeps
-/// the object in the hand.
+/// the object in the hand ([`cancel_item_gesture`]).
 const THROW_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
     ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("item_thrown", ambition_extension_sdk::action::ActionStage::Applied, "the hand let the object go toward the aim"),
     ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("throw_let_go_of_nothing", ambition_extension_sdk::action::ActionStage::Failed, "the hand held nothing to let go of"),
@@ -228,7 +231,7 @@ pub(super) fn publish(app: &mut App) {
             params: &[CHARACTER, ITEM],
         },
         draw,
-        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: DRAW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket },
+        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: DRAW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
     );
     app.publish_command(
         CommandDescriptor {
@@ -253,7 +256,7 @@ pub(super) fn publish(app: &mut App) {
             params: &[CHARACTER, TARGET],
         },
         throw,
-        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket },
+        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
     );
     app.publish_deferred_command(
         CommandDescriptor {
@@ -262,7 +265,7 @@ pub(super) fn publish(app: &mut App) {
             params: &[CHARACTER, PLACE],
         },
         throw_at,
-        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket },
+        ambition_platformer2d_shared_tangle::authored_logic::Deferred { outcomes: THROW_OUTCOMES, cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::Owner(cancel_item_gesture) },
     );
     app.publish_condition(
         ConditionDescriptor {
@@ -647,6 +650,37 @@ fn bodies_named(world: &World, who: Who) -> Vec<Entity> {
     }
 }
 
+/// The owner of a body's draw or throw, asked to cancel `reply`'s
+/// ([`DeferredCancel::Owner`](ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::Owner)).
+///
+/// Before the beat it settles everything before it answers: the gesture
+/// ends (the hand is free, and its row's pin is taken away at the next
+/// gesture pass), and a draw's spent quantity is back in the body's goods. A
+/// throw had taken nothing, and its object stays in the hand. At or after the
+/// beat the custody change has happened (`ApplicationStarted`; its ticket is
+/// normally answered already). `WorkNotHeld` when no body's gesture answers
+/// `reply`.
+pub fn cancel_item_gesture(
+    world: &mut World,
+    reply: &ActionReply,
+) -> Result<(), ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal> {
+    use ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal as Refusal;
+    let mut gestures = world.query::<(Entity, &ItemGesture)>();
+    let (body, gesture) = gestures
+        .iter(world)
+        .find(|(_, gesture)| gesture.reply.as_ref() == Some(reply))
+        .map(|(body, gesture)| (body, gesture.clone()))
+        .ok_or(Refusal::WorkNotHeld)?;
+    if gesture.done {
+        return Err(Refusal::ApplicationStarted);
+    }
+    if let ItemAct::Draw { item } = gesture.act {
+        give_back(world, body, item);
+    }
+    world.entity_mut(body).remove::<ItemGesture>();
+    Ok(())
+}
+
 /// Carry each gesture to its beat and its end. (sim)
 ///
 /// At a draw's grip the spent quantity becomes an object in the hand; a hand
@@ -666,8 +700,10 @@ pub fn advance_item_gestures(world: &mut World) {
         if !gesture.done && elapsed >= timing.beat {
             let reply = gesture.reply.as_ref();
             if !action_is_pending(world, reply) {
-                // The caller canceled before the beat: nothing changes hands,
-                // and a draw's quantity goes back to the goods.
+                // The ticket ended without the gesture's owner (the mailbox
+                // retired it): nothing changes hands, and a draw's quantity
+                // goes back to the goods. A cancellation never reaches here;
+                // it ended the gesture when it was asked.
                 if let ItemAct::Draw { item } = &gesture.act {
                     give_back(world, body, *item);
                 }
@@ -944,6 +980,7 @@ mod tests {
         use ambition_platformer2d_shared_tangle::action_results::{begin_action, ActionMailbox, ActionOutcomeWork};
         use ambition_platformer2d_shared_tangle::lifecycle::{RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
         use crate::body::direction::{cancel_directed_work, Fighting};
+        use ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal as Refusal;
         use crate::body::visit::{Visit, VisitOwner};
         let (mut world, _) = world_with_a_goblin();
         world.init_resource::<ActionOutcomeWork>();
@@ -958,12 +995,66 @@ mod tests {
         let (walk, fight, nobody) = (reply(&mut world, 0), reply(&mut world, 1), reply(&mut world, 2));
         let walker = world.spawn((ae::BodyKinematics::default(), Visit::owned(ae::Vec2::new(300.0, 0.0), VisitOwner::Direction).answering(Some(walk.clone())))).id();
         let fighter = world.spawn(Fighting { foe: SimId::placement("foe"), reply: Some(fight.clone()) }).id();
-        assert_eq!(cancel_directed_work(&mut world, &walk), Some(true));
+        assert_eq!(cancel_directed_work(&mut world, &walk), Ok(()));
         let held = world.get::<Visit>(walker).expect("the body is held");
         assert!(held.reply.is_none() && held.place == ae::Vec2::ZERO, "it is held where it stands: {held:?}");
-        assert_eq!(cancel_directed_work(&mut world, &fight), Some(false));
+        assert_eq!(cancel_directed_work(&mut world, &fight), Err(Refusal::OwnerRefused));
         assert!(world.get::<Fighting>(fighter).is_some(), "the fight goes on");
-        assert_eq!(cancel_directed_work(&mut world, &nobody), None);
+        assert_eq!(cancel_directed_work(&mut world, &nobody), Err(Refusal::WorkNotHeld));
+    }
+
+    /// A CANCELLED GESTURE IS SETTLED BEFORE ITS OWNER ANSWERS. A draw
+    /// cancelled before its grip has its bomb back in the goods and its hand
+    /// free the moment the owner says `Ok`, so the next draw is accepted at
+    /// once; a throw cancelled before its release still holds its object. A
+    /// gesture past its beat cannot be taken back, and a gesture that is gone
+    /// (its body left mid-gesture) is not the owner's to vouch for.
+    #[test]
+    fn a_cancelled_gesture_gives_back_what_it_held_before_it_answers() {
+        use ambition_extension_sdk::action::ReplyTo;
+        use ambition_platformer2d_shared_tangle::action_results::{begin_action, ActionCancellationRefusal as Refusal,
+            ActionMailbox, ActionOutcomeWork};
+        use ambition_platformer2d_shared_tangle::lifecycle::{RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
+        let (mut world, goblin) = world_with_a_goblin();
+        world.init_resource::<ActionOutcomeWork>();
+        let session = SessionScopedEntity(SessionScopeId(1));
+        let room = LiveRoomInstance::ACTIVATION;
+        world.spawn((RoomInstanceRoot, room, session));
+        let caller = world.spawn((session, InRoomInstance(room), SimId::placement("script"), ActionMailbox::default())).id();
+        let answered = |world: &mut World, request: u32| {
+            let asked = ReplyTo { request, selector: "test::story/result".into() };
+            CommandContext { room: None, reply: begin_action(world, caller, "test::story/tick", "authored.command", Some(&asked), 0).reply }
+        };
+        let bomb = ambition_items::test_item("bomb");
+        let carried = |world: &World| world.get::<BodyInventory>(goblin).map_or(0, |goods| goods.count(bomb));
+        give(&mut world, &line(&["goblin", "bomb", "1"]), &CommandContext::default());
+
+        let first = answered(&mut world, 0);
+        assert_eq!(draw(&mut world, &line(&["goblin", "bomb"]), &first), CommandOutcome::Queued);
+        assert_eq!(carried(&world), 0, "premise: the draw spent the bomb");
+        assert_eq!(cancel_item_gesture(&mut world, first.reply.as_ref().unwrap()), Ok(()));
+        assert_eq!(carried(&world), 1, "the bomb is back before the cancellation answers");
+        assert!(world.get::<ItemGesture>(goblin).is_none(), "the hand is free");
+        assert_eq!(cancel_item_gesture(&mut world, first.reply.as_ref().unwrap()), Err(Refusal::WorkNotHeld),
+            "the settled gesture is not held twice");
+
+        let second = answered(&mut world, 1);
+        assert_eq!(draw(&mut world, &line(&["goblin", "bomb"]), &second), CommandOutcome::Queued, "the bomb is drawn again at once");
+        world.resource_mut::<ambition_time::SimTick>().0 = (DRAW.beat / SIM_TICK_S).ceil() as u64;
+        advance_item_gestures(&mut world);
+        assert!(world.get::<HeldItem>(goblin).is_some(), "premise: the grip happened");
+        assert!(world.get::<ItemGesture>(goblin).is_some_and(|gesture| gesture.done), "premise: the follow-through plays");
+        assert_eq!(cancel_item_gesture(&mut world, second.reply.as_ref().unwrap()), Err(Refusal::ApplicationStarted),
+            "a draw past its grip cannot be taken back");
+
+        world.spawn((ambition_characters::actor::CharacterForm::new("target"), SimId::placement("target"),
+            ae::BodyKinematics { pos: ae::Vec2::new(-200.0, 0.0), canonical_size: ae::Vec2::new(24.0, 40.0), ..Default::default() }));
+        let third = answered(&mut world, 2);
+        assert_eq!(throw(&mut world, &line(&["goblin", "target"]), &third), CommandOutcome::Queued);
+        assert_eq!(cancel_item_gesture(&mut world, third.reply.as_ref().unwrap()), Ok(()));
+        world.resource_mut::<ambition_time::SimTick>().0 += 60;
+        advance_item_gestures(&mut world);
+        assert!(world.get::<HeldItem>(goblin).is_some(), "the cancelled throw let go of nothing");
     }
 
     /// A body with none of an item cannot draw it, and the refusal changes

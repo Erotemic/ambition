@@ -7,8 +7,13 @@ pub enum ActionCancellationPolicy {
     Unsupported,
     /// Each consumer checks the pending ticket immediately before mutation.
     PendingTicket,
-    /// The native owner suppresses all remaining work before it returns true.
-    Handler(fn(&mut World, &ActionReply) -> bool),
+    /// The native owner settles the work before it answers `Ok`: nothing the
+    /// work held stays held, and no later mutation can come from it. It
+    /// refuses with the reason it could not ([`ActionCancellationRefusal`]):
+    /// the irreversible part already happened (`ApplicationStarted`), the work
+    /// goes on by itself (`OwnerRefused`), or it holds no such work
+    /// (`WorkNotHeld`).
+    Handler(fn(&mut World, &ActionReply) -> Result<(), ActionCancellationRefusal>),
 }
 
 /// One result a domain's operation can publish, declared by its native
@@ -123,6 +128,9 @@ pub enum ActionCancellationRefusal {
     Unsupported,
     ApplicationStarted,
     OwnerRefused,
+    /// The operation that admitted the ticket holds no work for it: the
+    /// owner lost it, and a cancellation cannot vouch that nothing follows.
+    WorkNotHeld,
 }
 impl ActionCancellationRefusal {
     pub fn code(self) -> &'static str {
@@ -133,6 +141,7 @@ impl ActionCancellationRefusal {
             Self::Unsupported => "cancel_unsupported",
             Self::ApplicationStarted => "cancel_application_started",
             Self::OwnerRefused => "cancel_owner_refused",
+            Self::WorkNotHeld => "cancel_work_not_held",
         }
     }
 }
@@ -162,9 +171,7 @@ pub fn cancel_action(world: &mut World, scope: Entity, ticket: &ActionTicket)
                 return Err(Refusal::ApplicationStarted);
             }
         }
-        Policy::Handler(handler) => {
-            if !handler(world, &reply) { return Err(Refusal::OwnerRefused); }
-        }
+        Policy::Handler(handler) => handler(world, &reply)?,
     }
     let published = publish_action_result(world, Some(&reply), ActionStage::Canceled, true,
         "caller_canceled", "", Vec::new());

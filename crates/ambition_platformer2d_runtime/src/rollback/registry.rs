@@ -505,7 +505,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // a full book refused.
 // 591 -> 592: A script's `Attempt` beat encodes what it does when it runs
 // out (`if_late`: abandon or cancel its work).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 592;
+// 592 -> 593: A pending action ticket records the operation that admitted it,
+// so its cancellation goes to that operation's owner.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 593;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

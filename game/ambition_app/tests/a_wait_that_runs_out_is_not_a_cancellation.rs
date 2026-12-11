@@ -5,7 +5,7 @@
 //! it goes on, and its owner still answers it. A cancellation goes to the
 //! work's native owner, which stops it and answers the ticket `canceled`,
 //! or refuses when the work already answered. The hub's dog walking to the
-//! basement door is the work.
+//! basement door is the work, and the scout drawing and throwing a bomb.
 
 use crate::common::base;
 use crate::common::scenario::Scenario;
@@ -72,25 +72,13 @@ fn a_walk_left_alone_still_answers_and_a_cancelled_walk_stops_where_it_is() {
 /// `Cancel` has the walk's owner stop it first.
 #[test]
 fn a_scene_that_stops_waiting_leaves_or_cancels_the_walk_as_it_says() {
-    use ambition_platformer2d::cutscene::{ActiveCutscene, CutsceneRuntime, CutsceneScript};
-    use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
-    use bevy::prelude::With;
     for (if_late, walks_on) in [("Abandon", true), ("Cancel", false)] {
         let mut scenario = Scenario::in_room("central_hub_complex");
         let dog = the_dog(&mut scenario);
-        let world = scenario.sim.world_mut();
-        let room = world
-            .query_filtered::<&LiveRoomInstance, With<RoomInstanceRoot>>()
-            .iter(world)
-            .next()
-            .expect("the hub is live")
-            .ordinal();
-        let scene = format!(
+        scenario.play(&format!(
             r#"(beats: [Attempt(line: "{WALK}", seconds_at_most: 0.25, if_late: {if_late},
                 otherwise: [Command(line: "world.set_flag scene_stopped_waiting true")])])"#
-        );
-        let script = CutsceneScript::composed("stops_waiting", &scene).expect("the scene composes");
-        world.insert_resource(ActiveCutscene::playing(CutsceneRuntime::new(script), Some(room)));
+        ));
         scenario.until("world.flag_set scene_stopped_waiting", 2.0).expect("the scene went on without an answer");
         // The walk's own visit, at the door, still answering the scene.
         let walking = scenario.sim.world().get::<Visit>(dog).is_some_and(|visit| visit.reply.is_some());
@@ -101,4 +89,60 @@ fn a_scene_that_stops_waiting_leaves_or_cancels_the_walk_as_it_says() {
             if walks_on { "was stopped" } else { "went on" }
         );
     }
+}
+
+/// The scout, who draws and throws in these scenes.
+const SCOUT: &str = "player_robot_v3";
+
+/// A CANCELLED DRAW IS SETTLED BEFORE IT ANSWERS. The bomb the draw spent is
+/// back in the scout's goods the moment the cancellation answers, so the
+/// next draw takes it at once; a second cancellation, or one after the grip
+/// answered, finds the answer. A throw cancelled before its release lets go
+/// of nothing.
+#[test]
+fn a_cancelled_draw_gives_its_bomb_back_before_it_answers() {
+    let mut scenario = Scenario::in_room("central_hub_complex");
+    scenario.run(&format!("actor.give {SCOUT} bomb 1")).expect("the scout takes a bomb");
+    let carries = format!("actor.carries {SCOUT} bomb 1");
+    let holds = format!("actor.holds {SCOUT} bomb");
+    let draw = format!("actor.draw {SCOUT} bomb");
+
+    let first = scenario.ask(&draw);
+    scenario.sim.step(base());
+    assert!(!scenario.holds(&carries) && scenario.answer(&first).is_none(), "premise: the draw spent the bomb and has not gripped");
+    assert_eq!(scenario.cancel(&first), Ok(()));
+    assert!(scenario.holds(&carries), "the bomb is back in the goods when the cancellation answers");
+    let answer = scenario.answer(&first).expect("a cancellation answers at once");
+    assert!(answer.as_ref().is_err_and(|why| why.contains("caller_canceled")), "{answer:?}");
+    assert_eq!(scenario.cancel(&first), Err("cancel_already_terminal"), "a second cancellation finds the answer");
+
+    let again = scenario.ask(&draw);
+    assert_eq!(scenario.until_answered(&again, 2.0).as_deref(), Ok("item_drawn"), "the returned bomb is drawn at once");
+    assert!(scenario.holds(&holds));
+    assert_eq!(scenario.cancel(&again), Err("cancel_already_terminal"), "a draw that answered first keeps its answer");
+
+    let throw = scenario.ask(&format!("actor.throw_at {SCOUT} npc_door"));
+    scenario.sim.step(base());
+    assert_eq!(scenario.cancel(&throw), Ok(()));
+    scenario.sim.step_n(base(), 40);
+    assert!(scenario.holds(&holds), "the cancelled throw let go of nothing");
+}
+
+/// A SCENE THAT CANCELS A DRAW REWINDS TO THE SAME GOODS. Under the sync
+/// test every tick runs twice; the scene's `Attempt` runs out before the
+/// grip and cancels, and the bomb is back in the goods, the hand empty, on
+/// every run of every tick.
+#[test]
+fn a_scene_that_cancels_a_draw_is_settled_the_same_on_every_rewind() {
+    let mut scenario = Scenario::rewinding_in_room("central_hub_complex");
+    scenario.play(&format!(
+        r#"(beats: [Command(line: "actor.give {SCOUT} bomb 1"),
+            Attempt(line: "actor.draw {SCOUT} bomb", seconds_at_most: 0.05, if_late: Cancel,
+                otherwise: [Command(line: "world.set_flag draw_cancelled true")])])"#
+    ));
+    scenario.until("world.flag_set draw_cancelled", 2.0).expect("the scene cancelled the draw");
+    assert!(scenario.holds(&format!("actor.carries {SCOUT} bomb 1")), "the cancelled draw gave its bomb back");
+    scenario.sim.step_n(base(), 40);
+    assert!(!scenario.holds(&format!("actor.holds {SCOUT} bomb")), "no grip came after the cancellation");
+    assert!(scenario.holds(&format!("actor.carries {SCOUT} bomb 1")));
 }

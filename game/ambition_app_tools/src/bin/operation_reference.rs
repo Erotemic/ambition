@@ -42,8 +42,10 @@ fn main() {
          answers **at once** (`applied`, or `rejected` with the refusal) or **later**, when its native \
          owner's work ends, with one of the results listed. A caller that stops waiting does not cancel \
          the work: it goes on and still answers. A cancellation (`cancel_action`, a scene's \
-         `if_late: Cancel`) answers `caller_canceled` when the work was stopped, and is refused when the \
-         work committed or answered first.\n\n## Commands\n\n"
+         `if_late: Cancel`) goes to the owner of the command that admitted the work, which settles it \
+         (gives back what it held) before the ticket answers `caller_canceled`; it is refused when the \
+         work answered first, its irreversible part happened, it goes on by itself, or its owner holds \
+         no such work.\n\n## Commands\n\n"
     );
     for descriptor in commands.describe_all() {
         let signature: Vec<String> = descriptor.params.iter().map(|p| format!("<{}>", p.name)).collect();
@@ -51,8 +53,8 @@ fn main() {
             Some(CommandAnswers::Later(deferred)) => (
                 "later",
                 match deferred.cancel {
-                    DeferredCancel::PendingTicket => "stopped while it waits for its consumer, which checks the ticket",
-                    DeferredCancel::Owner(_) => "its native owner stops it, or refuses when it cannot be taken back",
+                    DeferredCancel::PendingTicket => "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
+                    DeferredCancel::Owner(_) => "its native owner stops it and gives back what it held before answering, or refuses",
                 },
                 deferred.outcomes,
             ),

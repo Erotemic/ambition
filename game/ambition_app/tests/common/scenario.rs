@@ -55,12 +55,23 @@ impl Scenario {
     /// The composed game in `room`, settled for ten ticks, with the verdict
     /// ring recording every command and question.
     pub fn in_room(room: &str) -> Self {
+        Self::with_options(fixed_60hz_room_options(room))
+    }
+
+    /// [`Scenario::in_room`] under GGRS's sync test: every tick is rewound
+    /// and simulated again, and a tick whose second run differs fails the
+    /// step. Drive it with [`Scenario::play`]: a scene runs inside the
+    /// simulation, where a rewind replays it, and a command or cancellation
+    /// sent from outside would not be.
+    pub fn rewinding_in_room(room: &str) -> Self {
+        Self::with_options(fixed_60hz_room_options(room).with_sync_test_rollback_settings(4, 10))
+    }
+
+    fn with_options(options: ambition_app::Platformer2dSimHarnessOptions) -> Self {
         let asker = std::env::temp_dir().join(format!("ambition_scenario_asker_{}.rhai", std::process::id()));
         std::fs::write(&asker, ASKER).expect("the scenario's asker module is written");
-        let mut sim = Platformer2dSimHarness::new_with_options(
-            fixed_60hz_room_options(room).with_extension_module_files(vec![asker]),
-        )
-        .expect("Platformer2dSimHarness::new");
+        let mut sim = Platformer2dSimHarness::new_with_options(options.with_extension_module_files(vec![asker]))
+            .expect("Platformer2dSimHarness::new");
         sim.step_n(base(), 10);
         sim.world_mut().insert_resource(AuthoredVerdictLog::default());
         Self { sim, requests: 0 }
@@ -117,11 +128,37 @@ impl Scenario {
         Asked { line: line.to_owned(), caller, ticket: reply.ticket }
     }
 
+    /// Play a scene in the scenario's room, as a room's entry script does,
+    /// without stepping: `scene` is a script's body in the authors' own RON
+    /// (`(beats: [...])`, with `roles` when it binds any).
+    pub fn play(&mut self, scene: &str) {
+        use ambition_platformer2d::cutscene::{ActiveCutscene, CutsceneRuntime, CutsceneScript};
+        use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
+        use bevy::prelude::With;
+        let world = self.sim.world_mut();
+        let room = world
+            .query_filtered::<&LiveRoomInstance, With<RoomInstanceRoot>>()
+            .iter(world)
+            .next()
+            .expect("the scenario's room is live")
+            .ordinal();
+        let script = CutsceneScript::composed("scenario", scene)
+            .unwrap_or_else(|problem| panic!("the scenario's scene does not compose: {problem}"));
+        world.insert_resource(ActiveCutscene::playing(CutsceneRuntime::new(script), Some(room)));
+        // Under the sync test the scene begins a new baseline, as a room's
+        // entry script begins one when the room is built; a rewind would
+        // otherwise go back to before it was set playing.
+        self.sim.rebase_rollback_history().expect("the sync test restarts over the playing scene");
+    }
+
     /// Cancel `asked`'s work, as a script's `cancel_action` does, without
     /// stepping: `Ok` when its native owner stopped it (its ticket is answered
-    /// `canceled`), `Err` with the refusal's code (`cancel_already_terminal`
-    /// when it answered first, `cancel_owner_refused` when it cannot be taken
-    /// back). Stopping to wait is not this: the work goes on.
+    /// `canceled`, after it gave back what the work held), `Err` with the
+    /// refusal's code (`cancel_already_terminal` when it answered first,
+    /// `cancel_application_started` when its irreversible part happened,
+    /// `cancel_owner_refused` when it goes on by itself,
+    /// `cancel_work_not_held` when its owner holds no such work). Stopping to
+    /// wait is not this: the work goes on.
     pub fn cancel(&mut self, asked: &Asked) -> Result<(), &'static str> {
         use ambition_platformer2d::platformer::action_results::cancel_action;
         cancel_action(self.sim.world_mut(), asked.caller, &asked.ticket).map_err(|refusal| refusal.code())

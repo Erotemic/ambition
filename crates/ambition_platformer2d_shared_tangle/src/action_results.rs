@@ -47,6 +47,9 @@ struct PendingAction {
     signature: u64,
     selector: String,
     stage: ActionStage,
+    /// The domain operation its admission named ([`admit_action_into`]): a
+    /// cancellation goes to that operation's declared owner.
+    operation: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -466,6 +469,31 @@ pub fn pending_stage(world: &World, reply: &ActionReply) -> Option<ActionStage> 
         .find(|pending| pending.ticket == reply.ticket).map(|pending| pending.stage)
 }
 
+/// Admit `reply`'s work into the domain operation that now holds it: the
+/// ticket stands `Admitted` with `code`, and remembers `operation`, so a
+/// cancellation is dispatched to that operation's declared owner rather than
+/// guessed ([`pending_operation`]). `false` when the ticket is not pending.
+pub fn admit_action_into(world: &mut World, reply: &ActionReply, operation: &str, code: &str) -> bool {
+    if !publish_action_result(world, Some(reply), ActionStage::Admitted, false, code, "", Vec::new()) {
+        return false;
+    }
+    let Some(entity) = reply.recipient.resolve(world) else { return false };
+    let Some(mut mailbox) = world.get_mut::<ActionMailbox>(entity) else { return false };
+    let Some(pending) = mailbox.producers.iter_mut().flat_map(|producer| &mut producer.pending)
+        .find(|pending| pending.ticket == reply.ticket) else { return false };
+    pending.operation = Some(operation.to_owned());
+    true
+}
+
+/// The operation `reply`'s pending ticket was admitted into
+/// ([`admit_action_into`]); `None` once it is terminal, or when its admission
+/// named none.
+pub fn pending_operation(world: &World, reply: &ActionReply) -> Option<String> {
+    let mailbox = reply.recipient.resolve(world).and_then(|entity| world.get::<ActionMailbox>(entity))?;
+    mailbox.producers.iter().flat_map(|producer| &producer.pending)
+        .find(|pending| pending.ticket == reply.ticket).and_then(|pending| pending.operation.clone())
+}
+
 /// Capture a domain's live subject before publishing its result.
 pub fn object_action_subject(world: &mut World, entity: Entity) -> Option<ActionSubject> {
     ensure_object_occurrence(world, entity)?;
@@ -775,6 +803,7 @@ impl ActionMailbox {
                 signature,
                 selector: reply.selector.clone(),
                 stage: ActionStage::Submitted,
+                operation: None,
             });
         }
         self.record(
@@ -922,7 +951,8 @@ impl ActionMailbox {
 }
 
 ambition_extension_sdk::port_record! {
-    PendingAction { ticket: ActionTicket, signature: u64, selector: String, stage: ActionStage }
+    PendingAction { ticket: ActionTicket, signature: u64, selector: String, stage: ActionStage,
+        operation: Option<String> }
 }
 ambition_extension_sdk::port_record! {
     Producer { entry: String, domain: String, high_watermark: Option<u32>, pending: Vec<PendingAction> }

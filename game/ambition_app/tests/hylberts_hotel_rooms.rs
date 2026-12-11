@@ -217,17 +217,40 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     .expect("the session keeps its room set")
     .clone();
     let mut states = std::collections::BTreeMap::<String, usize>::new();
+    // Each furniture group keeps one variant in a room; over the rooms,
+    // every variant of every group occurs.
+    let mut seen = std::collections::BTreeSet::<(String, String)>::new();
     for n in (1..=300u64).filter(|n| ![3, 4, 6].contains(n)) {
         let address = guest_address(&RoomNumber::from_u64(n).unwrap());
         assert!(characters_in(&rooms, &address).is_empty(), "`{address}` places {:?}", characters_in(&rooms, &address));
+        let resolved = rooms.resolve(&address).unwrap();
+        let mut kept = std::collections::BTreeMap::<String, std::collections::BTreeSet<String>>::new();
+        for prop in &resolved.spec().props {
+            if let Some(rest) = prop.name.strip_prefix("pick.") {
+                let mut parts = rest.split('.');
+                let (group, variant) = (parts.next().unwrap().to_string(), parts.next().unwrap().to_string());
+                kept.entry(group.clone()).or_default().insert(variant.clone());
+                seen.insert((group, variant));
+            }
+        }
+        for (group, variants) in &kept {
+            assert_eq!(variants.len(), 1, "`{address}` keeps {variants:?} of `{group}`");
+        }
+        assert_eq!(resolved.spec().props.iter().filter(|prop| prop.name.starts_with("pick.paper.")).count(), 1, "`{address}`: one wallpaper");
         if let Some(state) = label_text(&rooms, &address, "guest_room_state") {
-            let luggage = rooms.resolve(&address).unwrap().spec().props.iter().any(|prop| prop.name == "guest_luggage");
+            let luggage = resolved.spec().props.iter().any(|prop| prop.name.starts_with("pick.luggage."));
             assert_eq!(luggage, state == "Do not disturb", "`{address}`: {state}, luggage {luggage}");
             assert_eq!(label_text(&rooms, &address, "guest_room_state").as_deref(), Some(state.as_str()));
             *states.entry(state).or_default() += 1;
         }
     }
     assert_eq!(states.len(), 2, "both occupied and vacant rooms: {states:?}");
+    for (group, variant) in [("paper", "claret"), ("paper", "green"), ("paper", "blue"), ("bed", "claret"), ("bed", "green"),
+        ("bed", "blue"), ("bed", "cream"), ("west", "wardrobe"), ("west", "washstand"), ("seat", "desk"), ("seat", "armchair"),
+        ("art", "harbour"), ("art", "hylbert"), ("art", "proof"), ("luggage", "rack"), ("luggage", "trunk")]
+    {
+        assert!(seen.contains(&(group.to_string(), variant.to_string())), "no room of 1..=300 has the {variant} {group}");
+    }
     let girdle = guest_address(&HylbertHotel::girdle_room());
     assert_eq!(characters_in(&rooms, &girdle), ["npc_girdle"]);
     // The named guests of floor 0 are in their own numbered rooms, and in

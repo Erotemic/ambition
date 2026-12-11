@@ -1088,6 +1088,10 @@
     "primeval_tyrant_hall_room": (),
     // Hylbert's Hotel (Math).
     "math_hotel_entrance": (),
+    "math_hotel_helix": (),
+    "math_hotel_bluff": (),
+    "math_gate_bluff_stair": (),
+    "math_tessellation_pavilion": (),
     "math_hotel_planter": (),
     "math_hotel_palm": (),
     "math_hotel_chair": (),

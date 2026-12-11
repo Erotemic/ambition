@@ -2,10 +2,10 @@
 //! (`game/ambition_map_assets/ambition_content/generators/math_town/make_specs.py`).
 //!
 //! Jon (2026-10-30): "hylberts hotel is something we should build tonight".
-//! The player walks by keys (`common::walk`) from Euclid Street through the
+//! The player walks by keys (`common::walk`) from Gate Bluff through the
 //! hotel's door into the lobby, east into floor 0's corridor and up its stair
 //! into floor 1 (the hotel is a helix, unrolled: there is always one more
-//! floor), then back down to the lobby and out to the street. The lift's
+//! floor), then back down to the lobby and out to Gate Bluff. The lift's
 //! checks are `hylberts_hotel_rooms::lift`.
 //!
 //! In the ballroom, Monty Carlo's game show (Jon, 2026-10-30: "finish the
@@ -21,7 +21,7 @@ use crate::common::walk::{Keys, Press, Walker};
 use crate::alices_reading_reaches_bob::{dialog_active, flag, npc, tap};
 use crate::common::world::{a_session_in, clear_the_foes, go, go_to, live_room, talk};
 
-const STREET: &str = "math_town_street";
+const GATE_BLUFF: &str = "math_aqueduct_end";
 const LOBBY: &str = "math_hotel_lobby";
 const CORRIDOR: &str = "hotel/floor/0";
 const SPECTRAL_LANDING: &str = "math_hotel_spectral_landing";
@@ -241,19 +241,18 @@ fn defeating_the_gram_reaper_opens_the_treasury_and_keeps_it_open() {
     assert!(!standing_walls(&mut app).contains("hylbert_reaper_treasury_seal"));
 }
 
-/// From the street through the lobby, along floor 0 and up its stair into
-/// floor 1, and back down the same way to the street: one continuous hotel.
+/// Enter from Gate Bluff. Walk up to floor 1 and return to the bluff.
 #[test]
 #[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
-fn the_street_leads_through_the_lobby_up_the_hotel_and_back() {
+fn gate_bluff_leads_through_the_lobby_up_the_hotel_and_back() {
     let mut app = a_session_in(LOBBY);
-    go(&mut app, STREET, Some("math_hotel_lobby_door"));
+    go(&mut app, GATE_BLUFF, Some("math_hotel_lobby_door"));
     go(&mut app, LOBBY, Some("math_hotel_lobby_street"));
     go(&mut app, CORRIDOR, Some("math_hotel_lobby_east"));
     go(&mut app, "hotel/floor/1", Some("corridor_east"));
     go(&mut app, CORRIDOR, Some("corridor_west"));
     go(&mut app, LOBBY, Some("corridor_west"));
-    go(&mut app, STREET, Some("math_hotel_lobby_door"));
+    go(&mut app, GATE_BLUFF, Some("math_hotel_lobby_door"));
 }
 
 /// The named guests talk, each in their own room on floor 0: the barber

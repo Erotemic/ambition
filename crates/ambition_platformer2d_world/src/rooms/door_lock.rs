@@ -229,7 +229,7 @@ pub fn ask_door_lock_conditions(world: &mut bevy_ecs::world::World) {
         let open = match crate::gated_lock_walls::prepare_authored_gate(&catalog, &line) {
             Ok(question) => {
                 let outcome = catalog.ask(world, &question, &AuthoredAsk::new("door_lock", zone.clone()));
-                crate::gated_lock_walls::opens(&line, &outcome)
+                crate::gated_lock_walls::opens(&outcome)
             }
             Err(error) => {
                 bevy_log::error_once!("the lock on door `{zone}` cannot ask `{line}`: {error:?}");

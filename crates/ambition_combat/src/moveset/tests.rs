@@ -4140,6 +4140,7 @@ fn swept_track(reaches: [f32; 3], segment_s: f32) -> MoveSpec {
         ..Default::default()
     });
     let volume = |reach: f32| HitVolume { status: None,
+        depicted_by_owner: false,
         properties: Default::default(),
         shape: ambition_entity_catalog::VolumeShape::Rect {
             offset: (reach, 0.0),
@@ -4224,6 +4225,29 @@ fn a_contiguous_hitbox_track_lands_one_hit_per_victim() {
         "⛔ a swept track re-hit once per keyframe: {} hits",
         hits.len()
     );
+}
+
+#[test]
+fn owner_depiction_applies_only_to_the_authored_volume() {
+    let (mut app, _) = app_with_victim();
+    let mut spec = swept_track([20.0, 26.0, 32.0], 0.10);
+    let volumes = &mut spec.windows[1].volumes;
+    let mut depicted = volumes[0].clone();
+    depicted.depicted_by_owner = true;
+    volumes.push(depicted);
+    spawn_attacker(
+        &mut app,
+        ae::Vec2::new(100.0, 100.0),
+        ae::Vec2::new(30.0, 48.0),
+        spec,
+    );
+    run_seconds(&mut app, 0.10);
+
+    let world = app.world_mut();
+    let mut strikes = world.query_filtered::<Has<crate::strike::DepictedByOwner>, With<StrikeVolume>>();
+    let mut flags: Vec<_> = strikes.iter(world).collect();
+    flags.sort_unstable();
+    assert_eq!(flags, [false, true]);
 }
 
 ///  POISON: a GAP still rehits. A genuine multi-hit move — a drill, a rapid jab — is
@@ -5116,6 +5140,7 @@ fn charging_smash() -> MoveSpec {
                 end_s: 0.16,
                 tag: WindowTag::Active,
                 volumes: vec![HitVolume { status: None,
+                    depicted_by_owner: false,
                     properties: Default::default(),
                     hit_sfx: None,
                     shape: ambition_entity_catalog::VolumeShape::Rect {
@@ -6330,6 +6355,7 @@ fn two_spot_move(id: &str, volumes: Vec<HitVolume>) -> MoveSpec {
 
 fn spot(offset: (f32, f32), damage: i32) -> HitVolume {
     HitVolume { status: None,
+        depicted_by_owner: false,
         properties: Default::default(),
         hit_sfx: None,
         shape: ambition_entity_catalog::VolumeShape::Rect {
@@ -6481,6 +6507,7 @@ fn volumes_that_do_not_both_reach_the_body_both_still_land() {
 /// A narrow spot, so a body can be inside one and outside its sibling.
 fn narrow_spot(offset: (f32, f32), damage: i32) -> HitVolume {
     HitVolume { status: None,
+        depicted_by_owner: false,
         properties: Default::default(),
         hit_sfx: None,
         shape: ambition_entity_catalog::VolumeShape::Rect {

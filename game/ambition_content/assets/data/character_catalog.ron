@@ -34,6 +34,26 @@
     // `run_speed`), never px/s — §4.7's brain→body seam. A policy that authored
     // absolute speeds could not be shared by a mite and a giant.
     autonomous_profiles: {
+        "kobold_spear_defender": (
+            template: MeleeBrute,
+            aggro_radius: 220.0,
+            attack_range: 36.0,
+            patrol_effort: 0.35,
+            chase_effort: 0.74,
+            attack_cooldown_s: 0.32,
+            shares_sightings: false,
+            tactics: (notice_s: 0.35, backs_out_of_melee_gap: true, waits_its_turn: true),
+        ),
+        "cyclops_defender": (
+            template: MeleeBrute,
+            aggro_radius: 310.0,
+            attack_range: 67.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.72,
+            attack_cooldown_s: 0.36,
+            shares_sightings: false,
+            tactics: (notice_s: 0.48),
+        ),
         // The dragon family fights when provoked, or when a room places one
         // as a foe (`brain_profile`). Each notices, then keeps to the range
         // its strikes reach; the strikes are `movesets/dragon_family.ron`.
@@ -47,7 +67,7 @@
             attack_cooldown_s: 0.9,
             retreat_after_swing_s: 0.35,
             shares_sightings: false,
-            tactics: (notice_s: 0.45, waits_its_turn: true),
+            tactics: (notice_s: 0.45, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
         // It breathes fire from a standoff, and claws and bites a foe that
         // comes in close.
@@ -7227,7 +7247,8 @@
             body_kind: Standard,
             standing_height: Some(130.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
+            default_action_set: "bugbear_club",
+            provoked_profile: Some("cyclops_defender"),
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "cyclops", "humanoid", "giant", "heavy"],
             hall_dialogue_id: Some("hall_cyclops"),
@@ -7418,6 +7439,7 @@
             standing_height: Some(44.0),
             default_brain: "patrol_peaceful",
             default_action_set: "peaceful",
+            provoked_profile: Some("kobold_spear_defender"),
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "spearman"],
             hall_dialogue_id: Some("hall_kobold_spearman"),

@@ -201,7 +201,7 @@ pub fn play(source: &str, gate: &str, extra: Vec<std::path::PathBuf>, label: &st
         // In the room's top corner, where no arrival stands.
         let min = ambition_platformer2d::engine_core::Vec2::new(8.0, 8.0);
         rooms.edit_room("portal_bridge", |room| room.lock_walls.push(EncounterLockWallSpec {id: "warden_gate".into(), gated_by: Some(gate.into()),
-            look: None, min, size: ambition_platformer2d::engine_core::Vec2::new(16.0, 64.0)})).unwrap();
+            look: None, min, size: ambition_platformer2d::engine_core::Vec2::new(16.0, 64.0), locks: Default::default()})).unwrap();
     }
     let player = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
     world.entity_mut(player).insert(BodyStatuses(vec!["bridge.run".into()]));

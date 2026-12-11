@@ -31,7 +31,6 @@ pub use cut_rope::{
     SmirkingBehemothVictoryNpc, CUT_ROPE_BOSS_ID,
     CUT_ROPE_VICTORY_NPC_ID,
 };
-pub use gnu_ton::gate_gnu_ton_arena_ladder;
 
 // ⭐ READ OFF DISK IN DESKTOP DEVELOPMENT, EMBEDDED UNDER `static_content`
 // (web, Android, a build without the source tree), like the move tables: a
@@ -429,21 +428,6 @@ impl Plugin for AmbitionBossContentPlugin {
                 .in_set(ambition_boss_encounter::ContentEncounterVictorySet),
         );
 
-        // GNU-ton arena gate: a derived collision-overlay contributor (hides the
-        // retreat ladder while the boss is alive; opens the floor-gate on defeat).
-        // The gnu's back is the mount domain's (`ambition_mount::BackLedge`).
-        // `FeatureWorldOverlayContributions` runs it after the overlay rebuild
-        // and before every body that collides with the overlay, like the lock
-        // walls, so this frame's collision sees the derived geometry.
-        app.add_scoped_systems(
-            sim,
-            crate::AMBITION_RULES,
-            gate_gnu_ton_arena_ladder
-                .run_if(gnu_ton::the_gnu_ton_arena_is_live)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::FeatureWorldOverlayContributions)
-                .before(ambition_combat::hazards::HazardTickSet)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep),
-        );
         // The duel on the giant's back: after his conductor chose (its record
         // is written in `boss_conduct`), and before the boss's move starts.
         app.add_scoped_systems(

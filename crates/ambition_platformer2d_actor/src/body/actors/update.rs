@@ -2258,12 +2258,12 @@ pub(super) fn attack_kit_of(
 /// because its own distance is where it stops to talk.
 /// `None` when no move answers the press, or when the move hits nothing by
 /// itself (a move that only fires a shot has no melee reach).
-pub(super) fn melee_reach_of(
+pub(super) fn melee_side_bounds(
     moveset: Option<&ambition_combat::moveset::ActorMoveset>,
     grounded: bool,
     running: bool,
     held: ambition_combat::moveset::HeldMelee,
-) -> Option<f32> {
+) -> Option<(f32, f32)> {
     let spec = ambition_combat::moveset::MoveRequest {
         verb: ambition_combat::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Normal),
         direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
@@ -2292,8 +2292,9 @@ pub(super) fn melee_reach_of(
             _ => None,
         })
         .sum();
-    let reach = spec.strike_reach() + rush;
-    (reach > 0.0).then_some(reach)
+    let (near, far) = spec.strike_side_bounds();
+    let reach = far + rush;
+    (reach > 0.0).then_some((near, reach))
 }
 
 /// **ANSWER THE CATALOG'S REQUEST FOR THE BODY'S OWN RANGED ACTION.**
@@ -2609,6 +2610,7 @@ fn build_enemy_brain_snapshot(
     // told run 270, jump 520 and one air jump, and her body moves at run 300,
     // jump 450 and has no air jump.
     let movement_law = movement_law_of(body.config, authored_tuning);
+    let melee = melee_side_bounds(moveset, body.ground.on_ground, motion_facts.running, held);
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.
@@ -2655,8 +2657,9 @@ fn build_enemy_brain_snapshot(
             held,
         ),
         // The reach of the attack press, from the same moveset and the same
-        // posture as the kit above. See `melee_reach_of`.
-        melee_reach: melee_reach_of(moveset, body.ground.on_ground, motion_facts.running, held),
+        // posture as the kit above.
+        melee_reach: melee.map(|(_, far)| far),
+        melee_gap_px: melee.map_or(0.0, |(near, _)| near),
         running: motion_facts.running,
         // WHICH BODY THIS IS, so a published decision fact can name its
         // subject. The brain cannot know — a snapshot is body state and identity

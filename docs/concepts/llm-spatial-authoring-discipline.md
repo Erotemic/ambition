@@ -117,8 +117,10 @@ If a gate needs to be removed at runtime (boss defeat, switch flip),
 author it as a **named `Solid` entity instance**, not as an IntGrid
 cell. IntGrid cells become generic `"ldtk solid"` blocks the runtime
 cannot find by name; named entities preserve the field name into
-`ae::Block::name` so a gating system can `world.blocks.retain(|b|
-b.name != "ladder_floor_gate")`.
+`ae::Block::name` so a system can find the block by name. (A block that
+stands until a condition holds is an authored `LockWall` gate instead: GNU-ton's
+arena floor gate was a named `Solid` removed by a native system until
+2026-12-10.)
 
 Punch the matching IntGrid slot with `intgrid erase` so the named
 entity is the *only* collider in the slot — otherwise removing the

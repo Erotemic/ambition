@@ -1125,6 +1125,9 @@ pub struct HitVolume {
     /// volume (boss strikes, hazards). Unknown tags draw the default arc.
     #[serde(default)]
     pub vfx: Option<String>,
+    /// The owner's pose shows this volume during the active window.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub depicted_by_owner: bool,
     /// Where this volume's geometry comes from, stated apart from its effect.
     /// Absent in data: the moveset `shape`.
     #[serde(default, skip_serializing_if = "VolumeGeometry::is_moveset")]
@@ -2745,6 +2748,7 @@ impl MoveSpec {
                     status: _,
                     on_hit,
                     vfx: _,
+                    depicted_by_owner: _,
                     // Where geometry comes from names no technique.
                     geometry: _,
                     hit_sfx: _,
@@ -3074,14 +3078,25 @@ impl MoveSpec {
     /// The farthest body-local +x edge of an active strike or capture.
     /// Windboxes and spawned hazards do not extend this reach.
     pub fn strike_reach(&self) -> f32 {
-        let strikes = self.windows
+        self.strike_side_bounds().1
+    }
+
+    /// The near and far side edges of the authored contact regions.
+    /// Captures and sprite geometry can cover the space next to the body.
+    pub fn strike_side_bounds(&self) -> (f32, f32) {
+        let (near, far) = self.windows
             .iter()
             .filter(|w| matches!(w.tag, WindowTag::Active))
             .flat_map(|w| &w.volumes)
-            .filter(|v| !matches!(v.reaction, Some(VolumeReaction::Windbox(_))))
-            .map(|v| v.shape.leading_edge_x())
-            .fold(0.0_f32, f32::max);
-        strikes.max(self.active_captures().map(|p| p.reach_x()).fold(0.0_f32, f32::max))
+            .filter(|v| v.can_hit())
+            .fold((f32::INFINITY, 0.0_f32), |(near, far), volume| {
+                let bounds = volume.shape.coverage_box();
+                let inside = if volume.geometry.is_moveset() { bounds.min.0 } else { 0.0 };
+                (near.min(inside), far.max(bounds.max.0))
+            });
+        let capture_reach = self.active_captures().map(|p| p.reach_x()).reduce(f32::max);
+        let near = if capture_reach.is_some() || !near.is_finite() { 0.0 } else { near.max(0.0) };
+        (near, far.max(capture_reach.unwrap_or(0.0)))
     }
 
     /// Time until the first active hit, capture, or sustained hazard.

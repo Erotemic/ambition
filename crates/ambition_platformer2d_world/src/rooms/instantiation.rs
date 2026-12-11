@@ -202,6 +202,7 @@ mod tests {
             look: None,
             min: ae::Vec2::ZERO,
             size: ae::Vec2::new(16.0, 64.0),
+            locks: Default::default(),
         });
         let problems = room.instantiation_problems(&unlocked);
         assert_eq!(problems.len(), 1, "a switch command: {problems:?}");

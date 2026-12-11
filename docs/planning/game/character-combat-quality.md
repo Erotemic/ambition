@@ -1,10 +1,9 @@
 # Character combat quality and coverage
 
-**State:** proposed product campaign, 2026-12-06. The maintainer reports that
+**State:** active product campaign. The maintainer reports that
 many characters do not attack when provoked, or attack with a red cone instead
 of convincing art. This page owns the NPC-KIT-1/2 follow-through and the
-broader attack-quality pass. It is a plan, not a claim that these repairs have
-landed. The 2026-12-07 [Smash combat quality campaign](../demos/smash-combat-quality.md)
+broader attack-quality pass. The 2026-12-07 [Smash combat quality campaign](../demos/smash-combat-quality.md)
 precedes broad creature attack production. Small urgent missing-kit or
 missing-depiction fixes can proceed. Use proven fighter mechanics and the
 shared review loop in the later family batches; keep the home encounter
@@ -16,9 +15,8 @@ owns the shared investigation: use its proven contact regions, motion and
 spacing fixes under home rules, with actual creature anatomy and counterplay.
 
 **Evidence:** static review of the supplied Ambition source archive
-`ddaf4c617e3f` (2026-12-06). The archive can omit generated products. No live
-combat or prepared-roster measurement was run for this review. Recheck the
-current checkout before implementing a batch.
+`ddaf4c617e3f` (2026-12-06). The archive can omit generated products. See the first vertical slice for live Ambition evidence and the prepared
+roster report.
 
 Related owners: [enemy patterns](enemy-patterns.md), [goblin combat](goblin-combat-progression.md),
 [robot combat feel](robot-combat-feel.md), [combat model](../engine/combat-model.md),
@@ -71,11 +69,11 @@ physical attack has no visible art.
 | Rally checks for an attack kit and a provoked policy before it recruits a peaceful NPC. | `crates/ambition_platformer2d_actor/src/body/rally.rs` | A missing kit can also prevent an ally from helping. A nonempty move table is only a coarse indication of an offensive option. |
 | Moves have a clip, windows, gates and events. | `crates/ambition_entity_catalog/src/lib.rs` | `MoveSpec`, `MoveWindow` and `HitVolume` already express most of the proposed attacks. Use the ordinary move runtime. |
 | A clip can resolve through its fallback chain. A notice or windup can pin another row. | `crates/ambition_sim_view/src/anim_index.rs`, `crates/ambition_combat/src/telegraph_rows.rs` | A named attack can play while the actor draws a generic pose or an idle fallback. Inspect the selected row and its clock. |
-| The red sweep is production fallback art, separate from the debug overlay. | `crates/ambition_render/src/rendering/unauthored_volumes.rs` | It draws a live body-anchored strike when the owner has no resolved attack-VFX sheet and the volume is not marked as depicted by its owner. It can obscure otherwise good body art. |
-| `DepictedByOwner` already describes one strike. | `crates/ambition_combat/src/strike.rs` | Some boss conduct paths use it. Ordinary `HitVolume` data does not currently expose the equivalent explicit field. Do not add a second marker. |
+| The red sweep is production fallback art, separate from the debug overlay. | `crates/ambition_render/src/rendering/unauthored_volumes.rs` | It draws a live body-anchored strike unless an owner sheet or a strike depiction marker suppresses it. It can obscure otherwise good body art. |
+| `DepictedByOwner` already describes one strike. | `crates/ambition_combat/src/strike.rs` | Boss conduct paths and native hit volumes use this marker. |
 | A volume's `vfx` tag emits a slash message from the resolved hitbox. The slash renderer looks up an owner-level sheet. | `crates/ambition_combat/src/moveset/mod.rs`, `crates/ambition_render/src/rendering/slash_visuals.rs`, `crates/ambition_sim_view/src/attack_vfx_view.rs` | An owner-level sheet is too broad a fact to prove that all of its strikes have a depiction. Adding a dummy sheet is not a fix. |
 
-Examples of buildable rows that currently select the peaceful set include
+Examples of buildable rows with a peaceful kit in the original scan include
 `cyclops`, `troll`, `kobold_spearman`, `kobold_shaman`, `dwarf_guard`, `sphinx`,
 `kappa`, `kitsune`, `mechanical_bull`, `train_robber`, `card_shark`, `cactus_cat`
 and `snake_eyes`. Their default disposition and intended combat behavior are
@@ -224,15 +222,11 @@ unrepresented attack visible. Keep it available, and keep the debug geometry
 independent. Do not just change the tint, remove the pass, make it invisible,
 or globally suppress it for a body that has one good attack.
 
-Proposed narrow contract: let ordinary authored hit volumes state that their
-owner depicts the threat. A default-false `depicted_by_owner` field on the
-volume is a candidate, not an accepted API yet. Lower this at native strike
-creation to the existing `DepictedByOwner` marker and read-model fact, as
-appropriate. The flag is an explicit claim about this volume, not an inference
-from `VolumeGeometry::Sprite`, a row name, a held weapon or a catalog sheet.
-Do not require a duplicate presentation enum or separate component authority
-if the existing facts suffice. Preserve it on restore and on repeated or
-multiple windows. Reuse the existing marker producers for boss strikes.
+Native hit volumes now have a default-false `depicted_by_owner` field. Strike
+creation copies this fact to the existing `DepictedByOwner` marker. The
+Cyclops club drop and the Drake bite use it. A native regression test checks
+that a marked volume leaves fallback available for an unmarked volume from
+the same owner and window.
 
 A second case needs a witness: a body with an attack-VFX sheet can still have
 a volume that emits no effect, or one whose requested effect is unavailable.
@@ -281,6 +275,19 @@ than start a new application. The previous NPC-KIT-1 plan requested a census
 of real prepared, placeable NPCs. Expand it to distinguish mechanical and
 presentation gaps, and use it to choose content work. Do not block the first
 playable repairs on a full-world scan or a finished GUI.
+
+Run the prepared-roster report with the Ambition provider:
+
+```bash
+cargo run -p ambition_app_tools --features capture --bin moveset_export -- \
+  --coverage --out target/combat-coverage.json
+```
+
+The first report had 851 prepared definitions. It found placement records for
+838 of those definitions. It includes placement overrides, kit sources, verb
+bindings, gates and published clip candidates. Live equipment resolution,
+aggression and rally eligibility, controller acceptance and contact still need
+scenario evidence.
 
 A cheap inventory reads the selected Ambition provider's admitted prepared
 cast, not the Smash seating floor. Report the stable identity/form, where the
@@ -338,8 +345,8 @@ keep the same distinct failure classes.
 
 | Character | First useful delivery | What it proves |
 | --- | --- | --- |
-| `cyclops` | A heavy unarmed overhead strike with a planted windup and follow-through; add a shorter low shove only if the tall body cannot threaten a nearby short foe. A defender profile spaces to the actual reach. | A peaceful-disposition body gains an authored kit and retaliates without a spawn or mind/body rewrite. |
-| `kobold_spearman` | A two-handed forward thrust: rear foot braces, shaft retracts, forward step extends the point, then retracts. Narrow hit lane. Back away when too close; a short haft shove only if the spacing policy cannot recover. | An equipped weapon and grip-based animation use precise reach rather than the generic humanoid sweep. |
+| `cyclops` | A planted overhead club drop. The rig holds the club high, strikes low, and recovers in place. | A peaceful-disposition body gains an authored kit and retaliates without a spawn or mind/body rewrite. |
+| `kobold_spearman` | A braced two-handed thrust with a narrow band at the spearhead. The controller steps back when Scout is inside it. | Both facings preserve the spear grip. The normal controller can create space and land the thrust. |
 | `drake` | Retain its existing authored lunging bite and inspect actual jaw/forepaw timing. Mark the body-depicted strike only when the art covers the live volume. Improve the recovery or geometry if necessary. | Ordinary native moves can lose the red fallback without losing visible danger. Existing good combat need not be rewritten. |
 | `barrow_refrigerator` | Keep the existing cold-blast mechanic. Make the door opening and the freezing air release read over its existing attack interval. Use a dedicated cold-air effect or the existing rig depiction if it covers the threat; do not hide a volume extending beyond the art. | Effect-depicted attacks remain legible while physical attacks can be body-depicted. The recent cabinet art is preserved. |
 
@@ -349,6 +356,44 @@ working pair (one missing kit, one placeholder) is more useful than a long
 report with no gameplay changes. Keep each content patch small enough for the
 maintainer to play and tune. Land the common depiction seam separately if
 needed, but include a real consumer with it.
+
+**Rendered Ambition review, medium quality.** Capture the Sandbox room with
+`capture_scene npc_review_cyclops player cyclops.png`. The east edge leads to
+`npc_review_drake`, then `npc_review_kobold`. Scout crossed each connection in
+both directions with ordinary movement inputs.
+
+- The Cyclops waited until three Scout attacks provoked it. Scout took 3 damage
+  at the low point of the club swing. In the opposite facing, Scout stepped
+  out of the hit region and kept 60 HP, then removed 1 HP from the Cyclops
+  during recovery. The club impact uses a rock contact sound and a small dust
+  puff. Audio balance still needs a listen in play.
+- The Drake's jaws covered the active volume in the rendered take. Scout
+  stepped out from under the shoulder before the bite and took 2 damage. The
+  original close-range take missed repeatedly. With the optional backstep,
+  the Drake created its own space and dealt 2 damage to stationary Scout
+  from the same initial position.
+- The Kobold waited until three Scout attacks provoked it. It then created
+  space and landed a 2-damage thrust at the spearhead. The second facing
+  showed the same tell and contact. Scout stepped out of the lane and took
+  no damage, then reduced the Kobold from 6 to 5 HP on the way back in.
+  Ledge behavior still needs review.
+- In `intro_barrow_reliquary`, grounded Scout stood below the original cold
+  stream. The door now opens during the windup. The lower shelf emits the
+  stream through a matching hit region that deals 3 damage to standing
+  Scout. The authored plume reads in the plane and orthographic card views.
+  Scout stepped outside the stream, then reduced the refrigerator from 9
+  to 8 HP during recovery. Moving close on return cost Scout 1 HP from
+  cabinet contact. Audio balance still needs review.
+- The separate effect-based fallback case in section 4.1 remains open.
+
+To repeat the refrigerator contact check, run the capture tool at medium
+quality. Add `--renderer orthographic` for the card view.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_barrow_reliquary player target/fridge.png 864x486 \
+  --player-at 1604,440@40 --at-tick 76 --frames 25 --stride 4
+```
 
 ### Subsequent batches: common mechanisms, individual combat identity
 

@@ -1685,6 +1685,27 @@ mod melee_tactics {
         assert!(tick(&mut brute(waits), &s).locomotion.x > 0.0, "an ally behind it: it goes in");
     }
 
+    #[test]
+    fn a_brute_steps_back_before_using_a_strike_with_a_gap() {
+        let mut brain = brute(MeleeTactics { backs_out_of_melee_gap: true, ..Default::default() });
+        let mut state = snap(0.0, ae::Vec2::new(10.0, 0.0));
+        state.melee_gap_px = 30.0;
+        state.melee_reach = Some(60.0);
+        let out = tick(&mut brain, &state);
+        assert!(out.locomotion.x < 0.0);
+        assert_eq!(out.facing, 1.0);
+        assert!(!out.melee_pressed);
+
+        state.target_pos.x = 40.0;
+        assert!(tick(&mut brain, &state).melee_pressed);
+
+        state.attack_windup_remaining = 0.2;
+        state.target_pos.x = 10.0;
+        let out = tick(&mut brain, &state);
+        assert_eq!(out.locomotion.x, 0.0);
+        assert!(!out.melee_pressed);
+    }
+
     /// Footsies: it holds just out of reach, then commits in, faster than it
     /// walks.
     #[test]

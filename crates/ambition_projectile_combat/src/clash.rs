@@ -855,6 +855,7 @@ mod tests {
             end_s: 0.30,
             tag: ambition_entity_catalog::WindowTag::Active,
             volumes: vec![ambition_entity_catalog::HitVolume { status: None,
+                depicted_by_owner: false,
                 properties: Default::default(),
                 shape: ambition_entity_catalog::VolumeShape::Rect {
                     // Reaching FORWARD, and wide enough that two fighters 30px apart

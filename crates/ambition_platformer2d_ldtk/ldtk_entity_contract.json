@@ -1443,6 +1443,15 @@
           "sample": "bob_field_survey_received",
           "on_invalid": "open",
           "note": "names a world-fact flag; the wall stands until `world.flag_set(<gated_by>)` is satisfied. ABSENT means this wall belongs to the encounter consumer or is inert - which is why it is optional and why an unknown flag is not refused: a flag that has never been set is a legitimate authored state, so refusing unknown names would refuse every wall gated on a fact the run has not reached yet."
+        },
+        {
+          "name": "locks",
+          "presence": "optional",
+          "sample": "Climbing",
+          "on_invalid": "refused",
+          "values": ["Solid", "Climbing"],
+          "requires_fields": ["gated_by"],
+          "note": "what the wall keeps shut while it stands: `Solid` (its box is solid; the default when absent) or `Climbing` (no ladder in its box can be climbed). Only a gate (`gated_by`) authors it; another spelling is refused."
         }
       ]
     }

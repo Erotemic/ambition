@@ -267,7 +267,7 @@ bench = false
 # balance decision can be made against.
 [[bin]]
 name = "moveset_export"
-required-features = ["game"]
+required-features = ["capture"]
 path = "src/bin/moveset_export.rs"
 bench = false
 

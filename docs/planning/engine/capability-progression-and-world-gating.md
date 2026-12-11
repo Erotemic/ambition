@@ -157,10 +157,40 @@ The route gate prepares one condition line. It is not a general boolean
 expression language. Dialogue can compose boolean conditions in its own language;
 that does not imply route gates can or should do the same.
 
-When authored content first needs a compound route rule, choose the smallest
-model that satisfies the real use case. Options include a deliberately limited
-`and`/`or` form or one named derived fact published by the owning content/domain.
-Do not grow a universal scripting language pre-emptively.
+**Landed 2026-12-10, both halves.** A condition line may join its questions
+with `and` or with `or` (one of the two per line: there are no parentheses)
+and put `not` before a question (`ConditionCatalog::prepare_line`). Every
+consumer of a prepared line gets it, and the gate's leading `not` is now that
+same word, so one reader decides what it means. A part that cannot be answered
+does not pass an `and`. Witness:
+`a_line_joins_its_questions_with_and_or_or_and_denies_with_not`.
+The first compound customer chose the derived fact instead: GNU-ton's arena
+asked "his clear and GNU2's", and the boss domain now publishes
+`boss.encounter_won <boss>`, the fight that starts at a boss (it and each boss
+that wakes after it, `RoomSet::boss_succession_from`). The giants he fights
+beside are not members. Prefer such a fact where one owner can say what
+the compound means.
+
+## Conditions asked in a room
+
+A question can answer differently in two live rooms: a room holds its own
+writes until they settle (`HeldSaveWrites`), and a rewind of that room takes
+them back. `ConditionCatalog::ask_in(room)` asks each question that publishes
+a room form (`publish_room_condition`) as that room reads it, and the others
+as the world does. `boss.cleared` and `boss.encounter_won` answer in a room
+from the room's held defeat, as GNU-ton's native arena gate read it
+(`HeldSaveView`); asked with no room they answer from the committed save.
+Lock walls ask in their room.
+
+## Conditional geometry
+
+A `LockWall` with `gated_by` stands until its line holds. Its `locks` says
+what it keeps shut: `Solid` (its box, the default) or `Climbing` (no ladder
+in its box can be climbed; only a gate locks climbing). GNU-ton's arena exit
+is two such walls waiting on `boss.encounter_won hall.gnu_ton`; its native
+gate system (`gate_gnu_ton_arena_ladder`, its room-name match and member list)
+is deleted. Witness: `defeating_him_opens_the_arena_and_his_body_going_does_not_close_it`.
+Remaining native geometry gates are listed under Open work.
 
 ## Social/knowledge and soft gates
 
@@ -192,8 +222,13 @@ published fact can serve them all.
    gate needs one. Do not add a generic query over arbitrary actor state.
 2. Add world-mechanism, social/knowledge or soft-pressure conditions only after
    the authoritative fact they read exists.
-3. Add compound route expressions only when a concrete authored gate cannot be
-   represented by one published fact.
+3. Compound lines exist (above); a new compound rule that one owner can name
+   is still a published fact first.
+4. Surveyed 2026-12-10: after the arena, no native system gates one room's
+   geometry on a condition. The remaining overlay writers are mechanisms that
+   remove their own blocks when broken (Sanic's monitors, Mary-O's bricks and
+   power-ups); a breakable's outcome is a fact for conditions to read, not
+   a gate to author.
 
 ## Acceptance
 

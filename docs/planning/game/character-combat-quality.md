@@ -548,6 +548,12 @@ kick raises the knee and steps into boot range. Scout stepped out of
 the overhand and returned a hit at full health in the Barracks.
 [Live review](enemy-patterns.md#enforcer).
 
+**Shock Warden.** The Warden lowers its shield as it raises the
+baton. The shield stays down through the sweep and recovery. A
+blocked frontal strike still triggers a shield bash. Scout stepped
+out of the sweep and hit the Warden while the shield was low.
+[Live review](enemy-patterns.md#shock-warden).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

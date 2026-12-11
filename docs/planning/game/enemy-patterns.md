@@ -328,6 +328,26 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@89 --player-holds none@90
 ```
 
+### Shock Warden
+
+In the baseline, the Warden hurt Scout on body contact. The baton
+now sweeps down into Scout's reach as the Warden steps forward.
+The Warden takes a short step back when Scout is too close to swing.
+The sweep landed in both directions for 4 HP on Hard. The Warden
+keeps the shield low through recovery. Scout stepped away from
+the sweep and hit the Warden at tick 149 with 60 HP in the Barracks.
+The shield still stops a frontal strike before the baton comes up.
+After a deflection, the shield moves forward before its face can
+deal damage.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_barracks player target/warden-step-punish.png 864x486 \
+  --renderer plane --player-at 1551,667@40 --at-tick 75 --frames 28 --stride 3 \
+  --player-holds right@103 --player-holds none@119 --player-holds left@129 \
+  --player-holds attack@147 --player-holds none@148
+```
+
 ## GNU-ton's works (2026-10-30)
 
 A puzzle level, so few enemies (Jon: "light on enemies"):

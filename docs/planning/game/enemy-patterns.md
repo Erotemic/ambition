@@ -788,7 +788,10 @@ strike. Her trailing plaques are safe to pass through.
 In Shifting Checkout on Hard, the wave dealt 2 damage at tick 174 from
 the right and at tick 171 from the left. Scout crossed behind the key
 before it released and hit at tick 189 with full health. The Medium
-take shows the key and chevrons reach Scout's height.
+take shows the key and chevrons reach Scout's height. When Scout crosses
+behind her, the key and the live strike keep their direction until the
+move ends. `a_live_attack_clip_keeps_the_strike_direction_when_the_body_turns`
+checks the shared pose rule.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_shifting_checkout \
@@ -796,6 +799,50 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_shifting_checkou
   --player-at 665.8837,540.5739@40 --at-tick 138 --frames 24 --stride 3 --art-snapshot \
   --player-holds left@153 --player-holds none@168 --player-holds right@181 \
   --player-holds none@186 --player-holds attack@187 --player-holds none@188
+```
+
+## Saltwater Crocodile, Gharial, and Black Caiman
+
+The saltwater crocodile holds a wide gape before the bite. The gharial
+uses a quick snap with a small step. The caiman drives forward and
+closes its shorter jaws. The tooth row supplies each strike for two
+frames. The body and tail do no contact damage.
+
+On Hard, a standing target took 4 damage from either side at tick 145
+in Dong Son, tick 122 in Dhaka, and tick 128 in Amazonia. Scout swam
+out of the Dong Son bite and hit at tick 197 with full health. Scout
+jumped the other two bites and hit at ticks 146 and 150 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_dong_son \
+  player target/crocodile-response.png 864x486 --renderer plane \
+  --player-at 1598,592@40 --at-tick 120 --frames 31 --stride 3 --art-snapshot \
+  --player-holds right@133 --player-holds none@155 --player-holds left@158 \
+  --player-holds none@186 --player-holds attack@195 --player-holds none@196
+```
+
+## Hippo, Woolly Mammoth, and Indus Unicorn
+
+The hippo lowers its jaw into the bite after a wide gape. The mammoth
+plants a forefoot, keeps its trunk curled, and sweeps the front bend of
+the tusk through Scout's lane. The unicorn paws the floor, presents
+the horn tip, and lifts its head during recovery. Only the strike parts
+deal damage. The unicorn keeps its painted outline and seal death row.
+
+In Ishango on Hard, the hippo bit for 6 at tick 149 from either side.
+In Ice Age Europe, the mammoth's tusk dealt 6 at tick 146 from the
+right and 148 from the left. In the Indus Cities, the horn dealt 4 at
+tick 127 from either side. Scout jumped each first strike and hit at
+ticks 175, 183, and 155 respectively with full health. A short hop
+over the mammoth cleared the low part of the sweep. Scout took the
+last rising pose on the descent.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_ice_age_europe \
+  player target/mammoth-response.png 864x486 --renderer plane \
+  --player-at 1857,521@40 --at-tick 120 --frames 25 --stride 3 --art-snapshot \
+  --player-holds jump@139 --player-holds jump+left@149 --player-holds jump@154 \
+  --player-holds none@159 --player-holds attack@181 --player-holds none@182
 ```
 
 ## Shared tactics in play

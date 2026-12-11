@@ -34,7 +34,10 @@ go back.
 aqueduct and walk west to Gate Bluff. The hotel stands above the deck. Its
 exterior gallery winds around a square stone core. Each turn has a level
 hall and a short stair at the west bend. The far gallery shows behind the
-stair. Each turn has the same width and rise.
+stair. Stack copies of `math_hotel_helix` 79 units apart. The frames overlap
+by two units at the joins. Use
+`math_hotel_helix_fade` at the top to let the gallery fade into the sky.
+Gate Bluff shows six turns.
 
 **Addresses.** `hotel/floor/<f>`, `hotel/guest/<n>`, `hotel/courtyard/<k>`
 (canonical decimal, `game/ambition_content/src/hotel/`). Room n is on floor

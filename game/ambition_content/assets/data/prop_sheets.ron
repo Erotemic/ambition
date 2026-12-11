@@ -1089,6 +1089,7 @@
     // Hylbert's Hotel (Math).
     "math_hotel_entrance": (),
     "math_hotel_helix": (),
+    "math_hotel_helix_fade": (),
     "math_hotel_bluff": (),
     "math_gate_bluff_stair": (),
     "math_tessellation_pavilion": (),

@@ -245,6 +245,36 @@ pub struct EncounterLockWallSpec {
     pub min: ae::Vec2,
     /// World-space size of the wall.
     pub size: ae::Vec2,
+    /// What it keeps shut while it stands: its box is solid (the default),
+    /// or no ladder in its box can be climbed. Authored `locks`; only a
+    /// gate (`gated_by`) can lock climbing.
+    #[serde(default, skip_serializing_if = "LockedPassage::is_solid")]
+    pub locks: LockedPassage,
+}
+
+/// What a standing lock wall keeps shut ([`EncounterLockWallSpec::locks`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum LockedPassage {
+    /// Its box is solid.
+    #[default]
+    Solid,
+    /// The ladders in its box are not there to climb.
+    Climbing,
+}
+
+impl LockedPassage {
+    pub fn is_solid(&self) -> bool {
+        *self == Self::Solid
+    }
+
+    /// The authored spelling (`Solid`, `Climbing`); `None` for another.
+    pub fn from_authored(authored: &str) -> Option<Self> {
+        match authored {
+            "Solid" => Some(Self::Solid),
+            "Climbing" => Some(Self::Climbing),
+            _ => None,
+        }
+    }
 }
 
 /// LDtk-authored localized-gravity zone (a [`ambition_platformer2d_shared_tangle::gravity::GravityZone`]).

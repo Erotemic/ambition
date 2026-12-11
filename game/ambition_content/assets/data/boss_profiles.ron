@@ -392,23 +392,23 @@
                         (weight: 2.0, when: None, steps: [
                             Telegraph(profile: Special("portal_punch"), duration: 0.85,
                                 telegraph: Some((pose: Some("rest"), cue: None))),
-                            Strike(profile: Special("portal_punch"), duration: 2.05),
+                            Strike(profile: Special("portal_punch"), duration: 2.99),
                             Rest(duration: 0.65),
                         ]),
                         (weight: 1.4, when: None, steps: [
                             Telegraph(profile: Special("portal_kick"), duration: 0.95,
                                 telegraph: Some((pose: Some("rest"), cue: None))),
-                            Strike(profile: Special("portal_kick"), duration: 1.7),
+                            Strike(profile: Special("portal_kick"), duration: 2.91),
                             Rest(duration: 0.65),
                         ]),
                         (weight: 1.4, when: Some(HpBelow(0.84)), steps: [
                             Telegraph(profile: Special("portal_punch"), duration: 0.7,
                                 telegraph: Some((pose: Some("rest"), cue: None))),
-                            Strike(profile: Special("portal_punch"), duration: 1.2),
+                            Strike(profile: Special("portal_punch"), duration: 3.04),
                             Rest(duration: 0.45),
                             Telegraph(profile: Special("portal_punch"), duration: 0.65,
                                 telegraph: Some((pose: Some("rest"), cue: None))),
-                            Strike(profile: Special("portal_punch"), duration: 1.8),
+                            Strike(profile: Special("portal_punch"), duration: 3.06),
                             Rest(duration: 0.65),
                         ]),
                     ]),
@@ -416,11 +416,11 @@
                 stances: { "first_pair": [
                     Telegraph(profile: Special("portal_punch"), duration: 1.2,
                         telegraph: Some((pose: Some("rest"), cue: None))),
-                    Strike(profile: Special("portal_punch"), duration: 2.55),
+                    Strike(profile: Special("portal_punch"), duration: 2.87),
                     Rest(duration: 0.75),
                     Telegraph(profile: Special("portal_kick"), duration: 0.95,
                         telegraph: Some((pose: Some("rest"), cue: None))),
-                    Strike(profile: Special("portal_kick"), duration: 1.7),
+                    Strike(profile: Special("portal_kick"), duration: 2.91),
                     Rest(duration: 0.65),
                 ] },
                 interrupts: [(on: OnPhaseEnter(phase: Phase1), cooldown_s: 0.0, enter: "first_pair")],
@@ -445,7 +445,7 @@
                         (weight: 1.5, when: Some(PlayerFar), steps: [
                             Telegraph(profile: Special("portal_kick"), duration: 0.95,
                                 telegraph: Some((pose: Some("rest"), cue: None))),
-                            Strike(profile: Special("portal_kick"), duration: 1.7),
+                            Strike(profile: Special("portal_kick"), duration: 2.91),
                             Rest(duration: 0.65),
                         ]),
                         (weight: 1.1, when: Some(PlayerFar), steps: [
@@ -512,7 +512,7 @@
                         (weight: 1.3, when: Some(PlayerFar), steps: [
                             Telegraph(profile: Special("portal_kick"), duration: 0.95,
                                 telegraph: Some((pose: Some("rest"), cue: None))),
-                            Strike(profile: Special("portal_kick"), duration: 1.7),
+                            Strike(profile: Special("portal_kick"), duration: 2.91),
                             Rest(duration: 0.65),
                         ]),
                         (weight: 1.3, when: None, steps: [

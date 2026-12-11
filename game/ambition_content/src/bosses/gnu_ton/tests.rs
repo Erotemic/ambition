@@ -1,85 +1,13 @@
-use super::*;
-use ambition_platformer2d::world::FeatureEcsWorldOverlay;
+use ambition_platformer2d_core as ae;
+use bevy::prelude::*;
 use ambition_boss_encounter::pattern::profile::BossBehaviorProfile;
 use ambition_boss_encounter::BossBehaviorProfileExt;
 use ambition_boss_encounter::BossClusterScratch;
-use ambition_platformer2d_runtime::world_overlay::rebuild_feature_ecs_world_overlay;
-use ambition_platformer2d_world::collision::world_with_sandbox_solids;
 
-/// The composited collision view (immutable base + this frame's overlay).
-/// The gate is now a derived overlay contributor, so the arena assertions
-/// read the VIEW — what player/actor collision actually sees — not the base.
-fn arena_view(app: &App) -> ae::World {
-    let base = &ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<
-        RoomGeometry,
-    >(app.world())
-    .expect("session room geometry")
-    .0;
-    let overlay = ambition_platformer2d::session::sole_live_room_component::<FeatureEcsWorldOverlay>(app.world()).expect("the live room has a collision overlay");
-    world_with_sandbox_solids(base, &[], overlay)
-}
 
-fn make_game_world(
-    name: &str,
-    ladders: Vec<ae::ClimbableRegion>,
-) -> ambition_platformer2d_core::RoomGeometry {
-    let world = ae::World::new(
-        name,
-        ae::Vec2::new(2_000.0, 2_000.0),
-        ae::Vec2::ZERO,
-        Vec::new(),
-    )
-    .with_climbable_regions(ladders);
-    ambition_platformer2d_core::RoomGeometry(world)
-}
 
-fn make_game_world_with_floor_gate(
-    name: &str,
-    ladders: Vec<ae::ClimbableRegion>,
-) -> ambition_platformer2d_core::RoomGeometry {
-    let gate_block = ae::Block::solid(
-        FLOOR_GATE_BLOCK_NAME,
-        ae::Vec2::new(112.0, 208.0),
-        ae::Vec2::new(48.0, 16.0),
-    );
-    let world = ae::World::new(
-        name,
-        ae::Vec2::new(2_000.0, 2_000.0),
-        ae::Vec2::ZERO,
-        vec![gate_block],
-    )
-    .with_climbable_regions(ladders);
-    ambition_platformer2d_core::RoomGeometry(world)
-}
 
-fn floor_gate_count(app: &App) -> usize {
-    arena_view(app)
-        .blocks
-        .iter()
-        .filter(|b| b.name == FLOOR_GATE_BLOCK_NAME)
-        .count()
-}
 
-/// The arena's encounter boss: the `gnu_ton_rider` scholar aboard the
-/// `giant_gnu` mount (ADR 0020 / G4). GNU-ton IS this boss — the fused
-/// single profile was torn down in the E6 teardown.
-fn spawn_gnu_ton_runtime(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> BossClusterScratch {
-    let behavior =
-        BossBehaviorProfile::from_data(&crate::bosses::shipped_boss_catalog(&sprite_content), "gnu_ton_rider");
-    let combat_size = ae::Vec2::new(54.0, 96.0);
-    let pos = ae::Vec2::new(500.0, 400.0);
-    let aabb = ae::Aabb::new(pos, combat_size * 0.5);
-    let catalog = crate::bosses::shipped_boss_catalog(&sprite_content);
-    let mut scratch = BossClusterScratch::new(&sprite_content,
-        &catalog,
-        "boss_gnu_ton_rider",
-        "GNU-ton",
-        aabb,
-        ambition_entity_catalog::placements::BossBrain::Dormant,
-    );
-    scratch.config.behavior = behavior;
-    scratch
-}
 
 /// A boss wearing the GIANT's sheet — the only sheet whose body geometry is
 /// authored PER ANIMATION. Since the ADR-0020 split the giant is a mount
@@ -147,123 +75,18 @@ fn giant_head_hurtbox_overlaps_the_body_envelope() {
     }
 }
 
-fn make_app(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, world: ambition_platformer2d_core::RoomGeometry) -> App {
-    make_app_authoring(world, &[&gnu_ton_placement(&sprite_content)])
-}
 
-/// The session room set of these tests: the arena, whose spec authors a
-/// GNU-ton placement for each id (as the shipped arena authors
-/// `hall.gnu_ton`), and one other room. A live room is the room its
-/// `LiveRoomDefinition` names, as in the game.
-fn room_set(placements: &[&str]) -> ambition_platformer2d_world::rooms::RoomSet {
-    let mut arena = ambition_platformer2d_world::rooms::RoomSpec::new(
-        ARENA_ROOM_NAME,
-        make_game_world(ARENA_ROOM_NAME, Vec::new()).0,
-    );
-    for id in placements {
-        arena.boss_spawns.push(ambition_platformer2d_world::rooms::Authored::new(
-            *id,
-            "GNU-ton",
-            ae::Aabb::new(ae::Vec2::new(500.0, 400.0), ae::Vec2::splat(40.0)),
-            ambition_entity_catalog::placements::BossBrain::PhaseScript { script_id: GNU_TON_ID.to_string() },
-        ));
-    }
-    let other = ambition_platformer2d_world::rooms::RoomSpec::new(
-        OTHER_ROOM,
-        make_game_world(OTHER_ROOM, Vec::new()).0,
-    );
-    ambition_platformer2d_world::rooms::RoomSet::from_parts_or_panic(ARENA_ROOM_NAME, vec![arena, other], Vec::new())
-}
 
-const OTHER_ROOM: &str = "some_other_room";
 
-/// The room `id` of the app's own session set, with the placements it holds.
-fn definition(app: &App, id: &str) -> ambition_platformer2d_world::rooms::LiveRoomDefinition {
-    ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<ambition_platformer2d_world::rooms::RoomSet>(app.world())
-        .and_then(|rooms| rooms.definition_by_id(id))
-        .expect("a room of the test set")
-}
 
-fn seat_room_set(app: &mut App, placements: &[&str]) {
-    app.world_mut().spawn((
-        ambition_platformer2d_shared_tangle::lifecycle::SessionRoot(
-            ambition_platformer2d_shared_tangle::lifecycle::SessionScopeId(1),
-        ),
-        room_set(placements),
-    ));
-}
 
-/// The app of one live room, the room `world` is named for.
-fn make_app_authoring(world: ambition_platformer2d_core::RoomGeometry, placements: &[&str]) -> App {
-    let mut app = App::new();
-    seat_room_set(&mut app, placements);
-    let seated = definition(&app, &world.0.name);
-    ambition_platformer2d::platformer::lifecycle::insert_live_room_component(
-        app.world_mut(),
-        world,
-    );
-    ambition_platformer2d::platformer::lifecycle::insert_live_room_component(app.world_mut(), seated);
-    ambition_platformer2d::session::insert_live_room_component(app.world_mut(), FeatureEcsWorldOverlay::default());
-    app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
-    // Mirror the production WorldPrep order: the overlay rebuild clears the
-    // per-frame contributions, then the gate re-derives them this frame.
-    app.add_systems(
-        Update,
-        (rebuild_feature_ecs_world_overlay, gate_gnu_ton_arena_ladder).chain(),
-    );
-    app
-}
 
-/// The boss dies, and the boss domain records its placement `Cleared`.
-fn kill(app: &mut App, boss: Entity) {
-    app.init_resource::<ambition_platformer2d::sprite_sheet::SpriteContent>();
-    let sprite_content = app.world().resource::<ambition_platformer2d::sprite_sheet::SpriteContent>().clone();
-    app.world_mut().get_mut::<ambition_characters::actor::BodyHealth>(boss).unwrap().health.current = 0;
-    record_defeat(app, &gnu_ton_placement(&sprite_content));
-}
 
-/// The save's record of a placement, as the boss domain writes it on the
-/// tick a death settles (and a replay retracts it).
-fn record(app: &mut App, placement: &str, state: ambition_persistence::save_data::PersistedEncounterState) {
-    app.world_mut()
-        .get_resource_or_insert_with(ambition_persistence::save::AmbitionGameSave::default)
-        .data_mut()
-        .set_boss(placement, state);
-}
 
-fn record_defeat(app: &mut App, placement: &str) {
-    record(app, placement, ambition_persistence::save_data::PersistedEncounterState::Cleared);
-}
 
-fn gnu_ton_placement(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent) -> String {
-    spawn_gnu_ton_runtime(&sprite_content).config.id.clone()
-}
 
-fn ladder_aabb() -> ae::Aabb {
-    ae::Aabb::new(ae::Vec2::new(136.0, 736.0), ae::Vec2::new(16.0, 512.0))
-}
 
-fn climbable_regions_len(app: &App) -> usize {
-    arena_view(app).climbable_regions.len()
-}
 
-#[test]
-fn ladder_is_hidden_on_entry_when_boss_is_alive() {
-
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world(ARENA_ROOM_NAME, vec![ladder]));
-    // Spawn an ECS boss in alive state, just like the real
-    // populate-bosses pass would.
-    app.world_mut()
-        .spawn(spawn_gnu_ton_runtime(&sprite_content).into_components());
-    app.update();
-    assert_eq!(
-        climbable_regions_len(&app),
-        0,
-        "ladder must be removed on first frame in arena while boss is alive"
-    );
-}
 
 /// G4 (ADR 0020): the reauthored arena spawns the LINKED PAIR — the
 /// `gnu_ton_rider` BossSpawn welded to the `giant_gnu` EnemySpawn mount via
@@ -287,7 +110,7 @@ fn arena_spawns_the_adr0020_linked_pair() {
     // conversion-level assertion (`convert_boss_spawn` → `mount_links`) light.
     project
         .levels
-        .retain(|level| level.identifier == ARENA_ROOM_NAME);
+        .retain(|level| level.identifier == "gnu_ton_arena");
     let room_set = project
         .to_room_set(
             &manifest,
@@ -297,7 +120,7 @@ fn arena_spawns_the_adr0020_linked_pair() {
     let arena = room_set
         .rooms()
         .iter()
-        .find(|r| r.id == ARENA_ROOM_NAME)
+        .find(|r| r.id == "gnu_ton_arena")
         .expect("gnu_ton_arena room exists");
 
     // Exactly one authored mount link: the rider BossSpawn → the giant mount.
@@ -345,334 +168,15 @@ fn arena_spawns_the_adr0020_linked_pair() {
     );
 }
 
-#[test]
-fn ladder_appears_when_boss_dies() {
-
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world(ARENA_ROOM_NAME, vec![ladder]));
-    let boss_entity = app
-        .world_mut()
-        .spawn(spawn_gnu_ton_runtime(&sprite_content).into_components())
-        .id();
-
-    // First tick: boss alive → ladder hidden.
-    app.update();
-    assert_eq!(climbable_regions_len(&app), 0);
-
-    // Kill the boss; next tick should add the ladder back.
-    kill(&mut app, boss_entity);
-    app.update();
-    let regions = &ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<
-        ambition_platformer2d_core::RoomGeometry,
-    >(app.world())
-    .expect("session room geometry")
-    .0
-    .climbable_regions;
-    assert_eq!(regions.len(), 1, "ladder should be back after defeat");
-    assert_eq!(regions[0].kind, ae::ClimbableKind::Ladder);
-}
-
-#[test]
-fn floor_gate_block_stays_while_boss_is_alive() {
-
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    // While the boss is alive the ladder_floor_gate block must
-    // remain in world.blocks — that's what physically blocks the
-    // player from climbing back up to the exit door mid-fight.
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world_with_floor_gate(
-        ARENA_ROOM_NAME,
-        vec![ladder],
-    ));
-    app.world_mut()
-        .spawn(spawn_gnu_ton_runtime(&sprite_content).into_components());
-    for _ in 0..5 {
-        app.update();
-    }
-    assert_eq!(
-        floor_gate_count(&app),
-        1,
-        "floor gate must stay while the boss is alive — otherwise \
-         the player can climb back out to skip the fight"
-    );
-}
-
-#[test]
-fn floor_gate_block_is_removed_on_boss_defeat() {
-
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    // The frame the boss dies, the named ladder_floor_gate block
-    // should be removed from world.blocks so the player can climb
-    // up the ladder and walk back to the exit door.
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world_with_floor_gate(
-        ARENA_ROOM_NAME,
-        vec![ladder],
-    ));
-    let boss_entity = app
-        .world_mut()
-        .spawn(spawn_gnu_ton_runtime(&sprite_content).into_components())
-        .id();
-    app.update();
-    assert_eq!(floor_gate_count(&app), 1);
-    kill(&mut app, boss_entity);
-    app.update();
-    assert_eq!(
-        floor_gate_count(&app),
-        0,
-        "floor gate must be dropped on defeat so the player can climb out"
-    );
-}
-
-#[test]
-fn ladder_is_not_added_when_no_boss_present() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    // Empty boss query ≠ defeat. The gate must NOT reveal the
-    // ladder just because the boss runtime hasn't spawned yet.
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world(ARENA_ROOM_NAME, vec![ladder]));
-    for _ in 0..5 {
-        app.update();
-    }
-    assert_eq!(
-        climbable_regions_len(&app),
-        0,
-        "no boss in world ≠ defeat; ladder must stay hidden"
-    );
-}
-
-#[test]
-fn non_arena_rooms_pass_climbables_through_untouched() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world(OTHER_ROOM, vec![ladder]));
-    for _ in 0..5 {
-        app.update();
-    }
-    assert_eq!(
-        climbable_regions_len(&app),
-        1,
-        "non-arena ladders must be left alone"
-    );
-}
-
-#[test]
-fn leaving_arena_resets_state_for_next_visit() {
 
 
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    // Visit 1: enter arena, boss dies, ladder revealed.
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world(ARENA_ROOM_NAME, vec![ladder.clone()]));
-    let boss_entity = app
-        .world_mut()
-        .spawn(spawn_gnu_ton_runtime(&sprite_content).into_components())
-        .id();
-    app.update();
-    kill(&mut app, boss_entity);
-    app.update();
-    assert_eq!(climbable_regions_len(&app), 1);
 
-    // Leave the arena: the live room is another room now.
-    let other = definition(&app, OTHER_ROOM);
-    *ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
-        ambition_platformer2d_world::rooms::LiveRoomDefinition,
-    >(app.world_mut())
-    .expect("the live room's definition") = other;
-    ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
-        ambition_platformer2d_core::RoomGeometry,
-    >(app.world_mut())
-    .expect("session room geometry")
-    .0 = ae::World::new(
-        OTHER_ROOM,
-        ae::Vec2::new(2_000.0, 2_000.0),
-        ae::Vec2::ZERO,
-        Vec::new(),
-    );
-    app.update();
 
-    // Re-enter the arena.
-    let arena = definition(&app, ARENA_ROOM_NAME);
-    *ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
-        ambition_platformer2d_world::rooms::LiveRoomDefinition,
-    >(app.world_mut())
-    .expect("the live room's definition") = arena;
-    ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
-        ambition_platformer2d_core::RoomGeometry,
-    >(app.world_mut())
-    .expect("session room geometry")
-    .0 = ae::World::new(
-        ARENA_ROOM_NAME,
-        ae::Vec2::new(2_000.0, 2_000.0),
-        ae::Vec2::ZERO,
-        Vec::new(),
-    )
-    .with_climbable_regions(vec![ladder]);
-    // The body is gone (a cleared placement is not built again). The
-    // record still says the fight is won.
-    app.world_mut().despawn(boss_entity);
-    app.update();
-    assert_eq!(climbable_regions_len(&app), 1, "re-entry after a won fight: the ladder is open");
 
-    // A replay retracts the defeat and builds him again: the fight is on.
-    record(&mut app, &gnu_ton_placement(&sprite_content), ambition_persistence::save_data::PersistedEncounterState::Untouched);
-    app.world_mut().spawn(spawn_gnu_ton_runtime(&sprite_content).into_components());
-    app.update();
-    assert_eq!(
-        climbable_regions_len(&app),
-        0,
-        "ladder must be hidden again on re-entry when the defeat was retracted"
-    );
-}
 
-/// ⭐ DEBT 13: THE ARENA OPENS ON THE RECORDED OUTCOME OF EVERY GNU-TON IN
-/// IT. Two GNU-tons in one arena: one dead body opened it while the other
-/// lived, and a corpse that went closed it again.
-#[test]
-fn two_gnu_tons_in_one_arena_open_it_only_when_both_are_beaten_and_it_stays_open() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app_authoring(
-        make_game_world_with_floor_gate(ARENA_ROOM_NAME, vec![ladder]),
-        &["boss_gnu_ton_a", "boss_gnu_ton_b"],
-    );
-    let bosses: Vec<(Entity, String)> = ["boss_gnu_ton_a", "boss_gnu_ton_b"]
-        .into_iter()
-        .map(|id| {
-            let mut scratch = spawn_gnu_ton_runtime(&sprite_content);
-            scratch.config.id = id.to_string();
-            (app.world_mut().spawn(scratch.into_components()).id(), id.to_string())
-        })
-        .collect();
-    app.update();
-    assert_eq!((climbable_regions_len(&app), floor_gate_count(&app)), (0, 1), "the premise: the fight is on");
 
-    // A dies and is recorded. B lives.
-    app.world_mut().get_mut::<ambition_characters::actor::BodyHealth>(bosses[0].0).unwrap().health.current = 0;
-    record_defeat(&mut app, &bosses[0].1);
-    app.update();
-    assert_eq!(
-        (climbable_regions_len(&app), floor_gate_count(&app)),
-        (0, 1),
-        "one GNU-ton of two is beaten: the arena stays shut"
-    );
 
-    app.world_mut().get_mut::<ambition_characters::actor::BodyHealth>(bosses[1].0).unwrap().health.current = 0;
-    record_defeat(&mut app, &bosses[1].1);
-    app.update();
-    assert_eq!((climbable_regions_len(&app), floor_gate_count(&app)), (1, 0), "both are beaten: open");
 
-    // Both bodies go. Their records stay, and so does the outcome.
-    for (entity, _) in &bosses {
-        app.world_mut().despawn(*entity);
-    }
-    app.update();
-    assert_eq!(
-        (climbable_regions_len(&app), floor_gate_count(&app)),
-        (1, 0),
-        "the outcome is the record, not the corpses"
-    );
-}
-
-/// The arena is the room whose spec id is the arena's, whatever its
-/// geometry is called: the shipped arena's geometry is "Ambition: gnu ton
-/// arena", and a gate that compared that name never ran in the game.
-#[test]
-fn the_arena_is_known_by_its_room_id_not_by_its_display_name() {
-
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world(ARENA_ROOM_NAME, vec![ladder]));
-    ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<
-        ambition_platformer2d_core::RoomGeometry,
-    >(app.world_mut())
-    .expect("session room geometry")
-    .0
-    .name = "Ambition: gnu ton arena".to_string();
-    app.world_mut().spawn(spawn_gnu_ton_runtime(&sprite_content).into_components());
-    app.update();
-    assert_eq!(climbable_regions_len(&app), 0, "the fight is on in the arena: the ladder is hidden");
-}
-
-/// A dead body with no record is not a won fight (a body a test or a script
-/// zeroed): the boss domain records the defeat when the death settles.
-#[test]
-fn a_dead_body_with_no_record_does_not_open_the_arena() {
-
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let ladder = ae::ClimbableRegion::ladder(ladder_aabb());
-    let mut app = make_app(&sprite_content, make_game_world(ARENA_ROOM_NAME, vec![ladder]));
-    let boss = app.world_mut().spawn(spawn_gnu_ton_runtime(&sprite_content).into_components()).id();
-    app.world_mut().get_mut::<ambition_characters::actor::BodyHealth>(boss).unwrap().health.current = 0;
-    for _ in 0..3 {
-        app.update();
-    }
-    assert_eq!(climbable_regions_len(&app), 0);
-}
-
-/// OW1 cut 7: each live arena gates its ladder by its own boss. Two live
-/// rooms are the arena: in #0 the boss lives, in #1 it is dead. The subject:
-/// #0's overlay hides the ladder and #1's opens it and its floor gate. When
-/// the gate read the sole live room, it did not run while two rooms were
-/// live, and neither room's ladder was hidden.
-#[test]
-fn each_live_arena_gates_its_ladder_by_its_own_boss() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
-    let (first, second) = (LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next());
-    let mut app = App::new();
-    seat_room_set(&mut app, &[]);
-    app.add_systems(
-        Update,
-        (rebuild_feature_ecs_world_overlay, gate_gnu_ton_arena_ladder).chain(),
-    );
-    for (room, alive) in [(first, true), (second, false)] {
-        let arena = definition(&app, ARENA_ROOM_NAME);
-        app.world_mut().spawn((
-            RoomInstanceRoot,
-            room,
-            arena,
-            make_game_world_with_floor_gate(ARENA_ROOM_NAME, vec![ae::ClimbableRegion::ladder(ladder_aabb())]),
-            FeatureEcsWorldOverlay::default(),
-        ));
-        // Two placements: the record of one is not the outcome of the other.
-        let mut scratch = spawn_gnu_ton_runtime(&sprite_content);
-        scratch.config.id = format!("boss_gnu_ton_{alive}");
-        let placement = scratch.config.id.clone();
-        let boss = app
-            .world_mut()
-            .spawn((scratch.into_components(), InRoomInstance(room)))
-            .id();
-        if !alive {
-            app.world_mut()
-                .get_mut::<ambition_characters::actor::BodyHealth>(boss)
-                .unwrap()
-                .health
-                .current = 0;
-            record_defeat(&mut app, &placement);
-        }
-    }
-    app.update();
-    let mut overlays: Vec<_> = app
-        .world_mut()
-        .query::<(&LiveRoomInstance, &FeatureEcsWorldOverlay)>()
-        .iter(app.world())
-        .map(|(room, overlay)| {
-            (
-                *room,
-                overlay.climbable_carves.len(),
-                overlay.removed_block_names.iter().any(|name| name == FLOOR_GATE_BLOCK_NAME),
-            )
-        })
-        .collect();
-    overlays.sort();
-    assert_eq!(
-        overlays,
-        vec![(first, 1, false), (second, 0, true)],
-        "(room, ladder carves, floor gate removed): each arena did not follow its own boss"
-    );
-}
 
 /// The choreography's rows against the sheets the game ships: the
 /// choreography is in the module crate, and the catalogs are here.

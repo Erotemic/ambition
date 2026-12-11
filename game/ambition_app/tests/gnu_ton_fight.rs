@@ -2253,10 +2253,10 @@ fn alive_again_he_takes_his_fists_back() {
     assert_eq!(held(&mut sim), vec![true, true], "alive again, he holds both fists");
 }
 
-/// The arena's exit this frame: (ladder carves, floor gate removed), from
-/// the overlay the gate writes on the live room's root. The arena is the one
-/// live room (its geometry is named "Ambition: gnu ton arena"; its room id is
-/// `gnu_ton_arena`).
+/// The arena's exit this frame: (ladder carves, floor gate open), from the
+/// overlay its two authored gates write on the live room's root
+/// (`LockWall`s waiting on `boss.encounter_won hall.gnu_ton`). The arena is
+/// the one live room (its room id is `gnu_ton_arena`).
 fn arena_exit(sim: &mut Platformer2dSimHarness) -> (usize, bool) {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<
@@ -2266,7 +2266,7 @@ fn arena_exit(sim: &mut Platformer2dSimHarness) -> (usize, bool) {
     let overlay = q.single(world).expect("one live room, the arena, with its overlay");
     (
         overlay.climbable_carves.len(),
-        overlay.removed_block_names.iter().any(|name| name == "ladder_floor_gate"),
+        !overlay.gate_solids.iter().any(|block| block.name == "gated_lock:gnu_ton_arena_floor_gate"),
     )
 }
 

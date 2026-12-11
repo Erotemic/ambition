@@ -291,9 +291,40 @@ table. One accepted difference: he runs at his own speed, not a hard-coded
 (passage, both lines, no death, the record kept) and the dev check
 `the_approach_leads_to_gnu_tons_arena` (the edge exit), both on demand.
 
-Next, actionable: the arena's ladder gate (`gate_gnu_ton_arena_ladder`)
-waits on a conjunction of two boss clears, which a condition line cannot say
-yet.
+The arena's ladder gate is authored since the fifth iteration (below).
+
+### Fifth iteration: GNU-ton as three actors (2026-12-10, in progress)
+
+The maintainer: the scholar and the two giants are three independent actors
+that cooperate; standing on a giant is not riding it. What the encounter
+still takes from the mount model (investigated before any change):
+
+| Mount piece | What it does for GNU-ton today | Needed? |
+| --- | --- | --- |
+| `mounted_on` on the scholar's `BossSpawn` → `RidingOn` + `Mounted` + `PoseOwnedExternally` | the saddle pin (`sync_riders_to_mounts`) carries him while he is "in his saddle" | no: his conductor already places him (`ConductedPose`) whenever he is off it; standing is the back's one-way ground |
+| `pilotable_mount_classes: ["giant"]` (`gnu_ton_rider` profile) → `CanPilot` | licence to board | no |
+| giant `class: "giant"` (`Mountable`) | the saddle point, rider steering (`steer_mount_from_rider`) | the saddle point is a place on its shoulder; steering: no (the conductor walks it) |
+| `MountViewPort` / `MountWalkPort` / `MountLaunchPort` / limb ports | the scholar's conductor reads and moves "the mount the boss rides" (`RidingOn`) | the reads and requests are needed; the addressing by ride is not |
+| `PoseHold::Ride` in `drive_bosses` | gives the saddle back after a drive | no, with no saddle |
+| `BackLedge` (back, ledges, drawn ledges, hump) | the surfaces Scout and the scholar stand on | yes; already independent of riding (the Hall's whole giant has them and is no mount) |
+
+Encounter completion: the arena gate reads each member's clear through the
+room's held view (`HeldSaveView`). `boss.cleared` reads the committed save,
+so translating the gate onto it would change what it means. GNU2 falls with
+the scholar only because it is an escort that wakes after him
+(`boss_successions`); a successor that is not an escort must be beaten.
+So the encounter's own rule, derived from authored successions and not from
+a game list, is: a boss and every successor that wakes after it are cleared.
+
+Plan, in order: (1) condition composition (`and`, `or`, `not`); (2) conditions
+asked in a room (a domain may answer as one room reads it), with
+`boss.cleared` and a new `boss.encounter_won` answering from the room's held
+view; (3) conditional geometry (ladders as well as solids) on condition
+lines, and the arena gate as authored geometry; (4) the scholar addresses
+his giants as encounter members, stands on their surfaces, and the mount
+link, licence and saddle pin leave the encounter; (5) the retreat's failure
+answers once; (6) workshop observations (who injured whom, a named breakable
+destroyed, who may take a story object).
 
 ## Constraints and completion
 

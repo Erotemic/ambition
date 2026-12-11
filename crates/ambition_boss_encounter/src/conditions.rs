@@ -16,6 +16,8 @@ use ambition_persistence::save_data::PersistedEncounterState;
 use ambition_platformer2d_shared_tangle::authored_logic::{
     AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, WhyNot,
 };
+use ambition_platformer2d_shared_tangle::lifecycle::{HeldSaveWrites, LiveRoomInstance, SaveBit};
+use ambition_platformer2d_world::rooms::RoomSet;
 use bevy::prelude::World;
 
 /// The domain segment every condition in this file is published under.
@@ -79,6 +81,84 @@ pub fn cleared(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
             },
         )
     })
+}
+
+/// `boss.cleared` as the live room `room` reads it: the defeat it holds of
+/// its own until it settles (rewound with the room), else the save's. The
+/// form a room's gate and a room's scene ask.
+pub fn cleared_in(world: &World, room: LiveRoomInstance, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(boss) = args[0].as_name() else {
+        return ConditionOutcome::unanswerable("`boss` must be a name");
+    };
+    let Some(state) = cleared_as_read(world, Some(room), boss) else {
+        return ConditionOutcome::unanswerable("no save layer is installed in this composition, so no boss outcome is recorded");
+    };
+    ConditionOutcome::from_bool(state.0, || WhyNot::new("boss.cleared", boss, state.1))
+}
+
+/// Whether `boss` is cleared as `room` reads it (or as the save has it,
+/// with no room), and, when it is not, why. `None` without a save.
+fn cleared_as_read(world: &World, room: Option<LiveRoomInstance>, boss: &str) -> Option<(bool, &'static str)> {
+    let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>()?;
+    let state = save.data().boss(boss);
+    let held = room.zip(world.get_resource::<HeldSaveWrites>()).and_then(|(room, held)| {
+        held.own(room, &SaveBit::BossCleared { placement: boss.to_owned(), defeat_quest: None })
+    });
+    Some(match held {
+        Some(true) => (true, ""),
+        Some(false) => (false, "this room took its defeat back"),
+        None => (state == PersistedEncounterState::Cleared, match state {
+            PersistedEncounterState::Untouched => "it has never been beaten",
+            PersistedEncounterState::Failed => "the last attempt ended in a death",
+            PersistedEncounterState::Cleared => "",
+        }),
+    })
+}
+
+/// `boss.encounter_won(boss)` — is the fight that starts at this boss won?
+pub fn encounter_won_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new(DOMAIN, "encounter_won"),
+        summary: "true once the named boss and every boss that wakes after it (its fight, as the rooms author it) are beaten; \
+                  asked in a room, as that room reads them",
+        params: &[BOSS],
+    }
+}
+
+/// `boss.encounter_won` — see [`encounter_won_descriptor`]. The fight is
+/// the authored succession ([`RoomSet::boss_succession_from`]): a boss that
+/// wakes after another is part of its fight, and an escort falls with the one
+/// it escorts, so a consumer asks one question of the fight rather than
+/// listing its members. Actors that are not bosses of it (the giants a boss
+/// fights beside) are not members.
+pub fn encounter_won(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    encounter_won_as_read(world, None, args)
+}
+
+/// `boss.encounter_won` as the live room `room` reads each member's defeat.
+pub fn encounter_won_in(world: &World, room: LiveRoomInstance, args: &[AuthoredArg]) -> ConditionOutcome {
+    encounter_won_as_read(world, Some(room), args)
+}
+
+fn encounter_won_as_read(world: &World, room: Option<LiveRoomInstance>, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(boss) = args[0].as_name() else {
+        return ConditionOutcome::unanswerable("`boss` must be a name");
+    };
+    let Some(fight) = world
+        .try_query_filtered::<&RoomSet, bevy::prelude::With<ambition_platformer2d_shared_tangle::lifecycle::SessionRoot>>()
+        .and_then(|mut rooms| rooms.iter(world).next().map(|rooms| rooms.boss_succession_from(boss)))
+    else {
+        return ConditionOutcome::unanswerable("no session holds the rooms, so no fight is authored");
+    };
+    for member in &fight {
+        let Some((cleared, why)) = cleared_as_read(world, room, member) else {
+            return ConditionOutcome::unanswerable("no save layer is installed in this composition, so no boss outcome is recorded");
+        };
+        if !cleared {
+            return ConditionOutcome::NotSatisfied(WhyNot::new("boss.encounter_won", boss, format!("{member}: {why}")));
+        }
+    }
+    ConditionOutcome::Satisfied
 }
 
 /// `boss.engaged(boss)` — has this boss come out of its sleep and its intro?
@@ -204,7 +284,8 @@ pub struct BossConditionsPlugin;
 impl bevy::prelude::Plugin for BossConditionsPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
-        app.publish_condition(cleared_descriptor(), cleared);
+        app.publish_room_condition(cleared_descriptor(), cleared, cleared_in);
+        app.publish_room_condition(encounter_won_descriptor(), encounter_won, encounter_won_in);
         app.publish_condition(engaged_descriptor(), engaged);
         app.publish_condition(past_first_phase_descriptor(), past_first_phase);
         app.publish_condition(at_rest_descriptor(), at_rest);

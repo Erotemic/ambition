@@ -54,6 +54,25 @@ Preparation resolves:
 Runtime consumers do not reparse authored text. Invalid calls are refused before
 they can become runtime work.
 
+A prepared condition is one domain question, or questions joined by `and` or
+`or` (one of the two per line, no parentheses), or one denied by `not`
+(2026-12-10). The words are the line's, read by the catalog alone; a line
+mixing the joins, a `not` out of place, and a missing question are refused
+at preparation. `PreparedCondition::questions()` lists each question, for a
+content check that validates arguments (the boss-placement check reads gate
+lines through it).
+
+### Condition scope
+
+A condition is asked of the world, of one subject (`ask_for`, a per-actor
+gate), or in one live room (`ask_in`, 2026-12-10). A domain whose answer
+depends on the room publishes a room form (`publish_room_condition`): the
+room's own held writes (`HeldSaveWrites`), which its rewind takes back, come
+before the committed save. A question without one answers alike everywhere.
+Every part of a composed line is asked in the same scope, so a line cannot
+mix a room's reading with another's. Customers: `boss.cleared`,
+`boss.encounter_won`; the lock walls ask in their room.
+
 ### No universal sequencer
 
 The earlier census found several legitimate control-flow shapes: monotonic

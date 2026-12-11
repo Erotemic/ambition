@@ -334,6 +334,11 @@ body live in the room. A corpse is not the evidence. A record retracted by a
 replay closes the arena again, and a rewind restores the record (the save is
 checksummed rollback state). Two live instances of the arena share their
 placements, so a recorded defeat is the outcome of both (a fact of the world).
+**Authored since 2026-12-10:** the rule is the boss domain's
+`boss.encounter_won hall.gnu_ton` (his fight: him and GNU2, which wakes after
+him), asked in the arena from its held reads; the floor gate and the ladder
+are two `LockWall` gates (`locks: Climbing` for the ladder), and the native
+gate system is gone.
 **Found on the way:** the gate compared the geometry's DISPLAY name
 ("Ambition: gnu ton arena") with the room id `gnu_ton_arena`. It never ran in
 the shipped game: the ladder was never hidden in the fight, and the floor

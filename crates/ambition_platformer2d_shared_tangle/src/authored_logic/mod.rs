@@ -401,12 +401,22 @@ pub type ConditionEvaluator = fn(&World, &[AuthoredArg]) -> ConditionOutcome;
 /// that climbs and solid for the one beside it.
 pub type SubjectConditionEvaluator = fn(&World, bevy::prelude::Entity, &[AuthoredArg]) -> ConditionOutcome;
 
+/// The same question as one live room reads it: a room that holds writes of
+/// its own until they settle (a boss it saw fall, rewound with it) answers
+/// from them, where the plain evaluator answers from what the world has
+/// committed. A question whose answer is the same in every room publishes no
+/// such form.
+pub type RoomConditionEvaluator =
+    fn(&World, crate::lifecycle::LiveRoomInstance, &[AuthoredArg]) -> ConditionOutcome;
+
 #[derive(Clone)]
 struct Registered {
     descriptor: ConditionDescriptor,
     evaluate: ConditionEvaluator,
     /// `None` for a question that is not about one subject (a world flag).
     evaluate_for: Option<SubjectConditionEvaluator>,
+    /// `None` for a question every room answers alike.
+    evaluate_in: Option<RoomConditionEvaluator>,
     /// The source file of the call that published it.
     published_at: &'static str,
 }
@@ -446,6 +456,7 @@ impl ConditionCatalog {
         descriptor: ConditionDescriptor,
         evaluate: ConditionEvaluator,
         evaluate_for: Option<SubjectConditionEvaluator>,
+        evaluate_in: Option<RoomConditionEvaluator>,
         published_at: &'static str,
     ) {
         let id = descriptor.id.clone();
@@ -461,6 +472,7 @@ impl ConditionCatalog {
                 descriptor,
                 evaluate,
                 evaluate_for,
+                evaluate_in,
                 published_at,
             },
         );
@@ -560,6 +572,28 @@ impl ConditionCatalog {
         self.rows.get(id).is_some_and(|row| row.evaluate_for.is_some())
     }
 
+    /// Whether `id` is answered as each room reads it
+    /// ([`RoomConditionEvaluator`]).
+    pub fn answers_in_a_room(&self, id: &ConditionId) -> bool {
+        self.rows.get(id).is_some_and(|row| row.evaluate_in.is_some())
+    }
+
+    /// [`Self::evaluate`] asked in the live room `room`: the domain's room
+    /// form when it publishes one, else its plain answer. The same checks and
+    /// the same recorded verdict.
+    pub fn evaluate_in(
+        &self,
+        world: &World,
+        id: &ConditionId,
+        room: crate::lifecycle::LiveRoomInstance,
+        args: &[AuthoredArg],
+        asked_by: &AuthoredAsk,
+    ) -> ConditionOutcome {
+        let outcome = self.answer_in(world, id, args, None, Some(room));
+        self.record(world, id, args, asked_by, &outcome);
+        outcome
+    }
+
     /// Ask a prepared question of one subject. `None` when the condition has
     /// no subject form, so the caller keeps the population answer. Private:
     /// the only way in is [`Self::ask_for`], whose arguments were checked when
@@ -583,6 +617,19 @@ impl ConditionCatalog {
         id: &ConditionId,
         args: &[AuthoredArg],
         subject: Option<bevy::prelude::Entity>,
+    ) -> ConditionOutcome {
+        self.answer_in(world, id, args, subject, None)
+    }
+
+    /// [`Self::answer`], in the live room `room` when there is one: a
+    /// question with a room form answers as that room reads it.
+    fn answer_in(
+        &self,
+        world: &World,
+        id: &ConditionId,
+        args: &[AuthoredArg],
+        subject: Option<bevy::prelude::Entity>,
+        room: Option<crate::lifecycle::LiveRoomInstance>,
     ) -> ConditionOutcome {
         let Some(row) = self.rows.get(id) else {
             return ConditionOutcome::unanswerable(format!(
@@ -609,7 +656,10 @@ impl ConditionCatalog {
             }
         }
         match (subject, row.evaluate_for) {
-            (None, _) => (row.evaluate)(world, args),
+            (None, _) => match room.zip(row.evaluate_in) {
+                Some((room, evaluate_in)) => evaluate_in(world, room, args),
+                None => (row.evaluate)(world, args),
+            },
             (Some(subject), Some(evaluate_for)) => evaluate_for(world, subject, args),
             (Some(_), None) => ConditionOutcome::unanswerable(format!("`{id}` cannot be asked of one subject")),
         }
@@ -1114,6 +1164,15 @@ pub trait PublishCondition {
         evaluate: ConditionEvaluator,
         evaluate_for: SubjectConditionEvaluator,
     ) -> &mut Self;
+
+    /// Publish a condition that a live room answers as it reads it
+    /// ([`RoomConditionEvaluator`]); `evaluate` is the committed answer.
+    fn publish_room_condition(
+        &mut self,
+        descriptor: ConditionDescriptor,
+        evaluate: ConditionEvaluator,
+        evaluate_in: RoomConditionEvaluator,
+    ) -> &mut Self;
 }
 
 impl PublishCondition for App {
@@ -1126,7 +1185,7 @@ impl PublishCondition for App {
         self.init_resource::<ConditionCatalog>();
         self.world_mut()
             .resource_mut::<ConditionCatalog>()
-            .publish(descriptor, evaluate, None, std::panic::Location::caller().file());
+            .publish(descriptor, evaluate, None, None, std::panic::Location::caller().file());
         self
     }
 
@@ -1140,7 +1199,21 @@ impl PublishCondition for App {
         self.init_resource::<ConditionCatalog>();
         self.world_mut()
             .resource_mut::<ConditionCatalog>()
-            .publish(descriptor, evaluate, Some(evaluate_for), std::panic::Location::caller().file());
+            .publish(descriptor, evaluate, Some(evaluate_for), None, std::panic::Location::caller().file());
+        self
+    }
+
+    #[track_caller]
+    fn publish_room_condition(
+        &mut self,
+        descriptor: ConditionDescriptor,
+        evaluate: ConditionEvaluator,
+        evaluate_in: RoomConditionEvaluator,
+    ) -> &mut Self {
+        self.init_resource::<ConditionCatalog>();
+        self.world_mut()
+            .resource_mut::<ConditionCatalog>()
+            .publish(descriptor, evaluate, None, Some(evaluate_in), std::panic::Location::caller().file());
         self
     }
 }

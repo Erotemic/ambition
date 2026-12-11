@@ -7,8 +7,11 @@
 //! runtime code does not retain or parse the authored source text. References are
 //! explicit namespaced [`SimId`] values.
 //!
-//! Preparation handles one whitespace-delimited call at a time. It is not an
-//! expression language, rule sequencer, or condition/command pairing.
+//! Preparation handles one whitespace-delimited call at a time. A condition
+//! line may join questions with `and` or `or` (one of the two per line) and
+//! put `not` before a question; that is the whole of its composition. It is
+//! not an expression language (no parentheses, no precedence), rule
+//! sequencer, or condition/command pairing.
 
 use bevy::prelude::World;
 
@@ -55,29 +58,128 @@ impl std::fmt::Display for PreparationError {
     }
 }
 
-/// One validated question, ready to be asked.
+/// One validated question, ready to be asked: a domain's question, or
+/// questions joined by `and`/`or`, or one denied by `not`.
 ///
 /// private fields and no public constructor — see this module's header on why
 /// that is what makes *"validation happens before runtime"* structural.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PreparedCondition {
-    id: ConditionId,
-    args: Vec<AuthoredArg>,
+    shape: Shape,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Shape {
+    Ask { id: ConditionId, args: Vec<AuthoredArg> },
+    All(Vec<PreparedCondition>),
+    Any(Vec<PreparedCondition>),
+    Not(Box<PreparedCondition>),
 }
 
 impl PreparedCondition {
-    pub fn id(&self) -> &ConditionId {
-        &self.id
+    /// The one domain question it asks, or `None` for questions joined or
+    /// denied.
+    pub fn asked(&self) -> Option<(&ConditionId, &[AuthoredArg])> {
+        match &self.shape {
+            Shape::Ask { id, args } => Some((id, args)),
+            _ => None,
+        }
     }
 
-    pub fn args(&self) -> &[AuthoredArg] {
-        &self.args
+    /// Every domain question it asks, in the order of its line: what a
+    /// content check reads to validate a question's arguments.
+    pub fn questions(&self) -> Vec<(&ConditionId, &[AuthoredArg])> {
+        match &self.shape {
+            Shape::Ask { id, args } => vec![(id, args.as_slice())],
+            Shape::All(parts) | Shape::Any(parts) => parts.iter().flat_map(Self::questions).collect(),
+            Shape::Not(part) => part.questions(),
+        }
     }
 
     /// This question with its invocation's roles bound. Refuses a role the
     /// invocation did not bind, naming the roles it did.
     pub fn bound(&self, roles: &RoleBindings) -> Result<Self, String> {
-        Ok(Self { id: self.id.clone(), args: roles.bind_args(&self.args).map_err(|why| format!("`{}`: {why}", self.id))? })
+        let each = |parts: &[PreparedCondition]| parts.iter().map(|part| part.bound(roles)).collect::<Result<Vec<_>, _>>();
+        let shape = match &self.shape {
+            Shape::Ask { id, args } => Shape::Ask {
+                id: id.clone(),
+                args: roles.bind_args(args).map_err(|why| format!("`{id}`: {why}"))?,
+            },
+            Shape::All(parts) => Shape::All(each(parts)?),
+            Shape::Any(parts) => Shape::Any(each(parts)?),
+            Shape::Not(part) => Shape::Not(Box::new(part.bound(roles)?)),
+        };
+        Ok(Self { shape })
+    }
+
+    /// Whether some question in it can be asked of one subject
+    /// ([`ConditionCatalog::ask_for`]).
+    pub fn answers_for_a_subject(&self, catalog: &ConditionCatalog) -> bool {
+        match &self.shape {
+            Shape::Ask { id, .. } => catalog.answers_for_a_subject(id),
+            Shape::All(parts) | Shape::Any(parts) => parts.iter().any(|part| part.answers_for_a_subject(catalog)),
+            Shape::Not(part) => part.answers_for_a_subject(catalog),
+        }
+    }
+
+    /// The one answer of its parts, each asked in the same context, so a
+    /// line's questions answer about the same room, roles and subject.
+    /// Every part is asked (each answer is recorded); none is skipped.
+    ///
+    /// * `and`: one part that cannot be answered makes the line unanswerable
+    ///   (it does not pass, and says why); else the first `no` is its why.
+    /// * `or`: one `yes` is enough; else a part that cannot be answered makes
+    ///   the line unanswerable; else no, naming each part's why.
+    /// * `not`: yes and no change places; unanswerable stays unanswerable.
+    fn answer(&self, ask: &mut impl FnMut(&ConditionId, &[AuthoredArg]) -> ConditionOutcome) -> ConditionOutcome {
+        match &self.shape {
+            Shape::Ask { id, args } => ask(id, args),
+            Shape::All(parts) => {
+                let answers: Vec<_> = parts.iter().map(|part| part.answer(ask)).collect();
+                if let Some(unanswerable) = answers.iter().find(|a| matches!(a, ConditionOutcome::Unanswerable(_))) {
+                    return unanswerable.clone();
+                }
+                answers.into_iter().find(|a| !matches!(a, ConditionOutcome::Satisfied)).unwrap_or(ConditionOutcome::Satisfied)
+            }
+            Shape::Any(parts) => {
+                let answers: Vec<_> = parts.iter().map(|part| part.answer(ask)).collect();
+                if answers.iter().any(|a| matches!(a, ConditionOutcome::Satisfied)) {
+                    return ConditionOutcome::Satisfied;
+                }
+                if let Some(unanswerable) = answers.iter().find(|a| matches!(a, ConditionOutcome::Unanswerable(_))) {
+                    return unanswerable.clone();
+                }
+                let whys: Vec<_> = answers.into_iter().filter_map(|a| match a {
+                    ConditionOutcome::NotSatisfied(why) => Some(why),
+                    _ => None,
+                }).collect();
+                ConditionOutcome::NotSatisfied(super::WhyNot::new(
+                    "or",
+                    self.describe(),
+                    whys.iter().map(|why| format!("{} {}: {}", why.term, why.subject, why.observed)).collect::<Vec<_>>().join("; "),
+                ))
+            }
+            Shape::Not(part) => match part.answer(ask) {
+                ConditionOutcome::Satisfied => ConditionOutcome::NotSatisfied(super::WhyNot::new(
+                    "not",
+                    part.describe(),
+                    "it holds",
+                )),
+                ConditionOutcome::NotSatisfied(_) => ConditionOutcome::Satisfied,
+                unanswerable => unanswerable,
+            },
+        }
+    }
+
+    /// The line it was prepared from, as ids (no argument values).
+    fn describe(&self) -> String {
+        let join = |parts: &[PreparedCondition], word: &str| parts.iter().map(Self::describe).collect::<Vec<_>>().join(word);
+        match &self.shape {
+            Shape::Ask { id, .. } => id.to_string(),
+            Shape::All(parts) => join(parts, " and "),
+            Shape::Any(parts) => join(parts, " or "),
+            Shape::Not(part) => format!("not {}", part.describe()),
+        }
     }
 }
 
@@ -135,20 +237,52 @@ impl ConditionCatalog {
             ));
         };
         let args = prepare_args(&source, id.as_str(), descriptor.params, args)?;
-        Ok(PreparedCondition { id, args })
+        Ok(PreparedCondition { shape: Shape::Ask { id, args } })
     }
 
     /// Prepare one question from a whole authored line — `"world.flag_set
-    /// bob_field_survey_received"`.
+    /// bob_field_survey_received"` — or questions joined by `and` or `or`
+    /// (`"boss.cleared a and not world.flag_set b"`). A line joins with one
+    /// of the two words; `not` denies the one question after it. The words
+    /// are not arguments.
     pub fn prepare_line(&self, source: &str) -> Result<PreparedCondition, PreparationError> {
-        let (raw_id, args) = split_line(source)?;
-        let Some(id) = ConditionId::parse(raw_id) else {
+        let words: Vec<&str> = source.split_whitespace().collect();
+        let joins: Vec<&str> = words.iter().copied().filter(|word| matches!(*word, "and" | "or")).collect();
+        let Some(&join) = joins.first() else {
+            return self.prepare_term(source, &words);
+        };
+        if joins.iter().any(|other| *other != join) {
             return Err(PreparationError::new(
                 source,
-                format!("{raw_id:?} is not a `domain.question` id"),
+                "a line joins its questions with `and` or with `or`, not both: \
+                 a line has no parentheses to say which comes first",
             ));
+        }
+        let parts = words
+            .split(|word| *word == join)
+            .map(|term| self.prepare_term(source, term))
+            .collect::<Result<Vec<_>, _>>()?;
+        let shape = if join == "and" { Shape::All(parts) } else { Shape::Any(parts) };
+        Ok(PreparedCondition { shape })
+    }
+
+    /// One question of a line, maybe denied: `[not] <id> <arg>…`.
+    fn prepare_term(&self, source: &str, words: &[&str]) -> Result<PreparedCondition, PreparationError> {
+        let (denied, words) = match words.split_first() {
+            Some((&"not", rest)) => (true, rest),
+            _ => (false, words),
         };
-        self.prepare(id, &args)
+        let Some((raw_id, args)) = words.split_first() else {
+            return Err(PreparationError::new(source, "a question is missing: `and`, `or` or `not` with nothing to ask"));
+        };
+        if words.contains(&"not") {
+            return Err(PreparationError::new(source, "`not` comes once, before the question it denies"));
+        }
+        let Some(id) = ConditionId::parse(raw_id) else {
+            return Err(PreparationError::new(source, format!("{raw_id:?} is not a `domain.question` id")));
+        };
+        let asked = self.prepare(id, args)?;
+        Ok(if denied { PreparedCondition { shape: Shape::Not(Box::new(asked)) } } else { asked })
     }
 
     /// Ask a prepared question.
@@ -161,17 +295,37 @@ impl ConditionCatalog {
         prepared: &PreparedCondition,
         asked_by: &super::AuthoredAsk,
     ) -> ConditionOutcome {
-        self.evaluate(world, &prepared.id, &prepared.args, asked_by)
+        prepared.answer(&mut |id, args| self.evaluate(world, id, args, asked_by))
+    }
+
+    /// Ask a prepared question in the live room `room`: each question in it
+    /// that a room answers as it reads it is answered so
+    /// ([`Self::evaluate_in`]); the others as the world answers them.
+    pub fn ask_in(
+        &self,
+        world: &World,
+        prepared: &PreparedCondition,
+        room: crate::lifecycle::LiveRoomInstance,
+        asked_by: &super::AuthoredAsk,
+    ) -> ConditionOutcome {
+        prepared.answer(&mut |id, args| self.evaluate_in(world, id, room, args, asked_by))
     }
 
     /// Ask a prepared question of one subject; see [`Self::evaluate_for`].
+    /// `None` when no question in it has a subject form; else each question
+    /// that has one is asked of the subject, and the others of the world.
     pub fn ask_for(
         &self,
         world: &World,
         prepared: &PreparedCondition,
         subject: bevy::prelude::Entity,
     ) -> Option<ConditionOutcome> {
-        self.evaluate_for(world, &prepared.id, subject, &prepared.args)
+        if !prepared.answers_for_a_subject(self) {
+            return None;
+        }
+        Some(prepared.answer(&mut |id, args| {
+            self.evaluate_for(world, id, subject, args).unwrap_or_else(|| self.answer(world, id, args, None))
+        }))
     }
 }
 

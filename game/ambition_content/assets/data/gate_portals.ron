@@ -157,6 +157,11 @@
         ring_sprite_name: "Lobby Gate Ring",
     ),
     // The Frontier's ring, on Pad Three of Dry Dock (LEADENSADDLE).
+    "frontier_capital_gate": (
+        command: Dialed,
+        portal_sprite_name: "Iron Road Gate Portal",
+        ring_sprite_name: "Iron Road Gate Ring",
+    ),
     "frontier_pad_gate": (
         command: Dialed,
         portal_sprite_name: "Pad Three Gate Portal",

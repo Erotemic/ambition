@@ -72,6 +72,7 @@
         // The Frontier's auxiliary terminal at Halfway Siding, on the gulch
         // rim west of Dry Dock (`techno-western-frontier-first-slice.md`).
         (id: "halfway_siding", name: "Halfway Siding Auxiliary Terminal", dimension: "frontier"),
+        (id: "western_capital_civic", name: "Western Capital Civic Concourse", dimension: "frontier"),
         // The Business dimension's city, Capital
         // (`docs/planning/game/business-dimension.md`).
         (id: "founders_plaza", name: "Founders' Plaza Gate", dimension: "business"),
@@ -440,6 +441,15 @@
             address: Some("SIDING"),
             terminal: Some("frontier_siding_terminal"),
             note: "Auxiliary gate. Rest at the inn before travelling on.",
+        ),
+        (
+            zone: "frontier_capital_gate",
+            name: "Western Capital, Civic Concourse",
+            facility: "western_capital_civic",
+            room: "frontier_capital_civic",
+            address: Some("SIDELINE"),
+            terminal: Some("frontier_capital_terminal"),
+            note: "Public gate at the Civic Concourse.",
         ),
         // ── Business (Capital) ───────────────────────────────────────────
         // Founders' Plaza, by the Founder's fountain

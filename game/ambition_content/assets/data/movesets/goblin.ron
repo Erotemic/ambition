@@ -154,7 +154,7 @@
                                             launch_dir: None,
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),
@@ -1156,6 +1156,30 @@
                                 ),
                                 (
                                     start_s: 0.05,
+                                    end_s: 0.10,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (24.0, -2.0),
+                                                half_extents: (16.0, 20.0),
+                                            ),
+                                            damage: 6,
+                                            knockback: 75.0,
+                                            knockback_growth: Some(1.5),
+                                            launch_dir: Some((0.92, -0.39)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.10,
                                     end_s: 0.14,
                                     tag: Active,
                                     volumes: [
@@ -1170,7 +1194,7 @@
                                             launch_dir: Some((0.92, -0.39)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),

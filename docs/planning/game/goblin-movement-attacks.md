@@ -35,6 +35,14 @@ region opens on the high cut, then follows the blade down. Both regions
 belong to the same strike. The home and Smash clocks sample the same two
 poses. The left-facing home take hit Scout once.
 
+The jab draws the point forward on its first active frame. The rolling
+dash opens its first strike at the forehead, then samples the next head
+pose in the same strike. Both moves use the body's artwork for contact.
+Across all three skins, the jab hit for 2 at 30 px and missed at 44 px.
+The running dash hit for 6 at 44 px and missed at 188 px. A Medium
+left-facing take shows the head leading the dash while the body travels
+left through both active poses.
+
 The spearman and brute now have two stance bindings. The spear thrust and
 shoulder check take the running press. The haft jab and maul take the
 standing press. The haft cap is active from 0.22 to 0.32 seconds. The

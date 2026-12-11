@@ -957,12 +957,24 @@ fn render_pair(
     } else {
         (None, None)
     };
-    let prepared = quiet && move_exercise::prepare(app, verb)
-        && (req.target_offset.is_some() || move_exercise::stage_airborne(app, verb));
-
     let scenario = ScenarioRoles::from_seats(app.world_mut(), 0, 1);
     let subject_entity = scenario.subject()
         .ok_or_else(|| format!("no body in seat zero for '{character}'"))?;
+    let face_left = |app: &mut App| {
+        if req.face_left {
+            if let Some(mut kin) = app.world_mut().get_mut::<
+                ambition_platformer2d::actor::BodyKinematics,
+            >(subject_entity) {
+                kin.facing = -1.0;
+            }
+        }
+    };
+    // Set the run direction before the fighter gains speed.
+    if verb.run_up {
+        face_left(app);
+    }
+    let prepared = quiet && move_exercise::prepare(app, verb)
+        && (req.target_offset.is_some() || move_exercise::stage_airborne(app, verb));
     if req.home || req.source_moveset {
         let home = app
             .world()
@@ -986,17 +998,8 @@ fn render_pair(
         app.world_mut().entity_mut(subject_entity)
             .insert(ambition_platformer2d::combat::held_items::HeldItem::own(spec));
     }
-    if req.face_left {
-        let world = app.world_mut();
-        let mut seats = world.query::<(
-            &ambition_platformer2d::actor::MatchSeat,
-            &mut ambition_platformer2d::actor::BodyKinematics,
-        )>();
-        for (seat, mut kin) in seats.iter_mut(world) {
-            if seat.0 == 0 {
-                kin.facing = -1.0;
-            }
-        }
+    if !verb.run_up {
+        face_left(app);
     }
     let target_offset_at_press = match req.target_offset {
         Some(offset) => Some(move_exercise::stage_target_offset(app, &scenario, offset)

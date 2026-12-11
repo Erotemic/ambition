@@ -1,0 +1,40 @@
+// Jon (2026-10-22): the wolf "fades between attacks".
+// It stays solid until it completes its landing.
+(
+    schema_version: 1,
+    entities: [(
+        id: "npc_evil_spectral_wolf",
+        contracts: (moveset: Some((
+            verbs: {"attack": "spectral_wolf_lunge"},
+            moves: [(
+                id: "spectral_wolf_lunge",
+                display_name: Some("Spectral Lunge"),
+                clip: (clip: "attack_side"),
+                duration_s: 1.04,
+                windows: [
+                    (start_s: 0.0, end_s: 0.416, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.416, end_s: 0.52, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (40.0, -2.0), half_extents: (11.0, 7.0)),
+                        depicted_by_owner: true,
+                        damage: 1, knockback: 182.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.25)),
+                    )]),
+                    (start_s: 0.52, end_s: 0.624, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (42.0, 3.0), half_extents: (10.0, 6.0)),
+                        depicted_by_owner: true,
+                        damage: 1, knockback: 182.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.25)),
+                    )]),
+                    (start_s: 0.624, end_s: 1.04, tag: Recovery, volumes: [], motion_scale: 0.0),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.416, kind: Impulse(local: (145.0, -65.0), mode: Set)),
+                    (at_s: 0.416, kind: HoldVelocity(seconds: 0.20)),
+                    (at_s: 0.624, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                ],
+                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    )],
+)

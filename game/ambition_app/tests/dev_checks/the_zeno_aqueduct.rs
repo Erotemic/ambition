@@ -24,14 +24,17 @@ fn the_aqueduct_runs_from_town_out_to_zenos_reservoir_and_back() {
     go(&mut app, ZENO, Some("math_aqueduct_end_west"));
 }
 
-/// The Fractal Woods: out of town east of the summit. The player starts at
-/// the woods' west end, walks by keys west onto the summit, and back east.
+/// Walk from the Fractal Woods across the two ridge districts and back.
 #[test]
 #[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_fractal_woods_lie_east_of_the_summit() {
     let mut app = a_session_in("math_fractal_woods");
-    go(&mut app, STREET, Some("math_fractal_woods_west"));
-    go(&mut app, "math_fractal_woods", Some("math_town_street_summit_east"));
+    go(&mut app, "math_counting_gardens", Some("math_fractal_woods_west"));
+    go(&mut app, "math_tessellation_commons", Some("math_counting_gardens_west"));
+    go(&mut app, STREET, Some("math_tessellation_commons_west"));
+    go(&mut app, "math_tessellation_commons", Some("math_town_street_summit_east"));
+    go(&mut app, "math_counting_gardens", Some("math_tessellation_commons_east"));
+    go(&mut app, "math_fractal_woods", Some("math_counting_gardens_east"));
 }
 
 /// Ivo keeps the Fractal Woods (`math.yarn` `woods_ivo`).

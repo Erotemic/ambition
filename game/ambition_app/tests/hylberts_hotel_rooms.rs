@@ -1363,8 +1363,8 @@ mod carried {
         settle(&mut sim, 60);
         assert!(custody(&sim, item).is_some_and(|custody| custody.in_world()), "put down in the lobby");
         let dropped = pos(&sim, item);
-        // Out to the street and back: the lobby is built again.
-        assert_eq!(through(&mut sim, "math_hotel_lobby_door"), "math_town_street");
+        // Re-enter the lobby from Gate Bluff.
+        assert_eq!(through(&mut sim, "math_hotel_lobby_door"), "math_aqueduct_end");
         assert_eq!(occurrences(&mut sim, &authored), Vec::<Entity>::new(), "the apple left with the lobby");
         assert_eq!(through(&mut sim, "math_hotel_lobby_street"), super::LOBBY);
         let back = occurrences(&mut sim, &authored);

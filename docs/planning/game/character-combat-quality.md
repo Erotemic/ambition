@@ -554,6 +554,22 @@ blocked frontal strike still triggers a shield bash. Scout stepped
 out of the sweep and hit the Warden while the shield was low.
 [Live review](enemy-patterns.md#shock-warden).
 
+**Castle Swordsman and Clubman.** The sabre threatens a narrow
+lane. The club follows the descending head and leaves the Clubman
+bent forward in recovery. Scout avoided and punished each attack.
+[Live review](enemy-patterns.md#swordsman-and-clubman).
+
+**Searchlight Crawler.** The lamp marks the warning. The front
+claws thrust while the other legs hold the chassis in place.
+The strike landed in both directions in the Gatehouse and on the
+Tower platform.
+[Live review](enemy-patterns.md#searchlight-crawler).
+
+**Spectral Wolf.** The wolf becomes solid to show the lunge. Its jaws
+can hit only during the bite. It stays visible through the landing so
+Scout can step in and hit it before it fades.
+[Live review](enemy-patterns.md#spectral-wolf).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

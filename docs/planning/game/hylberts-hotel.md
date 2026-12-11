@@ -30,6 +30,12 @@ go back.
 
 ## Current behaviour
 
+**Entrance.** From the Gate Hall, take the stairs on Euclid Street up to the
+aqueduct and walk west to Gate Bluff. The hotel stands above the deck. Its
+exterior repeats one enclosed turn with six bays and a short stair. The
+numbers at the bends mark the turns. The helix keeps the same width as it
+rises out of view.
+
 **Addresses.** `hotel/floor/<f>`, `hotel/guest/<n>`, `hotel/courtyard/<k>`
 (canonical decimal, `game/ambition_content/src/hotel/`). Room n is on floor
 (n − 1) div 6 at door (n − 1) mod 6, counted from the lift at the west end.
@@ -54,7 +60,7 @@ Templates (`math_hotel_corridor`, `math_hotel_floor`, the guest and resident
 rooms; `make_specs.py`) author no exits; `hotel::validate` refuses one that
 does, and a generated zone that leads nowhere.
 
-**Lobby.** The street door, Hylbert at the desk, the bellhop, the register
+**Lobby.** The door to Gate Bluff, Hylbert at the desk, the bellhop, the register
 (Girdle's encoding), the guest directory (the named guests' rooms), the
 ballroom, the lift's brass doors (LIFT plaque, a lit call button) and the
 cold stone arch of the spectral wing, whose way back leads to the arch.

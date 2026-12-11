@@ -1,0 +1,76 @@
+// A close thrust with the sabre and a committed overhead swing with the club.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_fascist_swordsman",
+            contracts: (moveset: Some((
+                verbs: {"attack": "castle_sabre_thrust"},
+                moves: [(
+                    id: "castle_sabre_thrust",
+                    display_name: Some("Sabre Thrust"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 0.85,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.29, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.29, end_s: 0.34, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (34.0, 7.0), half_extents: (15.0, 3.2)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 174.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)),
+                        )]),
+                        (start_s: 0.34, end_s: 0.51, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (38.0, 7.0), half_extents: (15.0, 3.2)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 174.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)),
+                        )]),
+                        (start_s: 0.51, end_s: 0.85, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.29, kind: Impulse(local: (150.0, 0.0), mode: Set)),
+                        (at_s: 0.29, kind: HoldVelocity(seconds: 0.12)),
+                        (at_s: 0.41, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "npc_fascist_clubman",
+            contracts: (moveset: Some((
+                verbs: {"attack": "castle_club_drop"},
+                moves: [(
+                    id: "castle_club_drop",
+                    display_name: Some("Club Drop"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 1.64,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.78, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.78, end_s: 0.87, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (40.0, 11.0), radius: 6.0),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 250.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.26)),
+                        )]),
+                        (start_s: 0.87, end_s: 0.98, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (41.0, 25.0), radius: 6.0),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 250.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.26)),
+                        )]),
+                        (start_s: 0.98, end_s: 1.64, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.78, kind: Impulse(local: (96.0, 0.0), mode: Set)),
+                        (at_s: 0.78, kind: HoldVelocity(seconds: 0.12)),
+                        (at_s: 0.90, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

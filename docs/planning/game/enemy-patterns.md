@@ -236,7 +236,7 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   - the fascist swordsman (a quick sabre thrust from range);
   - the fascist clubman (club high for a long time, then a slam he is winded after).
 - **Shock warden:** redrawn, with a planted guard.
-- **Notice and windup rows:** the base conscript, the enforcer, the warden, the attack hound, the failed prototype and the searchlight crawler have them too.
+- **Notice and attack warnings:** the base conscript, the enforcer, the warden, the attack hound, the failed prototype and the searchlight crawler use them too.
 - **The attack hound** bites standing; coming in at a run it lunges (a crouch, then a low 180 px spring; `movesets/evil_attack_hound.ron`).
 
 Tests: `castle_godwin_variants` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
@@ -346,6 +346,64 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --renderer plane --player-at 1551,667@40 --at-tick 75 --frames 28 --stride 3 \
   --player-holds right@103 --player-holds none@119 --player-holds left@129 \
   --player-holds attack@147 --player-holds none@148
+```
+
+### Swordsman and Clubman
+
+The Swordsman draws back the sabre, then thrusts low along a narrow
+lane. The Barracks thrust landed in both directions for 2 HP on Hard.
+Scout stepped out of the lane and hit back at ticks 124 and 208 in
+separate takes, each with 60 HP.
+
+The Clubman holds the club overhead before the drop. The strike
+follows the head through its descent and ends while the Clubman is
+still bent over the club. It landed for 4 HP on Hard in the Barracks
+and in the opposite direction on Searchlight Ridge. Scout stepped
+out of the drop and hit during recovery at tick 117 on the Ridge
+with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_barracks player target/sword-counter.png 864x486 \
+  --renderer plane --player-at 1839,551.6@40 --at-tick 71 --frames 25 --stride 3 \
+  --player-holds right@84 --player-holds none@91 --player-holds left@107 \
+  --player-holds attack@122 --player-holds none@123
+```
+
+### Searchlight Crawler
+
+The Gatehouse crawler used to hurt Scout on contact before its
+strike arrived. It now draws back its front claws as the lamp turns
+red. The claws thrust forward, then plant again. The strike landed
+for 2 HP on Hard in both directions in the Gatehouse and on the
+Tower platform. Scout stepped out of the strike and hit back at
+tick 125 with 60 HP in the Gatehouse. The renderer tests cover its
+gait on floors, ramps, walls, and ceilings.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_gatehouse player target/searchlight-counter.png 864x486 \
+  --renderer plane --player-at 1519,681@40 --at-tick 65 --frames 25 --stride 3 \
+  --player-holds right@77 --player-holds none@85 --player-holds left@107 \
+  --player-holds attack@123 --player-holds none@124
+```
+
+### Spectral Wolf
+
+The wolf used to hurt Scout on touch during the warning. That hit
+gave Scout immunity before the bite arrived. The wolf now plants its
+paws as it becomes solid, springs with its jaws forward, and stays
+visible through the landing. The lunges hit for 2 HP on Hard at tick
+78 in the Gate Forest and tick 72 in the Founders' Crypt. Scout stepped
+out and struck the wolf during its recovery at tick 102 with 60 HP in
+the Crypt.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  evil_founders_crypt player target/spectral-wolf-counter.png 864x486 \
+  --renderer plane --player-at 884.9424,484@40 --at-tick 42 --frames 26 --stride 3 \
+  --player-holds right@57 --player-holds none@69 --player-holds left@82 \
+  --player-holds attack@100 --player-holds none@101
 ```
 
 ## GNU-ton's works (2026-10-30)

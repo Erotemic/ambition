@@ -8,6 +8,13 @@ pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d
     ambition_cutscene::register_rollback_state(registrar);
     crate::script_port::register_rollback_state(registrar);
     registrar.rollback_component_clone::<crate::SceneReserved>(OWNER, "item.scene_reserved");
+    // Whether a scene holds a live room, on its root: the story tick reads it
+    // before this phase runs, so it rewinds with the room.
+    registrar.rollback_component_clone_probed::<ambition_platformer2d_shared_tangle::lifecycle::SceneHold>(
+        OWNER,
+        "room.scene_hold",
+        ambition_platformer2d_shared_tangle::lifecycle::scene_hold_probe,
+    );
     // A cutscene's `WaitFor` answer is asked fresh each tick before the
     // playback reads it, and the refusals are the library's load-time check.
     registrar.declare_rollback_derived_resource::<crate::CutsceneWaitAnswer>(

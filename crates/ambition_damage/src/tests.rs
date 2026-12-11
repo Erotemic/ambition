@@ -111,6 +111,7 @@ fn resolver_ignores_a_hit_inside_the_i_frame_window() {
     let mut health = test_health(5);
     let pos = ae::Vec2::new(100.0, 200.0);
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -140,6 +141,7 @@ fn resolver_ignores_a_hit_on_a_dead_body() {
     health.damage(5);
     let pos = ae::Vec2::new(100.0, 200.0);
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -166,6 +168,7 @@ fn resolver_shield_blocks_a_faced_hit_and_arms_the_guard_i_frame() {
     let mut health = test_health(5);
     let pos = ae::Vec2::new(100.0, 200.0);
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -199,6 +202,7 @@ fn resolver_shield_blocks_a_faced_hit_and_arms_the_guard_i_frame() {
     // A hit from BEHIND the guard still lands.
     let mut combat = BodyCombat::default();
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -237,6 +241,7 @@ fn resolver_scales_damage_arms_feel_and_floors_at_one() {
     let mut health = test_health(10);
     let pos = ae::Vec2::new(0.0, 0.0);
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -267,6 +272,7 @@ fn resolver_scales_damage_arms_feel_and_floors_at_one() {
     // A landed hit always deals at least 1 (assist can't zero it out).
     let mut combat = BodyCombat::default();
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -299,6 +305,7 @@ fn resolver_reports_death_and_never_dies_takes_no_damage() {
     let mut health = test_health(2);
     let pos = ae::Vec2::new(0.0, 0.0);
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -329,6 +336,7 @@ fn resolver_reports_death_and_never_dies_takes_no_damage() {
     let mut combat = BodyCombat::default();
     let mut health = test_health(2);
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -355,6 +363,7 @@ fn resolver_reports_death_and_never_dies_takes_no_damage() {
     // A headless body with no health component is damaged-but-undying.
     let mut combat = BodyCombat::default();
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         None,
         None,
@@ -951,6 +960,7 @@ fn a3_worn_armor_absorbs_a_hit_downgrades_then_the_next_hit_damages_hp() {
     // First hit: the mushroom absorbs it. Zero HP loss, the row downgrades to
     // small, and the SAME brief i-frames any hit arms are armed.
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         Some(&mut worn),
@@ -983,6 +993,7 @@ fn a3_worn_armor_absorbs_a_hit_downgrades_then_the_next_hit_damages_hp() {
     // no armor, so this hit reaches HP.
     combat.damage_invuln_timer = 0.0;
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         Some(&mut worn),
@@ -1243,6 +1254,7 @@ fn wallet_shield_spends_currency_before_a_lethal_hit_reaches_health() {
     let pos = ae::Vec2::new(10.0, 20.0);
 
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -1283,6 +1295,7 @@ fn losing_a_purse_arms_the_same_beat_as_losing_armor() {
     let pos = ae::Vec2::new(10.0, 20.0);
 
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -1326,6 +1339,7 @@ fn empty_wallet_shield_does_not_make_the_body_immortal() {
     let pos = ae::Vec2::new(10.0, 20.0);
 
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -1393,6 +1407,7 @@ fn an_unstoppable_hit_passes_every_defence_a_body_has() {
         // happens, so the velocity is a sink.
         let mut scratch_vel = ae::Vec2::ZERO;
         let stopped = resolve_body_hit(
+            Default::default(),
             &mut stopped_combat,
             Some(&mut stopped_health),
             None,
@@ -1434,6 +1449,7 @@ fn an_unstoppable_hit_passes_every_defence_a_body_has() {
         // happens, so the velocity is a sink.
         let mut scratch_vel = ae::Vec2::ZERO;
         let blasted = resolve_body_hit(
+            Default::default(),
             &mut blasted_combat,
             Some(&mut blasted_health),
             None,
@@ -1483,6 +1499,7 @@ fn the_blast_zone_kills_a_body_that_cannot_be_damaged_to_death() {
     let mut combat = BodyCombat::default();
     let mut health = test_health(5);
     let ordinary = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -1510,6 +1527,7 @@ fn the_blast_zone_kills_a_body_that_cannot_be_damaged_to_death() {
     let mut combat = BodyCombat::default();
     let mut health = test_health(5);
     let blasted = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -1552,6 +1570,7 @@ fn even_an_unstoppable_hit_refuses_a_body_that_is_already_dead() {
     health.damage(5);
     assert!(!health.alive(), "fixture: the body starts dead");
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -1831,6 +1850,7 @@ fn a_raised_shield_blocks_the_hit_and_a_lowered_one_does_not() {
         // happens, so the velocity is a sink.
         let mut scratch_vel = ae::Vec2::ZERO;
         let resolution = resolve_body_hit(
+            Default::default(),
             &mut combat,
             Some(&mut health),
             None,
@@ -1913,6 +1933,7 @@ fn a_blocked_blow_records_where_it_landed() {
         assert_eq!(guard.blow_phase(), None, "premise: no blow yet");
 
         let res = resolve_body_hit(
+            Default::default(),
             &mut combat,
             Some(&mut health),
             None,
@@ -1954,6 +1975,7 @@ fn a_blocked_hit_shoves_the_blocker_laterally_away_from_it() {
     let tuning = ae::ShieldTuning::PLATFORM_FIGHTER;
 
     let res = resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -2001,6 +2023,7 @@ fn an_unlimited_guard_is_not_pushed() {
     let mut vel = ae::Vec2::ZERO;
 
     resolve_body_hit(
+        Default::default(),
         &mut combat,
         Some(&mut health),
         None,
@@ -2185,24 +2208,14 @@ fn a_downward_launch_on_an_airborne_body_locks_it_longer() {
     );
 }
 
-/// A WINDBOX AUTHORS ZERO AND THE BODY KEEPS ITS HEALTH.
-///
-/// ⛔⛔ THE SHARED RESOLVER UNDID THE HITBOX LAYER'S WORK ONE SEAM LATER. The
-/// producer already preserves an authored `0` and says so in its own comment;
-/// this road then ran `damage.max(1)` on every hit alike, so a gust that was
-/// never meant to hurt anybody took a point of health per pulse. A repeating
-/// windbox killed a body it was only supposed to push.
-///
-/// ⭐ THE FLOOR IS STILL RIGHT FOR A STRIKE. A heavily staled or scaled-down
-/// attack must not silently round away to nothing — that is what the `max(1)`
-/// is for, and the third arm keeps it.
 #[test]
-fn an_authored_zero_damage_windbox_takes_no_health() {
+fn the_damage_floor_preserves_zero() {
     let hit = |raw: i32, multiplier: f32| -> (BodyHitResolution, i32) {
         let mut combat = BodyCombat::default();
         let mut health = test_health(10);
         let pos = ae::Vec2::new(100.0, 200.0);
         let res = resolve_body_hit(
+            Default::default(),
             &mut combat,
             Some(&mut health),
             None,
@@ -2222,7 +2235,6 @@ fn an_authored_zero_damage_windbox_takes_no_health() {
         (res, health.current())
     };
 
-    // ARM 1 — THE WINDBOX. Zero in, zero out, and the body is untouched.
     let (res, health) = hit(0, 1.0);
     assert_eq!(
         res,
@@ -2233,17 +2245,13 @@ fn an_authored_zero_damage_windbox_takes_no_health() {
         "an authored zero-damage volume was resolved as something other than a \
          zero-damage hit"
     );
-    assert_eq!(
-        health, 10,
-        "a WINDBOX took health ({health} left of 10) — it is a push, not an attack, \
-         and a repeating one would eventually kill somebody it never damaged"
-    );
+    assert_eq!(health, 10);
 
     // ARM 2 — AND STALING CANNOT MANUFACTURE DAMAGE EITHER. A zero scaled by
     // anything is still zero, which is the arm that catches a floor applied
     // after the multiplier.
     let (_, health) = hit(0, 0.5);
-    assert_eq!(health, 10, "a scaled windbox took health");
+    assert_eq!(health, 10);
 
     // ARM 3 — THE FLOOR SURVIVES FOR A REAL STRIKE. Without this the fix could
     // be "never floor anything", and a heavily staled attack would round to
@@ -2258,6 +2266,41 @@ fn an_authored_zero_damage_windbox_takes_no_health() {
         "a real strike scaled below one point rounded away to nothing"
     );
     assert_eq!(health, 9, "the floored strike took no health");
+}
+
+#[test]
+fn repeating_wind_allows_the_following_strike() {
+    use ae::hit_response::HitReaction;
+
+    let mut combat = BodyCombat::default();
+    let mut health = test_health(10);
+    let mut receive = |reaction, damage| {
+        resolve_body_hit(
+            reaction,
+            &mut combat,
+            Some(&mut health),
+            None,
+            None,
+            None,
+            1.0,
+            ae::Vec2::ZERO,
+            ae::Vec2::X,
+            DOWN,
+            damage,
+            1.0,
+            false,
+            TEST_FEEL,
+            false,
+            false,
+        )
+    };
+
+    for _ in 0..2 {
+        assert_eq!(receive(HitReaction::Windbox, 0), BodyHitResolution::Damaged { damage: 0, died: false });
+    }
+    assert_eq!(receive(HitReaction::Strike, 2), BodyHitResolution::Damaged { damage: 2, died: false });
+    assert_eq!(health.current(), 8);
+    assert!(combat.damage_invuln_timer > 0.0);
 }
 /// ⭐⭐ A GUST OFFERS NO GUARD TO SPEND, ON EITHER ROAD.
 ///
@@ -2513,6 +2556,7 @@ fn an_unblockable_hit_lands_through_a_guard_and_a_guard_breaker_spends_more() {
         let mut vel = sink();
         let pos = ae::Vec2::new(100.0, 200.0);
         let resolution = resolve_body_hit(
+            Default::default(),
             &mut combat,
             Some(&mut health),
             None,

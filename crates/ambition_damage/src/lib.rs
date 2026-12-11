@@ -258,6 +258,7 @@ impl<'a> WalletArmor<'a> {
 /// - `health: None` (headless test bodies) resolves as damaged-but-undying.
 #[allow(clippy::too_many_arguments)]
 pub fn resolve_body_hit(
+    reaction: ae::hit_response::HitReaction,
     combat: &mut BodyCombat,
     mut health: Option<&mut BodyHealth>,
     armor: Option<&mut WornEquipment>,
@@ -323,6 +324,10 @@ pub fn resolve_body_hit(
         if !health.alive() {
             return BodyHitResolution::Ignored;
         }
+    }
+    // A gust can move the body without arming the repeat-damage window.
+    if reaction == ae::hit_response::HitReaction::Windbox && !unstoppable {
+        return BodyHitResolution::Damaged { damage: 0, died: false };
     }
     // Every road below is a registered strike: blocked, armored, shielded or
     // damaged.
@@ -412,15 +417,7 @@ pub fn resolve_body_hit(
     combat.damage_invuln_timer = feel.damage_invuln_time;
     combat.struck_height = -(impact_pos - body_pos).dot(gravity_dir);
     let damage = ((raw_damage as f32) * damage_multiplier).round() as i32;
-    // ⛔⛔ AN AUTHORED ZERO IS A WINDBOX, NOT A ROUNDING ACCIDENT. The floor
-    // exists so a heavily staled or scaled-down STRIKE still registers as a hit
-    // rather than silently doing nothing; applied to a volume whose author wrote
-    // `0`, it invented a point of damage the move never asked for. The hitbox
-    // layer already preserves the authored zero and says so — this line was
-    // undoing that work one seam later, on the shared road every body takes.
-    //
-    // ⭐ THE PHYSICAL REACTION IS UNCHANGED: a windbox still pushes, still lands,
-    // still publishes its hit. What it does not do is take health.
+    // Preserve zero damage. Apply the floor only when the original value was positive.
     let damage = if raw_damage <= 0 { 0 } else { damage.max(1) };
     if never_dies && !unstoppable {
         return BodyHitResolution::Protected;
@@ -554,6 +551,7 @@ pub(crate) fn handle_player_damage_events(
     let pos_now = clusters.kinematics.pos;
     let size_now = clusters.kinematics.size();
     let resolution = resolve_body_hit(
+        damage.knockback.as_ref().map_or(Default::default(), |hit| hit.reaction),
         combat,
         player_health.as_deref_mut(),
         armor,
@@ -1028,19 +1026,21 @@ pub(crate) fn apply_player_knockback(
         Some((motion_model, &mut clusters.ledge)),
         feel,
     );
-    ambition_combat::util::emit_hit_feedback(
-        sfx,
-        vfx,
-        debris,
-        ambition_vfx::HurtFeedback::PLAYER,
-        damage.strike_sfx,
-        damage.damage,
-        strike_weight,
-        impact_pos,
-        knockback.and_then(|knockback| knockback.launch_dir.map(|dir| dir.world())),
-        attacker_source,
-        victim_source,
-    );
+    if !knockback.is_some_and(|hit| hit.is_windbox()) {
+        ambition_combat::util::emit_hit_feedback(
+            sfx,
+            vfx,
+            debris,
+            ambition_vfx::HurtFeedback::PLAYER,
+            damage.strike_sfx,
+            damage.damage,
+            strike_weight,
+            impact_pos,
+            knockback.and_then(|knockback| knockback.launch_dir.map(|dir| dir.world())),
+            attacker_source,
+            victim_source,
+        );
+    }
     reaction
 }
 

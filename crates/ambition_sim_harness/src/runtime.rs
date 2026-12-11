@@ -1010,7 +1010,7 @@ impl Platformer2dSimHarness {
     pub fn room_ids(&self) -> Vec<String> {
         session_world_component::<RoomSet>(self.app.world())
             .expect("active session RoomSet")
-            .rooms
+            .rooms()
             .iter()
             .map(|r| r.id.clone())
             .collect()

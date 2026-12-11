@@ -1499,7 +1499,7 @@ pub fn prepare_platformer_content(
             }
         }
     }
-    for room in &source.room_set().rooms {
+    for room in source.room_set().rooms().iter() {
         if !room.placements.is_empty() && placement_lowering.is_none() {
             return Err(ContentDiagnostic::new(
                 format!("world.room.{}.placements", room.id),

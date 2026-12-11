@@ -108,7 +108,7 @@ fn validate_breakable_placements(
     let materials = pack.and_then(|pack| ambition_content_pack::lowered_rules::<FractureMaterials>(pack, SCHEMA));
     let items = pack.and_then(ambition_items::content_schema::lowered_item_catalog);
     let mut errors = Vec::new();
-    for room in &rooms.rooms {
+    for room in rooms.rooms().iter() {
         for placement in &room.placements {
             if let PlacementSchema::Breakable(spec) = &placement.schema {
                 let result = ambition_platformer2d::breakables::construction::validate_presentation(spec, materials)
@@ -317,7 +317,7 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
             // `.ldtk` file and using the level names it lists is how the sweep
             // that found this asked for two rooms that do not exist. An error
             // that only says "no" sends the reader back to the wrong file.
-            let mut available: Vec<&str> = room_set.rooms.iter().map(|r| r.id.as_str()).collect();
+            let mut available: Vec<&str> = room_set.rooms().iter().map(|r| r.id.as_str()).collect();
             available.sort_unstable();
             panic!(
                 "start-room '{start_room}' did not match any room id/name. Something asked \

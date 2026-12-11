@@ -1621,7 +1621,7 @@ fn every_shipped_boss_gate_names_a_shipped_boss_placement() {
         .iter()
         .filter(|asked| {
             !rooms
-                .rooms
+                .rooms()
                 .iter()
                 .any(|room| room.boss_spawns.iter().any(|boss| boss.id == **asked))
         })

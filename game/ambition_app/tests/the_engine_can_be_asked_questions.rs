@@ -1143,7 +1143,7 @@ fn the_room_census_names_the_room_the_session_is_actually_in() {
         (
             room_set.spec(&live_definition).id.clone(),
             live_definition.catalog_index().expect("an authored room"),
-            room_set.rooms.len(),
+            room_set.rooms().len(),
         )
     };
 
@@ -1268,7 +1268,7 @@ fn the_room_census_names_the_room_the_session_is_actually_in() {
             RoomSet,
         >(sim.world())
         .expect("the composed session root carries a RoomSet");
-        let elsewhere = (0..room_set.rooms.len())
+        let elsewhere = (0..room_set.rooms().len())
             .find(|index| *index != active_index)
             .and_then(|index| room_set.definition(index))
             .expect("this session was built with one room, so `active` and \

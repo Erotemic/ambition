@@ -2148,7 +2148,7 @@ pub fn authored_occurrence_request(
     // TODO(compat-remove): an occurrence with no noted origin (a current-version
     // save written before origins were noted) is searched for in the authored
     // catalog. Delete with the 2027 saved-content compatibility decision.
-    let catalog = world.rooms.iter().filter(|_| origin.is_none());
+    let catalog = world.rooms().iter().filter(|_| origin.is_none());
     for room in home.iter().map(|home| home.spec()).chain(catalog) {
         let candidates = match reinstatable_authored_requests(room) {
             Ok(candidates) => candidates,

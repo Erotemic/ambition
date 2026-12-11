@@ -388,7 +388,7 @@ mod retire_on_rearm_tests {
             let mut rooms = rooms
                 .single_mut(app.world_mut())
                 .expect("the fixture has a room set");
-            let test_room = rooms.rooms[0].clone();
+            let test_room = rooms.rooms()[0].clone();
             *rooms = ambition_platformer2d_world::rooms::RoomSet::from_parts_or_panic(
                 "test_room",
                 vec![test_room, other],

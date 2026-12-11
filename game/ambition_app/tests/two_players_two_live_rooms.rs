@@ -1756,7 +1756,7 @@ fn alice_and_spawn_of(sim: &mut Platformer2dSimHarness, room: &str) -> (bevy::pr
         ambition_platformer2d::world::rooms::RoomSet,
     >(world)
     .expect("the session keeps its room set")
-    .rooms
+    .rooms()
     .iter()
     .find(|spec| spec.id == room)
     .map(|spec| spec.world.spawn)

@@ -18,7 +18,7 @@ fn ldtk_room() -> ambition_platformer2d::world::rooms::RoomSpec {
         .to_room_set_with_entry("mary_o_1_1", &crate::ldtk_vocabulary::vocabulary())
         .unwrap_or_else(|errors| panic!("mary_o.ldtk converts to rooms: {errors:?}"));
     room_set
-        .rooms
+        .into_rooms()
         .into_iter()
         .find(|room| room.id == "mary_o_1_1")
         .expect("the world file authors the mary_o_1_1 area")
@@ -117,7 +117,7 @@ fn every_authored_pole_wears_its_finial_and_its_flag() {
     let mut shafts = 0usize;
     let mut bare: Vec<String> = Vec::new();
 
-    for room in &room_set.rooms {
+    for room in room_set.rooms().iter() {
         let has_block = |name: &str| room.world.blocks.iter().any(|b| b.name == name);
         if !has_block(crate::GOAL_POLE_PREFIX) {
             continue;
@@ -166,7 +166,7 @@ fn the_tiles_of_every_pipe_reach_under_each_other() {
     let room_set = crate::authored_world();
     let mut pipes = 0usize;
     let mut joints = 0usize;
-    for room in &room_set.rooms {
+    for room in room_set.rooms().iter() {
         let props = crate::scenery_for_authored_room(room);
         for (half, pipe) in crate::pipe_halves_of(room) {
             pipes += 1;
@@ -288,7 +288,7 @@ fn the_same_level_reads_differently_to_two_vocabularies_in_one_process() {
         .to_room_set_with_entry("mary_o_1_1", &crate::ldtk_vocabulary::vocabulary())
         .expect("her own vocabulary converts her own level, in this same process");
     assert!(
-        with_hers.rooms.iter().any(|room| room.id == "mary_o_1_1"),
+        with_hers.rooms().iter().any(|room| room.id == "mary_o_1_1"),
         "and it produces the level, not an empty set"
     );
 
@@ -345,7 +345,7 @@ fn every_lift_wraps_outside_the_room() {
     let mut looping = 0usize;
     let mut visible: Vec<String> = Vec::new();
 
-    for room in &room_set.rooms {
+    for room in room_set.rooms().iter() {
         let height = room.world.size.y;
         for platform in &room.moving_platforms {
             let Some((min_y, max_y)) = platform.vertical_loop_span() else {

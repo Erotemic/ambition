@@ -654,44 +654,29 @@ impl ambition_persistence::save_data::DurableSection for HotelLiftSection {
     type Value = String;
 }
 
-/// Keep the floor the cabin stands at or goes to in the save, when it changes.
-pub fn persist_lift_to_save(
-    restored: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>>,
-    lift: Res<HotelLift>,
-    save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
-) {
-    let (Some(restored), Some(mut save)) = (restored, save) else { return };
-    if !restored.0 {
-        return;
-    }
-    let floor = lift.settled_floor().digits();
-    use ambition_persistence::save_data::SectionRead;
-    match save.data().section::<HotelLiftSection>() {
-        SectionRead::Read(saved) if saved == floor => return,
-        // A section this build cannot read is kept, not written over.
-        SectionRead::Unreadable(_) => return,
-        SectionRead::Read(_) | SectionRead::Missing => {}
-    }
-    // `data_mut` only past the guard: it marks the save changed.
-    if let Err(refusal) = save.data_mut().write_section::<HotelLiftSection>(&floor) {
-        bevy::log::warn!("the save keeps no lift floor: {refusal:?}");
-    }
+/// The mirror of [`HotelLiftSection`]: the floor the cabin stands at or goes
+/// to, as canonical digits. A journey under way at a save is kept as its
+/// end: a session that starts from the save finds the cabin there.
+pub fn mirror_lift(In(_saved): In<Option<String>>, lift: Res<HotelLift>) -> Option<String> {
+    Some(lift.settled_floor().digits())
 }
 
-/// Put the cabin at its saved floor, its doors open, on the tick a loaded
-/// save is applied. A saved floor that is no floor now leaves floor 0.
-pub fn restore_lift_from_save(
-    restored: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::SaveRestored>>,
-    ready: Query<(), ambition_platformer2d_shared_tangle::markers::PrimaryPlayerOnly>,
-    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+/// The restore of [`HotelLiftSection`]: the cabin at its saved floor, its
+/// doors open, no journey and no holder. A section that is not the canonical
+/// digits of a floor in budget leaves the cabin at floor 0, and says so.
+pub fn restore_lift(
+    In(saved): In<ambition_persistence::save_data::SectionRead<String>>,
     mut lift: ResMut<HotelLift>,
 ) {
-    let (Some(restored), Some(save)) = (restored, save) else { return };
-    if restored.0 || ready.single().is_err() {
-        return;
-    }
-    let Some(saved) = save.data().section::<HotelLiftSection>().value() else { return };
-    let stop = FloorIndex::parse_canonical(&saved).unwrap_or_else(FloorIndex::ground);
+    use ambition_persistence::save_data::SectionRead;
+    let stop = match saved {
+        SectionRead::Read(digits) => FloorIndex::parse_canonical(&digits).unwrap_or_else(|| {
+            warn!(target: "ambition_content::hotel", "the save's lift floor is not a floor's canonical digits; the lift starts at floor 0");
+            FloorIndex::ground()
+        }),
+        // Missing: a save from before the lift; unreadable: logged, kept.
+        SectionRead::Missing | SectionRead::Unreadable(_) => FloorIndex::ground(),
+    };
     let settled = HotelLift { stop, ..HotelLift::default() };
     if *lift != settled {
         *lift = settled;
@@ -742,13 +727,12 @@ pub(crate) fn register(app: &mut App) {
             state_lift_routes.in_set(ZoneRouteSet::State),
         ),
     );
-    app.add_systems(
-        sim,
-        persist_lift_to_save.in_set(ambition_platformer2d_shared_tangle::lifecycle::DurableHorizonSet::DomainMirror),
-    );
-    app.add_systems(
-        sim,
-        restore_lift_from_save.in_set(ambition_platformer2d_shared_tangle::lifecycle::DurableRestoreSet::Domains),
+    // The lift's floor in the save: the declaration's mirror and restore
+    // are the section's only writer and reader.
+    ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<HotelLiftSection, _, _>(
+        app,
+        mirror_lift,
+        restore_lift,
     );
 }
 

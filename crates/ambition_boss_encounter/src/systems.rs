@@ -174,7 +174,7 @@ pub fn update_boss_encounters(
     // the boss fell (the Mockingbird dies over an open sky).
     let dropped_elsewhere: std::collections::BTreeSet<&str> = rooms
         .rooms()
-        .rooms
+        .rooms()
         .iter()
         .filter_map(|room| room.metadata.boss_reward_drop.as_deref())
         .collect();
@@ -516,7 +516,7 @@ pub fn update_boss_encounters(
         let Some(placement) = spec.metadata.boss_reward_drop.as_deref() else {
             continue;
         };
-        let Some((archetype, practice)) = rooms.rooms().rooms.iter().find_map(|boss_room| {
+        let Some((archetype, practice)) = rooms.rooms().rooms().iter().find_map(|boss_room| {
             boss_room.boss_spawns.iter().find(|boss| boss.id == placement).map(|boss| {
                 let archetype = match &boss.payload {
                     ambition_entity_catalog::placements::BossBrain::PhaseScript { script_id,

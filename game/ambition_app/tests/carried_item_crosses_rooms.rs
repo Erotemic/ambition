@@ -37,7 +37,7 @@ pub(crate) fn door_for_body(
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
         ambition_platformer2d::world::rooms::RoomSet,
     >(world).expect("the session has a room set");
-    let index = rooms.rooms.iter().position(|spec| spec.id == room.id).unwrap();
+    let index = rooms.rooms().iter().position(|spec| spec.id == room.id).unwrap();
     room.loading_zones.iter().find(|zone| {
         zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door
             && rooms.transition_for_player(&rooms.definition(index).unwrap(), zone.aabb,
@@ -710,7 +710,7 @@ fn bring_the_door_to(sim: &mut Platformer2dSimHarness, body: Entity) {
                     && link.from_room != here)
         })
     };
-    let door = set.rooms[active]
+    let door = set.rooms()[active]
         .loading_zones
         .iter()
         .position(|zone| zone.activation == LoadingZoneActivation::Door && leads_elsewhere(&zone.id))
@@ -718,7 +718,7 @@ fn bring_the_door_to(sim: &mut Platformer2dSimHarness, body: Entity) {
     // ⚠ Without change detection: a changed `RoomSet` reloads the room, which
     // puts every zone back where it was authored.
     let set = bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut set);
-    let active_id = set.rooms[active].id.clone();
+    let active_id = set.rooms()[active].id.clone();
     let under = Aabb::new(at, Vec2::splat(120.0));
     set.edit_room(&active_id, |room| {
         for (i, zone) in room.loading_zones.iter_mut().enumerate() {

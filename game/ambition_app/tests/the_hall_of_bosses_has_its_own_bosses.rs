@@ -33,7 +33,7 @@ fn the_halls_copied_bosses_are_practice_copies_at_their_own_placements() {
     let rooms = shipped_rooms();
     let room = |id: &str| {
         rooms
-            .rooms
+            .rooms()
             .iter()
             .find(|room| room.id == id)
             .unwrap_or_else(|| panic!("room {id} is authored"))
@@ -101,7 +101,7 @@ fn every_boss_of_the_shipped_rooms_has_a_copy_in_the_hall() {
     }
     let mut placed = BTreeSet::new();
     let mut in_hall = BTreeSet::new();
-    for room in &rooms.rooms {
+    for room in rooms.rooms().iter() {
         for boss in &room.boss_spawns {
             let BossBrain::PhaseScript { script_id } = &boss.payload else { continue };
             placed.insert(script_id.clone());

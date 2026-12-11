@@ -169,6 +169,12 @@ impl RoomSet {
         })
     }
 
+    /// The authored catalog, read-only. A room changes only through
+    /// [`Self::edit_room`].
+    pub fn rooms(&self) -> &SharedRooms {
+        &self.rooms
+    }
+
     /// How many rooms this set's sources resolved are alive now, anywhere
     /// (a live root, a rollback frame, a prepared plan, a caller's copy): a
     /// measure of what the world retains of the addresses it resolved.

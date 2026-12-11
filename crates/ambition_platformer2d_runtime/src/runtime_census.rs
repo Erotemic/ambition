@@ -174,7 +174,7 @@ pub fn room_census_row<'a>(
         let scope = root.0 .0.to_string();
         let id_at = |index: usize| {
             room_set
-                .rooms
+                .rooms()
                 .get(index)
                 .map_or("<out-of-range>", |room| room.id.as_str())
         };
@@ -198,7 +198,7 @@ pub fn room_census_row<'a>(
         );
         row.push_str(&format!(
             " [scope={scope} rooms={} active={active_label} start={}[{}] live={live}",
-            room_set.rooms.len(),
+            room_set.rooms().len(),
             id_at(room_set.start()),
             room_set.start(),
         ));

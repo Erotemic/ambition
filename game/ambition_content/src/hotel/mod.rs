@@ -29,7 +29,9 @@ pub fn room_sources() -> RoomSources {
 /// Authoring diagnostics for the hotel's templates: a representative room of
 /// each kind resolves, and each of its exits leads to a zone that exists in
 /// the room it names. Cheap and local: no section is enumerated.
-pub fn validate(world: &RoomSet) -> Vec<String> {
+/// `locked_zone` says whether a loading zone id has a door lock (the pack's
+/// `door_locks`): a template may not have one.
+pub fn validate(world: &RoomSet, locked_zone: &dyn Fn(&str) -> bool) -> Vec<String> {
     // A world without the hotel (another game's project) has nothing of it
     // to validate: its sources refuse their addresses there, and no room
     // of that world leads to them.
@@ -66,7 +68,7 @@ pub fn validate(world: &RoomSet) -> Vec<String> {
     // and no reference that instantiation does not rewrite.
     for template in &templates {
         if let Some(definition) = world.definition_by_id(template) {
-            for problem in definition.spec().instantiation_problems() {
+            for problem in definition.spec().instantiation_problems(locked_zone) {
                 problems.push(format!("Hylbert's Hotel: the template `{template}`: {problem}"));
             }
             for exit in definition.exits() {

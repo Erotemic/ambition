@@ -68,7 +68,7 @@ use ambition_platformer2d::world::rooms::RoomSpec;
             .world()
             .resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>();
         let tokens: Vec<(String, String)> = room_set
-            .rooms
+            .rooms()
             .iter()
             .flat_map(|room| {
                 room_character_tokens(room, &[])

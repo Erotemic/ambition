@@ -119,7 +119,7 @@ pub fn run_headless(max_ticks: u32) -> Result<HeadlessReport, String> {
     // The `Result` already carries the room set the count needs.
     let room_count = match project.to_room_set_with_sources(&world_manifest, &crate::composed_ldtk_vocabulary(), ambition_content::hotel::room_sources())
     {
-        Ok(rooms) => rooms.rooms.len(),
+        Ok(rooms) => rooms.rooms().len(),
         Err(errors) => return Err(errors.join("; ")),
     };
 

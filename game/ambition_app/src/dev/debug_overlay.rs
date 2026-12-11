@@ -462,7 +462,7 @@ mod two_live_rooms_tests {
             >(app.world())
             .expect("the session has a room set");
             let id = &rooms
-                .rooms
+                .rooms()
                 .iter()
                 .find(|spec| spec.id != definition.id())
                 .expect("the shipped game has two rooms")

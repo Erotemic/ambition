@@ -79,7 +79,9 @@ stone arch of the spectral wing, whose way back leads to the arch.
   oldest call when it stands still with open doors for 1.5 s and no player
   is in it. A player in the cabin holds it. With eight calls kept, a landing
   says "Many floors call the lift. Press again soon." instead.
-- Save: the floor the cabin stands at or goes to. A loaded session finds it
+- Save: the floor the cabin stands at or goes to (section `hotel.lift`,
+  canonical digits, written and read only by its declared mirror and restore,
+  `DurableSectionApp::durable_section`). A loaded session finds it
   there with its doors open; a journey under way at the save is completed.
 
 **The panel** (`hotel::express`, presentation `presentation/hotel_express.rs`).
@@ -140,7 +142,10 @@ In order; each item ends with its evidence.
    stays moved to `wing_stays.rs` so they are not part of it; test
    `a_room_source_with_other_generator_code_is_another_generation`), and
    template diagnostics (`RoomSpec::instantiation_problems`, refused by
-   `hotel::validate`). Catalog invariant: the catalog changes only through
+   `hotel::validate`; switch commands, gated lock walls and door-locked zones
+   are refused in a template, and a value that does not serialize is a
+   problem, not a pass). Catalog invariant: the catalog is private
+   (`RoomSet::rooms()`, read-only; `into_rooms`), the catalog changes only through
    `RoomSet::edit_room` (ids kept), no fallback scan, and a source's address
    skips the catalog. Determinism: 10,000 addresses give the same complete
    `canonical_digest` in two worlds built apart, forward and backward, and

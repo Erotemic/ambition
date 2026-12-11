@@ -638,7 +638,7 @@ mod tests {
             // with the same id and a transition that can resolve to either.
             let copies = session
                 .room_set
-                .rooms
+                .rooms()
                 .iter()
                 .filter(|room| room.id == id)
                 .count();

@@ -780,7 +780,7 @@ impl RoomFeatureConstructionPlan {
             // for its record. Delete when saved-content compatibility is
             // reconsidered (2027) and every such row has an origin.
             let unnoted = owed.keys().any(|id| continuity.remembered.origin_of(id).is_none());
-            let catalog = continuity.world.rooms.iter().filter(|_| unnoted);
+            let catalog = continuity.world.rooms().iter().filter(|_| unnoted);
             for foreign in noted.iter().map(|home| home.spec()).chain(catalog) {
                 if owed.is_empty() {
                     break;

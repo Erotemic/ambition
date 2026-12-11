@@ -102,7 +102,7 @@ fn present_pipe_signs(
         for warp in warps {
             let title = rooms
                 .rooms()
-                .rooms
+                .rooms()
                 .iter()
                 .find(|level| level.id == warp.room)
                 .and_then(|level| level.metadata.title.as_deref());

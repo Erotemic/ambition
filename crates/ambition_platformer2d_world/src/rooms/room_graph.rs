@@ -502,8 +502,9 @@ pub struct RoomSet {
     /// [`RoomSet::edit_room`], which keeps its id, so the id index and the
     /// exits stay the catalog's.
     ///
-    /// Shared between clones: see [`SharedRooms`].
-    pub rooms: SharedRooms,
+    /// Shared between clones: see [`SharedRooms`]. Read through
+    /// [`RoomSet::rooms`].
+    pub(crate) rooms: SharedRooms,
     /// Each catalog room's exits, by catalog index: every authored link that
     /// starts in it, including links to addresses a source resolves.
     pub(crate) exits: std::sync::Arc<Vec<Vec<RoomExit>>>,

@@ -362,7 +362,7 @@ fn ldtk_switch_runtime_id_matches_activation_payload() {
         )
         .expect("goblin_encounter world composes");
     let goblin_encounter = room_set
-        .rooms
+        .rooms()
         .iter()
         .find(|r| r.id == "goblin_encounter")
         .expect("goblin_encounter room");

@@ -120,14 +120,14 @@ pub fn advance_room_transition_content_epoch_system(
     // comparison walks the two lists and only clones when they genuinely differ.
     mut last_rooms: bevy::prelude::Local<Vec<String>>,
 ) {
-    let rooms_changed = last_rooms.len() != room_set.rooms.len()
+    let rooms_changed = last_rooms.len() != room_set.rooms().len()
         || last_rooms
             .iter()
-            .zip(room_set.rooms.iter())
+            .zip(room_set.rooms().iter())
             .any(|(had, now)| had != &now.id);
     if rooms_changed {
         last_rooms.clear();
-        last_rooms.extend(room_set.rooms.iter().map(|room| room.id.clone()));
+        last_rooms.extend(room_set.rooms().iter().map(|room| room.id.clone()));
     }
     if rooms_changed
         || placement_lowering.is_changed()

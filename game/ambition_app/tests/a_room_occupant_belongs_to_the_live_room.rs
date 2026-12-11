@@ -177,8 +177,8 @@ fn every_room_resident_carries_its_live_room_after_combat() {
     .expect("the hub boots");
     let set = session_world_component::<ambition_platformer2d::world::rooms::RoomSet>(sim.world_mut())
         .expect("the session has a room set");
-    assert!(set.rooms.len() > 50, "only {} rooms: not the shipped world", set.rooms.len());
-    let rooms = a_room_per_family(&set.rooms);
+    assert!(set.rooms().len() > 50, "only {} rooms: not the shipped world", set.rooms().len());
+    let rooms = a_room_per_family(&set.rooms());
     let leaver = sim.world_mut().spawn(Departure::default()).id();
 
     let mut stamped = 0;

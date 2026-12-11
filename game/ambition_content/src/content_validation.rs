@@ -144,7 +144,8 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
     // have. Each one is a room (or a boss, or an encounter) with no music, not
     // a game that does not start: see `report_tracks_not_generated`.
     let mut not_generated = Vec::new();
-    validate_room_links(&rooms, &links, &mut report);
+    let door_locks = crate::door_locks::lowered_door_locks(pack);
+    validate_room_links(&rooms, &links, &|zone: &str| door_locks.contains_key(zone), &mut report);
     warn_of_hall_doors_with_no_way_back(&links, &mut report);
     if let Some(music) = music {
         validate_room_music_tracks(project, music, &mut not_generated);
@@ -201,6 +202,7 @@ fn report_tracks_not_generated(not_generated: Vec<String>, report: &mut ContentV
 fn validate_room_links(
     rooms: &[ambition_platformer2d::world::rooms::RoomSpec],
     links: &[ambition_platformer2d::world::rooms::RoomLink],
+    locked_zone: &dyn Fn(&str) -> bool,
     report: &mut ContentValidationReport,
 ) {
     use ambition_platformer2d::world::rooms::{RoomSet, UnresolvedEnd};
@@ -228,7 +230,7 @@ fn validate_room_links(
             Err(why) => report.extend_errors([format!("LoadingZone '{}:{}': {why}", link.from_room, link.from_zone)]),
         }
     }
-    report.extend_errors(crate::hotel::validate(&world));
+    report.extend_errors(crate::hotel::validate(&world, locked_zone));
 }
 
 /// A door out of the Hall of Bosses whose room has no way back to the Hall:

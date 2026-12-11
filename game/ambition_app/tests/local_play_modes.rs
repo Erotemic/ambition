@@ -1134,7 +1134,7 @@ fn record_crossing(app: &mut App, slot: u8, target: &str) {
         .find(|(_, driver)| driver.0 == PlayerSlot(slot)).map(|(body, _)| body).unwrap();
     let subject = ambition_platformer2d::platformer::lifecycle::LiveBodyId::of_entity(world, body).unwrap();
     let rooms = world.query::<&ambition_platformer2d::world::rooms::RoomSet>().single(world).unwrap();
-    let arrival = rooms.rooms[rooms.room_index_by_id(target).unwrap()].world.spawn;
+    let arrival = rooms.rooms()[rooms.room_index_by_id(target).unwrap()].world.spawn;
     let frame = world.get_resource::<ambition_platformer2d::engine_core::ConfirmedFrameBoundary>().map_or(0, |boundary| boundary.current);
     assert!(world.resource_mut::<PendingLifecycleCommit>().record(frame, LifecycleIntent::Transition(RoomTransitionIntent {
         disposition: Default::default(),

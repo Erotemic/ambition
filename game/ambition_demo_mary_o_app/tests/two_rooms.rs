@@ -156,7 +156,7 @@ fn the_two_rooms_are_linked_both_ways() {
     let world = app.world();
     let set = query.iter(world).next().expect("the session has a RoomSet");
 
-    let ids: Vec<&str> = set.rooms.iter().map(|room| room.id.as_str()).collect();
+    let ids: Vec<&str> = set.rooms().iter().map(|room| room.id.as_str()).collect();
     assert!(ids.contains(&LEVEL_1_1_ROOM_ID), "1-1 missing from {ids:?}");
     assert!(ids.contains(&LEVEL_1_2_ROOM_ID), "1-2 missing from {ids:?}");
 
@@ -171,7 +171,7 @@ fn the_two_rooms_are_linked_both_ways() {
     // "has a zone": follow the exits and you come back to where you started.
     let mut seen = vec![LEVEL_1_1_ROOM_ID.to_string()];
     let mut at = LEVEL_1_1_ROOM_ID.to_string();
-    for _ in 0..set.rooms.len() {
+    for _ in 0..set.rooms().len() {
         let Some(next) = ambition_demo_mary_o::authored_level(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()), &at).metadata.next_room else {
             panic!("room '{at}' replays instead of leading anywhere, so the demo dead-ends there");
         };

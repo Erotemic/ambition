@@ -714,7 +714,7 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
         .get::<ambition_platformer2d::runtime::PreparedContentIdentity>(ambition_world_entity)
         .expect("Ambition root owns exact prepared identity");
     let alternate_room = live_room_set(&app)
-        .rooms
+        .rooms()
         .iter()
         .find(|room| room.id != "central_hub_complex")
         .map(|room| room.id.clone())

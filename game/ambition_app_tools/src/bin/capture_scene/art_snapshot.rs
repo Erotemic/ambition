@@ -12,7 +12,8 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     use engine::platformer::lifecycle::{live_room_of, sole_live_room_entity, InRoomInstance, LiveRoomInstance};
     use engine::sprite_sheet::character::CharacterAnimator;
     use engine::render::rendering::actors::{BoundActorArt, BoundSpriteQuality, PlayerSpriteCharacter};
-    use engine::render::rendering::card_view::CardViewCamera;
+    use engine::render::rendering::card_view::{CardViewCamera, SpatialBackdrop, SpatialPortalCamera};
+    use engine::render::rendering::{ParallaxLayerVisual, ParallaxPanel, SceneryLayout};
     use engine::render::rendering::cast_bubble::CastBubbleDisc;
     use engine::render::rendering::{IgnitionDraw, IgnitionProjection};
     use engine::render::rendering::actors::rigged::{PartSetDraws, PartSetRequest};
@@ -26,6 +27,9 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     let mut visuals = Vec::new();
     let mut views = Vec::new();
     let mut gameplay_outputs = Vec::new();
+    let mut portal_outputs = Vec::new();
+    let mut backdrop_panels = Vec::new();
+    let mut backdrop_cards = Vec::new();
     let mut visible_cast_bubbles = 0;
     let mut material_parts = Vec::new();
     let mut strikes = Vec::new();
@@ -42,13 +46,76 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                 entity.contains::<MainCamera>().then_some("plane")
             };
             if let Some(renderer) = renderer {
+                let projection = entity.get::<Projection>().map(|projection| match projection {
+                    Projection::Orthographic(lens) => json!({
+                        "kind": "orthographic", "scale": lens.scale,
+                        "area": [lens.area.min.to_array(), lens.area.max.to_array()],
+                        "near": lens.near, "far": lens.far,
+                    }),
+                    Projection::Perspective(lens) => json!({
+                        "kind": "perspective", "fov_radians": lens.fov,
+                        "aspect": lens.aspect_ratio, "near": lens.near, "far": lens.far,
+                    }),
+                    Projection::Custom(_) => json!({"kind": "custom"}),
+                });
                 gameplay_outputs.push(json!({
                     "renderer": renderer,
                     "active": camera.is_active,
                     "target_size": camera.physical_target_size().map(|size| size.to_array()),
                     "viewport_size": camera.physical_viewport_size().map(|size| size.to_array()),
+                    "position": entity.get::<Transform>().map(|position| position.translation.to_array()),
+                    "rotation": entity.get::<Transform>().map(|position| position.rotation.to_array()),
+                    "projection": projection,
                 }));
             }
+            if entity.contains::<SpatialPortalCamera>() || entity.contains::<engine::portal_presentation::PortalViewRig>() {
+                portal_outputs.push(json!({
+                    "renderer": if entity.contains::<SpatialPortalCamera>() { "card" } else { "plane" },
+                    "active": camera.is_active,
+                    "target_size": camera.physical_target_size().map(|size| size.to_array()),
+                    "position": entity.get::<Transform>().map(|position| position.translation.to_array()),
+                }));
+            }
+        }
+        if let (Some(panel), Some(layer), Some(place)) = (
+            entity.get::<ParallaxPanel>(), entity.get::<ParallaxLayerVisual>(), entity.get::<Transform>(),
+        ) {
+            let (size, texels) = panel.geometry();
+            let layout = entity.get::<SceneryLayout>().map(|layout| match layout {
+                SceneryLayout::Finite { room, depth } => json!({
+                    "kind": "finite", "center": room.center().to_array(),
+                    "extent": room.size().to_array(), "depth": depth,
+                    "uv": [[0., 0.], [1., 1.]],
+                }),
+                SceneryLayout::Repeat { units_per_texel, depth } => json!({
+                    "kind": "repeat", "texture_origin": [0., 0.],
+                    "units_per_texel": units_per_texel, "depth": depth,
+                }),
+            }).unwrap_or_else(|| json!({"kind": "view_relative"}));
+            backdrop_panels.push(json!({
+                "image": panel.image.path().map(ToString::to_string),
+                "room": entity.get::<InRoomInstance>().map(|room| format!("{:?}", room.0)),
+                "position": place.translation.to_array(),
+                "factor": layer.factor.to_array(),
+                "order": layer.z,
+                "scenery": layout,
+                "size": size.map(|size| size.to_array()),
+                "texels": texels.map(|r| [r.min.to_array(), r.max.to_array()]),
+                "shown": entity.get::<Visibility>() != Some(&Visibility::Hidden),
+            }));
+        }
+        if let (true, Some(place)) = (entity.contains::<SpatialBackdrop>(), entity.get::<Transform>()) {
+            let material = entity.get::<MeshMaterial3d<StandardMaterial>>().and_then(|handle| {
+                world.get_resource::<Assets<StandardMaterial>>()?.get(&handle.0)
+            });
+            backdrop_cards.push(json!({
+                "image": material.and_then(|m| m.base_color_texture.as_ref()?.path()).map(ToString::to_string),
+                "position": place.translation.to_array(),
+                "size": place.scale.truncate().to_array(),
+                "uv_offset": material.map(|m| m.uv_transform.translation.to_array()),
+                "uv_scale": material.map(|m| [m.uv_transform.matrix2.x_axis.x, m.uv_transform.matrix2.y_axis.y]),
+                "shown": entity.get::<Visibility>() != Some(&Visibility::Hidden),
+            }));
         }
         if entity.contains::<CastBubbleDisc>() && entity.get::<Visibility>() == Some(&Visibility::Visible) {
             visible_cast_bubbles += 1;
@@ -278,6 +345,9 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     visuals.sort_by_key(|row| row.to_string());
     views.sort_by_key(|row| row.to_string());
     gameplay_outputs.sort_by_key(|row| row.to_string());
+    portal_outputs.sort_by_key(|row| row.to_string());
+    backdrop_panels.sort_by_key(|row| row.to_string());
+    backdrop_cards.sort_by_key(|row| row.to_string());
     planar_mesh_sources.sort_by_key(|row| row.to_string());
     let music = world.get_resource::<engine::audio::music::MusicDirectorState>().map(|director| json!({
         "mode": format!("{:?}", director.mode), "cue": director.active_cue_id,
@@ -305,6 +375,8 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         "sheet_generation": engine::sprite_sheet::baked_sheet_rons::current(&sprite_content).id(),
         "portal_carry_load":carry_load,
         "gameplay_outputs": gameplay_outputs, "visible_cast_bubbles": visible_cast_bubbles,
+        "portal_outputs": portal_outputs,
+        "backdrop_panels": backdrop_panels, "backdrop_cards": backdrop_cards,
         "planar_mesh_sources": planar_mesh_sources,
         "ignition_draws": ignition_draws,
         "ignition_winners": world.get_resource::<IgnitionProjection>().map(|projection| {

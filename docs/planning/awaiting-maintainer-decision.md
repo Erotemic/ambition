@@ -101,54 +101,32 @@ Nothing else waits on it.
   decide what leaving does to the fight.
 * **(c) A door again**, as before the relayout: leaving needs an Up press.
 
-## Q191 — When a workshop walk cannot reach its mark, what does the scene do?
+## Q194 — What does an ordinary actor's death by the world leave behind?
 
-The intro's brute scene (`cutscenes/intro.ron`) sends Dennis to his impact
-mark and the brute to his throw and departure marks. It then waits with
-`WaitUntil(actor.arrived …)`. If the navigation answers NoRoute, or the walk
-runs out of tries, that wait never ends, in normal or skipped play. The
-scene, the raid and the case are stuck. Since 2026-12-01 the engine can tell
-the two apart (TR4): `actor.walk_ended` ends the wait either way, and a
-`Branch` on `actor.walk_failed` picks the arm. Every shipped run reaches its
-marks today, so nothing is red. Not blocking: the waits stay as they are
-until this is ruled. Owner: TR4 in
-[scripted travel](engine/scripted-travel-and-navigation-execution.md#tr4--finish-story-work-from-native-results).
+Mary-O's castle kills its Void Lizard in the lava by writing
+`health.current = 0` from the demo (`castle_end.rs`,
+`the_lava_takes_the_boss`). O5 asks for that death to go through one owned
+defeat request in the damage domain. Today four writers zero an ordinary
+actor's health, each with its own consequences:
+- a lethal hit: drops, bounty, death flag and death cue;
+- a cutscene `Kill`: the death flag only, under the body's respawn policy;
+- the extension `BodyDefeatPort`: despawns the body;
+- an encounter's `ForceKill`: advances its phase.
 
-* **(a) Put the body on its mark.** The failed walk's body is placed at the
-  mark and the scene goes on as if it had walked. The story always
-  completes, with a visible jump where the walk failed.
-* **(b) Retry once, then (a).** One more `actor.walk_to` to the same mark,
-  then the placement.
-* **(c) Abort the scene.** The scene ends unseen and the raid plays on
-  without it. The case and Dennis' wound depend on the scene, so the
-  intro's later facts would need their own fallback.
+The lava grants nothing. One owner needs a stated policy for a death the
+world causes. Not blocking other work. Owner: O5 in
+[authored gameplay logic](engine/authored-gameplay-logic-and-orchestration.md#o5---castle-completion-is-a-concrete-authored-domain-sequence).
 
-What changes: (a) and (b) need an `actor.place`-style command (none is
-published today) and one `Branch` per required walk. (c) needs an abort
-beat and the intro's follow-on facts to tolerate an unseen scene.
+* **(a) As the lava does today:** no drops, no bounty, no death flag. The
+  owner states this as the "world" policy; nothing visible changes.
+* **(b) As a hit:** drops, bounty and the death flag. Mary-O's ending gains
+  a reward it does not show today.
+* **(c) As a cutscene `Kill`:** the death flag under the body's respawn
+  policy, no economy.
 
-## Q193 — Is an attack pressed as the guard comes down delayed, or lost?
-
-Letting go of the guard charges its drop lag (Smash `match_rules.ron`
-0.1833 s, Ambition's default 0.18 s), and the drop lag holds every attack
-back. The action buffer keeps a press for 0.1667 s. Measured on 2026-12-02
-on a live Smash stage: a jab pressed on the tick the guard came down expired
-one tick before the lock ended, and never started. So a press the raised
-guard holds back is lost by about one tick, not delayed. Out-of-shield
-options (`MoveAdmission::out_of_shield`) are unaffected. Not blocking:
-nothing waits on it. Owner: ACT1 in
-[body action execution](engine/body-action-execution.md).
-
-* **(a) Keep it.** A press during drop lag is a mistimed input; the
-  player learns to wait or to use an out-of-shield option.
-* **(b) Delay it.** A press held back by the guard's drop lag lives until
-  the lock ends: the buffer stops counting down while only drop lag holds
-  the body, or it is at least as long as the drop lag.
-* **(c) Shorten the drop lag** below the buffer in Ambition's defaults
-  (Smash keeps its own numbers).
-
-What changes: (a) nothing. (b) one rule in the trigger's buffer countdown.
-(c) a tuning value.
+What changes: each option is one policy row in a typed defeat request.
+The cutscene `Kill` and the castle then both send that request instead of
+writing health. (a) is the only option with no visible change.
 
 `Q168` and `Q170` were decided on 2026-11-06 and are recorded in
 [`maintainer-decisions.md`](maintainer-decisions.md). Their remaining

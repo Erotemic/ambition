@@ -531,7 +531,28 @@ A12a is landed (`TechniqueFlow::problems`). A12b is half landed: edges are
 `u16` and the per-tick clone is gone (`Arc<MoveSpec>`). **Landed 2026-10-07:** a structurally invalid flow is refused at admission and
 its character withheld (an earlier note here said the boundary already did; it
 only reported). No stored checked-flow type: see the invariant in the owner doc.
-**Still open:** no prepared revision is pinned on the playback (the road it
+**Closed 2026-12-11 as intentional decisions (Jon), under one verified
+condition: no published move definition bypasses preparation.** Audited
+that day, every moveset that can carry an authored flow or technique
+reference reaches a body from a prepared character definition, which
+`admission_refusals` checks before the registry takes it:
+- the identity kit (`character_body`, `character_execution`, actor spawn);
+- the match seat's overlay of it (`PreparedSeat::moveset`);
+- the hand and worn rebuild (`effective_repertoire`), which keeps the
+  identity moveset and adds only moves derived from melee and ranged
+  specs, with no flow.
+
+Boss attack movesets are built with `flow: None`, and the Smash
+`PACK.moveset` road is test-only (`capture.rs` is `#![cfg(test)]`). So:
+- **The move copy stays.** Each start deep-copies its `MoveSpec`, at a
+  median of 0.81 µs per start. It is kept unless a correctness or
+  performance problem appears.
+- **The public fields stay.** The registry lends only `&`, so a published
+  definition cannot be edited.
+
+The earlier record follows.
+
+**Formerly open:** no prepared revision is pinned on the playback (the road it
 guards is closed today); the move start deep-clones a `MoveSpec` (median
 0.81 us); prepared definitions' fields are still public (measured
 2026-12-11: `PreparedCharacterRegistry` keeps its definitions private and

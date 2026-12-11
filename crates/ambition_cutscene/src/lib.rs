@@ -102,10 +102,27 @@ pub enum CutsceneBeat {
     Fall { character: String },
     /// Run a prepared authored command (`actor.leave_through goblin_raider
     /// barn_door runs_where_sent`, `encounter.start encounter:raid`), the
-    /// vocabulary a Yarn `<<command>>` and a room line use. Instant, and a
-    /// consequence: a skip still runs it, in its place in the order. The line is prepared against the
-    /// installed commands when the library loads, and refused there.
+    /// vocabulary a Yarn `<<command>>` and a room line use. The line is
+    /// prepared against the installed commands when the library loads, and
+    /// refused there.
+    ///
+    /// ⭐ A COMMAND IS REQUIRED (Q191, ruled 2026-12-11). It is asked with a
+    /// reply, as an `Attempt` is, and the scene holds on it until its first
+    /// answer, between ticks: admitted or applied, the scene goes on (the
+    /// work itself runs on; a walk is not waited for); refused, it becomes a
+    /// [`Self::Fail`] beat and the run fails. A refusal is never story
+    /// progress. A scene that has a recovery for a command it may not get
+    /// says so with an `Attempt` and its `otherwise` beats. A skip still runs
+    /// it, in its place in the order, and waits for its answer.
     Command { line: String },
+    /// End this run as failed: no later beat plays and the seen flag is not
+    /// written; `reason` is logged as an error with the scene and its room. A
+    /// scene's explicit fallback when its bounded recovery is spent, and what
+    /// a refused [`Self::Command`] becomes. A failed scene does not start
+    /// again in the same live room instance ([`ActiveCutscene::failed_in`]):
+    /// its trigger is not retried in a loop, and the room built again (a new
+    /// visit, a reload) plays it again.
+    Fail { reason: String },
     /// Hold until the prepared condition line is true (`actor.gone
     /// goblin_raider`), or for `seconds_at_most`, whichever is first: a
     /// scene that waits on the world cannot wait forever on a world that
@@ -302,6 +319,7 @@ impl CutsceneRuntime {
             | CutsceneBeat::SetFlag { .. }
             | CutsceneBeat::Fall { .. }
             | CutsceneBeat::Command { .. }
+            | CutsceneBeat::Fail { .. }
             | CutsceneBeat::WaitFor { .. }
             | CutsceneBeat::WaitUntil { .. }
             | CutsceneBeat::AllowDamage { .. }
@@ -422,7 +440,6 @@ impl CutsceneBeat {
         match self {
             Self::SetFlag { id, on } => Some(CutsceneEvent::FlagWritten { id: id.clone(), on: *on }),
             Self::Fall { character } => Some(CutsceneEvent::CharacterFell { character: character.clone() }),
-            Self::Command { line } => Some(CutsceneEvent::CommandAsked { line: line.clone() }),
             Self::Sound { cue, at } => Some(CutsceneEvent::SoundAsked { cue: cue.clone(), at: *at }),
             Self::Say { role, text } => Some(CutsceneEvent::Said { role: role.clone(), text: text.clone() }),
             _ => None,
@@ -652,6 +669,7 @@ pub fn beat_problem(beat: &CutsceneBeat) -> Option<String> {
         CutsceneBeat::BeforeFact { flag, beats } => (flag.trim().is_empty() || beats.is_empty())
             .then(|| "the guarded section needs a flag and beats".to_string()),
         CutsceneBeat::Command { line } => line.trim().is_empty().then(|| "the command line is empty".to_string()),
+        CutsceneBeat::Fail { reason } => reason.trim().is_empty().then(|| "the failure gives no reason".to_string()),
         CutsceneBeat::Say { role, text } => (role.trim().is_empty() || text.trim().is_empty())
             .then(|| "a line said needs a role and words".to_string()),
         CutsceneBeat::Sound { cue, at } => (cue.trim().is_empty() || at.is_some_and(|at| at.iter().any(|v| !v.is_finite())))
@@ -702,9 +720,10 @@ pub struct CutsceneRuntime {
     /// still waits for its answer or its longest hold. The scene's gameplay
     /// work keeps its order and its dependencies.
     pub skipping: bool,
-    /// The request the current `Attempt` beat was asked under, while it waits
-    /// for its answer; `None` before it is asked. The playback asks it and
-    /// reads its answer ([`Self::attempt_to_ask`], [`Self::settle_attempt`]).
+    /// The request the current `Attempt` or `Command` beat was asked under,
+    /// while it waits for its answer; `None` before it is asked. The playback
+    /// asks it and reads its answer ([`Self::attempt_to_ask`],
+    /// [`Self::settle_attempt`], [`Self::settle_command`]).
     pub attempt: Option<u32>,
 }
 
@@ -721,18 +740,45 @@ impl CutsceneRuntime {
         }
     }
 
-    /// The line of the current `Attempt` beat, when it is not asked yet.
+    /// The line of the current `Attempt` or `Command` beat, when it is not
+    /// asked yet.
     pub fn attempt_to_ask(&self) -> Option<&str> {
         match self.current_beat() {
-            Some(CutsceneBeat::Attempt { line, .. }) if self.attempt.is_none() && !self.finished => Some(line),
+            Some(CutsceneBeat::Attempt { line, .. } | CutsceneBeat::Command { line })
+                if self.attempt.is_none() && !self.finished => Some(line),
             _ => None,
         }
     }
 
-    /// The current `Attempt` beat was asked under `request`.
+    /// The current `Attempt` or `Command` beat was asked under `request`.
     pub fn asked(&mut self, request: u32) {
-        if matches!(self.current_beat(), Some(CutsceneBeat::Attempt { .. })) {
+        if matches!(self.current_beat(), Some(CutsceneBeat::Attempt { .. } | CutsceneBeat::Command { .. })) {
             self.attempt = Some(request);
+        }
+    }
+
+    /// Is the current beat a `Command` (asked or not)?
+    pub fn at_command(&self) -> bool {
+        !self.finished && matches!(self.current_beat(), Some(CutsceneBeat::Command { .. }))
+    }
+
+    /// The current `Command` beat's first answer came, between ticks.
+    /// Accepted, the next tick enters the beat after it (or completes the
+    /// scene, at its end). Refused, the beat becomes a [`CutsceneBeat::Fail`]
+    /// naming why, and the next tick fails the run.
+    pub fn settle_command(&mut self, answer: Result<(), String>) {
+        let Some(CutsceneBeat::Command { line }) = self.current_beat().filter(|_| !self.finished).cloned() else {
+            return;
+        };
+        self.elapsed = 0.0;
+        self.attempt = None;
+        match answer {
+            Ok(()) => self.beat_index += 1,
+            Err(why) => {
+                let script = std::sync::Arc::make_mut(&mut self.script);
+                script.beats[self.beat_index] =
+                    CutsceneBeat::Fail { reason: format!("the required command `{line}` was refused: {why}") };
+            }
         }
     }
 
@@ -832,9 +878,19 @@ impl CutsceneRuntime {
                 self.elapsed += dt;
                 self.elapsed >= *seconds
             }
+            // Held until its first answer, settled between ticks
+            // (`settle_command`).
+            CutsceneBeat::Command { .. } => {
+                self.elapsed += dt;
+                return out;
+            }
+            CutsceneBeat::Fail { reason } => {
+                self.finished = true;
+                out.push(CutsceneEvent::Failed { reason: reason.clone() });
+                return out;
+            }
             CutsceneBeat::SetFlag { .. }
             | CutsceneBeat::Fall { .. }
-            | CutsceneBeat::Command { .. }
             | CutsceneBeat::Sound { .. }
             | CutsceneBeat::Say { .. }
             | CutsceneBeat::AllowDamage { .. }
@@ -896,6 +952,16 @@ impl CutsceneRuntime {
                     return out;
                 }
                 continue;
+            }
+            // A command is asked and answered between ticks: the skip waits
+            // for its answer, which moves the cursor past it or fails it.
+            if matches!(beat, CutsceneBeat::Command { .. }) {
+                return out;
+            }
+            if let CutsceneBeat::Fail { reason } = beat {
+                self.finished = true;
+                out.push(CutsceneEvent::Failed { reason });
+                return out;
             }
             // An attempt is asked between ticks: one the skip reaches waits
             // for the next tick, and one asked before runs out here.
@@ -967,9 +1033,10 @@ pub enum CutsceneEvent {
     FlagWritten { id: String, on: bool },
     /// A `Fall` beat: the character falls in the cutscene's room.
     CharacterFell { character: String },
-    /// A `Command` beat: run the prepared command line, in the cutscene's
-    /// room.
-    CommandAsked { line: String },
+    /// A `Fail` beat (or a refused `Command`): the run ends failed. Its
+    /// owner logs `reason`, writes no seen flag, and remembers the failure in
+    /// the scene's room instance. Never followed by `Completed`.
+    Failed { reason: String },
     /// A `Sound` beat: play the cue, everywhere or at a point of the room.
     SoundAsked { cue: String, at: Option<[f32; 2]> },
     /// A `Say` beat: the body bound to `role` says `text` in a bubble.
@@ -1097,12 +1164,55 @@ impl PlayingCutscene {
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct ActiveCutscene {
     playing: Vec<PlayingCutscene>,
+    /// The runs that failed ([`CutsceneBeat::Fail`]), each in its live room
+    /// instance (`None`: the whole world), with the tick it failed on. A
+    /// scene does not start again where it failed: its trigger would retry it
+    /// every tick its condition holds. Room ordinals are never reused, so a
+    /// room built again is a new instance and plays it again. Rollback state
+    /// with the playback, and a room's rewind takes back the failures dated
+    /// after its save ([`Self::restore_room`]).
+    failed: Vec<FailedRun>,
+}
+
+/// One failed run: its script, its live room (by ordinal; `None`: the whole
+/// world) and the tick it failed on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FailedRun {
+    pub script: String,
+    pub room: Option<u32>,
+    pub tick: u64,
 }
 
 impl ActiveCutscene {
     /// One cutscene playing: `runtime`, for `room`.
     pub fn playing(runtime: CutsceneRuntime, room: Option<u32>) -> Self {
-        Self { playing: vec![PlayingCutscene::new(runtime, room)] }
+        Self { playing: vec![PlayingCutscene::new(runtime, room)], failed: Vec::new() }
+    }
+
+    /// The run of `script` in `room` failed on `tick`.
+    pub fn record_failure(&mut self, script: &str, room: Option<u32>, tick: u64) {
+        if !self.failed_in(script, room) {
+            self.failed.push(FailedRun { script: script.to_owned(), room, tick });
+        }
+    }
+
+    /// Did a run of `script` fail in this live room instance (`None`: the
+    /// whole world, this session)? Such a scene does not start there again.
+    pub fn failed_in(&self, script: &str, room: Option<u32>) -> bool {
+        self.failed.iter().any(|run| run.script == script && run.room == room)
+    }
+
+    /// The failed runs, oldest first.
+    pub fn failures(&self) -> &[FailedRun] {
+        &self.failed
+    }
+
+    /// Forget the failures of rooms that are no longer live (`live`: the
+    /// ordinals of those that are). Such a room is never live again.
+    pub fn forget_failures_outside(&mut self, live: &[u32]) {
+        if self.failed.iter().any(|run| run.room.is_some_and(|room| !live.contains(&room))) {
+            self.failed.retain(|run| run.room.is_none_or(|room| live.contains(&room)));
+        }
     }
 
     /// Is a cutscene running?
@@ -1183,8 +1293,10 @@ impl ActiveCutscene {
         }
     }
 
-    /// Put back the cutscene `room` (ordinal) had: `state`, or none.
-    pub fn restore_room(&mut self, room: u32, state: Option<CutsceneState>) {
+    /// Put back the cutscene `room` (ordinal) had at `saved_at`: `state`, or
+    /// none, and take back the room's failures dated after it.
+    pub fn restore_room(&mut self, room: u32, state: Option<CutsceneState>, saved_at: u64) {
+        self.failed.retain(|run| run.room != Some(room) || run.tick <= saved_at);
         self.playing.retain(|cutscene| cutscene.room != Some(room));
         if let Some(state) = state {
             self.start(state.playing());
@@ -1611,8 +1723,89 @@ mod tests {
         assert!(runtime.tick(1.0, true).is_empty(), "a finished runtime is a no-op");
     }
 
+    /// What the playback does for a `Command` beat between ticks
+    /// (`try_cutscene_attempts`): an asked one is answered, accepted, and an
+    /// unasked one is asked, its line heard.
+    fn answer_commands(runtime: &mut CutsceneRuntime, heard: &mut Vec<String>) {
+        if runtime.at_command() && runtime.attempt.is_some() {
+            runtime.settle_command(Ok(()));
+        }
+        if runtime.at_command() {
+            if let Some(line) = runtime.attempt_to_ask().map(str::to_owned) {
+                heard.push(line);
+                runtime.asked(heard.len() as u32);
+            }
+        }
+    }
+
+    /// A REFUSED COMMAND IS NOT PROGRESS (Q191). The scene holds on a
+    /// command until its first answer; accepted, it goes on; refused, the
+    /// command becomes a `Fail` and the run ends failed, never completed,
+    /// played or skipped. An authored `Fail` ends it the same way. The
+    /// failure survives a snapshot, and a room's rewind takes back only the
+    /// failures after its save.
+    #[test]
+    fn a_refused_command_fails_the_run_instead_of_completing_it() {
+        use ambition_platformer2d_core::snapshot::{Reader, SnapshotState};
+        let scene = || CutsceneRuntime::new(CutsceneScript::composed("errand", r#"(beats: [
+            Command(line: "actor.fetch @brute case"),
+            SetFlag(id: "case_taken", on: true),
+        ])"#).expect("reads"));
+        for skip in [false, true] {
+            let mut runtime = scene();
+            if skip {
+                runtime.begin_skip();
+            }
+            let mut heard = Vec::new();
+            answer_commands(&mut runtime, &mut heard);
+            for _ in 0..5 {
+                let events = runtime.tick_asking(1.0, false, |_| true);
+                assert!(events.iter().all(|event| matches!(event, CutsceneEvent::BeatEntered { index: 0, .. })),
+                    "skip {skip}: it holds for the answer: {events:?}");
+            }
+            assert_eq!(runtime.attempt_to_ask(), None, "skip {skip}: asked once");
+            runtime.settle_command(Err("no route".into()));
+            assert!(matches!(runtime.current_beat(), Some(CutsceneBeat::Fail { reason }) if reason.contains("no route")));
+            let events = runtime.tick_asking(0.1, false, |_| true);
+            assert!(runtime.finished, "skip {skip}");
+            assert!(matches!(events.as_slice(), [.., CutsceneEvent::Failed { .. }]), "skip {skip}: {events:?}");
+            assert!(!events.iter().any(|event| matches!(event, CutsceneEvent::Completed | CutsceneEvent::FlagWritten { .. })),
+                "skip {skip}: no later beat and no completion: {events:?}");
+
+            let mut runtime = scene();
+            if skip {
+                runtime.begin_skip();
+            }
+            let mut events = Vec::new();
+            for _ in 0..4 {
+                answer_commands(&mut runtime, &mut heard);
+                events.extend(runtime.tick_asking(0.1, false, |_| true));
+            }
+            assert!(events.contains(&CutsceneEvent::Completed), "skip {skip}: accepted, it goes on: {events:?}");
+        }
+        let mut failing = CutsceneRuntime::new(CutsceneScript::composed("gives_up", r#"(beats: [
+            Fail(reason: "the brute cannot reach the case"), SetFlag(id: "later", on: true),
+        ])"#).expect("reads"));
+        assert_eq!(failing.tick(0.1, false).last(), Some(&CutsceneEvent::Failed { reason: "the brute cannot reach the case".into() }));
+        assert!(failing.finished && failing.tick(0.1, false).is_empty(), "nothing after the failure");
+        assert!(CutsceneScript::composed("x", r#"(beats: [Fail(reason: " ")])"#).is_err(), "a failure names its reason");
+
+        let mut active = ActiveCutscene::default();
+        active.record_failure("errand", Some(3), 40);
+        active.record_failure("errand", Some(4), 60);
+        let mut bytes = Vec::new();
+        active.encode(&mut bytes);
+        let restored = ActiveCutscene::decode(&mut Reader::new(&bytes)).expect("decodes");
+        assert_eq!(restored, active, "the failures survive a rewind");
+        assert!(active.failed_in("errand", Some(3)) && !active.failed_in("errand", Some(5)) && !active.failed_in("other", Some(3)));
+        active.restore_room(4, None, 50);
+        assert!(active.failed_in("errand", Some(3)) && !active.failed_in("errand", Some(4)), "only the room's later failure is taken back");
+        active.forget_failures_outside(&[4]);
+        assert!(active.failures().is_empty(), "a room no longer live keeps no failure");
+    }
+
     /// A skipped presentation still runs the story in order (SS8): the
-    /// commands before a `WaitFor` are asked at once, the `WaitFor` still
+    /// commands before a `WaitFor` are asked in turn, the `WaitFor` still
     /// waits for its answer, and nothing after it is asked early.
     #[test]
     fn a_skipped_scene_still_waits_for_what_it_waits_for() {
@@ -1627,32 +1820,30 @@ mod tests {
                 CutsceneBeat::WaitUntil { condition: "settled".into() },
             ],
         );
-        let asked = |events: &[CutsceneEvent]| -> Vec<String> {
-            events
-                .iter()
-                .filter_map(|event| match event {
-                    CutsceneEvent::CommandAsked { line } => Some(line.clone()),
-                    _ => None,
-                })
-                .collect()
-        };
+        let mut heard = Vec::new();
         let mut runtime = CutsceneRuntime::new(script);
         let _ = runtime.tick(0.0, false);
         runtime.begin_skip();
         assert_eq!(runtime.presentation(), CutscenePresentation::default(), "a skipped scene shows nothing");
-        let events = runtime.tick_asking(0.1, false, |_| false);
-        assert_eq!(asked(&events), ["walk"]);
+        let mut step = |runtime: &mut CutsceneRuntime, heard: &mut Vec<String>, dt: f32, answer: &str| {
+            answer_commands(runtime, heard);
+            runtime.tick_asking(dt, false, |condition| condition == answer)
+        };
+        step(&mut runtime, &mut heard, 0.1, "");
+        step(&mut runtime, &mut heard, 0.1, "");
+        assert_eq!(heard, ["walk"]);
         assert!(!runtime.finished, "the skip waits for the arrival");
-        let events = runtime.tick_asking(0.1, false, |_| false);
-        assert!(asked(&events).is_empty(), "nothing after the wait is asked before it is answered");
-        let events = runtime.tick_asking(0.1, false, |condition| condition == "arrived");
-        assert_eq!(asked(&events), ["release"]);
+        step(&mut runtime, &mut heard, 0.1, "");
+        step(&mut runtime, &mut heard, 0.1, "");
+        assert_eq!(heard, ["walk"], "nothing after the wait is asked before it is answered");
+        step(&mut runtime, &mut heard, 0.1, "arrived");
+        step(&mut runtime, &mut heard, 0.1, "arrived");
+        assert_eq!(heard, ["walk", "release"]);
         assert!(!runtime.finished, "the arrival answer does not also settle the release");
-        let events = runtime.tick_asking(60.0, false, |_| false);
+        let events = step(&mut runtime, &mut heard, 60.0, "");
         assert!(!runtime.finished, "required waits do not expire");
         assert!(events.is_empty());
-        assert!(runtime.tick_asking(0.1, false, |condition| condition == "settled")
-            .contains(&CutsceneEvent::Completed));
+        assert!(step(&mut runtime, &mut heard, 0.1, "settled").contains(&CutsceneEvent::Completed));
         assert!(runtime.finished);
     }
 
@@ -1669,7 +1860,6 @@ mod tests {
         ])"#).expect("the composed scene reads"));
         let asked = |events: &[CutsceneEvent]| -> Vec<String> {
             events.iter().filter_map(|event| match event {
-                CutsceneEvent::CommandAsked { line } => Some(line.clone()),
                 CutsceneEvent::SoundAsked { cue, .. } => Some(format!("sound {cue}")),
                 CutsceneEvent::Said { role, .. } => Some(format!("say {role}")),
                 _ => None,
@@ -1679,7 +1869,9 @@ mod tests {
             let mut runtime = scene();
             let mut heard = Vec::new();
             while !runtime.finished {
-                heard.extend(asked(&runtime.tick_asking(0.1, false, |condition| condition == "won" && won)));
+                answer_commands(&mut runtime, &mut heard);
+                let events = runtime.tick_asking(0.1, false, |condition| condition == "won" && won);
+                heard.extend(asked(&events));
             }
             let expected: &[&str] = if won { &["open", "sound fanfare", "wake", "after"] } else { &["open", "sound trombone", "console", "after"] };
             assert_eq!(heard, expected, "won = {won}");
@@ -1687,8 +1879,10 @@ mod tests {
             let mut runtime = scene();
             runtime.begin_skip();
             let mut heard = Vec::new();
-            for _ in 0..4 {
-                heard.extend(asked(&runtime.tick_asking(0.1, false, |condition| condition == "won" && won)));
+            for _ in 0..8 {
+                answer_commands(&mut runtime, &mut heard);
+                let events = runtime.tick_asking(0.1, false, |condition| condition == "won" && won);
+                heard.extend(asked(&events));
             }
             assert!(runtime.finished);
             let expected: &[&str] = if won { &["open", "wake", "after"] } else { &["open", "console", "after"] };
@@ -1730,8 +1924,7 @@ mod tests {
                 "the choice to cancel survives a rewind"
             );
             runtime.settle_attempt(false);
-            let heard = runtime.tick_asking(0.1, false, |_| false);
-            assert!(heard.iter().any(|event| matches!(event, CutsceneEvent::CommandAsked { line } if line == "gave_up")));
+            assert_eq!(runtime.attempt_to_ask(), Some("gave_up"), "skip {skip}: the fallback is asked next");
         }
     }
 
@@ -1767,7 +1960,6 @@ mod tests {
         ])"#).expect("the composed scene reads"));
         let asked = |events: &[CutsceneEvent]| -> Vec<String> {
             events.iter().filter_map(|event| match event {
-                CutsceneEvent::CommandAsked { line } => Some(line.clone()),
                 CutsceneEvent::Completed => Some("completed".into()),
                 _ => None,
             }).collect()
@@ -1794,7 +1986,9 @@ mod tests {
                 if let Some(succeeded) = answer {
                     runtime.settle_attempt(succeeded);
                 }
-                heard.extend(asked(&runtime.tick_asking(0.1, false, |_| false)));
+                answer_commands(&mut runtime, &mut heard);
+                let events = runtime.tick_asking(0.1, false, |_| false);
+                heard.extend(asked(&events));
                 if runtime.finished {
                     break;
                 }
@@ -1861,7 +2055,7 @@ mod tests {
 mod snapshot {
     use super::*;
     use ambition_platformer2d_core::snapshot::{
-        put_bool, put_f32, put_str, put_u32, Reader, SnapshotState,
+        put_bool, put_f32, put_str, put_u32, put_u64, Reader, SnapshotState,
     };
 
     const WAIT: u32 = 0;
@@ -1882,6 +2076,7 @@ mod snapshot {
     const BRANCH: u32 = 15;
     const ATTEMPT: u32 = 16;
     const SAY: u32 = 17;
+    const FAIL: u32 = 18;
 
     impl SnapshotState for CutsceneBeat {
         fn encode(&self, out: &mut Vec<u8>) {
@@ -1933,6 +2128,10 @@ mod snapshot {
                 Self::Command { line } => {
                     put_u32(out, COMMAND);
                     put_str(out, line);
+                }
+                Self::Fail { reason } => {
+                    put_u32(out, FAIL);
+                    put_str(out, reason);
                 }
                 Self::WaitFor { condition, seconds_at_most } => {
                     put_u32(out, WAIT_FOR);
@@ -2036,6 +2235,7 @@ mod snapshot {
                 COMMAND => Self::Command {
                     line: reader.str()?.to_owned(),
                 },
+                FAIL => Self::Fail { reason: reader.str()?.to_owned() },
                 WAIT_FOR => Self::WaitFor {
                     condition: reader.str()?.to_owned(),
                     seconds_at_most: reader.f32()?,
@@ -2267,6 +2467,13 @@ mod snapshot {
                 put_roles(&cutscene.roles, out);
                 put_f32(out, cutscene.skip_hold);
             }
+            put_u32(out, self.failed.len() as u32);
+            for run in &self.failed {
+                put_str(out, &run.script);
+                put_bool(out, run.room.is_some());
+                put_u32(out, run.room.unwrap_or(0));
+                put_u64(out, run.tick);
+            }
         }
 
         fn decode(reader: &mut Reader<'_>) -> Option<Self> {
@@ -2280,7 +2487,17 @@ mod snapshot {
                 let roles = roles(reader)?;
                 playing.push(PlayingCutscene { roles, skip_hold: reader.f32()?, ..PlayingCutscene::new(runtime, room) });
             }
-            Some(Self { playing })
+            let count = reader.u32()? as usize;
+            let mut failed = Vec::with_capacity(count.min(64));
+            for _ in 0..count {
+                let script = reader.str()?.to_owned();
+                let room = match (reader.bool()?, reader.u32()?) {
+                    (true, room) => Some(room),
+                    (false, _) => None,
+                };
+                failed.push(FailedRun { script, room, tick: reader.u64()? });
+            }
+            Some(Self { playing, failed })
         }
     }
 
@@ -2493,7 +2710,7 @@ mod snapshot {
             log.observe(&active, 12, 600);
             let put_back = log.retract_room(2, 10).expect("Bob's room changed after the save");
             assert_eq!(put_back, None, "Bob's room had no cutscene at the save");
-            active.restore_room(2, put_back);
+            active.restore_room(2, put_back, 10);
             let left: Vec<_> = active.iter().map(|cutscene| (cutscene.script_id().to_owned(), cutscene.runtime.elapsed)).collect();
             assert_eq!(left, vec![("alices".to_owned(), 0.5)], "Alice's scene went back with Bob's room");
             assert_eq!(log.retract_room(2, 10), None, "the retracted changes are gone");

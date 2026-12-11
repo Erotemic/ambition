@@ -250,7 +250,7 @@ fn install_card_view(app: &mut App, renderer: Option<&str>) {
     {
         "plane"
     } else {
-        "orthographic"
+        "perspective"
     };
     let renderer = renderer.unwrap_or(default);
     let Some(settings) = CardViewSettings::renderer(renderer) else {

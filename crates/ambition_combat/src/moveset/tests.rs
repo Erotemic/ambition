@@ -11254,3 +11254,39 @@ fn an_empty_window_strikes_nothing_and_resolves_once_per_visit() {
     assert_eq!(asked.load(Ordering::Relaxed), visits, "each empty window resolves once per visit");
     assert!(app.world().resource::<Captured>().hits.is_empty(), "an empty window hit the victim");
 }
+
+/// Q193: an attack pressed as the guard comes down is carried through the
+/// guard's release, not lost. The drop lag (0.18 s) outlasts the buffer
+/// window (0.1667 s); while the guard is releasing, the buffered press does
+/// not age. The control: the same press with no release expires on time.
+#[test]
+fn a_press_during_the_guards_release_outlives_the_buffer_window() {
+    use ambition_characters::control::ActorControl;
+    fn buffered_after(drop_lag: f32, ticks: usize) -> bool {
+        let mut app = App::new();
+        let mut time = WorldTime::default();
+        time.set_sim_dt(1.0 / 60.0);
+        app.insert_resource(time);
+        app.add_systems(Update, (resolve_attack_gestures, buffer_combat_action_presses).chain());
+        let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
+        frame.melee_pressed = true;
+        let body = app
+            .world_mut()
+            .spawn((
+                ae::BodyKinematics { facing: 1.0, ..Default::default() },
+                ActorControl(frame),
+                ae::BodyShieldState { drop_lag_timer: drop_lag, ..Default::default() },
+            ))
+            .id();
+        app.update();
+        app.world_mut().get_mut::<ActorControl>(body).unwrap().0 =
+            ambition_characters::actor::control::ActorControlFrame::neutral();
+        for _ in 0..ticks {
+            app.update();
+        }
+        app.world().get::<AttackGestureState>(body).is_some_and(|state| state.buffered_press.is_some())
+    }
+    // 12 ticks is 0.2 s, past the 0.1667 s window.
+    assert!(!buffered_after(0.0, 12), "control: with no guard release the press expires with its window");
+    assert!(buffered_after(0.3, 12), "a press made as the guard came down expired during its release");
+}

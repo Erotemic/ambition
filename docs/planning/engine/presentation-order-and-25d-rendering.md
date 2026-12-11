@@ -3,7 +3,8 @@
 **State:** PO1, PO2, RV1 and the RV2 cart pilot landed 2026-11-25.
 RV3 shares prepared planar meshes, flash cues, parallax panels, and frames
 for animated sheets, held items, and room scenery. The remaining
-single-image world art and device verification stay open.
+single-image world art and device verification stay open. The desktop game
+uses perspective by default since 2026-12-11.
 Selected by the maintainer on 2026-11-21. The customers
 are Scout inside and outside the cart, consistent order for body parts and
 effects, and Bevy 2D and 3D presentation tools that can coexist. Production
@@ -23,21 +24,18 @@ own part identity. Keep their existing authorities.
 
 Keep the simulation in its current 2D world. The spatial renderer uses
 Bevy's 3D mesh, camera, and lighting tools. It draws the same scene with
-orthographic and perspective cameras. Desktop currently starts with the side-on
-orthographic view; the selected [perspective-first rollout](#perspective-first-rollout-selected-2026-12-11)
-changes the target default to side-on perspective. Normal play remains head-on.
+orthographic and perspective cameras. Desktop starts with the side-on
+perspective view. The mobile and Steam Deck defaults use 2D. Normal play
+stays head-on.
 Use the Renderer panel in F3 to select 2D, either spatial projection, or the
 comparison inset. Middle drag orbits the selected view for inspection.
 Use `--renderer plane`, `--renderer orthographic` or `--renderer perspective`
 to select a renderer explicitly.
 
-The current implementation draws each view's backdrop as the 2D parallax
-rule composes it, including in perspective. The rollout supersedes that
-policy: spatial scenery has fixed room-space placement, and the 2D and
-orthographic paths approximate its side-on perspective projection. The
-[current system behavior](../../systems/parallax-backgrounds.md#backdrops-in-the-25d-views)
-remains the implementation baseline until migration. Preserve the existing
-`SpatialSceneryDepth` world-scenery contract and the shared appearance order.
+Spatial scenery has fixed room-space placement. The 2D and orthographic
+paths project that scenery through the same head-on framing. The
+[scenery system](../../systems/parallax-backgrounds.md#place-backdrop-layers-in-a-room)
+describes the authoring coordinates and view-relative effects.
 
 The [desktop measurements](../../../dev/ambition_dev_measurements/summaries/spatial-renderer-desktop-20261206.md)
 compare the plane and card outputs on a software adapter.
@@ -97,6 +95,18 @@ camera framing and zoom are explicit, independent of the selected output;
 no gameplay-camera yaw/pitch is required. Gravity roll, aspect changes and
 split-screen framing are not regressions.
 
+**Baseline evidence.** Capture Fractal Woods, the hotel lobby, Portal Lab,
+Automaton Life, and the central hub with `--renderer plane`,
+`--renderer orthographic`, and `--renderer perspective`. Use Medium,
+960 × 540, `--camera-zoom arena --at-tick 80 --art-snapshot`, and the same
+focus in each comparison. The snapshot records camera pose and projection,
+panel bounds and texel rectangles, and card bounds and UV transforms. In
+Fractal Woods the three cameras centered at (−560, 5.05). The perspective
+eye was 1,597.38 units from play. The 22° lens and the height of the
+play plane determine the eye distance. FOV changes keep that height,
+and the diagnostic distance override can change it. The software-adapter
+runs are the baseline for this checkout.
+
 ### DP1 — canonical room-space scenery and stable perspective realization
 
 `rendering/parallax.rs` currently gives each `ParallaxPanel` an observer-
@@ -148,6 +158,12 @@ and texture data, not only a new descriptor's equality. Test two observers
 of the same room, room retirement/re-entry and repeat tile seams. A black
 edge outside finite art during a debug orbit is not the acceptance focus.
 
+**Placement evidence.** Before the woodland art pass, the three Fractal
+Woods cards kept the same centers, depths, extents and UV transforms during
+a pan, a zoom change, a viewport change, and a 14° yaw and 11° pitch.
+In each capture the sky card was at (0, 0, −1,350), with a square extent of
+3,491.57 and the full texture.
+
 ### DP2 — derive 2D and 2.5DO from the same scene
 
 For a head-on perspective eye at gameplay-plane distance D, a parallel
@@ -181,6 +197,13 @@ A finite scene can intentionally differ for volumetric/nonparallel art,
 transparency or lighting. Document any necessary approximation. Pure 2D
 must remain independently buildable and must not silently use 3D cameras.
 
+**Projection evidence.** At the same Fractal Woods framing, 2D and
+orthographic had the same rectangle for each layer. Before the woodland
+art pass, the projected sky was centered at (−256.50, 2.31) and had an
+extent of 1,892.31 on each axis. At that framing the perspective eye distance
+was 1,597.38. The render crate tests compare the same projection to Bevy's
+camera matrix within 0.00001 in clip space and check repeat texel placement.
+
 ### DP3 — production consumers and lifecycle
 
 Inspect `card_view/portal_windows`, `card_view/spatial_portals`,
@@ -209,6 +232,17 @@ verify no stale layers or duplicate preparation after mode switching.
 No renderer choice changes physics, controls, interaction, portal transit,
 rollback state or simulation authority. Headless execution remains valid.
 
+**Consumer evidence.** Medium captures exercised the scaled aperture in
+Portal Scale Lab and the pair of left-facing mouths in Portal Lab. Each
+capture had one active portal window in the selected renderer. Two observers
+in Fractal Woods retained the same three card placements per view. The
+Automaton Life capture used a repeat texture. The central hub's corrupted
+sky remained a view-relative effect. Low quality selected two woodland
+layers. Entering and leaving the hotel replaced all three visible cards
+with the destination room's cards. Renderer selection in the native game
+cycled through 2D and both spatial projections. It returned to the
+initial camera count in perspective.
+
 ### DP4 — perspective-first authoring and layering exhibit
 
 Build a small exhibit through the existing sandbox/map authoring path, not
@@ -232,6 +266,11 @@ layering. Foreground art must not hide important cues during normal play.
 play in all three renderers; camera pan/zoom and inspection orbit reveal a
 stable spatial composition. Content authors can add a layer or move an
 existing decorative object in depth without changing native Rust code.
+
+**Authoring evidence.** The survey terrace in the Sandbox has three towers
+of the same authored size at depths 760, 230 and −125. The three renderers
+show their apparent size at normal framing. Fractal Woods and the hotel
+use explicit backdrop placements in the room theme data.
 
 ### DP5 — switch the desktop default and complete rollout
 
@@ -267,6 +306,12 @@ and queue reflect the actual default. Do not mark the campaign complete on
 a default-string change alone. No broad test matrix or speculative renderer
 rewrite is required: focused tests at the owner plus representative captures
 and measured target-device runs are the delivery evidence.
+
+**Desktop receipt.** A normal Linux game launch selected perspective.
+Explicit 2D and orthographic launches and the Steam Deck fallback also
+ran on the software adapter. The native comparison records frame pacing,
+pass counts and image residency. Device verification remains open.
+[Software-adapter measurements](../../../dev/ambition_dev_measurements/summaries/perspective-desktop-software-20261211.md).
 
 ## Evidence: one floating-point z carries unrelated meanings
 
@@ -1071,7 +1116,7 @@ shared value preparation are sufficient until source proves otherwise.
    windmills and the triangle gate behind the shepherd, the sheep and
    Scout, where before it was black.
 
-   **Desktop rollout.** `./run_game.sh` starts desktop in side-on orthographic 2.5D.
+   **Desktop rollout.** The first desktop rollout used side-on orthographic 2.5D.
    A build with `card_view` can switch outputs during a session. The card
    camera uses the target, viewport, and sample count of the gameplay
    camera for its view. The comparison inset fits inside that viewport.

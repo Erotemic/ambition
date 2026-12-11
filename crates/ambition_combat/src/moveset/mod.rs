@@ -2279,6 +2279,15 @@ pub fn resolve_attack_gestures(
 /// The attack slot's clock lives on [`ae::BodyActionBuffer`] and its MEANING on
 /// [`AttackGestureState::buffered_press`]; this is the one system that writes
 /// either, which is what keeps them from disagreeing.
+///
+/// THE GUARD'S RELEASE HOLDS THE CLOCK (Q193, 2026-12-11). Letting go of a
+/// guard charges its drop lag, which takes every action away for a fixed,
+/// authored time ([`crate::attack_support::body_action_lock_timer`]); the
+/// drop lag (0.18 s) outlasts the window (0.1667 s), so an attack pressed as
+/// the guard came down expired a tick before the lock ended. While the body's
+/// guard is releasing, its buffered presses do not age: the press is carried
+/// through the transition and the trigger still decides when it ends. A lock
+/// a hit imposes (shieldstun, a guard break, recoil) keeps aging the window.
 pub fn buffer_combat_action_presses(
     world_time: Res<WorldTime>,
     // A connect's room holds its bodies' buffered presses too (ISL-1b).
@@ -2298,10 +2307,12 @@ pub fn buffer_combat_action_presses(
         // which are treated as standing and right-facing.
         Option<&ae::BodyKinematics>,
         Option<&ae::BodyGroundState>,
+        Option<&ae::BodyShieldState>,
     )>,
 ) {
-    for (entity, control, tuning, mut state, mut resolved, mut buffer, scale, kin, ground) in &mut bodies {
-        if !buffer.is_empty() {
+    for (entity, control, tuning, mut state, mut resolved, mut buffer, scale, kin, ground, shield) in &mut bodies {
+        let releasing_guard = shield.is_some_and(|shield| shield.drop_lag_timer > 0.0);
+        if !buffer.is_empty() && !releasing_guard {
             // Buffered presses use the body's own clock.
             let dt = world_time.entity_dt(ProperTimeScale::dilated(scale.0, scale.1)) * freeze.scale_of(entity);
             buffer.tick(dt);

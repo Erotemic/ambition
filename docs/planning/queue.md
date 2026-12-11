@@ -205,7 +205,8 @@ its owner and direction takes the body over from its life.) Then finish SS8's ex
 result follow-up: required scenes receive their operation's native failure,
 arrival or departure, rather than polling a current Visit or body absence.
 (First step landed 2026-12-01: `actor.walk_ended`/`actor.walk_failed` let a
-scene branch on a failed walk; the workshop's policy is Q191. The departure
+scene branch on a failed walk; the workshop's policy landed 2026-12-11
+under Q191: two tries, then an explicit `Fail`. The departure
 half landed 2026-12-04: `actor.departed` reads the accepted crossing, and the
 boss stage waits on it instead of `actor.gone`.)
 The first witnesses use native dismount, the dog's held direct visit, a
@@ -2782,16 +2783,15 @@ portal capture in 2D and side-on.
 The [transparent phase count](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-transparent-phases-20261205.md)
 records 25–26 prepared batches in 2D and 70–74 in side-on.
 
-**Next action (maintainer direction 2026-12-11):** execute
-[DP0–DP5: perspective-first rollout](engine/presentation-order-and-25d-rendering.md#perspective-first-rollout-selected-2026-12-11).
-Establish fixed room-space scenery in 2.5DP, derive head-on 2D/2.5DO
-projection from it, and validate active portal and split-screen consumers.
-Then make side-on 2.5DP the supported desktop default. Retain pure 2D and
-orthographic selection, whole-group composition, direct parts and portal
-readiness. Keep ordinary gameplay head-on; orbit is an inspection tool.
-Measure matched perspective/device workloads before performance claims or
-expanding the default to constrained platforms. The earlier 2D-default
-ruling is superseded; retain the completed shared-sample and order work.
+**Desktop rollout (2026-12-11).** Side-on perspective is the desktop default.
+Fixed room-space cards supply the head-on 2D and orthographic views. Active
+portals, split screen and the Survey Terrace supplied visual checks.
+[DP0–DP5 evidence](engine/presentation-order-and-25d-rendering.md#perspective-first-rollout-selected-2026-12-11).
+
+**Next action.** Measure matched perspective workloads on a desktop GPU,
+Steam Deck and Android. Measure portal and split views before changing the
+fallbacks. Keep normal gameplay head-on and keep explicit 2D and
+orthographic selection.
 
 **Acceptance:** actual parts, flash and held art order correctly inside,
 jumping within and outside the cart; overlapping appearances, two carts and

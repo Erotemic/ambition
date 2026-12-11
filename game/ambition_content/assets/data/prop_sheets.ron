@@ -1094,6 +1094,8 @@
     "math_hotel_trolley": (),
     "math_hotel_lobby_room": (),
     "math_hotel_corridor_room": (),
+    // A corridor's floor in section, drawn over its solid.
+    "math_hotel_corridor_floor": (),
     "math_hotel_lift_shaft": (),
     // The lift: its cabin, and its doors (rows `idle` and `open`: the game
     // shows the frame the lift's state asks for).

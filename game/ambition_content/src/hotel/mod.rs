@@ -49,7 +49,13 @@ pub fn validate(world: &RoomSet, locked_zone: &dyn Fn(&str) -> bool) -> Vec<Stri
         guest_address(&HylbertHotel::girdle_room()),
         HotelAddress::Courtyard(CourtyardRow::first()).address(),
         HotelAddress::Courtyard(CourtyardRow::first().east().expect("in budget")).address(),
+        // The last floor in budget: its stair ends at a wall.
+        floor_address(&number::last_room().floor()),
     ];
+    // The named guests' rooms.
+    addresses.extend(
+        source::authored::RESIDENTS.iter().map(|(number, _)| guest_address(&RoomNumber::from_u64(*number).expect("not zero"))),
+    );
     // Each ordinary template, as the seed chooses one.
     let hotel = HylbertHotel::new(HOTEL_SEED);
     for template in source::authored::GUEST_ROOMS {

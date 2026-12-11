@@ -64,6 +64,11 @@ pub enum LoadingZonePresentation {
     SceneLabel,
     /// The scene supplies the label and selects a door skin.
     SceneDoor { skin: String },
+    /// The scene goes on through the zone (a corridor, a stair across a
+    /// room's edge): no marker or nameplate, and a body that arrives through
+    /// it arrives with no flash and no burst. The edge's two sides each carry
+    /// it.
+    Continuous,
 }
 
 /// A non-colliding rectangular trigger that swaps the active room.
@@ -79,7 +84,8 @@ pub struct LoadingZone {
 
 impl LoadingZone {
     pub fn shows_marker(&self) -> bool {
-        self.presentation != LoadingZonePresentation::SceneArt && !self.is_secret()
+        !matches!(self.presentation, LoadingZonePresentation::SceneArt | LoadingZonePresentation::Continuous)
+            && !self.is_secret()
     }
 
     pub fn shows_label(&self) -> bool {

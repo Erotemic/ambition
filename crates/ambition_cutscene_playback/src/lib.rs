@@ -170,6 +170,18 @@ pub fn drain_cutscene_triggers(
             None => settings.of_subject(None),
         }.copied().unwrap_or_default();
         let roles = bind_roles(script, trigger.room, &rooms, &bodies, &objects);
+        // A required wait about a role this run could not cast would hold the
+        // scene, and its cast, forever: no later tick casts a role of this
+        // kind. The run is refused; a trigger asks again when it next fires.
+        let uncast = runtime.script.uncast_required_roles(&roles);
+        if !uncast.is_empty() {
+            warn!(
+                "cutscene `{}` does not start: a required wait names {}, which it could not cast",
+                script.id,
+                uncast.iter().map(|role| format!("`@{role}`")).collect::<Vec<_>>().join(", "),
+            );
+            continue;
+        }
         active.start(PlayingCutscene::new(runtime, trigger.room).with_roles(roles));
     }
     queue.0.extend(pending);

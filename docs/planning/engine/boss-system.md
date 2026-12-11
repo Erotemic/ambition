@@ -10,11 +10,16 @@ actor-local capabilities and phase and pattern state.
 
 ## Character construction unification
 
-The live body construction still has a separate boss seed. The
-[unification handoff](boss-character-unification.md) owns its replacement with
-the common prepared character path. Boss attributes belong on instances; a
-Boss Encounter can hold several characters. Do not add boss state to every
-character. The inspector bridge does not resolve this runtime split.
+Done 2026-11-21 ([unification handoff](boss-character-unification.md)), and
+re-read against source on 2026-12-11. A boss is built through the common
+character body build. `build_boss_body` receives the
+`CharacterBodyBuild` and writes the boss role around it, so its character
+sizes the body once (`BossClusterScratch::before_sizing`, then
+`size_from_character`), and a placement's size or health override is applied
+before spawn. `BossClusterScratch::new` keeps a sheet-sized body only for
+tests and non-ECS callers that hold no prepared cast. Boss attributes belong
+on instances; a Boss Encounter can hold several characters. Do not add boss
+state to every character.
 
 ## Current shape
 
@@ -38,8 +43,17 @@ with entity-local phase state and an optional encounter wrapper.
 - Every boss special is a procedural module in `game/ambition_content_modules`.
   A conducted boss (the Flying Spaghetti Monster) has its conductor in a module.
 
-**Open:** retire `target_pos` in
-`crates/ambition_characters/src/brain/boss_pattern/mod.rs`.
+**Closed 2026-12-11: `target_pos` stays, with one source.** The 2026-09
+item to retire it was half of the E6 animator fold, whose other half
+(`BossAnim`→`CharacterAnim`) was decided against. Re-read against source,
+`BossPatternContext::target_pos` has one source on each road:
+- the pattern brain copies `BrainSnapshot::target_pos`, the target belief
+  that perception bounds (ADR 0034);
+- the encounter's sequence tick reads the body's `ActorTarget`, the target
+  `select_actor_targets` keeps for a boss.
+
+No road reads a raw player position for it, so the field names a fact
+rather than a duplicate authority.
 
 ## Thesis
 
@@ -53,11 +67,11 @@ a trigger-driven property of the entity.
   keyed by runtime id, never by the archetype `encounter_id`. Two identical
   bosses must not share HP, phase or music. Canary:
   `two_same_archetype_bosses_have_independent_encounter_state`.
-  The 2026-11-22 static music audit found a remaining consumer gap:
-  simple publication keeps a first track per room, while adaptive selection
-  keeps archetype/phase and drops the occurrence.
+  The music consumer gap the 2026-11-22 audit found (a first track kept per
+  room, and adaptive selection that dropped the occurrence) closed with
   [MUS2](music-programs-and-playback.md#mus2--select-one-occurrence-owned-goal-for-all-music)
-  removes both reductions and retains attempt identity through playback.
+  (2026-11-23): one scoped goal selects tracks and cues, and attempt
+  identity is retained through playback.
   HP/phase ownership and the existing boss state machine remain intact.
 - **Phases are optional data.** A boss carries a possibly empty list of phase
   triggers; empty means a plain tough enemy. Adding or removing phases is a data

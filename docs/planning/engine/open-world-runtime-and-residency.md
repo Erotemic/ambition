@@ -234,6 +234,26 @@ reads the deadline from before the transfer. The world-returns, publication,
 breakables and items crate tests pass, as do 181 respawn, regrowth, rewind,
 breakable, two-room, checkpoint and crossing app tests (rl_sim).
 
+**Native hold acceptance built 2026-12-11:**
+`a_held_room_keeps_its_platforms_return_across_retirement`. Bob breaks the
+6 s platform in his live room while Alice holds the hub, so the session clock
+runs on. His room's `RoomPace` holds it for a second, as an impact hold
+does, and Bob then walks to the hub, which retires the room. The live timer
+fell 0.98 s behind the first record. The schedule takes the live remainder
+(within a frame), and Alice's rebuild finds the platform broken for exactly
+what remains. The control at the shared pace shows no drift. Two parts are
+still not built:
+- A room slowdown is not a separate case. Only Player 1's bullet time
+  slows a room, `ease_room_clocks` eases any other room's scale back to 1,
+  and the timer reads both pace kinds through the same `RoomFreeze::scale_of`.
+- The rewind across the replacement. Measured: under the GGRS sync test the
+  fixture's direct break is rolled back before the hold, because a write
+  between frames does not survive the reload. The rewind witness needs a
+  break and a hold driven by input, a connect in Bob's room. That is a
+  scenario of its own.
+
+The same-occurrence rebuild remains, as above.
+
 The audit that opened the case follows.
 
 **Open OW5 case, source rechecked at `c903d99e8c2e`, 2026-11-29.**

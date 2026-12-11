@@ -8,7 +8,7 @@
 (
     id: "gram_reaper_boss",
     name: "Gram Reaper",
-    max_hp: 28,
+    max_hp: 34,
     phase1_to_transition_hp: 0.65,
     phase2_to_enrage_hp: 0.29,
     intro_seconds: 1.02,

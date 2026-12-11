@@ -90,10 +90,6 @@ fn look(key, side) {
     let back = if side < 0.0 { 3.14159 } else { 0.0 };
     let slash = beats::style(["air_slice", "dash_streak"], "center", 64.0, 4, 1.3, 1.8, back, 0.22, 0.0);
     switch key {
-        "reaper_graph_cut" => #{ strike: [
-            slash,
-            beats::style(["shadow_wisp", "smoke_puff"], "floor", 90.0, 3, 0.7, 1.0, 0.0, 0.3, 6.0),
-        ] },
         "reaper_projection" => #{ regions: [
             #{ strike: [slash] },
             #{ warn: [beats::style(["rune_circle"], "base", 1.0, 1, 0.55, 0.7, 0.0, 0.0, 4.0)],
@@ -101,10 +97,6 @@ fn look(key, side) {
                 beats::style(["shadow_wisp", "smoke_column"], "column", 95.0, 3, 0.8, 1.15, 0.0, 0.15, 0.0),
                 beats::style(["rune_burst", "magic_seal_break"], "base", 1.0, 1, 0.8, 1.0, 0.0, 0.0, 10.0),
             ] },
-        ] },
-        "reaper_edge_volley" => #{ strike: [
-            beats::style(["hit_energy", "psychic_pulse", "electric_burst"], "center", 60.0, 2, 0.7, 1.0, 0.0, 0.6, 0.0),
-            beats::style(["poof_magic", "skid_puff"], "base", 1.0, 1, 0.6, 0.85, 0.0, 0.0, 6.0),
         ] },
         "reaper_null_space" => #{
             warn: [beats::style(["confusion_swirl", "shadow_wisp"], "center", 120.0, 2, 0.6, 0.85, 0.0, 0.0, 0.0)],
@@ -123,7 +115,6 @@ fn impact(key, box, boss_x) {
              else { [box.center[0], floor - min(34.0, box.half[1])] };
     let cue = switch key {
         "reaper_projection" => "boss.gram_reaper.projection_fire",
-        "reaper_edge_volley" => "boss.gram_reaper.edge_fire",
         "reaper_null_space" => "enemy.gram_reaper.notice",
         _ => "enemy.gram_reaper.swing",
     };
@@ -392,8 +383,7 @@ fn basis_step(basis, boss, roster, self_break, new_phase, dt) {
     // attack. Intrinsic intro immunity remains encounter-owned.
     let intro = roster != () && (roster.phase == "intro" || boss.between_phases)
                 && boss.alive && !boss.driven && boss.room != ();
-    // Phase locks and death belong to the encounter, not to the basis. Do
-    // not leave satellites behind on transition, defeat or possession.
+    // The basis can form during a phase lock. Remove it on defeat or possession.
     if !active && !intro {
         if basis.stage == "ready" || basis.stage == "await" {
             requests += dismiss_basis(basis.generation);

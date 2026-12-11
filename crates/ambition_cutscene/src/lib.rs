@@ -502,6 +502,13 @@ pub struct CutsceneScript {
     /// room (the default), or only its cast.
     #[serde(default, skip_serializing_if = "SceneHold::is_room")]
     pub holds: SceneHold,
+    /// The roles whose bound object a player may not take while the scene
+    /// plays (the charge a raider draws to blow a door): only an errand
+    /// takes it. The reservation lifts when the scene ends. Read from the
+    /// library by the reservation, like `starts_when`, so the rollback
+    /// encoding of a playing script does not carry it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reserves: Vec<String>,
 }
 
 /// Whom a playing scene holds.
@@ -537,6 +544,7 @@ impl CutsceneScript {
             starts_in: Vec::new(),
             roles: Vec::new(),
             holds: SceneHold::Room,
+            reserves: Vec::new(),
         }
     }
 
@@ -566,6 +574,8 @@ impl CutsceneScript {
             roles: Vec<(String, RoleCast)>,
             #[serde(default)]
             holds: SceneHold,
+            #[serde(default)]
+            reserves: Vec<String>,
         }
         let read: Composed = ron::from_str(ron_text).map_err(|e| format!("the scene does not read: {e}"))?;
         let _ = read.id;
@@ -583,7 +593,7 @@ impl CutsceneScript {
             return Err(format!("beat {index}: {problem}"));
         }
         Ok(Self { id: id.to_owned(), beats: read.beats, seen_flag: read.seen_flag, starts_when: None, starts_in: Vec::new(),
-            roles: read.roles, holds: read.holds })
+            roles: read.roles, holds: read.holds, reserves: read.reserves })
     }
 }
 
@@ -2113,6 +2123,7 @@ mod snapshot {
                 starts_in: Vec::new(),
                 roles,
                 holds: if reader.bool()? { SceneHold::Cast } else { SceneHold::Room },
+                reserves: Vec::new(),
             })
         }
     }

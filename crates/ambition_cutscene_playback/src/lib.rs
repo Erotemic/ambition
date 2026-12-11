@@ -924,6 +924,47 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
     }
 }
 
+/// A ground item a playing scene reserves (its script's `reserves`): this
+/// playback gave it `ErrandPickupOnly`, and takes that back when no playing
+/// scene reserves it. Another owner's reservation is never lifted here.
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SceneReserved;
+
+/// Reserve the objects playing scenes bind to the roles their scripts
+/// reserve, and lift the reservation of those no playing scene reserves now.
+pub fn reserve_scene_objects(
+    mut commands: Commands,
+    library: Option<Res<CutsceneLibrary>>,
+    active: Option<Res<ActiveCutscene>>,
+    objects: Query<(Entity, &ambition_platformer2d_shared_tangle::sim_id::SimId, Has<SceneReserved>, Has<ambition_held_items::ErrandPickupOnly>), bevy::prelude::With<ambition_held_items::GroundItem>>,
+) {
+    let reserved: Vec<&str> = match (library.as_deref(), active.as_deref()) {
+        (Some(library), Some(active)) => active
+            .iter()
+            .flat_map(|scene| {
+                let roles = library.scripts.get(scene.script_id()).map(|script| script.reserves.as_slice()).unwrap_or_default();
+                roles.iter().filter_map(move |role| scene.role(role))
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    for (entity, id, ours, held) in &objects {
+        let wanted = reserved.contains(&id.as_str());
+        // Ours only when this reservation made it: another owner's stays theirs.
+        if wanted && !ours && !held {
+            commands.entity(entity).try_insert((SceneReserved, ambition_held_items::ErrandPickupOnly));
+        } else if !wanted && ours {
+            commands.entity(entity).try_remove::<(SceneReserved, ambition_held_items::ErrandPickupOnly)>();
+        }
+    }
+}
+
+/// Run condition of [`reserve_scene_objects`]: an object is reserved, or a
+/// script reserves one.
+pub fn a_scene_reserves(library: Option<Res<CutsceneLibrary>>, reserved: Query<(), bevy::prelude::With<SceneReserved>>) -> bool {
+    !reserved.is_empty() || library.is_some_and(|library| library.scripts.values().any(|script| !script.reserves.is_empty()))
+}
+
 /// Run condition of [`trigger_cutscenes_on_conditions`]: some script starts on
 /// a condition.
 pub fn a_cutscene_starts_on_a_condition(library: Res<CutsceneLibrary>) -> bool {
@@ -1224,6 +1265,7 @@ impl Plugin for CutsceneSchedulePlugin {
                 tick_active_cutscene.run_if(a_cutscene_plays),
                 // After the tick, so the tick a cutscene ends releases its room.
                 project_cutscene_hold.run_if(a_cutscene_hold_is_owed),
+                reserve_scene_objects.run_if(a_scene_reserves),
             )
                 .chain()
                 .run_if(cutscene_room_is_running)
@@ -1394,8 +1436,7 @@ mod tests {
                 starts_when: None,
                 starts_in: Vec::new(),
                 holds: Default::default(),
-                roles: Vec::new(),
-            }),
+                roles: Vec::new(), reserves: Vec::new() }),
             None,
         );
         let seen = end_cutscene(cutscene);
@@ -1512,7 +1553,7 @@ mod tests {
         app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
         let mut library = CutsceneLibrary::default();
         for id in ["alices_room", "bobs_room", "alices_second", "the_world", "bobs_second"] {
-            library.insert(ambition_cutscene::CutsceneScript { id: id.into(), beats: Vec::new(), seen_flag: None, starts_when: None, starts_in: Vec::new(), roles: Vec::new(), holds: Default::default() });
+            library.insert(ambition_cutscene::CutsceneScript { id: id.into(), beats: Vec::new(), seen_flag: None, starts_when: None, starts_in: Vec::new(), roles: Vec::new(), holds: Default::default(), reserves: Vec::new() });
         }
         app.insert_resource(library);
         app.init_resource::<ActiveCutscene>();
@@ -1592,8 +1633,7 @@ mod tests {
                 starts_when: None,
                 starts_in: Vec::new(),
                 holds: Default::default(),
-                roles: Vec::new(),
-            }),
+                roles: Vec::new(), reserves: Vec::new() }),
             None,
         );
         let seen = end_cutscene(cutscene);
@@ -1618,8 +1658,7 @@ mod tests {
                 starts_when: None,
                 starts_in: Vec::new(),
                 holds: Default::default(),
-                roles: Vec::new(),
-            }),
+                roles: Vec::new(), reserves: Vec::new() }),
             None,
         ));
         app.init_resource::<CutsceneWaitAnswer>();

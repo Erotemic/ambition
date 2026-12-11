@@ -7,6 +7,7 @@ const OWNER: &str = env!("CARGO_PKG_NAME");
 pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
     ambition_cutscene::register_rollback_state(registrar);
     crate::script_port::register_rollback_state(registrar);
+    registrar.rollback_component_clone::<crate::SceneReserved>(OWNER, "item.scene_reserved");
     // A cutscene's `WaitFor` answer is asked fresh each tick before the
     // playback reads it, and the refusals are the library's load-time check.
     registrar.declare_rollback_derived_resource::<crate::CutsceneWaitAnswer>(

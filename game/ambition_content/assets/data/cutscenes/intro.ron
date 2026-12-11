@@ -65,6 +65,8 @@
                 ("scout", Character("player_robot_v3")),
                 // The bomb he draws: the story asks about this one only.
                 ("brute_bomb", HeldBy(role: "brute", item: "bomb"))],
+        // A player cannot catch or take his charge while the scene plays.
+        reserves: ["brute_bomb"],
         beats: [
             CameraTrack(roles: ["brute", "scout"], seconds: 0.3),
             Command(line: "actor.pose @brute smash_down hold"),
@@ -131,6 +133,8 @@
                 // draws is the one the scene follows.
                 ("breacher", FirstOf("npc_lab_raider")),
                 ("breach_bomb", HeldBy(role: "breacher", item: "bomb"))],
+        // A player cannot catch or take the breach charge, so the door breaks.
+        reserves: ["breach_bomb"],
         beats: [
             SetFlag(id: "intro_training_active", on: false),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.35),

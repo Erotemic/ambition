@@ -356,8 +356,14 @@ Step 4, done (2026-12-11):
   struck body keeps its last eight wounding identities (`WoundedBy`, the
   attacker and the projectile it threw; rollback-registered). The brute's
   scene waits on it and records `intro_dennis_wounded` itself; the native
-  hit rule is gone. Still native in `intro/workshop.rs`: the story objects
-  a player may not take.
+  hit rule is gone. A script's `reserves` names the roles whose bound
+  object a player may not take while it plays; playback gives that object
+  `ErrandPickupOnly` and marks it its own (`SceneReserved`, so another
+  owner's reservation is never lifted). The two raid scenes reserve their
+  charges. Still native in `intro/workshop.rs`: the case's standing
+  reservation in the workshop, which holds between scenes and across a
+  reload (no item or placement carries such a rule yet), and
+  `workshop.ship_case`.
 - Riding witnesses moved to a pirate boarding the arena giant
   (`the_arena_giant`, `board_a_pirate`); `pirate_sky_lookout` still authors
   real riders. Fight debt 16 records the stranded scholar's two roads up.

@@ -378,6 +378,7 @@ item.item_custody	component-clone	ItemCustody	bevy_ggrs clone snapshot; entity S
 item.motion	component-clone	ItemMotion	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 item.pickup_magnet	component-clone	PickupMagnet	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 item.released_as	component-clone	ReleasedAs	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.scene_reserved	component-clone	SceneReserved	bevy_ggrs clone snapshot; not in the session checksum
 item.settled_item	component-clone	SettledItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 item.supported_carry	component-clone	SupportedCarry	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
 item.world_item	component-clone	WorldItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

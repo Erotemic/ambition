@@ -5,8 +5,10 @@
 //! workshop, the Creator's last words once the case is in transit, and the
 //! recovery when a player holds the case. The breach scene asks the barn
 //! door itself (`breakable.broken`), and the brute's scene asks whether his
-//! own bomb wounded the Creator (`actor.wounded_by`). What is left here is
-//! what the scenes cannot say: which story objects a player may not take.
+//! own bomb wounded the Creator (`actor.wounded_by`); each scene reserves the
+//! charge it binds (`reserves`). What is left here is the case's standing
+//! reservation in the workshop, which holds between scenes and across a
+//! reload, and the command that ships it.
 
 use ambition_combat::events::SetFlagsRequested;
 use ambition_platformer2d::characters::actor::CharacterForm;
@@ -23,9 +25,6 @@ use bevy::ecs::system::SystemState;
 use bevy::prelude::{App, Commands, Entity, IntoScheduleConfigs, Query, Res, ResMut, World};
 
 const CASE: &str = "intro_bench_case";
-/// The roles the workshop's scenes bind to the bombs they draw. A bound bomb
-/// in the workshop is the story's: a player cannot take it.
-const STORY_BOMB_ROLES: &[&str] = &["brute_bomb", "breach_bomb"];
 const SIDING: &str = "intro_freight_yard";
 const RECOVERY_MARK: &str = "intro_case_recovery";
 const WORKSHOP: &str = "intro_wake_room";
@@ -68,7 +67,6 @@ fn observe_workshop(
     specs: Option<LiveRoomSpecs>,
     replay: Option<Res<RoomReplay>>,
     objects: Query<(Entity, &SimId, &ItemCustody, Option<&ambition_held_items::ErrandPickupOnly>), bevy::prelude::With<GroundItem>>,
-    active: Res<ambition_platformer2d::cutscene::ActiveCutscene>,
 ) {
     let Some(specs) = specs else { return };
     let rooms = specs.live();
@@ -77,16 +75,11 @@ fn observe_workshop(
         specs.definition_in(room).map(|definition| specs.rooms().spec(definition).id.as_str())
     };
     let case = SimId::placement(CASE);
-    // The bombs the workshop's scenes bound: a player cannot catch or take
-    // them while they are in the workshop, so the door and the wound happen.
-    let story_bombs: Vec<SimId> = active
-        .iter()
-        .flat_map(|scene| STORY_BOMB_ROLES.iter().filter_map(|role| scene.role(role)))
-        .map(|id| SimId::from_snapshot(id.to_owned()))
-        .collect();
+    // The case is the story's while it is in the workshop: only the brute's
+    // errand takes it. (A scene's bound objects are reserved by the scene's
+    // own `reserves`; this rule stands between scenes and across a reload.)
     for (entity, id, custody, restriction) in &objects {
-        let story_item = *id == case || story_bombs.contains(id);
-        if !story_item && restriction.is_none() {
+        if *id != case {
             continue;
         }
         let anchor = match custody {
@@ -95,7 +88,7 @@ fn observe_workshop(
         };
         let Some(room) = rooms.of(anchor).filter(|room| allowed(Some(*room))) else { continue };
         let name = name_of(room);
-        let reserve = story_item && name == Some(WORKSHOP);
+        let reserve = name == Some(WORKSHOP);
         if reserve && restriction.is_none() {
             commands.entity(entity).insert(ambition_held_items::ErrandPickupOnly);
         } else if !reserve && restriction.is_some() {

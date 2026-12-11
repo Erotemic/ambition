@@ -667,7 +667,7 @@ mod local_authority_tests {
         publish(&mut world, &objects, state, &origin, ActionStage::Completed, "late", Some(ScriptValue::Unit));
         assert_eq!(encode_state(world.get::<action_results::ActionMailbox>(caller).unwrap()), failed,
             "a foreign callee cannot overwrite the caller's outcome");
-        assert!(!cancel_call(&mut world, &reply));
+        assert!(cancel_call(&mut world, &reply).is_err());
         assert_eq!(encode_state(world.get::<BehaviorInstance>(state).unwrap()), callee_before);
         world.entity_mut(caller).insert((InRoomInstance(rooms[0]), caller_before.clone(), watches_before.clone()));
         assert!(behavior_inbox::has_caller_watch_work(&world, caller));
@@ -728,7 +728,7 @@ mod local_authority_tests {
         let waiting = encode_state(world.get::<BehaviorInstance>(state).unwrap());
         let caller_mailbox = world.get::<action_results::ActionMailbox>(caller).unwrap().clone();
         assert!(behavior_inbox::has_open_call_work(&world, state));
-        assert!(!cancel_call(&mut world, &reply), "an acknowledged call still owns its completion");
+        assert!(cancel_call(&mut world, &reply).is_err(), "an acknowledged call still owns its completion");
 
         world.resource_mut::<ambition_time::SimTick>().0 = 12;
         maintain(&mut world, state, &objects, 12);

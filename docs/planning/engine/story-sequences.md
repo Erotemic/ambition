@@ -759,6 +759,11 @@ the carried cohort. Do not reopen completed role bindings or skip order.
 
 ## Acceptance for the first slice (SS1 + SS2)
 
+*Run on 2026-12-11:* the `the_raid_brute_takes_the_case` tests (played,
+skipped, Dennis behind the brute, the Creator where he fell) pass with the
+brute scene's `walk_ended` waits, in the same 22-test run as the boss
+canaries.
+
 The workshop brute takes the bench case with the ordinary item pickup. He
 carries it to the end of the yard before the scene records its placement at
 the siding. Dennis' last words follow his departure. The content describes

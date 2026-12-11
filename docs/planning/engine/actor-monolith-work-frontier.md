@@ -292,10 +292,20 @@ hit, stand and pogo eligibility; simultaneous-contact deduplication; one
 break and one admitted reward; collision restoration; room replay and save
 policy; and headless operation. This review selects the lifetime witness at
 this owner. It does not select a migration of every interactive object.
-*Disposition 2026-12-11:* the open lifetime case is
-[OW5](open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)'s
-room-retirement handoff. That is open-world residency, which belongs to the
-addressable-worlds work and is excluded from this campaign.
+*Corrected 2026-12-11:* the open lifetime case landed on 2026-12-01
+([OW5](open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)).
+`transfer_live_returns` moves a retiring body's live `RespawnTimer` into
+the schedule at the publication commit; a temporary probe showed the held
+second kept. Two parts remain, recorded at OW5:
+- the native acceptance, with real hold and slowdown paces and a rewind
+  across the replacement;
+- a publication that retires and rebuilds the same occurrence in one
+  commit, whose candidate still reads the deadline from before the
+  transfer.
+
+The second needs a room whose local pace drifted to be republished in
+place (a hot reload, or a checkpoint rebuild of the room). No such failure
+has been observed.
 
 ## A6. Separate prepared character definitions from live materialization/policy
 

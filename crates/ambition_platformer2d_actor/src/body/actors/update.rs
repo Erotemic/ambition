@@ -2060,6 +2060,13 @@ impl WornMoves {
 /// tables would know. Declaration order, which `MovesetContract.moves` is a
 /// `Vec` — so the kit is stable across ticks and across a replay, and no sort is
 /// needed to make it deterministic.
+///
+/// The requests it covers are the basic, smash and special presses in five
+/// directions (and the grab, through [`capture_candidate`]), each resolved by
+/// the trigger's own `MoveRequest` and `resolve_press`. It offers no taunt
+/// (no brain presses one, and the trigger takes it unbuffered, last), no
+/// ranged `fire` press (the ranged action is not a moveset press), and no
+/// held-string continuation (a brain never holds a string button).
 pub(super) fn attack_kit_of(
     moveset: Option<&ambition_combat::moveset::ActorMoveset>,
     // The body's REAL posture this tick. The kit is what it can press NOW.

@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
-from . import catalog_page, edit_content, page, paths, published_art, reference_art, reviews, sources
+from . import catalog_page, edit_content, page, paths, published_art, reference_art, reviews, sources, transform_gifs
 from .scan import listed_files
 
 #: What the page says when this server runs older code than the page it serves.
@@ -67,6 +67,7 @@ def _code_stamp() -> tuple:
 def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profile="ambition", preflight_context=None):
     """`landing` is the page's path relative to `repo`; `/` redirects to it."""
     lock = threading.Lock()
+    gif_lock = threading.Lock()
     started = _code_stamp()
     from . import preflight
 
@@ -108,6 +109,14 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
             if path == "/api/build-status":
                 return self.reply(200, dict(status() if status else {"state": "done"}, server_stale=_code_stamp() != started,
                                             restart=RESTART))
+            if path == "/api/transform-gifs" and out is not None:
+                try:
+                    character = parse_qs(url.query, max_num_fields=1).get("character", [""])[0]
+                    options = transform_gifs.sequences(current_catalog(), character)
+                    return self.reply(200, {"options": [{"form": choice.form, "label": choice.label,
+                                                         "filename": choice.filename} for choice in options]})
+                except (ValueError, OSError) as error:
+                    return self.reply(400, {"error": str(error)})
             if path in edits:
                 try:
                     data = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=8).items()}
@@ -134,6 +143,9 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
             """A file, or the byte range of it the request asks for. A browser seeks
             in audio by asking for the bytes at the new time: without a range
             answer it can only play from the start."""
+            url = urlsplit(self.path)
+            if url.path == "/api/transform-gif" and out is not None:
+                return self.send_transform_gif(url.query)
             match = _RANGE.fullmatch(self.headers.get("Range", "").strip())
             path = self.translate_path(self.path)
             if out is not None:
@@ -162,6 +174,25 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
             self.send_header("Last-Modified", self.date_time_string(os.fstat(file.fileno()).st_mtime))
             self.end_headers()
             return _Slice(file, end - start + 1)
+
+        def send_transform_gif(self, query):
+            try:
+                data = parse_qs(query, keep_blank_values=True, max_num_fields=2)
+                with gif_lock:
+                    catalog = current_catalog()
+                    choice = transform_gifs.select(catalog, data.get("character", [""])[0], data.get("form", [None])[0])
+                    path = transform_gifs.cached(catalog, out, choice)
+                file = path.open("rb")
+            except (ValueError, OSError, ImportError, KeyError) as error:
+                self.send_error(404, str(error))
+                return None
+            self.send_response(200)
+            self.send_header("Content-Type", "image/gif")
+            self.send_header("Content-Disposition", f'inline; filename="{choice.filename}"')
+            self.send_header("Content-Length", str(os.fstat(file.fileno()).st_size))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            return file
 
         def send_catalog(self, path, *, immutable):
             self.catalog_response = True

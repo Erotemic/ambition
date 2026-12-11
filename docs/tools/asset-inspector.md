@@ -20,6 +20,21 @@ python3 scripts/asset_inspector.py coverage --missing death --json
 python3 scripts/asset_inspector.py build --open
 ```
 
+In the served inspector, open a character and expand **Transform GIFs**
+under **Forms, parts, and derivations**. Select a form, then select
+**Preview GIF** or **Download GIF**. To save the preview, right-click the
+image and select **Save image as**.
+
+```bash
+python3 scripts/asset_inspector.py transform-gif train_robber -o train-robber.gif
+python3 scripts/asset_inspector.py transform-gif npc_coal_bear --list
+```
+
+Use `--form` to select a form by ID. For a character with two forms, the GIF
+uses each available direction. Families with several forms list the arrival
+clips separately. The GIF pauses for one second at each end. Use `--hold-ms`
+to change the pause.
+
 `build` opens an offline view of character forms, parts, animation coverage,
 lineage, publication tiers and available previews. A character's page starts
 with its canonical image in a zoomable viewer: the vector design from its

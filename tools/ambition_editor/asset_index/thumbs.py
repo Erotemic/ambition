@@ -110,7 +110,8 @@ def subject_frame(image: Image.Image, camera: dict, size: int) -> Image.Image:
                                            Image.Resampling.BICUBIC).convert("RGBA")
 
 
-def _frame(page: Image.Image, rect: list, size: list) -> Image.Image:
+def sheet_frame(page: Image.Image, rect: list, size: tuple[int, int] | list[int]) -> Image.Image:
+    """Restore a trimmed sheet rectangle to its logical frame."""
     x, y, w, h, _page, ox, oy = rect
     image = Image.new("RGBA", tuple(size), (0, 0, 0, 0))
     image.alpha_composite(page.crop((x, y, x + w, y + h)), (int(ox), int(oy)))
@@ -133,14 +134,14 @@ def sheet_task(spec: dict[str, Any]) -> str | None:
         subjects = [Image.new("RGBA", (CELL * cols, CELL * math.ceil(max(1, len(row["rects"])) / cols)), (0, 0, 0, 0)) for row, cols in zip(spec["rows"], subject_columns)]
         neutral_rect = spec["rows"][spec["cover_row"]]["rects"][spec["cover_frame"]]
         with Image.open(spec["pages"][neutral_rect[4]]) as page:
-            cover = _frame(page.convert("RGBA"), neutral_rect, spec["frame"])
+            cover = sheet_frame(page.convert("RGBA"), neutral_rect, spec["frame"])
         covers = {}
         neutral = cover.copy()
         for row, dest in spec.get("covers", {}).items():
             rects = spec["rows"][int(row)]["rects"]
             rect = rects[len(rects) // 2]
             with Image.open(spec["pages"][rect[4]]) as page:
-                covers[dest] = _frame(page.convert("RGBA"), rect, spec["frame"])
+                covers[dest] = sheet_frame(page.convert("RGBA"), rect, spec["frame"])
             neutral.alpha_composite(covers[dest])
         camera = subject_camera(neutral, spec.get("body"), spec.get("feet"), spec.get("parts", []))
         for page in sorted(by_page):
@@ -149,7 +150,7 @@ def sheet_task(spec: dict[str, Any]) -> str | None:
             with Image.open(spec["pages"][page]) as im:
                 sheet = im.convert("RGBA")
             for r, i, rect in by_page[page]:
-                frame = _frame(sheet, rect, spec["frame"])
+                frame = sheet_frame(sheet, rect, spec["frame"])
                 strips[r].alpha_composite(frame.resize((cw, ch), Image.LANCZOS), ((i % frame_columns[r]) * cw, (i // frame_columns[r]) * ch))
                 subjects[r].alpha_composite(subject_frame(frame, camera, CELL), ((i % subject_columns[r]) * CELL, (i // subject_columns[r]) * CELL))
             del sheet

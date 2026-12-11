@@ -289,6 +289,81 @@
     return `<table class="tbl"><thead><tr><th></th><th>Sound</th><th>Named in</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
+  function transformGifs(actor, asset) {
+    const relatedForm = actor.relations?.form_of || Object.values(I.identities).some(row =>
+      row.provider === actor.provider && row.relations?.form_of === actor.id);
+    const transform = asset?.layout?.rows?.some(row => ["transform", "grow"].includes(row.name) && row.frames > 1);
+    if (!window.AssetEdits.served || !(relatedForm || transform)) return "";
+    return `<details id="transform-gifs" data-character="${esc(actor.key)}"><summary>Transform GIFs</summary>
+      <div class="controls" hidden></div>
+      <p role="status"></p>
+      <div class="transform-gif-preview"></div>
+    </details>`;
+  }
+
+  function wireTransformGifs(actor) {
+    const panel = document.getElementById("transform-gifs");
+    if (!panel) return;
+    const status = panel.querySelector("[role=status]");
+    const preview = panel.querySelector(".transform-gif-preview");
+    const controls = panel.querySelector(".controls");
+    const character = new URLSearchParams({character: actor.key});
+    let loaded = false;
+    panel.addEventListener("toggle", async () => {
+      if (!panel.open || loaded) return;
+      loaded = true;
+      status.textContent = "Finding published transform clips…";
+      try {
+        const response = await fetch(`/api/transform-gifs?${character}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        if (!data.options.length) {
+          status.textContent = "No published transform clips are available.";
+          return;
+        }
+        status.textContent = "";
+        const formPicker = data.options.length > 1
+          ? `<label>Forms <select>${data.options.map((option, i) =>
+            `<option value="${i}">${esc(option.label)}</option>`).join("")}</select></label>`
+          : `<span>${esc(data.options[0].label)}</span>`;
+        controls.innerHTML = `${formPicker}
+          <button type="button">Preview GIF</button><a download>Download GIF</a>`;
+        controls.hidden = false;
+        const select = controls.querySelector("select");
+        const download = controls.querySelector("a");
+        const selected = () => data.options[Number(select?.value || 0)];
+        function selectGif() {
+          const option = selected();
+          download.href = `/api/transform-gif?${new URLSearchParams({character: actor.key, form: option.form})}`;
+          download.download = option.filename;
+          preview.replaceChildren();
+          status.textContent = "";
+        }
+        if (select) select.onchange = selectGif;
+        selectGif();
+        controls.querySelector("button").onclick = () => {
+          const image = new Image();
+          image.alt = selected().label;
+          image.onload = () => {
+            if (preview.contains(image)) status.textContent = "Right-click the GIF to save it.";
+          };
+          image.onerror = () => {
+            if (preview.contains(image)) {
+              preview.replaceChildren();
+              status.textContent = "Could not generate the GIF. Check that both sheets are published and refresh the index.";
+            }
+          };
+          status.textContent = "Generating GIF…";
+          preview.replaceChildren(image);
+          image.src = download.href;
+        };
+      } catch (error) {
+        loaded = false;
+        status.textContent = error.message || "Could not load transform GIFs.";
+      }
+    });
+  }
+
   function detail(actor, ui) {
     const units = unitsFor(actor), assets = assetsFor(actor), selected = assets[0];
     const descriptions = [...new Set([actor.catalog.gameplay_description, actor.catalog.authoring_description, selected?.description].filter(text => typeof text === 'string' && text.trim()))];
@@ -305,7 +380,7 @@
       ${sameArt.length ? `<p>Entries using the same art: ${sameArt.map(other => characterLink(other.key)).join(' · ')}</p>` : ''}
       <dl class="kv"><dt>Added to game</dt><dd>${esc(addedLabel(actor))}${actor.added_at_commit ? ` · <code title="${esc(actor.added_at_commit)}">${esc(actor.added_at_commit.slice(0, 9))}</code>` : ''}</dd><dt>Art generated</dt><dd>${esc(generationLabel(actor))}</dd></dl>
       ${owner(actor)}
-      <section class="box"><h2>Forms, parts, and derivations</h2>${relations(actor)}</section>
+      <section class="box"><h2>Forms, parts, and derivations</h2>${relations(actor)}${transformGifs(actor, selected)}</section>
       ${lineage(actor)}
       ${window.AssetReviews.section(actor.key, {kind: 'character', parts: animations(actor), partLabel: 'Animation'})}
       <section class="box" id="character-products"><h2>Current character art</h2>
@@ -393,6 +468,7 @@
       return;
     }
     const actor = C.characterDetails[key];
+    const previousGifs = app.querySelector("#transform-gifs");
     app.innerHTML = key ? actor ? detail(actor, ui) : `<h1>Character unavailable</h1><p>${esc(key)} is absent from the current catalog.</p><a href="#characters">Characters</a>` : roster();
     if (!key) wireRosterPreviews(app);
     app.querySelectorAll('[data-character-filter]').forEach(element => element.onchange = () => {
@@ -412,6 +488,9 @@
       event.preventDefault(); document.getElementById(element.dataset.jump).scrollIntoView({behavior: 'smooth'});
     });
     if (actor) {
+      const panel = app.querySelector("#transform-gifs");
+      if (panel && previousGifs?.dataset.character === key) panel.replaceWith(previousGifs);
+      else wireTransformGifs(actor);
       const edit = document.getElementById('edit-character-cast');
       if (edit) edit.onclick = () => window.AssetEdits.cast(actor.key, actor.display, importanceLevels, result => {
         actor.catalog.cast = result.cast;

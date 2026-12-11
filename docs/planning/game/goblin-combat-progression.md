@@ -166,6 +166,9 @@ contact region opens on its own pose. A Medium home-clock take hit
 Scout once on frame 3. In Smash, all three skins dealt 6 damage once
 at `30,-52`. They missed at `30,-38` and `76,-48`. See
 [movement attack clocks](goblin-movement-attacks.md#authored-contact-clocks).
+The forward cut, rising cut, and low kick also use their active poses
+for contact. The rising cut reaches a target ahead and above, where the
+former sweep missed. All three skins give the same results.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin --skin goblin_raider \

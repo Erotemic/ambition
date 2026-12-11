@@ -200,7 +200,7 @@
                             id: "tilt_forward",
                             display_name: None,
                             clip: (
-                                clip: "slash",
+                                clip: "tilt_forward",
                                 fallbacks: [
                                     "attack_side",
                                     "attack",
@@ -220,7 +220,7 @@
                                 ),
                                 (
                                     start_s: 0.06,
-                                    end_s: 0.12,
+                                    end_s: 0.075,
                                     tag: Active,
                                     volumes: [
                                         (
@@ -234,7 +234,7 @@
                                             launch_dir: Some((1.0, -0.25)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: Some("enemy.goblin.hit"),
                                         ),
@@ -243,7 +243,31 @@
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.12,
+                                    start_s: 0.075,
+                                    end_s: 0.112,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (24.0, -2.0),
+                                                half_extents: (18.0, 12.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 60.0,
+                                            knockback_growth: Some(1.2),
+                                            launch_dir: Some((1.0, -0.25)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: Some("enemy.goblin.hit"),
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.112,
                                     end_s: 0.26,
                                     tag: Recovery,
                                     volumes: [],
@@ -252,15 +276,6 @@
                                 ),
                             ],
                             events: [
-                                (
-                                    at_s: 0.06,
-                                    kind: Vfx(
-                                        effect: "air_slice",
-                                        at: (24.0, -2.0),
-                                        scale: 0.7,
-                                        sfx: None,
-                                    ),
-                                ),
                                 (
                                     at_s: 0.06,
                                     kind: Sfx(
@@ -308,15 +323,15 @@
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.07,
+                                    end_s: 0.075,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.07,
-                                    end_s: 0.14,
+                                    start_s: 0.075,
+                                    end_s: 0.113,
                                     tag: Active,
                                     volumes: [
                                         (
@@ -330,7 +345,7 @@
                                             launch_dir: Some((0.15, -1.0)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),
@@ -339,7 +354,31 @@
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.14,
+                                    start_s: 0.113,
+                                    end_s: 0.15,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (10.0, -24.0),
+                                                half_extents: (16.0, 18.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 93.1,
+                                            knockback_growth: Some(6.61),
+                                            launch_dir: Some((0.15, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.15,
                                     end_s: 0.3,
                                     tag: Recovery,
                                     volumes: [],
@@ -396,7 +435,7 @@
                                 ),
                                 (
                                     start_s: 0.06,
-                                    end_s: 0.12,
+                                    end_s: 0.116,
                                     tag: Active,
                                     volumes: [
                                         (
@@ -410,7 +449,7 @@
                                             launch_dir: Some((1.0, -0.25)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),
@@ -419,7 +458,7 @@
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.12,
+                                    start_s: 0.116,
                                     end_s: 0.27,
                                     tag: Recovery,
                                     volumes: [],

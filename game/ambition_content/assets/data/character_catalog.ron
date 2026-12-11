@@ -5580,10 +5580,9 @@
                 // `movesets/raptor_stalker.ron`); caught up close, it bites. No
                 // footsies: holding in a band would slow it out of its run.
                 retreat_after_swing_s: 0.8,
-                tactics: (notice_s: 0.45, lurk_px: 80.0, waits_its_turn: true, flinch_back_s: 0.2),
+                tactics: (notice_s: 0.45, lurk_px: 80.0, waits_its_turn: true, flinch_back_s: 0.2, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "large"],
             cues: (notice: Some("enemy.raptor.notice"), tell: Some("enemy.raptor.tell"), swing: Some("enemy.raptor.swing"), hit: Some("enemy.raptor.hit")),
         barks: (
@@ -9646,10 +9645,9 @@
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): A pack that darts: each takes its turn, bites and skips back out.
                 retreat_after_swing_s: 0.4,
                 attack_cooldown_s: 0.3,
-                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.6)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.6)), flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "dinosaur"],
             cues: (notice: Some("enemy.compsognathus.notice"), tell: Some("enemy.compsognathus.tell"), swing: Some("enemy.compsognathus.swing")),
         barks: (

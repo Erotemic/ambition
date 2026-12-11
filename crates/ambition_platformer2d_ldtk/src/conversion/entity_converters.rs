@@ -84,14 +84,21 @@ pub(super) fn convert_cutscene_trigger(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEm
 /// [`convert_encounter_trigger`].
 pub(super) fn convert_lock_wall(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, _name, min, size) = ctx.parts();
+    // Empty and absent both mean "not a gate": `authored_gated_lock_walls`
+    // skips a wall without a condition because it belongs to an encounter.
+    let gated_by = field_string(entity, "gated_by").map(|value| value.trim().to_string()).filter(|value| !value.is_empty());
+    let locks = match field_string(entity, "locks").map(|value| value.trim().to_string()).filter(|value| !value.is_empty()) {
+        None => ambition_platformer2d_world::rooms::LockedPassage::Solid,
+        // What a wall locks is a gate's to say: an encounter's wall is solid.
+        Some(_) if gated_by.is_none() => return Err("a LockWall's `locks` needs `gated_by`: only a gate says what it locks".into()),
+        Some(authored) => ambition_platformer2d_world::rooms::LockedPassage::from_authored(&authored)
+            .ok_or_else(|| format!("LockWall `locks` is `{authored}`; it is `Solid` or `Climbing`"))?,
+    };
     Ok(RoomEmission {
         lock_walls: vec![ambition_platformer2d_world::rooms::EncounterLockWallSpec {
             id: field_string(entity, "id").unwrap_or_default(),
-            // Empty and absent both mean "not a gate": `authored_gated_lock_walls`
-            // skips a wall without a condition because it belongs to an encounter.
-            gated_by: field_string(entity, "gated_by")
-                .map(|value| value.trim().to_string())
-                .filter(|value| !value.is_empty()),
+            gated_by,
+            locks,
             look: field_string(entity, "look")
                 .map(|value| value.trim().to_string())
                 .filter(|value| !value.is_empty()),

@@ -25,7 +25,10 @@
 //! (`"not world.switch_on sluice_wheel"`) is a wall that stands WHILE its
 //! condition is true and is open when the answer is no. A condition that
 //! cannot be answered is neither: that wall stands, as each gate does. So one
-//! lever can open one gate and shut another.
+//! lever can open one gate and shut another. `not`, `and` and `or` are the
+//! condition line's own words (`ConditionCatalog::prepare_line`): a wall can
+//! wait on two things (`"boss.cleared a and boss.cleared b"`), and a `not`
+//! denies the one question after it.
 //!
 //! Evaluation is exclusive
 //! because condition callbacks receive `&World`; if this grows to many independent
@@ -45,6 +48,8 @@ pub const GATED_LOCK_BLOCK_PREFIX: &str = "gated_lock:";
 pub struct GatedLockWall {
     pub id: String,
     pub gated_by: String,
+    /// What it keeps shut while it stands.
+    pub locks: crate::rooms::LockedPassage,
     pub min: ambition_platformer2d_core::Vec2,
     pub size: ambition_platformer2d_core::Vec2,
 }
@@ -72,6 +77,7 @@ pub fn authored_gated_lock_walls(
             Some(GatedLockWall {
                 id: id.to_string(),
                 gated_by: gated_by.clone(),
+                locks: wall.locks,
                 min: ambition_platformer2d_core::Vec2::new(wall.min.x, wall.min.y),
                 size: ambition_platformer2d_core::Vec2::new(wall.size.x, wall.size.y),
             })
@@ -365,7 +371,7 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                 cached
                     .question
                     .as_ref()
-                    .is_some_and(|question| catalog.answers_for_a_subject(question.id()))
+                    .is_some_and(|question| question.answers_for_a_subject(&catalog))
             })
             .collect();
         let passes = if per_actor.is_empty() {
@@ -382,7 +388,7 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                         .filter(|body| {
                             catalog
                                 .ask_for(world, question, *body)
-                                .is_some_and(|outcome| opens(&cached.wall.gated_by, &outcome))
+                                .is_some_and(|outcome| opens(&outcome))
                         })
                         .collect();
                     Some(ambition_platformer2d_shared_tangle::feature_overlay::GatePass {
@@ -415,18 +421,20 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
                 // ⭐ THE WALL NAMES ITSELF. Its id is what an author sees in the
                 // level, and it is what makes two walls asking one flag in one
                 // tick two readable entries rather than an apparent repeat.
-                let verdict = catalog.ask(
-                    world,
-                    &question,
-                    &ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
-                        "lock_wall",
-                        cached.wall.id.clone(),
-                    ),
+                // Asked in its room: a question a room answers as it reads
+                // it (a boss this room saw fall, rewound with it) is.
+                let asked_by = ambition_platformer2d_shared_tangle::authored_logic::AuthoredAsk::new(
+                    "lock_wall",
+                    cached.wall.id.clone(),
                 );
+                let verdict = match world.get::<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>(*root) {
+                    Some(room) => catalog.ask_in(world, &question, *room, &asked_by),
+                    None => catalog.ask(world, &question, &asked_by),
+                };
                 // A per-actor wall stands whatever the population answer is;
                 // the answer is still published, as the explanation.
-                let stands = !opens(&cached.wall.gated_by, &verdict)
-                    || catalog.answers_for_a_subject(question.id());
+                let stands = !opens(&verdict)
+                    || question.answers_for_a_subject(&catalog);
                 verdicts.insert(cached.wall.id.clone(), verdict);
                 stands
             })
@@ -455,13 +463,18 @@ fn publish_gated_lock_wall_verdicts(world: &mut World, per_room: Vec<(Entity, Ve
             continue;
         };
         for wall in standing {
-            overlay
-                .gate_solids
-                .push(ambition_platformer2d_core::Block::solid(
+            match wall.locks {
+                crate::rooms::LockedPassage::Solid => overlay.gate_solids.push(ambition_platformer2d_core::Block::solid(
                     format!("{GATED_LOCK_BLOCK_PREFIX}{}", wall.id),
                     wall.min,
                     wall.size,
-                ));
+                )),
+                // No ladder in its box: the room's ladders are carved where
+                // it stands, and come back from the base when it opens.
+                crate::rooms::LockedPassage::Climbing => overlay
+                    .climbable_carves
+                    .push(ambition_platformer2d_core::Aabb { min: wall.min, max: wall.min + wall.size }),
+            }
         }
         overlay.gate_passes.extend(passes);
     }
@@ -535,11 +548,18 @@ pub fn prepare_authored_gate(
     authored: &str,
 ) -> Result<PreparedCondition, ambition_platformer2d_shared_tangle::authored_logic::PreparationError>
 {
-    let (_, authored) = gate_sense(authored);
-    if names_its_own_condition(authored) {
-        catalog.prepare_line(authored)
+    catalog.prepare_line(&gate_line(authored))
+}
+
+/// The condition line a `gated_by` asks: the line itself, or, for a bare
+/// flag (maybe after `not`), `world.flag_set` of it. `not` and the joins are
+/// the condition line's own words, read once, by the catalog.
+fn gate_line(authored: &str) -> String {
+    let (denied, rest) = gate_sense(authored);
+    if names_its_own_condition(rest) {
+        authored.trim().to_string()
     } else {
-        catalog.prepare(ConditionId::new("world", "flag_set"), &[authored])
+        format!("{}world.flag_set {rest}", if denied { "not " } else { "" })
     }
 }
 
@@ -575,10 +595,8 @@ fn prepare_question(
 
 /// Whether an authored gate is turned round, and the condition it asks.
 ///
-/// A first word `not` turns the gate round: the wall stands while the
-/// condition is true. The rest of the line is the condition, in the form
-/// [`prepare_authored_gate`] reads.
-pub fn gate_sense(authored: &str) -> (bool, &str) {
+/// A first word `not`, and the rest of the line.
+fn gate_sense(authored: &str) -> (bool, &str) {
     let line = authored.trim_start();
     match line.split_once(char::is_whitespace) {
         Some(("not", condition)) => (true, condition.trim_start()),
@@ -586,15 +604,11 @@ pub fn gate_sense(authored: &str) -> (bool, &str) {
     }
 }
 
-/// Whether the answer `outcome` opens the wall that authors `gated_by`.
-///
-/// A gate opens on yes, and a gate turned round opens on no. An answer that
-/// could not be given opens neither.
-pub(crate) fn opens(gated_by: &str, outcome: &ConditionOutcome) -> bool {
-    match gate_sense(gated_by).0 {
-        false => outcome.is_satisfied(),
-        true => matches!(outcome, ConditionOutcome::NotSatisfied(_)),
-    }
+/// Whether the answer `outcome` opens a wall: yes opens it. A `not` in its
+/// line is the line's own (`not x` holds when `x` does not), and an answer
+/// that could not be given opens nothing, however the line is turned.
+pub(crate) fn opens(outcome: &ConditionOutcome) -> bool {
+    outcome.is_satisfied()
 }
 
 /// Does this authored value NAME its condition, or is it a bare flag?

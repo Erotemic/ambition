@@ -73,6 +73,7 @@ fn a_script_opens_and_shuts_a_gated_wall_through_a_world_value() {
             id: "probe_gate".into(), gated_by: Some("world.value_is probe.gate open".into()), look: None,
             min: at + ambition_platformer2d::engine_core::Vec2::new(300.0, -400.0),
             size: ambition_platformer2d::engine_core::Vec2::new(16.0, 64.0),
+            locks: Default::default(),
         })).unwrap();
     }
     // The live room holds its own definition: seat the edited one.

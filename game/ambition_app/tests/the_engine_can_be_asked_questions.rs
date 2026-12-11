@@ -1000,6 +1000,9 @@ fn backticked_dotted_words(line: &str) -> Vec<String> {
 #[test]
 fn every_authored_boss_cleared_call_names_a_real_boss_placement() {
     let mut placements: Vec<(String, String)> = Vec::new();
+    // Each authored gate line, for the boss it names (`boss.cleared`,
+    // `boss.encounter_won`).
+    let mut gates: Vec<(String, String)> = Vec::new();
     for source in ambition_content::worlds::world_manifest().worlds {
         // The loose path is the desktop road; the embedded text is the
         // web/Android one. Same fallback the gate-condition arm above documents.
@@ -1018,6 +1021,12 @@ fn every_authored_boss_cleared_call_names_a_real_boss_placement() {
         for level in &project.levels {
             for layer in &level.layer_instances {
                 for entity in &layer.entity_instances {
+                    if let Some(line) = entity.field_instances.iter()
+                        .find(|field| field.identifier == "gated_by")
+                        .and_then(|field| field.value.as_str().map(str::to_owned))
+                    {
+                        gates.push((format!("{} {}", source.id.as_str(), level.identifier), line));
+                    }
                     if entity.identifier != "BossSpawn" {
                         continue;
                     }
@@ -1065,6 +1074,26 @@ fn every_authored_boss_cleared_call_names_a_real_boss_placement() {
                          authored boss placement in any shipped world"
                     ));
                 }
+            }
+        }
+    }
+
+    // A gate line's boss questions name placements too: a misspelt one is a
+    // way out that never opens.
+    let sim = fixed_60hz_room_sim(ROOM);
+    let catalog = catalog(&sim);
+    for (room, line) in &gates {
+        let Ok(question) = ambition_platformer2d::world::gated_lock_walls::prepare_authored_gate(&catalog, line) else {
+            continue;
+        };
+        for (id, args) in question.questions() {
+            if !matches!(id.as_str(), "boss.cleared" | "boss.encounter_won") {
+                continue;
+            }
+            let Some(boss) = args.first().and_then(|arg| arg.as_name()) else { continue };
+            asked += 1;
+            if !known.contains(boss) {
+                unresolved.push(format!("{room}: a gate asks `{id} {boss}`, which names no authored boss placement"));
             }
         }
     }

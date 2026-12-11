@@ -1332,6 +1332,19 @@
       "summary": "true once the named boss has been defeated, as the save records it"
     },
     {
+      "id": "boss.encounter_won",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "boss",
+          "summary": "the boss id, as the authored placement and the save spell it"
+        }
+      ],
+      "published_at": "crates/ambition_boss_encounter/src/conditions.rs",
+      "summary": "true once the named boss and every boss that wakes after it (its fight, as the rooms author it) are beaten; asked in a room, as that room reads them"
+    },
+    {
       "id": "boss.engaged",
       "kind": "condition",
       "params": [
@@ -1508,7 +1521,7 @@
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "e77c970a9091aa3f",
-    "crates/ambition_boss_encounter/src/conditions.rs": "0dbcf117b7f91fc2",
+    "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",

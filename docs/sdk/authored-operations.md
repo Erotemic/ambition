@@ -461,6 +461,12 @@ true once the named boss has been defeated, as the save records it
 
 - `<boss>` (Name): the boss id, as the authored placement and the save spell it
 
+### `boss.encounter_won <boss>`
+
+true once the named boss and every boss that wakes after it (its fight, as the rooms author it) are beaten; asked in a room, as that room reads them
+
+- `<boss>` (Name): the boss id, as the authored placement and the save spell it
+
 ### `boss.engaged <boss>`
 
 true once the named boss fights (it has left its sleep and its intro) or has been defeated

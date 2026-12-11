@@ -127,6 +127,29 @@ What changes: (a) and (b) need an `actor.place`-style command (none is
 published today) and one `Branch` per required walk. (c) needs an abort
 beat and the intro's follow-on facts to tolerate an unseen scene.
 
+## Q193 — Is an attack pressed as the guard comes down delayed, or lost?
+
+Letting go of the guard charges its drop lag (Smash `match_rules.ron`
+0.1833 s, Ambition's default 0.18 s), and the drop lag holds every attack
+back. The action buffer keeps a press for 0.1667 s. Measured on 2026-12-02
+on a live Smash stage: a jab pressed on the tick the guard came down expired
+one tick before the lock ended, and never started. So a press the raised
+guard holds back is lost by about one tick, not delayed. Out-of-shield
+options (`MoveAdmission::out_of_shield`) are unaffected. Not blocking:
+nothing waits on it. Owner: ACT1 in
+[body action execution](engine/body-action-execution.md).
+
+* **(a) Keep it.** A press during drop lag is a mistimed input; the
+  player learns to wait or to use an out-of-shield option.
+* **(b) Delay it.** A press held back by the guard's drop lag lives until
+  the lock ends: the buffer stops counting down while only drop lag holds
+  the body, or it is at least as long as the drop lag.
+* **(c) Shorten the drop lag** below the buffer in Ambition's defaults
+  (Smash keeps its own numbers).
+
+What changes: (a) nothing. (b) one rule in the trigger's buffer countdown.
+(c) a tuning value.
+
 `Q168` and `Q170` were decided on 2026-11-06 and are recorded in
 [`maintainer-decisions.md`](maintainer-decisions.md). Their remaining
 engineering and content work is indexed in [`tracks.md`](tracks.md), not held

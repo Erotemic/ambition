@@ -4,6 +4,18 @@
 substrate exists. A general rule/sequencing representation is
 still deliberately unchosen.
 
+*Re-evaluated against source 2026-12-11.*
+- O1 holds by measurement: every read flag has a writer.
+- O2, O6a and O6b are done. Their "Open" paragraphs are the audit as
+  written; `verdict(id, arg)` and the `*_verdict` aliases are in source.
+- O3 and O4 are carried by A11/A12 in the frontier.
+- O5 is gated on two missing owners, not on a ruling: one defeat protocol
+  for an ordinary actor (eleven zero-health writers in six crates today),
+  and per-live-room Mary-O level state. It unblocks when an actor-death
+  owner exists.
+- The exit stays open by design until a second customer shows whether a
+  shared rule form is needed.
+
 ## Goal
 
 Let authored content ask semantic questions and request semantic domain actions

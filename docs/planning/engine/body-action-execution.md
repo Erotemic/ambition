@@ -10,7 +10,8 @@ kit's own branches are deleted. The out-of-shield gate is read by the kit
 reaction clock landed with its native acceptance on 2026-12-04. One open
 finding is a feel decision, not a forecast one: an attack held back by the
 raised guard is lost, because the drop lag outlasts the action buffer by
-a tick. ACT3 (floor recovery) stays below flagship work; see its
+a tick (filed as Q193 in
+[awaiting-maintainer-decision](../awaiting-maintainer-decision.md#q193--is-an-attack-pressed-as-the-guard-comes-down-delayed-or-lost)). ACT3 (floor recovery) stays below flagship work; see its
 selection.
 **Selection:** ACT1/ACT2 are shared correctness work under
 [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
@@ -281,6 +282,13 @@ a stale one, spent nothing and keeps its move. Guard:
 
 ### An offer and an accepted action must name the same move
 
+*Delivered, rechecked against source 2026-12-11:* `MoveAdmission::offer` is
+the non-spending offer. The trigger, `attack_kit_of` and `capture_candidate`
+resolve a press through one `resolve_press` (see
+[Share contextual selection](#share-contextual-selection-not-only-affordability-done-2026-12-02)),
+and `OwnMoveFact::spec` names the move acceptance actually started, which can
+be a fallback. The text below is the planning record.
+
 The deeper source review found a second admission consumer. The actor
 adapter's `attack_kit_of` calls `legality_of`, which checks only playback and
 cancel windows. It publishes the primary move's geometry and recovery route
@@ -327,6 +335,13 @@ from the old offer. Reuse the existing fallback/admission tests and add only
 the missing projection crossing.
 
 ### A committed emission retains its admission basis
+
+*Delivered 2026-11-23, rechecked against source 2026-12-11:* the emitter
+stamps `RangedUse` (admitted source, `shot_damage`, charge, starting aim) on
+the move event, and the `Ranged` arm of `dispatch_move_events` fires
+`ev.ranged`, never the body's current source. `emission_source` resolves the
+authored brandish at admission. See the completed boundary corrections under
+ACT1 follow-through. The text below is the planning record.
 
 **Planning refinement, runtime source `6d100f9d9e0d`, 2026-11-22.**
 [`MovePlayback`](../../../crates/ambition_combat/src/moveset/mod.rs)

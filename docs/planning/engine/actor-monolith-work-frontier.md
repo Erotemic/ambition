@@ -533,7 +533,12 @@ its character withheld (an earlier note here said the boundary already did; it
 only reported). No stored checked-flow type: see the invariant in the owner doc.
 **Still open:** no prepared revision is pinned on the playback (the road it
 guards is closed today); the move start deep-clones a `MoveSpec` (median
-0.81 us); prepared definitions' fields are still public. Do not create a VM,
+0.81 us); prepared definitions' fields are still public (measured
+2026-12-11: `PreparedCharacterRegistry` keeps its definitions private and
+lends only `&PreparedCharacterDefinition`, so a published definition cannot
+be edited; public fields allow reading, and editing a local copy in tests.
+Accessors for about 130 reads would be churn with no correctness gain).
+Do not create a VM,
 a per-beat signal bus or a code registry to fix this.
 *Re-measured 2026-12-11:* each production start still deep-copies a
 `MoveSpec`. `StartingMove::spec` is owned, and the catalog stores

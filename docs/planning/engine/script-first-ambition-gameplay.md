@@ -140,6 +140,11 @@ Do not offer private component setters as a substitute.
 
 ## Acceptance and open work
 
+*Re-evaluated 2026-12-11.* The first slice and SA1-SA8 are closed
+([semantic authorability](semantic-authorability.md) is DONE). The census's
+P0/P1 gaps are closed. The program stays open by its own rule: the next
+step is a new gameplay customer, and none is selected.
+
 The first slice below is a closed receipt. The capability program remains
 open. Success means that an author can implement substantial new gameplay
 without first adding game-specific Rust or a special engine adapter.

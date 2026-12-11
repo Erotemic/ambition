@@ -362,12 +362,13 @@ fn guard_wall(x, y, half, vx, vy, decel, airborne, rest_y, hall, floor, dt) {
     []
 }
 
-// The flash of a pair the engine has opened: at its ends, as it opens.
+// The flash of a pair the engine has opened: at its ends, as it opens. A
+// portal does not explode: the way in draws in, the way out flares out.
 fn opened(car) {
     [
         sound("boss.gnu_ton.portal_open", [car.entry_x, car.entry_y]),
-        puff("shockwave", [car.entry_x, car.entry_y], 1.2),
-        puff("shockwave", [car.exit_x, car.exit_y], 1.2),
+        puff("teleport_depart", [car.entry_x, car.entry_y], 1.2),
+        puff("teleport_arrive", [car.exit_x, car.exit_y], 1.2),
     ]
 }
 
@@ -404,7 +405,7 @@ fn keep_portals(x, y, vx, vy, half, beat, dt, pairs) {
                 this.passed = true;
                 requests += [
                     sound("boss.new_car.horn", [this.exit_x, this.exit_y]),
-                    puff("starburst", [this.exit_x, this.exit_y], 1.3),
+                    puff("teleport_arrive", [this.exit_x, this.exit_y], 1.3),
                     request("burst", #{ at: [this.exit_x, this.exit_y], count: 26, speed: 380.0,
                                         color: exit_color(), kind: "spark" }),
                     request("camera_shake", #{ amplitude_px: 6.0 }),
@@ -439,8 +440,8 @@ fn keep_portals(x, y, vx, vy, half, beat, dt, pairs) {
         if this.p_open && this.pulse_t <= 0.0 {
             // A ring that beats at each end while the pair is open.
             this.pulse_t = 0.45;
-            requests.push(puff("shockwave", [this.entry_x, this.entry_y], 0.8));
-            requests.push(puff("shockwave", [this.exit_x, this.exit_y], 0.8));
+            requests.push(puff("release_ring", [this.entry_x, this.entry_y], 0.8));
+            requests.push(puff("release_ring", [this.exit_x, this.exit_y], 0.8));
         }
         if this.p_open && this.glow_t <= 0.0 {
             this.glow_t = 0.05;
@@ -465,8 +466,8 @@ fn keep_catch(x, half, dt, pairs) {
             this.c_open = true;
             requests += [
                 sound("boss.gnu_ton.portal_open", [this.catch_x, this.catch_y]),
-                puff("shockwave", [this.catch_x, this.catch_y], 1.6),
-                puff("shockwave", [this.out_x, this.out_y], 1.2),
+                puff("teleport_depart", [this.catch_x, this.catch_y], 1.6),
+                puff("teleport_arrive", [this.out_x, this.out_y], 1.2),
             ];
         }
         if spent(state) {
@@ -480,7 +481,7 @@ fn keep_catch(x, half, dt, pairs) {
                 this.caught = true;
                 requests += [
                     sound("boss.new_car.horn", [this.out_x, this.out_y]),
-                    puff("starburst", [this.out_x, this.out_y], 1.4),
+                    puff("teleport_arrive", [this.out_x, this.out_y], 1.4),
                     request("burst", #{ at: [this.out_x, this.out_y], count: 26, speed: 380.0,
                                         color: exit_color(), kind: "spark" }),
                     request("camera_shake", #{ amplitude_px: 8.0 }),

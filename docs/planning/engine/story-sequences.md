@@ -604,8 +604,26 @@ remain required, and each wait uses its own beat's answer. The seen flag
 is written at completion. The former blanket emission of all remaining
 commands is a historical defect, corrected by the receipt below.
 
-**Remaining:** a native refusal, unavailable binding or failed movement
-does not yet give a required scene step an explicit recovery path.
+**Remaining:** a native refusal, an unavailable binding or a failed
+movement does not yet give a required scene step an explicit recovery path.
+Two of the three now have a declared answer:
+- *Failed movement:* `Attempt` answers at the outcome, and
+  `actor.walk_ended` and `actor.walk_failed` name it (2026-12-10 and
+  2026-12-11).
+- *An unavailable binding at start (2026-12-11):* a role cast at start
+  (`Character`, `Placement`) binds then or never. A required `WaitUntil`
+  naming one that could not be cast would hold the scene and its cast
+  forever, and a skip keeps required waits. `drain_cutscene_triggers` now
+  refuses such a run (`CutsceneScript::uncast_required_roles`) with a
+  warning naming the role. A scene on `starts_when` asks again on its next
+  tick, and a volume asks again on its next entry.
+
+A late role (`FirstOf`, `HeldBy`) is still awaited, as designed. A refused
+`Command` still logs its refusal and the scene goes on; what a required
+command's refusal should do is the open story policy. Run: the cutscene and
+playback unit tests, plus 117 `app_it` scene tests (the raid normal and
+skipped, intro, boss stage, doorway, game show, workshop, GNU-ton's
+retreats), with a temporary probe of the role rule, now deleted.
 [Travel results](#travel-results-for-required-scene-work) below selects
 the concrete Visit and departure handoffs. A best-effort WaitFor may
 still expire and proceed. Keep that declared policy separate from a

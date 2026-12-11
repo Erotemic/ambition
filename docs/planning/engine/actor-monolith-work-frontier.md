@@ -19,7 +19,7 @@ fresh source/behavior preflight for every packet
     |       -> A7 item custody/accounting separation
     +-- A2a geometry, A2b obstruction and swept targets, A2c contact
     |   recipient (landed) -> A5 destructibles (owner landed; lifetime follow-up)
-    +-- A3 construction placement adapter (lowering moved; acceptance open)
+    +-- A3 construction placement adapter (closed 2026-12-11)
     +-- A4 accepted control/body execution (regrouping open)
     +-- A6 definitions / materialization (field census delivered)
     +-- A8 live world-instance isolation (several live rooms landed)
@@ -79,6 +79,13 @@ consequences. The real confirmed-host runtime-item arm checks deferred custody
 materialization and later loads of its frame-zero baseline. Pin typed immutable checkpoint data on admission when
 deferred application makes it load-bearing. No live-ledger swap and no generic
 snapshot registry.
+*Disposition 2026-12-11:* the owner's open list
+([checkpoint protocol](checkpoint-restoration-protocol.md#open-work)) names
+clocks and portals as the replay consequences with no accepted snapshot.
+Portal work is outside this campaign, and no clock defect is observed, so
+the widening waits for a failing case. Its other rows wait for their first
+customer: a production road that removes a live primary body, and a
+presentation consumer of the terminal outcome.
 
 ## A2. Establish coherent projectile contacts before removing family knowledge
 
@@ -95,6 +102,8 @@ from `features` to the monolith's `projectile` module (K5, 2026-10-21), which
 removed `projectile -> features`. **Open:** only the optional move of pure
 flight helpers to `ambition_projectiles`; do it when it removes an authority or
 a dependency edge.
+*Disposition 2026-12-11:* no authority or dependency edge would leave with
+the helpers today, so the optional move is not taken.
 
 **A2c:** a direct contact names its recipient once. Interception and terminal
 flight response happen during stepping; ordinary damage resolves in its later
@@ -124,6 +133,19 @@ and conflicting registration; the same prepared plan and construction
 fingerprint; first-tick volume, `SimId` and provenance; save-based preparation;
 no second copy of catalog authority, exercised through the real registered
 provider path. No gameplay or ordering change.
+
+**Acceptance run on 2026-12-11; each item has a witness that passes:**
+
+| Item | Witness | Run |
+| --- | --- | --- |
+| Unknown kind, conflicting registration | `placements` tests in `ambition_platformer2d_world` (`missing_interpreter_panics_with_kind`, `conflicting_interpreter_registration_is_structured_and_transactional`, `identical_interpreter_registration_is_idempotent`) | 5 pass |
+| Provider lowering, identity and provenance; one plan row per identity | `ambition_platformer2d_publication` lib (`a_room_plans_its_authored_and_provider_staged_families_with_real_provenance`, `rebuilding_one_planned_entity_reproduces_its_identity_and_provenance`, `committed_entities_carry_their_identity_and_provenance`) | 180 pass |
+| Same plan and construction fingerprint | `peers_refuse_different_room_plans_under_the_same_content_identity`, `two_hosts_at_different_content_epochs_share_one_construction_provenance` | 8 `app_it` tests with the next row, all pass |
+| Save-based preparation | the `neighbor_prefetch_prepares_rooms` tests, including `a_checkpoint_outlook_refuses_a_plan_prepared_without_one` | in the 8 above |
+
+Two fixtures in the publication lib still seated GNU-ton as a boss rider
+after he stopped riding. They now seat the Boss of the Game on a
+giant-class mount (`f40b024d0`). A3 is closed.
 
 ## A4. Co-locate accepted control and body execution
 
@@ -209,6 +231,10 @@ scope native record and component writes before treating a hidden endpoint
 as removed. The mount owner separately completes
 [REL7 rearm grants](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant).
 Neither finding calls for another actor extraction or a second control gate.
+*Disposition 2026-12-11:* the regrouping is a behaviour-preserving move of
+modules within one package. The overnight scope excludes broad mechanical
+refactoring, so it is not taken here. The production arms above all have
+witnesses.
 
 ## A5. Give destructible world objects their full transition authority
 
@@ -266,6 +292,10 @@ hit, stand and pogo eligibility; simultaneous-contact deduplication; one
 break and one admitted reward; collision restoration; room replay and save
 policy; and headless operation. This review selects the lifetime witness at
 this owner. It does not select a migration of every interactive object.
+*Disposition 2026-12-11:* the open lifetime case is
+[OW5](open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)'s
+room-retirement handoff. That is open-world residency, which belongs to the
+addressable-worlds work and is excluded from this campaign.
 
 ## A6. Separate prepared character definitions from live materialization/policy
 
@@ -339,6 +369,12 @@ reflection.
 keeps per-item identity; no double acquisition across resimulation; capture
 after settlement; death, reset and room retirement with foreign controlled
 bodies; item absence does not suppress session restoration.
+*Disposition 2026-12-11:* A7's open consumers have landed. REL4's held exit
+context and scoped custodian succession landed on 2026-12-01 and
+2026-12-04, and XR1–XR4's first steps on 2026-12-01 and 2026-12-04; the
+owner docs now say so. What remains is outside this campaign: dormant-room
+mount reconstruction (XR3) and the destination's history across a hosted
+import (XR4).
 
 **Done 2026-10-24: `items` and `abilities` are out of the knot.** The knot
 was `abilities`, `features`, `items`, `session`
@@ -398,6 +434,8 @@ level-scoped only by a string convention. Run
 transfer preserves body and custody identity; unloading one instance leaves the
 other intact; two views of one instance do not duplicate simulation. The
 one-room profile is the same implementation with one instance.
+*Disposition 2026-12-11:* instance isolation and residency are the
+addressable-worlds work, excluded from this campaign.
 
 ## A9. Prove public profiles and actual compile/runtime optionality
 
@@ -444,6 +482,9 @@ dependency cut above.
 when a profile does not install them. Keep installation and compile-closure
 claims distinct. Cut a dependency only with its complete installation and
 lifetime contract. Measure build time and binary size separately.
+*Disposition 2026-12-11:* no profile customer has selected a cut since
+2026-10-31, and each cut needs its full installation and lifetime contract
+plus a build measurement. Not taken without a customer.
 
 ## A10. Constrain candidate construction for reliable development reload
 
@@ -467,6 +508,7 @@ A11a (support declared by the installer, `InstalledTechniques`) and A11b
 selected-profile preparation -> headless fixture -> review -> explicit activation
 at a session or reconstruction boundary. Last-good prepared definitions are
 required; last-good-world retention after native failure is not.
+*Disposition 2026-12-11:* A11c follows A12b, whose remainder is below.
 
 ## A12. Align flow validation, prepared representation and execution bounds
 
@@ -484,6 +526,13 @@ only reported). No stored checked-flow type: see the invariant in the owner doc.
 guards is closed today); the move start deep-clones a `MoveSpec` (median
 0.81 us); prepared definitions' fields are still public. Do not create a VM,
 a per-beat signal bus or a code registry to fix this.
+*Re-measured 2026-12-11:* each production start still deep-copies a
+`MoveSpec`. `StartingMove::spec` is owned, and the catalog stores
+`Vec<MoveSpec>`, which the boss and fighter roads clone into
+`MovePlayback`'s `Arc`. Removing the copy means changing the catalog's
+storage to shared handles at every constructor. That is a mechanical
+change across the catalog for a cost measured at a median of 0.81 µs per
+move start (not per tick), so it is not taken in this campaign.
 
 ## Packet receipt and stop conditions
 

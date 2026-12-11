@@ -1,8 +1,10 @@
 # Relationship endpoints and accepted transitions
 
 **State:** REL1/REL2 LANDED 2026-11-23; REL3's native transfer roads LANDED
-2026-11-24, with hosted history scoping in ISL-3a on 2026-11-25. REL4 remains
-PLANNED. The 2026-11-29 capture review adds REL5/REL6 (both landed
+2026-11-24, with hosted history scoping in ISL-3a on 2026-11-25. REL4
+LANDED in four slices (2026-12-01: the fallback placement by one rule, the
+handoff scope and orphan admission; 2026-12-04: the custodian addressed in
+its live room), with one stated limit (below). The 2026-11-29 capture review adds REL5/REL6 (both landed
 2026-12-01) and refines AC3. The
 later mount review adds REL7 and refines REL2's existing licence limit at
 engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`. Findings are from source/test-source inspection and small

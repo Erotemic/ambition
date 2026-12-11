@@ -84,8 +84,8 @@ pub fn fixture_cast() -> &'static ambition_characters::prepared::PreparedCharact
             // A boss is an instance of its character: a fixture boss resolves
             // to the clockwork warden's profile, which names this one.
             ("npc_clockwork_warden", None),
-            // ...and the GNU-ton rider's profile names this one.
-            ("npc_gnu_ton_boss", None),
+            // ...and the Boss of the Game, the boss rider on a giant, this one.
+            ("npc_bossofthegame", None),
             // ...and the smirking behemoth's profile names this one.
             ("npc_smirking_behemoth_boss", None),
             // The limbed host: a character with hands lowers to host + two hand

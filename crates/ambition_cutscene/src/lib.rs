@@ -535,6 +535,36 @@ impl CutsceneScript {
         self
     }
 
+    /// The roles a required wait names: each `@role` in a `WaitUntil`
+    /// condition, at any depth. Such a wait can be answered only about a
+    /// bound role, so a run that could not cast one would wait forever.
+    pub fn roles_required_by_waits(&self) -> Vec<&str> {
+        let mut roles: Vec<&str> = Vec::new();
+        for beat in authored_beats(&self.beats) {
+            if let CutsceneBeat::WaitUntil { condition } = beat {
+                for role in condition.split_whitespace().filter_map(|word| word.strip_prefix('@')) {
+                    if !roles.contains(&role) {
+                        roles.push(role);
+                    }
+                }
+            }
+        }
+        roles
+    }
+
+    /// The roles cast when a run starts ([`RoleCast::binds_late`] is false)
+    /// that a required wait names and `bound` lacks. A run missing one is
+    /// refused at its start: no later tick can cast it.
+    pub fn uncast_required_roles<'a>(&'a self, bound: &[(String, String)]) -> Vec<&'a str> {
+        let required = self.roles_required_by_waits();
+        self.roles
+            .iter()
+            .filter(|(role, cast)| !cast.binds_late() && required.contains(&role.as_str()))
+            .filter(|(role, _)| !bound.iter().any(|(name, _)| name == role))
+            .map(|(role, _)| role.as_str())
+            .collect()
+    }
+
     pub fn new(id: impl Into<String>, beats: Vec<CutsceneBeat>) -> Self {
         Self {
             id: id.into(),

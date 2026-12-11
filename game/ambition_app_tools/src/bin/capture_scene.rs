@@ -1070,10 +1070,17 @@ fn open_hotel_express(
     mut express: ResMut<ambition_content::hotel::express::HotelExpress>,
     mut lift: ResMut<ambition_content::hotel::lift::HotelLift>,
     mut done: Local<bool>,
+    mut waited: Local<u32>,
 ) {
     let Some(digits) = config.hotel_express.as_deref() else { return; };
     let Some(body) = players.iter().next().and_then(|player| bodies.id_of(player)) else { return };
     if *done {
+        return;
+    }
+    // After the room has settled: the body's live identity names the room
+    // as published, which the keypad and the lift check.
+    *waited += 1;
+    if *waited < 60 {
         return;
     }
     *done = true;
@@ -1085,6 +1092,8 @@ fn open_hotel_express(
     for digit in digits.bytes().filter(u8::is_ascii_digit) {
         open.keypad.type_digit(digit - b'0');
     }
+    // As typed digits leave it: on GO, so Enter asks the lift.
+    open.keypad.cursor = ambition_content::hotel::express::GO_AT;
     eprintln!("capture_scene: opened the hotel express keypad with {} digits", open.keypad.digits.len());
 }
 

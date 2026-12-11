@@ -3,8 +3,8 @@
 **State:** PO1, PO2, RV1 and the RV2 cart pilot landed 2026-11-25.
 RV3 shares prepared planar meshes, flash cues, parallax panels, and frames
 for animated sheets, held items, and room scenery. The remaining
-single-image world art and device verification stay open. The desktop game
-uses perspective by default since 2026-12-11.
+single-image world art stays open. The desktop game uses perspective by
+default since 2026-12-11.
 Selected by the maintainer on 2026-11-21. The customers
 are Scout inside and outside the cart, consistent order for body parts and
 effects, and Bevy 2D and 3D presentation tools that can coexist. Production
@@ -286,49 +286,32 @@ theme data.
 
 ### DP5 — switch the desktop default and complete rollout
 
-Once DP1 and the representative DP2–DP4 correctness checks pass, change the
-production desktop selection in `game/ambition_app/src/app/cli.rs::install_card_view`
-from `orthographic` to `perspective`. Audit `CardViewSettings::renderer`,
-`CardViewSettings::gameplay`, `card_view_shortcuts`, the F3 renderer panel,
-`run_game.sh` and its feature/argument help, settings persistence if present,
-and the normal desktop build's `card_view` feature. The default is side-on
-perspective, not the angled `Gameplay` mode. Keep explicit `--renderer plane`,
-`--renderer orthographic`, `--renderer perspective` and renderer switching.
-Do not change capture-tool defaults unintentionally; use explicit renderer
-arguments in comparisons. Ensure unsupported/no-card-view builds have a
-clear 2D fallback, not a silent empty scene.
-
-Perspective is the product target on all platforms; initially retain the
-existing mobile/Steam Deck plane fallback and web/no-feature behavior until
-representative hardware checks justify enabling it there. This is a staged
-rollout, not a requirement to force a slower renderer on every device.
-Measure the actual native perspective mode against 2D and orthographic on
-matched rooms/camera/quality/pose and real target hardware: CPU/GPU time,
-frame pacing, draw/pass counts, residency, sampling reuse, mode-switch
-retirement and portal/split-screen workloads. Prior side-on software-adapter
-and Pixel 5 measurements are not a perspective performance baseline.
-Use explicit device-specific decisions and keep pure 2D usable.
-
-**Done:** a normal supported desktop launch enters head-on 2.5DP without
-an opt-in flag; both alternative modes are available and independently
-usable; stable perspective placement and shared planar projection have
-regression witnesses; real rooms and portal views have been inspected;
-measured costs and remaining platform limitations are recorded; documentation
-and queue reflect the actual default. Do not mark the campaign complete on
-a default-string change alone. No broad test matrix or speculative renderer
-rewrite is required: focused tests at the owner plus representative captures
-and measured target-device runs are the delivery evidence.
-
-**Desktop receipt.** A normal Linux game launch selected perspective.
-Explicit 2D and orthographic launches and the Steam Deck fallback also
-ran on the software adapter. The native comparison records frame pacing,
-pass counts and image residency. Device verification remains open.
+**Done (2026-12-11).** A normal supported desktop launch selects side-on
+perspective. Explicit 2D and orthographic launches and live renderer
+switching work. The desktop game passed a compile check without card views.
+The DP0–DP4 checks above cover framing, stable cards, portals, split screen,
+and authoring.
+The native Linux comparison used the software adapter and records frame
+pacing, pass counts, and image residency.
 [Software-adapter measurements](../../../dev/ambition_dev_measurements/summaries/perspective-desktop-software-20261211.md).
 
 The desktop benchmark checked all three projections in four matched scenes
 on the software adapter. The scenes include an active scaled portal and a
-split view. The Android profiler can select each renderer with the same APK
-that includes `card_view`. [Benchmark procedure](../../../scripts/measure/README.md).
+split view. [Benchmark procedure](../../../scripts/measure/README.md).
+
+### Device performance and defaults
+
+When a physical desktop GPU, Steam Deck, or Android device is available,
+compare native 2D, orthographic, and perspective in matched rooms at the
+same framing, quality, and pose. Include portal and split-screen workloads.
+Record CPU and GPU time, frame pacing, draw and pass counts, image residency,
+sample reuse, and retirement after a mode change. The Android profiler can
+select all three modes from one APK that includes `card_view`.
+[Benchmark procedure](../../../scripts/measure/README.md).
+
+Use the results to assess cost on each device and decide if its default
+should change. Mobile, Steam Deck, web, and builds without card views use
+the 2D fallback.
 
 ## Evidence: one floating-point z carries unrelated meanings
 

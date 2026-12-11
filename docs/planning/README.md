@@ -27,6 +27,9 @@ Accepted ADRs can be revisited deliberately; an agent-written roadmap is not an 
 [`queue.md`](queue.md) is the one live engineering execution ledger. Work that is
 not executable yet goes in a focused owner document or in the maintainer decision
 ledger, not in a second queue.
+Give each selected item a result and a check the assigned environment can
+deliver. In the owner document, record which future decision needs external
+evidence and when that evidence can be collected.
 
 ## Index
 

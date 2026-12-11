@@ -25,6 +25,7 @@
 
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_platformer2d_core as ae;
+use ambition_sprite_sheet::character::anim::phase_frame_position;
 use ambition_sprite_sheet::character::catalog_join;
 use ambition_sprite_sheet::{FrameToBody, SheetRecord, SheetRegistry};
 
@@ -152,7 +153,7 @@ pub fn manifest_attack_sample_local(
     let frames = hitbox.frames.len();
     let frame = clip_phase
         .filter(|_| frames > 0)
-        .map(|phase| ((phase.clamp(0.0, 1.0) * frames as f32) as usize).min(frames - 1));
+        .map(|phase| (phase_frame_position(phase, frames) as usize).min(frames - 1));
     FrameToBody::planting_feet(record, render_size, collision).selected_volume(hitbox, frame)
 }
 

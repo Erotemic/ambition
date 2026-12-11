@@ -100,6 +100,11 @@ Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `doc
 
 ## Not yet
 
+- The Drake and Kobold Spearman use `backs_out_of_melee_gap`. The body
+  supplies the near edge of its current strike. The controller can step back
+  before starting the attack. Rendered Sandbox takes show both attacks
+  reaching Scout after a backstep. Ledge behavior needs review.
+  [Combat quality review](character-combat-quality.md#first-vertical-slice).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

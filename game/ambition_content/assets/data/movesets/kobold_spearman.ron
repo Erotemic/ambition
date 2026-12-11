@@ -1,0 +1,33 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "kobold_spearman",
+        contracts: (
+            body: None, hurtboxes: None, presentation: None,
+            moveset: Some((
+                verbs: {"attack": "kobold_spear_thrust"},
+                moves: [(
+                    id: "kobold_spear_thrust",
+                    display_name: Some("Spear Thrust"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.0,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.47, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.47, end_s: 0.59, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (29.0, -5.5), half_extents: (7.0, 4.5)),
+                            damage: 2, knockback: 160.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.59, end_s: 1.0, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.47, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

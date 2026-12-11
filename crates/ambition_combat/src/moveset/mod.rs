@@ -1985,6 +1985,9 @@ pub fn advance_move_playback(
                             // its successor. See `AttackerMoveInstance`.
                             AttackerMoveInstance(pb.instance),
                         ));
+                        if volume.depicted_by_owner {
+                            ec.insert(crate::strike::DepictedByOwner);
+                        }
                         // I4: a stable identity for the transient box, derived from
                         // rollback state only (owner id, move, window, volume) so
                         // the resim mints the same one. It is what the

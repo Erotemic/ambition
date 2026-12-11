@@ -101,6 +101,11 @@ use super::visit::{Visit, VisitOutcome, VisitOwner};
 #[derive(Component, Clone, Debug, PartialEq, Eq)]
 pub struct Leaving {
     pub zone: String,
+    /// It leaves the world for good (`actor.exit_through`): no room takes
+    /// it, and its placement is not built again. The crossing road leaves
+    /// it alone; the session's door passage carries it out
+    /// (`ambition_platformer2d_session::rooms::exit`).
+    pub for_good: bool,
     /// The crossing was refused; the body stays where it is, whole (XR3).
     pub refused: Option<LeaveRefusal>,
     /// The caller's action ticket, settled at the crossing, or when the walk
@@ -227,7 +232,7 @@ pub enum LeaveRefusal {
 
 impl Leaving {
     pub fn through(zone: impl Into<String>) -> Self {
-        Self { zone: zone.into(), refused: None, reply: None }
+        Self { zone: zone.into(), for_good: false, refused: None, reply: None }
     }
 
     /// This departure, answering `reply` at its crossing.
@@ -237,7 +242,7 @@ impl Leaving {
     }
 
     /// Settle the caller's ticket, once.
-    fn answer(&mut self, commands: &mut Commands, stage: ambition_extension_sdk::action::ActionStage, code: &'static str) {
+    pub fn answer(&mut self, commands: &mut Commands, stage: ambition_extension_sdk::action::ActionStage, code: &'static str) {
         let Some(reply) = self.reply.take() else { return };
         commands.queue(move |world: &mut World| {
             ambition_platformer2d_shared_tangle::action_results::publish_action_result(
@@ -247,7 +252,7 @@ impl Leaving {
 
     /// One number for the rollback probe.
     pub fn probe(&self) -> u64 {
-        let named = ae::snapshot::checksum_bytes(self.zone.as_bytes());
+        let named = ae::snapshot::checksum_bytes(self.zone.as_bytes()) ^ u64::from(self.for_good).rotate_left(59);
         let refused = match self.refused {
             None => 0,
             Some(LeaveRefusal::CannotLeaveWhole) => 1,
@@ -287,6 +292,11 @@ const FLIGHT: ParamSpec = ParamSpec {
     name: "seconds",
     kind: ParamKind::Number,
     summary: "how long it flies before it leaves the world",
+};
+const SHARE: ParamSpec = ParamSpec {
+    name: "share",
+    kind: ParamKind::Number,
+    summary: "a share of the body's most health, from 0 to 1 (`0.3`)",
 };
 const NODE: ParamSpec = ParamSpec {
     name: "node",
@@ -418,6 +428,12 @@ pub mod outcomes {
         ActionOutcome::ends("departed", Applied, "the body went through the zone"),
         NO_ROOM_TO_ARRIVE,
         CANNOT_LEAVE_WHOLE,
+        NO_ROUTE,
+        EXECUTION_FAILED,
+        ActionOutcome::ends("leave_replaced", Canceled, "another direction of the body replaced the departure"),
+    ];
+    pub const EXIT: &[ActionOutcome] = &[
+        ActionOutcome::ends("departed", Applied, "the body went out through the zone, for good"),
         NO_ROUTE,
         EXECUTION_FAILED,
         ActionOutcome::ends("leave_replaced", Canceled, "another direction of the body replaced the departure"),
@@ -598,6 +614,25 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, LAUNCH_VX, LAUNCH_VY, FLIGHT],
         },
         launch,
+    );
+    app.publish_deferred_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "exit_through"),
+            summary: "send each body of a character in the asking room out of the world through a loading zone, for \
+                good: a door plays its passage, and its placement is not built again; asked for a result (one body), \
+                it answers when it is gone",
+            params: &[CHARACTER, ZONE, BRAIN],
+        },
+        exit_through,
+        Deferred { outcomes: outcomes::EXIT, cancel: DeferredCancel::Owner(cancel_directed_work) },
+    );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("actor", "health_at_most"),
+            summary: "a live body of the character has at most this share (0 to 1) of its most health",
+            params: &[CHARACTER, SHARE],
+        },
+        health_at_most,
     );
     app.publish_command(
         CommandDescriptor {
@@ -917,7 +952,8 @@ fn send(
     args: &[AuthoredArg],
     room: Option<LiveRoomInstance>,
     verb: &str,
-    leaving: bool,
+    // `Some(for_good)` for a departure.
+    departure: Option<bool>,
     spacing: f32,
     reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 ) -> CommandOutcome {
@@ -936,6 +972,7 @@ fn send(
         return CommandOutcome::refused(format!(
             "`actor.{verb}` that asks for a result names one body; {character} names {}", cast.len()));
     }
+    let leaving = departure.is_some();
     let mut sent = 0;
     for (index, (body, sim_id, at)) in cast.into_iter().enumerate() {
         let Some(mut point) = place_of(world, body, place, leaving) else {
@@ -956,7 +993,9 @@ fn send(
         let walk_reply = if leaving { None } else { reply.clone() };
         entity.insert(Visit::owned(point, VisitOwner::Direction).answering(walk_reply));
         if leaving {
-            entity.insert(Leaving::through(place).answering(reply.clone()));
+            let mut leave = Leaving::through(place).answering(reply.clone());
+            leave.for_good = departure == Some(true);
+            entity.insert(leave);
         } else {
             entity.remove::<Leaving>();
         }
@@ -1029,12 +1068,17 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
 
 fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
-    send(world, args, room, "walk_to", false, 0.0, context.reply.clone())
+    send(world, args, room, "walk_to", None, 0.0, context.reply.clone())
 }
 
 fn leave_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
-    send(world, args, room, "leave_through", true, 0.0, context.reply.clone())
+    send(world, args, room, "leave_through", Some(false), 0.0, context.reply.clone())
+}
+
+fn exit_through(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let room = context.room;
+    send(world, args, room, "exit_through", Some(true), 0.0, context.reply.clone())
 }
 
 fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
@@ -1042,7 +1086,7 @@ fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     let Some(spacing) = args[2].as_number().map(|value| value as f32).filter(|value| value.is_finite()) else {
         return CommandOutcome::refused("actor.form_up needs finite spacing in pixels");
     };
-    send(world, &[args[0].clone(), args[1].clone(), args[3].clone()], room, "form_up", false, spacing, None)
+    send(world, &[args[0].clone(), args[1].clone(), args[3].clone()], room, "form_up", None, spacing, None)
 }
 
 fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
@@ -1466,6 +1510,26 @@ fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
 
 
 
+fn health_at_most(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(share) = args[1].as_number().filter(|share| share.is_finite() && (0.0..=1.0).contains(share)) else {
+        return ConditionOutcome::Unanswerable("`actor.health_at_most` takes a share from 0 to 1".into());
+    };
+    let low = |health: &ambition_characters::actor::BodyHealth| {
+        health.health.current > 0 && f64::from(health.health.current) <= f64::from(health.health.max) * share
+    };
+    let held = match Who::of(&args[0]) {
+        Some(Who::Body(id, room)) => match bound_body(world, id, room) {
+            Ok((body, _)) => world.get::<ambition_characters::actor::BodyHealth>(body).is_some_and(low),
+            Err(refusal) => return refusal,
+        },
+        Some(Who::Character(character)) => world
+            .try_query::<(&CharacterForm, &ambition_characters::actor::BodyHealth)>()
+            .is_some_and(|mut bodies| bodies.iter(world).any(|(worn, health)| worn.0.as_str() == character && low(health))),
+        None => return ConditionOutcome::Unanswerable("`actor.health_at_most` takes a character".into()),
+    };
+    ConditionOutcome::from_bool(held, || WhyNot::new("actor.health_at_most", format!("{:?}", args[0]), "no live body is that low"))
+}
+
 fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     let character = match Who::of(&args[0]) {
         Some(Who::Character(character)) => character,
@@ -1812,6 +1876,10 @@ pub fn leave_through_zones(
             VisitOutcome::NoRoute => leaving.answer(&mut commands, ActionStage::Failed, "no_route"),
             VisitOutcome::ExecutionFailed => leaving.answer(&mut commands, ActionStage::Failed, "execution_failed"),
             VisitOutcome::Pending | VisitOutcome::Arrived => {}
+        }
+        // Out of the world for good: the session carries it out.
+        if leaving.for_good {
+            continue;
         }
         let Some(body_room) = specs.live().of(body) else {
             continue;

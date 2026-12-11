@@ -51,6 +51,57 @@
       "summary": "each named body reaches into its own goods and draws one of an item into its empty hand, as a physical object; wait on `actor.holds`"
     },
     {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.exit_through",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "departed",
+          "meaning": "the body went out through the zone, for good",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "no_route",
+          "meaning": "no surface or route the body can use leads there",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "execution_failed",
+          "meaning": "the body could not complete the route after its retries",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "leave_replaced",
+          "meaning": "another direction of the body replaced the departure",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "a loading zone of the body's room (an edge or a door)"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send each body of a character in the asking room out of the world through a loading zone, for good: a door plays its passage, and its placement is not built again; asked for a result (one body), it answers when it is gone"
+    },
+    {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.face",
@@ -1149,6 +1200,24 @@
       "summary": "exactly this many bodies of the character are live in the role's room"
     },
     {
+      "id": "actor.health_at_most",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Number",
+          "name": "share",
+          "summary": "a share of the body's most health, from 0 to 1 (`0.3`)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a live body of the character has at most this share (0 to 1) of its most health"
+    },
+    {
       "id": "actor.holds",
       "kind": "condition",
       "params": [
@@ -1444,7 +1513,7 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "1286d1402919e3cd",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "41b3f334e61d12cd",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "442677aca26bfa8c",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "acd4d81b5f7b83cd",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",

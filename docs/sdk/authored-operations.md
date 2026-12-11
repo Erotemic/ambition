@@ -23,6 +23,19 @@ each named body reaches into its own goods and draws one of an item into its emp
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<item>` (Name): an item id of the game's item catalog (`bomb`, `healthcell`, ...)
 
+### `actor.exit_through <character> <zone> <brain>`
+
+send each body of a character in the asking room out of the world through a loading zone, for good: a door plays its passage, and its placement is not built again; asked for a result (one body), it answers when it is gone
+
+- answers: later; cancel: its native owner stops it and gives back what it held before answering, or refuses
+- `departed` (Applied): the body went out through the zone, for good
+- `no_route` (Failed): no surface or route the body can use leads there
+- `execution_failed` (Failed): the body could not complete the route after its retries
+- `leave_replaced` (Canceled): another direction of the body replaced the departure
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<zone>` (Name): a loading zone of the body's room (an edge or a door)
+- `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
+
 ### `actor.face <character> <way>`
 
 turn each body of a character in the asking room left, right, or toward another character
@@ -390,6 +403,13 @@ exactly this many bodies of the character are live in the role's room
 - `<character>` (Name): the character id of the bodies counted
 - `<count>` (Number): how many live bodies of the character
 - `<anchor>` (Individual): a bound role in the live room to check
+
+### `actor.health_at_most <character> <share>`
+
+a live body of the character has at most this share (0 to 1) of its most health
+
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<share>` (Number): a share of the body's most health, from 0 to 1 (`0.3`)
 
 ### `actor.holds <character> <item>`
 

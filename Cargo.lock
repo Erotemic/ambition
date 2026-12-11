@@ -626,6 +626,7 @@ dependencies = [
  "ambition_platformer2d_world",
  "ambition_sfx",
  "ambition_time",
+ "ambition_vfx",
  "ambition_world_port",
  "bevy",
 ]
@@ -1736,6 +1737,7 @@ dependencies = [
  "ambition_conversation",
  "ambition_dialog",
  "ambition_entity_catalog",
+ "ambition_extension_sdk",
  "ambition_held_items",
  "ambition_input",
  "ambition_interaction",

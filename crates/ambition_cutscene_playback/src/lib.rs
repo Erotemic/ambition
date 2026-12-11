@@ -559,6 +559,8 @@ pub fn tick_active_cutscene(
         Res<CutsceneWaitAnswer>,
         Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
     ),
+    // A `Say` beat's bubble.
+    mut vfx: Option<ambition_vfx::vfx::VfxWriter>,
 ) {
     // Each room's cutscene in turn (SIMULATION-ISLANDS N4), each on its own
     // room's seat and pace.
@@ -622,7 +624,9 @@ pub fn tick_active_cutscene(
         };
 
         let runtime = &mut cutscene.runtime;
-        let skip = if runtime.skipping {
+        // A scene that holds only its cast is nobody's to skip or answer.
+        let answered = runtime.script.holds.is_room();
+        let skip = if runtime.skipping || !answered {
             false
         } else if seat.cancel_held {
             cutscene.skip_hold += dt;
@@ -633,9 +637,9 @@ pub fn tick_active_cutscene(
         };
         // An EDGE: a held confirm does not burn through several beats.
         #[cfg(feature = "dialogue")]
-        let mut dismiss = seat.confirm_pressed;
+        let mut dismiss = answered && seat.confirm_pressed;
         #[cfg(not(feature = "dialogue"))]
-        let dismiss = seat.confirm_pressed;
+        let dismiss = answered && seat.confirm_pressed;
         #[cfg(feature = "dialogue")]
         let mut beat_dt = dt;
         #[cfg(feature = "dialogue")]
@@ -735,6 +739,24 @@ pub fn tick_active_cutscene(
                         };
                         sfx.in_space(room.map(ambition_sfx::SfxSpace))
                             .write(ambition_sfx::SfxMessage::Play { id: ambition_sfx::SfxId::new(&cue), emitter });
+                    }
+                }
+                CutsceneEvent::Said { role, text } => {
+                    let bound = cutscene.roles.iter().find(|(name, _)| *name == role).map(|(_, id)| id.clone());
+                    let speaker = bound.and_then(|id| {
+                        positions.iter().find(|(entity, sim, _)| {
+                            sim.as_str() == id && (room.is_none() || rooms.of(*entity).map(|at| at.ordinal()) == room)
+                        }).map(|(_, _, body)| *body)
+                    });
+                    match (vfx.as_mut(), speaker) {
+                        (Some(vfx), Some(body)) => vfx.for_room(room.map(LiveRoomInstance::from_ordinal)).write(
+                            ambition_vfx::vfx::VfxMessage::SpeechBubble {
+                                pos: body.pos - ambition_platformer2d_core::Vec2::new(0.0, body.size().y * 0.5 + 20.0),
+                                text,
+                            },
+                        ),
+                        (_, None) => warn!("cutscene `{script_id}`: `@{role}` is not bound here, so it says nothing"),
+                        (None, _) => {}
                     }
                 }
                 CutsceneEvent::Completed => {
@@ -1003,6 +1025,30 @@ pub fn script_line_refusals(
             found.push(line);
         }
     }
+    fn each_beat(beats: &[ambition_cutscene::CutsceneBeat], visit: &mut impl FnMut(&ambition_cutscene::CutsceneBeat)) {
+        use ambition_cutscene::CutsceneBeat as Beat;
+        for beat in beats {
+            visit(beat);
+            match beat {
+                Beat::BeforeFact { beats, .. } => each_beat(beats, visit),
+                Beat::Branch { then, otherwise, .. } | Beat::Attempt { then, otherwise, .. } => {
+                    each_beat(then, visit);
+                    each_beat(otherwise, visit);
+                }
+                _ => {}
+            }
+        }
+    }
+    each_beat(&script.beats, &mut |beat| match beat {
+        ambition_cutscene::CutsceneBeat::Say { role, .. } if !script.roles.iter().any(|(name, _)| name == role) => {
+            found.push(format!("cutscene `{}`: a `Say` names `@{role}`, which it does not declare", script.id));
+        }
+        ambition_cutscene::CutsceneBeat::Dialogue { .. } if !script.holds.is_room() => found.push(format!(
+            "cutscene `{}` holds only its cast, so nobody answers its `Dialogue`; say it with `Say`",
+            script.id
+        )),
+        _ => {}
+    });
     let undeclared = |line: &str| {
         line.split_whitespace()
             .filter_map(|word| word.strip_prefix('@'))
@@ -1347,6 +1393,7 @@ mod tests {
                 seen_flag: Some("probe_seen".to_string()),
                 starts_when: None,
                 starts_in: Vec::new(),
+                holds: Default::default(),
                 roles: Vec::new(),
             }),
             None,
@@ -1465,7 +1512,7 @@ mod tests {
         app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
         let mut library = CutsceneLibrary::default();
         for id in ["alices_room", "bobs_room", "alices_second", "the_world", "bobs_second"] {
-            library.insert(ambition_cutscene::CutsceneScript { id: id.into(), beats: Vec::new(), seen_flag: None, starts_when: None, starts_in: Vec::new(), roles: Vec::new() });
+            library.insert(ambition_cutscene::CutsceneScript { id: id.into(), beats: Vec::new(), seen_flag: None, starts_when: None, starts_in: Vec::new(), roles: Vec::new(), holds: Default::default() });
         }
         app.insert_resource(library);
         app.init_resource::<ActiveCutscene>();
@@ -1544,6 +1591,7 @@ mod tests {
                 seen_flag: None,
                 starts_when: None,
                 starts_in: Vec::new(),
+                holds: Default::default(),
                 roles: Vec::new(),
             }),
             None,
@@ -1569,6 +1617,7 @@ mod tests {
                 seen_flag: None,
                 starts_when: None,
                 starts_in: Vec::new(),
+                holds: Default::default(),
                 roles: Vec::new(),
             }),
             None,

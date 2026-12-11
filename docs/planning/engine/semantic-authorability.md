@@ -273,23 +273,27 @@ The scenario harness gained `play` (a scene in the scenario's room) and
 `rewinding_in_room` (the GGRS sync test). With them, the rollback witness
 for a cancelling scene is six lines of scene text.
 
-Next, actionable: **GNU-ton's prelude retreat** (`bosses/gnu_ton/prelude.rs`,
-`flee_to_the_hall`) is the next boss orchestration to make authored. It is a
-room scene (`starts_in` the two approach rooms, `starts_when:
-"actor.health_at_most @gnu 0.3"`) once four capabilities exist, each needed
-to keep his behavior as it is:
-- a scene that holds only its cast, not the room (today a playing scene
-  holds every body in its room, so the player would freeze while he runs);
-- a question for a body's share of its health;
-- a door's passage played by a body sent through it (`actor.leave_through`
-  crosses at once, and he must walk into the door, not die at it);
-- a departure that keeps a placement gone. A `DeadStaysDead` enemy that
-  leaves is built again at full health; today he dies with a vanishing
-  corpse instead.
+GNU-ton's prelude retreat (`bosses/gnu_ton/prelude.rs`, `flee_to_the_hall`,
+a per-room native system with its own exit table, speech and death) is now
+two room scenes in `data/cutscenes/gnu_ton.ron`, one per approach room. Four
+reusable capabilities made that possible without changing what he does:
 
-A speech bubble command would replace his two lines. The arena's ladder gate
-(`gate_gnu_ton_arena_ladder`) waits on a conjunction of two boss clears,
-which a condition line cannot say yet.
+| Capability | Meaning | Other uses it opens |
+| --- | --- | --- |
+| `holds: Cast` on a script | The scene holds only its cast (protected, directed), not the room: the player plays on, and it cannot be skipped or answered (no `Dialogue`) | any scene that plays beside play: a retreat, a heckler, a passing crowd |
+| `Say { role, text }` beat | A role's speech bubble over its body | bark lines without dialogue boxes |
+| `actor.health_at_most <who> <share>` | A live body at or under a share of its health | phase changes and retreats for any fighter, from scene text |
+| `actor.exit_through <who> <zone> <how>` | A departure out of the world: through a door it plays the door's passage, at an edge it goes on touching it; its ticket answers `departed`, its placement keeps the record a death would (not built again), with no death row. Owner-cancellable | any actor that leaves the game for good: a fleeing boss, a merchant leaving town |
+
+Removed: the native system, its scheduling in `bosses/mod.rs`, and its exit
+table. One accepted difference: he runs at his own speed, not a hard-coded
+330. Witnesses: `beaten_in_his_prelude_gnu_ton_leaves_by_the_door_and_does_not_die`
+(passage, both lines, no death, the record kept) and the dev check
+`the_approach_leads_to_gnu_tons_arena` (the edge exit), both on demand.
+
+Next, actionable: the arena's ladder gate (`gate_gnu_ton_arena_ladder`)
+waits on a conjunction of two boss clears, which a condition line cannot say
+yet.
 
 ## Constraints and completion
 

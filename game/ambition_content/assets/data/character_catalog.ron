@@ -7120,7 +7120,7 @@
                 chase_effort: 1.0,
             )),
             // The prelude to his boss fight is a duel with him on his own
-            // feet (`bosses/gnu_ton/prelude.rs`): ten hearts, and he runs to
+            // feet (`data/cutscenes/gnu_ton.ron`): ten hearts, and he runs to
             // his giant at three.
             max_health: Some(10),
             tags: ["special_character", "humanoid", "gnu_ton", "fencer", "playable_candidate", "svg_rigged"],

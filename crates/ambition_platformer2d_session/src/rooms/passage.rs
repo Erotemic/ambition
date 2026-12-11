@@ -664,7 +664,7 @@ pub fn run_zone_passages(
     }
 }
 
-fn end_passage(commands: &mut Commands, entity: Entity, control_holds: Option<&mut ControlHolds>) {
+pub(crate) fn end_passage(commands: &mut Commands, entity: Entity, control_holds: Option<&mut ControlHolds>) {
     commands.entity(entity).try_remove::<ZonePassage>();
     release_control_hold(commands, entity, control_holds, ControlHold::Transit);
     ae::release_pose_hold(commands, entity, ae::PoseHold::Transit);

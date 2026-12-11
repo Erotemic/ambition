@@ -507,7 +507,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // out (`if_late`: abandon or cancel its work).
 // 592 -> 593: A pending action ticket records the operation that admitted it,
 // so its cancellation goes to that operation's owner.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 593;
+// 593 -> 594: A scene encodes whom it holds (its room or its cast), and
+// the `Say` beat.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 594;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

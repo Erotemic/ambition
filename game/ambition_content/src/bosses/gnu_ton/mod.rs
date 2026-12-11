@@ -9,6 +9,8 @@
 //!   `npc_gnu_ton`: it plays the move his conductor chose on his body.
 //! * [`portals`] — the portals of the fight, opened where his conductor's
 //!   record says each line is.
+//! * Beaten in a room before his hall, he runs for his giant: an authored
+//!   scene (`assets/data/cutscenes/gnu_ton.ron`), with no code here.
 //! * Beaten, he yields at the end of his finale and the player can talk to
 //!   him: his conductor asks the boss domain (`ambition.boss.yield`).
 //! * This file — the arena's exit gating.
@@ -32,7 +34,6 @@ use ambition_platformer2d_core::RoomGeometry;
 
 pub mod conductor;
 pub mod duel;
-pub mod prelude;
 #[cfg(feature = "portal_render")]
 pub mod fist_lines;
 

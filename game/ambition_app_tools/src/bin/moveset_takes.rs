@@ -69,6 +69,7 @@ OPTIONS:
                          (measured 2026-08-27, after the settle stopped
                          serialising a frame to read three booleans)
                          [default: npc_pirate_admiral]
+    --skin ID            wear a Smash skin for the selected character
     --verbs V,V          record only these repertoire verbs
                          [default: every verb the exercise can drive]
                          ⭐ ONE MOVE IS ~4s; a fighter's whole moveset is ~1m17.
@@ -259,6 +260,7 @@ fn sample(world: &mut World, scenario: &ScenarioRoles) -> Frame {
         &ambition_platformer2d::engine_core::BodyKinematics,
         Option<&ambition_platformer2d::actor::MatchSeat>,
         Option<&ambition_platformer2d::character::CharacterForm>,
+        Option<&ambition_platformer2d::characters::actor::WornSkin>,
         Option<&ambition_platformer2d::combat::moveset::MovePlayback>,
         Option<&ambition_platformer2d::mount::RidingOn>,
         Option<&ambition_platformer2d::mount::MountSlot>,
@@ -284,7 +286,7 @@ fn sample(world: &mut World, scenario: &ScenarioRoles) -> Frame {
     let rows: Vec<_> = bodies
         .iter(world)
         .map(
-            |(e, kin, seat, worn, play, riding, slot, ground, gesture, pose, sim_id)| {
+            |(e, kin, seat, worn, skin, play, riding, slot, ground, gesture, pose, sim_id)| {
                 (
                     e,
                     (kin.pos.x, kin.pos.y),
@@ -305,7 +307,7 @@ fn sample(world: &mut World, scenario: &ScenarioRoles) -> Frame {
                     // while a move plays.
                     drawn_row_of(&sprite_content,
                         &sheet_keys,
-                        worn.map(|w| w.id()),
+                        skin.map(|s| s.id()).or_else(|| worn.map(|w| w.id())),
                         play.map(|p| &*p.spec),
                         ground.map(|g| g.on_ground),
                     ),
@@ -578,7 +580,13 @@ impl TargetBehavior {
 /// stage measures nothing: the press goes to a body that is not there. Only a
 /// re-seat fixes that. The target is an argument, so the two bodies can be
 /// different characters.
-fn reseat(app: &mut App, character: &str, target: &str, behavior: TargetBehavior) -> bool {
+fn reseat(
+    app: &mut App,
+    character: &str,
+    target: &str,
+    behavior: TargetBehavior,
+    skin: Option<&str>,
+) -> bool {
     let previous_scope = app
         .world()
         .resource::<ambition_platformer2d::actor::ActiveSessionScope>()
@@ -593,6 +601,9 @@ fn reseat(app: &mut App, character: &str, target: &str, behavior: TargetBehavior
     };
     if let TargetBehavior::Input(input) = behavior {
         input.bind(&mut roster.participants[1]);
+    }
+    if let Some(skin) = skin {
+        roster.participants[0].skin = Some(skin.into());
     }
     app.world_mut().insert_resource(roster);
     app.world_mut()
@@ -896,6 +907,7 @@ fn main() {
                 a.as_str(),
                 "--out"
                     | "--characters"
+                    | "--skin"
                     | "--target"
                     | "--target-behavior"
                     | "--target-guard"
@@ -916,6 +928,7 @@ fn main() {
     let out = arg("--out")
         .unwrap_or_else(|| "tools/ambition_moveset_inspector/data/takes/takes.json".to_string());
     let asked = arg("--characters");
+    let skin = arg("--skin");
     // A mirror match is the default: it keeps geometry comparable across the
     // grid. Name a target to make the two bodies visibly different.
     let target = arg("--target");
@@ -1047,6 +1060,18 @@ fn main() {
         Some(list) => list.split(',').map(|x| x.trim().to_string()).collect(),
         None => vec!["npc_pirate_admiral".to_string()],
     };
+    if let Some(skin) = skin.as_deref() {
+        let skins = app.world().resource::<ambition_demo_smash::select::SmashSkins>();
+        if who.len() != 1
+            || !skins
+                .0
+                .get(&who[0])
+                .is_some_and(|looks| looks.iter().any(|look| look == skin))
+        {
+            eprintln!("moveset_takes: --skin '{skin}' needs one fighter that offers this skin");
+            std::process::exit(2);
+        }
+    }
     // Say how long this takes. Each take settles a real match, so a grid run
     // takes tens of minutes.
     eprintln!(
@@ -1065,7 +1090,7 @@ fn main() {
         let target = target
             .clone()
             .unwrap_or_else(|| ambition_demo_smash::INSPECTION_TARGET.to_string());
-        reseat(&mut app, character, &target, behavior);
+        reseat(&mut app, character, &target, behavior, skin.as_deref());
         let stage = platforms(&mut app);
         // The fighter's whole repertoire, so a take can check its recording
         // against what the move authors. See `authors_offense`.
@@ -1083,7 +1108,7 @@ fn main() {
             //
             // An empty stage is a failure, not a quiet stage: a route that did
             // not come up would record a whole moveset against nobody.
-            if !reseat(&mut app, character, &target, behavior) {
+            if !reseat(&mut app, character, &target, behavior, skin.as_deref()) {
                 println!(
                     "[take] {character:<24} {:<16} SKIPPED - no fighter reached seat zero",
                     verb.verb
@@ -1372,6 +1397,7 @@ fn main() {
             };
             takes.push(serde_json::json!({
                 "character": character,
+                "skin": skin.as_deref(),
                 "verb": verb.verb,
                 "label": verb.label,
                 "seat": 0,
@@ -1639,7 +1665,8 @@ mod tests {
                 &mut app,
                 "performer",
                 "sandbag_infinite",
-                TargetBehavior::Passive
+                TargetBehavior::Passive,
+                None,
             ));
             let current = app
                 .world()
@@ -1681,7 +1708,8 @@ mod tests {
             &mut app,
             "performer",
             "sandbag_infinite",
-            TargetBehavior::Passive
+            TargetBehavior::Passive,
+            None,
         ));
         assert!(settle(&mut app));
         move_exercise::approach(&mut app, 32.0);
@@ -1732,7 +1760,8 @@ mod tests {
             &mut app,
             "performer",
             "sandbag_infinite",
-            TargetBehavior::Passive
+            TargetBehavior::Passive,
+            None,
         ));
         assert!(settle(&mut app));
 

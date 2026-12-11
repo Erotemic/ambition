@@ -162,7 +162,10 @@ edge outside finite art during a debug orbit is not the acceptance focus.
 Woods cards kept the same centers, depths, extents and UV transforms during
 a pan, a zoom change, a viewport change, and a 14° yaw and 11° pitch.
 In each capture the sky card was at (0, 0, −1,350), with a square extent of
-3,491.57 and the full texture.
+3,491.57 and the full texture. The hotel lobby restored its three card
+transforms and UVs on re-entry. In Automaton Life, pan and zoom changed
+the repeat's crop while its UV at three shared world points stayed within
+0.000001.
 
 ### DP2 — derive 2D and 2.5DO from the same scene
 
@@ -203,6 +206,8 @@ art pass, the projected sky was centered at (−256.50, 2.31) and had an
 extent of 1,892.31 on each axis. At that framing the perspective eye distance
 was 1,597.38. The render crate tests compare the same projection to Bevy's
 camera matrix within 0.00001 in clip space and check repeat texel placement.
+The assembled desktop game passed `cargo check` with the normal desktop
+features except `card_view`.
 
 ### DP3 — production consumers and lifecycle
 
@@ -236,12 +241,17 @@ rollback state or simulation authority. Headless execution remains valid.
 Portal Scale Lab and the pair of left-facing mouths in Portal Lab. Each
 capture had one active portal window in the selected renderer. Two observers
 in Fractal Woods retained the same three card placements per view. The
-Automaton Life capture used a repeat texture. The central hub's corrupted
-sky remained a view-relative effect. Low quality selected two woodland
-layers. Entering and leaving the hotel replaced all three visible cards
-with the destination room's cards. Renderer selection in the native game
-cycled through 2D and both spatial projections. It returned to the
-initial camera count in perspective.
+central hub's corrupted sky remained a view-relative effect. A split view
+into the hotel's lobby drew three lobby cards and kept the other view's
+three street cards.
+
+In one woodland run, Medium, Low, and Medium selected three, two, and
+three cards. Plane mode retired the cards and kept the source panels.
+Orthographic made one set of three cards and perspective reused it. The
+native mode switch restored the initial camera count in perspective.
+The Portal Lab crossing produced the same position, velocity, and body
+scale in all three renderers. The six-tick sync test returned the same
+body state after 93 loads.
 
 ### DP4 — perspective-first authoring and layering exhibit
 
@@ -269,8 +279,10 @@ existing decorative object in depth without changing native Rust code.
 
 **Authoring evidence.** The survey terrace in the Sandbox has three towers
 of the same authored size at depths 760, 230 and −125. The three renderers
-show their apparent size at normal framing. Fractal Woods and the hotel
-use explicit backdrop placements in the room theme data.
+show their apparent size at normal framing. The 14° yaw and 11° pitch
+capture kept the positions, sizes, depths, and UVs of all three cards.
+Fractal Woods and the hotel use explicit backdrop placements in the room
+theme data.
 
 ### DP5 — switch the desktop default and complete rollout
 

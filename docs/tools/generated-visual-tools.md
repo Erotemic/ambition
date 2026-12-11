@@ -88,6 +88,11 @@ The Hall of Characters is the visual review surface for the roster.
    offsets. Use `moveset_render` at Medium to check that the contact
    pose agrees with the hit. Check that a recovery reaches stage support.
 
+To review a cosmetic Smash skin, give both tools the base fighter ID and
+`--skin ID`. The match uses the fighter's move bindings and draws the
+specified skin. For example, use `--characters goblin --skin goblin_raider`
+with `moveset_takes`.
+
 ## Maintained character lineage variants
 
 Important old looks are authored values or assets rendered by the current

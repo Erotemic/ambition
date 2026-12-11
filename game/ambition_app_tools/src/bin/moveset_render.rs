@@ -56,6 +56,7 @@ USAGE:
 
 OPTIONS:
     --character ID   catalog id of the fighter
+    --skin ID        wear a Smash skin for the selected character
     --verb VERB      repertoire verb to perform (see below)
     --spacing PX     walk the subject to within PX of the target before the press
                      [default: the match's own seat placement]
@@ -292,6 +293,7 @@ fn main() {
                 a.as_str(),
                 "--character"
                     | "--characters"
+                    | "--skin"
                     | "--verb"
                     | "--verbs"
                     | "--out"
@@ -353,6 +355,7 @@ fn main() {
             .collect(),
     };
     let asked_characters = arg("--characters").or_else(|| arg("--character"));
+    let skin = arg("--skin");
     if asked_characters.is_none() {
         eprintln!("moveset_render: --character or --characters is required\n");
         print!("{USAGE}");
@@ -559,6 +562,18 @@ fn main() {
         Some(list) => list.split(',').map(|x| x.trim().to_string()).collect(),
         None => unreachable!("checked above"),
     };
+    if let Some(skin) = skin.as_deref() {
+        let skins = app.world().resource::<ambition_demo_smash::select::SmashSkins>();
+        if characters.len() != 1
+            || !skins
+                .0
+                .get(&characters[0])
+                .is_some_and(|looks| looks.iter().any(|look| look == skin))
+        {
+            eprintln!("moveset_render: --skin '{skin}' needs one fighter that offers this skin");
+            std::process::exit(2);
+        }
+    }
 
     // Say how long this takes: a grid is hundreds of renders.
     let pairs = characters.len() * verbs.len();
@@ -596,6 +611,7 @@ fn main() {
             }
             let request = PairRequest {
                 character,
+                skin: skin.as_deref(),
                 verb,
                 target: &target,
                 passive_target,
@@ -690,6 +706,7 @@ fn main() {
 /// One (character, verb) render: what to stage and where to put it.
 struct PairRequest<'a> {
     character: &'a str,
+    skin: Option<&'a str>,
     verb: &'static move_exercise::Verb,
     target: &'a str,
     passive_target: bool,
@@ -727,6 +744,7 @@ fn drawn_sheet_cell(
     ids: Query<&SimId>,
     bodies: PresentedBodies,
     animators: Query<&CharacterAnimator>,
+    skins: Query<&ambition_platformer2d::characters::actor::WornSkin>,
 ) -> Option<serde_json::Value> {
     let animator = animators.get(subject).ok().or_else(|| {
         // Match presentations use a separate feature visual for each seat.
@@ -735,7 +753,8 @@ fn drawn_sheet_cell(
             .find_map(|body| animators.get(body.visual).ok())
     })?;
     let (sheet, row) = animator.spec.row_name_at(animator.drawn_row()?);
-    Some(serde_json::json!({"sheet": sheet, "row": row, "frame": animator.frame}))
+    let skin = skins.get(subject).ok().map(|skin| skin.id());
+    Some(serde_json::json!({"sheet": sheet, "skin": skin, "row": row, "frame": animator.frame}))
 }
 
 /// How many fighters are staged, and how many the ceremony still holds.
@@ -840,6 +859,9 @@ fn render_pair(
     };
     if let Some(input) = req.target_input {
         input.bind(&mut roster.participants[1]);
+    }
+    if let Some(skin) = req.skin {
+        roster.participants[0].skin = Some(skin.into());
     }
     app.world_mut().insert_resource(roster);
     app.world_mut()
@@ -1129,6 +1151,7 @@ fn render_pair(
     };
     let manifest = serde_json::json!({
         "character": character,
+        "skin": req.skin,
         "verb": verb.verb,
         "verb_label": verb.label,
         "moveset": moveset,

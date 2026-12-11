@@ -420,7 +420,7 @@ fn participates(domain: &str) -> bool {
         || PACK_DERIVED_FAMILIES
             .iter()
             .any(|family| family.domain == domain)
-        || OWN_ROOM_RULES.iter().any(|rules| rules.domain == domain)
+        || PACK_RULES.iter().any(|rules| rules.domain == domain)
 }
 
 /// The domains of the boss catalog. Like `moveset`, they are admitted at
@@ -743,10 +743,6 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: crate::dialogue::settings::publish_cutscenes,
     },
     PackDerivedFamily {
-        domain: ambition_combat::brain::fighter::content_schema::FIGHTER_BRAIN_LADDER_SCHEMA,
-        publish: publish_fighter_ladder,
-    },
-    PackDerivedFamily {
         domain: ambition_combat::room_rules::ROOM_RULES_SCHEMA,
         publish: publish_room_rules,
     },
@@ -864,16 +860,18 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
     },
 ];
 
-/// A file of rules Ambition's pack states for its own rooms
-/// (`RulesScope::UntaggedRooms`), whole, as its owner's rules value.
+/// A file of rules Ambition's pack states whole, as its owner's rules value,
+/// for the rooms of one scope.
 ///
-/// One row states the schema and the type once. The plugin declares each row
-/// when it builds ([`declare_own_room_rules`]), and a reload restates it from
-/// the candidate, so the two cannot read a file differently.
-struct OwnRoomRules {
+/// One row states the schema, the type and the scope once. The plugin declares
+/// each row when it builds ([`declare_pack_rules`]), and a reload restates it
+/// from the candidate, so the two cannot read a file differently.
+struct PackRules {
     domain: &'static str,
     state: fn(&mut bevy::ecs::world::World, &ambition_content_pack::PreparedContentPack, Statement),
 }
+
+use ambition_platformer2d_world::scoped_rules::RulesScope;
 
 /// When a row is stated.
 #[derive(Clone, Copy)]
@@ -887,46 +885,56 @@ enum Statement {
     Reload,
 }
 
-const OWN_ROOM_RULES: &[OwnRoomRules] = &[
-    OwnRoomRules {
+const PACK_RULES: &[PackRules] = &[
+    // The CPU difficulty ladder of this binary: every room, the hosted Smash
+    // stage too. A game that ships its own rows declares them for its mode,
+    // and the narrower scope wins there.
+    PackRules {
+        domain: ambition_combat::brain::fighter::content_schema::FIGHTER_BRAIN_LADDER_SCHEMA,
+        state: |world, pack, statement| state_pack_rules::<ambition_characters::brain::fighter::FighterBrainLadder>(
+            world, pack, ambition_combat::brain::fighter::content_schema::FIGHTER_BRAIN_LADDER_SCHEMA,
+            RulesScope::EveryRoom, statement),
+    },
+    PackRules {
         domain: ambition_platformer2d_shared_tangle::action_results::ACTION_DELIVERY_RULES_SCHEMA,
-        state: |world, pack, statement| state_own_room_rules::<ambition_platformer2d_shared_tangle::action_results::ActionDeliveryPolicy>(
-            world, pack, ambition_platformer2d_shared_tangle::action_results::ACTION_DELIVERY_RULES_SCHEMA, statement),
+        state: |world, pack, statement| state_pack_rules::<ambition_platformer2d_shared_tangle::action_results::ActionDeliveryPolicy>(
+            world, pack, ambition_platformer2d_shared_tangle::action_results::ACTION_DELIVERY_RULES_SCHEMA, RulesScope::UntaggedRooms, statement),
     },
-    OwnRoomRules {
+    PackRules {
         domain: ambition_platformer2d_world::creation::BREAKABLE_CREATION_RULES_SCHEMA,
-        state: |world, pack, statement| state_own_room_rules::<ambition_platformer2d_world::creation::BreakableCreationLimits>(
-            world, pack, ambition_platformer2d_world::creation::BREAKABLE_CREATION_RULES_SCHEMA, statement),
+        state: |world, pack, statement| state_pack_rules::<ambition_platformer2d_world::creation::BreakableCreationLimits>(
+            world, pack, ambition_platformer2d_world::creation::BREAKABLE_CREATION_RULES_SCHEMA, RulesScope::UntaggedRooms, statement),
     },
-    OwnRoomRules {
+    PackRules {
         domain: ambition_platformer2d_world::creation::ACTOR_CREATION_RULES_SCHEMA,
-        state: |world, pack, statement| state_own_room_rules::<ambition_platformer2d_world::creation::ActorCreationLimits>(
-            world, pack, ambition_platformer2d_world::creation::ACTOR_CREATION_RULES_SCHEMA, statement),
+        state: |world, pack, statement| state_pack_rules::<ambition_platformer2d_world::creation::ActorCreationLimits>(
+            world, pack, ambition_platformer2d_world::creation::ACTOR_CREATION_RULES_SCHEMA, RulesScope::UntaggedRooms, statement),
     },
 ];
 
-fn state_own_room_rules<T: Clone + std::fmt::Debug + Send + Sync + 'static>(
+fn state_pack_rules<T: Clone + std::fmt::Debug + Send + Sync + 'static>(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
     schema: &str,
+    scope: RulesScope,
     statement: Statement,
 ) {
-    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
+    use ambition_platformer2d_world::scoped_rules::DeclaredRules;
     let rules = ambition_content_pack::lowered_rules::<T>(pack, schema).cloned();
     let declared = &mut *world.get_resource_or_insert_with(DeclaredRules::<T>::default);
     match (statement, rules) {
-        (Statement::Build, Some(rules)) => declared.declare(RulesScope::UntaggedRooms, rules),
+        (Statement::Build, Some(rules)) => declared.declare(scope, rules),
         (Statement::Build, None) => {}
-        (Statement::Reload, rules) => declared.restate(RulesScope::UntaggedRooms, rules),
+        (Statement::Reload, rules) => declared.restate(scope, rules),
     }
 }
 
-/// Declare every [`OWN_ROOM_RULES`] row the pack states, as the plugin builds.
-pub(crate) fn declare_own_room_rules(
+/// Declare every [`PACK_RULES`] row the pack states, as the plugin builds.
+pub(crate) fn declare_pack_rules(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    for rules in OWN_ROOM_RULES {
+    for rules in PACK_RULES {
         (rules.state)(world, pack, Statement::Build);
     }
 }
@@ -1416,20 +1424,6 @@ fn publish_voice_catalog(
 /// [`publish_participant_families`]; `profile_for_level` treats absent as the
 /// engine floor. Only this pack's own declaration (every room) is restated: a
 /// hosted game's declaration for its mode is that game's.
-fn publish_fighter_ladder(
-    world: &mut bevy::ecs::world::World,
-    pack: &ambition_content_pack::PreparedContentPack,
-) {
-    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
-    let ladder =
-        ambition_combat::brain::fighter::content_schema::lowered_fighter_brain_ladder(pack).cloned();
-    world
-        .get_resource_or_insert_with(
-            DeclaredRules::<ambition_characters::brain::fighter::FighterBrainLadder>::default,
-        )
-        .restate(RulesScope::EveryRoom, ladder);
-}
-
 /// Absent in the candidate means remove: each rule falls back to the engine's
 /// answer for an undeclared rule. Only Ambition's own rooms are restated, as
 /// the plugin declared them.
@@ -1614,7 +1608,7 @@ fn publish_participant_families(
     for family in PACK_DERIVED_FAMILIES {
         (family.publish)(world, pack);
     }
-    for rules in OWN_ROOM_RULES {
+    for rules in PACK_RULES {
         (rules.state)(world, pack, Statement::Reload);
     }
 }

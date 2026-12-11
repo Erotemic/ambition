@@ -3309,7 +3309,7 @@ fn publishing_a_generation_installs_every_pack_derived_family() {
 
     assert!(
         ambitions_ladder(&world).is_some(),
-        "`fighter_brain_ladder` is declared in PACK_DERIVED_FAMILIES and the \
+        "`fighter_brain_ladder` is a PACK_RULES row and the \
          shipped pack lowers it, but publishing a generation did not install it"
     );
     assert!(

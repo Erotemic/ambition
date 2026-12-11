@@ -123,20 +123,6 @@ impl Plugin for AmbitionContentPlugin {
                 .unwrap_or_default(),
         );
 
-        // The CPU difficulty ladder of this binary: every room, the hosted
-        // Smash stage too, as the App-global resource it replaces did. A game
-        // that ships its own rows declares them for its mode, and the
-        // narrower scope wins there (queue CPU-LADDER).
-        {
-            use ambition_platformer2d_world::scoped_rules::DeclareRulesExt as _;
-            app.declare_rules(
-                ambition_platformer2d_world::scoped_rules::RulesScope::EveryRoom,
-                ambition_combat::brain::fighter::content_schema::lowered_fighter_brain_ladder(&pack)
-                    .cloned()
-                    .expect("the fighter-ladder schema lowers its rungs for every pack that compiles"),
-            );
-        }
-
         // The rules of Ambition's own rooms. `UntaggedRooms`: in the multi-game
         // host, each hosted game tags its rooms with its mode and states its
         // own rules there, so a Smash stage does not inherit "put the level
@@ -149,7 +135,7 @@ impl Plugin for AmbitionContentPlugin {
                 .expect("Ambition's pack has a `room_rules` source, and a pack that compiles lowers it"),
         );
 
-        crate::reload::declare_own_room_rules(app.world_mut(), &pack);
+        crate::reload::declare_pack_rules(app.world_mut(), &pack);
 
         {
             use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};

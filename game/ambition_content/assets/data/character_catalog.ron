@@ -1122,7 +1122,6 @@
         ),
         "hippo_chomp": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.85, active_s: 0.3, recover_s: 1.1, damage: 3, reach_px: 64.0, step_px: 0.0, rush_px: 140.0, armored: true)),
         ),
         // The Sulawesi warty pig drops its head (its windup row) and charges
         // a short quick way, tusks first; the saltwater crocodile opens its
@@ -1238,7 +1237,6 @@
         // row) and chops down in front of him with a step.
         "woolly_mammoth_charge": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.85, active_s: 0.45, recover_s: 1.2, damage: 3, reach_px: 80.0, step_px: 0.0, rush_px: 280.0, armored: true)),
         ),
         "cave_bear_maul": (
             move_style: WalkHeavy,
@@ -1259,7 +1257,6 @@
         ),
         "indus_unicorn_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.65, active_s: 0.35, recover_s: 0.9, damage: 2, reach_px: 52.0, step_px: 0.0, rush_px: 220.0)),
         ),
         "taotie_spirit_spit": (
             move_style: Float,
@@ -12510,7 +12507,6 @@
             composition: None,
             default_action_set: "hippo_chomp",
             locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.8, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,
@@ -12519,7 +12515,7 @@
                 chase_effort: 0.9,
                 // Slow between bites: the gap is the opening.
                 attack_cooldown_s: 1.2,
-                tactics: (notice_s: 0.7, footsies: Some((hold_px: 150.0, wait_s: 0.9))),
+                tactics: (notice_s: 0.7, backs_out_of_melee_gap: true),
             )),
             max_health: Some(12),
             mass: Some(8.0),
@@ -12586,7 +12582,6 @@
             composition: None,
             default_action_set: "woolly_mammoth_charge",
             locomotion: Some((run_speed: 100.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.8, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 640.0,
@@ -12595,7 +12590,7 @@
                 chase_effort: 0.9,
                 // Very slow between charges: the gap is the opening.
                 attack_cooldown_s: 1.3,
-                tactics: (notice_s: 0.7, footsies: Some((hold_px: 200.0, wait_s: 0.9))),
+                tactics: (notice_s: 0.7, backs_out_of_melee_gap: true),
             )),
             max_health: Some(14),
             mass: Some(10.0),
@@ -12728,7 +12723,6 @@
             composition: None,
             default_action_set: "indus_unicorn_charge",
             locomotion: Some((run_speed: 130.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 560.0,
@@ -12737,7 +12731,7 @@
                 chase_effort: 0.8,
                 // Stiff to turn after a charge: the gap is the opening.
                 attack_cooldown_s: 1.1,
-                tactics: (notice_s: 0.6, footsies: Some((hold_px: 170.0, wait_s: 0.8))),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
             )),
             max_health: Some(5),
             mass: Some(4.0),

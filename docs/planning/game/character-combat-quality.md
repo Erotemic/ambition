@@ -669,6 +669,12 @@ the hit regions. Scout can swim out of the long bite or jump the two
 land bites, then hit during recovery.
 [Live review](enemy-patterns.md#saltwater-crocodile-gharial-and-black-caiman).
 
+**Hippo, Woolly Mammoth, and Indus Unicorn.** The hippo opens wide and
+chomps, the mammoth sweeps its tusks low, and the unicorn paws the floor
+before driving its horn forward. Scout can jump each strike and hit before
+the animal can attack again.
+[Live review](enemy-patterns.md#hippo-woolly-mammoth-and-indus-unicorn).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

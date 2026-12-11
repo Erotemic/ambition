@@ -2,6 +2,116 @@
     schema_version: 1,
     entities: [
         (
+            id: "indus_unicorn",
+            contracts: (moveset: Some((
+                verbs: {"attack": "horn_charge"},
+                moves: [(
+                    id: "horn_charge",
+                    display_name: Some("Horn Charge"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.68,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.63, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.63, end_s: 0.70, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (55.0, -12.0), half_extents: (7.0, 6.0)),
+                            damage: 2, knockback: 171.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.22)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.70, end_s: 0.77, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (56.0, -16.0), half_extents: (7.0, 7.0)),
+                            damage: 2, knockback: 171.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.22)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.77, end_s: 1.68, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.49, kind: Impulse(local: (135.0, 0.0), mode: Set)),
+                        (at_s: 0.49, kind: HoldVelocity(seconds: 0.28)),
+                        (at_s: 0.63, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.77, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "woolly_mammoth",
+            contracts: (moveset: Some((
+                verbs: {"attack": "tusk_sweep"},
+                moves: [(
+                    id: "tusk_sweep",
+                    display_name: Some("Tusk Sweep"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 2.48,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.88, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.64, end_s: 1.12, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.88, end_s: 0.96, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (62.0, 29.0), half_extents: (13.0, 7.0)),
+                            damage: 3, knockback: 224.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.32)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.96, end_s: 1.04, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (65.0, 26.0), half_extents: (13.0, 7.0)),
+                            damage: 3, knockback: 224.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.32)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.04, end_s: 1.12, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (76.0, 19.0), half_extents: (16.0, 9.0)),
+                            damage: 3, knockback: 224.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.32)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.12, end_s: 2.48, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Sfx(cue: "player.land.heavy")),
+                        (at_s: 0.64, kind: Impulse(local: (146.0, 0.0), mode: Set)),
+                        (at_s: 0.64, kind: HoldVelocity(seconds: 0.48)),
+                        (at_s: 0.88, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 1.12, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "hippo",
+            contracts: (moveset: Some((
+                verbs: {"attack": "hippo_chomp"},
+                moves: [(
+                    id: "hippo_chomp",
+                    display_name: Some("Hippo Chomp"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 2.04,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.85, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.68, end_s: 1.02, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.85, end_s: 0.935, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (50.0, -1.0), half_extents: (11.0, 8.0)),
+                            damage: 3, knockback: 203.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.935, end_s: 1.02, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (49.0, 1.0), half_extents: (11.0, 8.0)),
+                            damage: 3, knockback: 203.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.02, end_s: 2.04, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.68, kind: Impulse(local: (111.0, 0.0), mode: Set)),
+                        (at_s: 0.68, kind: HoldVelocity(seconds: 0.34)),
+                        (at_s: 0.85, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 1.02, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "saltwater_crocodile",
             contracts: (moveset: Some((
                 verbs: {"attack": "saltwater_bite"},

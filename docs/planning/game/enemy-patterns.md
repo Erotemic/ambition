@@ -821,6 +821,30 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@186 --player-holds attack@195 --player-holds none@196
 ```
 
+## Hippo, Woolly Mammoth, and Indus Unicorn
+
+The hippo lowers its jaw into the bite after a wide gape. The mammoth
+plants a forefoot, keeps its trunk curled, and sweeps the front bend of
+the tusk through Scout's lane. The unicorn paws the floor, presents
+the horn tip, and lifts its head during recovery. Only the strike parts
+deal damage. The unicorn keeps its painted outline and seal death row.
+
+In Ishango on Hard, the hippo bit for 6 at tick 149 from either side.
+In Ice Age Europe, the mammoth's tusk dealt 6 at tick 146 from the
+right and 148 from the left. In the Indus Cities, the horn dealt 4 at
+tick 127 from either side. Scout jumped each first strike and hit at
+ticks 175, 183, and 155 respectively with full health. A short hop
+over the mammoth cleared the low part of the sweep. Scout took the
+last rising pose on the descent.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_ice_age_europe \
+  player target/mammoth-response.png 864x486 --renderer plane \
+  --player-at 1857,521@40 --at-tick 120 --frames 25 --stride 3 --art-snapshot \
+  --player-holds jump@139 --player-holds jump+left@149 --player-holds jump@154 \
+  --player-holds none@159 --player-holds attack@181 --player-holds none@182
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

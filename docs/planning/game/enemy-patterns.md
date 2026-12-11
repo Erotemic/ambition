@@ -665,6 +665,22 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_farmers
   --player-holds none@172 --player-holds attack@175 --player-holds none@176
 ```
 
+## Steam Automaton
+
+The Steam Automaton builds pressure, drives its piston down into Scout's
+lane, then stops to vent. The piston dealt 6 damage at tick 130 from
+both sides on Hard in the Steam Plant. Scout walked out of the strike
+and returned to hit at tick 176 with full health. Cabinet contact is
+safe. The Medium take shows the piston reach Scout's torso.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene eureka_steam_plant \
+  player target/steam-piston-response.png 864x486 --renderer plane \
+  --player-at 1734,888@40 --at-tick 100 --frames 30 --stride 3 --art-snapshot \
+  --player-holds right@112 --player-holds none@138 --player-holds left@142 \
+  --player-holds none@165 --player-holds attack@174 --player-holds none@175
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

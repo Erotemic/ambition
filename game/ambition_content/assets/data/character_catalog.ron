@@ -1098,7 +1098,6 @@
         // throws coins, and swats with his money sack when you come close.
         "steam_automaton_punch": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.9, active_s: 0.25, recover_s: 1.1, damage: 3, reach_px: 56.0, step_px: 12.0, rush_px: 0.0, armored: true)),
         ),
         "soot_sprite_rush": (
             move_style: Float,
@@ -11706,7 +11705,6 @@
             composition: None,
             default_action_set: "steam_automaton_punch",
             locomotion: Some((run_speed: 80.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,
@@ -11715,7 +11713,7 @@
                 chase_effort: 0.8,
                 // The pressure is spent after the punch: that is the opening.
                 attack_cooldown_s: 1.2,
-                tactics: (notice_s: 0.6),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
             )),
             max_health: Some(10),
             mass: Some(6.0),

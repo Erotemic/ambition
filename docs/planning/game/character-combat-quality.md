@@ -632,6 +632,11 @@ The Aurochs drives its horns through the ground lane and stops for a head
 toss. Scout can step clear of either attack and return during recovery.
 [Live review](enemy-patterns.md#steppe-wolf-and-aurochs).
 
+**Steam Automaton.** The pressure gauge and piston share a charge, strike,
+and vent cycle. The piston strikes at Scout's torso height. Scout can
+step out and return during the vent at full health.
+[Live review](enemy-patterns.md#steam-automaton).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

@@ -1,0 +1,34 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "steam_automaton",
+        contracts: (moveset: Some((
+            verbs: {"attack": "steam_piston"},
+            moves: [(
+                id: "steam_piston",
+                display_name: Some("Piston Punch"),
+                clip: (clip: "attack_side", fallbacks: ["idle"]),
+                duration_s: 1.92,
+                windows: [
+                    (start_s: 0.0, end_s: 0.88, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.88, end_s: 1.12, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (54.0, 8.0), half_extents: (15.0, 11.0)),
+                        damage: 3, knockback: 220.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                    )]),
+                    (start_s: 1.12, end_s: 1.92, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.44, end_s: 1.12, tag: Armor, volumes: [], motion_scale: 0.0),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.88, kind: Impulse(local: (72.0, 0.0), mode: Set)),
+                    (at_s: 0.88, kind: HoldVelocity(seconds: 0.24)),
+                    (at_s: 0.88, kind: Sfx(cue: "swing.heavy")),
+                    (at_s: 1.12, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 1.12, kind: Sfx(cue: "vfx.generic_exotic.steam_vent")),
+                ],
+                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    )],
+)

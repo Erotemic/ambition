@@ -1,7 +1,9 @@
 //! Build one sprite generation from explicitly selected libraries.
 
 use ambition_asset_manager::content_library::{ContentLibraries, LibrarySnapshot, LibraryFileData};
+use ambition_platformer2d_world::rooms::BackdropLayers;
 use crate::{baked_sheet_rons::SheetTexts, baked_part_flipbooks::BakedPartFlipbook, published_tree::kept};
+use std::collections::BTreeMap;
 
 fn product_key(library: &str, logical: &str, suffix: &str) -> String {
     let stem = logical.strip_suffix(suffix).expect("suffix checked");
@@ -19,14 +21,27 @@ impl crate::game_assets::RoomThemes {
     /// Read backdrop recipes and room art settings from the selected libraries.
     pub fn from_snapshot(snapshot: &LibrarySnapshot) -> Result<Self, String> {
         let mut result = Self::default();
+        let mut variants = BTreeMap::new();
         for (key, file) in snapshot.files.iter() {
-            if file.logical != "data/room_themes.json"
+            if !matches!(file.logical.as_str(), "data/room_themes.json" | "data/backdrop_variants.json")
                 || *key != format!("content://{}/{}", file.library, file.logical) {
                 continue;
             }
-            let themes = serde_json::from_slice(&file.read()?).map_err(|error| format!("{key}: {error}"))?;
-            result.merge(themes)?;
+            let bytes = file.read()?;
+            if file.logical == "data/room_themes.json" {
+                let themes = serde_json::from_slice(&bytes).map_err(|error| format!("{key}: {error}"))?;
+                result.merge(themes)?;
+            } else {
+                let choices: BTreeMap<String, Vec<BackdropLayers>> =
+                    serde_json::from_slice(&bytes).map_err(|error| format!("{key}: {error}"))?;
+                for (recipe, choices) in choices {
+                    if variants.insert(recipe.clone(), choices).is_some() {
+                        return Err(format!("Two libraries define variants for backdrop recipe {recipe:?}"));
+                    }
+                }
+            }
         }
+        result.set_backdrop_variants(variants)?;
         Ok(result)
     }
 }
@@ -56,9 +71,6 @@ impl SheetTexts {
             for (_, file) in all_files.iter().filter(|(key, file)| key.strip_prefix(&prefix) == Some(file.logical.as_str())) {
                 let logical = &file.logical;
                 let address = format!("content://{}/{}", library.manifest.id, logical);
-                if logical == "data/room_themes.json" {
-                    continue;
-                }
                 if logical.ends_with(".png") {
                     let immutable = file.asset_path().to_owned();
                     texts.image_paths.insert(address.clone(), immutable.clone());

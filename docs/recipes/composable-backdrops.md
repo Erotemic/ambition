@@ -41,6 +41,18 @@ ambition_ldtk_tools level set-field --level ROOM --set backdrop_near_background=
 
 The first nonempty setting for each slot in an active area wins, like the
 existing room profile fields. A room's explicit setting overrides its recipe.
+Add an array under the recipe name in `data/backdrop_variants.json` to give
+it variants. Each entry uses the same slot names as `layers` and overrides
+only the named slots. All entries use the recipe's `spatial` placements.
+Set the nullable String level field `backdrop_variant_index` to a nonnegative
+decimal index. Index 0 selects the first entry. Indices wrap at the length
+of the array. A room with no index uses the recipe's base and `layers`.
+
+The hotel supplies its floor number as the index. Edit the
+`hotel_corridor_depth` array in `data/backdrop_variants.json` to change the
+combinations and their order. Development builds load this data from the
+asset library. Older builds read the base recipe from `data/room_themes.json`.
+
 No authored levels are changed by adding the recipes. Add ordinary LDtk `Prop`
 entities with kinds `forest_torii_backdrop`, `forest_pagoda_backdrop`,
 `forest_lantern_backdrop` or `forest_bamboo_backdrop` to position architecture

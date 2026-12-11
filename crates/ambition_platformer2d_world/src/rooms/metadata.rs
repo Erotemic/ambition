@@ -63,6 +63,9 @@ pub struct RoomVisualProfile {
     /// `parallax_theme`'s. The room where a region's landmark stands in the
     /// play draws a variant of the region's background without it.
     pub backdrop: Option<String>,
+    /// A decimal index into the backdrop recipe's variants.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop_variant_index: Option<String>,
     /// Overrides of individual backdrop sources.
     #[serde(default, skip_serializing_if = "BackdropLayers::is_empty")]
     pub backdrop_layers: BackdropLayers,
@@ -94,6 +97,7 @@ impl RoomVisualProfile {
         self.id.is_none()
             && self.parallax_theme.is_none()
             && self.backdrop.is_none()
+            && self.backdrop_variant_index.is_none()
             && self.backdrop_layers.is_empty()
             && self.palette.is_none()
             && self.lighting_hint.is_none()
@@ -113,6 +117,9 @@ impl RoomVisualProfile {
         }
         if self.backdrop.is_none() {
             self.backdrop = other.backdrop;
+        }
+        if self.backdrop_variant_index.is_none() {
+            self.backdrop_variant_index = other.backdrop_variant_index;
         }
         self.backdrop_layers.merge(other.backdrop_layers);
         if self.palette.is_none() {

@@ -36,7 +36,7 @@
       },
       "spatial": {
         "sky": {"center": [0.0, 215.0], "extent": [4200.0, 2440.0], "depth": 1550.0},
-        "far_backplate": {"center": [-46.0, 126.0], "extent": [1332.0, 1080.0], "depth": 440.0}
+        "far_backplate": {"center": [-46.0, 288.0], "extent": [1332.0, 1404.0], "depth": 440.0}
       }
     },
     "math_academic_district": {

@@ -139,7 +139,21 @@ fn the_fixture_boot_is_checksum_clean_on_its_own() {
 
 /// Boot the rollback demo to a live gameplay session with GGRS driving the sim.
 fn boot_to_gameplay() -> App {
+    let mut app = boot_to_gameplay_in(None);
+    assert_eq!(
+        active_room(&mut app).as_deref(),
+        Some(LEVEL_1_1_ROOM_ID),
+        "the demo should start on the surface"
+    );
+    app
+}
+
+/// [`boot_to_gameplay`], entering the room `entry` when it names one.
+fn boot_to_gameplay_in(entry: Option<&str>) -> App {
     let mut app = build_rollback_demo_app();
+    if let Some(entry) = entry {
+        app.insert_resource(ambition_demo_mary_o::provider::MaryOEntryRoom(entry.to_string()));
+    }
 
     // Under the GGRS host the sim advances only once a session exists, so the
     // sim-side world follows the shell's activation.
@@ -172,11 +186,6 @@ fn boot_to_gameplay() -> App {
     assert!(
         owner,
         "the mode owner never spawned once GGRS started driving the sim"
-    );
-    assert_eq!(
-        active_room(&mut app).as_deref(),
-        Some(LEVEL_1_1_ROOM_ID),
-        "the demo should start on the surface"
     );
     app
 }
@@ -276,4 +285,65 @@ fn ending_a_level_resimulates_identically() {
             )
         });
     }
+}
+
+/// O5: the end of a castle resimulates identically. Her press, the bridge,
+/// the lava's defeat of the boss and the gate are each rolled back over and
+/// simulated again, and the checksum agrees on every frame; the boss dies
+/// once and stays dead.
+#[test]
+fn the_end_of_a_castle_resimulates_identically() {
+    const CASTLE: &str = "mary_o_1_4";
+    let mut app = boot_to_gameplay_in(Some(CASTLE));
+    assert_eq!(active_room(&mut app).as_deref(), Some(CASTLE), "the fixture did not enter the castle");
+    let switch = ambition_platformer2d::world::rooms::sole_live_room_spec(app.world())
+        .and_then(ambition_demo_mary_o::castle_end::room_switch)
+        .expect("the castle authors its switch");
+    // Over the switch, then the rebase: the placement is the baseline, and
+    // the press itself happens under the rollback cursor.
+    place_player(&mut app, Vec2::new((switch.min.x + switch.max.x) * 0.5, switch.min.y - 60.0));
+    sync_test(&mut app);
+    let lizards_alive = |app: &mut App| {
+        let world = app.world_mut();
+        world
+            .query::<(&ambition_platformer2d::combat::actor_tuning::ActorConfig, &ambition_platformer2d::characters::actor::BodyHealth)>()
+            .iter(world)
+            .filter(|(config, health)| ambition_demo_mary_o::void_lizard::is_void_lizard_brain(&config.brain) && health.alive())
+            .count()
+    };
+    let beat = |app: &mut App| {
+        let world = app.world_mut();
+        world
+            .query::<&ambition_demo_mary_o::flag::FlagSequence>()
+            .iter(world)
+            .find_map(|sequence| sequence.castle_beat())
+            .map(|(beat, _)| beat)
+    };
+    assert_eq!(lizards_alive(&mut app), 1, "the castle's boss is alive before the switch");
+    use ambition_demo_mary_o::castle_end::CastleBeat;
+    let mut deaths = 0;
+    let mut alive_before = 1;
+    for frame in 0..1200 {
+        app.update();
+        ambition_platformer2d::rollback::session_health(app.world())
+            .unwrap_or_else(|error| panic!("frame {frame} of the castle's end desynced: {error}"));
+        let alive_now = lizards_alive(&mut app);
+        if alive_now < alive_before {
+            deaths += alive_before - alive_now;
+        }
+        assert!(alive_now <= alive_before, "frame {frame}: the boss came back to life");
+        alive_before = alive_now;
+        if beat(&mut app).is_some_and(|beat| beat >= CastleBeat::GateOpens) {
+            // Past the death by more than the rollback distance.
+            for frame in 0..60 {
+                app.update();
+                ambition_platformer2d::rollback::session_health(app.world())
+                    .unwrap_or_else(|error| panic!("frame {frame} after the gate desynced: {error}"));
+            }
+            assert_eq!(deaths, 1, "the boss died {deaths} times");
+            assert_eq!(lizards_alive(&mut app), 0);
+            return;
+        }
+    }
+    panic!("she was put over the switch and the castle never reached its gate (beat {:?})", beat(&mut app));
 }

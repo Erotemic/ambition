@@ -59,6 +59,7 @@ mod a_mob_is_squashed_by_each_player;
 mod a_second_player_has_her_powers;
 mod eternal_cosmic;
 mod the_switch_ends_the_castle;
+mod a_castle_is_its_rooms;
 mod the_laden_swallow_is_a_module;
 mod the_void_lizard_is_a_module;
 mod the_host_omits_only_what_the_game_does_not_use;

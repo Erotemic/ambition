@@ -662,11 +662,12 @@ The workshop tests cover enemy-initiated combat, the same case in the
 brute's hand, the wound in normal and skipped play, and Dennis' death after
 his final words. A rewind restores the case's reference to its live holder.
 A save after departure restores the final conversation and the same case at
-the siding. Still open: a general recovery policy when a required command
-is refused.
+the siding. The general rule for a refused required command landed
+2026-12-11 under Q191: the refusal fails the run (`Fail`), it never passes
+for progress (see "Acceptance for the first slice" below).
 
-*A scene's own failure policy (2026-12-11).* Until a general one exists, a
-scene declares its own with what it already has: it waits on the success
+*A scene's own failure policy (2026-12-11).* Within that rule, a scene
+declares its own recovery with what it already has: it waits on the success
 **or** the named failure (`actor.arrived @gnu or actor.walk_failed @gnu`,
 `actor.gone @gnu or actor.departure_refused @gnu`), branches on the success,
 and on failure ends the work it started (`actor.release @gnu` takes back the

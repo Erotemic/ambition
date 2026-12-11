@@ -282,7 +282,11 @@ Standing rules:
 
 `ambition_demo_mary_o` owns its levels, rules, lives, score, coins, timer,
 equipment rows, enemy and content rows, shell prop, flag sequence, HUD, title
-and results. A need found while authoring becomes engine work only when it is a
+and results. The run (clock, lives, score, card) is the mode owner's
+`MaryOLevelState`. The end of a level is its live room's (O5, 2026-12-11):
+each live room root carries its own `FlagSequence`, with the seat that took
+its goal and its own tally dwell, so two live castles end apart and a second
+player cannot take over another's ending. A need found while authoring becomes engine work only when it is a
 reusable missing seam.
 
 ## Open acceptance

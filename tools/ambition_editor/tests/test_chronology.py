@@ -2,7 +2,7 @@
 import os
 import subprocess
 
-from asset_index.chronology import CatalogEntry, attach, catalog_ids, first_added
+from asset_index.chronology import CatalogEntry, attach, attach_asset_dates, catalog_ids, first_added
 
 
 def _git(repo, *args, date=None):
@@ -97,6 +97,34 @@ def test_generation_uses_latest_render_receipt_and_leaves_missing_dates_unknown(
     assert report['identities']['game:old']['generated_at'] == '2026-01-01T11:00:00+00:00'
     assert report['identities']['game:old']['added_at'] is None
     assert report['identities']['game:missing']['generated_at'] is None
+
+
+def test_image_modification_uses_receipt_until_the_image_changes():
+    full = {'tier': 'full', 'mtime': 500, 'provenance': {'confidence': 'verified'}}
+    half = {'tier': 'half', 'mtime': 600, 'provenance': {'derived_from': 'full'}}
+    asset = {'generator': 'scene', 'products': ['full', 'half']}
+    catalog = {'products': {'full': full, 'half': half}, 'assets': {'scene': asset},
+               'generators': {'scene': {'written_at': '1970-01-01T00:05:00+00:00', 'basis': 'rendered'}}}
+
+    attach_asset_dates(catalog)
+    assert asset['modified'] == {'at': 300, 'source': 'Render receipt'}
+
+    full['provenance'] = {'confidence': 'declared', 'stale_record': True}
+    attach_asset_dates(catalog)
+    assert asset['modified'] == {'at': 500, 'source': 'Image file date'}
+
+
+def test_character_modification_uses_its_indexed_art_without_the_content_export():
+    actor = {'added_at': '2025-01-01T00:00:00+00:00'}
+    catalog = {
+        'products': {'sheet': {'tier': 'full', 'mtime': 500, 'provenance': {}}},
+        'assets': {'art': {'products': ['sheet'], 'identities': ['game:actor']}},
+        'generators': {},
+        'inventory': {'identities': {'game:actor': actor}},
+    }
+
+    attach_asset_dates(catalog)
+    assert actor['modified'] == {'at': 500, 'source': 'Image file date'}
 
 
 def test_published_image_date_is_an_explicit_fallback(tmp_path):

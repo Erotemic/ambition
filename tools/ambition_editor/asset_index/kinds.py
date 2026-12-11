@@ -32,7 +32,7 @@ from typing import Any, Callable
 
 import yaml
 
-from . import breakable_sounds, score_history
+from . import breakable_sounds, chronology, score_history
 from .paths import asset_root, library, library_path
 from .sheets import SidecarCache
 
@@ -315,6 +315,12 @@ def _track(ctx, tid, display, logical: str, folder, scores: Path, tool: Path, *,
         target = next((target for target in item["review_targets"] if role in target["roles"]), None)
         if target:
             item["media"].update(rendered_at=target["rendered_at"], render_hash=target["render_hash"])
+    item["modified"] = chronology.latest_modification([
+        chronology.modification(item["changed_at"], "Score change in Git"),
+        *(chronology.modification(render["rendered_at"], "Music render") for render in item["review_targets"]),
+    ])
+    if item["modified"] is None:
+        item["modified"] = chronology.file_modification(score, "Score file date")
     if registered and score.is_file() and folder not in ctx["denied"] and ctx["fix"] == "./scripts/regen/music.sh":
         item["fix"] = f"{ctx['fix']} --cue {shlex.quote(folder)}"
     if score.is_file() and folder not in ctx["denied"] and ctx["fix"] == "./scripts/regen/music.sh":
@@ -404,6 +410,7 @@ def sfx(ctx: dict) -> list[dict]:
         entry, source = entries.get(name), sources.get(name)
         if source:
             item["sources"].append(_rel(repo, source))
+            item["modified"] = chronology.file_modification(source, "Sound source file date")
             if ctx["fix"] == "./scripts/regen/sfx.sh":
                 item["regen"] = f"{ctx['fix']} --force --cue {shlex.quote(name)}"
             try:
@@ -724,6 +731,10 @@ def collect(repo: Path, out: Path, hashes, *, pack: Path, families: dict | None 
         for row in kinds.values():
             row["notices"].append(f"Uses in game text are unknown: {error}")
     for item in items:
+        if not item.get("modified"):
+            source = "World file date" if item["kind"] == "world" else "Asset file date"
+            item["modified"] = chronology.latest_modification(
+                chronology.modification(file.get("mtime"), source) for file in item["files"])
         # The bytes behind an item, for reviews: a review names the version it rated.
         # A sound effect is its clip, not the whole bank (`sfx`). Music versions are renders.
         paths = item.pop("review_paths", None) or sorted({f["path"].split("#", 1)[0] for f in item["files"]})

@@ -279,9 +279,10 @@
   }
   // A date from Git; `exact` false: the score came in with an import, so it is no later than this.
   const dateCell = (at, exact) => at ? `<time datetime="${esc(at)}" title="${esc(at)}">${exact ? "" : "≤ "}${esc(at.slice(0, 10))}</time>` : '<small>Unknown</small>';
+  const Recency = window.ArtRecency;
   const DAY = 24 * 3600 * 1000;
   const changedWithin = (item, days) => item.changed_at && Date.now() - Date.parse(item.changed_at) <= days * DAY;
-  function table(id, rows, {kind: withKind = false, added: withAdded = false, limit = 1000, by = "", dir = 1} = {}) {
+  function table(id, rows, {kind: withKind = false, added: withAdded = false, modified: withModified = false, limit = 1000, by = "", dir = 1} = {}) {
     const state = sorts[id] || (sorts[id] = {by, dir});
     const cols = {
       play: {label: ""},
@@ -293,6 +294,7 @@
         changed: {label: "Changed", title: "The newest commit that changed the score, a tweak or a rework (Git)", value: i => Date.parse(i.changed_at) || null, first: -1},
         by: {label: "By", title: "The model that made the newest change (Git; a commit with no model trailer is GPT, by Jon's rule)", value: i => i.changed_by || null},
       } : {}),
+      ...(withModified ? {modified: {label: "Modified", title: "Sort by last modification", value: Recency.value, first: -1}} : {}),
       state: {label: "State", value: i => i.state},
       uses: {label: "Uses", value: i => useCount(i) || null, first: -1},
       review: {label: "Review", title: "The newest review's score", value: i => R().latest(i.id)?.score ?? null, first: -1},
@@ -302,7 +304,7 @@
     return `<table class="tbl" id="${esc(id)}"><thead><tr>${TableSort.headers(cols, state)}</tr></thead><tbody>
       ${rows.map(i => `<tr><td>${i.media?.type === "audio" ? `<button type="button" class="ghost" data-play="${esc(i.id)}" title="Play ${esc(i.display)}">▶</button>` : ""}</td>
         ${withKind ? `<td>${esc(KINDS[i.kind] || i.kind)}</td>` : ""}
-        <td>${itemLink(i.id)}<br><small><code>${esc(i.name)}</code>${earlierRenderCount(i)}</small></td>${withAdded ? `<td>${dateCell(i.added_at, i.added_exact)}${i.added_by ? `<br><small>${esc(i.added_by)}</small>` : ""}</td><td>${dateCell(i.composed_at, true)}${i.composed_by ? `<br><small>${esc(i.composed_by)}</small>` : ""}</td><td>${dateCell(i.changed_at, true)}</td><td><small>${esc(i.changed_by || "")}</small></td>` : ""}<td>${chip(i.state)}</td><td>${useCount(i) || ""}</td>
+        <td>${itemLink(i.id)}<br><small><code>${esc(i.name)}</code>${earlierRenderCount(i)}</small></td>${withAdded ? `<td>${dateCell(i.added_at, i.added_exact)}${i.added_by ? `<br><small>${esc(i.added_by)}</small>` : ""}</td><td>${dateCell(i.composed_at, true)}${i.composed_by ? `<br><small>${esc(i.composed_by)}</small>` : ""}</td><td>${dateCell(i.changed_at, true)}</td><td><small>${esc(i.changed_by || "")}</small></td>` : ""}${withModified ? `<td>${Recency.date(i)}</td>` : ""}<td>${chip(i.state)}</td><td>${useCount(i) || ""}</td>
         <td>${R().chip(R().latest(i.id))}${i.reviews?.score_changed ? ' <span title="The score changed after this review">⚠</span>' : ""}</td>
         <td>${i.reasons.length ? `<small>${esc(i.reasons[0])}</small>` : ""}</td></tr>`).join("")}</tbody></table>`;
   }
@@ -332,7 +334,7 @@
         ${facet("used", "reviewed", "reviewed") + facet("used", "unreviewed", "never reviewed")}
         ${kind === "music" ? `· ${facet("changed", "", "any time")}${facet("changed", "since-review", "changed since its review")}${facet("changed", "7", "changed this week")}${facet("changed", "30", "changed this month")}` : ""}
         · make: <code>${esc(k.fix || "")}</code></p>
-      ${rows.length ? table("items-" + kind, rows, kind === "music" ? {added: true, by: "changed", dir: -1} : {}) : '<p class="empty">Nothing matches.</p>'}`;
+      ${rows.length ? table("items-" + kind, rows, {modified: true, ...(kind === "music" ? {added: true, by: "changed", dir: -1} : {})}) : '<p class="empty">Nothing matches.</p>'}`;
     app().querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { f[b.dataset.filter] = b.dataset.key; list(kind); });
     wireTables(() => list(kind));
     sync();
@@ -571,5 +573,5 @@
     sync();
   }
 
-  window.AssetItems = {overview, list, detail, breakableSounds, heard, VIEW};
+  window.AssetItems = {overview, list, detail, breakableSounds, heard, KINDS, VIEW};
 })();

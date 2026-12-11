@@ -88,6 +88,10 @@
   const byName = (a, b) => a.display.localeCompare(b.display) || a.key.localeCompare(b.key);
   function compare(a, b, groupDates) {
     if (!filters.sort) return byName(a, b);
+    if (filters.sort === 'modified') {
+      const latest = actor => groupDates ? groupDates.get(actor.key) : actor;
+      return window.ArtRecency.newest(latest(a), latest(b)) || byName(a, b);
+    }
     const field = filters.sort.startsWith('added') ? 'added_at' : 'generated_at';
     const value = actor => dateValue(groupDates && field === 'generated_at' ? groupDates.get(actor.key)?.generated_at : actor[field]);
     const left = value(a), right = value(b);
@@ -107,7 +111,7 @@
           ${history ? badge(history + ' lineage items') : ''}
           ${needsArt(actor) ? badge('Needs generation', true) : ''}${gaps.length ? badge('Check ' + gaps.join(', '), true) : ''}
           ${window.AssetReviews.chip(window.AssetReviews.latest(actor.key))}</div>
-        ${filters.sort ? `<div class="sub">${filters.sort.startsWith('added') ? 'Added to game: ' + addedLabel(actor) : 'Art generated: ' + generationLabel(actor)}</div>` : ''}
+        ${filters.sort ? `<div class="sub">${filters.sort === 'modified' ? 'Modified ' + window.ArtRecency.date(actor) : filters.sort.startsWith('added') ? 'Added to game: ' + addedLabel(actor) : 'Art generated: ' + generationLabel(actor)}</div>` : ''}
         <span class="character-lineage-label">${esc(lineages.length ? lineages.join(' · ') : 'Lineage unknown')}</span>
       </div></a>`;
   }
@@ -126,11 +130,10 @@
         Object.entries(roles.get(actor.key)).flatMap(([group, labels]) => [roleLabel(group), ...labels.map(roleLabel)]),
         lineagesFor(actor).map(id => [id, I.lineages[id]?.name])]).toLowerCase().includes(query));
     const matched = new Set(shown.map(actor => actor.key));
-    const groupDates = new Map(I.character_groups.map(group => {
-      const latest = group.members.map(key => I.identities[key]).filter(actor => dateValue(actor.generated_at) !== null)
-        .sort((a, b) => dateValue(b.generated_at) - dateValue(a.generated_at))[0];
-      return [group.root, latest];
-    }));
+    const newest = filters.sort === 'modified' ? window.ArtRecency.newest
+      : (a, b) => (dateValue(b.generated_at) ?? -Infinity) - (dateValue(a.generated_at) ?? -Infinity);
+    const groupDates = new Map(I.character_groups.map(group =>
+      [group.root, group.members.map(key => I.identities[key]).sort(newest)[0]]));
     const groups = I.character_groups.filter(group => group.members.some(key => matched.has(key)))
       .sort((a, b) => compare(I.identities[a.root], I.identities[b.root], groupDates));
     const filteringCast = Boolean(filters.tier || filters.role);
@@ -141,7 +144,8 @@
       if (!matchesTier(root)) return children.map(key => card(I.identities[key])).join('');
       const work = group.members.reduce((sum, key) => sum + window.AssetReviews.workCount(key), 0);
       const open = query || filters.attention || (filteringCast && !matched.has(group.root));
-      return `<article class="character-group" data-character-root="${esc(group.root)}">${card({...root, generated_at: groupDates.get(group.root)?.generated_at, generated_at_evidence: groupDates.get(group.root)?.generated_at_evidence})}
+      const latest = groupDates.get(group.root);
+      return `<article class="character-group" data-character-root="${esc(group.root)}">${card({...root, modified: latest?.modified, generated_at: latest?.generated_at, generated_at_evidence: latest?.generated_at_evidence})}
         ${children.length ? `<details class="character-variants"${open ? ' open' : ''}><summary>${children.length} forms and parts${work ? ` · ${work} reviews need work` : ''}</summary>
           <div class="character-children">${children.map(key => card(I.identities[key])).join('')}</div></details>` : ''}</article>`;
     };
@@ -174,7 +178,7 @@
     return `<h1>Characters</h1><p class="lede">${scope ? `The characters of ${scope.scope === 'hosted' ? 'every game the hub installs' : 'the selected pack'}, with each pack's own rows.` : `The current ${esc(I.profile.provider || 'game')} character and boss roster.`} Forms and parts are under their character. Each entry has a detail page. Shared ancestry does not merge distinct characters.</p>
       ${scopeLine ? `<p class="sub">${scopeLine}</p>` : ''}
       <div class="controls character-controls">
-        ${select('sort', 'Sort by', [['added-newest', 'Added to game (newest first)'], ['added-oldest', 'Added to game (oldest first)'], ['generated-newest', 'Art generated (newest first)'], ['generated-oldest', 'Art generated (oldest first)']])}
+        ${select('sort', 'Sort by', [['modified', 'Recently modified'], ['added-newest', 'Added to game (newest first)'], ['added-oldest', 'Added to game (oldest first)'], ['generated-newest', 'Art generated (newest first)'], ['generated-oldest', 'Art generated (oldest first)']])}
         ${select('view', 'Show', [['entries', 'All entries'], ['designs', 'Designs no character selects']])}
         ${select('pack', 'Pack', [...new Set(actors.map(packOf))].sort().map(name => [name, name]))}
         ${tierSelect}

@@ -8,6 +8,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from .categories import ELSEWHERE
 from .paths import replace_generated_file
 
 INDEX = "catalog-index.js"
@@ -115,6 +116,16 @@ def write(out: Path, catalog: dict, *, prune=False):
         item_kinds[row["kind"]][key] = row
     for kind, rows in item_kinds.items():
         chunk(f"items-{kind}", rows)
+    chunk("recent", [
+        *[dict(_select(row, "id display modified"), category=row["category"], view="asset")
+          for row in assets.values()
+          if row.get("category") and row["category"] != ELSEWHERE and not row.get("tier_copy")
+          and not (row["category"] == "characters" and row.get("identities"))],
+        *[dict(_select(row, "display modified"), id=key, category="characters", view="character")
+          for key, row in identities.items()],
+        *[dict(_select(row, "id display modified"), category=row["kind"], view="item")
+          for row in items.values()],
+    ])
 
     unit_status = Counter(unit["status"]["state"] for unit in units.values())
     attention = {key: dict(_select(row, "id name display kind state media reviews"),
@@ -138,7 +149,7 @@ def write(out: Path, catalog: dict, *, prune=False):
 
     chunk("images", {
         key: dict(_select(a, "id name display family generator confidence cover art_label tags category tier_copy "
-                             "animations frames bytes findings generation identities reference"),
+                             "animations frames bytes findings generation identities reference modified"),
                   file_count=len(a["products"]), used=bool(a.get("uses") or a.get("placements")),
                   lineage_ids=[row["lineage"] for row in a.get("lineages", [])],
                   placement_count=sum(p["count"] for p in a.get("placements", [])),
@@ -180,7 +191,7 @@ def write(out: Path, catalog: dict, *, prune=False):
                                                for status in [unit["status"], *unit["status"].get("tiers", {}).values()])
             for unit in actor_units)
         found = actor.get("discovery") or {}
-        character_rows[key] = dict(_select(actor, "id key provider display units relations lineages preview added_at added_at_commit added_at_evidence generated_at generated_at_evidence evidence"),
+        character_rows[key] = dict(_select(actor, "id key provider display units relations lineages preview added_at added_at_commit added_at_evidence generated_at generated_at_evidence evidence modified"),
                                    owner={"pack": found.get("pack"), "provider": found.get("provider"), "source": found.get("source"),
                                           "hall": (found.get("hall") or {}).get("state"), "uses": len(found.get("uses") or []),
                                           "art": (found.get("art") or {}).get("state")} if found else None,

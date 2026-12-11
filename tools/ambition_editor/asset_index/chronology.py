@@ -1,9 +1,10 @@
-"""Read character dates from catalog history and generation receipts."""
+"""Read asset dates from history, receipts, and files."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 import datetime as dt
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -112,6 +113,51 @@ def timestamp(value) -> float | None:
         return date.timestamp() if date.tzinfo else None
     except (ValueError, TypeError):
         return None
+
+
+def modification(value, source: str) -> dict | None:
+    at = value if isinstance(value, (int, float)) else timestamp(value)
+    return {"at": at, "source": source} if at is not None and math.isfinite(at) else None
+
+
+def file_modification(path: Path, source: str) -> dict | None:
+    try:
+        return modification(path.stat().st_mtime, source)
+    except OSError:
+        return None
+
+
+def latest_modification(dates) -> dict | None:
+    return max((date for date in dates if date is not None), key=lambda date: date["at"], default=None)
+
+
+def attach_asset_dates(catalog: dict) -> None:
+    products = catalog["products"]
+    inventory = catalog.get("inventory") or {}
+    units = inventory.get("units", {})
+    actor_art = {}
+    for asset in catalog["assets"].values():
+        files = [products[path] for path in asset["products"]]
+        full = [product for product in files if product["tier"] == "full"]
+        if not full:
+            full = [products[source] for product in files
+                    if (source := product["provenance"].get("derived_from")) in products]
+        files = full or files
+        generator = catalog["generators"].get(asset.get("generator"), {})
+        receipt = units.get(asset.get("inspection_unit"), {}).get("receipt") or generator
+        rendered = (modification(receipt.get("written_at"), "Render receipt")
+                    if receipt.get("basis") == "rendered"
+                    and any(p["provenance"].get("confidence") == "verified" for p in files)
+                    and not any(p["provenance"].get("stale_record") for p in files)
+                    else None)
+        asset["modified"] = rendered or latest_modification(
+            modification(product.get("mtime"), "Image file date") for product in files)
+        if not asset.get("tier_copy"):
+            for key in asset.get("identities", ()):
+                actor_art[key] = latest_modification((actor_art.get(key), asset["modified"]))
+    for key, actor in inventory.get("identities", {}).items():
+        source = "Render receipt" if actor.get("generated_at_evidence") == "render-receipt" else "Image file date"
+        actor["modified"] = modification(actor.get("generated_at"), source) or actor_art.get(key)
 
 
 def attach(report: dict, prepared: dict, repo: Path) -> None:

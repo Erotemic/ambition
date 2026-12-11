@@ -15,7 +15,13 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         );
 
     const OWNER: &str = env!("CARGO_PKG_NAME");
-    registrar.rollback_component_clone::<crate::wounds::WoundedBy>(OWNER, "body.wounded_by");
+    // Who wounded a body answers a story's question, so the localizer reads
+    // its value: every identity, in order.
+    registrar.rollback_component_clone_probed::<crate::wounds::WoundedBy>(
+        OWNER,
+        "body.wounded_by",
+        crate::wounds::wounded_by_probe,
+    );
     registrar.clear_message_on_rollback::<crate::WalletShieldSpent>(
         OWNER,
         "message.wallet_shield_spent",

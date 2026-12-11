@@ -33,6 +33,13 @@ impl WoundedBy {
     }
 }
 
+/// The rollback localizer's value of [`WoundedBy`]: each identity, in order.
+pub fn wounded_by_probe(wounds: &WoundedBy) -> u64 {
+    wounds.0.iter().flat_map(|id| id.as_str().bytes().chain([0xff])).fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
 /// Remember who wounded each body this tick: every hit that took health.
 /// (sim, late in the tick, after every hit has resolved)
 pub fn remember_wounds(

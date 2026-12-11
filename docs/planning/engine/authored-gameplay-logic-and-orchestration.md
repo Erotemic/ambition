@@ -102,6 +102,19 @@ content preparation (LDtk -> `RoomSpec`) has no `App`.
 against a registry of authorable flag ids. Do not build that registry until a
 second consumer or a real authored mistake needs it.
 
+*Measured 2026-12-11; the hold stands.* Every `world.flag_set` name read in
+content (LDtk worlds, cutscenes, Yarn) was searched for a writer. Every one
+has one, but through five roads, so a registry would need to know all
+five:
+- Yarn `<<set_flag>>`: the art endings and pigments, `gate.clearance.military`;
+- a pickup's `flag:` kind: `history_unicorn_seal`;
+- Rhai writing by prefix: `monty_car_N`, `monty_goat_N`, `monty_prize_N`;
+- native writers: `intro_case_in_transit` from `workshop.ship_case`;
+- cutscene `SetFlag` beats and seen flags.
+
+The only unmatched read is the `while_live_when` field's own doc example
+(`world.flag_set X`).
+
 ### O2 — one authored-argument preparation road (closed)
 
 Dialogue commands delegate to

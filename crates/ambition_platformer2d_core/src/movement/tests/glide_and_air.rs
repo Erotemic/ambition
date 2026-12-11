@@ -573,6 +573,35 @@ fn direct_velocity_flight_takes_the_commanded_velocity_verbatim() {
 }
 
 #[test]
+fn a_move_holds_flight_velocity_until_steering_resumes() {
+    let world = test_world();
+    let mut tuning = TEST_TUNING;
+    tuning.flight_direct_velocity = true;
+    let start = Vec2::new(500.0, 350.0);
+    let mut body = scratch_with(AbilitySet::sandbox_all(), start);
+    body.ground.on_ground = false;
+    body.flight.fly_enabled = true;
+    body.kinematics.vel = Vec2::new(30.0, 120.0);
+    assert!(body.model.hold_velocity(0.10));
+
+    let dt = 1.0 / 60.0;
+    let input = InputState {
+        axes: crate::LocalAxes::new(-0.5, -0.25),
+        ..Default::default()
+    };
+    for _ in 0..4 {
+        update_player_with_tuning_scratch(&world, &mut body, input, dt, tuning);
+    }
+    assert!((body.kinematics.pos - start - Vec2::new(2.0, 8.0)).length() < 1.0e-3);
+
+    for _ in 0..4 {
+        update_player_with_tuning_scratch(&world, &mut body, input, dt, tuning);
+    }
+    assert!(body.kinematics.vel.x < 0.0);
+    assert!(body.kinematics.vel.y < 0.0);
+}
+
+#[test]
 fn diagonal_free_flight_respects_the_radial_terminal_speed() {
     use crate::world::World;
     let world = World {

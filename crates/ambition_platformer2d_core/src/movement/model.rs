@@ -278,10 +278,8 @@ pub struct AxisManeuverState {
     /// The last aim during preparation. Release commits this direction.
     pub blink_pending_dir: Vec2,
     pub blink_grace_timer: f32,
-    /// Seconds the body's side speed stays the MOVE's: while positive the
-    /// spine neither steers nor brakes it, exactly as for an accepted roll.
-    /// A move's timed step is an impulse plus this hold; without the hold,
-    /// ground friction spends the impulse within a few ticks.
+    /// Seconds that the move controls side speed on the ground and in a fall,
+    /// or both axes in free flight.
     pub held_velocity_timer: f32,
     pub dodge_roll_timer: f32,
     /// How much longer this evade is INTANGIBLE — the staled half of an evade,
@@ -843,10 +841,8 @@ impl MotionModel {
         }
     }
 
-    /// Leave this body's side speed to the move for `seconds`: no steering and
-    /// no friction on it until the clock runs out. Returns whether it landed;
-    /// `false` for a policy with no such state, like
-    /// [`Self::set_gravity_modifier`], and for the same reason.
+    /// Prevent steering and friction on the held axes for `seconds`.
+    /// Returns whether the movement policy supports a hold.
     pub fn hold_velocity(&mut self, seconds: f32) -> bool {
         match self {
             Self::AxisSwept(axis) => {

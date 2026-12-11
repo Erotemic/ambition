@@ -1,0 +1,103 @@
+// The shambler strikes with its hand. The skeletons use a sword and a bow.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "barrow_shambler",
+            contracts: (moveset: Some((
+                verbs: {"attack": "barrow_shambler_reach"},
+                moves: [(
+                    id: "barrow_shambler_reach",
+                    display_name: Some("Shambler Swipe"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 1.15,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 0.57, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (24.0, -2.0), half_extents: (6.5, 5.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)),
+                        )]),
+                        (start_s: 0.57, end_s: 0.62, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (23.0, 1.0), half_extents: (6.5, 5.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)),
+                        )]),
+                        (start_s: 0.62, end_s: 1.15, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "barrow_skeleton",
+            contracts: (moveset: Some((
+                verbs: {"attack": "barrow_skeleton_cut"},
+                moves: [(
+                    id: "barrow_skeleton_cut",
+                    display_name: Some("Rusty Cut"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 1.10,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.40, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.40, end_s: 0.55, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (35.0, 8.0), half_extents: (10.0, 4.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 155.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.23)),
+                        )]),
+                        (start_s: 0.55, end_s: 1.10, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.40, kind: Impulse(local: (95.0, 0.0), mode: Set)),
+                        (at_s: 0.40, kind: HoldVelocity(seconds: 0.12)),
+                        (at_s: 0.52, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "barrow_skeleton_archer",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "barrow_archer_release", "attack": "barrow_archer_swat"},
+                moves: [
+                    (
+                        id: "barrow_archer_release",
+                        display_name: Some("Barrow Arrow"),
+                        clip: (clip: "shoot"),
+                        duration_s: 0.30,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.06, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.06, end_s: 0.30, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [(at_s: 0.06, kind: Ranged)],
+                        gates: (roots_steering: true),
+                    ),
+                    (
+                        id: "barrow_archer_swat",
+                        display_name: Some("Bow Swat"),
+                        clip: (clip: "attack_side"),
+                        duration_s: 0.70,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.30, end_s: 0.40, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (24.0, 5.0), half_extents: (10.0, 5.0)),
+                                depicted_by_owner: true,
+                                damage: 1, knockback: 120.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.12)),
+                            )]),
+                            (start_s: 0.40, end_s: 0.70, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    ),
+                ],
+            ))),
+        ),
+    ],
+)

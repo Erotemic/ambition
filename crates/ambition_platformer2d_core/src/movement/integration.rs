@@ -1994,7 +1994,9 @@ pub(super) fn integrate_flight_clusters(
         target_descend = state.flight_phase.sin() * tuning.flight.hover_speed;
     }
 
-    let (mut new_run, mut new_descend) = if tuning.flight.direct_velocity {
+    let (mut new_run, mut new_descend) = if state.held_velocity_timer > 0.0 {
+        (vel_run, vel_descend)
+    } else if tuning.flight.direct_velocity {
         // Direct-velocity free-mover: the controller commanded an exact velocity
         // (`stick × flight_terminal_speed` == its `velocity_target`), so take it
         // verbatim — no accel ramp, drag, hover-bob, or deadzone. Byte-identical to

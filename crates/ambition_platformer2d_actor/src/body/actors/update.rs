@@ -2265,12 +2265,12 @@ pub(super) fn attack_kit_of(
 /// because its own distance is where it stops to talk.
 /// `None` when no move answers the press, or when the move hits nothing by
 /// itself (a move that only fires a shot has no melee reach).
-pub(super) fn melee_side_bounds(
+pub(super) fn melee_bounds(
     moveset: Option<&ambition_combat::moveset::ActorMoveset>,
     grounded: bool,
     running: bool,
     held: ambition_combat::moveset::HeldMelee,
-) -> Option<(f32, f32)> {
+) -> Option<ambition_entity_catalog::StrikeReach> {
     let spec = ambition_combat::moveset::MoveRequest {
         verb: ambition_combat::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Normal),
         direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
@@ -2280,28 +2280,27 @@ pub(super) fn melee_side_bounds(
     }
     .select(&moveset?.0)
     .spec?;
-    // A charge carries its strike forward: the run it makes over the strike
-    // (a set speed held from the end of its startup) is reach too, so it
-    // starts its charge from as far as it will run.
+    // A set speed held during contact carries the strike with the body.
     let startup_s = spec.startup_s();
-    let rush: f32 = spec
+    let travel: ae::Vec2 = spec
         .events
         .iter()
         .filter(|event| event.at_s >= startup_s - 1e-4)
         .filter_map(|event| match event.kind {
-            ambition_entity_catalog::MoveEventKind::Impulse { local: (speed, _), mode: ambition_entity_catalog::ImpulseMode::Set } => {
+            ambition_entity_catalog::MoveEventKind::Impulse { local: (side, down), mode: ambition_entity_catalog::ImpulseMode::Set } => {
                 let held = spec.events.iter().find_map(|hold| match hold.kind {
                     ambition_entity_catalog::MoveEventKind::HoldVelocity { seconds } if (hold.at_s - event.at_s).abs() < 1e-4 => Some(seconds),
                     _ => None,
                 })?;
-                Some(speed.max(0.0) * held)
+                Some(ae::Vec2::new(side.max(0.0), down.max(0.0)) * held)
             }
             _ => None,
         })
         .sum();
-    let (near, far) = spec.strike_side_bounds();
-    let reach = far + rush;
-    (reach > 0.0).then_some((near, reach))
+    let mut bounds = spec.strike_bounds();
+    bounds.far_side += travel.x;
+    bounds.down += travel.y;
+    (bounds.far_side > 0.0 || bounds.down > 0.0).then_some(bounds)
 }
 
 /// **ANSWER THE CATALOG'S REQUEST FOR THE BODY'S OWN RANGED ACTION.**
@@ -2621,7 +2620,7 @@ fn build_enemy_brain_snapshot(
     // A forward press during a reversal uses standing reach until the body runs toward the foe.
     let runs_toward_foe = motion_facts.running
         && (target_pos - body.kin.pos).dot(side) * body.kin.vel.dot(side) > 0.0;
-    let melee = melee_side_bounds(moveset, body.ground.on_ground, runs_toward_foe, held);
+    let melee = melee_bounds(moveset, body.ground.on_ground, runs_toward_foe, held);
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.
@@ -2668,8 +2667,9 @@ fn build_enemy_brain_snapshot(
             held,
         ),
         // The reach of a press toward the current foe.
-        melee_reach: melee.map(|(_, far)| far),
-        melee_gap_px: melee.map_or(0.0, |(near, _)| near),
+        melee_reach: melee.map(|reach| reach.far_side).filter(|reach| *reach > 0.0),
+        melee_drop_reach_px: melee.map_or(0.0, |reach| reach.down),
+        melee_gap_px: melee.map_or(0.0, |reach| reach.near_side),
         running: motion_facts.running,
         // WHICH BODY THIS IS, so a published decision fact can name its
         // subject. The brain cannot know — a snapshot is body state and identity

@@ -475,6 +475,12 @@ body's live participation. The replay kept Scout at 60 HP through tick
 `a_defeated_body_loses_its_move_and_cannot_start_another` checks both
 admission and strike cleanup.
 
+The Shambler now plants its feet and reaches with its hand. The Skeleton
+steps into a sword cut. The Archer draws an arrow at range and swats
+with its bow up close. The attacks land from both sides where tested,
+and Scout can evade and hit each enemy during recovery with full health.
+[Live review](enemy-patterns.md#intro-barrow).
+
 **Goblin weapons.** In the Moor on Hard, the Forest Spearman now closes to
 his actual point reach. He landed the first thrust from each side. Scout
 stepped outside it and returned for a recovery hit at full health. The
@@ -574,6 +580,16 @@ Scout can step in and hit it before it fades.
 At close range it pushes with the gun housing. Scout can jump the
 burst or step away from the shove, then hit back.
 [Live review](enemy-patterns.md#iron-trooper).
+
+**GNU-ton's apples.** The Bad Apple rolls along the floor. The Gravity
+Apple strikes below its body. Scout jumped the roll and stepped away
+from the drop. Both attacks leave time for a counter.
+[Live review](enemy-patterns.md#gnu-tons-works-2026-10-30).
+
+**Pirate cutlasses.** The Viper rises from low guard. The Quartermaster
+brings his cutlass down into a low lane. Each cut follows its weapon
+and leaves time for Scout to hit back.
+[Live review](enemy-patterns.md#pirate-cutlasses).
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

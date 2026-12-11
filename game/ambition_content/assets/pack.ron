@@ -116,6 +116,7 @@
         (path: "data/movesets/barrow_wight.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_crawler.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_toaster.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/barrow_undead.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_vacuum.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_blender.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_hair_dryer.ron", schema: "moveset", version: 1),
@@ -125,6 +126,8 @@
         (path: "data/movesets/barrow_refrigerator.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_microwave.ron", schema: "moveset", version: 1),
         (path: "data/movesets/freight_bandits.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/gnu_ton_apples.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/pirate_cutlasses.ron", schema: "moveset", version: 1),
         // A character's platform-fighter facet: what it is on a Smash stage where
         // that differs from its moves here. The robot's is its damage in percent.
         (path: "data/fighters/player_robot_v3.ron", schema: "smash_fighter", version: 1),

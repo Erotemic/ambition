@@ -426,12 +426,69 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
 
 ## GNU-ton's works (2026-10-30)
 
-A puzzle level, so few enemies (Jon: "light on enemies"):
+The Bad Apple rears back, rolls forward, and sits dizzy. Its round
+strike region follows the fruit during the roll. It hit for 2 HP on
+Hard at tick 100 from either side in the Orchard. Scout jumped the roll
+and hit it at tick 123 with 60 HP.
 
-- **The Bad Apple** glares (a startle hardening into a glare), rears back with its maw wide, rolls at you jaws first (its `attack_side` row is a tumble drawn to its chomp's times), and sits dizzy after.
-- **The Gravity Apple** hangs over you with its orbits flaring, then drops.
+The Gravity Apple flares its rings overhead, then drops. The arc under
+the fruit shows the strike. The controller counts its downward travel
+and can commit while the fruit is still above Scout. The drop dealt
+2 HP in both directions in the Orchard and in the Works approach on
+Hard. Scout stepped away and hit back at tick 157 with 60 HP.
+`a_move_holds_flight_velocity_until_steering_resumes` checks that the
+flight controller respects the drop's velocity hold.
 
-Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  gnu_ton_orchard player target/gravity-apple-counter.png 864x486 \
+  --renderer plane --player-at 2667.5745,662@40 --at-tick 114 --frames 26 --stride 3 \
+  --player-holds right@127 --player-holds none@137 --player-holds left@145 \
+  --player-holds left+attack@155 --player-holds left@156 --player-holds none@158
+```
+
+## Intro Barrow
+
+Body contact used to compete with the Shambler's swipe and the
+Skeleton's sword cut. The Shambler now raises its hands, reaches, and
+slumps. The Skeleton sets its feet before the cut and takes a short
+step with the blade. Both strikes dealt 2 HP in both facings on Hard.
+Scout stepped out and struck back with 60 HP at tick 166 in the Votive
+and at tick 112 on the Bone Choir floor.
+
+On the Bone Choir balcony the Archer draws before it releases the
+arrow. It uses the bow itself to swat Scout at close range. The swat
+dealt 2 HP in both facings. The first eastbound arrow hit at tick 132.
+Scout jumped across the shot and struck the Archer at tick 166 with
+60 HP. These takes start at the placed room enemies.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  intro_barrow_bone_choir player target/archer-counter.png 864x486 \
+  --renderer plane --player-at 1169.5,248@40 --at-tick 100 --frames 29 --stride 3 \
+  --player-holds left@120 --player-holds left+jump@122 --player-holds jump@138 --player-holds none@143 \
+  --player-holds right@161 --player-holds none@162 --player-holds attack@164 --player-holds none@165
+```
+
+## Pirate cutlasses
+
+The Viper's old strike could hit below the raised sword. The revised
+cut starts low and rises through a second contact region. It hit from
+both sides at tick 110 on Hard in the Customs Cellars. Scout stepped
+away and hit back at tick 133 with 60 HP.
+
+The Quartermaster draws his sword overhead, cuts down, and recovers
+with the blade low. The cut hit from both sides at tick 112 in the
+Smugglers' Tunnel. Scout stepped out and hit during recovery at tick
+134 with 60 HP. Both strikers use the shared turn-taking rule.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  pirate_customs_cellars player target/viper-counter.png 864x486 \
+  --renderer plane --player-at 810,542.14996@40 --at-tick 80 --frames 24 --stride 3 \
+  --player-holds left@102 --player-holds none@113 --player-holds right@116 \
+  --player-holds right+attack@131 --player-holds right@132 --player-holds none@137
+```
 
 ## Not yet
 

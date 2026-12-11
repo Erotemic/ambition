@@ -1,0 +1,64 @@
+// The Bad Apple rolls along the floor. The Gravity Apple strikes below.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "bad_apple",
+            contracts: (moveset: Some((
+                verbs: {"attack": "bad_apple_roll"},
+                moves: [(
+                    id: "bad_apple_roll",
+                    display_name: Some("Biting Roll"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 1.30,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.45, end_s: 0.70, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (0.0, 1.0), radius: 16.0),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 180.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)),
+                        )]),
+                        (start_s: 0.70, end_s: 1.30, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.45, kind: Impulse(local: (472.0, 0.0), mode: Set)),
+                        (at_s: 0.45, kind: HoldVelocity(seconds: 0.25)),
+                        (at_s: 0.70, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "gravity_apple",
+            contracts: (moveset: Some((
+                verbs: {"attack": "gravity_apple_drop", "attack_air": "gravity_apple_drop"},
+                moves: [(
+                    id: "gravity_apple_drop",
+                    display_name: Some("Gravity Drop"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 0.84,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.18, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.18, end_s: 0.36, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (0.0, 11.0), radius: 15.0),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((0.45, -0.22)),
+                        )]),
+                        (start_s: 0.36, end_s: 0.84, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: Set)),
+                        (at_s: 0.18, kind: Impulse(local: (0.0, 170.0), mode: Set)),
+                        (at_s: 0.18, kind: HoldVelocity(seconds: 0.18)),
+                        (at_s: 0.36, kind: Impulse(local: (0.0, 0.0), mode: Set)),
+                    ],
+                    gates: (roots_steering: true),
+                )],
+            ))),
+        ),
+    ],
+)

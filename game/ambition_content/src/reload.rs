@@ -1444,7 +1444,7 @@ fn publish_room_rules(
 ///
 /// The bag (`OwnedItems`) is not changed. It holds counts by catalog index,
 /// and a revision keeps each surviving id's index.
-fn publish_item_catalog(
+pub(crate) fn publish_item_catalog(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
@@ -1466,7 +1466,7 @@ fn publish_item_catalog(
 
 /// The equipment page's layout, a presentation of the catalog. Absent: the
 /// menu shows the catalog in its own order.
-fn publish_inventory_grid(
+pub(crate) fn publish_inventory_grid(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
@@ -1480,7 +1480,7 @@ fn publish_inventory_grid(
 
 /// Absent in the candidate means remove. `authored_encounter_waves` treats
 /// `None` as "fall back to one wave from the level's spawn markers".
-fn publish_encounter_waves(
+pub(crate) fn publish_encounter_waves(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {

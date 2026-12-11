@@ -85,11 +85,6 @@ impl Plugin for AmbitionContentPlugin {
         // App-local world manifest shared by runtime and presentation readers.
         super::worlds::select(app.world_mut());
 
-        // Insert the validated item catalog lowered from this App's pack. It is
-        // App-local: a content reload publishes a new one into this App only.
-        let items = ambition_items::content_schema::lowered_item_catalog(&pack)
-            .expect("the items schema lowers its catalog for every pack that compiles")
-            .clone();
 
         // The bag exists in each composition that installs this plugin (the
         // windowed app and the headless harness): pickups and dialogue read
@@ -98,11 +93,13 @@ impl Plugin for AmbitionContentPlugin {
         // (`provider.rs`, `with_initial_inventory`), so a session of another
         // experience in this App does not begin with it.
         app.init_resource::<ambition_items::OwnedItems>();
-        app.insert_resource(items);
-        // The pause menu's equipment page: a presentation of the catalog.
-        if let Some(grid) = ambition_content_schemas::inventory_grid::lowered_inventory_grid(&pack) {
-            app.insert_resource(crate::inventory_layout::InventoryGridLayout(grid.clone()));
-        }
+        // The item catalog, the pause menu's equipment page and the encounter
+        // wave book are App-local and published from the pack by the same
+        // functions a content reload uses, so startup and reload read each
+        // file one way.
+        crate::reload::publish_item_catalog(app.world_mut(), &pack);
+        crate::reload::publish_inventory_grid(app.world_mut(), &pack);
+        crate::reload::publish_encounter_waves(app.world_mut(), &pack);
 
         // Register Ambition's adaptive music catalog under its content provider.
         #[cfg(feature = "audio")]
@@ -114,14 +111,6 @@ impl Plugin for AmbitionContentPlugin {
                 app.register_adaptive_music_catalog(crate::AMBITION_CONTENT_PROVIDER, cue_catalog);
             }
         }
-
-        // A pack with no wave source has no authored wave timelines.
-        ambition_encounter::install_encounter_waves(
-            app,
-            ambition_encounter::content_schema::lowered_encounter_waves(&pack)
-                .cloned()
-                .unwrap_or_default(),
-        );
 
         // The rules of Ambition's own rooms. `UntaggedRooms`: in the multi-game
         // host, each hosted game tags its rooms with its mode and states its

@@ -1244,7 +1244,20 @@ mod tests {
         assert_eq!(frame.clip.as_ref().unwrap().clip(), spec.clip.clip);
         assert_eq!(frame.facing, 1.0);
 
-        world.entity_mut(actor).remove::<MovePlayback>();
+        {
+            use bevy::ecs::system::RunSystemOnce as _;
+            world
+                .run_system_once(move |mut commands: bevy::prelude::Commands, mut playbacks: Query<&mut MovePlayback>| {
+                    let mut playback = playbacks.get_mut(actor).unwrap();
+                    ambition_combat::moveset::cancel_move_playback(
+                        &mut commands,
+                        actor,
+                        &mut playback,
+                        ambition_combat::moveset::MoveEnd::Interrupted,
+                    );
+                })
+                .unwrap();
+        }
         world.run_schedule(FixedUpdate);
         world.run_schedule(Update);
         let frame = world.resource::<ActorAnimIndex>().get("attacker").unwrap();

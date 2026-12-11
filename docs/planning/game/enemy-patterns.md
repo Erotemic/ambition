@@ -681,6 +681,26 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene eureka_steam_plant \
   --player-holds none@165 --player-holds attack@174 --player-holds none@175
 ```
 
+## Jaguar and Tiger
+
+The Jaguar crouches, pounces with its forepaws, and backs away after its
+short landing. The Tiger holds its crouch longer, crosses farther, and
+takes longer to recover. Their forepaws are dangerous while extended.
+Scout can pass an idle cat safely.
+
+On Hard, the Jaguar dealt 4 damage from each side at tick 94 in First
+Maize. The Tiger dealt 4 from each side at tick 110 in Joseon. Jumping
+over the first pounce let Scout hit the Jaguar at tick 125 and the Tiger
+at tick 150. Scout had full health at both counters.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_maize \
+  player target/jaguar-response.png 864x486 --renderer plane \
+  --player-at 1798,559@40 --at-tick 77 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@88 --player-holds none@105 --player-holds left@111 \
+  --player-holds none@117 --player-holds attack@123 --player-holds none@124
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

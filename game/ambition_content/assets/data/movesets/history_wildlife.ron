@@ -2,6 +2,74 @@
     schema_version: 1,
     entities: [
         (
+            id: "jaguar",
+            contracts: (moveset: Some((
+                verbs: {"attack": "maize_pounce"},
+                moves: [(
+                    id: "maize_pounce",
+                    display_name: Some("Maize Pounce"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.20,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.48, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (48.0, -11.0), half_extents: (11.0, 10.0)),
+                            damage: 2, knockback: 146.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.60, end_s: 0.66, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (39.0, 2.0), half_extents: (12.0, 9.0)),
+                            damage: 2, knockback: 146.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.66, end_s: 1.20, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Impulse(local: (165.0, 0.0), mode: Set)),
+                        (at_s: 0.48, kind: HoldVelocity(seconds: 0.18)),
+                        (at_s: 0.48, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.66, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "tiger",
+            contracts: (moveset: Some((
+                verbs: {"attack": "reed_pounce"},
+                moves: [(
+                    id: "reed_pounce",
+                    display_name: Some("Reed Pounce"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.68,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.64, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.64, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (52.0, -14.0), half_extents: (13.0, 12.0)),
+                            damage: 2, knockback: 215.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.22)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.80, end_s: 0.88, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (44.0, 0.0), half_extents: (13.0, 10.0)),
+                            damage: 2, knockback: 215.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.22)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.88, end_s: 1.68, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.64, kind: Impulse(local: (240.0, 0.0), mode: Set)),
+                        (at_s: 0.64, kind: HoldVelocity(seconds: 0.24)),
+                        (at_s: 0.64, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.88, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "aurochs",
             contracts: (moveset: Some((
                 verbs: {"attack": "horn_drive"},

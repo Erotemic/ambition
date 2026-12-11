@@ -637,6 +637,11 @@ and vent cycle. The piston strikes at Scout's torso height. Scout can
 step out and return during the vent at full health.
 [Live review](enemy-patterns.md#steam-automaton).
 
+**Jaguar and Tiger.** The forepaw reach follows the pounce. Scout can
+jump the attack and hit during landing recovery. The Jaguar can retreat
+sooner. The Tiger covers more ground and leaves a longer opening.
+[Live review](enemy-patterns.md#jaguar-and-tiger).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

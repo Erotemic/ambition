@@ -1,0 +1,52 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_goblin_brute",
+            contracts: (
+                moveset: Some((
+                    verbs: {"attack": "goblin_maul_drop"},
+                    moves: [(
+                        id: "goblin_maul_drop",
+                        display_name: Some("Maul Drop"),
+                        clip: (clip: "attack_side", fallbacks: ["idle"]),
+                        duration_s: 1.44,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.60, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.30, end_s: 0.72, tag: Armor, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.60, end_s: 0.72, tag: Active, motion_scale: 0.0, volumes: [
+                                (
+                                    shape: Rect(offset: (41.5, 11.5), half_extents: (4.5, 9.5)),
+                                    damage: 2, knockback: 160.0,
+                                    launch_dir: Some((1.0, -0.18)),
+                                    depicted_by_owner: true,
+                                    hit_sfx: Some("world.rock.hit"),
+                                ),
+                                (
+                                    shape: Rect(offset: (36.0, 25.0), half_extents: (8.0, 9.0)),
+                                    damage: 2, knockback: 160.0,
+                                    launch_dir: Some((1.0, -0.18)),
+                                    depicted_by_owner: true,
+                                    hit_sfx: Some("world.rock.hit"),
+                                ),
+                            ]),
+                            (start_s: 0.72, end_s: 1.44, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.60, kind: Sfx(cue: "swing.heavy")),
+                            (at_s: 0.68, kind: Vfx(effect: "skid_puff", at: (37.0, 29.0), scale: 0.35)),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    )],
+                )),
+            ),
+        ),
+        (
+            id: "npc_raid_brute",
+            contracts: (
+                borrows: Some((archetype: "npc_goblin_brute", prefixes: [])),
+            ),
+        ),
+    ],
+)

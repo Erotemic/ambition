@@ -475,6 +475,15 @@ body's live participation. The replay kept Scout at 60 HP through tick
 `a_defeated_body_loses_its_move_and_cannot_start_another` checks both
 admission and strike cleanup.
 
+**Goblin weapons.** In the Moor on Hard, the Forest Spearman now closes to
+his actual point reach. He landed the first thrust from each side. Scout
+stepped outside it and returned for a recovery hit at full health. The
+Raider's running cut now moves with his feet and uses the sword lane. The
+original body contact made the first sword hit ineffective. The Brute's
+maul traces a vertical arc and leaves time to jump behind him. The solo
+Raider and Brute takes each show a recovery hit at full health.
+[Setup and input timings](goblin-combat-progression.md#live-review).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

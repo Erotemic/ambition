@@ -408,15 +408,10 @@ mod tests {
             Some(Some(ambition_characters::brain::RangedActionSpec::bolt(500.0, 1))),
             "the ranger shoots the bolt its crew file stated, not the old arrow preset"
         );
-        let brute = get("npc_goblin_brute").kit.action_set().and_then(|set| set.melee);
-        assert!(
-            matches!(
-                brute,
-                Some(ambition_characters::brain::MeleeActionSpec::Slam(slam))
-                    if slam.damage == 2 && slam.reach_px == 44.0 && slam.armored
-            ),
-            "the brute brings its maul down (`goblin_brute_maul`), not the striker's swipe: {brute:?}"
-        );
+        for id in ["npc_goblin_brute", "npc_raid_brute"] {
+            let kit = get(id).authored_moveset.as_ref().expect("the brute has a maul kit");
+            assert_eq!(kit.verbs.get("attack").map(String::as_str), Some("goblin_maul_drop"));
+        }
         // The giant's fists are drawn at the giant's scale: the fist row names
         // the giant's, it does not restate the number.
         assert_eq!(

@@ -1,8 +1,8 @@
 # Goblin combat progression and fighter move selection
 
-Status: first attack and hit-volume authoring pass, 2026-11-28. The new
-spearman is a catalog prototype. Encounter placement and live combat validation
-are not complete. This plan does not depend on the directional chirality plan.
+The first Forest Spearman thrust, the Raider's sword cuts and the Brute's
+maul drop have live combat evidence. The fighter clock and the second
+attacks for the Spearman and Brute need review.
 
 ## Direction
 
@@ -29,10 +29,11 @@ the same rank. Retain all three Smash skins.
 ## Current pass
 
 - The raider and forward tilt use the same sword-cut pose family.
-- The forest spearman and the alternative fighter shiv-lunge clip use the same
-  chamber/extension/recovery pose family. The spearman's Lunge has a 12-pixel
-  active rush, owned by simulation. Its 400/120/400 ms clock matches its sprite.
-  The source is the existing forest spear config, not a new art generator.
+- The Forest Spearman holds through the chamber, steps forward with the point,
+  and keeps his feet in place during recovery. The 400/120/400 ms move clock
+  matches the sprite. He grips the longer shaft with both hands. The point
+  supplies the hit region. If Scout stands inside that region's near edge,
+  the spearman first steps back.
 - The maul retains its two-handed grip and its existing active/recovery clock.
 - The fighter's selected tackle and dirt kick have dedicated clips. Keep the
   capture effect and the tackle's explicit body volume. Remove its blade VFX.
@@ -45,12 +46,57 @@ the same rank. Retain all three Smash skins.
   binding supplies start/end markers, use those markers for the art volume.
   The kick uses the displayed foot placement, not a generic line from the knee.
 
+## Live review
+
+- In `intro_moor` on Hard, Scout started at x 2038 or x 1930 on simulation
+  tick 40. The original spear first hit at tick 252 from the east and
+  missed from the west through tick 310. The revised spear hit at tick 84
+  from the east and tick 86 from the west. From x 1995 it first steps
+  back. No body-contact hit occurred.
+- From x 2038, hold right on ticks 66 through 77, then left on ticks 88
+  through 103. Attack left at tick 102. Scout takes no damage during the
+  first thrust and hits the spearman at tick 104 during recovery.
+- The Sandbox has one opponent each in `npc_review_raider`,
+  `npc_review_forest_spear`, and `npc_review_goblin_brute`. Enter each
+  room directly with `capture_scene`, or follow the east exit from
+  `npc_review_kobold`. The same floor and platforms let Scout test both
+  approaches under the same conditions. All three can hit a stationary
+  Scout under the lower platform at `686,376@40`. The Forest Spearman
+  also hit at the top of the Moor's east slope from `2108,520@40`.
+- The workshop raid passed all four `the_raid_brute_takes_the_case`
+  tests before and after the sword and maul changes. The first solo Raider
+  run on Hard showed a body-contact hit at tick 110. The sword hit at tick
+  117 was ignored during the resulting immunity. The revised running cut
+  hit at tick 119 without an earlier body hit.
+- From `394,376@40`, Scout starts behind the Raider and within its turn
+  band. The revised Raider backs up, turns, and hits with the standing cut
+  at tick 71. The previous Raider missed each standing cut through tick
+  310 in this take.
+- In the solo Raider room, Scout started at `538,376@40`. Hold right on
+  ticks 110–117 and left on ticks 126–139. Attack left at tick 133.
+  The running cut misses and Scout lands the recovery strike at tick 135
+  with full health.
+- In the solo Brute room, start at `538,376@40`. Jump at tick 88 and
+  hold through 104. Hold left on ticks 88–102, then attack right at 123.
+  Scout lands behind the maul and takes 4 HP from the Brute at tick 140
+  with full health. The unopposed maul deals 4 damage on Hard from each
+  side.
+- At the same Brute start, an attack left at tick 58 stops the maul during
+  its tell. An attack at tick 66 also removes 4 HP, but the Brute keeps
+  the maul in motion and hits Scout at tick 107. Scout also interrupted
+  the Raider's running cut and the spearman's thrust before contact.
+
+Use this take to inspect the spear point with the strike overlay.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_moor player /tmp/spear.png 864x486 \
+  --player-at 2038,520@40 --at-tick 64 --frames 23 --stride 3 --combat-overlay --art-snapshot
+```
+
 ## Remaining work
 
-1. Play the workshop raid and test all three enemies alone in the goblin lab.
-   Measure first notice-to-contact time, whiff recovery, spacing and interruption.
-   Do not add the spearman to the workshop cutscene yet. Add a separate lab or
-   later trail encounter after its range and attack cadence have been checked.
+1. Check combat on raised ledges for the three roles. Keep the Forest
+   Spearman in the Moor and the Sandbox review room.
 2. Reconcile the live move clocks with the art clocks for every selected fighter
    move. `scrap_flail`, `scramble_leap` and `dive_stomp` also name rows not in the
    current published fighter bank. Decide if these moves deserve new poses or

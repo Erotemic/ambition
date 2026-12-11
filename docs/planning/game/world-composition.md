@@ -245,6 +245,25 @@ conscript starts on the wall. The spectral wolf starts on the road.
 - **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`, `math_town_interiors.rs` (`the_gate_hall_opens_on_the_street_floors_level`).
 
+## Western capital
+
+The capital line leaves Sprocket Row in `frontier.ldtk`. The rail cut
+leads to the passenger terminus, Terrace Market, and the salvage yard.
+The terminus and market share a raised walk. Steps give access from
+the street on both sides.
+
+Oiler's workshop has a front door on the market and a loading bay in
+the salvage yard. Take the street or pass through the workshop to
+return to the market.
+
+Nell Valera dispatches trains, Rima Cole sells bread, and Merritt Voss
+sorts salvage. Galwah writes above the market. Oiler and Fia work at
+separate benches in the workshop.
+
+The Frontier room generator reads the capital layout from `capital.py`.
+The city backdrop places the roofline and rail viaduct behind the
+station, market buildings, and yard.
+
 ## Not yet
 
 - **A hit-breakable wall** (`district_kit.breakable_wall`, broken for good in the save) is the other kind of secret: the catacombs' cracked wall hides the ossuary of the other founders. A breakable draws UNDER the room's scenery (the block band), so the room's art leaves a window over it (the canvas's alpha cut away).

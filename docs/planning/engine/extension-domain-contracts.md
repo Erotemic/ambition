@@ -875,6 +875,15 @@ an owner between them.
 - Cost validation landed on 2026-11-30.
 - The read-cut speculative session stays with I4 in the extension model.
 - `objects.call` and `authored.command` are open sets on purpose.
+- Run against FI5-FI8 on the merged tree (02ed84700): 116 `app_it`
+  witnesses pass, with the declared-outcome assertion armed. They cover
+  every `scripted_*` suite (requests, costs, credit, creation, retirement;
+  several under the sync test); module state across a GGRS rewind
+  (`a_loaded_module_keeps_session_state`); external effects
+  (`effect_quarantine`, `the_sync_test_sees_a_first_run_only_effect`); and
+  module algorithms, brains and boss roles (`a_boss_special_runs_on_the_extension_host`,
+  `a_custom_brain_module_fires_through_the_gate`,
+  `a_sighted_module_brain_reads_its_bodys_belief`, `lightning_is_authored_in_rhai`).
 
 Use FI5-FI8 in [acceptance](fast-iteration-acceptance.md). A port is complete only
 when a real consumer reaches its owner, its absence refuses, its result controls

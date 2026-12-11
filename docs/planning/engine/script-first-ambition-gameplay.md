@@ -143,7 +143,11 @@ Do not offer private component setters as a substitute.
 *Re-evaluated 2026-12-11.* The first slice and SA1-SA8 are closed
 ([semantic authorability](semantic-authorability.md) is DONE). The census's
 P0/P1 gaps are closed. The program stays open by its own rule: the next
-step is a new gameplay customer, and none is selected.
+step is a new gameplay customer, and none is selected. The first slice's
+receipts were re-run on the merged tree (02ed84700) in the same 116-test
+FI5-FI8 run, all passing: `the_boss_stage_has_scripted_pyro`,
+`a_script_module_runs_without_a_build`, `a_scripted_lever_spends_its_barrier`
+and the scripted suites.
 
 The first slice below is a closed receipt. The capability program remains
 open. Success means that an author can implement substantial new gameplay

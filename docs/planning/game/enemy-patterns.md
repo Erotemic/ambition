@@ -433,6 +433,29 @@ A puzzle level, so few enemies (Jon: "light on enemies"):
 
 Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
+## Intro Barrow
+
+Body contact used to compete with the Shambler's swipe and the
+Skeleton's sword cut. The Shambler now raises its hands, reaches, and
+slumps. The Skeleton sets its feet before the cut and takes a short
+step with the blade. Both strikes dealt 2 HP in both facings on Hard.
+Scout stepped out and struck back with 60 HP at tick 166 in the Votive
+and at tick 112 on the Bone Choir floor.
+
+On the Bone Choir balcony the Archer draws before it releases the
+arrow. It uses the bow itself to swat Scout at close range. The swat
+dealt 2 HP in both facings. The first eastbound arrow hit at tick 132.
+Scout jumped across the shot and struck the Archer at tick 166 with
+60 HP. These takes start at the placed room enemies.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  intro_barrow_bone_choir player target/archer-counter.png 864x486 \
+  --renderer plane --player-at 1169.5,248@40 --at-tick 100 --frames 29 --stride 3 \
+  --player-holds left@120 --player-holds left+jump@122 --player-holds jump@138 --player-holds none@143 \
+  --player-holds right@161 --player-holds none@162 --player-holds attack@164 --player-holds none@165
+```
+
 ## Not yet
 
 - The Drake and Kobold Spearman use `backs_out_of_melee_gap`. The body

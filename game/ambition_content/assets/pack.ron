@@ -116,6 +116,7 @@
         (path: "data/movesets/barrow_wight.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_crawler.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_toaster.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/barrow_undead.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_vacuum.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_blender.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_hair_dryer.ron", schema: "moveset", version: 1),

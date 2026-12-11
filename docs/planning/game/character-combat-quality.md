@@ -475,6 +475,12 @@ body's live participation. The replay kept Scout at 60 HP through tick
 `a_defeated_body_loses_its_move_and_cannot_start_another` checks both
 admission and strike cleanup.
 
+The Shambler now plants its feet and reaches with its hand. The Skeleton
+steps into a sword cut. The Archer draws an arrow at range and swats
+with its bow up close. The attacks land from both sides where tested,
+and Scout can evade and hit each enemy during recovery with full health.
+[Live review](enemy-patterns.md#intro-barrow).
+
 **Goblin weapons.** In the Moor on Hard, the Forest Spearman now closes to
 his actual point reach. He landed the first thrust from each side. Scout
 stepped outside it and returned for a recovery hit at full health. The

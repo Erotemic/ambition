@@ -1572,7 +1572,6 @@
         // A weak burial corpse: a slow, unarmed reach, with time to evade.
         "barrow_shambler_swipe": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.48, active_s: 0.12, recover_s: 0.55, damage: 1, reach_px: 31.0)),
         ),
         //  THE ROBOT'S OWN KIT, lifted off the `player_robot` archetype
         // row's combat half (2026-08-11, ledger D83): the snappy player-like
@@ -1882,13 +1881,16 @@
         // A light skeleton slash for early barrow encounters.
         "barrow_skeleton_slash": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.38, active_s: 0.16, recover_s: 0.53, damage: 1, reach_px: 42.0)),
         ),
-        // A light skeleton archer that shoots arrows and swats with its bow in close quarters.
+        // The arrow leaves the bow at the height of the archer's chest.
         "barrow_skeleton_archer_shot": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 34.0)),
-            ranged: Some(Arrow(speed: 520.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Arrow,
+                speed: 520.0,
+                damage: 1,
+                discharge: Some((muzzle: Offset(x: 0.46, y: 0.02))),
+            ))),
         ),
         // The bugbear raises a heavy club and follows through, leaving an opening.
         "bugbear_club": (
@@ -9476,10 +9478,9 @@
                 chase_effort: 0.75,
                 attack_cooldown_s: 1.0,
                 shares_sightings: false,
-                tactics: (notice_s: 0.5, waits_its_turn: true),
+                tactics: (notice_s: 0.5, waits_its_turn: true, backs_out_of_melee_gap: true),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "zombie", "hobford", "barrow", "minion"],
             cues: (notice: Some("enemy.zombie.notice"), tell: Some("enemy.zombie.tell"), swing: Some("enemy.zombie.swing"), hit: Some("enemy.zombie.hit")),
             barks: (
@@ -20649,10 +20650,9 @@
                 chase_effort: 0.72,
                 attack_cooldown_s: 0.9,
                 shares_sightings: false,
-                tactics: (notice_s: 0.42, waits_its_turn: true, footsies: Some((hold_px: 54.0, wait_s: 0.65))),
+                tactics: (notice_s: 0.42, waits_its_turn: true, backs_out_of_melee_gap: true, footsies: Some((hold_px: 54.0, wait_s: 0.65))),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "barrow", "undead", "skeleton"],
             barks: (hall: ["*bones rattle*"], idle: ["*rattle*"], provoked: ["*bones scrape together*"], on_hit: ["*clack*"]),
         ),
@@ -20675,10 +20675,10 @@
                 attack_range: 320.0,
                 patrol_effort: 0.35,
                 chase_effort: 0.82,
+                tactics: (backs_out_of_melee_gap: true),
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.18, recovery_s: 1.0)),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "barrow", "undead", "skeleton", "archer"],
             barks: (hall: ["*arrow nock clicks*"], idle: ["*rattle*", "*arrow nock clicks*"], provoked: ["*bone bow creaks*"], on_hit: ["*clack*"]),
         ),

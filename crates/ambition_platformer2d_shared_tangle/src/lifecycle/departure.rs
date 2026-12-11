@@ -57,13 +57,30 @@ pub enum DepartureState {
     /// hold it), so the intent stays here, re-asked every tick, until a replay
     /// is admitted.
     Replaying { asked: f32 },
+    /// The trip just ended, and how. The driver sets it on the pass the trip
+    /// ends and puts the departure back to `Staying` on its next pass, so a
+    /// game reads it once, on whichever side of the driver it runs, and owes
+    /// it nothing.
+    Ended(TripEnd),
+}
+
+/// How a [`Departure`]'s trip ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TripEnd {
+    /// The body is in the room the trip went to.
+    Arrived,
+    /// A replay of `room`, the room the trip left, was admitted.
+    Replayed { room: Option<crate::lifecycle::LiveRoomInstance> },
+    /// Nothing happened: no room took the body and no replay was admitted
+    /// in time, or the body is gone.
+    Stayed,
 }
 
 impl Departure {
     /// Leave for `to`. Asking again while already leaving changes nothing: the
     /// first destination stands until the trip ends.
     pub fn leave(&mut self, to: Destination) {
-        if matches!(self.state, DepartureState::Staying) {
+        if !self.is_leaving() {
             self.state = DepartureState::Requested(to);
             self.body = None;
         }
@@ -72,7 +89,7 @@ impl Departure {
     /// Leave for `to` with `body`, from `body`'s own live room. As
     /// [`Self::leave`], the first ask of a trip stands.
     pub fn leave_with(&mut self, to: Destination, body: crate::sim_id::SimId) {
-        if matches!(self.state, DepartureState::Staying) {
+        if !self.is_leaving() {
             self.state = DepartureState::Requested(to);
             self.body = Some(body);
         }
@@ -80,7 +97,15 @@ impl Departure {
 
     /// Whether a departure has been asked for and has not yet ended.
     pub fn is_leaving(&self) -> bool {
-        !matches!(self.state, DepartureState::Staying)
+        !matches!(self.state, DepartureState::Staying | DepartureState::Ended(_))
+    }
+
+    /// How the trip ended, on the one pass that reports it.
+    pub fn ended(&self) -> Option<TripEnd> {
+        match self.state {
+            DepartureState::Ended(end) => Some(end),
+            _ => None,
+        }
     }
 
     /// The room this departure is travelling to, once resolved.
@@ -109,6 +134,17 @@ impl Departure {
             DepartureState::Replaying { asked } => {
                 3u8.hash(&mut hasher);
                 asked.to_bits().hash(&mut hasher);
+            }
+            DepartureState::Ended(end) => {
+                4u8.hash(&mut hasher);
+                match end {
+                    TripEnd::Arrived => 0u8.hash(&mut hasher),
+                    TripEnd::Replayed { room } => {
+                        1u8.hash(&mut hasher);
+                        room.map(|room| room.ordinal()).hash(&mut hasher);
+                    }
+                    TripEnd::Stayed => 2u8.hash(&mut hasher),
+                }
             }
         }
         self.body.as_ref().map(|body| body.as_str()).hash(&mut hasher);

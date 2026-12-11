@@ -388,6 +388,24 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@123 --player-holds none@124
 ```
 
+### Spectral Wolf
+
+The wolf used to hurt Scout on touch during the warning. That hit
+gave Scout immunity before the bite arrived. The wolf now plants its
+paws as it becomes solid, springs with its jaws forward, and stays
+visible through the landing. The lunges hit for 2 HP on Hard at tick
+78 in the Gate Forest and tick 72 in the Founders' Crypt. Scout stepped
+out and struck the wolf during its recovery at tick 102 with 60 HP in
+the Crypt.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  evil_founders_crypt player target/spectral-wolf-counter.png 864x486 \
+  --renderer plane --player-at 884.9424,484@40 --at-tick 42 --frames 26 --stride 3 \
+  --player-holds right@57 --player-holds none@69 --player-holds left@82 \
+  --player-holds attack@100 --player-holds none@101
+```
+
 ## GNU-ton's works (2026-10-30)
 
 A puzzle level, so few enemies (Jon: "light on enemies"):

@@ -1092,12 +1092,12 @@ pub fn goal_entry_for_room(room_id: &str) -> ae::Vec2 {
 /// inside the new geometry. This runs before the flag for that reason.
 ///
 /// A replay starts the lap in the tick it is admitted, for the same reason: the
-/// replay has put her at the spawn. Only the level's own replay does this. A
-/// death also replays the room, and a death keeps the lap it spent (see
-/// `spend_lives_on_death`). The first room is not an arrival from anywhere: the
-/// owner was built with a fresh lap.
+/// replay has put her at the spawn. Only the level's own replay does this: the
+/// engine reports it as its departure's end (`TripEnd::Replayed`), settled
+/// before any game rule. A death also replays the room, ends no trip, and
+/// keeps the lap it spent (see `spend_lives_on_death`). The first room is not
+/// an arrival from anywhere: the owner was built with a fresh lap.
 fn begin_a_lap_on_arrival(
-    mut replays: ambition_platformer2d::combat::events::AdmittedReplays,
     mut owners: bevy::prelude::Query<(
         &mut MaryOLevelState,
         &ambition_platformer2d::session::Departure,
@@ -1110,26 +1110,24 @@ fn begin_a_lap_on_arrival(
     )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
-    use ambition_platformer2d::session::DepartureState;
+    use ambition_platformer2d::session::{Departure, TripEnd};
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
-    // The rooms replayed: each replay's subject's room, or every room for a
-    // replay with nobody in it.
-    let replayed: Vec<Option<ambition_platformer2d::platformer::lifecycle::LiveRoomInstance>> =
-        replays.read().map(|replay| replay.subject.as_ref().and_then(|subject| subject.room)).collect();
     let Ok((mut level, departure, visit)) = owners.single_mut() else {
         return;
     };
-    let replaying = |departure: Option<&ambition_platformer2d::session::Departure>| {
-        departure.is_some_and(|departure| matches!(departure.state, DepartureState::Replaying { .. }))
+    let replayed = |departure: Option<&Departure>| match departure.and_then(Departure::ended) {
+        Some(TripEnd::Replayed { room }) => Some(room),
+        _ => None,
     };
-    // The mode owner's replay (a warp that found nowhere) is of every
-    // replayed room; a room's own is of that room alone.
-    let owners_replay = !replayed.is_empty() && replaying(Some(departure));
-    let mut own_replay = owners_replay;
+    // The mode owner's trip (a warp that found nowhere) replays the room it
+    // names; a room's own trip, that room.
+    let owners_replay = replayed(Some(departure));
+    let mut own_replay = owners_replay.is_some();
     for (room, mut sequence, own) in &mut sequences {
-        let this_room = replayed.iter().any(|replayed| replayed.is_none_or(|replayed| replayed == *room));
-        if this_room && (owners_replay || replaying(own)) {
+        let this_room = replayed(own).is_some()
+            || owners_replay.is_some_and(|replayed| replayed.is_none_or(|replayed| replayed == *room));
+        if this_room {
             *sequence = flag::FlagSequence::default();
             own_replay = true;
         }
@@ -1598,6 +1596,7 @@ impl Plugin for MaryORulesPlugin {
             ambition_platformer2d::combat::events::RestoreConsequences,
             begin_a_lap_on_arrival
                 .in_set(ambition_platformer2d::combat::events::RestoreConsequenceSet::Gameplay)
+                .after(ambition_platformer2d::session::DepartureOutcomeSet)
                 .before(ambition_platformer2d::session::DepartureSet)
                 .run_if(ambition_platformer2d::runtime::in_rules_scope(self.scope)),
         );
@@ -3794,8 +3793,9 @@ mod tests {
     /// The level's half of leaving: after the dwell it banks the grab once and
     /// asks its room's `Departure` for the next room with its taker, and it holds the tally
     /// while the engine carries the trip out. Its own replay starts the next
-    /// lap; a replay it did not ask for (a death) does not. This bare app has no
-    /// departure driver, so the test plays the engine's part.
+    /// lap (the engine reports it as the trip's end); a replay it did not ask
+    /// for (a death) does not. This bare app has no departure driver, so the
+    /// test plays the engine's part.
     #[test]
     fn a_read_tally_asks_to_leave_once_and_its_own_replay_starts_the_lap() {
         use ambition_platformer2d::session::{Departure, DepartureState, Destination};
@@ -3866,7 +3866,8 @@ mod tests {
         assert!(matches!(phase, flag::FlagPhase::Tallied { .. }));
         assert_eq!(score, 800, "the grab was banked twice");
 
-        admit_a_replay(&mut app);
+        // The engine reports the trip's end: a replay of this room.
+        engine_sets(&mut app, DepartureState::Ended(ambition_platformer2d::session::TripEnd::Replayed { room: None }));
         app.update();
         let (phase, remaining, ..) = owner(&mut app);
         // The lap starts before the clock runs, so the full clock has already

@@ -2282,7 +2282,7 @@ pub(super) fn melee_bounds(
     .spec?;
     // A set speed held during contact carries the strike with the body.
     let startup_s = spec.startup_s();
-    let travel: ae::Vec2 = spec
+    let (forward_travel, upward_travel, downward_travel) = spec
         .events
         .iter()
         .filter(|event| event.at_s >= startup_s - 1e-4)
@@ -2292,15 +2292,18 @@ pub(super) fn melee_bounds(
                     ambition_entity_catalog::MoveEventKind::HoldVelocity { seconds } if (hold.at_s - event.at_s).abs() < 1e-4 => Some(seconds),
                     _ => None,
                 })?;
-                Some(ae::Vec2::new(side.max(0.0), down.max(0.0)) * held)
+                Some((side * held, down * held))
             }
             _ => None,
         })
-        .sum();
+        .fold((0.0_f32, 0.0_f32, 0.0_f32), |(forward, up, down), (x, y)| {
+            (forward + x.max(0.0), up + (-y).max(0.0), down + y.max(0.0))
+        });
     let mut bounds = spec.strike_bounds();
-    bounds.far_side += travel.x;
-    bounds.down += travel.y;
-    (bounds.far_side > 0.0 || bounds.down > 0.0).then_some(bounds)
+    bounds.far_side += forward_travel;
+    bounds.up += upward_travel;
+    bounds.down += downward_travel;
+    (bounds.far_side > 0.0 || bounds.down > 0.0 || bounds.up > 0.0).then_some(bounds)
 }
 
 /// **ANSWER THE CATALOG'S REQUEST FOR THE BODY'S OWN RANGED ACTION.**
@@ -2675,6 +2678,7 @@ fn build_enemy_brain_snapshot(
         ),
         // The reach of a press toward the current foe.
         melee_reach: melee.map(|reach| reach.far_side).filter(|reach| *reach > 0.0),
+        melee_rise_reach_px: melee.map(|reach| reach.up),
         melee_drop_reach_px: melee.map_or(0.0, |reach| reach.down),
         melee_gap_px: melee.map_or(0.0, |reach| reach.near_side),
         running: motion_facts.running,

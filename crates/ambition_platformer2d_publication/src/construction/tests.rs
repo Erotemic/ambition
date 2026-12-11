@@ -588,6 +588,7 @@ fn a_body_forced_hostile_swings_when_its_kit_can() {
         ground_ends_ahead: false,
         attack_kit: Vec::new(),
         melee_reach: None,
+        melee_rise_reach_px: None,
         melee_drop_reach_px: 0.0,
         melee_gap_px: 0.0,
         running: false,

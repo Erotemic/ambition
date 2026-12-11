@@ -542,17 +542,19 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_barrow_cistern 
   --player-holds none@140 --player-holds attack@143 --player-holds none@144
 ```
 
+## Drake and Kobold ledge spacing
+
+After Scout jumped to the lower platform, the Drake repeatedly bit below
+him. The Kobold ran back and forth below the upper platform. Both now use
+the upward reach of their move and wait beside the platform. On Hard, the
+Drake landed its bite at tick 307 after Scout left the platform. The Kobold
+landed its thrust at tick 344 after Scout crossed both platforms and came
+down to the floor. Both still step back to make room for their attack.
+`a_lurker_waits_if_a_long_strike_cannot_reach_the_platform` checks this
+decision for a long, low strike.
+
 ## Not yet
 
-- The Drake and Kobold Spearman use `backs_out_of_melee_gap`. The body
-  supplies the near edge of its current strike. The controller can step back
-  before starting the attack. Rendered Sandbox takes show both attacks
-  reaching Scout after a backstep. In the Hard ledge takes, Scout used three
-  attacks to provoke each defender, then jumped onto a platform. The Drake
-  repeatedly bit below the lower platform. The Kobold ran back and forth
-  below the upper platform. Review how each defender holds position when
-  the platform puts Scout outside the reach of its attack.
-  [Combat quality review](character-combat-quality.md#first-vertical-slice).
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It
   also makes space to turn when a target crosses behind the body within
   its turn band. The solo Raider used to cut away from Scout in that

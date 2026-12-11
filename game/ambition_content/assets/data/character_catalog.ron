@@ -42,7 +42,7 @@
             chase_effort: 0.74,
             attack_cooldown_s: 0.32,
             shares_sightings: false,
-            tactics: (notice_s: 0.35, backs_out_of_melee_gap: true, waits_its_turn: true),
+            tactics: (notice_s: 0.35, backs_out_of_melee_gap: true, lurk_px: 62.0, waits_its_turn: true),
         ),
         "cyclops_defender": (
             template: MeleeBrute,
@@ -67,7 +67,7 @@
             attack_cooldown_s: 0.9,
             retreat_after_swing_s: 0.35,
             shares_sightings: false,
-            tactics: (notice_s: 0.45, waits_its_turn: true, backs_out_of_melee_gap: true),
+            tactics: (notice_s: 0.45, lurk_px: 118.0, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
         // It breathes fire from a standoff, and claws and bites a foe that
         // comes in close.

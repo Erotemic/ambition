@@ -372,7 +372,9 @@ both directions with ordinary movement inputs.
   space and landed a 2-damage thrust at the spearhead. The second facing
   showed the same tell and contact. Scout stepped out of the lane and took
   no damage, then reduced the Kobold from 6 to 5 HP on the way back in.
-  Ledge behavior still needs review.
+  The Drake and Kobold wait beside the high platforms and resume their
+  attacks when Scout returns to the floor.
+  [Ledge takes](enemy-patterns.md#drake-and-kobold-ledge-spacing).
 - In `intro_barrow_reliquary`, grounded Scout stood below the original cold
   stream. The door now opens during the windup. The lower shelf emits the
   stream through a matching hit region that deals 3 damage to standing

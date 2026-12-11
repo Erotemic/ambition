@@ -730,7 +730,7 @@ fn tick_melee_brute(
     }
     // LURK: a foe above, out of reach (and of its routes), is waited for
     // beside where it stands, not stood under.
-    if chasing && tactics.lurk_px > 0.0 && out_of_reach_above(cfg, snapshot) {
+    if sees && tactics.lurk_px > 0.0 && out_of_reach_above(cfg, snapshot) {
         lurk(cfg, tactics.lurk_px, snapshot, out);
         return;
     }
@@ -839,9 +839,9 @@ fn ally_ahead(snapshot: &BrainSnapshot) -> bool {
 
 /// Its foe is above it and out of its reach: standing under it does nothing.
 fn out_of_reach_above(cfg: &MeleeBruteCfg, snapshot: &BrainSnapshot) -> bool {
-    let reach = snapshot.melee_reach.unwrap_or(cfg.attack_range);
-    let d = snapshot.target_delta_local();
-    d.y < -(reach + 40.0)
+    let rise = snapshot.melee_rise_reach_px.unwrap_or(cfg.attack_range);
+    // Allow for the distance from the target center to its feet.
+    snapshot.target_delta_local().y < -(rise + 40.0)
 }
 
 /// Wait for a foe above beside where it stands, `lurk_px` to the body's own

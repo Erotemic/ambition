@@ -177,6 +177,19 @@ fn a_complete_live_basis_is_required_for_the_gram_reapers_guard() {
         }
     }
     assert!(restored, "replacement basis did not become protected");
+
+    go(&mut app, SPECTRAL_SERVICE, None);
+    go(&mut app, REAPER_HALL, Some("math_hotel_service_landing_east"));
+    go_to(&mut app, ae::Vec2::new(680.0, 672.0), "the Reaper's reach");
+    for _ in 0..600 {
+        let (guarded, nodes) = sample(&mut app);
+        if guarded && nodes.len() == 3 {
+            return;
+        }
+        assert!(nodes.len() <= 3, "another basis survived re-entry");
+        app.update();
+    }
+    panic!("the Reaper did not restore a complete basis after re-entry");
 }
 
 #[test]

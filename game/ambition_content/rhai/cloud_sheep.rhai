@@ -48,10 +48,11 @@ fn declare() {
         entries: [
             #{ key: "become", phase: "actor_think",
                trigger: #{ port: "group_think", selector: "cloud_sheep" },
-               writes: ["cloud_sheep.flock"], requests: ["create_actors", "story_command"],
-               limit: 2, idle: "skip_if_initial" },
+               writes: ["cloud_sheep.flock"], requests: ["create_actors"],
+               limit: 1, idle: "skip_if_initial" },
             #{ key: "made", phase: "actor_think",
-               trigger: #{ port: "action_result", selector: "made" } },
+               trigger: #{ port: "action_result", selector: "made" },
+               requests: ["story_command"], limit: 1 },
             #{ key: "drift", phase: "actor_think",
                trigger: #{ port: "group_think", selector: "sheep_cloud" },
                writes: ["cloud_sheep.sky"], requests: ["steer"], limit: 16 },
@@ -96,7 +97,6 @@ fn become() {
     if !made.is_empty() {
         this.requests.push(request("create_actors", #{ actors: made,
             reply: #{ request: 1, selector: "ambition::cloud_sheep/made" } }));
-        this.requests.push(request("story_command", #{ line: "world.set_flag hobford_sheep_clouded true" }));
     }
     record.dying = dying;
     record.dying_for = dying_for;
@@ -104,9 +104,13 @@ fn become() {
     this.state.flock = record;
 }
 
-// A refused cloud is a fault to see, not a sheep quietly gone.
+// A refused cloud is a fault to see, not a sheep quietly gone. Hobford
+// remembers a cloud sheep once one is made, not when one is asked for.
 fn made() {
     if this.trigger.stage == "rejected" { throw this.trigger.message; }
+    if this.trigger.code == "actors_created" {
+        this.requests.push(request("story_command", #{ line: "world.set_flag hobford_sheep_clouded true" }));
+    }
 }
 
 fn drift() {

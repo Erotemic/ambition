@@ -93,7 +93,9 @@ How it is built (no engine change):
 - `game/ambition_content/rhai/cloud_sheep.rhai` (shipped by `IntroPlugin`)
   has a `group_think` entry on the `cloud_sheep` tag: when a member has
   died, it waits 0.6 s (the death row fades from then), makes the cloud
-  where the sheep is (`create_actors`), and sets `hobford_sheep_clouded`.
+  where the sheep is (`create_actors`). Its reply entry sets
+  `hobford_sheep_clouded` once creation reports `actors_created`, so a
+  refused cloud never tells the intro a sheep is in the sky.
   A second entry on the `sheep_cloud` tag steers each cloud: up, then the
   wind. Any character with the tag is a cloud sheep, in any room.
 - The clouds are dynamic actors with room lifetime: a room entered again

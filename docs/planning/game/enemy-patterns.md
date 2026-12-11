@@ -69,9 +69,9 @@ The pin system is `ambition_combat::telegraph_rows::pin_telegraph_rows` (`crates
 | ostrich, ostrich hen | strut just out of reach, then the kick, then away |
 | cassowary | waits, waits, kicks hard |
 | shoebill | the long stare (holds far off), then the lunge |
-| pachycephalosaurus | holds its distance and scrapes a foot; charges about 210 px with its dome down; stops to recover |
-| triceratops | lowers its horns and paws the ground; charges about 250 px; stops for about a second |
-| dilophosaurus | coils with its jaws wide before each spit |
+| pachycephalosaurus | scrapes a foot, charges about 210 px with its dome down, then stops to recover |
+| triceratops | lowers its horns and paws the ground, charges about 250 px, then stops for about a second |
+| dilophosaurus | coils before it spits, bites at close range, and steps back when Scout is inside its jaw reach |
 | parrot, owl, swallows, vulture | hang over the player (0.25-0.6 s) before each dive, pitched nose-down, wings flared (their windup rows) |
 | kiwi, chickens, penguins | skittish, or taking turns |
 
@@ -151,6 +151,28 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@203 --player-holds none@204
 ```
 
+The Treetops parrot strikes with its beak. The Canopy owl lands talons
+first. On Hard, the first strike did 2 HP for the parrot and 4 HP for
+the owl. Scout stepped out of each dive and returned a blade hit at
+full health at ticks 162 and 240, respectively.
+
+The swallows share a short peck. The European swallow used to pass the
+center of Scout's body just before the attack and fly to the side its
+beak faced away from. Its approach now uses the facing of the strike.
+Both swallows landed their first peck in each direction on the flat
+review floor. `a_diving_bird_aims_into_its_turn_band_with_its_committed_facing`
+checks the approach.
+The app tests passed the Rookery pickup and drop, the paired carry on
+The Run, and the paired pickup and drop after a rollback at `c59316a162`.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  primeval_treetops player target/parrot-counter.png 864x486 \
+  --renderer plane --player-at 664.94946,385.81702@40 --at-tick 103 --frames 27 --stride 3 \
+  --player-holds left@119 --player-holds none@136 --player-holds right@141 --player-holds none@159 \
+  --player-holds attack@160 --player-holds none@161
+```
+
 ### Heavy charges
 
 On The Run the Pachycephalosaurus plants for its tell, runs low, and
@@ -182,6 +204,31 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@173 --player-holds none@174
 ```
 
+### Dilophosaurus
+
+The spit now leaves the mouth as the jaws open. The first shot in
+each direction hit stationary Scout for 2 HP on Hard in the Tar Pits.
+It also hit Scout on the upper walkway in The Run. At close
+range, the dinosaur bites instead. On the flat review floor Scout
+started inside its reach. It stepped back and landed its first bite at
+tick 97. In the first test of the authored bite, it missed its first
+five attempts from that position.
+The controller waits for the bite and its recovery before it starts a
+spit warning. `a_skirmisher_makes_space_and_finishes_a_melee_move_before_aiming`
+checks this sequence.
+
+In the Tar Pits, Scout jumped over the spit, closed the gap, and
+interrupted the next bite at tick 162 with 60 HP. In a close start,
+Scout stepped out of the bite and returned a hit at tick 89 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  primeval_tar_pits player target/dilo-spit-counter.png 864x486 \
+  --renderer plane --player-at 459.3976,554@40 --at-tick 89 --frames 29 --stride 3 \
+  --player-holds jump@119 --player-holds none@146 --player-holds left@148 --player-holds none@157 \
+  --player-holds attack@160 --player-holds none@161
+```
+
 ## Castle Godwin (done 2026-10-30)
 
 - **New characters:**
@@ -193,6 +240,93 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
 - **The attack hound** bites standing; coming in at a run it lunges (a crouch, then a low 180 px spring; `movesets/evil_attack_hound.ron`).
 
 Tests: `castle_godwin_variants` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
+
+### Conscripts
+
+In the Gatehouse baseline, the Risen Conscript hurt Scout on contact at
+tick 117. The game then ignored its grab at tick 132. The Conscript now
+plants for the warning, takes one step into the grab, and lowers its arms
+in recovery. Its reaching hands hit at tick 118 for 2 HP on Hard. It
+also landed a grab in the opposite direction on the flat review floor.
+Scout stepped away in the Gatehouse and hit during recovery at tick 150
+with 60 HP.
+
+The Crawling Conscript reaches along the floor and lies flat
+afterward. It backed out from a close start on the flat review floor
+and hit at tick 150. It landed on the opposite side in a second take.
+Scout jumped over the grab and returned a hit at tick 190 with 60 HP.
+In the Catacombs, the Failed Prototype hit Scout before the crawler's
+hands reached him. Scout was still protected from that hit when the
+grab reached him at tick 294.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_gatehouse player target/risen-counter.png 864x486 \
+  --renderer plane --player-at 307.2917,662.5@40 --at-tick 94 --frames 25 --stride 3 \
+  --player-holds left@109 --player-holds none@124 --player-holds right@129 --player-holds none@146 \
+  --player-holds attack@148 --player-holds none@149
+```
+
+### Attack Hound
+
+In the Gatehouse baseline, the Hound hurt Scout on contact before it
+could finish its standing bite. Its jaws now deal damage at the snap.
+The Gatehouse snap hit at tick 185 for 2 HP on Hard. The same snap
+landed in the other direction on the review floor. Scout stepped away
+and hit back in the Gatehouse at tick 208 with 60 HP.
+
+The running lunge uses the raised jaws on launch and the lowered jaws
+on landing. It crouches for the spring and draws its head back for the
+standing snap. The lunge did 4 HP on Hard in each direction. On the flat
+review floor Scout jumped it and hit during recovery at tick 152 with
+60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_gatehouse player target/hound-counter.png 864x486 \
+  --renderer plane --player-at 881,671@40 --at-tick 160 --frames 22 --stride 3 \
+  --player-holds left@174 --player-holds none@187 --player-holds right@193 --player-holds none@205 \
+  --player-holds attack@206 --player-holds none@207
+```
+
+### Failed Prototype
+
+The standing attack brings one claw down. The running attack rears,
+then lunges with both claws. An early test of the running strike passed
+over standing Scout at close range. The lower leap landed for 4 HP on
+Hard in both directions in the Catacombs. The single-claw attack
+landed from both sides on the review floor. Scout stepped away from it
+and hit back at tick 137 with 60 HP. In the Catacombs, Scout ran out of
+the lunge's path, returned, and hit during recovery at tick 152 with
+60 HP.
+
+The Hound and Prototype use the preparation in each attack clip. The
+app tests check that both running attacks cover ground after the warning.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  evil_catacombs player target/prototype-counter.png 864x486 \
+  --renderer plane --player-at 1081,482.25@40 --at-tick 95 --frames 24 --stride 3 \
+  --player-holds left@100 --player-holds none@137 --player-holds right@139 --player-holds none@149 \
+  --player-holds attack@150 --player-holds none@151
+```
+
+### Enforcer
+
+The Barracks Enforcer used to hurt Scout on body contact before its
+strike could land. Its overhand hits with the fist after a short step.
+The running front kick raises the knee and commits from farther away.
+The boot landed in both directions for 4 HP on Hard. Scout stepped
+out of the overhand and hit back at tick 91 with 60 HP. On the review
+floor Scout stepped out of the kick and hit back at tick 285 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_barracks player target/enforcer-overhand-counter.png 864x486 \
+  --renderer plane --player-at 483.08337,663.6@40 --at-tick 40 --frames 24 --stride 3 \
+  --player-holds left@49 --player-holds none@64 --player-holds right@76 \
+  --player-holds attack@89 --player-holds none@90
+```
 
 ## GNU-ton's works (2026-10-30)
 
@@ -257,4 +391,6 @@ Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `doc
   provoked it fights as `Smash`. The other skirmisher profiles have no
   notice art or cue yet and keep fighting on first sight.
   [ENEMY-NOTICE](../queue.md#enemy-notice--complete-first-sight-beats-on-the-existing-brain-paths---done-2026-11-18).
-- **Footsies and a running attack don't mix.** Holding in a band slows a body out of its run, so a pouncer should hit and run instead.
+- **Running attacks need an approach.** Holding in a band slows the
+  body. The Enforcer can use its running kick after it leaves that
+  band and closes the distance.

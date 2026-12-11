@@ -1,0 +1,58 @@
+// An overhand from a stand and a front kick from a run.
+(
+    schema_version: 1,
+    entities: [(
+        id: "npc_fascist_enforcer",
+        contracts: (moveset: Some((
+            verbs: {"attack": "enforcer_overhand", "attack_dash": "enforcer_boot"},
+            moves: [
+                (
+                    id: "enforcer_overhand",
+                    display_name: Some("Overhand"),
+                    clip: (clip: "punch", fallbacks: ["slash"]),
+                    duration_s: 0.80,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.40, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.40, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (29.0, 2.0), half_extents: (9.0, 9.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 165.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.22)),
+                        )]),
+                        (start_s: 0.60, end_s: 0.80, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.40, kind: Impulse(local: (120.0, 0.0), mode: SetSide)),
+                        (at_s: 0.40, kind: HoldVelocity(seconds: 0.13)),
+                        (at_s: 0.53, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ),
+                (
+                    id: "enforcer_boot",
+                    display_name: Some("Front Kick"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 0.96,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.36, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.36, end_s: 0.72, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (26.0, 8.0), half_extents: (8.0, 8.0)),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 203.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)),
+                        )]),
+                        (start_s: 0.72, end_s: 0.96, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.36, kind: Impulse(local: (260.0, 0.0), mode: Set)),
+                        (at_s: 0.36, kind: HoldVelocity(seconds: 0.14)),
+                        (at_s: 0.50, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ),
+            ],
+        ))),
+    )],
+)

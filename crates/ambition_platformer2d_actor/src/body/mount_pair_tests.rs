@@ -174,6 +174,7 @@ fn spawn_pair(app: &mut App, mount_alive: bool, rider_alive: bool) -> (Entity, E
             orbit_drift_rad_s: 0.6,
             ranged_volley: None,
             notice_s: 0.0,
+            backs_out_of_melee_gap: false,
         },
         state: SkirmisherState::default(),
     });

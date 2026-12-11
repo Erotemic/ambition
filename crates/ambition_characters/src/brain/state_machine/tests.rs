@@ -540,6 +540,42 @@ fn skirmisher_volley_warns_fires_and_cools_without_extra_shots() {
 }
 
 #[test]
+fn a_skirmisher_makes_space_and_finishes_a_melee_move_before_aiming() {
+    let cfg = SkirmisherCfg {
+        ranged_volley: Some(super::super::RangedVolley { windup_s: 0.5, firing_s: 0.2, recovery_s: 1.0 }),
+        backs_out_of_melee_gap: true,
+        ..SkirmisherCfg::RANGER_DEFAULT
+    };
+    let mut state = SkirmisherState::default();
+    let mut snapshot = snap_at(0.0, 10.0);
+    snapshot.melee_gap_px = 32.0;
+    snapshot.melee_reach = Some(64.0);
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
+
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(out.locomotion.x < 0.0);
+    assert!(!out.melee_pressed);
+
+    snapshot.target_pos.x = 50.0;
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(out.melee_pressed);
+
+    snapshot.target_pos.x = 150.0;
+    snapshot.attack_active_remaining = 0.1;
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(!out.ranged_aim_held);
+
+    snapshot.attack_active_remaining = 0.0;
+    snapshot.attack_recover_remaining = 0.1;
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(!out.ranged_aim_held);
+
+    snapshot.attack_recover_remaining = 0.0;
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(out.ranged_aim_held);
+}
+
+#[test]
 fn skirmisher_volley_locks_firing_lane_and_does_not_retarget() {
     let mut sm = StateMachineCfg::Skirmisher {
         cfg: SkirmisherCfg {
@@ -1289,6 +1325,29 @@ fn a_blocked_dive_ends_in_recovery() {
 
     tick_aerial(&aerial_cfg(1.0), &mut state, &snapshot, &mut out);
     assert_eq!(state.phase, AerialPhase::Recover);
+}
+
+#[test]
+fn a_diving_bird_aims_into_its_turn_band_with_its_committed_facing() {
+    let mut state = AerialState {
+        phase: AerialPhase::Dive,
+        initialized: true,
+        noticed: true,
+        ..AerialState::default()
+    };
+    let mut snapshot = BrainSnapshot::idle();
+    snapshot.actor_pos = ae::Vec2::new(-0.5, -18.0);
+    snapshot.actor_facing = -1.0;
+    snapshot.actor_half_width = 10.0;
+    snapshot.target_alive = true;
+    snapshot.melee_reach = Some(26.0);
+    snapshot.melee_gap_px = 12.0;
+    let mut out = crate::actor::control::ActorControlFrame::default();
+
+    tick_aerial(&aerial_cfg(1.0), &mut state, &snapshot, &mut out);
+    assert!(out.melee_pressed);
+    assert_eq!(out.facing, -1.0);
+    assert!(state.waypoint.x > snapshot.target_pos.x);
 }
 
 #[test]

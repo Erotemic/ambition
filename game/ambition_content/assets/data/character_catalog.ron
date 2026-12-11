@@ -683,7 +683,12 @@
         "dilophosaurus_spit": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.26, active_s: 0.10, recover_s: 0.38, damage: 2, reach_px: 40.0)),
-            ranged: Some(Rock(speed: 420.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 420.0,
+                damage: 1,
+                discharge: Some((muzzle: Offset(x: 0.59, y: -0.14), recoil: 24.0)),
+            ))),
         ),
         // A charge (Jon 2026-10-30: "telegraph, attack" as Hollow Knight's
         // enemies do): it stands with its dome aimed and a foot scraping (its
@@ -1535,6 +1540,22 @@
             melee: None,
             ranged: None,
             special: None,
+        ),
+        "power_creep_1_strike": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.4, active_s: 0.22, recover_s: 0.38, damage: 1, reach_px: 32.0)),
+        ),
+        "power_creep_2_strike": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.48, active_s: 0.3, recover_s: 0.42, damage: 2, reach_px: 60.0)),
+        ),
+        "power_creep_3_strike": (
+            move_style: WalkHeavy,
+            melee: Some(Swipe(windup_s: 0.6, active_s: 0.4, recover_s: 0.4, damage: 3, reach_px: 103.0)),
+        ),
+        "power_creep_4_strike": (
+            move_style: WalkHeavy,
+            melee: Some(Swipe(windup_s: 0.78, active_s: 0.5, recover_s: 0.52, damage: 7, reach_px: 166.0)),
         ),
         "striker_swipe": (
             move_style: Walk,
@@ -3197,7 +3218,6 @@
             // THE BODY. A bird states its own flight: `body_kind: Floating` is a
             // footprint fact and is not locomotion authority.
             locomotion: Some((run_speed: 240.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.55, amount: 1)),
             // It stalks to an altitude above its target, dives, pecks on contact and
             // peels off to recover. A stochastic parrot repeats what it hears and
             // squawks what it sees, so it relays sightings with the crew it flies with.
@@ -6044,7 +6064,6 @@
             // the hall's placement, not what he is able to do.
             default_action_set: "striker_swipe",
             locomotion: Some((run_speed: 260.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 640.0,
@@ -6055,7 +6074,7 @@
                 // swing, and steps out again; it climbs after you; hit, it gives ground.
                 navigates: true,
                 retreat_after_swing_s: 0.3,
-                tactics: (notice_s: 0.5, lurk_px: 80.0, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.9)), flinch_back_s: 0.25),
+                tactics: (notice_s: 0.5, lurk_px: 80.0, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.9)), flinch_back_s: 0.25, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
             tags: ["enemy", "evil", "minion"],
@@ -8701,7 +8720,6 @@
             default_action_set: "owl_talons",
             // A bird states its own flight, as the parrot does.
             locomotion: Some((run_speed: 185.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.55, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 620.0,
@@ -8942,7 +8960,6 @@
                 tactics: (dive_tell_s: 0.25),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion", "swallow"],
             cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
         barks: (
@@ -8980,7 +8997,6 @@
                 tactics: (dive_tell_s: 0.25),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion", "swallow"],
             cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
         barks: (
@@ -9675,10 +9691,9 @@
                 // coils with its jaws wide (its windup row), spits, and is open.
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.2, recovery_s: 1.0)),
                 // It raises its frill and screeches when it first sees you.
-                tactics: (notice_s: 0.4),
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "dinosaur"],
             cues: (notice: Some("enemy.dilophosaurus.notice"), tell: Some("enemy.dilophosaurus.tell"), swing: Some("enemy.dilophosaurus.swing")),
         barks: (
@@ -13520,7 +13535,6 @@
             composition: None,
             default_action_set: "striker_swipe",
             locomotion: Some((run_speed: 330.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 720.0,
@@ -13533,7 +13547,7 @@
                 // A skittering pack: it hops after you onto a platform, bites and
                 // darts off, scatters when hit, and the pack takes turns.
                 navigates: true,
-                tactics: (notice_s: 0.5, lurk_px: 90.0, waits_its_turn: true, flinch_back_s: 0.3),
+                tactics: (notice_s: 0.5, lurk_px: 90.0, waits_its_turn: true, flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "evil", "monster", "minion"],
@@ -13544,6 +13558,110 @@
             hall: ["They said I was number seven. Number eight never came out.", "AWOO. No. Wrong. Again: awoo."],
         ),
         hall_dialogue_id: Some("hall_npc_evil_failed_prototype"),
+        ),
+        "power_creep_1": (
+            display_name: "Power Creep I",
+            manifest: "sprites/full/power_creep_1_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(24.0),
+            default_action_set: "power_creep_1_strike",
+            locomotion: Some((run_speed: 115.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            contact_damage: None,
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 375.0,
+                attack_range: 32.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.8,
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.5, lurk_px: 68.0),
+            )),
+            max_health: Some(1),
+            mass: Some(0.5),
+            tags: ["enemy", "beast", "quadruped", "no_hands", "power_creep"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            authoring_description: "A small Power Creep with a weak bite.",
+            barks: (on_hit: ["*a small squeak*"], idle: ["*a whimper*"]),
+        ),
+        "power_creep_2": (
+            display_name: "Power Creep II",
+            manifest: "sprites/full/power_creep_2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(48.0),
+            default_action_set: "power_creep_2_strike",
+            locomotion: Some((run_speed: 165.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            contact_damage: Some((strength: 0.6, amount: 1)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 450.0,
+                attack_range: 60.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.8,
+                attack_cooldown_s: 0.75,
+                tactics: (notice_s: 0.6, lurk_px: 88.0),
+            )),
+            max_health: Some(5),
+            mass: Some(2.5),
+            tags: ["enemy", "beast", "quadruped", "no_hands", "power_creep"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            authoring_description: "A larger Power Creep with a heavy foreclaw.",
+            barks: (on_hit: ["*a crackle*"], idle: ["*a low growl*"]),
+        ),
+        "power_creep_3": (
+            display_name: "Power Creep III",
+            manifest: "sprites/full/power_creep_3_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(85.0),
+            default_action_set: "power_creep_3_strike",
+            locomotion: Some((run_speed: 190.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            contact_damage: Some((strength: 0.7, amount: 1)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 525.0,
+                attack_range: 103.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.8,
+                attack_cooldown_s: 0.8,
+                tactics: (notice_s: 0.7, lurk_px: 115.0),
+            )),
+            max_health: Some(12),
+            mass: Some(7.0),
+            tags: ["enemy", "beast", "quadruped", "no_hands", "power_creep"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            authoring_description: "An armored Power Creep with a charged claw.",
+            barks: (on_hit: ["*a crackle*"], idle: ["*a low growl*"]),
+        ),
+        "power_creep_4": (
+            display_name: "Power Creep IV",
+            manifest: "sprites/full/power_creep_4_spritesheet.ron",
+            tier: Basement,
+            body_kind: Wide,
+            standing_height: Some(150.0),
+            default_action_set: "power_creep_4_strike",
+            locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            contact_damage: Some((strength: 1.0, amount: 2)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 600.0,
+                attack_range: 166.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.8,
+                attack_cooldown_s: 1.05,
+                tactics: (notice_s: 0.8, lurk_px: 190.0),
+            )),
+            max_health: Some(30),
+            mass: Some(24.0),
+            tags: ["enemy", "beast", "quadruped", "no_hands", "power_creep"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            authoring_description: "A hulking Power Creep with massive forelimbs, a constant electrical corona, and a devastating ground strike.",
+            barks: (on_hit: ["*a crackle*"], idle: ["*a low growl*"]),
         ),
         // The Attack Hound: the regime's guard dog, drawn on the house dogs'
         // rig, with a spiked collar and the regime's tag. Fast and low; it
@@ -13559,7 +13677,6 @@
             default_action_set: "evil_hound_bite",
             locomotion: Some((run_speed: 380.0, move_style: Walk, baseline_free_flight: Some(false))),
             abilities: Some([Walk, Jump, Attack]),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 820.0,
@@ -13572,7 +13689,7 @@
                 // The hunter: it leaps up after you, bites, runs, and comes again; hit,
                 // it springs back.
                 navigates: true,
-                tactics: (notice_s: 0.4, lurk_px: 110.0, waits_its_turn: true, flinch_back_s: 0.4),
+                tactics: (notice_s: 0.4, lurk_px: 110.0, waits_its_turn: true, flinch_back_s: 0.4, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
             tags: ["enemy", "evil", "animal", "dog", "quadruped"],
@@ -13640,7 +13757,6 @@
             composition: None,
             default_action_set: "evil_zombie_bite",
             locomotion: Some((run_speed: 95.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.4, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 560.0,
@@ -13651,7 +13767,7 @@
                 shares_sightings: false,
                 // Relentless and slow: it never backs off, but a horde spreads out,
                 // and it waits under a ledge you stand on, groaning, to one side.
-                tactics: (notice_s: 0.6, lurk_px: 70.0, waits_its_turn: true),
+                tactics: (notice_s: 0.6, lurk_px: 70.0, waits_its_turn: true, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
             tags: ["enemy", "evil", "undead", "minion"],
@@ -13679,7 +13795,6 @@
             default_action_set: "evil_crawler_lunge",
             locomotion: Some((run_speed: 70.0, move_style: WalkHeavy, baseline_free_flight: Some(false))),
             abilities: Some([Walk, Attack]),
-            contact_damage: Some((strength: 0.3, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 360.0,
@@ -13690,7 +13805,7 @@
                 shares_sightings: false,
                 // The lurker: it lies still out of your reach and waits for you to
                 // come to it, then lunges along the floor; a pack takes turns.
-                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6))),
+                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6)), backs_out_of_melee_gap: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "evil", "undead", "minion"],

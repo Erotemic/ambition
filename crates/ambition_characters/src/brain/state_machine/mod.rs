@@ -773,14 +773,11 @@ fn tick_melee_brute(
         crate::actor::ai::CharacterAiIntent::Attack { .. } => {
             let toward = local_target_side(snapshot);
             out.facing = snapshot.face_toward(toward);
-            // The target must clear the turn band before the body can face it.
-            let target_behind = out.facing * toward < 0.0;
-            if tactics.backs_out_of_melee_gap && !swinging
-                && (toward.abs() < snapshot.melee_gap_px || target_behind)
-            {
-                let away = if toward == 0.0 { -snapshot.actor_facing } else { -toward.signum() };
-                out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(away * cfg.chase_speed, 0.0));
-                return;
+            if tactics.backs_out_of_melee_gap && !swinging {
+                if let Some(away) = melee_backstep(snapshot, toward, out.facing) {
+                    out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(away * cfg.chase_speed, 0.0));
+                    return;
+                }
             }
             // Brain wants to start an attack windup if the cooldown
             // is clear. The ActionSet's attack spec timing then
@@ -798,6 +795,12 @@ fn tick_melee_brute(
             }
         }
     }
+}
+
+/// Make space for the strike or for a turn toward the target.
+fn melee_backstep(snapshot: &BrainSnapshot, toward: f32, facing: f32) -> Option<f32> {
+    (toward.abs() < snapshot.melee_gap_px || facing * toward < 0.0)
+        .then(|| -toward.signum_or(snapshot.actor_facing))
 }
 
 /// How long footsies hold before the `swings`th commit: the authored wait,
@@ -872,6 +875,7 @@ pub struct SkirmisherCfg {
     /// Seconds it stands, facing its foe, when it first sees it: its notice
     /// ([`super::MeleeTactics::notice_s`]). 0 is none.
     pub notice_s: f32,
+    pub backs_out_of_melee_gap: bool,
 }
 
 impl SkirmisherCfg {
@@ -884,6 +888,7 @@ impl SkirmisherCfg {
         orbit_drift_rad_s: 0.6,
         ranged_volley: None,
         notice_s: 0.0,
+        backs_out_of_melee_gap: false,
     };
 }
 
@@ -1065,6 +1070,12 @@ fn tick_skirmisher(
         out.facing = snapshot.face_toward(to_target_local.x);
         return;
     }
+    // A volley starts after the melee move releases the body.
+    if snapshot.attack_windup_remaining > 0.0 || snapshot.attack_active_remaining > 0.0
+        || snapshot.attack_recover_remaining > 0.0
+    {
+        return;
+    }
     // Compute the actor's desired position offset from the target.
     // The horizontal component sweeps the full ±standoff range so
     // shark-riders fan out left and right of the player. The
@@ -1098,10 +1109,18 @@ fn tick_skirmisher(
     let volley_busy = matches!(state.volley_phase, RangedVolleyPhase::Windup { .. } | RangedVolleyPhase::Firing { .. });
     if let (Some(reach), false) = (snapshot.melee_reach, volley_busy) {
         if raw_dist <= reach {
-            out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0
-                && snapshot.attack_windup_remaining <= 0.0
-                && snapshot.attack_active_remaining <= 0.0
-                && snapshot.attack_recover_remaining <= 0.0;
+            if cfg.backs_out_of_melee_gap {
+                if let Some(away) = melee_backstep(snapshot, to_target_local.x, out.facing) {
+                    let backstep = ae::LocalAxes::new(away * cfg.strafe_speed, 0.0);
+                    if snapshot.actor_aerial {
+                        out.velocity_target = frame_to_world(snapshot, backstep);
+                    } else {
+                        out.locomotion = snapshot.locomotion_for(backstep);
+                    }
+                    return;
+                }
+            }
+            out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0;
             return;
         }
     }
@@ -1532,6 +1551,9 @@ fn tick_aerial(
     *out = crate::actor::control::ActorControlFrame::neutral();
     let pos = snapshot.actor_pos;
     let now = snapshot.sim_time;
+    if snapshot.target_alive {
+        out.facing = snapshot.face_toward(local_target_side(snapshot));
+    }
 
     if cfg.aggressiveness > 0.0 {
         tick_aerial_hostile(cfg, state, snapshot, out, pos, now);
@@ -1539,14 +1561,11 @@ fn tick_aerial(
         tick_aerial_lively(cfg, state, snapshot, out, pos, now);
     }
 
-    // Face the target if engaged, else the direction of travel. A velocity is
-    // not a distance, so travel keeps the minimum band rather than the body's.
-    out.facing = if snapshot.target_alive {
-        snapshot.face_toward(frame_to_local(snapshot, ae::WorldVec2(snapshot.target_pos - pos)).x)
-    } else {
+    // A travel direction uses the minimum turn band.
+    if !snapshot.target_alive {
         let travel = frame_to_local(snapshot, out.velocity_target).x;
-        crate::brain::face_toward(snapshot.actor_facing, travel, 0.0)
-    };
+        out.facing = crate::brain::face_toward(snapshot.actor_facing, travel, 0.0);
+    }
 }
 
 fn tick_aerial_lively(
@@ -1727,9 +1746,9 @@ fn tick_aerial_hostile(
             out.jump_pressed = from_foe.y < -attack_range;
             if dist <= attack_range && snapshot.attack_cooldown_remaining <= 0.0 {
                 out.melee_pressed = true;
-                let side = from_foe.x.signum_or(-snapshot.actor_facing);
                 let gap = 0.5 * (snapshot.melee_gap_px + attack_range);
-                state.waypoint = target + frame_to_world(snapshot, ae::LocalAxes::new(side * gap, 0.0)).vec();
+                // Use the committed facing when the dive crosses the target in the turn band.
+                state.waypoint = target + frame_to_world(snapshot, ae::LocalAxes::new(-out.facing * gap, 0.0)).vec();
                 state.phase = AerialPhase::Strike;
             } else {
                 // Exit a dive that a solid surface stops.

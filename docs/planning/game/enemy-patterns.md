@@ -128,6 +128,14 @@ kicks each have a strike region over the native contact pose. The
 Kiwi's first peck replaced the contact hit on the Trailhead. The Shoebill
 landed its bill strike on the flat review floor.
 
+### Aerial approach
+
+The Treetops Vulture used to spend the rest of its dive above the
+walkway while Scout stood below it. It now asks for the usual one-way
+drop during a steep dive. The same room take shows it below the walkway
+and in range to start its bite. A stalled dive ends in recovery.
+`a_blocked_dive_ends_in_recovery` checks that transition.
+
 ## Castle Godwin (done 2026-10-30)
 
 - **New characters:**

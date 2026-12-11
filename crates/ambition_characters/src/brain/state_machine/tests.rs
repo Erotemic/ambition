@@ -1208,6 +1208,7 @@ fn aerial_hostile_stalks_dives_pecks_then_recovers() {
     for i in 0..900 {
         let mut s = BrainSnapshot::idle();
         s.actor_pos = pos;
+        s.actor_vel = out.velocity_target.vec();
         s.target_pos = target;
         s.target_alive = true;
         s.sim_time = i as f32 * dt;
@@ -1249,6 +1250,7 @@ fn aerial_hangs_still_for_its_tell_before_it_dives() {
     for i in 0..900 {
         let mut s = BrainSnapshot::idle();
         s.actor_pos = pos;
+        s.actor_vel = out.velocity_target.vec();
         s.target_pos = target;
         s.target_alive = true;
         s.sim_time = i as f32 * dt;
@@ -1269,6 +1271,24 @@ fn aerial_hangs_still_for_its_tell_before_it_dives() {
     assert!((28..=32).contains(&tell_ticks), "it told for about 0.5 s (30 ticks): {tell_ticks}");
     assert!(fastest_tell < 30.0, "it hangs nearly still while it tells: {fastest_tell}");
     assert!(pecked, "then it dives and pecks");
+}
+
+#[test]
+fn a_blocked_dive_ends_in_recovery() {
+    let mut state = AerialState {
+        phase: AerialPhase::Dive,
+        initialized: true,
+        noticed: true,
+        ..AerialState::default()
+    };
+    let mut snapshot = BrainSnapshot::idle();
+    snapshot.target_alive = true;
+    snapshot.target_pos = ae::Vec2::new(10.0, 300.0);
+    snapshot.sim_time = 1.0;
+    let mut out = crate::actor::control::ActorControlFrame::default();
+
+    tick_aerial(&aerial_cfg(1.0), &mut state, &snapshot, &mut out);
+    assert_eq!(state.phase, AerialPhase::Recover);
 }
 
 // ── ADR 0034 increment 1: what each brain needs supplied ─────────────────────

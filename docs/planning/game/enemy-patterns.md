@@ -267,6 +267,26 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@148 --player-holds none@149
 ```
 
+### Attack Hound
+
+In the Gatehouse baseline, the Hound hurt Scout on contact before it
+could finish its standing bite. Its jaws now deal damage at the snap.
+The Gatehouse snap hit at tick 185 for 2 HP on Hard. The same snap
+landed in the other direction on the review floor. Scout stepped away
+and hit back in the Gatehouse at tick 208 with 60 HP.
+
+The running lunge uses the raised jaws on launch and the lowered jaws
+on landing. The lunge did 4 HP on Hard in each direction. On the flat review floor Scout
+jumped it and hit during recovery at tick 152 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_gatehouse player target/hound-counter.png 864x486 \
+  --renderer plane --player-at 881,671@40 --at-tick 160 --frames 22 --stride 3 \
+  --player-holds left@174 --player-holds none@187 --player-holds right@193 --player-holds none@205 \
+  --player-holds attack@206 --player-holds none@207
+```
+
 ## GNU-ton's works (2026-10-30)
 
 A puzzle level, so few enemies (Jon: "light on enemies"):

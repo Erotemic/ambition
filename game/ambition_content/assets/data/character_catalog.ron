@@ -13559,7 +13559,6 @@
             default_action_set: "evil_hound_bite",
             locomotion: Some((run_speed: 380.0, move_style: Walk, baseline_free_flight: Some(false))),
             abilities: Some([Walk, Jump, Attack]),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 820.0,
@@ -13572,7 +13571,7 @@
                 // The hunter: it leaps up after you, bites, runs, and comes again; hit,
                 // it springs back.
                 navigates: true,
-                tactics: (notice_s: 0.4, lurk_px: 110.0, waits_its_turn: true, flinch_back_s: 0.4),
+                tactics: (notice_s: 0.4, lurk_px: 110.0, waits_its_turn: true, flinch_back_s: 0.4, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
             tags: ["enemy", "evil", "animal", "dog", "quadruped"],

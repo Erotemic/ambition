@@ -533,6 +533,11 @@ landed their grab in each direction. Scout stepped out of the Risen
 Conscript's grab and hit during recovery at full health in the Gatehouse.
 [Live review](enemy-patterns.md#conscripts).
 
+**Attack Hound.** The standing snap and running lunge use the jaw
+poses for contact. Scout stepped away from the snap and jumped the
+lunge, then hit during recovery at full health in each take.
+[Live review](enemy-patterns.md#attack-hound).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

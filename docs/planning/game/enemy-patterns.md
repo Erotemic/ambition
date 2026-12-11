@@ -845,6 +845,29 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@159 --player-holds attack@181 --player-holds none@182
 ```
 
+## Cave Bear and Diprotodon
+
+The cave bear rears, steps forward, and brings its paws to the floor.
+The diprotodon rocks back, lowers its head, and shoves with its muzzle.
+The mass of each animal gives it armor during the drive. Its recovery
+leaves time for a return strike.
+
+In Ice Age Europe on Hard, the bear's paws dealt 6 at tick 146 from each
+side. The old attack first hit at tick 250 in the same setup. In Sahul,
+the first revision of the diprotodon's head shove passed above Scout.
+The lowered muzzle dealt 6 at tick 150 from each side. Scout jumped
+the first strike and hit the bear at tick 177 and the diprotodon at
+tick 183 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_sahul \
+  player target/diprotodon-response.png 864x486 --renderer plane \
+  --player-at 2085,541@40 --at-tick 126 --frames 25 --stride 3 --art-snapshot \
+  --player-holds jump@140 --player-holds none@156 --player-holds right@161 \
+  --player-holds none@170 --player-holds left@174 --player-holds none@176 \
+  --player-holds attack@181 --player-holds none@182
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

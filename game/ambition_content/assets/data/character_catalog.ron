@@ -1240,7 +1240,6 @@
         ),
         "cave_bear_maul": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.8, active_s: 0.2, recover_s: 1.0, damage: 3, reach_px: 64.0, armored: true)),
         ),
         "viking_raider_chop": (
             move_style: Walk,
@@ -1285,7 +1284,6 @@
         ),
         "diprotodon_shove": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.8, active_s: 0.35, recover_s: 1.1, damage: 3, reach_px: 70.0, step_px: 0.0, rush_px: 200.0, armored: true)),
         ),
         "megalania_lunge": (
             move_style: Walk,
@@ -2846,9 +2844,7 @@
         ),
         hall_dialogue_id: Some("hall_npc_tech_bro_disruptor"),
         ),
-        // The political-compass baron: a literal bear on two legs, the right
-        // pole of the faction joke (docs/storylines/cannon_expansions.md F6).
-        // Hall exhibit for now; no world placement yet.
+        // Coal supplier for the Frontier railway.
         "npc_coal_bear": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Coal Bear",
@@ -12625,11 +12621,10 @@
                 chase_effort: 0.8,
                 // Up, down, and a long moment on all fours: the opening.
                 attack_cooldown_s: 1.0,
-                tactics: (notice_s: 0.6, footsies: Some((hold_px: 120.0, wait_s: 0.8))),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
             )),
             max_health: Some(8),
             mass: Some(6.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "ice_age", "bear"],
         barks: (
             on_hit: ["GRAWR!", "I was having a nap. For the winter."],
@@ -12903,7 +12898,6 @@
             composition: None,
             default_action_set: "diprotodon_shove",
             locomotion: Some((run_speed: 90.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.7, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,
@@ -12912,7 +12906,7 @@
                 chase_effort: 0.7,
                 // Slow between shoves: the gap is the opening.
                 attack_cooldown_s: 1.2,
-                tactics: (notice_s: 0.7, footsies: Some((hold_px: 170.0, wait_s: 0.9))),
+                tactics: (notice_s: 0.7, backs_out_of_melee_gap: true),
             )),
             max_health: Some(10),
             mass: Some(7.0),

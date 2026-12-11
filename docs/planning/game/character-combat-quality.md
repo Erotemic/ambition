@@ -675,6 +675,11 @@ before driving its horn forward. Scout can jump each strike and hit before
 the animal can attack again.
 [Live review](enemy-patterns.md#hippo-woolly-mammoth-and-indus-unicorn).
 
+**Cave Bear and Diprotodon.** The bear rears and drops its paws. The
+diprotodon lowers its muzzle and drives forward. Scout can jump each
+strike and hit during recovery. The attack parts supply the hit regions.
+[Live review](enemy-patterns.md#cave-bear-and-diprotodon).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

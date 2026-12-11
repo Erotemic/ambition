@@ -2,6 +2,82 @@
     schema_version: 1,
     entities: [
         (
+            id: "cave_bear",
+            contracts: (moveset: Some((
+                verbs: {"attack": "cave_maul"},
+                moves: [(
+                    id: "cave_maul",
+                    display_name: Some("Cave Bear Maul"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 2.08,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.88, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.64, end_s: 1.04, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.88, end_s: 0.96, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (42.0, 7.0), half_extents: (10.0, 9.0)),
+                            damage: 3, knockback: 190.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.96, end_s: 1.04, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (30.0, 24.0), half_extents: (10.0, 6.0)),
+                            damage: 3, knockback: 190.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.04, end_s: 2.08, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.64, kind: Impulse(local: (98.0, 0.0), mode: Set)),
+                        (at_s: 0.64, kind: HoldVelocity(seconds: 0.40)),
+                        (at_s: 0.88, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.96, kind: Sfx(cue: "player.land.heavy")),
+                        (at_s: 1.04, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "diprotodon",
+            contracts: (moveset: Some((
+                verbs: {"attack": "head_shove"},
+                moves: [(
+                    id: "head_shove",
+                    display_name: Some("Diprotodon Shove"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.84,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.80, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.64, end_s: 1.04, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.80, end_s: 0.88, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (43.0, 2.0), half_extents: (9.0, 9.0)),
+                            damage: 3, knockback: 212.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.88, end_s: 0.96, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (46.0, 3.0), half_extents: (9.0, 9.0)),
+                            damage: 3, knockback: 212.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.96, end_s: 1.04, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (46.0, 1.0), half_extents: (9.0, 9.0)),
+                            damage: 3, knockback: 212.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.04, end_s: 1.84, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.64, kind: Impulse(local: (130.0, 0.0), mode: Set)),
+                        (at_s: 0.64, kind: HoldVelocity(seconds: 0.40)),
+                        (at_s: 0.80, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 1.04, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "indus_unicorn",
             contracts: (moveset: Some((
                 verbs: {"attack": "horn_charge"},

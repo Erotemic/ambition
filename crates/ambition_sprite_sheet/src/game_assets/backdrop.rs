@@ -5,17 +5,29 @@ use ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog;
 use ambition_persistence::settings::VisualQualityBudget;
 use ambition_platformer2d_world::rooms::{BackdropLayers, RoomMetadata};
 use bevy::prelude::*;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 /// A recipe refers to source art, not to another recipe. The base supplies
 /// each slot that has no override. No new images belong to a recipe.
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BackdropRecipe {
     pub base: String,
     #[serde(default)]
     pub layers: BackdropLayers,
+    #[serde(default)]
+    pub spatial: BTreeMap<String, BackdropPlacement>,
+}
+
+/// Room-center coordinates in render units. Positive Y points up.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackdropPlacement {
+    pub center: [f32; 2],
+    pub extent: [f32; 2],
+    /// Positive depth puts the card behind the play plane.
+    pub depth: f32,
 }
 
 fn source_name(value: &str) -> bool {
@@ -32,6 +44,15 @@ impl BackdropRecipe {
                 if !source_name(source) {
                     return Err(format!("Invalid source {source:?} for {key:?}.{}", slot.key()));
                 }
+            }
+        }
+        for (slot, place) in &self.spatial {
+            if !ParallaxLayerAsset::STACK.iter().any(|layer| layer.key() == slot)
+                || !place.center.iter().all(|value| value.is_finite())
+                || !place.extent.iter().all(|value| value.is_finite() && *value > 0.0)
+                || !place.depth.is_finite()
+            {
+                return Err(format!("Invalid spatial placement for backdrop {key:?}.{slot}"));
             }
         }
         Ok(())
@@ -105,6 +126,10 @@ impl BackdropComposition {
 }
 
 impl RoomThemes {
+    pub fn backdrop_placement(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<BackdropPlacement> {
+        self.backdrops.get(theme.key())?.spatial.get(layer.key()).copied()
+    }
+
     /// Resolve both states of a room. Explicit room overrides apply to each.
     /// If either state needs a stack at low quality, both use stacks.
     pub fn backdrops_for_room(&self, metadata: &RoomMetadata) -> Vec<(ParallaxTheme, BackdropComposition)> {

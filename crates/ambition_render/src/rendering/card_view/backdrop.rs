@@ -1,27 +1,4 @@
-//! Draw the backdrop panels of each view as cards behind the play plane.
-//!
-//! The 2D view composes the backdrop of a room for each view. Each layer is
-//! one finite panel. Its size comes from what the view shows, and it slides
-//! inside its overhang as the camera crosses the room
-//! ([`ParallaxLayerVisual`]). A portal capture has its own copy of a panel,
-//! composed at the mapped anchor of the capture.
-//!
-//! This module draws each of those panels as a card. The card stands at a
-//! distance from the play plane that comes from the parallax factor of its
-//! layer ([`layer_z`]). The card is put on the line of sight of the camera
-//! before its orbit, so that camera sees the 2D composition: a perspective
-//! camera sees the card magnified by its distance, and an oblique
-//! orthographic camera sees it moved along its view direction. An orbit turns
-//! the camera off that line of sight, and the depth of each layer shows.
-//!
-//! The art is never sampled outside its texture. When a turned camera sees
-//! past the edge of a card, the card slides the least distance that covers
-//! the view, and it grows only when the view is larger than the card
-//! ([`cover`]). Its aspect ratio does not change. A tiled card keeps each
-//! texel at its place in the world ([`texels_over`]).
-//!
-//! A panel that is world scenery, and not a view's backdrop, is a world
-//! sprite with `SpatialSceneryDepth`; it is not drawn here.
+//! Draw room backdrops as spatial cards and realize view-relative effects.
 
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_sim_view::PresentedForView;
@@ -29,44 +6,27 @@ use bevy::{camera::visibility::RenderLayers, prelude::*};
 
 use super::{
     card_camera_transform, orbit::CardViewOrbit, CardMeshes, CardPaintDepth, CardProjection, CardScope,
-    CardViewMode, CardViewSettings, TextureQuad, PLAY_PLANE_Z,
+    scenery_paint_depth, CardViewMode, CardViewSettings, TextureQuad, BODY_ORDER_RANGE, CARD_BODY_STEP,
+    PLAY_PLANE_Z,
 };
 use crate::rendering::{
     camera::coverage::{GameplayOutputs, OutputFootprint},
     camera::PresentedViewFrame,
     parallax::{
-        FOREGROUND_PARALLAX_Z, ParallaxLayerVisual, ParallaxPanel, ParallaxWrap, PortalCaptureParallaxLayerVisual,
+        scenery::{HeadOnEye, SceneryLayout},
+        ParallaxLayerVisual, ParallaxPanel, ParallaxWrap, PortalCaptureParallaxLayerVisual,
         TiledParallax,
     },
     per_view::ViewSights,
     retained_entities::RetainedEntities,
 };
 
-/// The distance behind the play plane of a layer that follows half of the
-/// camera's movement.
-const LAYER_DEPTH_UNIT: f32 = 150.0;
-/// The smallest parallax factor that sets a distance. A flat backdrop
-/// (factor 0) stands as far back as the sky.
-const FARTHEST_FACTOR: f32 = 0.1;
-/// The distance of the foreground in front of the play plane.
-const FOREGROUND_DISTANCE: f32 = 140.0;
 /// The largest growth that keeps a turned view covered. Near the horizon the
 /// footprint of a plane has no useful bound.
 const MAX_COVER: f32 = 4.0;
 
 #[derive(Component)]
-pub(super) struct SpatialBackdrop;
-
-/// The z of the card of a layer before `scenery_depth`. A layer that follows
-/// less of the camera stands further behind the play plane. The foreground
-/// stands in front of it.
-fn layer_z(layer: &ParallaxLayerVisual) -> f32 {
-    if layer.z >= FOREGROUND_PARALLAX_Z {
-        return PLAY_PLANE_Z + FOREGROUND_DISTANCE;
-    }
-    let factor = layer.factor.x.clamp(FARTHEST_FACTOR, 1.0);
-    PLAY_PLANE_Z - LAYER_DEPTH_UNIT * (factor.recip() - 1.0)
-}
+pub struct SpatialBackdrop;
 
 /// How one card output sees the play plane: the 2D composition that it
 /// shows, and the line of sight that carries that composition to the depth
@@ -173,7 +133,14 @@ pub(super) struct Output {
     #[cfg(feature = "portal_render")]
     rig: Option<Entity>,
     lens: Lens,
-    footprint: OutputFootprint,
+    compensated_eye: Option<HeadOnEye>,
+    footprint: Option<OutputFootprint>,
+}
+
+impl Output {
+    fn bounds_at_depth(&self, z: f32) -> Option<Rect> {
+        self.footprint.as_ref()?.bounds_at_depth(z)
+    }
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -182,10 +149,13 @@ pub(super) fn realize(
     settings: Res<CardViewSettings>,
     sights: Res<ViewSights>,
     outputs: GameplayOutputs,
+    orbits: Query<&CardViewOrbit>,
+    time: Option<Res<Time>>,
     panels: Query<(
         Entity, &ParallaxPanel, &ParallaxLayerVisual, &Transform, &Visibility,
         Option<&PresentedForView>, Option<&InRoomInstance>, Option<&TiledParallax>, Option<&ParallaxWrap>,
         Option<&PortalCaptureParallaxLayerVisual>,
+        Option<&SceneryLayout>,
     ), Without<SpatialBackdrop>>,
     images: Res<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -203,31 +173,50 @@ pub(super) fn realize(
     drawn_by.clear();
     for output in outputs.coverage() {
         let Some(footprint) = output.cards else { continue };
+        let orbit = orbits.get(output.observer).copied().unwrap_or_default();
+        let compensated_eye = (settings.projection == CardProjection::Orthographic
+            && settings.mode == CardViewMode::SideOn
+            && orbit.yaw_radians == 0.0 && orbit.pitch_radians == 0.0).then(|| HeadOnEye {
+                center: output.frame.plane_center,
+                distance: settings.eye_distance(footprint.logical_size.y * orbit.plane_scale(output.frame.orthographic_scale)),
+            });
         drawn_by.push(Output {
             view: Some(output.observer),
             #[cfg(feature = "portal_render")]
             rig: None,
             lens: Lens::of_view(&settings, output.frame, &footprint, output.plane.as_ref()),
-            footprint,
+            compensated_eye,
+            footprint: Some(footprint),
         });
     }
     #[cfg(feature = "portal_render")]
     if let Some(captures) = captures.as_deref() {
         for (rig, pose, perspective, footprint) in captures.sights() {
-            let Ok(anchor) = rigs.get(rig).map(|rig| rig.parallax_anchor()) else { continue };
+            let Ok(view) = rigs.get(rig) else { continue };
+            let anchor = view.parallax_anchor();
+            let back = pose.rotation * Vec3::Z;
+            let compensated_eye = if !perspective && back.abs_diff_eq(Vec3::Z, 1e-5) {
+                view.parallax_view_height().map(|height| HeadOnEye {
+                    center: anchor, distance: settings.eye_distance(height),
+                })
+            } else {
+                None
+            };
             drawn_by.push(Output {
                 view: None,
                 rig: Some(rig),
                 lens: Lens {
                     from: anchor, to: anchor, scale: 1.0, eye: pose.translation,
-                    back: pose.rotation * Vec3::Z, perspective,
+                    back, perspective,
                 },
+                compensated_eye,
                 footprint,
             });
         }
     }
 
-    for (source, panel, layer, place, visibility, key, stamp, tiled, wrap, capture) in &panels {
+    let elapsed_s = time.map_or(0.0, |time| time.elapsed_secs());
+    for (source, panel, layer, place, visibility, key, stamp, tiled, wrap, capture, layout) in &panels {
         let output = if let Some(_capture) = capture {
             #[cfg(feature = "portal_render")]
             {
@@ -248,16 +237,27 @@ pub(super) fn realize(
         } else {
             images.get(&panel.image).map(|image| image.size().as_vec2())
         };
-        let z = PLAY_PLANE_Z + (layer_z(layer) - PLAY_PLANE_Z) * settings.scenery_depth;
-        let made = output.zip(panel.size).zip(image_size).and_then(|(((output, lens), size), image_size)| {
+        let made = output.zip(image_size).and_then(|((output, lens), image_size)| {
+            if let Some(layout) = layout {
+                let depth = layout.depth() * settings.scenery_depth;
+                let z = PLAY_PLANE_Z - depth;
+                let sample = if let Some(eye) = output.compensated_eye {
+                    layout.project(eye, output.bounds_at_depth(PLAY_PLANE_Z)?, depth, wrap, elapsed_s)?
+                } else {
+                    layout.sample(output.bounds_at_depth(z), wrap, elapsed_s)?
+                };
+                return Some((sample.rect, sample.texels, z, image_size));
+            }
+            let size = panel.size?;
+            let z = PLAY_PLANE_Z - SceneryLayout::depth_from(layer.factor.x, layer.z) * settings.scenery_depth;
             let quad = lens.place(Rect::from_center_size(place.translation.truncate(), size), z)?;
             let about = lens.carry(lens.from, z);
-            let covered = output.footprint.bounds_at_depth(z)
+            let covered = output.bounds_at_depth(z)
                 .map_or(quad, |seen| cover(quad, seen, about, wrap.is_some()));
             let texels = panel.rect.filter(|_| tiled.is_some()).map(|texels| texels_over(covered, quad, texels));
-            Some(((covered, texels), image_size))
+            Some((covered, texels, z, image_size))
         });
-        let Some(((quad, texels), image_size)) = made else {
+        let Some((quad, texels, z, image_size)) = made else {
             if let Some((.., mut visible)) = by_source.get(&source).and_then(|card| cards.get_mut(*card).ok()) {
                 visible.set_if_neq(Visibility::Hidden);
             }
@@ -272,7 +272,7 @@ pub(super) fn realize(
         let material = cache.parallax_material(source, &drawn, image_size, &mut materials);
         let card_place = Transform::from_translation(quad.center().extend(z)).with_scale(quad.size().extend(1.0));
         let scope = CardScope::Backdrop(source);
-        let paint = CardPaintDepth(z + layer.z * 0.001);
+        let paint = CardPaintDepth(scenery_paint_depth(layer.z, BODY_ORDER_RANGE + CARD_BODY_STEP));
         if let Some((mut old_mesh, mut old_material, mut transform, mut global, mut old_scope, mut old_paint, mut visible)) =
             by_source.get(&source).and_then(|card| cards.get_mut(*card).ok())
         {

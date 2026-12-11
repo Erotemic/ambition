@@ -51,61 +51,44 @@ parallax layers. Published/generated binaries are not checked into Git. The
 boss-specific sky parts are positioned by their encounter presentation rather
 than the generic parallax controller.
 
-## Parallax panels
+## Place backdrop layers in a room
 
-`ambition_render::rendering::parallax` presents one world-view-sized panel per
-layer and updates its offset from the relevant camera's visible-world region.
-The panel moves within a finite overhang; it is not an endlessly tiled texture.
-`RUNTIME_PARALLAX_LAYERS` defines depth, motion factors and sizing. Keep those
-values consistent with the sprite-renderer's scene preview when changing the
-authoring composition.
+Perspective shows backdrop cards from the side of the play plane. Each
+finite card has a center, an extent and a depth in room units. The room
+center is (0, 0) and positive Y points up. Positive depth is behind the
+play plane. The card's texture fills its extent.
 
-The foreground is the final layer, in front of gameplay. Lower quality tiers
-can omit layers; the lowest tier selects a published flat backdrop instead of
-live parallax. `ensure_parallax_layers_for_room` requests the assets when
-needed, and the residency policy retires assets when rooms and their neighbors
-no longer use them. A room look may composite two authored sky themes; see
-[room looks](room-looks.md).
+Set `spatial` on a backdrop recipe in `room_themes.json`. Each key is a
+backdrop layer such as `near_background`. Set `center` and `extent` as
+two numbers and `depth` as one number. The default layout uses the room
+size and a 568 × 320 reference view. It sets a card's depth from the old
+parallax factor at preparation. Camera movement and orbit leave the card
+in its room. An orbit can show the edge of a finite card.
 
-`room_mirrors_its_backdrop` may mirror a room's scene deterministically from
-its room name. It never mirrors themes with an alternate/corrupted state,
-whose compositing requires fixed panel alignment.
+The 2D and side-on orthographic views project each card onto the play plane.
+At eye distance D and card depth d, multiply the card size and its offset
+from the view center by D/(D+d). The play-plane framing and roll then place
+the projected card on the screen. A tilted view can show the actual card
+depths. The perspective lens uses 22° by default. Zoom moves the eye.
 
-## Backdrops in the 2.5D views
+Repeating art has a fixed texture origin and texel density. A view crops a
+section of the repeat. Authored sky scroll moves a row of cards with time.
+Alternate-state skies and flat pictures use view-relative composition.
+`room_sky.wgsl` aligns the clean and corrupted images in the side-on views.
 
-The 2D rule composes the backdrop of each view. The spatial renderer draws
-that composition; it does not compose the backdrop again
-(`card_view/backdrop.rs`).
+The layer slot sets the paint order. The foreground draws in front of the
+cast. Keep important cues clear of foreground art. A portal shows destination
+cards and keeps the foreground in front of its opening. Each tier can limit
+the number of available layers.
+The asset residency policy keeps the images for live rooms and their
+neighbors. `SpatialSceneryDepth` gives room props a physical depth apart
+from their draw order and gameplay depth.
 
-- Each panel of a view, and each portal capture's copy of a panel, is one
-  card. The card is a finite picture: it is never sampled outside its
-  texture, and its aspect ratio does not change.
-- The card stands at a distance from the play plane that comes from the
-  parallax factor of its layer. A layer that follows less of the camera is
-  further back. A flat backdrop stands with the sky. The foreground stands in
-  front of the play plane. `scenery_depth` scales these distances.
-- The card is on the line of sight of the camera before its orbit, through
-  the 2D place of the panel on the play plane. Thus a side-on orthographic or
-  perspective view shows the 2D composition: the same landmarks at the same
-  places, and the same slide as the camera crosses the room. A perspective
-  card is magnified by its distance, and an oblique orthographic card is moved
-  along the view direction.
-- An orbit turns the camera off that line of sight, so the layers separate by
-  depth. If a turned view sees more of the plane of a layer than the card
-  covers, the card grows about the centre of the view (at most four times). A
-  tiled card extends its texture region by the same growth.
-- A card is drawn by the outputs that draw its panel in 2D (the panel's
-  render layers). A portal capture draws its own copies and no foreground,
-  because the foreground is in front of the portal and not through it.
-- Scenery that belongs to the room, and not to a view, is a world sprite with
-  `SpatialSceneryDepth`. It stays at its place in the room for each
-  observer.
-
-The corrupted sky of a two-state room (`room_sky.wgsl`) uses the same rule.
-It samples each corrupted layer at the point of the play plane on the line of
-sight through the fragment, so in a side-on view the two states register in
-all three renderers. Under an orbit the layers are at different depths and
-the one overlay registers only approximately.
+Use `capture_scene perspective_layering_exhibit player OUT.png --renderer
+perspective --art-snapshot` to inspect the survey terrace. The snapshot
+shows each card's position, extent, depth, order, and texture mapping.
+To preview a recipe without the game, use the renderer's backgrounds
+preview with `--room-size 1360,640 --room-themes PATH` and the recipe name.
 
 ## Terrain and room fixtures
 

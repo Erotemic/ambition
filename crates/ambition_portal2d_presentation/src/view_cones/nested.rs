@@ -435,7 +435,7 @@ pub(crate) fn sync(
                         parallax_anchor: frame
                             .to_render(mapped_view.unwrap_or(mapped_capture).center, 0.0)
                             .truncate(),
-                        parallax_visible_view: mapped_view.map(CaptureCameraFrame::world_extent),
+                        parallax_view: mapped_view,
                         rebuild: RebuildKey {
                             world_size: frame.size,
                             tex: full,

@@ -2783,10 +2783,15 @@ portal capture in 2D and side-on.
 The [transparent phase count](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-transparent-phases-20261205.md)
 records 25–26 prepared batches in 2D and 70–74 in side-on.
 
-**Next action:** verify portal effects in the rollout configuration.
-Retain whole-group composition, direct parts and portal readiness. Repeat
-the matched target-device comparison before a performance claim. Keep 2D
-the default and 3D optional.
+**Desktop rollout (2026-12-11).** Side-on perspective is the desktop default.
+Fixed room-space cards supply the head-on 2D and orthographic views. Active
+portals, split screen and the Survey Terrace supplied visual checks.
+[DP0–DP5 evidence](engine/presentation-order-and-25d-rendering.md#perspective-first-rollout-selected-2026-12-11).
+
+**Next action.** Measure matched perspective workloads on a desktop GPU,
+Steam Deck and Android. Measure portal and split views before changing the
+fallbacks. Keep normal gameplay head-on and keep explicit 2D and
+orthographic selection.
 
 **Acceptance:** actual parts, flash and held art order correctly inside,
 jumping within and outside the cart; overlapping appearances, two carts and

@@ -3,7 +3,8 @@
 **State:** PO1, PO2, RV1 and the RV2 cart pilot landed 2026-11-25.
 RV3 shares prepared planar meshes, flash cues, parallax panels, and frames
 for animated sheets, held items, and room scenery. The remaining
-single-image world art and device verification stay open.
+single-image world art and device verification stay open. The desktop game
+uses perspective by default since 2026-12-11.
 Selected by the maintainer on 2026-11-21. The customers
 are Scout inside and outside the cart, consistent order for body parts and
 effects, and Bevy 2D and 3D presentation tools that can coexist. Production
@@ -24,18 +25,17 @@ own part identity. Keep their existing authorities.
 Keep the simulation in its current 2D world. The spatial renderer uses
 Bevy's 3D mesh, camera, and lighting tools. It draws the same scene with
 orthographic and perspective cameras. Desktop starts with the side-on
-orthographic view. Use the Renderer panel in F3 to select 2D, either spatial
-projection, or the comparison inset. Middle drag orbits the selected view.
-Use `--renderer plane` or `--renderer perspective` to start with a different view.
+perspective view. The mobile and Steam Deck defaults use 2D. Normal play
+stays head-on.
+Use the Renderer panel in F3 to select 2D, either spatial projection, or the
+comparison inset. Middle drag orbits the selected view for inspection.
+Use `--renderer plane`, `--renderer orthographic` or `--renderer perspective`
+to select a renderer explicitly.
 
-Draw each view's backdrop as the 2D parallax rule composes it. Each panel
-is a card at a depth that comes from its parallax factor, on the line of
-sight of the unorbited camera through the panel's 2D place, so a side-on
-view keeps the 2D composition and an orbit shows depth. A portal capture
-draws its own composed copies. A finite panel is never sampled outside its
-texture. See [backdrops in the 2.5D views](../../systems/parallax-backgrounds.md#backdrops-in-the-25d-views).
-Scenery that belongs to the room uses `SpatialSceneryDepth` on a world
-sprite. It keeps one place in the room for each observer.
+Spatial scenery has fixed room-space placement. The 2D and orthographic
+paths project that scenery through the same head-on framing. The
+[scenery system](../../systems/parallax-backgrounds.md#place-backdrop-layers-in-a-room)
+describes the authoring coordinates and view-relative effects.
 
 The [desktop measurements](../../../dev/ambition_dev_measurements/summaries/spatial-renderer-desktop-20261206.md)
 compare the plane and card outputs on a software adapter.
@@ -52,6 +52,266 @@ also has depth and opaque/mask passes. Therefore depth is not a reason to
 replace all 2D rendering. The selected 3D consumer needs spatial geometry,
 camera and lighting tools; shared presentation meaning makes that choice
 composable within Bevy.
+
+## Perspective-first rollout (selected 2026-12-11)
+
+**Goal:** side-on 2.5D perspective (2.5DP) is the canonical artistic target
+and the normal desktop game renderer. Pure 2D and 2.5D orthographic (2.5DO)
+remain supported, visually close to each other and as close to the ordinary
+head-on 2.5DP composition as is practical. Do not constrain perspective to
+reproduce the old 2D composition. No ordinary gameplay yaw or pitch; gravity-
+relative roll remains part of the existing camera contract. Orbit, angled
+views and comparison insets are developer/inspection tools. A finite panel's
+edge visible under an inspection orbit is not itself a defect. The reported
+defect is that world scenery moves or changes size as the observer changes.
+
+### DP0 — record the baseline and agree on the camera law
+
+Use `capture_scene` and the real game to record the same room, camera target,
+logical framing, zoom, pose/time and quality in `plane`, `orthographic` and
+`perspective`. Include the Math Town fractal woodland from the maintainer's
+screenshots, a room with near/far/foreground art, Portal Lab, a tiled room,
+and a room with a two-state sky. Record camera position, projection, card
+rectangles and texture regions as data, not just screenshots. Measure an
+existing desktop configuration before changing its default. Preserve the
+current renderer selection and diagnostic orbit while implementing the fix.
+
+Establish one shared side-on gameplay framing calculation: center and roll,
+logical viewport/aspect, gameplay-plane extent and a reference perspective
+lens. Choose the production distance/FOV against representative rooms, rather
+than silently changing framing through independent controls. Prefer the
+existing fixed-FOV dolly law initially: zoom changes eye distance, so
+relative apparent layer scale changes. An optical zoom is also valid but
+must be an explicit distinct policy. If the chosen vertical FOV is F and
+the required visible play-plane height is H, the eye distance is
+`D = H / (2 * tan(F / 2))`. Audit the existing reference-distance/FOV
+controls: `card_camera_transform` currently scales distance from a fixed
+reference FOV while `lens` uses the adjustable FOV. Either couple them to
+preserve framing or explicitly document the independent debug controls.
+Keep a safe minimum distance/near-plane policy for foreground scenery.
+
+**Exit:** baseline captures and numeric transforms are reproducible; normal
+camera framing and zoom are explicit, independent of the selected output;
+no gameplay-camera yaw/pitch is required. Gravity roll, aspect changes and
+split-screen framing are not regressions.
+
+**Baseline evidence.** Capture Fractal Woods, the hotel lobby, Portal Lab,
+Automaton Life, and the central hub with `--renderer plane`,
+`--renderer orthographic`, and `--renderer perspective`. Use Medium,
+960 × 540, `--camera-zoom arena --at-tick 80 --art-snapshot`, and the same
+focus in each comparison. The snapshot records camera pose and projection,
+panel bounds and texel rectangles, and card bounds and UV transforms. In
+Fractal Woods the three cameras centered at (−560, 5.05). The perspective
+eye was 1,597.38 units from play. The 22° lens and the height of the
+play plane determine the eye distance. FOV changes keep that height,
+and the diagnostic distance override can change it. The software-adapter
+runs are the baseline for this checkout.
+
+### DP1 — canonical room-space scenery and stable perspective realization
+
+`rendering/parallax.rs` currently gives each `ParallaxPanel` an observer-
+dependent position, size, travel and (for tiled panels) texture rectangle.
+`card_view/backdrop.rs::realize` then takes that panel's `Transform` and
+size, derives depth via `layer_z`, calls `Lens::place` (`magnification` and
+`carry`), and slides/grows it with `cover`. This is the wrong dependency
+for perspective. The existing side-on parity and orbit-coverage tests
+encode that old policy; retain them only for the compatibility path.
+
+Introduce a small shared scenic description at the room/theme presentation
+owner, not a second simulation world or global scene database. It describes
+an exact room instance/theme/layer occurrence, asset or material, fixed
+room-local center, width/height, physical depth relative to the gameplay
+plane, texture origin/density or finite UV rectangle, and logical order.
+Separate a finite world card from a repeat/extended layer and an explicitly
+observer-relative sky or screen effect. A sky dome or screen fill may be
+view-relative by design; it is not a claim that a world building moves.
+Intentional time-based scrolling is also a declared exception, never a
+function of camera position. Preserve deterministic mirroring and asset
+replacement/residency semantics. A procedural room must use its own stable
+local coordinate frame and identity; do not make all room instances share
+one global origin or mutate the generated room definition.
+
+Migrate existing themes with a fixed canonical reference frame (reference
+room anchor, design viewport/scale, lens and depth) and explicit sizing
+rules. Legacy parallax factors/overhangs may seed that migration; they are
+not authoritative metric depths. In particular the old foreground uses
+asymmetric X/Y response, which a single isotropic perspective depth cannot
+exactly represent. Choose a reasonable physical composition, review it in
+perspective and record exceptions. Never derive the migration's reference
+from a first observer, current resolution, or camera position. Reuse
+`SpatialSceneryDepth` for world scenery where appropriate; keep physical
+depth separate from mechanical `DepthPlane` and logical paint order.
+
+Perspective cards consume this description directly, rather than the
+already-composed plane-panel transforms. Do not call live `Lens::place` or
+`cover` for world-anchored perspective cards. A view may cull/select cards
+or draw its own copy with an equivalent room-space transform. For repeat
+textures, tile selection and clipping may change, but each visible texel's
+world-space location does not. Preserve current shared samples and asset
+leases. Do not make a full 2D output a prerequisite for perspective.
+
+**Exit:** with a fixed room, look, presentation time and authoring settings,
+changing observer position, dolly distance, viewport, yaw/pitch or output
+selection cannot alter finite scenery's room-relative center, dimensions,
+depth or UV mapping. Assert the actual realized perspective mesh transforms
+and texture data, not only a new descriptor's equality. Test two observers
+of the same room, room retirement/re-entry and repeat tile seams. A black
+edge outside finite art during a debug orbit is not the acceptance focus.
+
+**Placement evidence.** Before the woodland art pass, the three Fractal
+Woods cards kept the same centers, depths, extents and UV transforms during
+a pan, a zoom change, a viewport change, and a 14° yaw and 11° pitch.
+In each capture the sky card was at (0, 0, −1,350), with a square extent of
+3,491.57 and the full texture.
+
+### DP2 — derive 2D and 2.5DO from the same scene
+
+For a head-on perspective eye at gameplay-plane distance D, a parallel
+layer d units behind that plane has relative scale `p = D / (D + d)`.
+For a fixed room-space point q and camera center c, its projected position
+on the gameplay plane is `c + p * (q - c)`, and its extent is multiplied by
+p before the usual gameplay-plane screen transform. Foreground uses negative
+d and requires positive eye-to-layer distance. Apply camera roll/aspect in
+the shared projection and clip invalid/near-plane geometry consistently.
+Use the actual canonical lens/eye distance for the view, not a constant
+parallax factor. This can be implemented with 2D sprite/mesh transforms;
+it does not require Camera3d or an offscreen 3D render in the pure 2D build.
+
+Use the same analytic planar projection to drive the compensated side-on
+orthographic compatibility view. Its logical order remains distinct from
+physical placement. True uncompensated orthographic and orbit may be useful
+for diagnostics, but have no gameplay parity obligation. Retain the old
+parallax path during migration where needed; choose a single explicit
+policy per scenic layer and delete superseded compatibility machinery once
+customers migrate. Do not create separate asset sets by default. Keep
+quality tiers, low-tier flat art, alpha, authored order and readable
+characters. A perspective-first composition should not be degraded to
+preserve the legacy screenshot.
+
+**Exit:** analytical projection tests compare positions and extents with
+actual side-on perspective projection across pan, zoom, roll, aspect and
+multiple depths. At the same camera framing, simple parallel planar test
+cards agree within a stated numeric/pixel tolerance (excluding backend
+filtering/antialiasing differences); 2D and 2.5DO remain visually close.
+A finite scene can intentionally differ for volumetric/nonparallel art,
+transparency or lighting. Document any necessary approximation. Pure 2D
+must remain independently buildable and must not silently use 3D cameras.
+
+**Projection evidence.** At the same Fractal Woods framing, 2D and
+orthographic had the same rectangle for each layer. Before the woodland
+art pass, the projected sky was centered at (−256.50, 2.31) and had an
+extent of 1,892.31 on each axis. At that framing the perspective eye distance
+was 1,597.38. The render crate tests compare the same projection to Bevy's
+camera matrix within 0.00001 in clip space and check repeat texel placement.
+
+### DP3 — production consumers and lifecycle
+
+Inspect `card_view/portal_windows`, `card_view/spatial_portals`,
+`parallax.rs::sync_portal_capture_parallax_layers` and portal carry with
+their existing portal-view owners. A spatial portal view observes the same
+canonical scenery through its transformed camera/clip path; it does not
+reconstruct or move a destination backdrop. Preserve room/view/path
+ownership, portal scale and gravity, readiness, clipping, recursion limits
+and the existing foreground visibility policy unless deliberately revised.
+A tilted/oblique portal view may need a perspective-specific path rather
+than the head-on 2D approximation. Do not claim portal parity from a room
+without active captures.
+
+Audit `game/ambition_content/src/presentation/room_look.rs` and
+`room_sky.wgsl`: the existing alternate/corrupted sky samples legacy panel
+placement. Keep clean and alternate layers registered in the new spatial
+representation, or explicitly classify a view-relative effect. Review
+sky-scroll, tiled panels, mirror selection, scene fades, ambient motes,
+foreground masking, room transitions, independently active rooms, asset
+residency and low-quality replacement. Preserve the existing sampled
+appearance/ordered assembly contracts for bodies, carried art and effects.
+
+**Exit:** matched captures of active portals (including scaled/rotated
+cases), split screen, room crossings, look changes and quality switches;
+verify no stale layers or duplicate preparation after mode switching.
+No renderer choice changes physics, controls, interaction, portal transit,
+rollback state or simulation authority. Headless execution remains valid.
+
+**Consumer evidence.** Medium captures exercised the scaled aperture in
+Portal Scale Lab and the pair of left-facing mouths in Portal Lab. Each
+capture had one active portal window in the selected renderer. Two observers
+in Fractal Woods retained the same three card placements per view. The
+Automaton Life capture used a repeat texture. The central hub's corrupted
+sky remained a view-relative effect. Low quality selected two woodland
+layers. Entering and leaving the hotel replaced all three visible cards
+with the destination room's cards. Renderer selection in the native game
+cycled through 2D and both spatial projections. It returned to the
+initial camera count in perspective.
+
+### DP4 — perspective-first authoring and layering exhibit
+
+Build a small exhibit through the existing sandbox/map authoring path, not
+special renderer-only code. Include repeated same-size landmarks at known
+depths, near vegetation, distant buildings, an extended layer, foreground
+occluders, terrain and a readable actor. Add a selected-object/debug readout
+of stable room-space position, depth, size, texture origin and logical order.
+Use orbit to diagnose actual layer separation; normal play remains head-on.
+Expose explicit depth/extent/anchor metadata through the existing theme and
+scenery authoring pipeline, with sensible defaults and cheap local checks.
+Update scene preview tools and `docs/systems/parallax-backgrounds.md` when
+the implementation changes; keep generator/runtime definitions consistent.
+
+Use the fractal woodland and one contrasting environment as first real
+customers. Tune spacing and apparent sizes for perspective; populate the
+missing intermediate depths before requesting a large artwork expansion.
+Do not assign gameplay collision or combat depth merely to improve visual
+layering. Foreground art must not hide important cues during normal play.
+
+**Exit:** the exhibit and pilot rooms are reviewed under ordinary head-on
+play in all three renderers; camera pan/zoom and inspection orbit reveal a
+stable spatial composition. Content authors can add a layer or move an
+existing decorative object in depth without changing native Rust code.
+
+**Authoring evidence.** The survey terrace in the Sandbox has three towers
+of the same authored size at depths 760, 230 and −125. The three renderers
+show their apparent size at normal framing. Fractal Woods and the hotel
+use explicit backdrop placements in the room theme data.
+
+### DP5 — switch the desktop default and complete rollout
+
+Once DP1 and the representative DP2–DP4 correctness checks pass, change the
+production desktop selection in `game/ambition_app/src/app/cli.rs::install_card_view`
+from `orthographic` to `perspective`. Audit `CardViewSettings::renderer`,
+`CardViewSettings::gameplay`, `card_view_shortcuts`, the F3 renderer panel,
+`run_game.sh` and its feature/argument help, settings persistence if present,
+and the normal desktop build's `card_view` feature. The default is side-on
+perspective, not the angled `Gameplay` mode. Keep explicit `--renderer plane`,
+`--renderer orthographic`, `--renderer perspective` and renderer switching.
+Do not change capture-tool defaults unintentionally; use explicit renderer
+arguments in comparisons. Ensure unsupported/no-card-view builds have a
+clear 2D fallback, not a silent empty scene.
+
+Perspective is the product target on all platforms; initially retain the
+existing mobile/Steam Deck plane fallback and web/no-feature behavior until
+representative hardware checks justify enabling it there. This is a staged
+rollout, not a requirement to force a slower renderer on every device.
+Measure the actual native perspective mode against 2D and orthographic on
+matched rooms/camera/quality/pose and real target hardware: CPU/GPU time,
+frame pacing, draw/pass counts, residency, sampling reuse, mode-switch
+retirement and portal/split-screen workloads. Prior side-on software-adapter
+and Pixel 5 measurements are not a perspective performance baseline.
+Use explicit device-specific decisions and keep pure 2D usable.
+
+**Done:** a normal supported desktop launch enters head-on 2.5DP without
+an opt-in flag; both alternative modes are available and independently
+usable; stable perspective placement and shared planar projection have
+regression witnesses; real rooms and portal views have been inspected;
+measured costs and remaining platform limitations are recorded; documentation
+and queue reflect the actual default. Do not mark the campaign complete on
+a default-string change alone. No broad test matrix or speculative renderer
+rewrite is required: focused tests at the owner plus representative captures
+and measured target-device runs are the delivery evidence.
+
+**Desktop receipt.** A normal Linux game launch selected perspective.
+Explicit 2D and orthographic launches and the Steam Deck fallback also
+ran on the software adapter. The native comparison records frame pacing,
+pass counts and image residency. Device verification remains open.
+[Software-adapter measurements](../../../dev/ambition_dev_measurements/summaries/perspective-desktop-software-20261211.md).
 
 ## Evidence: one floating-point z carries unrelated meanings
 
@@ -856,7 +1116,7 @@ shared value preparation are sufficient until source proves otherwise.
    windmills and the triangle gate behind the shepherd, the sheep and
    Scout, where before it was black.
 
-   **Desktop rollout.** `./run_game.sh` starts desktop in side-on orthographic 2.5D.
+   **Desktop rollout.** The first desktop rollout used side-on orthographic 2.5D.
    A build with `card_view` can switch outputs during a session. The card
    camera uses the target, viewport, and sample count of the gameplay
    camera for its view. The comparison inset fits inside that viewport.

@@ -66,10 +66,11 @@ inspecting geometry; choose it when the result depends on actual presentation.
 For a renderer comparison, set `AMBITION_QUALITY_PROFILE=medium` and use the
 same room, focus, image size, and scene options. Set `--renderer plane`,
 `--renderer orthographic` or `--renderer perspective` to fill the image.
-Add `--card-orbit YAW,PITCH` to use the same angles in two captures. Use
-`--perspective-distance`, `--perspective-fov`, and `--scenery-depth` to
-change framing or layer depth without edits to the room. Use `--renderer plane`
-for a 2D reference.
+Add `--card-orbit YAW,PITCH` to use the same angles in two captures.
+`--perspective-fov` sets the lens. The eye moves to keep the same view height
+at the play plane. `--perspective-distance` scales that eye distance relative
+to 1,000 and changes the framing. `--scenery-depth` scales the distance
+between layers. Use `--renderer plane` for a 2D reference.
 Use `--at-tick TICK` to take the first shot at an exact simulation tick.
 With `--frames`, each later shot advances by `--stride` simulation ticks.
 If the capture misses a requested tick, it stops and reports the missed tick.

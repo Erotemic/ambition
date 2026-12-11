@@ -8,11 +8,70 @@ use bevy::prelude::*;
 
 const DOMAIN: &str = "world.consume_contact";
 
+use ambition_platformer2d_shared_tangle::action_results::ActionOutcome as O;
+
+/// `&[..]` of the given outcomes and the refusals both consumptions share: the caller, the object, the
+/// exchange and the bag (`ambition_breakables::consumption`,
+/// `inventory::apply`, `ExchangeRefusal`).
+macro_rules! with_consumption_refusals { ($($head:expr),* $(,)?) => { &[$($head,)*
+    O::refusal("inventory_unavailable", "no item catalog or bag is installed"),
+    O::refusal("inventory_history_unavailable", "no bag history is installed"),
+    O::refusal("unknown_item", "the exchange names an item the catalog does not hold"),
+    O::refusal("invalid_quantity", "a quantity in the exchange is not positive"),
+    O::refusal("insufficient_items", "the bag does not hold what the exchange takes"),
+    O::refusal("stack_full", "the bag cannot hold what the exchange gives"),
+    O::refusal("missing_wallet", "the payer has no wallet"),
+    O::refusal("insufficient_funds", "the wallet cannot pay the price"),
+    O::refusal("wallet_overflow", "the payout would overflow the wallet"),
+    O::refusal("clock_unavailable", "no simulation clock"),
+    O::refusal("simulation_held", "the simulation is held"),
+    O::refusal("invalid_scope", "the caller is not in a live session"),
+    O::refusal("inactive_scope", "the caller's session is not the active one"),
+    O::refusal("unscoped_caller", "the caller is in no live room"),
+    O::refusal("unidentified_caller", "the caller has no identity"),
+    O::refusal("inactive_room", "the caller's room is not live"),
+    O::refusal("inactive_body", "the caller's body is not active"),
+    O::refusal("room_held", "the caller's room is held"),
+    O::refusal("room_pace_unavailable", "the room's pace cannot be read"),
+    O::refusal("object_not_destructible", "the object cannot be consumed"),
+    O::refusal("object_without_geometry", "the object has no geometry"),
+    O::refusal("object_without_identity", "the object has no identity"),
+    O::refusal("unscoped_object", "the object is in no live room"),
+    O::refusal("object_already_consumed", "the object is already broken"),
+    O::refusal("object_impact_limit", "the object accepts no more impacts"),
+    O::refusal("object_resource_deposit", "a deposit breaks by damage, not by consumption"),
+    O::refusal("object_protected", "the object takes no damage"),
+    O::refusal("object_already_recorded", "the ledger already records the object"),
+    O::refusal("persistent_dynamic_object_unavailable", "a persistent dynamic object cannot be consumed"),
+    O::refusal("occurrence_history_unavailable", "no occurrence ledger is installed"),
+    O::refusal("breakable_effects_unavailable", "the breakable effects cannot be written"),
+] } }
+
+/// What `world.consume_contact` answers.
+const CONTACT_OUTCOMES: &[O] = with_consumption_refusals![
+    O::ends("contact_consumed", ActionStage::Applied, "the touched object was consumed; the subject names it"),
+    O::refusal("contact_rules_unavailable", "the contact rules cannot be read"),
+    O::refusal("contact_unavailable", "the caller has no contacts this tick"),
+    O::refusal("contact_outside_budget", "the contact index is past this tick's contacts"),
+    O::refusal("stale_contact", "the contact is from another step"),
+    O::refusal("motion_refused", "the caller's motion was refused this tick"),
+    O::refusal("unsupported_contact_object", "the contact is not with an object block"),
+    O::refusal("unowned_contact_geometry", "the contact geometry belongs to no breakable"),
+];
+
+/// What `world.consume_self` answers.
+const SELF_OUTCOMES: &[O] = with_consumption_refusals![
+    O::ends("object_consumed", ActionStage::Applied, "the object consumed itself for the recipient"),
+    O::refusal("recipient_not_local", "the recipient is not a live object of the caller's session"),
+    O::refusal("invalid_recipient", "the recipient is in another session"),
+    O::refusal("recipient_not_a_body", "the recipient has no body"),
+];
+
 pub fn install(app: &mut App) {
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, DOMAIN,
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "world.consume_self",
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, DOMAIN,
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, CONTACT_OUTCOMES);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "world.consume_self",
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, SELF_OUTCOMES);
     app.install_extension_submitted_request::<ConsumeSelfPort, _>(ambition_extension_sdk::phases::ACTOR_THINK,
         "ambition_breakables", lower_self);
     app.install_extension_context_observation::<DestructibleStatePort>(ambition_extension_sdk::phases::ACTOR_THINK,

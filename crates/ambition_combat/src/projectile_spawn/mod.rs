@@ -190,12 +190,24 @@ pub fn install_emission(app: &mut bevy::prelude::App) {
         "resource.pending_projectile_emissions",
         retract_room_projectile_emissions,
     );
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(
         app,
         SPAWN_DOMAIN,
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Handler(cancel_queued_spawn),
+        SPAWN_OUTCOMES,
     );
 }
+
+/// What `projectiles.spawn` answers: queued, then the shot made (its one
+/// subject); a cancel while queued ends it `caller_canceled`.
+const SPAWN_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome { code: "projectile_queued", stage: ambition_extension_sdk::action::ActionStage::Admitted, terminal: false,
+        subjects: &[], meaning: "the shot waits in the emission queue" },
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("projectile_created", ambition_extension_sdk::action::ActionStage::Applied, "the shot exists; the subject names it"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("unidentified_emitter", "a caller that wants a reply has no identity to mint the shot's from"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_projectile_shape", "a non-finite or empty shape, speed or lifetime"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("emission_refused", "the emission queue refused the shot"),
+];
 
 fn cancel_queued_spawn(
     world: &mut bevy::prelude::World,

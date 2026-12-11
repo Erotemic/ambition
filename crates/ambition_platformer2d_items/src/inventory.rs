@@ -114,9 +114,58 @@ fn lower_stows(world: &mut World) {
     }
 }
 
+/// What `inventory.exchange` answers. Its subjects name the items moved.
+const EXCHANGE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("inventory_exchanged", ActionStage::Applied, "every cost and grant moved at once"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("inactive_scope", "the caller is gone"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_scope", "the caller belongs to no session"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("unidentified_caller", "the caller has no identity to record as payer"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("unscoped_caller", "the caller is in no live room"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("inventory_unavailable", "the item catalog or bag is not installed"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("inventory_history_unavailable", "the bag's room history is not installed"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("unknown_item", "a line names no real item"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_quantity", "a line's count is not a valid quantity"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("insufficient_items", "the bag lacks a cost"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("stack_full", "a grant overflows its stack"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("missing_wallet", "coins move but the caller has no wallet"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("insufficient_funds", "the wallet lacks the price"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("wallet_overflow", "the wallet cannot hold the coins"),
+];
+
+/// What `inventory.equip` answers: the body (its subject) holds or wears the item.
+const EQUIP_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("item_equipped", ActionStage::Applied, "the body's hand holds the item"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("item_worn", ActionStage::Applied, "the body wears the item"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("inventory_unavailable", "the item catalog or a hand system is not installed"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_such_body", "no body in the caller's room has that identity"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_a_party_body", "the body is not driven by a participant"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("unknown_item", "the id names no real item"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_equippable", "the item is neither held nor worn"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_worn", "the bag's count wears no row of the item"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_hand", "the body has no hand"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_held_in_a_hand", "the item is not one a hand holds"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_owned", "the bag does not hold the item"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_room_to_release", "what the hand carries cannot be put down"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("hand_holds_its_own", "the hand holds the body's own equipment or a move's prop"),
+];
+
+/// What `inventory.stow` answers: the body's (its subject) hand is empty.
+const STOW_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("hand_stowed", ActionStage::Applied, "the body's hand is empty now"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("inventory_unavailable", "the item catalog or a hand system is not installed"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_such_body", "no body in the caller's room has that identity"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_a_party_body", "the body is not driven by a participant"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("nothing_held", "the hand was already empty"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_hand", "the body has no hand"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_held_in_a_hand", "the item is not one a hand holds"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_owned", "the bag does not hold the item"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_room_to_release", "what the hand carries cannot be put down"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("hand_holds_its_own", "the hand holds the body's own equipment or a move's prop"),
+];
+
 pub fn install(app: &mut App) {
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, EXCHANGE_DOMAIN,
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, EXCHANGE_DOMAIN,
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, EXCHANGE_OUTCOMES);
     use ambition_extension_host::{
         InActorThink, InBodyContact, InBossConduct, InHitReaction, InModuleEntityTick,
         InTechniqueExecution, InWieldedUse,
@@ -136,9 +185,9 @@ pub fn install(app: &mut App) {
         };
     }
     phase!(ACTOR_THINK, InActorThink);
-    for domain in [EQUIP_DOMAIN, STOW_DOMAIN] {
-        ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, domain,
-            ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    for (domain, outcomes) in [(EQUIP_DOMAIN, EQUIP_OUTCOMES), (STOW_DOMAIN, STOW_OUTCOMES)] {
+        ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, domain,
+            ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, outcomes);
     }
     app.install_extension_submitted_request::<ambition_world_port::inventory::EquipItemPort, _>(
         ACTOR_THINK, "ambition_platformer2d_items", lower_equips);

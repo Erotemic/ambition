@@ -69,7 +69,7 @@ crush pilot is pairwise; its completion is not a general rigid-body result.
 ### Contextual selection is still duplicated
 
 *Closed 2026-12-02 to 2026-12-05
-([ACT1](body-action-execution.md#remaining-share-contextual-selection-not-only-affordability)):
+([ACT1](body-action-execution.md#share-contextual-selection-not-only-affordability-done-2026-12-02)):
 the trigger, `attack_kit_of` and `capture_candidate` resolve a press through
 one non-spending `resolve_press` (selection, chain continuation, cancel
 window and `MoveAdmission::offer`), and the kit reads the out-of-shield

@@ -154,13 +154,6 @@ SUBJECTS: dict[str, tuple[str, dict[str, str]]] = {
                 "re-produces it (read 2026-11-20; moved with playback 2026-12-06, "
                 "installed by `script_port::install` with the same call)"
             ),
-            "game/ambition_content/src/intro/workshop.rs::observe_workshop": (
-                "PRODUCER, in `Platformer2dSimulationPhase::Cutscene` of the sim "
-                "schedule (`intro/plugin.rs` installs it with `sim`), before "
-                "`drain_cutscene_triggers`; its edges are the workshop's saved "
-                "flags and this tick's resolved hits, so a replay re-produces it "
-                "(read 2026-11-28)"
-            ),
             "game/ambition_demo_mary_o/src/castle_end.rs::the_robot_thanks_her": (
                 "PRODUCER, in `Platformer2dSimulationPhase::GameplayEffects` (the "
                 "`rules` chain of Mary-O) — in the sim schedule. Its edge is "

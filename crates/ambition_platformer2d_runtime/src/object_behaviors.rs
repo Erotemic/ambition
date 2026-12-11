@@ -171,11 +171,46 @@ fn call_result(world: &World, context: ObservationContext<'_>) -> Option<Option<
         history.entries.iter().find(|row| row.ticket == result.ticket).cloned()))
 }
 
+/// What `objects.resolve_authored` answers. Each resolved subject is keyed
+/// by the placement it names, so the success declares no fixed roles.
+const RESOLVE_OUTCOMES: &[action_results::ActionOutcome] = &[
+    action_results::ActionOutcome::ends("authored_objects_resolved", ActionStage::Applied, "every placement resolved; one subject per placement key"),
+    action_results::ActionOutcome::refusal("authored_lookup_bound", "empty, overlong or too many placement keys"),
+    action_results::ActionOutcome::refusal("caller_without_session", "the caller belongs to no session"),
+    action_results::ActionOutcome::refusal("caller_without_room", "the caller is in no room"),
+    action_results::ActionOutcome::refusal("room_not_live", "the caller's room is not live"),
+    action_results::ActionOutcome::refusal("room_without_definition", "the live room has no definition"),
+    action_results::ActionOutcome::refusal("authored_object_absent", "no live object came from that placement"),
+    action_results::ActionOutcome::refusal("authored_object_ambiguous", "more than one live object came from that placement"),
+    action_results::ActionOutcome::refusal("authored_object_unpublished", "the placement's object has no published occurrence"),
+];
+
+/// What `objects.attach_behaviors` answers.
+const ATTACH_OUTCOMES: &[action_results::ActionOutcome] = &[
+    action_results::ActionOutcome::ends("behaviors_attached", ActionStage::Applied, "every behavior was attached"),
+    action_results::ActionOutcome::refusal("behavior_attachment_refused", "none was attached; the message says why"),
+];
+
+/// What `objects.complete_call` answers to the completing method. The
+/// caller's own result carries the code the method chose, which is why
+/// `objects.call` declares no closed set.
+const COMPLETE_OUTCOMES: &[action_results::ActionOutcome] = &[
+    action_results::ActionOutcome::ends("object_call_completed", ActionStage::Applied, "the caller was answered"),
+    action_results::ActionOutcome::refusal("invalid_completion_code", "empty or overlong completion code"),
+    action_results::ActionOutcome::refusal("completion_data_bound", "the data exceeds the object's bound"),
+    action_results::ActionOutcome::refusal("not_a_behavior_instance", "the completer is not a behavior instance"),
+    action_results::ActionOutcome::refusal("call_not_pending_completion", "no acknowledged open call has that sequence"),
+    action_results::ActionOutcome::refusal("completion_from_foreign_module", "the call was delivered to another module"),
+    action_results::ActionOutcome::refusal("cross_island_behavior_unsupported", "the caller is on another island"),
+    action_results::ActionOutcome::refusal("call_source_not_pending", "the caller no longer waits on the call"),
+];
+
 pub(crate) fn install(app: &mut App) {
-    action_results::register_action_domain(app, "objects.resolve_authored", action_results::ActionCancellationPolicy::Unsupported);
+    action_results::declare_action_domain(app, "objects.resolve_authored", action_results::ActionCancellationPolicy::Unsupported, RESOLVE_OUTCOMES);
     app.install_extension_submitted_request::<ResolveAuthoredObjectsPort, _>(ACTOR_THINK, "ambition_platformer2d_runtime", resolve_authored);
-    action_results::register_action_domain(app, "objects.attach_behaviors", action_results::ActionCancellationPolicy::Unsupported);
-    action_results::register_action_domain(app, "objects.complete_call", action_results::ActionCancellationPolicy::Unsupported);
+    action_results::declare_action_domain(app, "objects.attach_behaviors", action_results::ActionCancellationPolicy::Unsupported, ATTACH_OUTCOMES);
+    action_results::declare_action_domain(app, "objects.complete_call", action_results::ActionCancellationPolicy::Unsupported, COMPLETE_OUTCOMES);
+    // Undeclared on purpose: a call ends with the code its callee chose.
     action_results::register_action_domain(app, "objects.call", action_results::ActionCancellationPolicy::Handler(cancel_call));
     app.install_extension_trigger::<ObjectCallPort, _>(ACTOR_THINK, "ambition_platformer2d_runtime",
         behavior_inbox::collect_open_calls);

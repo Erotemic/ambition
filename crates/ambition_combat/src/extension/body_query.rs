@@ -70,9 +70,29 @@ impl SnapshotState for BodyQueryHistory {
     }
 }
 
+/// What `combat.body_query` answers. Each selected body is a subject keyed by
+/// its identity, so the success declares no fixed roles.
+const QUERY_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("body_query_ready", ActionStage::Applied, "the targets are in the caller's query history"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_query_limits", "the room's query limits are invalid"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_query_geometry", "the origin or radius is not finite, or the radius is negative"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("query_budget_exceeded", "the radius, limit or address count exceeds the room's limits"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_combat_source", "a relation was asked by a caller with no faction"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("mixed_target_addresses", "identities and references in one request"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_required_targets", "require_all with no addresses, or more than the limit"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_live_scope", "the caller belongs to no session"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_live_room", "the caller's room is not live"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("foreign_object_reference", "a reference names another session"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_body_position", "a candidate's position is not finite"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("ambiguous_body_identity", "an identity names more than one body"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("ambiguous_object_reference", "a reference names more than one body"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("target_missing", "a required target is not in play"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("object_reference_unavailable", "a target has no object occurrence"),
+];
+
 pub fn install(app: &mut App) {
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, QUERY_DOMAIN,
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, QUERY_DOMAIN,
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, QUERY_OUTCOMES);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, BodyQueryPort, "ambition_combat", lower);
     app.install_extension_context_observation::<BodyQueryResultPort>(
         ACTOR_THINK,

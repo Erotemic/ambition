@@ -9,11 +9,28 @@ use ambition_platformer2d_shared_tangle::{
 };
 use bevy::prelude::*;
 
+/// What `actions.cancel` answers: the cancellation was applied, or the
+/// refusal its owner or the mailbox gave (`ActionCancellationRefusal`).
+const CANCEL_OUTCOMES: &[action_results::ActionOutcome] = {
+    use action_results::ActionOutcome as O;
+    &[
+        O::ends("action_canceled", ActionStage::Applied, "the owner settled the work before answering"),
+        O::refusal("cancel_foreign_module", "a module may cancel only its own tickets"),
+        O::refusal("cancel_unknown_ticket", "no pending ticket matches"),
+        O::refusal("cancel_already_terminal", "the ticket was already answered"),
+        O::refusal("cancel_unknown_domain", "the ticket names no registered action domain"),
+        O::refusal("cancel_unsupported", "the operation cannot be cancelled"),
+        O::refusal("cancel_application_started", "the irreversible part already happened"),
+        O::refusal("cancel_owner_refused", "the work goes on by itself (a fight)"),
+        O::refusal("cancel_work_not_held", "no owner holds the work"),
+    ]
+};
+
 pub fn install(app: &mut App) {
     app.init_resource::<ActionOutcomeWork>();
     app.install_action_refusal_handler(action_results::refuse_action_submission);
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "actions.cancel",
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "actions.cancel",
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, CANCEL_OUTCOMES);
     use ambition_platformer2d_shared_tangle::schedule::{
         GameplaySimulationRoot, Platformer2dSimulationPhase, SimClockHead, SimScheduleExt,
     };

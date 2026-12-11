@@ -471,8 +471,8 @@ pub(crate) fn install(app: &mut App) {
     // At the tail of the tick: whatever took a source out this tick has done so.
     app.add_systems(schedule, publish_retirements.in_set(Platformer2dSimulationPhase::FeatureViewSync));
     install_source::<ObjectSignalPort>(app, "ambition_platformer2d_runtime", "", true);
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "objects.emit_signal",
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "objects.emit_signal",
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, EMIT_OUTCOMES);
     app.install_extension_submitted_request::<EmitSignalPort, _>(ACTOR_THINK, "ambition_platformer2d_runtime", emit_signals);
     app.install_extension_context_observation::<BehaviorEventsPort>(ACTOR_THINK, "ambition_platformer2d_runtime",
         |world, context| Some(world.get::<EventMailbox>(context.state_scope).map_or_else(BehaviorEventHistory::default, EventMailbox::history)));
@@ -599,6 +599,22 @@ mod tests {
     }
 }
 
+
+/// What `objects.emit_signal` answers: the signal reached every subscriber
+/// (one `recipient` subject each) or none of them.
+const EMIT_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome { code: "signal_admitted", stage: ambition_extension_sdk::action::ActionStage::Applied, terminal: true,
+        subjects: &["recipient"], meaning: "every subscribed method was queued the signal" },
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_signal_topic", "the topic is not a signal topic"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("emitter_without_identity", "the sender has no object occurrence"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("emitter_without_authority", "the sender belongs to no simulation island"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("signal_data_bound", "the data exceeds the sender's or a recipient's bound"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("signals_not_installed", "no topical signal source is installed"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("signal_recipient_bound", "more subscribers than one signal may reach"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("cross_island_signal_unsupported", "a subscriber lives on another island"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("signal_recipient_unavailable", "a subscriber's mailbox is gone"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("signal_queue_full", "a subscriber's mailbox cannot take the row"),
+];
 
 /// Admit each emitted signal whole or refuse it, and answer its sender. The
 /// sender is the object its script runs for; a script cannot name another.

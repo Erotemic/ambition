@@ -3,9 +3,10 @@
 //! The scenes the story plays start themselves (`starts_in` and
 //! `starts_when` in `intro.ron`): the brute's when he is beaten in the
 //! workshop, the Creator's last words once the case is in transit, and the
-//! recovery when a player holds the case. What is left here is what the
-//! scenes cannot ask: whose bomb wounded the Creator, the barn door's break,
-//! and which story objects a player may not take.
+//! recovery when a player holds the case. The breach scene asks the barn
+//! door itself (`breakable.broken`). What is left here is what the scenes
+//! cannot ask: whose bomb wounded the Creator, and which story objects a
+//! player may not take.
 
 use ambition_combat::events::SetFlagsRequested;
 use ambition_platformer2d::characters::actor::CharacterForm;
@@ -75,7 +76,6 @@ fn observe_workshop(
     specs: Option<LiveRoomSpecs>,
     replay: Option<Res<RoomReplay>>,
     cast: Query<&CharacterForm>,
-    doors: Query<(Entity, &SimId, &ambition_platformer2d::breakables::BreakableFeature)>,
     objects: Query<(Entity, &SimId, &ItemCustody, Option<&ambition_held_items::ErrandPickupOnly>), bevy::prelude::With<GroundItem>>,
     mut flags: MessageWriter<SetFlagsRequested>,
     active: Res<ambition_platformer2d::cutscene::ActiveCutscene>,
@@ -118,14 +118,6 @@ fn observe_workshop(
         }
         if name_of(room) == Some(WORKSHOP) {
             record("intro_dennis_wounded", room);
-        }
-    }
-    let door = SimId::placement("intro_barn_door");
-    for (entity, id, state) in &doors {
-        if *id == door && state.broken() {
-            if let Some(room) = rooms.of(entity) {
-                record("intro_barn_door_broken", room);
-            }
         }
     }
     let case = SimId::placement(CASE);

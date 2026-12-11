@@ -479,6 +479,12 @@ true once the named boss fights its second phase or later, or has been defeated
 
 - `<boss>` (Name): the boss id, as the authored placement and the save spell it
 
+### `breakable.broken <occurrence>`
+
+true once the named breakable is broken: its live body is broken, or it is gone for good
+
+- `<occurrence>` (Reference): the authored breakable (`placement:intro_barn_door`)
+
 ### `custody.held_by_a_player <occurrence>`
 
 true while the named occurrence is in the hand of a body a player drives

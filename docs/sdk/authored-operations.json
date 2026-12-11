@@ -1371,6 +1371,19 @@
       "summary": "true once the named boss fights its second phase or later, or has been defeated"
     },
     {
+      "id": "breakable.broken",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "occurrence",
+          "summary": "the authored breakable (`placement:intro_barn_door`)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_runtime/src/world_schedule.rs",
+      "summary": "true once the named breakable is broken: its live body is broken, or it is gone for good"
+    },
+    {
       "id": "custody.held_by_a_player",
       "kind": "condition",
       "params": [
@@ -1531,8 +1544,9 @@
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4ed517a25548bda0",
+    "crates/ambition_platformer2d_runtime/src/world_schedule.rs": "2f1b828366ac2440",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
-    "game/ambition_content/src/intro/workshop.rs": "31b0ccee691f875f",
+    "game/ambition_content/src/intro/workshop.rs": "4009d08855826cfc",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d"
   }

@@ -135,7 +135,9 @@
             CameraPan(target: (1240.0, 284.0), seconds: 0.55),
             SetFlag(id: "intro_raiders_coming", on: true),
             WaitUntil(condition: "actor.group_count npc_lab_raider 3 @dennis"),
-            BeforeFact(flag: "intro_barn_door_broken", beats: [
+            // A door that is already broken (it is remembered broken) is not
+            // breached again.
+            Branch(condition: "not breakable.broken placement:intro_barn_door", then: [
                 // One raider steps up to the door, draws the breach charge
                 // from its pouch and throws it. Its walk answers when it
                 // ends; a walk that cannot end there still throws from where
@@ -144,7 +146,7 @@
                 Command(line: "actor.face @breacher left"),
                 Attempt(line: "actor.draw @breacher bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
                     Attempt(line: "actor.throw_at @breacher intro_barn_door_aim", seconds_at_most: 2.0, if_late: Cancel, then: [
-                        WaitFor(condition: "world.flag_set intro_barn_door_broken", seconds_at_most: 6.0),
+                        WaitFor(condition: "breakable.broken placement:intro_barn_door", seconds_at_most: 6.0),
                     ]),
                 ]),
             ]),

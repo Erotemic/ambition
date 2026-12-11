@@ -397,6 +397,15 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
 
 ### Subsequent batches: common mechanisms, individual combat identity
 
+**Intro Barrow appliances.** The hair dryer used to direct its stream over
+Scout in the Watch Crypt. The nozzle now pitches down and the narrow hit
+region follows the stream. Standing Scout lost 2 HP in the same setup. In a
+second take Scout avoided the stream and reduced the dryer from 3 to 2 HP.
+Cabinet contact on return cost Scout 1 HP. In the Tally Vault, the
+microwave's visible pressure rings already covered its hit region. Its
+authored pulse now shows without a second red sweep. The washer, vacuum,
+sewing machine, blender and toaster still need their own takes.
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

@@ -13,7 +13,6 @@
 //! has one shape to know.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 
 use ambition_entity_catalog::{
     MoveCoverage, MoveEventKind, MoveSpec, MovesetContract, RecoveryUse, VolumeShape, WindowTag,
@@ -142,6 +141,8 @@ fn volume_json(volume: &ambition_entity_catalog::HitVolume) -> serde_json::Value
         }),
         "on_hit": volume.on_hit.as_ref().map(|e| e.key.clone()),
         "vfx": volume.vfx.clone(),
+        "depicted_by_owner": volume.depicted_by_owner,
+        "geometry_source": volume.geometry,
         "hit_sfx": volume.hit_sfx.clone(),
     })
 }
@@ -489,6 +490,7 @@ fn move_json(
         "display_name": spec.display_name.clone(),
         "verbs": verbs,
         "clip": spec.clip.clip,
+        "clip_fallbacks": spec.clip.fallbacks,
         "duration_s": spec.duration_s,
         "duration_f": frames(spec.duration_s),
         "gates": {
@@ -684,10 +686,12 @@ moveset_export — export every smash fighter's balance data as one JSON bundle.
 
 USAGE:
     moveset_export [--out PATH]
+    moveset_export --coverage --out PATH
 
 OPTIONS:
     --out PATH   where to write the bundle
                  [default: tools/ambition_moveset_inspector/data/moveset_bundle.json]
+    --coverage   report the prepared Ambition cast and its authored placements
     -h, --help   print this and exit
 
 NOTES:
@@ -700,6 +704,78 @@ NOTES:
 
     Takes ~1 minute: it builds the whole app to ask it questions.
 ";
+
+fn coverage_json(
+    world: &bevy::prelude::World,
+    registry: &ambition_platformer2d::characters::prepared::PreparedCharacterRegistry,
+) -> serde_json::Value {
+    use ambition_entity_catalog::placements::{InteractionKindSpec, PlacementSchema};
+    use ambition_platformer2d::session::session_world_component;
+    use ambition_platformer2d::sprite_sheet::{shared_baked_sheet_registry, SpriteContent};
+    use ambition_platformer2d::world::rooms::RoomSet;
+    use serde_json::json;
+
+    let room_set = session_world_component::<RoomSet>(world);
+    let mut placements = BTreeMap::<&str, Vec<serde_json::Value>>::new();
+    for room in room_set.into_iter().flat_map(RoomSet::rooms) {
+        for enemy in &room.enemy_spawns {
+            placements.entry(enemy.payload.character_id.as_str()).or_default().push(json!({
+                "room": room.id, "id": enemy.id, "placement": "enemy",
+                "brain": enemy.payload.brain, "profile": enemy.payload.brain_profile,
+                "disposition_override": enemy.payload.disposition,
+            }));
+        }
+        for placement in &room.placements {
+            let PlacementSchema::Interactable(interactable) = &placement.schema else { continue };
+            let InteractionKindSpec::Npc { character_id: Some(id), brain_override, .. } =
+                &interactable.kind else { continue };
+            placements.entry(id).or_default().push(json!({
+                "room": room.id, "id": placement.id, "placement": "npc",
+                "brain_override": brain_override,
+            }));
+        }
+    }
+
+    let sheets = shared_baked_sheet_registry(world.resource::<SpriteContent>());
+    let characters: Vec<_> = registry.iter().filter(|(_, c)| c.provider == "ambition")
+        .map(|(id, prepared)| {
+            let contract = prepared.kit.projectable_moveset();
+            let verbs = contract.map(verbs_by_move).unwrap_or_default();
+            let sheet = prepared.sheet.as_deref().and_then(|key| sheets.get(key));
+            let ranged = prepared.kit.action_set().and_then(|set| set.ranged.as_ref());
+            let moves: Vec<_> = contract.into_iter().flat_map(|kit| &kit.moves).map(|spec| {
+                let reaching_verbs = verbs.get(&spec.id).map(Vec::as_slice).unwrap_or(&[]);
+                let mut row = move_json(spec, reaching_verbs, contract, ranged,
+                    prepared.sheet_sizing.and_then(|sizing| sizing.standing_height).unwrap_or(0.0));
+                row["first_published_clip_candidate"] = json!(sheet.and_then(|sheet|
+                    std::iter::once(&spec.clip.clip).chain(&spec.clip.fallbacks)
+                        .find(|clip| sheet.row_seconds(clip).is_some())));
+                row
+            }).collect();
+            let authored_kit = if prepared.authored_moveset.is_some() { "authored_moveset" }
+                else if prepared.kit.action_set().is_some() { "action_set" }
+                else { "no_declared_kit" };
+            json!({
+                "id": id, "display_name": prepared.display_name,
+                "sheet": prepared.sheet, "skin_of": prepared.skin_of,
+                "authored_kit": authored_kit, "declared_held_item": prepared.held_item,
+                "autonomous_template": prepared.autonomous_profile.as_ref()
+                    .map(|profile| format!("{:?}", profile.template)),
+                "provoked_profile": prepared.provoked_profile_id,
+                "practice_target": prepared.practice_target,
+                "placements": room_set.map(|_| placements.get(id).map(Vec::as_slice).unwrap_or(&[])),
+                "moves": moves,
+                "live_controller": "not_exercised", "live_contact": "not_exercised",
+            })
+        }).collect();
+    json!({
+        "schema": "ambition.npc_combat_coverage.v1",
+        "provider": "ambition", "cast_generation": registry.generation().get(),
+        "evidence": "prepared cast, published rows and authored room catalog",
+        "room_catalog_available": room_set.is_some(),
+        "characters": characters,
+    })
+}
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -714,24 +790,33 @@ fn main() {
         .iter()
         .skip(1)
         .filter(|a| a.starts_with('-'))
-        .find(|a| *a != "--out")
+        .find(|a| *a != "--out" && *a != "--coverage")
     {
         eprintln!("moveset_export: unknown option '{bad}'\n");
         print!("{USAGE}");
         std::process::exit(2);
     }
+    let coverage = args.iter().any(|arg| arg == "--coverage");
     let out = args
         .windows(2)
         .find(|w| w[0] == "--out")
         .map(|w| w[1].clone())
-        .unwrap_or_else(|| "tools/ambition_moveset_inspector/data/moveset_bundle.json".to_string());
+        .unwrap_or_else(|| if coverage {
+            "target/npc-combat-coverage.json".to_string()
+        } else {
+            "tools/ambition_moveset_inspector/data/moveset_bundle.json".to_string()
+        });
 
     let mut app =
-        ambition_app::app::build_visible_app(ambition_app::app::VisibleRenderMode::NoWindow, true);
-    // A `Startup` system fills the registry, so before the first update there
-    // is a catalog and no registry. One frame is enough; several are cheap.
-    for _ in 0..4 {
-        app.update();
+        ambition_app::app::build_visible_app(ambition_app::app::VisibleRenderMode::NoWindow, !coverage);
+    if coverage {
+        use ambition_platformer2d::session::{settle_until_controlled_subject, SESSION_SETTLE_FRAMES};
+        settle_until_controlled_subject(&mut app, SESSION_SETTLE_FRAMES)
+            .expect("the Ambition session starts for the coverage export");
+    } else {
+        for _ in 0..4 {
+            app.update();
+        }
     }
 
     let world = app.world();
@@ -739,6 +824,10 @@ fn main() {
     let registry = world
         .get_resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>()
         .expect("the composed host has a prepared-character registry");
+    if coverage {
+        write_bundle(&out, &coverage_json(world, registry));
+        return;
+    }
     let catalog = world
         .get_resource::<ambition_platformer2d::character::CharacterCatalog>()
         .expect("the composed host has an assembled character catalog");
@@ -783,22 +872,22 @@ fn main() {
         "sheets": sheets,
     });
 
-    let path = std::path::Path::new(&out);
+    write_bundle(&out, &bundle);
+}
+
+fn write_bundle(out: &str, bundle: &serde_json::Value) {
+    let path = std::path::Path::new(out);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).expect("the output directory is creatable");
     }
-    let text = serde_json::to_string_pretty(&bundle).expect("the bundle serializes");
+    let text = serde_json::to_string_pretty(bundle).expect("the bundle serializes");
     std::fs::write(path, &text).expect("the bundle is writable");
 
-    let mut summary = String::new();
-    let _ = writeln!(
-        summary,
-        "[moveset-export] {} fighter(s), {} on the smash grid -> {}",
+    println!(
+        "[moveset-export] {} characters -> {}",
         bundle["characters"].as_array().map_or(0, Vec::len),
-        on_grid.len(),
         out
     );
-    print!("{summary}");
 }
 
 #[cfg(test)]

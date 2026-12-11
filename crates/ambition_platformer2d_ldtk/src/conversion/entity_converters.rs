@@ -1143,6 +1143,11 @@ pub(super) fn convert_boss_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission
     if spawn_plane(entity, "arrives_in", "BossSpawn", &id)? == ambition_platformer2d_world::rooms::SpawnPlane::Behind {
         emission.bosses_arriving_behind.push(id.clone());
     }
+    // A body it fights beside and conducts (a member of its encounter): not
+    // a mount, nothing carries or steers it.
+    if let Some(partner) = field_entity_ref(entity, "fights_beside") {
+        emission.boss_partners.push((id.clone(), partner));
+    }
     if let Some(mount_id) = field_entity_ref(entity, "mounted_on") {
         emission.mount_links.push((id, mount_id));
     }

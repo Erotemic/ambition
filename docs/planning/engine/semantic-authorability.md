@@ -293,7 +293,7 @@ table. One accepted difference: he runs at his own speed, not a hard-coded
 
 The arena's ladder gate is authored since the fifth iteration (below).
 
-### Fifth iteration: GNU-ton as three actors (2026-12-10, in progress)
+### Fifth iteration: GNU-ton as three actors (2026-12-10; step 4 done 2026-12-11)
 
 The maintainer: the scholar and the two giants are three independent actors
 that cooperate; standing on a giant is not riding it. What the encounter
@@ -325,6 +325,30 @@ his giants as encounter members, stands on their surfaces, and the mount
 link, licence and saddle pin leave the encounter; (5) the retreat's failure
 answers once; (6) workshop observations (who injured whom, a named breakable
 destroyed, who may take a story object).
+
+Step 4, done (2026-12-11):
+
+- Authored: `BossSpawn.fights_beside` (EntityRef) → `RoomSpec::boss_partners`,
+  validated at conversion against the area's enemy spawns. `gnu_ton_arena`
+  and `gnu_ton_shoulders` name their giant by it; neither has `mounted_on`.
+- Engine: `ConductedHosts` / `conducted_host` (boss domain) give a conductor
+  its partner, else a mount the boss rides. Every conduct port (`MountView`,
+  `MountWalk`, `MountLaunch`, limbs, wear) and construction's Boss faction for
+  a conducted body read it. Mounting itself is unchanged.
+- Removed from the encounter: the scholar's `RidingOn`/`Mounted` and saddle
+  pin, the `gnu_ton_rider` licence (`pilotable_mount_classes`), the duel's
+  `PoseHold::Ride` claim and release, and the rule that the giant takes his
+  facing. His conductor poses him at his seat each tick.
+- Kept: `gnu_ton_rider` as his boss id (saves-adjacent data, music cues, sheets
+  and the renderer's target name it); `BackLedge`; the giant's `Mountable`
+  saddle point, which the conductor reads as his seat.
+- Step 5, done: each retreat waits on its success or a named failure,
+  releases him on failure, and plays once (seen flag), so a failed run is
+  neither retried nor announced again ([story sequences](story-sequences.md)
+  SS8).
+- Riding witnesses moved to a pirate boarding the arena giant
+  (`the_arena_giant`, `board_a_pirate`); `pirate_sky_lookout` still authors
+  real riders. Fight debt 16 records the stranded scholar's two roads up.
 
 ## Constraints and completion
 

@@ -48,9 +48,10 @@ and no warning. This is the failure the tool prevents.
 `.ldtk` with levels nested under `worlds[]` is **not handled**.
 
 ⭐ **and guard a restored link by OVERLAP, never by equal position.** A rider is
-not always centred on its mount: GNU-ton rides his mount's *back*
-(`[869, 754]` on `[786, 832]`). An equal-`px` assertion looks obviously right,
-passes on the pirates, and reddens the one boss mount that was already working.
+not always centred on its mount: the Boss of the Game stands on Full Stack's
+right shoulder, and GNU-ton (who names his giant by `fights_beside`) on his
+giant's. An equal-`px` assertion looks obviously right, passes on the pirates,
+and reddens the boss pairs.
 
 
 ## Moving platforms

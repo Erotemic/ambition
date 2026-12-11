@@ -857,3 +857,66 @@ pub fn reseat_quietly(world: &mut bevy::prelude::World) {
         }
     }
 }
+
+/// `gnu_ton_arena`'s giant: the one authored limbed mount (two fists and a
+/// hoof, each a body of its own). GNU-ton fights beside it and does not ride
+/// it, so its saddle is empty; he is taken out of the room so his conductor
+/// does not pose it under a rider a test boards.
+pub fn the_arena_giant(sim: &mut Platformer2dSimHarness) -> Entity {
+    use ambition_platformer2d::boss_encounter::BossConfig;
+    let scholar = {
+        let world = sim.world_mut();
+        world
+            .query::<(Entity, &BossConfig)>()
+            .iter(world)
+            .find_map(|(body, boss)| (boss.behavior.id == ambition_content::bosses::gnu_ton::GNU_TON_ID).then_some(body))
+            .expect("the arena authors GNU-ton")
+    };
+    let (giant, rides) =
+        ambition_platformer2d::boss_encounter::conduct::conducted_host(sim.world(), scholar).expect("the arena authors his giant beside him");
+    assert!(!rides, "setup: GNU-ton rides his giant");
+    assert!(
+        // An unridden mount has no saddle yet: boarding gives it one.
+        sim.world().get::<ambition_platformer2d::mount::MountSlot>(giant).is_none_or(|slot| slot.rider.is_none()),
+        "setup: the giant's saddle is empty"
+    );
+    sim.world_mut().despawn(scholar);
+    giant
+}
+
+/// A passive pirate `name` spawned on `mount`'s back in its room, licensed
+/// for it, and boarded. Asserts it rides.
+pub fn board_a_pirate(sim: &mut Platformer2dSimHarness, mount: Entity, name: &str) -> Entity {
+    use ambition_platformer2d::characters::brain::Brain;
+    let seat = sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(mount).expect("a mount body").pos
+        + ambition_platformer2d::engine_core::Vec2::new(0.0, -500.0);
+    sim.spawn_enemy_character_at(
+        name,
+        "Pirate Raider",
+        (seat.x, seat.y),
+        (22.0, 39.0),
+        ambition_platformer2d::entity_catalog::placements::CharacterBrain::Passive,
+        "npc_pirate_raider",
+    );
+    let rider = {
+        let world = sim.world_mut();
+        world
+            .query::<(Entity, &ambition_platformer2d::combat::components::FeatureId)>()
+            .iter(world)
+            .find(|(_, feature)| feature.as_str() == name)
+            .map(|(entity, _)| entity)
+            .expect("the pirate spawned")
+    };
+    // A staged spawn names no live room, so it is given the mount's stamp, as
+    // an authored body of that room has.
+    let room = sim.world().get::<ambition_platformer2d::platformer::lifecycle::InRoomInstance>(mount).copied().expect("the mount's room");
+    let class = sim.world().get::<ambition_platformer2d::mount::Mountable>(mount).expect("a mount").class.clone();
+    sim.world_mut().entity_mut(rider).insert((room, Brain::stand_still(), ambition_platformer2d::mount::CanPilot { classes: vec![class] }));
+    assert_eq!(ambition_platformer2d::mount::BoardCase::in_world(sim.world(), rider, mount).refusal(), None, "setup: the mount refuses {name}");
+    assert!(ambition_platformer2d::mount::board(sim.world_mut(), rider, mount), "setup: {name} boards the mount");
+    for _ in 0..5 {
+        sim.step(base());
+    }
+    assert_eq!(ambition_platformer2d::mount::active_mount_in(sim.world(), rider), Some(mount), "setup: {name} rides the mount");
+    rider
+}

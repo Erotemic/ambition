@@ -53,6 +53,16 @@ ENTITY_REF_FIELDS: dict[str, dict[str, str]] = {
         # special case, because the caller is a loop over every ref field.
         "spec_allowed_refs": "Any",
     },
+    "fights_beside": {
+        "doc": (
+            "A body this boss fights beside and conducts in its fight (GNU-ton's "
+            "giant): a member of its encounter, not a mount. Nothing carries "
+            "or steers anything; the boss's conductor reads and directs it. "
+            "Resolved into RoomSpec::boss_partners."
+        ),
+        # a boss names an EnemySpawn (the giant), another entity type.
+        "allowed_refs": "Any",
+    },
     "wakes_after": {
         "doc": (
             "The BossSpawn this boss wakes after: it sleeps until that "

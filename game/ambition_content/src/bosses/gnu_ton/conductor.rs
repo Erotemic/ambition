@@ -154,21 +154,22 @@ pub fn conductor_of(world: &World, scholar: Entity) -> Option<GnuTonView> {
 pub(in crate::bosses) fn frame_exhibition(
     mut commands: Commands,
     bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_extension_host::BodyRecords,
-        &ambition_characters::actor::BodyHealth, &ae::BodyKinematics, Option<&ambition_mount::RidingOn>)>,
+        &ambition_characters::actor::BodyHealth, &ae::BodyKinematics)>,
+    hosts: ambition_boss_encounter::conduct::ConductedHosts,
     mounts: Query<(&ae::BodyKinematics, Has<ae::Unmirrored>)>,
     frames: Query<(Entity, &ambition_sim_view::camera_snapshot::FrameAlongside), With<GnuExhibitionFrame>>,
 ) {
     use ambition_content_modules::{gnu2, gnu_ton::{choreography::arms, conductor::Conductor}};
     use ambition_sim_view::camera_snapshot::FrameAlongside;
     let mut framed: Vec<(Entity, FrameAlongside)> = Vec::new();
-    for (boss, config, records, health, kin, riding) in &bosses {
+    for (boss, config, records, health, kin) in &bosses {
         if !health.alive() {
             continue;
         }
         match config.behavior.id.as_str() {
             GNU_TON_ID => {
                 let Some(c) = records.get(&Conductor::KEY).and_then(|record| Conductor::from_record(record).ok()) else { continue };
-                let giant = riding.and_then(|riding| mounts.get(riding.mount).ok().map(|m| (riding.mount, m)));
+                let giant = hosts.of(boss).and_then(|giant| mounts.get(giant).ok().map(|m| (giant, m)));
                 if c.frames_the_giant() {
                     framed.push((boss, FrameAlongside::body(None, 1500.0)));
                     if let Some((mount, (giant_kin, unmirrored))) = giant {

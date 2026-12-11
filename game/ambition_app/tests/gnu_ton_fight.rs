@@ -59,11 +59,15 @@ fn is_fist(limb: &Limb) -> bool {
     limb.slot == LimbSlot::HAND_LEFT || limb.slot == LimbSlot::HAND_RIGHT
 }
 
+/// The giant GNU-ton fights beside (the arena authors it as his partner; he
+/// does not ride it).
 fn scholar_mount(world: &mut World) -> Entity {
-    use ambition_platformer2d::mount::RidingOn;
-    world.query::<(&BossConfig, &RidingOn)>().iter(world)
-        .find_map(|(boss, riding)| (boss.behavior.id == GNU_TON_ID).then_some(riding.mount))
-        .expect("GNU-ton has a mount")
+    let scholar = world.query::<(Entity, &BossConfig)>().iter(world)
+        .find_map(|(body, boss)| (boss.behavior.id == GNU_TON_ID).then_some(body))
+        .expect("GNU-ton");
+    let (giant, rides) = ambition_platformer2d::boss_encounter::conduct::conducted_host(world, scholar).expect("GNU-ton fights beside a giant");
+    assert!(!rides, "GNU-ton rides his giant: the arena authors them as partners");
+    giant
 }
 
 fn place_player(sim: &mut Platformer2dSimHarness, at: ae::Vec2) {
@@ -1524,14 +1528,17 @@ fn the_scholar_drives_through_a_pair_and_the_player_can_follow() {
 }
 
 /// Under the shared fighter, a scholar on the hall floor with nobody to fight
-/// there goes back up to the giant through a pair. The pair stays open after
-/// he crosses, so the player can follow him up from the floor.
+/// there goes back up to the giant through one of his pairs (the recovery
+/// pair, or his stomp's route when one is open). The pair is open after he
+/// crosses, so the player can follow him up from the floor.
 #[test]
 fn stranded_on_the_floor_he_returns_and_the_player_can_follow() {
     use ambition_content::bosses::gnu_ton::conductor::ESCAPE_PAIR_SLOT;
     use ambition_platformer2d::characters::actor::LimbBondStart;
     use ambition_platformer2d::portal::{extension::HeldPortalPairs, PlacedPortal, PortalBodyTransited};
     use bevy::ecs::message::MessageCursor;
+    /// His stomp's route up from the floor (`hold_stomp_route`).
+    const STOMP_ROUTE_SLOT: u32 = 5;
     let mut sim = arena();
     untouchable_player(&mut sim);
     place_player(&mut sim, ae::Vec2::new(900.0, 1200.0));
@@ -1566,35 +1573,52 @@ fn stranded_on_the_floor_he_returns_and_the_player_can_follow() {
         let at = ae::Vec2::new(x, s.floor - s.scholar.size().y * 0.5 - 1.0);
         ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Zero);
     }
-    let entrance = |sim: &Platformer2dSimHarness| -> Option<PlacedPortal> {
-        let pair = sim.world().get::<HeldPortalPairs>(scholar)?.0.iter().find(|pair| pair.slot == ESCAPE_PAIR_SLOT)?;
-        sim.world().get::<PlacedPortal>(pair.ends[0]).cloned()
+    // His ways up are his own pairs: the recovery pair, and his stomp's route
+    // (the fighter walks to a stomp's route when one is open, and a recovery
+    // pair opened across it fizzles). The end of one of them he went in by.
+    let his_end = |sim: &Platformer2dSimHarness, channel| -> Option<(u32, PlacedPortal)> {
+        sim.world().get::<HeldPortalPairs>(scholar)?.0.iter()
+            .filter(|pair| pair.slot == ESCAPE_PAIR_SLOT || pair.slot == STOMP_ROUTE_SLOT)
+            .find_map(|pair| pair.ends.iter()
+                .filter_map(|end| sim.world().get::<PlacedPortal>(*end))
+                .find(|portal| portal.channel == channel)
+                .map(|portal| (pair.slot, portal.clone())))
     };
     let mut events = MessageCursor::<PortalBodyTransited>::default();
-    let mut mouth = None;
+    let mut road = None;
     step_until(&mut sim, 60 * 5, "his crossing up to the giant", |sim| {
-        if mouth.is_none() {
-            mouth = entrance(sim);
-        }
-        events.read(sim.world().resource::<Messages<PortalBodyTransited>>())
-            .any(|event| event.body == scholar && event.transfer.exit.frame.origin.y < event.transfer.enter.frame.origin.y)
+        let up: Vec<_> = events.read(sim.world().resource::<Messages<PortalBodyTransited>>())
+            .filter(|event| event.body == scholar && event.transfer.exit.frame.origin.y < event.transfer.enter.frame.origin.y)
+            .map(|event| event.transfer.entry_channel)
+            .collect();
+        road = up.into_iter().find_map(|channel| his_end(sim, channel));
+        road.is_some()
     });
-    mouth.expect("he returned through his pair");
-    for _ in 0..60 {
-        sim.step(AgentAction::default());
+    let (slot, mouth) = road.expect("he returned through one of his pairs");
+    // The recovery pair stays open for a pursuer a while after he crosses
+    // (`RETURN_PAIR_LENGTH`). A stomp's route keeps its own clock and closes
+    // soon after he uses it (`docs/planning/game/gnu-ton-fight-debts.md`): the
+    // player follows at once.
+    if slot == ESCAPE_PAIR_SLOT {
+        for _ in 0..60 {
+            sim.step(AgentAction::default());
+        }
     }
-    let open = entrance(&sim).expect("a second after his crossing, the pair is still open");
+    let open = his_end(&sim, mouth.channel)
+        .unwrap_or_else(|| panic!("after his crossing, his pair (slot {slot}) is still open"))
+        .1;
     let player_body = sim.world_mut().query_filtered::<Entity, PrimaryPlayerOnly>().single(sim.world()).unwrap();
-    let toward = if open.normal.y.abs() > 0.5 { 0.0 } else { -open.normal.x };
+    // A mouth facing down hangs over the floor: the player jumps into it.
+    let (toward, jump) = if open.normal.y > 0.5 { (0.0, true) } else if open.normal.y.abs() > 0.5 { (0.0, false) } else { (-open.normal.x, false) };
     place_player(&mut sim, open.pos + open.normal * 45.0);
     for _ in 0..90 {
-        sim.step(AgentAction { move_x: toward, ..Default::default() });
+        sim.step(AgentAction { move_x: toward, jump, jump_held: jump, ..Default::default() });
         if events.read(sim.world().resource::<Messages<PortalBodyTransited>>())
             .any(|event| event.body == player_body && event.transfer.entry_channel == open.channel) {
             return;
         }
     }
-    panic!("the player could not follow him up before the pair closed: mouth {:?} normal {:?}", open.pos, open.normal);
+    panic!("the player could not follow him up (slot {slot}) before the pair closed: mouth {:?} normal {:?}", open.pos, open.normal);
 }
 
 /// After the apple rain a golden apple knocks him off the gnu: he sits dazed on
@@ -1746,10 +1770,11 @@ fn apple_rain_and_return_path(room: &str) {
 /// The scholar turns to face you; the gnu under him has no left/right variant,
 /// so nothing of it moves when he does.
 ///
-/// He steers the gnu's facing (a rider's mount takes it), so every turn of his
-/// spun the 440 px gnu, the back you stand on and his own saddle. The gnu is
-/// `Unmirrored`: its facing is still a fact, and mirrors nothing. With nothing
-/// to spin he turns by his own box, and watches a player standing under him.
+/// He fights beside the gnu and does not ride it, so his facing is not its
+/// facing; and the gnu is `Unmirrored`: its facing is a fact that mirrors
+/// nothing, so neither his turns nor its own spin the 440 px gnu, the back you
+/// stand on or his seat. He turns by his own box, and watches a player
+/// standing under him.
 #[test]
 fn the_scholar_turns_and_the_gnu_under_him_does_not() {
     let mut sim = arena();
@@ -1812,10 +1837,9 @@ fn the_scholar_turns_and_the_gnu_under_him_does_not() {
         seen.push((x - scholar_x, s.scholar.facing, s.giant.facing));
     }
     // The premise the stillness is measured against: he turned toward the
-    // player each time, under the gnu too, and the gnu's facing went with him.
-    for (dx, scholar, giant) in &seen {
+    // player each time, under the gnu too.
+    for (dx, scholar, _) in &seen {
         assert!(dx.signum() == scholar.signum(), "player {dx:+} from him, he faces {scholar}: {seen:?}");
-        assert_eq!(scholar, giant, "the gnu takes his facing: {seen:?}");
     }
 }
 

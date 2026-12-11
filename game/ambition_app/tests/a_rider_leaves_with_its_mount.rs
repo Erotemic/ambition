@@ -92,7 +92,6 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
     use ambition_platformer2d::actors::body::direction::Leaving;
     use ambition_platformer2d::characters::actor::limb::LimbRig;
     use ambition_platformer2d::characters::brain::Brain;
-    use ambition_platformer2d::mount::RidingOn;
     use crate::common::walk_through_the_door_to;
 
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(ARENA)).expect("the arena boots");
@@ -102,15 +101,9 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
         ARENA,
         Some(ambition_platformer2d::characters::control::PlayerSlot(1)),
     );
-    // The arena authors the giant (limbs and all) with GNU-ton, a boss the
-    // saddle pin does not pose. Its saddle is given to an ordinary NPC.
-    let (gnu_ton, mount) = {
-        let world = sim.world_mut();
-        let mut q = world.query::<(Entity, &RidingOn, &Brain)>();
-        q.iter(world).next().map(|(entity, riding, _)| (entity, riding.mount)).expect("the arena authors a rider on a mount")
-    };
-    sim.world_mut().entity_mut(gnu_ton).remove::<RidingOn>();
-    sim.world_mut().get_mut::<ambition_platformer2d::mount::MountSlot>(mount).expect("a saddle").rider = None;
+    // The arena authors the giant (limbs and all) beside GNU-ton, who does
+    // not ride it. Its saddle is given to an ordinary NPC.
+    let mount = crate::common::the_arena_giant(&mut sim);
     // At its authored size (630x464) the giant and a rider on its back do not
     // fit through the arena's one door: the approach is 512 high, so a
     // crossing that stands the giant on its floor is refused (XR2). At half
@@ -140,7 +133,7 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
     // body of the arena has.
     let arena_stamp = room_of(&sim, mount).expect("the giant is the arena's");
     sim.world_mut().entity_mut(rider).insert(ambition_platformer2d::platformer::lifecycle::InRoomInstance(arena_stamp));
-    // The pirate holds the giant's licence (the arena gives it to GNU-ton).
+    // The pirate holds the giant's licence (the arena gives it to no one).
     let class = sim.world().get::<ambition_platformer2d::mount::Mountable>(mount).expect("a mount").class.clone();
     sim.world_mut().entity_mut(rider).insert((Brain::stand_still(), ambition_platformer2d::mount::CanPilot { classes: vec![class] }));
     let refusal = ambition_platformer2d::mount::BoardCase::in_world(sim.world(), rider, mount).refusal();

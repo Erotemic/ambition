@@ -26,12 +26,14 @@ def entity_name(entity: dict[str, Any]) -> str:
 
 # : Fields whose value is an `EntityRef` naming another entity this one is
 # : authored ON TOP OF. A pair joined by one of these is a RELATIONSHIP, not a
-# : duplicate, and the author put them at the same pixel on purpose.
-RIDING_REF_FIELDS = ("mounted_on",)
+# : duplicate, and the author put them at the same pixel on purpose: a rider
+# : on its mount, and a boss on the partner it fights beside (GNU-ton on his
+# : giant's shoulder).
+RIDING_REF_FIELDS = ("mounted_on", "fights_beside")
 
 
 def referenced_iids(entity: dict[str, Any]) -> set[str]:
-    """Every entity iid this one names through a riding reference."""
+    """Every entity iid this one names as a body it is authored on top of."""
 
     iids: set[str] = set()
     for name in RIDING_REF_FIELDS:

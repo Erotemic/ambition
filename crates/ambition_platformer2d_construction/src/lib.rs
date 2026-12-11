@@ -2120,6 +2120,7 @@ pub fn reinstatable_authored_requests(
         lights: _,
         mount_links: _,
         boss_successions: _,
+        boss_partners: _,
         boss_presence: _,
         boss_wakes: _,
         bosses_arriving_behind: _,
@@ -2542,16 +2543,20 @@ fn resolve_planned_character<'a>(
     prepared.and_then(|cast| cast.get(character.as_str()))
 }
 
-/// The side of the rider the room seats on limbed host `host_id`, when the
-/// host's character says its rider conducts it
-/// (`CharacterMount::rider_conducts`). The room's mount links are what seat a
-/// rider, so this is known before anything is built.
+/// The side of the body that conducts limbed host `host_id`, when the host's
+/// character says it is conducted (`CharacterMount::rider_conducts`): the
+/// boss that fights beside it (`RoomSpec::boss_partners`), else the rider the
+/// room seats on it (its mount links). Both are authored, so this is known
+/// before anything is built.
 fn conducting_rider(
     room: &ambition_platformer2d_world::rooms::RoomSpec,
     host_id: &str,
     host: Option<&ambition_characters::prepared::PreparedCharacterDefinition>,
 ) -> Option<ambition_characters::actor::ActorFaction> {
     host?.mount.as_ref().filter(|mount| mount.rider_conducts)?;
+    if room.partner_boss_of(host_id).is_some() {
+        return Some(ambition_characters::actor::ActorFaction::Boss);
+    }
     let (rider, _) = room.mount_links.iter().find(|(_, mount)| mount == host_id)?;
     if room.boss_spawns.iter().any(|boss| &boss.id == rider) {
         Some(ambition_characters::actor::ActorFaction::Boss)

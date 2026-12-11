@@ -230,6 +230,7 @@ impl LdtkProject {
         > = Vec::new();
         let mut mount_links: Vec<(String, String)> = Vec::new();
         let mut boss_successions: Vec<(String, String)> = Vec::new();
+        let mut boss_partners: Vec<(String, String)> = Vec::new();
         let mut boss_presence: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)> = Vec::new();
         let mut boss_wakes: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)> = Vec::new();
         let mut bosses_arriving_behind: Vec<String> = Vec::new();
@@ -354,6 +355,7 @@ impl LdtkProject {
                         lights.extend(emission.lights);
                         mount_links.extend(emission.mount_links);
                         boss_successions.extend(emission.boss_successions);
+                        boss_partners.extend(emission.boss_partners);
                         boss_presence.extend(emission.boss_presence);
                         boss_wakes.extend(emission.boss_wakes);
                         bosses_arriving_behind.extend(emission.bosses_arriving_behind);
@@ -472,6 +474,22 @@ impl LdtkProject {
             })
             .collect();
 
+        // A boss fights beside an enemy of this area: its ref names that
+        // EnemySpawn, whose placement id is its iid.
+        let boss_partners: Vec<(String, String)> = boss_partners
+            .into_iter()
+            .filter(|(boss, partner)| {
+                let known = enemy_spawns.iter().any(|enemy| &enemy.id == partner);
+                if !known {
+                    errors.push(format!(
+                        "area '{area_id}' BossSpawn `{boss}`: `fights_beside` references entity \
+                         `{partner}`, which is not an EnemySpawn of this active area"
+                    ));
+                }
+                known
+            })
+            .collect();
+
         let mut resolved_moving_platforms = Vec::new();
         for platform in moving_platforms {
             match platform.resolve(&kinematic_paths) {
@@ -562,6 +580,7 @@ impl LdtkProject {
             lights,
             mount_links,
             boss_successions,
+            boss_partners,
             boss_presence,
             boss_wakes,
             bosses_arriving_behind,
@@ -659,6 +678,9 @@ pub struct RoomEmission {
     /// with a `wakes_after` entity-ref. The area resolves the iid to the
     /// predecessor's placement id ([`boss_placement_ids_by_iid`]).
     pub boss_successions: Vec<(String, String)>,
+    /// Boss partners: `(boss_id, partner_id)` from a `BossSpawn` with a
+    /// `fights_beside` entity-ref (an `EnemySpawn` of the area).
+    pub boss_partners: Vec<(String, String)>,
     /// Boss presence: `(boss_id, condition)` from a `BossSpawn` with a
     /// `present_when`.
     pub boss_presence: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)>,

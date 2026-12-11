@@ -471,9 +471,10 @@ the owner of each important regression, not a source-text or migration matrix.
 - Smirking Behemoth's Hall and fight instances have the same character identity
   and the same intrinsic geometry at equal scale. The Hall does not run the
   fight controller or claim encounter rewards. The rope kill still works.
-- GNU-ton and the Gnu remain separate character instances with an explicit mount
-  relation. Encounter membership does not add health or damageability to the
-  Gnu. Keep the rider's possession, authored specials, and GNU2 portal sequence.
+- GNU-ton and the Gnu remain separate character instances with an explicit
+  partner relation (`fights_beside`, 2026-12-11; it was a mount relation).
+  Encounter membership does not add health or damageability to the Gnu. Keep
+  the scholar's possession, authored specials, and GNU2 portal sequence.
 - Check Gallus's phases, a shared-art sentinel, the articulated Flying Spaghetti
   Monster, the T-Rex, and Wolfenstein's transformation through their actual
   encounter paths. Preserve pose-derived hurt geometry and death policy.

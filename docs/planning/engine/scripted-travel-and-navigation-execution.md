@@ -144,6 +144,12 @@ the relation owner delete all commands from a mount. The travel adapter
 must declare whether an active saddle or retained encounter association
 authorizes its operation.
 
+2026-12-11: GNU-ton no longer rides his giant, so his arena no longer
+exercises this path. His conductor's authority over the giant is the authored
+partner relation (`fights_beside`, read by `conducted_host`), which a defeat
+does not remove. The dissolve-and-stale-command path above stands for a
+genuine ridden boss.
+
 Issuer retirement, removal of its selected execution entry, and transfer
 need the same explicit lifetime rule. Check simulation authority before
 interpreting an absent endpoint during room replay; hidden foreign bodies

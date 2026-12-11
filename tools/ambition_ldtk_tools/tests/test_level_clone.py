@@ -1,8 +1,8 @@
 """`level clone`: a copy of a room is its own room.
 
-On the shipped sandbox world: the GNU-ton arena is the room whose boss rides
-a mount by EntityRef (`mounted_on`), so it is the case where re-pointing an
-in-level reference matters.
+On the shipped sandbox world: the GNU-ton arena is the room whose boss names
+the giant it fights beside by EntityRef (`fights_beside`), so it is the case
+where re-pointing an in-level reference matters.
 """
 
 from __future__ import annotations
@@ -35,12 +35,12 @@ def test_a_cloned_room_has_fresh_ids_and_points_at_its_own_entities():
     assert all(layer["levelId"] == copy["uid"] for layer in copy["layerInstances"])
     # the same entities with the same authored fields, moved with the level
     assert sorted(e["__identifier"] for e in _entities(copy)) == sorted(e["__identifier"] for e in _entities(source))
-    # the rider's mount reference points at the COPY's mount, not the source's
-    rider = next(e for e in _entities(copy) if e["__identifier"] == "BossSpawn")
-    mount_ref = next(f["__value"] for f in rider["fieldInstances"] if f["__identifier"] == "mounted_on")
-    assert mount_ref is not None, "precondition: the GNU-ton rider is mounted by EntityRef"
-    assert mount_ref["entityIid"] in {e["iid"] for e in _entities(copy)}
-    assert mount_ref["levelIid"] == copy["iid"]
+    # the boss's partner reference points at the COPY's giant, not the source's
+    boss = next(e for e in _entities(copy) if e["__identifier"] == "BossSpawn")
+    partner = next(f["__value"] for f in boss["fieldInstances"] if f["__identifier"] == "fights_beside")
+    assert partner is not None, "precondition: GNU-ton names his giant by EntityRef"
+    assert partner["entityIid"] in {e["iid"] for e in _entities(copy)}
+    assert partner["levelIid"] == copy["iid"]
     # its own active area
     area = next(f["__value"] for f in copy["fieldInstances"] if f["__identifier"] == "activeArea")
     assert area == "gnu_ton_arena_copy"

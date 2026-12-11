@@ -27,7 +27,7 @@ fn timer(sim: &Platformer2dSimHarness, body: Entity) -> f32 {
     sim.world().get::<ambition_platformer2d::characters::actor::ai::ActorStatus>(body).map_or(-1.0, |status| status.respawn_timer)
 }
 
-/// The arena's giant with its saddle emptied (GNU-ton is set down). With
+/// The arena's giant, its saddle empty (GNU-ton is taken out). With
 /// `hosted`, on the room rollback host, with Bob a guest in the arena.
 fn arena(hosted: bool) -> (Platformer2dSimHarness, Entity) {
     use ambition_hosted_world::bevy_replicon::prelude::{RepliconPlugins, ServerPlugin};
@@ -52,13 +52,7 @@ fn arena(hosted: bool) -> (Platformer2dSimHarness, Entity) {
         sim.world_mut().insert_resource(ambition_hosted_world::RewindsGuestRooms);
     }
     sim.step_n(base(), 10);
-    let (gnu_ton, mount) = {
-        let world = sim.world_mut();
-        let mut q = world.query::<(Entity, &RidingOn)>();
-        q.iter(world).next().map(|(entity, riding)| (entity, riding.mount)).expect("the arena authors a rider on a mount")
-    };
-    sim.world_mut().entity_mut(gnu_ton).remove::<RidingOn>();
-    sim.world_mut().get_mut::<MountSlot>(mount).expect("a saddle").rider = None;
+    let mount = crate::common::the_arena_giant(&mut sim);
     (sim, mount)
 }
 

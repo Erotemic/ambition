@@ -242,10 +242,9 @@ mod pilotable_mount_tests {
                 profile.id,
             );
         }
-        assert_eq!(
-            BossBehaviorProfile::gnu_ton_rider().pilotable_mount_classes,
-            vec!["giant".to_string()],
-            "the rider boards the giant-class mount — that is what makes the pair a pair",
+        assert!(
+            BossBehaviorProfile::gnu_ton_rider().pilotable_mount_classes.is_empty(),
+            "GNU-ton rides nothing: he fights beside his giant",
         );
     }
 

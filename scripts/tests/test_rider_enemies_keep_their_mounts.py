@@ -1,6 +1,7 @@
 """Guard authored rider-to-mount links in LDtk content.
 
-Every rider-like brain must name a live `mounted_on` entity whose authored box
+Every rider-like brain must name a live body it is placed with (`mounted_on`,
+or `fights_beside` for a boss that fights beside its giant) whose authored box
 overlaps the rider. Geometry is the invariant rather than a count or equal origin,
 so new rider pairs are covered and riders standing on a mount's back remain valid."""
 
@@ -28,8 +29,12 @@ MAP_ASSETS = REPO / "game" / "ambition_map_assets"
 #: rider archetype is covered the day it is authored.
 RIDER_MARKERS = ("_rider", "_on_shark")
 
-#: The field that carries the link.
-MOUNT_FIELD = "mounted_on"
+#: The fields that carry the link: the mount it rides, or the body a boss
+#: fights beside and conducts. GNU-ton keeps the id `gnu_ton_rider` from when
+#: he rode his giant; he names it by `fights_beside` now. An editor session
+#: nulls either.
+MOUNT_FIELDS = ("mounted_on", "fights_beside")
+MOUNT_FIELD = " / ".join(MOUNT_FIELDS)
 
 
 class Spawn:
@@ -56,18 +61,19 @@ class Spawn:
 
     @property
     def mount_iid(self) -> str | None:
-        """The `entityIid` this instance's `mounted_on` names, if it has one.
+        """The `entityIid` this instance's link (`MOUNT_FIELDS`) names, if any.
 
         ⚠ LDtk stores a set EntityRef as `{entityIid, layerIid, levelIid,
         worldIid}` and an unset one as `null`; some exporters flatten it to the
         bare iid string. `field_entity_ref` (Rust) reads both, so this does too —
         a check that only understood one shape would go green on the other.
         """
-        value = self.fields.get(MOUNT_FIELD)
-        if isinstance(value, dict):
-            return value.get("entityIid") or None
-        if isinstance(value, str) and value:
-            return value
+        for field in MOUNT_FIELDS:
+            value = self.fields.get(field)
+            if isinstance(value, dict) and value.get("entityIid"):
+                return value["entityIid"]
+            if isinstance(value, str) and value:
+                return value
         return None
 
     def overlaps(self, other: "Spawn") -> bool:
@@ -136,7 +142,7 @@ def test_there_are_rider_enemies_at_all(worlds_present: None) -> None:
 
 
 def test_every_rider_rides_something(worlds_present: None) -> None:
-    """A rider brain must carry a `mounted_on` entity-ref.
+    """A rider brain must carry a `mounted_on` (or `fights_beside`) entity-ref.
 
     ⚠ this is the assertion an EDITOR SESSION breaks, which is the whole reason
     it exists — opening a world to move one platform can null every `EntityRef`

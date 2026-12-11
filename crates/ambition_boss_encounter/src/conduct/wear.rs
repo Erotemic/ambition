@@ -38,7 +38,7 @@ fn put(worn: &mut WornEquipment, gear: &WornGearEntry, on: bool) {
 pub fn wear_gear(
     In(requests): In<Vec<Submitted<Wear>>>,
     manifest: Option<Res<WornGearManifest>>,
-    riders: Query<&ambition_mount::RidingOn>,
+    hosts: super::ConductedHosts,
     targets: Query<&ActorTarget>,
     bodies: Query<()>,
     mut worn: Query<&mut WornEquipment>,
@@ -59,7 +59,7 @@ pub fn wear_gear(
         };
         let wearer = match wear.who {
             Wearer::Boss => Some(submitted.scope),
-            Wearer::Mount => riders.get(submitted.scope).ok().map(|riding| riding.mount),
+            Wearer::Mount => hosts.of(submitted.scope),
             Wearer::Target => targets.get(submitted.scope).ok().and_then(|target| target.entity),
         };
         let Some(body) = wearer.filter(|body| bodies.contains(*body)) else {

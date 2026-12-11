@@ -93,7 +93,7 @@ impl RoomSpec {
             *rider = named(rider);
             *mount = named(mount);
         }
-        for (successor, predecessor) in &mut room.boss_successions {
+        for (successor, predecessor) in room.boss_successions.iter_mut().chain(room.boss_partners.iter_mut()) {
             *successor = named(successor);
             *predecessor = named(predecessor);
         }

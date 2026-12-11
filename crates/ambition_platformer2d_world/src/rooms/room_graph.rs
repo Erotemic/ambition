@@ -50,6 +50,13 @@ pub struct RoomSpec {
     /// sleeps (`Dormant`) until the save records its predecessor `Cleared`
     /// (Wolfenstein's head rises as the Inugami when he falls).
     pub boss_successions: Vec<(String, String)>,
+    /// Authored boss partners: `(boss, partner)` placement ids. A `BossSpawn`
+    /// with a `fights_beside` entity-ref emits one: an enemy it fights beside
+    /// and conducts (GNU-ton's giant). A member of its fight, not a mount:
+    /// nothing carries or steers the other, and the partner's defeat is not
+    /// the fight's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boss_partners: Vec<(String, String)>,
     /// Authored boss presence: `(boss_id, condition)`. A `BossSpawn` with a
     /// `present_when` emits one. The boss is in its room only while the
     /// condition holds, answered when the room's plan is prepared, as an
@@ -106,6 +113,7 @@ impl RoomSpec {
             lights: Vec::new(),
             mount_links: Vec::new(),
             boss_successions: Vec::new(),
+            boss_partners: Vec::new(),
             boss_presence: Vec::new(),
             boss_wakes: Vec::new(),
             bosses_arriving_behind: Vec::new(),
@@ -121,6 +129,17 @@ impl RoomSpec {
     /// ([`Self::boss_wakes`]). It replaces the boss's wake radius.
     pub fn boss_wake_of(&self, id: &str) -> Option<&crate::placements::PresenceCondition> {
         self.boss_wakes.iter().find(|(boss, _)| boss == id).map(|(_, condition)| condition)
+    }
+
+    /// The enemy placement the boss `boss` fights beside
+    /// ([`Self::boss_partners`]), or `None`.
+    pub fn boss_partner_of(&self, boss: &str) -> Option<&str> {
+        self.boss_partners.iter().find(|(of, _)| of == boss).map(|(_, partner)| partner.as_str())
+    }
+
+    /// The boss that fights beside the enemy placement `partner`, or `None`.
+    pub fn partner_boss_of(&self, partner: &str) -> Option<&str> {
+        self.boss_partners.iter().find(|(_, of)| of == partner).map(|(boss, _)| boss.as_str())
     }
 
     /// The boss placement that `successor` wakes after

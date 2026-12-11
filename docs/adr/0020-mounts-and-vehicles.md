@@ -5,6 +5,9 @@
 Accepted; IMPLEMENTED (2026-07-05): cutover B1/B2 committed, boss-as-rider
 (`CanPilot` from `spawn_boss`), the gnu_ton linked pair, limb routing, and
 possessed-verb driving all landed (G-track, archived 07-05 review).
+2026-12-11: GNU-ton no longer rides his giant; his arena authors the two as
+partners (`fights_beside`). Boss-as-rider remains (the Boss of the Game on
+Full Stack), as do the pirate riders.
 
 ## Current implications for agents
 

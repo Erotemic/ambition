@@ -1146,10 +1146,10 @@ fn a_seated_conductor_is_planned_as_the_owner_of_the_hands() {
         if seated {
             room.boss_spawns.push(ambition_platformer2d_world::rooms::Authored::new(
                 "the_rider",
-                "gnu_ton_rider",
+                "bossofthegame",
                 ae::Aabb::new(ae::Vec2::new(100.0, 20.0), ae::Vec2::splat(30.0)),
                 ambition_entity_catalog::placements::BossBrain::PhaseScript {
-                    script_id: "gnu_ton_rider".into(),
+                    script_id: "bossofthegame".into(),
                 },
             ));
             room.mount_links.push(("the_rider".to_string(), "boss_mount".to_string()));

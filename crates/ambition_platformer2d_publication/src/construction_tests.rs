@@ -1226,7 +1226,7 @@ fn a_committed_mount_pair_is_welded_both_ways_and_published() {
     );
 }
 
-/// The gnu_ton_rider pattern: a BOSS rider on a giant mount. The boss
+/// A BOSS rider on a giant mount, as the Boss of the Game rides Full Stack. The boss
 /// becomes a planned row (`AuthoredBoss`, CanPilot from its profile), its
 /// relation targets the giant HOST row the giant expansion already planned —
 /// one row per identity, no duplicate.
@@ -1237,10 +1237,10 @@ fn a_boss_rider_on_a_giant_becomes_a_planned_pair() {
     room.boss_spawns
         .push(ambition_platformer2d_world::rooms::Authored::new(
             "the_rider",
-            "gnu_ton_rider",
+            "bossofthegame",
             ae::Aabb::new(ae::Vec2::new(100.0, 20.0), ae::Vec2::splat(30.0)),
             ambition_entity_catalog::placements::BossBrain::PhaseScript {
-                script_id: "gnu_ton_rider".into(),
+                script_id: "bossofthegame".into(),
             },
         ));
     room.mount_links

@@ -138,6 +138,14 @@ pub fn spawn_room_visuals(
         keep_out.extend(spec.enemy_spawns.iter().map(|spawn| rect(&spawn.aabb)));
         keep_out.extend(spec.boss_spawns.iter().map(|spawn| rect(&spawn.aabb)));
         keep_out.extend(spec.props.iter().map(|prop| around(prop.pos)));
+        // A prop drawn in front of bodies (an enclosure, a floor in
+        // section) is the art of the ground under it: no decor stands
+        // anywhere on it.
+        keep_out.extend(spec.props.iter().filter(|prop| prop.draw.occludes_bodies()).map(|prop| {
+            let half = BVec2::new(prop.size.x, prop.size.y) * 0.5;
+            let centre = BVec2::new(prop.pos.x, prop.pos.y);
+            (centre - half, centre + half)
+        }));
         keep_out.extend(spec.shrines.iter().map(|shrine| around(shrine.pos)));
         keep_out.extend(spec.ground_items.iter().map(|item| around(item.pos)));
         // A block that is not ground (a hazard, an orb, a pad) is a thing of

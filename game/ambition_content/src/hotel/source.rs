@@ -96,9 +96,13 @@ pub mod authored {
     pub const STAIR_UP_SIGN: &str = "stair_up_sign";
     pub const STAIR_DOWN_SIGN: &str = "stair_down_sign";
     pub const ROOM_SIGN: &str = "guest_room_sign";
-    /// An ordinary room's occupancy card, and the occupant's luggage.
+    /// An ordinary room's occupancy card, and the group of the occupant's
+    /// luggage.
     pub const STATE_SIGN: &str = "guest_room_state";
-    pub const LUGGAGE: &str = "guest_luggage";
+    pub const LUGGAGE: &str = "luggage";
+    /// The start of the name of a prop that is one variant of a group:
+    /// `pick.<group>.<variant>.<k>` (`make_specs.py` `pick`).
+    pub const PICK: &str = "pick.";
 }
 
 /// Girdle's room: the Gödel number of `□∃x G(x)`, the conclusion of the
@@ -152,6 +156,12 @@ impl HotelAddress {
             Self::Courtyard(row) => format!("{COURTYARD}{}", row.digits()),
         }
     }
+}
+
+/// The group and variant of a furniture prop named `pick.<group>.<variant>.<k>`.
+fn pick_of(name: &str) -> Option<(&str, &str)> {
+    let mut parts = name.strip_prefix(authored::PICK)?.split('.');
+    Some((parts.next()?, parts.next()?))
 }
 
 /// The address of guest room `room`.
@@ -288,6 +298,34 @@ impl HylbertHotel {
         RoomSeed::derive(self.seed, "hotel.guest.occupancy", &[room.digits().as_bytes()]).rng().below(3) != 0
     }
 
+    /// Keep one variant of each furniture group of `spec` (props named
+    /// `pick.<group>.<variant>.<k>`), chosen by the seed of `room` and the
+    /// group: every prop of that variant stays, the other variants' props
+    /// go. A vacant room (`occupied` false) keeps no luggage.
+    fn furnish(&self, spec: &mut RoomSpec, room: &RoomNumber, occupied: bool) {
+        use authored::*;
+        use std::collections::{BTreeMap, BTreeSet};
+        let mut groups: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+        for prop in &spec.props {
+            if let Some((group, variant)) = pick_of(&prop.name) {
+                groups.entry(group).or_default().insert(variant);
+            }
+        }
+        let chosen: BTreeMap<String, String> = groups
+            .into_iter()
+            .map(|(group, variants)| {
+                let variants: Vec<&str> = variants.into_iter().collect();
+                let mut rng = RoomSeed::derive(self.seed, "hotel.guest.furnish", &[room.digits().as_bytes(), group.as_bytes()]).rng();
+                (group.to_string(), variants[rng.below(variants.len() as u64) as usize].to_string())
+            })
+            .collect();
+        spec.props.retain(|prop| match pick_of(&prop.name) {
+            None => true,
+            Some((LUGGAGE, _)) if !occupied => false,
+            Some((group, variant)) => chosen.get(group).is_some_and(|keep| keep == variant),
+        });
+    }
+
     fn guest(&self, room: &RoomNumber, world: &RoomSet) -> Result<ResolvedRoom, String> {
         use authored::*;
         let template_id = self.guest_template(room);
@@ -296,13 +334,11 @@ impl HylbertHotel {
         let mut spec = template.spec().instantiated_at(&address);
         let named = resident_name(room).map(|name| format!(" · {name}")).unwrap_or_default();
         sign(&mut spec, ROOM_SIGN, format!("Room {}{named}{}", room.sign_text(ROOM_SIGN_CHARS), pattern_note(room)));
+        let occupied = GUEST_ROOMS.contains(&template_id) && self.occupied(room);
         if GUEST_ROOMS.contains(&template_id) {
-            let occupied = self.occupied(room);
             sign(&mut spec, STATE_SIGN, if occupied { "Do not disturb" } else { "Vacant" }.to_string());
-            if !occupied {
-                spec.props.retain(|prop| prop.name != LUGGAGE);
-            }
         }
+        self.furnish(&mut spec, room, occupied);
         spec.metadata.title = Some(if template_id == GIRDLE_APARTMENT {
             "Hylbert's Hotel: Girdle's apartment".to_string()
         } else {

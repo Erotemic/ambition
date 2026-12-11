@@ -114,6 +114,19 @@ def test_image_modification_uses_receipt_until_the_image_changes():
     assert asset['modified'] == {'at': 500, 'source': 'Image file date'}
 
 
+def test_character_modification_uses_its_indexed_art_without_the_content_export():
+    actor = {'added_at': '2025-01-01T00:00:00+00:00'}
+    catalog = {
+        'products': {'sheet': {'tier': 'full', 'mtime': 500, 'provenance': {}}},
+        'assets': {'art': {'products': ['sheet'], 'identities': ['game:actor']}},
+        'generators': {},
+        'inventory': {'identities': {'game:actor': actor}},
+    }
+
+    attach_asset_dates(catalog)
+    assert actor['modified'] == {'at': 500, 'source': 'Image file date'}
+
+
 def test_published_image_date_is_an_explicit_fallback(tmp_path):
     image = tmp_path / 'sheet.webp'
     image.write_bytes(b'fixture')

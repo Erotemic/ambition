@@ -135,6 +135,7 @@ def attach_asset_dates(catalog: dict) -> None:
     products = catalog["products"]
     inventory = catalog.get("inventory") or {}
     units = inventory.get("units", {})
+    actor_art = {}
     for asset in catalog["assets"].values():
         files = [products[path] for path in asset["products"]]
         full = [product for product in files if product["tier"] == "full"]
@@ -151,9 +152,12 @@ def attach_asset_dates(catalog: dict) -> None:
                     else None)
         asset["modified"] = rendered or latest_modification(
             modification(product.get("mtime"), "Image file date") for product in files)
-    for actor in inventory.get("identities", {}).values():
+        if not asset.get("tier_copy"):
+            for key in asset.get("identities", ()):
+                actor_art[key] = latest_modification((actor_art.get(key), asset["modified"]))
+    for key, actor in inventory.get("identities", {}).items():
         source = "Render receipt" if actor.get("generated_at_evidence") == "render-receipt" else "Image file date"
-        actor["modified"] = modification(actor.get("generated_at"), source)
+        actor["modified"] = modification(actor.get("generated_at"), source) or actor_art.get(key)
 
 
 def attach(report: dict, prepared: dict, repo: Path) -> None:

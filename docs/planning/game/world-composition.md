@@ -224,14 +224,20 @@ conscript starts on the wall. The spectral wolf starts on the road.
 ## The math town (the seventh)
 
 ```
- [zeno's aqueduct]──[aqueduct end]──[town street]──[fractal woods]──[fibonacci meadow]
-                                   /                 │knot (lever)  │shaft
-                          [gate hall]              [roots]──────[mobius mine]
-                              │ladder
-                       [tower of hanoi]
+ [Zeno's Aqueduct]──[Gate Bluff and hotel]──[Euclid Street]
+                                                 │
+ [Gate Hall]────────────────────────────────────┘
+      │
+ [Tower of Hanoi]
+
+ [Euclid Street]──[Tessellation Commons]──[Counting Gardens]──[Fractal Woods]──[Fibonacci Meadow]
+                                                                │           │
+                                                             [Roots]────[Mobius Mine]
 ```
 
 - **Arrival (2026-12-04):** the gate hall is at the street's west end, floors level: from the gate the town is a walk east, not a climb (Jon: "Math town should not be accessible via a ladder"). The aqueduct leaves town over the hall's roof (`math_aqueduct_end`) to Zeno's Aqueduct. The Tower of Hanoi is under the hall, down a ladder in its floor.
+- **Gate Bluff.** A public staircase by the gate leads from Euclid Street to the aqueduct. Follow the deck west to the hotel. Its galleries rise in a helix of constant width. The aqueduct continues west below the hotel entrance.
+- **East ridge.** Tessellation Commons has an upper gallery and a walkway through the pavilions. The Counting Gardens have planted terraces and a path to the Fractal Woods.
 - **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`, `math_town_interiors.rs` (`the_gate_hall_opens_on_the_street_floors_level`).
 

@@ -202,11 +202,24 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
   --frames 24 --stride 1 --out target/robot-downward-thrust
 ```
 
+The upward air attack draws the blade above Scout and cuts back over the
+shoulder. The two active poses supply their own contact shapes. On the
+match stage the cut did 7 damage at `(5, -46)` and `(-15, -42)`. It missed
+at `(60, -43)`, `(-62, -43)`, and `(50, 0)`. Both facings were reviewed
+in Medium takes with the combat overlay off.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character player_robot_v3 --verb attack_air_up --target goblin \
+  --target-offset 5,-46 --overlay off --adapter software \
+  --frames 24 --stride 1 --out target/robot-upward-cut
+```
+
 ## Open
 
 1. Check the same contacts with the hardware renderer. The central hub
    and Barracks takes use Medium with the llvmpipe software driver.
-2. The up swing and the down swing differ in the body's row and in which
+2. The grounded up swing and down swing differ in the body's row and in which
    end of the slash has the light. If that is too quiet, the slash rows can
    differ more.
 3. The other arcs have no direction yet (see the third pass).

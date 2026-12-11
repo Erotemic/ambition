@@ -31,11 +31,12 @@ go back.
 ## Current behaviour
 
 **Entrance.** Walk east from the Gate Hall into Hotel Square. The hotel
-front stands on the square. A short set of steps leads to the recessed
-lobby entrance between the conservatories. The aqueduct crosses behind
-the front and in front of the spire. The spire repeats a square gallery
-with a short stair at the west bend. The backdrop stacks ten copies of
-`math_hotel_helix` and uses the fade at the top.
+has stepped limestone wings, copper roofs, and an octagonal window above
+the lobby. A short set of steps leads to the recessed entrance between
+the conservatories. The aqueduct crosses behind the front and in front
+of the spire. Each turn of the spire has a square gallery and a short
+stair at the west bend. The backdrop uses the fade of `math_hotel_helix`
+at the top.
 
 **Addresses.** `hotel/floor/<f>`, `hotel/guest/<n>`, `hotel/courtyard/<k>`
 (canonical decimal, `game/ambition_content/src/hotel/`). Room n is on floor

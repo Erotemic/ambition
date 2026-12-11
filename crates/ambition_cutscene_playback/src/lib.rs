@@ -98,7 +98,8 @@ pub fn trigger_cutscenes_in_volumes(
                 .get(&trigger.cutscene)
                 .and_then(|script| script.seen_flag.as_deref())
                 .is_some_and(|seen| !save.data().flag(seen));
-            if !unseen || active.plays_in(&trigger.cutscene, Some(instance.ordinal())) {
+            let room = Some(instance.ordinal());
+            if !unseen || active.plays_in(&trigger.cutscene, room) || active.failed_in(&trigger.cutscene, room) {
                 continue;
             }
             // A scene that belongs after a fight waits for its clear.
@@ -155,6 +156,11 @@ pub fn drain_cutscene_triggers(
             if save.data().flag(seen) {
                 continue;
             }
+        }
+        // A run that failed here does not start again in this room instance
+        // (Q191): its trigger would retry it on every tick it fires.
+        if active.failed_in(&trigger.id, trigger.room) {
+            continue;
         }
         if !active.can_start(trigger.room) || active.plays_in(&trigger.id, trigger.room) {
             let of_the_world = trigger.room.is_none();
@@ -562,12 +568,10 @@ pub fn tick_active_cutscene(
             Option<(&ambition_combat::components::ActorIdentity, &ambition_combat::actor_tuning::ActorConfig)>,
         )>,
     ),
-    // A `Command` beat's line, prepared and asked through the authored
-    // command channel; a `WaitFor` beat's answer for this tick. And the room
-    // replaying alone, whose cutscene alone plays.
-    (catalog, mut asked, wait, replay): (
-        Option<Res<ambition_platformer2d_shared_tangle::authored_logic::CommandCatalog>>,
-        Option<ResMut<Messages<ambition_platformer2d_shared_tangle::authored_logic::RunAuthoredCommand>>>,
+    // A `WaitFor` beat's answer for this tick. And the room replaying
+    // alone, whose cutscene alone plays. (A `Command` beat is asked between
+    // ticks, `attempt::try_cutscene_attempts`.)
+    (wait, replay): (
         Res<CutsceneWaitAnswer>,
         Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
     ),
@@ -612,28 +616,7 @@ pub fn tick_active_cutscene(
             }
         };
 
-        // A `Command` beat: its prepared line, asked in the cutscene's room. A
-        // line the installed commands refuse was refused when the library
-        // loaded (`prepare_cutscene_lines`); here it is logged and skipped.
         let script_id = cutscene.script_id().to_owned();
-        let roles = role_bindings(&cutscene.roles, cutscene.room);
-        let mut command = |line: &str| {
-            use ambition_platformer2d_shared_tangle::authored_logic::{AuthoredAsk, RunAuthoredCommand};
-            let Some(catalog) = catalog.as_deref() else {
-                return warn!("cutscene `{script_id}` asks `{line}`, and this composition publishes no commands");
-            };
-            match catalog.prepare_line(line).map_err(|e| e.to_string()).and_then(|call| call.bound(&roles)) {
-                Ok(call) => {
-                    if let Some(asked) = asked.as_deref_mut() {
-                        asked.write(
-                            RunAuthoredCommand::prepared(&call, AuthoredAsk::new("cutscene", script_id.clone()))
-                                .in_room(room.map(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::from_ordinal)),
-                        );
-                    }
-                }
-                Err(e) => warn!("cutscene `{script_id}`: {e}"),
-            }
-        };
 
         let runtime = &mut cutscene.runtime;
         // A scene that holds only its cast is nobody's to skip or answer.
@@ -731,6 +714,7 @@ pub fn tick_active_cutscene(
         #[cfg(feature = "dialogue")]
         if let Some(elapsed) = reveal_to { runtime.elapsed = elapsed; }
         let mut completed = false;
+        let mut failed = None;
         let mut flags = Vec::new();
         for event in events {
             match event {
@@ -742,7 +726,7 @@ pub fn tick_active_cutscene(
                 CutsceneEvent::BeatEntered { .. } => {}
                 CutsceneEvent::FlagWritten { id, on } => flags.push((id, on)),
                 CutsceneEvent::CharacterFell { character } => fall(&character, &mut flags),
-                CutsceneEvent::CommandAsked { line } => command(&line),
+                CutsceneEvent::Failed { reason } => failed = Some(reason),
                 CutsceneEvent::SoundAsked { cue, at } => {
                     if let Some(sfx) = sound.as_mut() {
                         let emitter = match at {
@@ -777,6 +761,18 @@ pub fn tick_active_cutscene(
             }
         }
 
+        // A failed run ends unseen: what its beats did before stays done,
+        // its seen flag is not written, and it does not start again in this
+        // room instance (Q191).
+        if let Some(reason) = failed {
+            error!(
+                "cutscene `{script_id}` failed in {}: {reason}; it ends unseen and plays again when its room is built again",
+                room.map_or_else(|| "the whole world".to_owned(), |room| format!("live room {room}")),
+            );
+            active.record_failure(&script_id, room, tick.as_deref().map_or(0, |tick| tick.0));
+            write_cutscene_flags(flags, written, requests.as_deref_mut(), &mut save);
+            continue;
+        }
         if completed {
             flags.extend(end_cutscene(cutscene).map(|seen| (seen, true)));
             write_cutscene_flags(flags, written, requests.as_deref_mut(), &mut save);
@@ -878,6 +874,7 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
             queue.as_ref().is_some_and(|queue| queue.0.iter().any(|trigger| trigger.id == id && trigger.room == room))
         };
         let playing = |id: &str| active.as_ref().is_some_and(|active| active.iter().any(|scene| scene.script_id() == id));
+        let failed = |id: &str, room: Option<u32>| active.as_ref().is_some_and(|active| active.failed_in(id, room));
         let mut live: Vec<(u32, String)> = specs.as_ref().map_or_else(Vec::new, |specs| {
             specs.live_rooms().map(|(instance, definition)| (instance.ordinal(), specs.rooms().spec(definition).id.clone())).collect()
         });
@@ -887,7 +884,7 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
                 continue;
             }
             if script.starts_in.is_empty() {
-                if script.seen_flag.is_some() && !playing(&script.id) && !queued(&script.id, None) {
+                if script.seen_flag.is_some() && !playing(&script.id) && !queued(&script.id, None) && !failed(&script.id, None) {
                     candidates.push((script.id.clone(), None, Vec::new()));
                 }
                 continue;
@@ -896,7 +893,7 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
                 let room = Some(*room);
                 let free = active.as_ref().is_none_or(|active| active.can_start(room));
                 let allowed = replay.as_ref().is_none_or(|replay| replay.allows(room.map(LiveRoomInstance::from_ordinal)));
-                if !free || !allowed || queued(&script.id, room) {
+                if !free || !allowed || queued(&script.id, room) || failed(&script.id, room) {
                     continue;
                 }
                 candidates.push((script.id.clone(), room, cast_roles(script, room, &rooms, &bodies, &objects, false)));
@@ -1170,7 +1167,7 @@ fn retract_room_cutscenes(
         return;
     };
     if let Some(mut active) = world.get_resource_mut::<ActiveCutscene>() {
-        active.restore_room(room.ordinal(), put_back);
+        active.restore_room(room.ordinal(), put_back, saved_at);
     }
 }
 

@@ -10,7 +10,9 @@
 // (both ends are authored, Q143), SetFlag(id, on), Banner(text, seconds) and
 // Fall(character), a scripted death in the cutscene's room, Command(line), a
 // prepared command (the vocabulary of a Yarn `<<command>>` and a room line:
-// `actor.walk_to`, `actor.leave_through`, `encounter.start`), and
+// `actor.walk_to`, `actor.leave_through`, `encounter.start`) that the scene
+// requires: a refusal fails the scene (Q191), Fail(reason), which ends the
+// scene unseen (its explicit fallback), and
 // WaitUntil(condition), which requires the named result in normal and skipped
 // play, and WaitFor(condition, seconds_at_most), which waits on it no longer
 // than its longest hold (for staging, such as an arrival before a line).
@@ -113,13 +115,27 @@
             Branch(condition: "actor.holds @brute bomb", then: [
                 Command(line: "actor.stow @brute"),
             ], otherwise: []),
-            Command(line: "actor.fetch @brute intro_bench_case runs_where_sent"),
-            WaitUntil(condition: "actor.holds_item @brute intro_bench_case"),
+            // The scene's recovery (Q191): the case and the way out are the
+            // story's, so each is tried twice and never faked. A fetch or a
+            // walk that does not end where it was sent (no route, its tries
+            // spent, or no answer in time) is stopped and tried once more
+            // from where he stands. A second failure fails the scene: it
+            // ends unseen, the case goes back into the room with nobody
+            // holding it, and the raid (still in progress) plays the scene
+            // again when the workshop is built again.
+            Attempt(line: "actor.fetch @brute intro_bench_case runs_where_sent", seconds_at_most: 15.0, if_late: Cancel, otherwise: [
+                Attempt(line: "actor.fetch @brute intro_bench_case runs_where_sent", seconds_at_most: 15.0, if_late: Cancel, otherwise: [
+                    Fail(reason: "the brute could not fetch the case, twice"),
+                ]),
+            ]),
             SetFlag(id: "intro_case_taken", on: true),
             CameraTrack(roles: ["brute"], seconds: 0.55),
-            // A walk that cannot end there says so: the scene goes on rather
-            // than wait for an arrival that will never come.
-            Attempt(line: "actor.walk_to @brute intro_brute_departure runs_where_sent", seconds_at_most: 20.0),
+            // `actor.depart` takes only a body that reached its last mark.
+            Attempt(line: "actor.walk_to @brute intro_brute_departure runs_where_sent", seconds_at_most: 20.0, if_late: Cancel, otherwise: [
+                Attempt(line: "actor.walk_to @brute intro_brute_departure runs_where_sent", seconds_at_most: 20.0, if_late: Cancel, otherwise: [
+                    Fail(reason: "the brute could not reach his way out, twice"),
+                ]),
+            ]),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.55),
             Command(line: "workshop.ship_case"),
             WaitUntil(condition: "world.flag_set intro_case_in_transit"),

@@ -150,7 +150,7 @@ pub fn cutscene_library_schema() -> SchemaRegistration {
         capability: CapabilityId::new(CUTSCENE_CAPABILITY),
         disposition: RuntimeDisposition::Runtime,
         doc: "Cutscene scripts: an id, ordered beats (Wait, Dialogue, CameraPan, CameraRelease, Fade, SetFlag, \
-              Banner, Fall, Command, WaitFor, WaitUntil, Sound, Branch, ...) and an optional seen flag. Several files merge into \
+              Banner, Fall, Command, Fail, WaitFor, WaitUntil, Sound, Branch, ...) and an optional seen flag. Several files merge into \
               one library.",
         handler: Arc::new(CutsceneLibrarySchema),
     }

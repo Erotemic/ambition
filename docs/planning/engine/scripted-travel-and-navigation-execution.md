@@ -447,10 +447,19 @@ with its jump arrived after 973 ticks and the scene took the arrival arm.
 In the failed runs `actor.arrived` stayed false: a `WaitUntil` on it would
 not have ended.
 
+*Workshop policy landed 2026-12-11 (Q191, ruled that day).* A required
+step that cannot happen gets bounded recovery and an explicit fallback,
+never a teleport. The brute's fetch and his departure walk are each tried
+twice (`Attempt` with `if_late: Cancel`), then the scene's `Fail` beat ends
+the run unseen; the approach walks keep the `walk_ended` staging fallback
+(they face each other from where they stand). A plain `Command` is now
+required: a refusal fails the run instead of passing for progress (see
+[story sequences](story-sequences.md#acceptance-for-the-first-slice-ss1--ss2)).
+Before this, a departure walk that failed went on to `actor.depart`, which
+refuses a body that did not reach its last mark, and the scene then waited
+on `actor.gone` forever.
+
 Still open:
-- The workshop's own policy for a failed required walk, filed as
-  [Q191](../awaiting-maintainer-decision.md#q191--when-a-workshop-walk-cannot-reach-its-mark-what-does-the-scene-do).
-  `intro.ron` still waits on `actor.arrived`.
 - An earlier request's identity: a later equal-point walk replaces the
   visit and can answer a wait still standing from the earlier one. Scenes
   wait in order, so a single scene does not hit this.

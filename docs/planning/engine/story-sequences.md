@@ -759,10 +759,26 @@ the carried cohort. Do not reopen completed role bindings or skip order.
 
 ## Acceptance for the first slice (SS1 + SS2)
 
-*Re-evaluated 2026-12-11.* Every SS row has landed. Two items stay open:
-- The required-command refusal policy. A scene declares its own today
-  (GNU-ton's retreats), and a general rule waits for a second customer.
-- The workshop's walk failure, which waits on the ruling Q191.
+*Re-evaluated 2026-12-11.* Every SS row has landed, and the two items that
+stayed open closed the same day under Jon's Q191 ruling:
+- **A refused required command is not progress.** A `Command` beat is
+  asked with a reply, as an `Attempt` is, and holds until its first answer
+  (`try_cutscene_attempts` settles it, then asks the next beat, so a run of
+  commands still takes a tick each). Admitted or applied, the scene goes
+  on and the work runs on. Refused, failed or canceled, the beat becomes a
+  `Fail` beat: the run ends unseen, with no later beat, no seen flag and an
+  error naming the scene, its room and the command's code. A scene with a
+  recovery for a step it may not get says so with `Attempt` arms; its last
+  arm can be an explicit `Fail(reason)`. A failed run is remembered for its
+  live room instance (`ActiveCutscene::failed_in`, rollback state with a
+  schema bump to 595; a room's rewind takes back the failures after its
+  save), so a condition trigger cannot replay it every tick. Room ordinals
+  are never reused, so the room built again (a new visit, a reload) plays
+  it again: bounded, and never a permanent lock. Witness:
+  `a_refused_command_fails_the_run_instead_of_completing_it`.
+- **The workshop's policy.** The fetch and the departure walk are each tried
+  twice, then `Fail`; nothing is placed and nothing completes silently. See
+  [scripted travel](scripted-travel-and-navigation-execution.md).
 
 *Run on 2026-12-11:* the `the_raid_brute_takes_the_case` tests (played,
 skipped, Dennis behind the brute, the Creator where he fell) pass with the

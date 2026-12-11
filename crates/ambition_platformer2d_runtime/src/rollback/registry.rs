@@ -509,7 +509,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // so its cancellation goes to that operation's owner.
 // 593 -> 594: A scene encodes whom it holds (its room or its cast), and
 // the `Say` beat.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 594;
+// 594 -> 595: The `Fail` beat, and the playback's failed runs (script, room,
+// tick), so a failed scene does not start again in its room instance (Q191).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 595;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -232,8 +232,9 @@ as removed. The mount owner separately completes
 [REL7 rearm grants](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant).
 Neither finding calls for another actor extraction or a second control gate.
 *Disposition 2026-12-11:* the regrouping is a behaviour-preserving move of
-modules within one package. The overnight scope excludes broad mechanical
-refactoring, so it is not taken here. The production arms above all have
+modules within one package. **Blocked by:** Jon's 2026-12-11 direction,
+which excludes broad mechanical refactoring and arbitrary file-size targets;
+it waits for a slice whose behaviour change needs the move. The production arms above all have
 witnesses.
 
 ## A5. Give destructible world objects their full transition authority
@@ -517,7 +518,10 @@ A11a (support declared by the installer, `InstalledTechniques`) and A11b
 selected-profile preparation -> headless fixture -> review -> explicit activation
 at a session or reconstruction boundary. Last-good prepared definitions are
 required; last-good-world retention after native failure is not.
-*Disposition 2026-12-11:* A11c follows A12b, whose remainder is below.
+*Disposition 2026-12-11:* A12b is closed (below), so A11c's precondition
+holds. Each stage of the road has a witness; A11c waits on its trigger, the
+first authored technique a game ships through it
+([owner](authored-technique-admission.md#candidate-revisions-and-activation)).
 
 ## A12. Align flow validation, prepared representation and execution bounds
 

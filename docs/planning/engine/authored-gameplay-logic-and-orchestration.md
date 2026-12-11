@@ -9,12 +9,9 @@ still deliberately unchosen.
 - O2, O6a and O6b are done. Their "Open" paragraphs are the audit as
   written; `verdict(id, arg)` and the `*_verdict` aliases are in source.
 - O3 and O4 are carried by A11/A12 in the frontier.
-- O5 is gated on two missing owners, not on a ruling: one defeat protocol
-  for an ordinary actor (eleven zero-health writers in six crates today),
-  and per-live-room Mary-O level state. The defeat owner's policy for a
-  world-caused death is filed as Q194, because the writers' consequences
-  differ and choosing one is a gameplay decision. Per-room level state has
-  no customer until two castles can be live at once.
+- O5 landed 2026-12-11 (see its section). Jon ruled its two prerequisite
+  owners the same day: CR3 (a defeat no hit caused) and Mary-O's level end
+  per live room.
 - The exit stays open by design until a second customer shows whether a
   shared rule form is needed.
 
@@ -235,7 +232,8 @@ Two parts are still as described:
   ordinary actor matched by brain key, not an encounter member.
 - Every castle rule reads `FlagSequence` with `single()`.
 
-O5 is **gated** on two missing owners:
+O5 *was* gated on two missing owners (the account below, as measured that
+morning; both are implemented, see **Landed 2026-12-11** after it):
 
 1. *No single defeat protocol for an ordinary actor.* Four writers each zero
    health, and each with different consequences:
@@ -255,6 +253,39 @@ O5 is **gated** on two missing owners:
    the bricks and the castle alike. A second castle in another live room
    needs that state per live room first, which is a demo-wide change. Until
    then, the "second castle untouched" acceptance has nothing to test.
+
+**Landed 2026-12-11 (Jon's ruling on the prerequisites).**
+
+- *Defeat owner.* CR3 in
+  [combat reception](combat-reception-and-injury.md#cr3--a-defeat-that-no-hit-caused)
+  owns a defeat that no hit caused: `UnstruckDefeats::defeat` (actor damage
+  domain, beside the lethal hit) sets health to zero and records the death
+  under the placement's respawn policy, dated in the body's live room, with
+  no economy. The lava (`the_lava_takes_the_boss`) and a scene's `Fall` use
+  it; the lava keeps its own splash and explosion, and adds no drop or
+  reward (Mary-O's placements respawn on re-entry, so it records nothing).
+  The audit of the other direct zero-health writes is there: the encounter
+  writes stay the encounter's, the rest restore a recorded fate.
+- *Room-local level end.* `FlagSequence` is a component of each live room's
+  root (`give_each_live_room_its_sequence`), with its taker's seat and its
+  own tally dwell; the mode owner keeps only the run (`MaryOLevelState`:
+  clock, lives, score, card). Every pole and castle rule iterates the live
+  rooms' sequences: no `single()` over a sequence and no `ControlledSubject`
+  remain in `flag.rs`, `castle_end.rs` or `bricks.rs`. The first seat whose
+  body takes an idle goal is its taker, and the sequence drives that body
+  only. The rescue scene is asked in the castle's room (`request_in`). The
+  transfer is still the run's `Departure`, and the authored next room is
+  still its destination.
+- *Witnesses* (`ambition_demo_mary_o_app`):
+  `a_castle_is_its_rooms::one_switch_ends_its_own_castle_and_no_other`
+  (her lizard dies, the rescue plays in her room only, a second live castle
+  keeps its idle sequence, living lizard and closed gate, and Bob standing
+  on the switch is neither driven nor held), its control
+  `a_player_who_is_not_the_first_takes_an_idle_switch`, and
+  `rollback_room_memory::the_end_of_a_castle_resimulates_identically` (a GGRS
+  sync test across the press, the bridge, the death and the gate: the boss
+  dies once). The one-transfer half stays with
+  `the_switch_ends_the_castle`.
 
 ### O6 — bind invocation roles through the existing call boundary
 

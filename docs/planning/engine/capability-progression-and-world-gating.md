@@ -4,6 +4,9 @@
 open items 1, 3 and 4 are done. Item 2 waits until a world-mechanism,
 social/knowledge or soft-pressure fact has an owner to publish it; it is
 not a mechanism to build ahead of one.
+**Blocked by:** a customer. Item 2 needs a fact that game content publishes,
+and Jon's 2026-12-11 direction is not to manufacture gameplay customers to
+close a frontier (Q55 says the same for demo content).
 
 Acceptance was checked against the source on 2026-12-11:
 - One mechanism, the prepared line on `LockWall`, decides every authored

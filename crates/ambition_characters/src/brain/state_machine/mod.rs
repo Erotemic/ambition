@@ -1717,14 +1717,18 @@ fn tick_aerial_hostile(
         }
         AerialPhase::Dive => {
             state.mode = CharacterAiMode::Attack;
-            out.velocity_target = ae::WorldVec2(to_t.normalize_or_zero() * cfg.dive_speed);
+            let dive_dir = to_t.normalize_or_zero();
+            let above_foe = -frame_to_local(snapshot, ae::WorldVec2(pos - target)).y;
+            out.velocity_target = ae::WorldVec2(dive_dir * cfg.dive_speed);
+            // A jump press with the dive's downward steer can pass through a one-way ledge.
+            out.jump_pressed = above_foe > attack_range;
             if dist <= attack_range && snapshot.attack_cooldown_remaining <= 0.0 {
                 out.melee_pressed = true;
             }
-            // Hit, or dropped below the target → peel off and recover.
-            if dist <= attack_range
-                || frame_to_local(snapshot, ae::WorldVec2(pos - target)).y > 8.0
-            {
+            // Exit a dive that a solid surface stops.
+            let stalled = now - state.phase_until > 0.35
+                && snapshot.actor_vel.dot(dive_dir) < cfg.dive_speed * 0.10;
+            if dist <= attack_range || above_foe < -8.0 || stalled {
                 state.phase = AerialPhase::Recover;
                 state.phase_until = now + 1.1;
             }

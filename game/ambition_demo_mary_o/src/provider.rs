@@ -335,7 +335,13 @@ fn hud_slot(id: &str) -> ambition_platformer2d::platformer::gameplay_presentatio
 /// through `PlayerHudFacts`, the same fact Sanic's ring tally reads — a coin and
 /// a ring are the same `currency` pickup wearing different art.
 fn publish_mary_o_readouts(
-    level: bevy::prelude::Query<(&crate::MaryOLevelState, Option<&crate::flag::FlagSequence>)>,
+    level: bevy::prelude::Query<&crate::MaryOLevelState>,
+    // The end of her room's level (each live room has its own).
+    sequences: bevy::prelude::Query<(
+        &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+        &crate::flag::FlagSequence,
+    )>,
+    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
     facts: bevy::prelude::Res<ambition_platformer2d::sim_view::PlayerHudFacts>,
     // The room she is in, for the title its level authors.
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
@@ -362,9 +368,11 @@ fn publish_mary_o_readouts(
 ) {
     let mary_o_generation = packs.of(&crate::pack::PACK);
     let mary_o_pack: &ambition_platformer2d::content::PreparedContentPack = &mary_o_generation;
-    let Ok((level, flag)) = level.single() else {
+    let Ok(level) = level.single() else {
         return;
     };
+    let her_room = player.single().ok().and_then(|her| live.of(her));
+    let flag = sequences.iter().find(|(room, _)| Some(**room) == her_room).map(|(_, sequence)| sequence);
     let boss = her.single().ok().and_then(|her| {
         bodies.iter().find(|(config, health, kin, _)| {
             crate::void_lizard::is_void_lizard_brain(&config.brain)

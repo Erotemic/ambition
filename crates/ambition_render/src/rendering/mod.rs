@@ -517,7 +517,10 @@ impl bevy::prelude::Plugin for PlayerVisualSchedulePlugin {
                     slash_visuals::follow_slash_owner
                         .after(slash_visuals::spawn_slash_effects)
                         .run_if(bevy::prelude::any_with_component::<slash_visuals::SlashVisual>),
-                    slash_visuals::animate_slash.run_if(bevy::prelude::any_with_component::<slash_visuals::SlashVisual>),
+                    slash_visuals::animate_slash
+                        .after(ambition_sim_view::PresentedPoseSet)
+                        .after(slash_visuals::spawn_slash_effects)
+                        .run_if(bevy::prelude::any_with_component::<slash_visuals::SlashVisual>),
                     mark_beacon::sync_mark_beacon_visual
                         .run_if(ambition_sim_view::rows_or_drawn::<ambition_sim_view::MarkBeaconsView, mark_beacon::MarkBeaconVisual>)
                         .after(actors::sync_visuals),

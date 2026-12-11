@@ -2182,7 +2182,7 @@ pub(super) fn attack_kit_of(
                 selected.spec,
                 selected.cancel_names,
                 playback,
-                false,
+                None,
                 admission.as_ref(),
             ) else {
                 continue;
@@ -2495,7 +2495,7 @@ fn capture_candidate(
         Some(spec),
         request.cancel_names,
         playback,
-        false,
+        None,
         admission.as_ref(),
     )?;
     let selected = resolved.offered.unwrap_or(resolved.pressed);
@@ -2617,14 +2617,18 @@ fn build_enemy_brain_snapshot(
     // told run 270, jump 520 and one air jump, and her body moves at run 300,
     // jump 450 and has no air jump.
     let movement_law = movement_law_of(body.config, authored_tuning);
-    let melee = melee_side_bounds(moveset, body.ground.on_ground, motion_facts.running, held);
+    let side = ae::AccelerationFrame::new(gravity_dir).side;
+    // A forward press during a reversal uses standing reach until the body runs toward the foe.
+    let runs_toward_foe = motion_facts.running
+        && (target_pos - body.kin.pos).dot(side) * body.kin.vel.dot(side) > 0.0;
+    let melee = melee_side_bounds(moveset, body.ground.on_ground, runs_toward_foe, held);
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.
         route: body.motion.0.as_ref().map(ambition_body_seed::PatrolRoute::step),
         actor_pos: body.kin.pos,
         actor_vel: body.kin.vel,
-        actor_facing: model.project_facing(body.kin.material, body.kin.facing, ae::AccelerationFrame::new(gravity_dir).side),
+        actor_facing: model.project_facing(body.kin.material, body.kin.facing, side),
         // Its own box; `tick_actor_brains` widens it to a mount's.
         actor_half_width: body.kin.size().x * 0.5,
         control_down: gravity_dir,
@@ -2663,8 +2667,7 @@ fn build_enemy_brain_snapshot(
             admission,
             held,
         ),
-        // The reach of the attack press, from the same moveset and the same
-        // posture as the kit above.
+        // The reach of a press toward the current foe.
         melee_reach: melee.map(|(_, far)| far),
         melee_gap_px: melee.map_or(0.0, |(near, _)| near),
         running: motion_facts.running,

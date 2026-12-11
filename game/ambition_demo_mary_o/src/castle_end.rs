@@ -22,8 +22,8 @@ use ambition_platformer2d::characters::control::{claim_control_hold, ControlHold
 use ambition_platformer2d::combat::actor_tuning::ActorConfig;
 use ambition_platformer2d::cutscene::{CutsceneBeat, CutsceneLibrary, CutsceneScript, CutsceneTriggerQueue};
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d::platformer::lifecycle::{LiveRoomOf, LiveRooms};
-use ambition_platformer2d::platformer::markers::ControlledSubject;
+use ambition_platformer2d::characters::control::DrivingParticipant;
+use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRoomOf, LiveRooms};
 use ambition_platformer2d::vfx::{FireworksRequest, FxRequest, VfxMessage, VfxWriter};
 use ambition_platformer2d::world::rooms::{LiveRoomSpecs, RoomSpec};
 use bevy::prelude::*;
@@ -343,7 +343,7 @@ pub fn install(app: &mut App) {
     app.add_message::<FxRequest>();
     app.add_message::<FireworksRequest>();
     let sim = ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(app);
-    app.configure_sets(sim, CastleEnding.run_if(her_room_has_a_switch));
+    app.configure_sets(sim, CastleEnding.run_if(a_live_room_has_a_switch));
 }
 
 /// The castle ending's rules: each acts only in a room with the switch, so
@@ -352,31 +352,22 @@ pub fn install(app: &mut App) {
 #[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct CastleEnding;
 
-/// Run condition of [`CastleEnding`]: the controlled body's room has the switch.
-fn her_room_has_a_switch(rooms: Option<LiveRoomSpecs>, subject: Option<Res<ControlledSubject>>) -> bool {
-    switch_of_her_room(rooms.as_ref(), subject.as_deref()).is_some()
+/// Run condition of [`CastleEnding`]: a live room has a switch.
+fn a_live_room_has_a_switch(rooms: Option<LiveRoomSpecs>, sequences: Query<Entity, With<FlagSequence>>) -> bool {
+    rooms.is_some_and(|rooms| sequences.iter().any(|root| rooms.spec_of(root).and_then(room_switch).is_some()))
 }
 
-/// The switch of the room the controlled body is in, with that body.
-fn switch_of_her_room(
+/// Each live room with a switch: its root, its instance, its switch and its
+/// sequence. A castle is a live room's (O5): nothing here reads another
+/// room's sequence or a body the game calls controlled.
+fn castles<'a>(
     rooms: Option<&LiveRoomSpecs>,
-    subject: Option<&ControlledSubject>,
-) -> Option<(Entity, ae::Aabb)> {
-    let body = subject?.0?;
-    let switch = room_switch(rooms?.spec_of(body)?)?;
-    Some((body, switch))
-}
-
-/// The beat of the end of the castle of her room: her body, the switch, the
-/// beat and the seconds in it.
-fn beat_of_her_room(
-    sequences: &Query<&FlagSequence>,
-    rooms: Option<&LiveRoomSpecs>,
-    subject: Option<&ControlledSubject>,
-) -> Option<(Entity, ae::Aabb, CastleBeat, f32)> {
-    let (beat, since) = sequences.single().ok()?.castle_beat()?;
-    let (body, switch) = switch_of_her_room(rooms, subject)?;
-    Some((body, switch, beat, since))
+    sequences: &'a Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
+) -> Vec<(Entity, LiveRoomInstance, ae::Aabb, &'a FlagSequence)> {
+    sequences
+        .iter()
+        .filter_map(|(root, room, sequence)| Some((root, *room, room_switch(rooms?.spec_of(root)?)?, sequence)))
+        .collect()
 }
 
 /// Drive the end of a castle, and her body with it.
@@ -389,13 +380,13 @@ fn beat_of_her_room(
 pub fn run_castle_ending(
     poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
     time: Res<ambition_platformer2d::time::WorldTime>,
-    subject: Option<Res<ControlledSubject>>,
     rooms: Option<LiveRoomSpecs>,
     live: LiveRooms,
     broken: Option<Res<crate::bricks::BrokenBricks>>,
     geometry: LiveRoomOf<ae::RoomGeometry>,
     mut commands: Commands,
-    mut sequences: Query<&mut FlagSequence>,
+    mut sequences: Query<(Entity, &LiveRoomInstance, &mut FlagSequence)>,
+    participants: Query<(Entity, &DrivingParticipant)>,
     mut bodies: Query<(
         Entity,
         &mut ae::BodyKinematics,
@@ -413,88 +404,87 @@ pub fn run_castle_ending(
     let rules: &crate::rules::MaryORules = &rules_row;
     let mary_o_generation = packs.of(&crate::pack::PACK);
     let mary_o_pack: &ambition_platformer2d::content::PreparedContentPack = &mary_o_generation;
-    let Some(her) = subject.as_deref().and_then(|subject| subject.0) else {
-        return;
-    };
-    let Ok(mut sequence) = sequences.single_mut() else {
-        return;
-    };
-    let Some((_, switch)) = switch_of_her_room(rooms.as_ref(), subject.as_deref()) else {
-        return;
-    };
-    let room = live.of(her);
-
-    // The others of her room: each boss, and the one she saved.
-    let mut boss_left = false;
-    let mut bosses = Vec::new();
-    let mut he_is_at = None;
-    for (entity, kin, _, _, _, health, config, worn) in &bodies {
-        if entity == her || live.of(entity) != room {
+    for (root, room, mut sequence) in &mut sequences {
+        let Some(switch) = rooms.as_ref().and_then(|rooms| rooms.spec_of(root)).and_then(room_switch) else {
             continue;
+        };
+        let room = *room;
+        // The others of this room: each boss, and the one she saved.
+        let mut boss_left = false;
+        let mut bosses = Vec::new();
+        let mut he_is_at = None;
+        for (entity, kin, _, _, _, health, config, worn) in &bodies {
+            if live.of(entity) != Some(room) {
+                continue;
+            }
+            if worn.is_some_and(|worn| worn.id() == RESCUED_CHARACTER_ID) {
+                he_is_at = Some(kin.pos.x);
+            }
+            let is_boss = config.is_some_and(|config| crate::void_lizard::is_void_lizard_brain(&config.brain));
+            if !is_boss || !health.is_some_and(|health| health.alive()) {
+                continue;
+            }
+            boss_left = true;
+            bosses.push(entity);
         }
-        if worn.is_some_and(|worn| worn.id() == RESCUED_CHARACTER_ID) {
-            he_is_at = Some(kin.pos.x);
+        let planks_left = match (broken.as_deref(), geometry.in_room(room)) {
+            (Some(broken), Some(room_geometry)) => crate::bricks::planks_left(broken, room, room_geometry).next().is_some(),
+            _ => false,
+        };
+        let goal = CastleGoal {
+            switch,
+            // With nobody past the gate, she walks off as she does from a pole.
+            stand_x: he_is_at.map_or(switch.max.x + rules.flag.walk_off_px, |x| x - rules.castle_end.stand_before_him),
+        };
+        let facts = CastleFacts { planks_left, boss_left };
+        for (her, slot) in crate::flag::goal_takers(&sequence, room, &live, &participants) {
+            let Ok((_, mut kin, mut sweep, ground, mode, health, ..)) = bodies.get_mut(her) else {
+                continue;
+            };
+            let stomper = Stomper {
+                pos: kin.pos,
+                vel: kin.vel,
+                half: kin.size() * 0.5,
+                on_ground: ground.is_some_and(|ground| ground.on_ground),
+            };
+            let in_the_beats = sequence.castle_beat().is_some();
+            let mut candidate = *sequence;
+            let drive = step_castle_ending(mary_o_pack, rules, &mut candidate, &goal, stomper, facts, time.sim_dt());
+            if let Some(drive) = &drive {
+                if crate::flag::drive_her(&poses, her, drive, &mut kin, sweep.as_deref_mut(), mode).is_err() {
+                    break;
+                }
+            }
+            if candidate.active() && candidate.taker.is_none() {
+                candidate.taker = Some(slot);
+            }
+            *sequence = candidate;
+            crate::flag::hold_her_while_the_sequence_runs(
+                &mut commands,
+                her,
+                &sequence,
+                holds.get_mut(her).ok().as_deref_mut(),
+            );
+            if sequence.active() {
+                for boss in &bosses { claim_control_hold(&mut commands, *boss, ControlHold::Sequence); }
+            }
+            // Nothing hurts her from the switch to the tally. The claim is taken on
+            // the tick the beats start and released on the tick they end: another
+            // owner of the same reason keeps its claim in each other tick.
+            let now = sequence.castle_beat().is_some();
+            if let Some(mut health) = health.filter(|_| now != in_the_beats) {
+                health.health.invulnerable.set(Invulnerability::SCRIPTED, now);
+            }
+            if let Some(drive) = drive {
+                let looks = sequence.castle_beat().and_then(|(beat, _)| beat.she_looks());
+                if let Some(side) = looks.filter(|side| drive.vel.x == 0.0 && kin.facing != *side) {
+                    kin.facing = side;
+                }
+            }
+            if sequence.taker.is_some() {
+                break;
+            }
         }
-        let is_boss = config.is_some_and(|config| crate::void_lizard::is_void_lizard_brain(&config.brain));
-        if !is_boss || !health.is_some_and(|health| health.alive()) {
-            continue;
-        }
-        boss_left = true;
-        bosses.push(entity);
-    }
-    let planks_left = match (broken.as_deref(), geometry.room_of(her), geometry.of(her)) {
-        (Some(broken), Some(room), Some(room_geometry)) => {
-            crate::bricks::planks_left(broken, room, room_geometry).next().is_some()
-        }
-        _ => false,
-    };
-
-    let Ok((_, mut kin, mut sweep, ground, mode, health, ..)) = bodies.get_mut(her) else {
-        return;
-    };
-    let goal = CastleGoal {
-        switch,
-        // With nobody past the gate, she walks off as she does from a pole.
-        stand_x: he_is_at.map_or(switch.max.x + rules.flag.walk_off_px, |x| x - rules.castle_end.stand_before_him),
-    };
-    let stomper = Stomper {
-        pos: kin.pos,
-        vel: kin.vel,
-        half: kin.size() * 0.5,
-        on_ground: ground.is_some_and(|ground| ground.on_ground),
-    };
-    let facts = CastleFacts { planks_left, boss_left };
-    let in_the_beats = sequence.castle_beat().is_some();
-    let mut candidate = *sequence;
-    let drive = step_castle_ending(mary_o_pack, rules, &mut candidate, &goal, stomper, facts, time.sim_dt());
-    if let Some(drive) = &drive {
-        if crate::flag::drive_her(&poses, her, drive, &mut kin, sweep.as_deref_mut(), mode).is_err() {
-            return;
-        }
-    }
-    *sequence = candidate;
-    crate::flag::hold_her_while_the_sequence_runs(
-        &mut commands,
-        her,
-        &sequence,
-        holds.get_mut(her).ok().as_deref_mut(),
-    );
-    if sequence.active() {
-        for boss in bosses { claim_control_hold(&mut commands, boss, ControlHold::Sequence); }
-    }
-    // Nothing hurts her from the switch to the tally. The claim is taken on
-    // the tick the beats start and released on the tick they end: another
-    // owner of the same reason keeps its claim in each other tick.
-    let now = sequence.castle_beat().is_some();
-    if let Some(mut health) = health.filter(|_| now != in_the_beats) {
-        health.health.invulnerable.set(Invulnerability::SCRIPTED, now);
-    }
-    let Some(drive) = drive else {
-        return;
-    };
-    let looks = sequence.castle_beat().and_then(|(beat, _)| beat.she_looks());
-    if let Some(side) = looks.filter(|side| drive.vel.x == 0.0 && kin.facing != *side) {
-        kin.facing = side;
     }
 }
 
@@ -504,8 +494,7 @@ pub fn run_castle_ending(
 /// asked for, along the planks of her room and a small distance over them.
 /// The presentation spreads them over the beat.
 pub fn charges_go_off_on_the_bridge(
-    sequences: Query<&FlagSequence>,
-    subject: Option<Res<ControlledSubject>>,
+    sequences: Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
     rooms: Option<LiveRoomSpecs>,
     broken: Option<Res<crate::bricks::BrokenBricks>>,
     geometry: LiveRoomOf<ae::RoomGeometry>,
@@ -516,16 +505,22 @@ pub fn charges_go_off_on_the_bridge(
     let rules: &crate::rules::MaryORules = &rules_row;
     let mary_o_generation = packs.of(&crate::pack::PACK);
     let mary_o_pack: &ambition_platformer2d::content::PreparedContentPack = &mary_o_generation;
-    let Some((body, _, CastleBeat::Charges, since)) =
-        beat_of_her_room(&sequences, rooms.as_ref(), subject.as_deref())
-    else {
-        return;
-    };
-    if since != 0.0 {
-        return;
+    for (_, room, _, sequence) in castles(rooms.as_ref(), &sequences) {
+        if sequence.castle_beat() == Some((CastleBeat::Charges, 0.0)) {
+            charges_go_off_in(mary_o_pack, rules, room, broken.as_deref(), &geometry, &mut fireworks);
+        }
     }
-    let (Some(broken), Some(room), Some(room_geometry)) = (broken.as_deref(), geometry.room_of(body), geometry.of(body))
-    else {
+}
+
+fn charges_go_off_in(
+    mary_o_pack: &ambition_platformer2d::content::PreparedContentPack,
+    rules: &crate::rules::MaryORules,
+    room: LiveRoomInstance,
+    broken: Option<&crate::bricks::BrokenBricks>,
+    geometry: &LiveRoomOf<ae::RoomGeometry>,
+    fireworks: &mut MessageWriter<FireworksRequest>,
+) {
+    let (Some(broken), Some(room_geometry)) = (broken, geometry.in_room(room)) else {
         return;
     };
     // The bridge: from its first plank to its last, and the top of its deck.
@@ -555,32 +550,36 @@ pub fn charges_go_off_on_the_bridge(
 #[allow(clippy::type_complexity)]
 pub fn the_lava_takes_the_boss(
     poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
-    sequences: Query<&FlagSequence>,
-    subject: Option<Res<ControlledSubject>>,
+    sequences: Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
     rooms: Option<LiveRoomSpecs>,
     live: LiveRooms,
     tick: Option<Res<ambition_platformer2d::time::SimTick>>,
     mut vfx: VfxWriter,
     mut explosions: MessageWriter<FxRequest>,
-    mut bosses: Query<(Entity, &ActorConfig, &mut BodyHealth, &mut ae::BodyKinematics)>,
+    mut bosses: Query<(Entity, &ActorConfig, &mut ae::BodyKinematics)>,
+    // The lava's death is a defeat no hit caused (CR3): health to zero and
+    // the death recorded as the placement says, with no bounty and no drops.
+    // The splash and the explosion below are the lava's own.
+    mut defeats: ambition_platformer2d::actors::body::UnstruckDefeats,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
-    let Some((body, switch, beat, since)) = beat_of_her_room(&sequences, rooms.as_ref(), subject.as_deref()) else {
-        return;
+    for (root, castle, switch, sequence) in castles(rooms.as_ref(), &sequences) {
+    let Some((beat, since)) = sequence.castle_beat() else {
+        continue;
     };
     let pools = rooms
         .as_ref()
-        .and_then(|rooms| rooms.spec_of(body))
+        .and_then(|rooms| rooms.spec_of(root))
         .map(crate::scenery::lava_pools_of)
         .unwrap_or_default();
     let out_of_time = beat > CastleBeat::BossFalls || (beat == CastleBeat::BossFalls && since > rules.castle_end.boss_fall_limit_seconds);
-    let room = live.of(body);
+    let room = Some(castle);
     // The base of the switch is the line of the floor.
     let floor = switch.max.y;
-    for (entity, config, mut health, mut kin) in &mut bosses {
-        if !crate::void_lizard::is_void_lizard_brain(&config.brain) || !health.alive() {
+    for (entity, config, mut kin) in &mut bosses {
+        if !crate::void_lizard::is_void_lizard_brain(&config.brain) || !defeats.alive(entity) {
             continue;
         }
         if live.of(entity) != room {
@@ -611,7 +610,9 @@ pub fn the_lava_takes_the_boss(
         let Some(at) = dies_at else {
             continue;
         };
-        health.health.current = 0;
+        if !defeats.defeat(entity) {
+            continue;
+        }
         // Its death is seen: one explosion where it went, and the lava it throws.
         let effects = &rules.effects;
         explosions.write(
@@ -620,6 +621,7 @@ pub fn the_lava_takes_the_boss(
                 .from_source(crate::provider::MARY_O_EXPERIENCE.into()),
         );
         vfx.for_room(room).write(effects.boss_death.at(at));
+    }
     }
 }
 
@@ -630,10 +632,8 @@ pub fn the_lava_takes_the_boss(
 /// mark takes a broken brick out of the room, and it is whole again in the
 /// next attempt. So the gate is a wall until the end of the castle opens it.
 pub fn the_gate_opens(
-    sequences: Query<&FlagSequence>,
-    subject: Option<Res<ControlledSubject>>,
+    sequences: Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
     rooms: Option<LiveRoomSpecs>,
-    geometry: LiveRoomOf<ae::RoomGeometry>,
     mut broken: ResMut<crate::bricks::BrokenBricks>,
     mut vfx: VfxWriter,
     mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
@@ -641,21 +641,13 @@ pub fn the_gate_opens(
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
-    let Ok(sequence) = sequences.single() else {
-        return;
-    };
-    let Some((body, _)) = switch_of_her_room(rooms.as_ref(), subject.as_deref()) else {
-        return;
-    };
+    for (root, room, _, sequence) in castles(rooms.as_ref(), &sequences) {
     let Some(gate) = rooms
         .as_ref()
-        .and_then(|rooms| rooms.spec_of(body))
+        .and_then(|rooms| rooms.spec_of(root))
         .and_then(|room| block_named(room, GOAL_GATE))
     else {
-        return;
-    };
-    let Some(room) = geometry.room_of(body) else {
-        return;
+        continue;
     };
     let base = ae::Vec2::new((gate.min.x + gate.max.x) * 0.5, gate.max.y);
     let mut clank = |at: ae::Vec2| {
@@ -672,6 +664,7 @@ pub fn the_gate_opens(
     }
     if gate_row(rules, sequence) == GATE_ROWS[GATE_ROWS.len() - 1] && broken.mark(room, GOAL_GATE) {
         clank(ae::Vec2::new(base.x, gate.min.y));
+    }
     }
 }
 
@@ -695,8 +688,7 @@ fn gate_row(rules: &crate::rules::MaryORules, sequence: &FlagSequence) -> &'stat
 /// On the first tick of [`CastleBeat::Thanks`], his cutscene is asked for. The
 /// beat is as long as his line, and the level does not wait for a button.
 pub fn the_robot_thanks_her(
-    sequences: Query<&FlagSequence>,
-    subject: Option<Res<ControlledSubject>>,
+    sequences: Query<(Entity, &LiveRoomInstance, &FlagSequence)>,
     rooms: Option<LiveRoomSpecs>,
     queue: Option<ResMut<CutsceneTriggerQueue>>,
 ) {
@@ -704,9 +696,10 @@ pub fn the_robot_thanks_her(
     let Some(mut queue) = queue else {
         return;
     };
-    if let Some((_, _, CastleBeat::Thanks, since)) = beat_of_her_room(&sequences, rooms.as_ref(), subject.as_deref()) {
-        if since == 0.0 {
-            queue.request(RESCUE_CUTSCENE);
+    // His scene is his room's: each castle asks for its own.
+    for (_, room, _, sequence) in castles(rooms.as_ref(), &sequences) {
+        if sequence.castle_beat() == Some((CastleBeat::Thanks, 0.0)) {
+            queue.request_in(RESCUE_CUTSCENE, room.ordinal());
         }
     }
 }
@@ -716,22 +709,29 @@ pub fn the_robot_thanks_her(
 /// He stands and does not turn of his own will, so his side is written here,
 /// each tick, from where she is.
 pub fn he_looks_at_her(
-    subject: Option<Res<ControlledSubject>>,
+    sequences: Query<(&LiveRoomInstance, &FlagSequence)>,
+    participants: Query<(Entity, &DrivingParticipant)>,
     live: LiveRooms,
     mut bodies: Query<(Entity, &mut ae::BodyKinematics, Option<&CharacterForm>)>,
 ) {
-    let Some(her) = subject.as_deref().and_then(|subject| subject.0) else {
-        return;
-    };
-    let Ok((_, her_kin, _)) = bodies.get(her) else {
-        return;
-    };
-    let (her_x, room) = (her_kin.pos.x, live.of(her));
+    // In each room, the one who took its goal, or the first seat there.
+    let mut hers = Vec::new();
+    for (room, sequence) in &sequences {
+        let Some((her, _)) = crate::flag::goal_takers(sequence, *room, &live, &participants).into_iter().next() else {
+            continue;
+        };
+        if let Ok((_, kin, _)) = bodies.get(her) {
+            hers.push((*room, kin.pos.x));
+        }
+    }
     for (entity, mut kin, worn) in &mut bodies {
-        if !worn.is_some_and(|worn| worn.id() == RESCUED_CHARACTER_ID) || live.of(entity) != room {
+        if !worn.is_some_and(|worn| worn.id() == RESCUED_CHARACTER_ID) {
             continue;
         }
-        let side = if her_x < kin.pos.x { -1.0 } else { 1.0 };
+        let Some((_, her_x)) = hers.iter().find(|(room, _)| live.of(entity) == Some(*room)) else {
+            continue;
+        };
+        let side = if *her_x < kin.pos.x { -1.0 } else { 1.0 };
         if kin.facing != side {
             kin.facing = side;
         }
@@ -745,7 +745,8 @@ pub fn he_looks_at_her(
 /// the button up and the gate down again.
 pub fn dress_the_goal(
     mut commands: Commands,
-    sequences: Query<&FlagSequence>,
+    sequences: Query<(&LiveRoomInstance, &FlagSequence)>,
+    live: LiveRooms,
     props: Query<(
         Entity,
         &ambition_platformer2d::render::rendering::PropVisual,
@@ -756,8 +757,9 @@ pub fn dress_the_goal(
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
     use ambition_platformer2d::render::rendering::PropClip;
-    let sequence = sequences.single().ok();
     for (entity, prop, clip) in &props {
+        // The sequence of the prop's own room.
+        let sequence = sequences.iter().find(|(room, _)| live.of(entity) == Some(**room)).map(|(_, sequence)| sequence);
         let row = match prop.name.as_str() {
             SWITCH_ART => sequence.is_some_and(|sequence| sequence.active()).then_some(PRESSED_ROW),
             GATE_ART => Some(sequence.map_or(GATE_ROWS[0], |sequence| gate_row(rules, sequence))),
@@ -868,14 +870,14 @@ mod tests {
     fn the_gate_is_down_until_its_beat_and_up_after_it() {
         let phase = |beat, since| FlagSequence {
             phase: FlagPhase::Castle { score: 0, beat, since },
-            driven: None,
+            ..Default::default()
         };
         assert_eq!(gate_row(&crate::rules::shipped_rules(), &FlagSequence::default()), "idle");
         assert_eq!(gate_row(&crate::rules::shipped_rules(), &phase(CastleBeat::Aftermath, 0.9)), "idle");
         assert_eq!(gate_row(&crate::rules::shipped_rules(), &phase(CastleBeat::GateOpens, 0.0)), "rise_1");
         assert_eq!(gate_row(&crate::rules::shipped_rules(), &phase(CastleBeat::GateOpens, 0.9)), "open");
         assert_eq!(gate_row(&crate::rules::shipped_rules(), &phase(CastleBeat::Walks, 0.0)), "open");
-        let tallied = FlagSequence { phase: FlagPhase::Tallied { score: 0 }, driven: None };
+        let tallied = FlagSequence { phase: FlagPhase::Tallied { score: 0 }, ..Default::default() };
         assert_eq!(gate_row(&crate::rules::shipped_rules(), &tallied), "open");
     }
 }

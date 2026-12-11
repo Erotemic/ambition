@@ -5580,10 +5580,9 @@
                 // `movesets/raptor_stalker.ron`); caught up close, it bites. No
                 // footsies: holding in a band would slow it out of its run.
                 retreat_after_swing_s: 0.8,
-                tactics: (notice_s: 0.45, lurk_px: 80.0, waits_its_turn: true, flinch_back_s: 0.2),
+                tactics: (notice_s: 0.45, lurk_px: 80.0, waits_its_turn: true, flinch_back_s: 0.2, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "large"],
             cues: (notice: Some("enemy.raptor.notice"), tell: Some("enemy.raptor.tell"), swing: Some("enemy.raptor.swing"), hit: Some("enemy.raptor.hit")),
         barks: (
@@ -8742,10 +8741,9 @@
                 patrol_effort: 0.5,
                 chase_effort: 1.0,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): Skittish: hit it and it bolts.
-                tactics: (notice_s: 0.3, flinch_back_s: 0.5),
+                tactics: (notice_s: 0.3, flinch_back_s: 0.5, backs_out_of_melee_gap: true),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.kiwi.notice"), tell: Some("enemy.kiwi.tell"), swing: Some("enemy.kiwi.swing"), hit: Some("enemy.bird.hit")),
         barks: (
@@ -8776,10 +8774,9 @@
                 chase_effort: 1.0,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): Kick and run.
                 retreat_after_swing_s: 0.5,
-                tactics: (notice_s: 0.4, flinch_back_s: 0.3),
+                tactics: (notice_s: 0.4, flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.emu.notice"), tell: Some("enemy.ostrich.tell"), swing: Some("enemy.ostrich.swing")),
         barks: (
@@ -8811,10 +8808,9 @@
                 chase_effort: 1.0,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): It struts just out of reach, then the kick; then away.
                 retreat_after_swing_s: 0.6,
-                tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 1.0)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 1.0)), flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.ostrich.notice"), tell: Some("enemy.ostrich.tell"), swing: Some("enemy.ostrich.swing")),
         barks: (
@@ -8844,10 +8840,9 @@
                 chase_effort: 1.0,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): As the ostrich.
                 retreat_after_swing_s: 0.6,
-                tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 1.1)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 1.1)), flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.ostrich.notice"), tell: Some("enemy.ostrich.tell"), swing: Some("enemy.ostrich.swing")),
         barks: (
@@ -8878,10 +8873,9 @@
                 chase_effort: 1.0,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): It waits, it waits, it kicks hard.
                 attack_cooldown_s: 0.8,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 100.0, wait_s: 1.2))),
+                tactics: (notice_s: 0.5, footsies: Some((hold_px: 100.0, wait_s: 1.2)), backs_out_of_melee_gap: true),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.cassowary.notice"), tell: Some("enemy.cassowary.tell"), swing: Some("enemy.cassowary.swing"), hit: Some("enemy.cassowary.hit")),
         barks: (
@@ -8912,10 +8906,9 @@
                 patrol_effort: 0.3,
                 chase_effort: 0.7,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): The stare: it holds a long way off, and then it does not.
-                tactics: (notice_s: 0.6, footsies: Some((hold_px: 140.0, wait_s: 1.8))),
+                tactics: (notice_s: 0.6, footsies: Some((hold_px: 140.0, wait_s: 1.8)), backs_out_of_melee_gap: true),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.shoebill.notice"), tell: Some("enemy.shoebill.tell"), swing: Some("enemy.shoebill.swing"), hit: Some("enemy.shoebill.hit")),
         barks: (
@@ -9646,10 +9639,9 @@
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): A pack that darts: each takes its turn, bites and skips back out.
                 retreat_after_swing_s: 0.4,
                 attack_cooldown_s: 0.3,
-                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.6)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.6)), flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "dinosaur"],
             cues: (notice: Some("enemy.compsognathus.notice"), tell: Some("enemy.compsognathus.tell"), swing: Some("enemy.compsognathus.swing")),
         barks: (

@@ -2511,6 +2511,21 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "ambition_boss_encounter::playtest::PlayerShotsReachNextPhase",
         "the temporary playtest aid (2026-10-24): a developer build inserts it once at startup and no system writes it, so every frame of every timeline reads the same value",
     ),
+    // The in-tick contract's checker on each rollback-cleared channel. It drops
+    // a message written in an earlier tick, which is what a rewind does to it.
+    // Its range is message ids, which a rewind's clear never reuses, so after a
+    // rewind it names only messages the rewind already removed; its tick count
+    // decides only whether a breach is reported, not what is dropped.
+    (
+        "ambition_replay_messages::InTickWindow<",
+        "the in-tick contract's checker of a rollback-cleared channel: it drops only messages the rewind clears, so live and resimulated ticks read the same",
+    ),
+    // A durable section's owner token: inserted by the section's declaration
+    // at build, never written after.
+    (
+        "ambition_platformer2d_shared_tangle::lifecycle::durable_horizon::OwnedSection<",
+        "a durable section's owner token, inserted once by its declaration at build and never written",
+    ),
     // Bevy wrapper resources around non-simulation machinery.
     ("bevy_asset::", "asset plumbing"),
     (

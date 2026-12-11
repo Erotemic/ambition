@@ -267,7 +267,7 @@ fn a_running_reader_plays_its_apps_selection() {
 
     let owner_lives = |app: &mut bevy::prelude::App| {
         app.world_mut()
-            .run_system_once(|packs: SelectedPacks| crate::mary_o_level_owner(&packs).0.lives)
+            .run_system_once(|packs: SelectedPacks| crate::mary_o_level_owner(&packs).lives)
             .expect("the owner builds")
     };
     let mut edited_app = bevy::prelude::App::new();

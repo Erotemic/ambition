@@ -45,7 +45,8 @@ for the ground and the air unless it says not):
   engine's rule for a string, as for each fighter's jab).
 - The two strings are one cancel table. The two verbs name `blade_rise`.
   From `blade_fall`, a press with no direction is the thrust, and a forward
-  press asks for the rise.
+  press asks for the rise. A held forward attack follows the same forward
+  branch. It alternates rise and fall while the button stays down.
 - The pictures are rows the robot had: `attack_side` (low to high), `jab`
   (high to low), `dash_attack` (the thrust), `attack_up`, `air_back`. The
   slash effect has two new rows, `rise` and `fall` (`robot_slash`).
@@ -71,6 +72,13 @@ swing in a run keeps 97% or more of the run's speed; at rest the string is
 rise, fall, thrust; in a walk it is rise, fall, rise, fall; a second press
 0.45 s after the first is still the fall; presses 0.6 s apart are each the
 rise; in the air the string is the same, and the strike behind turns him.
+
+In `central_hub_complex`, holding forward and attack previously started
+one rise. The revised takes start rise and fall in turn every 15 ticks
+in both facings. The robot maintains 270 units/s through the swings and
+across the step down. A neutral hold at rest starts rise, fall, and thrust
+at ticks 0, 15, and 30. `a_held_forward_attack_repeats_its_authored_branch` checks
+repetition and release in the combat system.
 
 ## The second pass (2026-10-12)
 
@@ -133,6 +141,11 @@ What is built (`robot_slash`, in the sprite renderer):
 - The comet is a solid white band with a sharp inner edge, thin fibres
   behind it, and a little light on the air behind those. The rows with no
   direction (`side`, `up`, `down`) have the same parts.
+- The thrust now has a solid edge and thin fibres that taper to its point.
+  The slash effect uses the active strike's clock through contact. In a
+  Medium home-room take, the old effect gave way to a red shape at tick 82
+  while the thrust could still hit. The revised effect covers all seven
+  active ticks (76–82) and clears in recovery.
 - No frame has alpha at a side of its cell (a test in the renderer).
 - A move says its direction with its volume's `vfx`: `slash_rise` or
   `slash_fall`, in each pose. For an up strike, a rise goes from the body's
@@ -148,22 +161,20 @@ What is built (`robot_slash`, in the sprite renderer):
 
 ## Open
 
-1. **Play it.** Each number is a first cut. Seen in software renders of the
-   Smash stage (`--home`) only; not in a room of Ambition, and not on a GPU.
+1. **Play it.** Check the contacts and recovery against enemies in an
+   Ambition room. The central hub baseline confirms the movement and
+   repeat behavior. Its Medium capture uses the llvmpipe software driver.
+   GPU play remains open.
 2. The legs under a swing are by the names of the tracks, and for the
    player only. A body of an NPC that swings in a walk slides.
 3. The up swing and the down swing differ in the body's row and in which
    end of the slash has the light. If that is too quiet, the slash rows can
    differ more.
-4. The other arcs have no direction yet (see the third pass), and the
-   thrust's lance did not get the solid band and fibres.
+4. The other arcs have no direction yet (see the third pass).
 5. `blade_low` roots no one: the robot can walk in a low poke. If the low
    poke is to stop it, that is one flag.
 6. Enemies were tuned against a jab that rooted. The fastest string is the
    old jab's pace (one each 0.24 s; the jab was 0.25 s), and it now moves.
-7. A walk that holds attack does not go through the string by itself (a
-   held attack at rest does).
-
 ## The fireball (2026-10-24)
 
 Jon: "my fireballs aren't doing much damage", "somewhat difficult to have

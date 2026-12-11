@@ -49,7 +49,7 @@ mod boss_scripted_pattern_tests;
 pub(crate) mod autonomous_reconcile;
 mod brain_effects;
 mod damage;
-pub use damage::enemy_death_flag;
+pub use damage::{enemy_death_flag, UnstruckDefeats};
 mod death_effects;
 mod dismounted_rider;
 pub mod dormancy;

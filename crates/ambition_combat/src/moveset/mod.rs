@@ -3272,21 +3272,25 @@ pub struct ResolvedPress<'m> {
 /// acceptance's own answer under unchanged facts; acceptance still reads its
 /// facts again and alone spends.
 ///
-/// `request` is `None` for a press with no [`MoveRequest`] (taunt, ranged),
-/// whose only continuation is a held neutral string. `None` when the press
-/// selects no move.
+/// `request` is `None` for a press with no [`MoveRequest`] (taunt, ranged).
+/// `held_direction` names the branch a held attack can continue. This
+/// returns `None` when neither a press nor a hold selects a move.
 pub fn resolve_press<'m>(
     moveset: &'m MovesetContract,
     request: Option<&MoveRequest>,
     selected: Option<&'m MoveSpec>,
     cancel_names: &[&str],
     playback: Option<&MovePlayback>,
-    held_string: bool,
+    held_direction: Option<AttackDir>,
     admission: Option<&MoveAdmission<'_>>,
 ) -> Option<ResolvedPress<'m>> {
-    let successor = playback.and_then(|pb| match request {
-        Some(request) => request.continuation(moveset, pb, selected, held_string),
-        None => held_string.then(|| chain_successor(moveset, pb, None)).flatten(),
+    let successor = playback.and_then(|pb| {
+        request
+            .and_then(|request| request.continuation(moveset, pb, selected))
+            .or_else(|| {
+                let direction = held_direction?;
+                chain_successor(moveset, pb, (direction != AttackDir::Neutral).then_some(direction))
+            })
     });
     let pressed = successor.or(selected)?;
     let admits = playback.is_none_or(|pb| playback_admits(pb, cancel_names, &pressed.id));
@@ -3442,26 +3446,21 @@ impl MoveRequest {
     /// The playing move's successor this request starts instead of `selected`.
     /// An aimed basic press takes the move a window authored for that
     /// direction names (`Cancelable::press`): a string that goes level, up or
-    /// down by the stick. An undirected press, a held string (`held_string`),
-    /// or a press that resolves to the very move playing takes the next part:
-    /// asking for the move that plays is "again", so a swing chains with the
-    /// stick held as a jab chains with it at rest. A smash flick is a smash,
-    /// never a branch.
+    /// down by the stick. An undirected press or a press that selects the
+    /// playing move takes the next part. A smash flick selects a smash.
     pub fn continuation<'m>(
         &self,
         moveset: &'m MovesetContract,
         playback: &MovePlayback,
         selected: Option<&MoveSpec>,
-        held_string: bool,
     ) -> Option<&'m MoveSpec> {
         let basic = matches!(self.verb, RequestedVerb::Attack(AttackStrength::Normal | AttackStrength::Tilt));
         let branch = (basic && self.direction != AttackDir::Neutral)
             .then(|| chain_successor(moveset, playback, Some(self.direction)))
             .flatten();
-        let again = held_string
-            || (basic
-                && (self.direction == AttackDir::Neutral
-                    || selected.is_some_and(|spec| spec.id == playback.spec.id)));
+        let again = basic
+            && (self.direction == AttackDir::Neutral
+                || selected.is_some_and(|spec| spec.id == playback.spec.id));
         branch.or_else(|| again.then(|| chain_successor(moveset, playback, None)).flatten())
     }
 }
@@ -4172,12 +4171,7 @@ pub fn trigger_moveset_moves(
             // restarting the move that is playing — jab into jab2 into jab3,
             // authored as a cancel table and nothing else.
             //
-            // Only an UNDIRECTED follow-up takes it, which is what keeps this a
-            // chain rather than a second cancel rule: in this genre a tilt out
-            // of jab 1 is a tilt, and a directed press is a genuine
-            // move-into-move that already had its answer. ⛔ no fighter id and
-            // no move-name special case — the vocabulary is the `into` list a
-            // window already authors.
+            // A directed press takes its authored branch or its usual move.
             //
             // TWO FOLLOW-UPS CONTINUE A STRING, AND HOLDING IS THE ONE THIS
             // GAME'S BODIES ACTUALLY PRODUCE. `MovePlayback`'s other two
@@ -4198,11 +4192,16 @@ pub fn trigger_moveset_moves(
             // ⛔⛔ A HELD SMASH IS A CHARGE, and the two must never be the same
             // gesture: excluded by strength here, not by asking which move is
             // playing.
-            let held_string = spec.is_none()
-                && gesture.held.is_some_and(|intent| {
-                    intent.direction == AttackDir::Neutral
+            // A forward hold needs an explicit forward branch. Up, down and
+            // back branches take a fresh press.
+            let held_direction = gesture
+                .held
+                .filter(|intent| {
+                    spec.is_none()
                         && intent.strength != AttackStrength::Smash
-                });
+                        && matches!(intent.direction, AttackDir::Neutral | AttackDir::Forward)
+                })
+                .map(|intent| intent.direction);
             // ⛔ ASKED BEFORE THE TEARDOWN BELOW. Refusing a move the body cannot
             // afford AFTER cancelling the one it was playing would leave it with
             // neither, which is worse than the free recovery this prevents.
@@ -4237,7 +4236,7 @@ pub fn trigger_moveset_moves(
                 spec.as_ref(),
                 verb_names,
                 Some(&pb),
-                held_string,
+                held_direction,
                 Some(&admission),
             ) else {
                 continue;

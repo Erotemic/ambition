@@ -101,34 +101,28 @@ Nothing else waits on it.
   decide what leaving does to the fight.
 * **(c) A door again**, as before the relayout: leaving needs an Up press.
 
-## Q194 — What does an ordinary actor's death by the world leave behind?
 
-Mary-O's castle kills its Void Lizard in the lava by writing
-`health.current = 0` from the demo (`castle_end.rs`,
-`the_lava_takes_the_boss`). O5 asks for that death to go through one owned
-defeat request in the damage domain. Today four writers zero an ordinary
-actor's health, each with its own consequences:
-- a lethal hit: drops, bounty, death flag and death cue;
-- a cutscene `Kill`: the death flag only, under the body's respawn policy;
-- the extension `BodyDefeatPort`: despawns the body;
-- an encounter's `ForceKill`: advances its phase.
+## Q195 — What timing policy does the first fighter's floor recovery (tech and getup roll) follow?
 
-The lava grants nothing. One owner needs a stated policy for a death the
-world causes. Not blocking other work. Owner: O5 in
-[authored gameplay logic](engine/authored-gameplay-logic-and-orchestration.md#o5---castle-completion-is-a-concrete-authored-domain-sequence).
+**Context.** ACT1 and ACT2 have landed, so
+[ACT3](engine/body-action-execution.md#act3--give-floor-recovery-its-own-episode)'s
+technical precondition holds. Its acceptance needs authored values that no
+ruling gives: for one fighter's floor tech and getup roll, the action
+duration, the exit and cancel windows, the motion rule (how it brakes, what
+leaving support does), and an invulnerability window that is independently
+shorter or longer than the motion. Today one shared constant stands for all
+four meanings, and ordinary steering can replace a roll's velocity on the
+next step. Making the roll its own episode therefore changes how a getup
+plays, even with today's numbers. The plan forbids importing a reference
+game's frame table. Not blocking: ACT3 is also below flagship work by
+selection, and today's recovery stands until this is ruled. Owner: ACT3.
 
-* **(a) As the lava does today:** no drops, no bounty, no death flag. The
-  owner states this as the "world" policy; nothing visible changes.
-* **(b) As a hit:** drops, bounty and the death flag. Mary-O's ending gains
-  a reward it does not show today.
-* **(c) As a cutscene `Kill`:** the death flag under the body's respawn
-  policy, no economy.
-
-What changes: each option is one policy row in a typed defeat request.
-The cutscene `Kill` and the castle then both send that request instead of
-writing health. (a) is the only option with no visible change.
-
-`Q168` and `Q170` were decided on 2026-11-06 and are recorded in
-[`maintainer-decisions.md`](maintainer-decisions.md). Their remaining
-engineering and content work is indexed in [`tracks.md`](tracks.md), not held
-as a product-decision gate.
+* **(a) Keep today's numbers, own the motion.** The episode takes the shared
+  constant for every window, and the roll keeps its velocity for that time
+  (no steering takeover). The smallest feel change; the acceptance arm with
+  an independent invulnerability window is deferred.
+* **(b) Author one fighter's policy.** The maintainer names the fighter and
+  its durations, windows and invulnerability (or approves values proposed in
+  a headless trace and a capture), and ACT3 lands in full against them.
+* **(c) Leave ACT3 below flagship work.** No episode until Smash floor
+  recovery is selected; today's behaviour stays.

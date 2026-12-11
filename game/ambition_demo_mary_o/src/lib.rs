@@ -1099,36 +1099,49 @@ pub fn goal_entry_for_room(room_id: &str) -> ae::Vec2 {
 fn begin_a_lap_on_arrival(
     mut replays: ambition_platformer2d::combat::events::AdmittedReplays,
     mut owners: bevy::prelude::Query<(
-        &mut flag::FlagSequence,
         &mut MaryOLevelState,
         &ambition_platformer2d::session::Departure,
         &ambition_platformer2d::session::ModeVisit,
+    )>,
+    mut sequences: bevy::prelude::Query<(
+        &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+        &mut flag::FlagSequence,
     )>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
-    let replayed = replays.read().count() > 0;
-    let Ok((mut sequence, mut level, departure, visit)) = owners.single_mut() else {
+    // The rooms replayed: each replay's subject's room, or every room for a
+    // replay with nobody in it.
+    let replayed: Vec<Option<ambition_platformer2d::platformer::lifecycle::LiveRoomInstance>> =
+        replays.read().map(|replay| replay.subject.as_ref().and_then(|subject| subject.room)).collect();
+    let Ok((mut level, departure, visit)) = owners.single_mut() else {
         return;
     };
-    let own_replay = replayed
+    let own_replay = !replayed.is_empty()
         && matches!(
             departure.state,
             ambition_platformer2d::session::DepartureState::Replaying { .. }
         );
+    // A room she arrives in is a new live room, built with an idle sequence.
     let arrived = visit.arrival() == ambition_platformer2d::session::Arrival::FromAnotherRoom;
+    if own_replay {
+        for (room, mut sequence) in &mut sequences {
+            if replayed.iter().any(|replayed| replayed.is_none_or(|replayed| replayed == *room)) {
+                *sequence = flag::FlagSequence::default();
+            }
+        }
+    }
     if own_replay || arrived {
-        start_a_lap(rules, &mut sequence, &mut level);
+        start_a_lap(rules, &mut level);
     }
 }
 
-/// A fresh lap: the flag back to `Idle`, a full clock and the intro card.
-fn start_a_lap(rules: &crate::rules::MaryORules, sequence: &mut flag::FlagSequence, level: &mut MaryOLevelState) {
-    *sequence = flag::FlagSequence::default();
+/// A fresh lap of the run: a full clock and the intro card. The room's own
+/// sequence goes back to `Idle` beside it, or is new with its room.
+fn start_a_lap(rules: &crate::rules::MaryORules, level: &mut MaryOLevelState) {
     level.time_remaining = rules.level.starting_time;
     level.intro_card = rules.level.intro_card_seconds;
-    level.tally_dwell = 0.0;
 }
 
 /// The demo's cast as a catalog resource, for a fixture that wants the forms'
@@ -1355,16 +1368,6 @@ pub struct MaryOLevelState {
     /// the card is published only while it is positive — an unpublished HUD
     /// slot draws nothing, so the card retires itself.
     pub intro_card: f32,
-    /// Seconds the flag tally has been on screen. The level asks to leave on the
-    /// tick this crosses `level.cycle_dwell_seconds` (`mary_o_rules.ron`).
-    ///
-    /// ⛔⛔ IT WAS A `Local` AND DESYNCED THE DEMO: a Bevy local is not rollback
-    /// state. Measured 2026-08-30 on the demo's own sync-test host: riding the
-    /// goal pole desynced at frames 92-93 on exactly `MaryOLevelState` and
-    /// `PendingLifecycleCommit`, which are what this threshold gates. The
-    /// resimulation started from a dwell that had never been rewound, so the
-    /// level asked for its successor on one timeline and not the other.
-    pub tally_dwell: f32,
 }
 
 impl MaryOLevelState {
@@ -1375,7 +1378,6 @@ impl MaryOLevelState {
             score: 0,
             lives: rules.level.starting_lives,
             intro_card: rules.level.intro_card_seconds,
-            tally_dwell: 0.0,
         }
     }
 }
@@ -1420,6 +1422,7 @@ impl Plugin for MaryORulesPlugin {
             ambition_platformer2d::platformer::markers::PrimaryPlayer,
             pipe::PipeEntryLatch,
         >();
+
         // The vocabulary is a value handed to the conversion now ([`ldtk_vocabulary::vocabulary`]),
         // so a reader that forgets it cannot get a half-populated global — it does not compile.
         // The enemy brains that are modules (the Void Lizard): they act on a
@@ -1544,6 +1547,9 @@ impl Plugin for MaryORulesPlugin {
         );
         castle_end::install(app);
         let rules = (
+            // The end of a level is its live room's (O5): each room root gets
+            // its own idle sequence, which goes with the room.
+            flag::give_each_live_room_its_sequence,
             // A new room starts a fresh lap before the flag reads that room's
             // pole, so a sequence never drives the body to the last room's pole.
             begin_a_lap_on_arrival,
@@ -1782,21 +1788,29 @@ impl Plugin for MaryORulesPlugin {
 /// The sequence rides the same entity as the clock. The owner is owned by BOTH
 /// the mode (it survives in-session room changes) and the active session (it
 /// is torn down on a shell relaunch, which a same-mode reload is NOT).
-fn mary_o_level_owner(packs: &ambition_platformer2d::content::SelectedPacks) -> (MaryOLevelState, flag::FlagSequence) {
-    (MaryOLevelState::starting(&crate::rules::mary_o_rules(packs)), flag::FlagSequence::default())
+fn mary_o_level_owner(packs: &ambition_platformer2d::content::SelectedPacks) -> MaryOLevelState {
+    MaryOLevelState::starting(&crate::rules::mary_o_rules(packs))
 }
 
 /// The level clock runs on the SIM clock, so pause and bullet-time slow it exactly
 /// as they slow everything else. It clamps at zero rather than going negative.
 fn tick_level_clock(
     time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
-    mut level: bevy::prelude::Query<(&mut MaryOLevelState, &flag::FlagSequence)>,
+    mut level: bevy::prelude::Query<(bevy::prelude::Entity, &mut MaryOLevelState)>,
     // The engine's death window, on the BODY (ADR 0033). A level-owned beat
     // could not say which participant is dying once there are two.
     dying: bevy::prelude::Query<&ambition_platformer2d::combat::death_rules::DeathInterlude>,
+    // The run is the first player's: its clock stops when her room's level
+    // has ended.
+    her: bevy::prelude::Query<bevy::prelude::Entity, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>,
+    sequences: bevy::prelude::Query<(&ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &flag::FlagSequence)>,
+    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
 ) {
     let anybody_dying = dying.iter().any(|window| window.open());
-    for (mut state, flag) in &mut level {
+    for (owner, mut state) in &mut level {
+        // Her room; with no player seated, the run's own (the sole live room).
+        let her_room = her.iter().next().or(Some(owner)).and_then(|body| live.of(body));
+        let ended = sequences.iter().any(|(room, sequence)| Some(*room) == her_room && sequence.active());
         state.intro_card = (state.intro_card - time.sim_dt()).max(0.0);
         // A level whose flag has been grabbed is over. The clock stopping is what
         // turns the remaining time from a threat into a score.
@@ -1805,7 +1819,7 @@ fn tick_level_clock(
         // attempt has already been decided, and a clock that kept draining
         // through the death beat would eat the fresh attempt's time before she
         // ever got it.
-        if flag.active() || anybody_dying {
+        if ended || anybody_dying {
             continue;
         }
         state.time_remaining = (state.time_remaining - time.sim_dt()).max(0.0);
@@ -2178,45 +2192,48 @@ fn at_mouth(body: ae::Aabb, mouth: ae::Aabb) -> bool {
 /// with neither.
 fn cycle_level_on_flag_tally(
     time: bevy::prelude::Res<ambition_platformer2d::time::WorldTime>,
-    // ⛔ THE DWELL IS THE MODE OWNER'S, NOT THIS SYSTEM'S. It was a `Local`, and
-    // a Bevy local does not rewind: see [`MaryOLevelState::tally_dwell`].
-    mut owners: bevy::prelude::Query<(
-        &mut flag::FlagSequence,
-        &mut MaryOLevelState,
-        &mut ambition_platformer2d::session::Departure,
-    )>,
+    mut owners: bevy::prelude::Query<(&mut MaryOLevelState, &mut ambition_platformer2d::session::Departure)>,
+    // ⛔ THE DWELL IS THE ROOM'S SEQUENCE'S, NOT THIS SYSTEM'S. It was a
+    // `Local`, and a Bevy local does not rewind: see
+    // [`flag::FlagSequence::tally_dwell`].
+    mut sequences: bevy::prelude::Query<&mut flag::FlagSequence>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
-    let Ok((mut sequence, mut level, mut departure)) = owners.single_mut() else {
+    let Ok((mut level, mut departure)) = owners.single_mut() else {
         return;
     };
-    if !matches!(sequence.phase, flag::FlagPhase::Tallied { .. }) {
-        level.tally_dwell = 0.0;
-        return;
-    }
-    let reading_the_tally = level.tally_dwell < rules.level.cycle_dwell_seconds;
-    level.tally_dwell += time.sim_dt();
-    if level.tally_dwell < rules.level.cycle_dwell_seconds {
-        return;
-    }
-    if reading_the_tally {
-        // Banked once, on the tick the level asks to leave.
-        if let Some(grabbed) = sequence.score() {
-            level.score = level.score.saturating_add(grabbed);
+    for mut sequence in &mut sequences {
+        if !matches!(sequence.phase, flag::FlagPhase::Tallied { .. }) {
+            if sequence.tally_dwell != 0.0 {
+                sequence.tally_dwell = 0.0;
+            }
+            continue;
         }
-        // ⭐ Jon, 2026-08-23, on 1-1 replaying itself: *"logs that indicate
-        // major sequences of events is very likely a good idea to have
-        // something that is enabled by default."* One line per level.
-        ambition_platformer2d::platformer::world_log::world_event(format_args!(
-            "mary-o level-complete (score {})",
-            level.score
-        ));
-        departure.leave(ambition_platformer2d::session::Destination::NextRoom);
-    } else if !departure.is_leaving() {
-        // The trip ended with no new room and no admitted replay.
-        start_a_lap(rules, &mut sequence, &mut level);
+        let reading_the_tally = sequence.tally_dwell < rules.level.cycle_dwell_seconds;
+        sequence.tally_dwell += time.sim_dt();
+        if sequence.tally_dwell < rules.level.cycle_dwell_seconds {
+            continue;
+        }
+        if reading_the_tally {
+            // Banked once, on the tick the level asks to leave.
+            if let Some(grabbed) = sequence.score() {
+                level.score = level.score.saturating_add(grabbed);
+            }
+            // ⭐ Jon, 2026-08-23, on 1-1 replaying itself: *"logs that indicate
+            // major sequences of events is very likely a good idea to have
+            // something that is enabled by default."* One line per level.
+            ambition_platformer2d::platformer::world_log::world_event(format_args!(
+                "mary-o level-complete (score {})",
+                level.score
+            ));
+            departure.leave(ambition_platformer2d::session::Destination::NextRoom);
+        } else if !departure.is_leaving() {
+            // The trip ended with no new room and no admitted replay.
+            *sequence = flag::FlagSequence::default();
+            start_a_lap(rules, &mut level);
+        }
     }
 }
 
@@ -3644,14 +3661,16 @@ mod tests {
                     canonical_size: ambition_platformer2d::engine_core::Vec2::new(24.0, 40.0),
                     facing: 1.0,
                 })
+                .insert(ambition_platformer2d::characters::control::DrivingParticipant(
+                    ambition_platformer2d::characters::control::PlayerSlot::PRIMARY,
+                ))
                 .id();
-            app.insert_resource(ambition_platformer2d::platformer::markers::ControlledSubject(
-                Some(body),
-            ));
+            let _ = body;
+            app.update();
             app.update();
             app.update();
             let mut sequences = app.world_mut().query::<&flag::FlagSequence>();
-            let phase = sequences.single(app.world()).expect("the mode owner").phase;
+            let phase = sequences.single(app.world()).expect("the live room's sequence").phase;
             !matches!(phase, flag::FlagPhase::Idle)
         }
 
@@ -3700,11 +3719,9 @@ mod tests {
 
         app.update();
         {
-            let mut q = app
-                .world_mut()
-                .query::<(&mut flag::FlagSequence, &mut MaryOLevelState)>();
+            let mut q = app.world_mut().query::<&mut flag::FlagSequence>();
             let world = app.world_mut();
-            let (mut seq, _) = q.iter_mut(world).next().expect("owner spawned");
+            let mut seq = q.iter_mut(world).next().expect("the live room has its sequence");
             seq.phase = flag::FlagPhase::Tallied { score: 800 };
         }
 
@@ -3747,19 +3764,19 @@ mod tests {
         app.update();
 
         fn owner(app: &mut App) -> (flag::FlagPhase, f32, u32, DepartureState) {
-            let mut q = app
-                .world_mut()
-                .query::<(&flag::FlagSequence, &MaryOLevelState, &Departure)>();
-            let (seq, level, departure) = q.single(app.world()).expect("the mode owner");
-            (seq.phase, level.time_remaining, level.score, departure.state.clone())
+            let mut q = app.world_mut().query::<(&MaryOLevelState, &Departure)>();
+            let (level, departure) = q.single(app.world()).expect("the mode owner");
+            let (remaining, score, state) = (level.time_remaining, level.score, departure.state.clone());
+            let mut sequences = app.world_mut().query::<&flag::FlagSequence>();
+            let phase = sequences.single(app.world()).expect("the live room's sequence").phase;
+            (phase, remaining, score, state)
         }
         fn tally_with_the_clock_at(app: &mut App, remaining: f32) {
-            let mut q = app
-                .world_mut()
-                .query::<(&mut flag::FlagSequence, &mut MaryOLevelState)>();
-            let (mut seq, mut level) = q.single_mut(app.world_mut()).expect("the mode owner");
-            seq.phase = flag::FlagPhase::Tallied { score: 800 };
-            level.time_remaining = remaining;
+            let mut q = app.world_mut().query::<&mut MaryOLevelState>();
+            q.single_mut(app.world_mut()).expect("the mode owner").time_remaining = remaining;
+            let mut sequences = app.world_mut().query::<&mut flag::FlagSequence>();
+            sequences.single_mut(app.world_mut()).expect("the live room's sequence").phase =
+                flag::FlagPhase::Tallied { score: 800 };
         }
         fn engine_sets(app: &mut App, state: DepartureState) {
             let mut q = app.world_mut().query::<&mut Departure>();
@@ -4097,7 +4114,6 @@ mod rollback_probes {
             ^ ((state.score as u64) << 8)
             ^ ((state.lives as u64) << 40)
             ^ ((state.intro_card.to_bits() as u64) << 1)
-            ^ (state.tally_dwell.to_bits() as u64).rotate_left(23)
     }
 
     pub(super) fn flag_sequence(sequence: &flag::FlagSequence) -> u64 {
@@ -4119,7 +4135,8 @@ mod rollback_probes {
             .driven
             .map(|at| (at.x.to_bits() as u64) ^ ((at.y.to_bits() as u64) << 32))
             .unwrap_or(0);
-        phase ^ driven.rotate_left(17)
+        let taker = sequence.taker.map_or(0, |slot| u64::from(slot.0) + 1);
+        phase ^ driven.rotate_left(17) ^ (taker << 56) ^ (sequence.tally_dwell.to_bits() as u64).rotate_left(23)
     }
 
     pub(super) fn pipe_entry_latch(latch: &pipe::PipeEntryLatch) -> u64 {

@@ -362,6 +362,7 @@ mod tests {
             crate::CombatStrikeGeometryView {
                 volume: ae::CombatVolume::circle(ae::Vec2::ZERO, 10.0),
                 pieces: None, geometry_refusal: None, strike, owner, damage: 1,
+                active_phase: None,
                 anchored_to_body: true, depicted_by_owner: false, ray: None, hit: vec![],
             }
         });

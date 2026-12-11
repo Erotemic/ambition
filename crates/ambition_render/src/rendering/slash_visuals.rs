@@ -89,8 +89,7 @@ pub(crate) fn slash_rotation(dir: ae::Vec2, _pose: SlashPose) -> f32 {
     }
 }
 
-/// A live slash effect: plays its row once over `frames * frame_duration`,
-/// then despawns.
+/// A slash effect that follows the strike clock through contact.
 #[derive(Component)]
 #[require(crate::rendering::WorldSprite)]
 pub(crate) struct SlashVisual {
@@ -102,6 +101,21 @@ pub(crate) struct SlashVisual {
     /// Who is swinging, and where the swing sits in their frame.
     owner: Entity,
     local: ae::SwingShape,
+}
+
+impl SlashVisual {
+    fn advance(&mut self, dt: f32, active_phase: Option<f32>) -> usize {
+        if let Some(phase) = active_phase {
+            // Reserve the last frame for release after the strike ends.
+            let active_frames = self.frames.saturating_sub(1).max(1);
+            let frame = phase * active_frames as f32;
+            self.age = frame * self.frame_duration;
+            (frame as usize).min(active_frames - 1)
+        } else {
+            self.age += dt;
+            (self.age / self.frame_duration) as usize
+        }
+    }
 }
 
 /// Resolve (and remember) the sheet a character named.
@@ -380,17 +394,21 @@ pub(crate) fn follow_slash_owner(
     }
 }
 
-/// Advance every live slash effect one frame at a time and despawn it once the row finishes.
-/// Matches `animate_shrine_visuals`.
+/// Use the active window during contact. Use presentation time for the release.
 pub(crate) fn animate_slash(
     mut commands: Commands,
     presentation_time: ambition_time::PresentationTime,
+    strikes: Res<ambition_sim_view::CombatStrikesView>,
     mut query: Query<(Entity, &mut SlashVisual, super::sprite_frame::WorldSpriteRaster)>,
 ) {
     let dt = presentation_time.scaled_dt();
     for (entity, mut slash, mut raster) in &mut query {
-        slash.age += dt;
-        let frame = (slash.age / slash.frame_duration) as usize;
+        let phase = strikes
+            .strikes
+            .iter()
+            .find(|strike| strike.strike == slash.strike)
+            .and_then(|strike| strike.active_phase);
+        let frame = slash.advance(dt, phase);
         if frame >= slash.frames {
             commands.entity(entity).despawn();
             continue;
@@ -406,6 +424,26 @@ pub(crate) fn animate_slash(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_frozen_strike_keeps_its_slash_until_release() {
+        let mut slash = SlashVisual {
+            strike: Entity::PLACEHOLDER,
+            age: 0.0,
+            row_start: 0,
+            frames: 5,
+            frame_duration: 0.02,
+            owner: Entity::PLACEHOLDER,
+            local: ae::SwingShape::Radial {
+                center: ae::Vec2::ZERO,
+                radius: ae::Vec2::ONE,
+            },
+        };
+        assert_eq!(slash.advance(0.05, Some(0.75)), 3);
+        assert_eq!(slash.advance(0.20, Some(0.75)), 3);
+        assert_eq!(slash.advance(0.021, None), 4);
+        assert!(slash.advance(0.03, None) >= slash.frames);
+    }
 
     #[test]
     fn robot_slash_sheet_is_baked_with_directional_rows() {

@@ -98,11 +98,29 @@ pub enum FlagPhase {
     Tallied { score: u32 },
 }
 
-/// Live sequence state. Mode-scoped, like the level clock — the engine despawns it
-/// when the active room's mode changes, and there is no teardown code here.
+/// The end of one live room's level: a component of the room's root (O5).
+///
+/// Each live room instance has its own, born `Idle` with the room and gone with
+/// it (a required component of `RoomInstanceRoot`), so a second castle in
+/// another live room keeps its own switch, bridge, boss and gate. It rides the
+/// room root, a rollback carrier, so a rewind restores it with the room.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct FlagSequence {
     pub phase: FlagPhase,
+    /// The seat whose body took this room's goal. The sequence drives that
+    /// body and no other: a second player in the room cannot take it over,
+    /// and the first who takes an idle goal is its taker.
+    pub taker: Option<ambition_platformer2d::characters::control::PlayerSlot>,
+    /// Seconds the tally has been on screen. The level asks to leave on the
+    /// tick this crosses `level.cycle_dwell_seconds` (`mary_o_rules.ron`).
+    ///
+    /// ⛔⛔ IT WAS A `Local` AND DESYNCED THE DEMO: a Bevy local is not rollback
+    /// state. Measured 2026-08-30 on the demo's own sync-test host: riding the
+    /// goal pole desynced at frames 92-93 on exactly the dwell and
+    /// `PendingLifecycleCommit`, which are what this threshold gates. It is
+    /// the room's, as the tally is: two rooms that end at once do not share
+    /// one dwell.
+    pub tally_dwell: f32,
     /// Where the sequence has driven the body to, once it has taken over.
     ///
     /// This is what makes the sequence immune to system ordering. If each tick
@@ -281,7 +299,7 @@ mod tests {
 
     #[test]
     fn a_refused_flag_pose_retains_progress_and_resumes_after_recovery() {
-        use ambition_platformer2d::platformer::{frame_env::CarriedAcceleration, markers::ControlledSubject};
+        use ambition_platformer2d::platformer::frame_env::CarriedAcceleration;
         use ambition_platformer2d::world::rooms::{insert_room_set, RoomSet};
         let mut app = App::new();
         let room = crate::authored_room(crate::LEVEL_1_1_ROOM_ID);
@@ -290,10 +308,21 @@ mod tests {
         insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic(id, vec![room], vec![]));
         let body = ae::BodyKinematics { pos: at, ..Default::default() };
         let history = ae::SweepSample::at_tick_end(body, ae::Vec2::Y);
-        let her = app.world_mut().spawn((body, history, CarriedAcceleration(ae::Vec2::splat(f32::NAN)))).id();
-        let before = FlagSequence { phase: FlagPhase::WalkingOff { score: 100, remaining: 100.0 }, driven: Some(at) };
-        let sequence = app.world_mut().spawn(before).id();
-        app.insert_resource(ControlledSubject(Some(her)));
+        let seat = ambition_platformer2d::characters::control::PlayerSlot::PRIMARY;
+        let her = app
+            .world_mut()
+            .spawn((body, history, CarriedAcceleration(ae::Vec2::splat(f32::NAN)),
+                ambition_platformer2d::characters::control::DrivingParticipant(seat)))
+            .id();
+        let before = FlagSequence {
+            phase: FlagPhase::WalkingOff { score: 100, remaining: 100.0 },
+            driven: Some(at),
+            taker: Some(seat),
+            ..Default::default()
+        };
+        // The room's sequence rides its live room's root.
+        let sequence = ambition_platformer2d::platformer::lifecycle::sole_live_room_entity(app.world()).expect("the room is live");
+        app.world_mut().entity_mut(sequence).insert(before);
         app.insert_resource(ambition_platformer2d::time::WorldTime::new(0.0, 0.1));
         app.add_systems(Update, run_flag_sequence);
         app.update();
@@ -588,6 +617,7 @@ mod tests {
         let mut seq = FlagSequence {
             phase: FlagPhase::Tallied { score: 800 },
             driven: Some(body),
+            ..Default::default()
         };
         for _ in 0..600 {
             assert_eq!(
@@ -623,11 +653,12 @@ mod tests {
 pub fn run_flag_sequence(
     poses: ambition_platformer2d::platformer::body::pose::BodyPoseAdmission,
     time: Res<ambition_platformer2d::time::WorldTime>,
-    // The pole of the room the controlled body is in.
+    // The pole of each live room.
     rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
-    subject: Option<Res<ambition_platformer2d::platformer::markers::ControlledSubject>>,
+    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
     mut commands: Commands,
-    mut sequences: Query<&mut FlagSequence>,
+    mut sequences: Query<(Entity, &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &mut FlagSequence)>,
+    participants: Query<(Entity, &ambition_platformer2d::characters::control::DrivingParticipant)>,
     mut bodies: Query<(&mut ae::BodyKinematics, Option<&mut ae::SweepSample>)>,
     mut holds: Query<&mut ambition_platformer2d::characters::control::ControlHolds>,
     // Her body mode, so the pole can say she is CLIMBING and let the animation
@@ -635,36 +666,73 @@ pub fn run_flag_sequence(
     mut modes: Query<&mut ae::BodyModeState>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
-    let Some(entity) = subject.and_then(|s| s.0) else {
-        return;
-    };
-    let pole = rooms
-        .as_ref()
-        .and_then(|rooms| rooms.spec_of(entity))
-        .and_then(crate::room_pole);
-    let Some(pole) = pole else {
-        return;
-    };
-    let Ok(mut sequence) = sequences.single_mut() else {
-        return;
-    };
-    let Ok((mut kin, mut sweep)) = bodies.get_mut(entity) else {
-        return;
-    };
-
-    // Her LIVE half-height, so the slide plants the form she is actually wearing:
-    // small and tall Mary-O stand on the same ground line, and the tall one is
-    // not left with her knees in it.
-    let half_height = kin.size().y * 0.5;
-    let mut candidate = *sequence;
-    if let Some(drive) = step_flag_sequence(&crate::rules::mary_o_rules(&packs), &mut candidate, &pole, kin.pos, half_height, time.sim_dt()) {
-        if drive_her(&poses, entity, &drive, &mut kin, sweep.as_deref_mut(), modes.get_mut(entity).ok()).is_err() {
-            return;
+    let rules = crate::rules::mary_o_rules(&packs);
+    for (root, room, mut sequence) in &mut sequences {
+        let Some(pole) = rooms.as_ref().and_then(|rooms| rooms.spec_of(root)).and_then(crate::room_pole) else {
+            continue;
+        };
+        for (entity, slot) in goal_takers(&sequence, *room, &live, &participants) {
+            let Ok((mut kin, mut sweep)) = bodies.get_mut(entity) else {
+                continue;
+            };
+            // Her LIVE half-height, so the slide plants the form she is actually wearing:
+            // small and tall Mary-O stand on the same ground line, and the tall one is
+            // not left with her knees in it.
+            let half_height = kin.size().y * 0.5;
+            let mut candidate = *sequence;
+            if let Some(drive) = step_flag_sequence(&rules, &mut candidate, &pole, kin.pos, half_height, time.sim_dt()) {
+                if drive_her(&poses, entity, &drive, &mut kin, sweep.as_deref_mut(), modes.get_mut(entity).ok()).is_err() {
+                    break;
+                }
+            }
+            if candidate.active() && candidate.taker.is_none() {
+                candidate.taker = Some(slot);
+            }
+            *sequence = candidate;
+            hold_her_while_the_sequence_runs(&mut commands, entity, &sequence, holds.get_mut(entity).ok().as_deref_mut());
+            if sequence.taker.is_some() {
+                break;
+            }
         }
     }
-    *sequence = candidate;
-    hold_her_while_the_sequence_runs(&mut commands, entity, &sequence, holds.get_mut(entity).ok().as_deref_mut());
+}
 
+/// Give each live room root its own idle [`FlagSequence`] (O5). A room root is
+/// a rollback carrier, so a rewind restores the sequence with its room, and
+/// a room built again (a new visit) starts idle. A system and not a required
+/// component: a host or a fixture may seat a room before these rules exist.
+pub fn give_each_live_room_its_sequence(
+    mut commands: Commands,
+    roots: Query<
+        Entity,
+        (
+            With<ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot>,
+            Without<FlagSequence>,
+        ),
+    >,
+) {
+    for root in &roots {
+        commands.entity(root).try_insert(FlagSequence::default());
+    }
+}
+
+/// The bodies that may take `sequence`'s goal in live room `room` this tick,
+/// with their seats: its taker's body alone once it has one, and before that
+/// each participant's body in the room, in seat order, so the first seat that
+/// reaches an idle goal takes it.
+pub(crate) fn goal_takers(
+    sequence: &FlagSequence,
+    room: ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+    live: &ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    participants: &Query<(Entity, &ambition_platformer2d::characters::control::DrivingParticipant)>,
+) -> Vec<(Entity, ambition_platformer2d::characters::control::PlayerSlot)> {
+    let mut takers: Vec<_> = participants
+        .iter()
+        .filter(|(body, seat)| live.of(*body) == Some(room) && sequence.taker.is_none_or(|taker| taker == seat.0))
+        .map(|(body, seat)| (body, seat.0))
+        .collect();
+    takers.sort_by_key(|(_, slot)| *slot);
+    takers
 }
 
 /// The sequence owns the body from the goal to the tally. The engine's
@@ -751,8 +819,7 @@ pub fn victory_music_is_owed(
 ///
 /// The claim is in the live room of the flag sequence.
 pub fn play_victory_music(
-    sequences: Query<(Entity, &FlagSequence)>,
-    live: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    sequences: Query<(&ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &FlagSequence)>,
     music: Option<
         ambition_platformer2d::platformer::lifecycle::SessionWorldMut<
             ambition_platformer2d::encounter::EncounterMusicRequest,
@@ -761,19 +828,21 @@ pub fn play_victory_music(
     // The tick, which dates a music claim.
     sim_tick: Option<Res<ambition_platformer2d::sim::SimTick>>,
 ) {
-    let (Ok((entity, sequence)), Some(mut music)) = (sequences.single(), music) else {
+    let Some(mut music) = music else {
         return;
     };
     let now = sim_tick.as_ref().map_or(0, |tick| tick.0);
-    let room = live.of(entity);
-    if !sequence.won() {
-        music.release_priority(room, VICTORY_MUSIC_OWNER);
-    } else {
-        music.claim_priority(
-            room,
-            VICTORY_MUSIC_OWNER,
-            crate::provider::MARY_O_VICTORY_MUSIC_TRACK,
-            now,
-        );
+    for (room, sequence) in &sequences {
+        let room = Some(*room);
+        if !sequence.won() {
+            music.release_priority(room, VICTORY_MUSIC_OWNER);
+        } else {
+            music.claim_priority(
+                room,
+                VICTORY_MUSIC_OWNER,
+                crate::provider::MARY_O_VICTORY_MUSIC_TRACK,
+                now,
+            );
+        }
     }
 }

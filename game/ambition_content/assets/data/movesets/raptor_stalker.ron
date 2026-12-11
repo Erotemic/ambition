@@ -1,18 +1,11 @@
-// The source of the Raptor Stalker's running attack. The game loads this file
-// through the content pack (`assets/pack.ron`); edit it here.
+// The raptor bites from a planted stance. From a run, it takes a low leap.
 //
 // DESIGN NOTES
 //
 // Jon (2026-10-30): enemies that "notice, space, telegraph, attack" as Hollow
 // Knight's do. The raptor has two attacks, and its distance picks: standing
-// in close it bites (its action set, `striker_swipe`, the `bite` row); coming
-// in at a run it POUNCES (this move, the running variant of the attack press,
-// `attack_dash`). The reach of a running body is its dash attack's, and the
-// leap counts as reach, so it pounces from about 200 px out.
-//
-// The pounce: it plants and crouches (0.45 s; its `windup` row is pinned over
-// the startup), leaps at the foe claws first with the strike live (0.4 s), and
-// lands open (0.55 s). The art is the `pounce` row (8 frames) over the move.
+// in close it bites (`attack`, `raptor_bite`); coming in at a run it pounces
+// (`attack_dash`, `raptor_pounce`).
 (
     schema_version: 1,
     entities: [
@@ -24,91 +17,71 @@
                 presentation: None,
                 moveset: Some((
                     verbs: {
+                        "attack": "raptor_bite",
                         "attack_dash": "raptor_pounce",
                     },
                     moves: [
                         (
+                            id: "raptor_bite",
+                            display_name: Some("Bite"),
+                            clip: (clip: "bite"),
+                            duration_s: 0.7,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.2, tag: Startup, volumes: [], motion_scale: 0.0),
+                                (start_s: 0.2, end_s: 0.4, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (68.0, 5.0), half_extents: (13.0, 12.0)),
+                                    depicted_by_owner: true,
+                                    damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                    launch_dir: Some((1.0, -0.25)),
+                                )]),
+                                // The jaw rises as it pulls back.
+                                (start_s: 0.4, end_s: 0.5, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (64.0, -8.0), half_extents: (12.0, 9.0)),
+                                    depicted_by_owner: true,
+                                    damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                    launch_dir: Some((1.0, -0.25)),
+                                )]),
+                                (start_s: 0.5, end_s: 0.7, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            ],
+                            events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+                        (
                             id: "raptor_pounce",
                             display_name: Some("Pounce"),
-                            clip: (
-                                clip: "pounce",
-                                fallbacks: [
-                                    "attack_side",
-                                    "idle",
-                                ],
-                            ),
-                            duration_s: 1.4,
+                            clip: (clip: "pounce"),
+                            duration_s: 1.2,
                             windows: [
+                                (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: [], motion_scale: 0.0),
                                 (
-                                    start_s: 0.0,
-                                    end_s: 0.45,
-                                    tag: Startup,
-                                    volumes: [],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
+                                    start_s: 0.45, end_s: 0.60, tag: Active, motion_scale: 0.0,
+                                    // The first claw stays low as the raptor leaves the floor.
+                                    volumes: [(
+                                        shape: Rect(offset: (17.0, 24.0), half_extents: (12.0, 11.0)),
+                                        depicted_by_owner: true,
+                                        damage: 2, knockback: 174.0, knockback_growth: Some(0.0),
+                                        launch_dir: Some((1.0, -0.3)),
+                                    )],
                                 ),
                                 (
-                                    start_s: 0.45,
-                                    end_s: 0.85,
-                                    tag: Active,
-                                    volumes: [
-                                        (
-                                            // The claws, out in front.
-                                            shape: Rect(
-                                                offset: (24.0, -2.0),
-                                                half_extents: (18.0, 20.0),
-                                            ),
-                                            damage: 2,
-                                            knockback: 220.0,
-                                            knockback_growth: None,
-                                            launch_dir: Some((1.0, -0.3)),
-                                            reaction: None,
-                                            on_hit: None,
-                                            vfx: None,
-                                            hit_sfx: None,
-                                        ),
-                                    ],
-                                    motion_scale: 1.0,
-                                    sustain_effect: None,
+                                    start_s: 0.60, end_s: 0.90, tag: Active, motion_scale: 0.0,
+                                    // Follow the claws as they rise and extend.
+                                    volumes: [(
+                                        shape: Rect(offset: (27.0, 0.0), half_extents: (14.0, 13.0)),
+                                        depicted_by_owner: true,
+                                        damage: 2, knockback: 174.0, knockback_growth: Some(0.0),
+                                        launch_dir: Some((1.0, -0.3)),
+                                    )],
                                 ),
-                                (
-                                    start_s: 0.85,
-                                    end_s: 1.4,
-                                    tag: Recovery,
-                                    volumes: [],
-                                    motion_scale: 0.0,
-                                    sustain_effect: None,
-                                ),
+                                (start_s: 0.90, end_s: 1.2, tag: Recovery, volumes: [], motion_scale: 0.0),
                             ],
                             events: [
-                                // It plants for the crouch: the telegraph is
-                                // read standing, not sliding in on its run.
-                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: Set)),
-                                (at_s: 0.0, kind: HoldVelocity(seconds: 0.45)),
-                                // The leap: 180 px over the strike, up and in.
-                                (at_s: 0.45, kind: Impulse(local: (450.0, -380.0), mode: Set)),
+                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                                (at_s: 0.45, kind: Impulse(local: (410.0, -260.0), mode: Set)),
                                 (at_s: 0.45, kind: HoldVelocity(seconds: 0.4)),
+                                (at_s: 0.90, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                             ],
-                            gates: (
-                                grounded: Some(true),
-                                recovery: r#None,
-                                forbidden_while_held: false,
-                                roots_steering: true,
-                                stops_at_ledge: true,
-                                recovery_route: None,
-                                costs: [],
-                                when_refused: None,
-                            ),
-                            start_impulse: None,
-                            charge_mult: 1.0,
-                            move_charge: None,
-                            charge_gesture: Smash,
-                            repeat: None,
-                            landing_lag_s: None,
-                            autocancel_after_s: None,
-                            sprite_spin_hz: None,
-                            equips: None,
-                            flow: None,
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
                         ),
                     ],
                 )),

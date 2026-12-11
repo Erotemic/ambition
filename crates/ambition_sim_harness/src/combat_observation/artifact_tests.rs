@@ -81,6 +81,7 @@ fn a_seated_scenario_serializes_roles_identities_and_both_geometries() {
             strike,
             owner: subject,
             damage: 7,
+            active_phase: None,
             anchored_to_body: true,
             depicted_by_owner: false,
             ray: None,

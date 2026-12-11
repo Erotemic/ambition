@@ -1,0 +1,129 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "emu",
+            contracts: (moveset: Some((
+                verbs: {"attack": "emu_kick"},
+                moves: [(
+                    id: "emu_kick",
+                    display_name: Some("Kick"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.56,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.24, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.24, end_s: 0.4, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (27.0, 20.0), half_extents: (10.0, 12.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 135.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)),
+                        )]),
+                        (start_s: 0.4, end_s: 0.56, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "ostrich",
+            contracts: (moveset: Some((
+                verbs: {"attack": "ostrich_kick"},
+                moves: [(
+                    id: "ostrich_kick",
+                    display_name: Some("Kick"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.77,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.33, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.33, end_s: 0.55, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (35.0, 23.0), half_extents: (11.0, 13.0)),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 160.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)),
+                        )]),
+                        (start_s: 0.55, end_s: 0.77, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "ostrich_hen",
+            contracts: (borrows: Some((archetype: "ostrich", prefixes: ["ostrich"]))),
+        ),
+        (
+            id: "cassowary",
+            contracts: (moveset: Some((
+                verbs: {"attack": "cassowary_kick"},
+                moves: [(
+                    id: "cassowary_kick",
+                    display_name: Some("Kick"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.84,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.36, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.36, end_s: 0.6, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (27.0, 20.0), half_extents: (10.0, 12.0)),
+                            depicted_by_owner: true,
+                            damage: 3, knockback: 176.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)),
+                        )]),
+                        (start_s: 0.6, end_s: 0.84, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "shoebill",
+            contracts: (moveset: Some((
+                verbs: {"attack": "shoebill_lunge"},
+                moves: [(
+                    id: "shoebill_lunge",
+                    display_name: Some("Bill Strike"),
+                    clip: (clip: "slash"),
+                    duration_s: 1.26,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.54, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.54, end_s: 0.72, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (34.0, 9.0), half_extents: (14.0, 12.0)),
+                            depicted_by_owner: true,
+                            damage: 3, knockback: 176.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)),
+                        )]),
+                        (start_s: 0.72, end_s: 1.26, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "kiwi",
+            contracts: (moveset: Some((
+                verbs: {"attack": "kiwi_peck"},
+                moves: [(
+                    id: "kiwi_peck",
+                    display_name: Some("Peck"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.42,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.18, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.18, end_s: 0.3, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (24.0, -4.0), half_extents: (8.0, 7.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 104.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)),
+                        )]),
+                        (start_s: 0.3, end_s: 0.42, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

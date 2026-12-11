@@ -77,6 +77,65 @@ The pin system is `ambition_combat::telegraph_rows::pin_telegraph_rows` (`crates
 
 Tests: `game/ambition_app/tests/an_enemy_notices_then_telegraphs.rs`.
 
+### Live review of the first two hunters
+
+On Primeval Ridge, a CompSci-gnathus used to hit Scout with its body at
+tick 150. Its bite at tick 161 could not do damage. It now stops for the
+tell and deals damage only when its jaw closes. Standing Scout took
+2 damage at tick 165 on Hard. The bite also hit in the other facing in
+the hub. From `597,457@40` on the Ridge, Scout stepped out at ticks
+156–165, stepped in at 168–171, and pressed attack at 173. The blade
+hit at tick 175 during recovery. Scout kept full health.
+
+The Raptor's standing bite uses its jaw. Its pounce stays low enough for
+the claws to reach a standing target. Two adjacent strike regions follow
+the low launch and the raised claws. They share one hit. The old pounce
+damaged Scout through body contact before its claws could reach.
+In the hub, the revised pounce took 4 HP from Scout in each facing on Hard.
+On the Ridge, the raptor landed both a standing bite and a pounce. From
+`2240,437.1@40`, Scout stepped back from the bite, returned, and landed a
+blade strike at tick 126 at full health. In the flat review room, Scout
+waited until both claw regions cleared before stepping in. The return
+strike hit at tick 141 at full health. On the Ridge, the emu can still
+reach Scout before the raptor does.
+
+After a retreat, the raptor used to start a standing bite 166 px from
+Scout. The controller was using running reach while it was moving away.
+It now uses standing reach until it runs toward its target. In the same
+take, the raptor turned and closed before it started the next pounce.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  primeval_ridge player target/raptor-pounce.png 864x486 \
+  --renderer orthographic --player-at 2119,436.1@40 \
+  --at-tick 94 --frames 22 --stride 3 --art-snapshot
+```
+
+### Ground birds
+
+The Emu used to damage Scout on the first tick of its tell. The kick
+then ran while Scout could not take damage. The Emu now plants its
+support foot and hits with its raised foot. In The Run and on the Ridge,
+the kick took 2 HP in opposite facings on Hard. From `558,428@40` in
+The Run, Scout held left at ticks 96–104, held right at 115–119, and
+pressed attack at 121. Scout hit during recovery at tick 123 and kept
+60 HP.
+
+The two ostriches share the same kick. They take longer to commit than
+the Emu and do 4 damage on Hard. The Cassowary waits and delivers a
+6-damage kick. The Kiwi's beak, the Shoebill's bill, and the three
+kicks each have a strike region over the native contact pose. The
+Kiwi's first peck replaced the contact hit on the Trailhead. The Shoebill
+landed its bill strike on the flat review floor.
+
+### Aerial approach
+
+The Treetops Vulture used to spend the rest of its dive above the
+walkway while Scout stood below it. It now asks for the usual one-way
+drop during a steep dive. The same room take shows it below the walkway
+and in range to start its bite. A stalled dive ends in recovery.
+`a_blocked_dive_ends_in_recovery` checks that transition.
+
 ## Castle Godwin (done 2026-10-30)
 
 - **New characters:**

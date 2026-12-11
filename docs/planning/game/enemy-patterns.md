@@ -380,6 +380,11 @@ Tower platform. Scout stepped out of the strike and hit back at
 tick 125 with 60 HP in the Gatehouse. The renderer tests cover its
 gait on floors, ramps, walls, and ceilings.
 
+The crawler now uses its attachment frame to aim and pursue while it clings.
+In the paired wall fixtures, Scout stood below the crawler and 5 px toward
+the room. Both crawlers faced down and hit for 2 HP at tick 91 on Hard while
+still attached. The Gatehouse floor check hit for 2 HP at tick 104.
+
 ```bash
 AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
   castle_godwin_gatehouse player target/searchlight-counter.png 864x486 \

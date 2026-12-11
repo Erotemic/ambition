@@ -2616,7 +2616,14 @@ fn build_enemy_brain_snapshot(
     // told run 270, jump 520 and one air jump, and her body moves at run 300,
     // jump 450 and has no air jump.
     let movement_law = movement_law_of(body.config, authored_tuning);
-    let side = ae::AccelerationFrame::new(gravity_dir).side;
+    // An attached crawler steers along its surface tangent.
+    let control_down = match model {
+        ae::MotionModel::AdhesiveCrawler(crawler) if crawler.state.is_attached() => {
+            -body.surface.surface_normal
+        }
+        _ => gravity_dir,
+    };
+    let side = ae::AccelerationFrame::new(control_down).side;
     // A forward press during a reversal uses standing reach until the body runs toward the foe.
     let runs_toward_foe = motion_facts.running
         && (target_pos - body.kin.pos).dot(side) * body.kin.vel.dot(side) > 0.0;
@@ -2630,7 +2637,7 @@ fn build_enemy_brain_snapshot(
         actor_facing: model.project_facing(body.kin.material, body.kin.facing, side),
         // Its own box; `tick_actor_brains` widens it to a mount's.
         actor_half_width: body.kin.size().x * 0.5,
-        control_down: gravity_dir,
+        control_down,
         movement_frame_mode: ae::InputFrameMode::DEFAULT_MOVEMENT,
         aim_frame_mode: ae::InputFrameMode::DEFAULT_AIM,
         actor_on_ground: body.ground.on_ground,

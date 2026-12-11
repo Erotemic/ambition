@@ -7,7 +7,12 @@ activation. It does not define an encounter or dialogue sequencer.
 **Related:** [authoring and tools](authoring-and-tools.md),
 [extension model](extension-model.md). **Priority:** [the queue](../queue.md).
 
-**State:** A11a, A11b and A12a are landed. A12b is half landed. A11c is open.
+**State:** A11a, A11b and A12a are landed. A12b is closed (2026-12-11,
+Jon): its remainder stays as intentional decisions, under the verified
+condition that no published move definition bypasses preparation
+([frontier A12](actor-monolith-work-frontier.md#a12-align-flow-validation-prepared-representation-and-execution-bounds)).
+A11c is open, waiting on its trigger: the first authored technique a game
+ships through the reload road.
 Move-contact attribution (`landed_hit` crediting the move that happens to be
 playing, Q101) is tracked in
 [`queue.md`'s A12 row](../queue.md#a12--finish-move-contact-attribution-and-reflection-identity---done-2026-09-19),
@@ -229,10 +234,12 @@ ADMISSION, not a new type.
   definition. Today there is none. If one appears, the shape is a prepared move
   table from character preparation with `TechniqueFlow` unchanged on the authored
   side.
-- **Still open in A12b:** a prepared revision is not pinned on the playback
+- **Closed in A12b as decisions (2026-12-11):** a prepared revision is not pinned on the playback
   (the road it guards is closed today, see above), the move start deep-clones a
   `MoveSpec` (median 0.81 us), and `PreparedCharacterDefinition`'s fields are
   still public to read and edit (tests edit them; no production code does).
+  The copy and the public fields stay unless a correctness or performance
+  problem appears; what would reopen the type question is above.
 
 The interpreter has a defensive step guard equal to the checked node count. A
 missing node or an exhausted guard is an invariant failure: report it and
@@ -298,6 +305,20 @@ supported boundary. In rollback, a new revision starts a new baseline.
 profile validation, headless test, review and explicit session-boundary
 activation. The route rejects a stale apply base. Use an existing authoring
 tool, not a new CLI.
+*Re-evaluated 2026-12-11:* every stage of the road exists and has a
+witness in `game/ambition_content/src/reload_tests.rs`: an on-disk edit
+reaches a host through `request_reload` and the shell's activation
+(`a_host_plays_a_move_edited_on_disk_after_it_was_built`), admission
+checks the composition's technique table before the request is issued
+(`a_candidate_that_would_fail_admission_is_refused_before_the_request_is_issued`),
+a stale base is refused
+(`a_candidate_prepared_against_a_pack_that_is_no_longer_selected_is_refused`)
+and the revision publishes only at the route's activation
+(`the_staged_cast_revision_publishes_when_the_route_activates`). What is
+missing is the subject: those arms declare their techniques in fixture
+tables, and no game has authored a technique that a real installer
+declares and shipped it through this road. That game is the trigger
+(`tracks.md`); a demo made only to be the customer is not.
 
 ## Witnesses
 

@@ -517,7 +517,10 @@ A11a (support declared by the installer, `InstalledTechniques`) and A11b
 selected-profile preparation -> headless fixture -> review -> explicit activation
 at a session or reconstruction boundary. Last-good prepared definitions are
 required; last-good-world retention after native failure is not.
-*Disposition 2026-12-11:* A11c follows A12b, whose remainder is below.
+*Disposition 2026-12-11:* A12b is closed (below), so A11c's precondition
+holds. Each stage of the road has a witness; A11c waits on its trigger, the
+first authored technique a game ships through it
+([owner](authored-technique-admission.md#candidate-revisions-and-activation)).
 
 ## A12. Align flow validation, prepared representation and execution bounds
 

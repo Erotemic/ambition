@@ -224,12 +224,17 @@ no hotel behaviour changed):
    cart, every way out of the apartment and courtyard a way back), captures
    of rooms 2–16, 3, 4, 6, floors 3 and 6, the lobby, the apartment and
    courtyard rows 0 and 1 (quality `low`).
+   The art pass in renderer commit `43cfd58a` adds leaded glass, matching
+   room finishes, and a clear space for the register text. The stair runner
+   follows the walk surface. Map commit `c7b1c1fa` aligns the Spectral Gap
+   art with the two floors. Use `capture_scene` at quality `medium` to check
+   the room art and the position of the signs and walk surfaces.
 7. **Visual acceptance** of every hotel place, then the regression gates.
 
 ## Placeholders and known shortcomings
 
-- The lobby's chair, desk and palm are drawn in its backdrop; a reception
-  set of separate pieces would let the lobby vary.
+- The lobby's desk and key rack are part of its backdrop. The chair and palm
+  are separate props.
 - Girdle's drafting table is the Math town office's (`math_office_drafting`).
 - Every guest room has an apple: infinite rooms give unbounded apples. An
   apple is a small reward, but if it becomes valuable, keep it in one room

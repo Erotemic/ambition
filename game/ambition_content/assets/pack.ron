@@ -98,6 +98,7 @@
         (path: "data/movesets/evil_attack_hound.ron", schema: "moveset", version: 1),
         (path: "data/movesets/evil_failed_prototype.ron", schema: "moveset", version: 1),
         (path: "data/movesets/stereotyping.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/barrow_toaster.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_vacuum.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_blender.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_hair_dryer.ron", schema: "moveset", version: 1),

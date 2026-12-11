@@ -431,7 +431,29 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
   --player-holds aim_right+attack@168 --player-holds none@169 --art-snapshot
 ```
 
-The blender and toaster also need their own takes.
+In the Tally Vault, the blender's cabinet contact moved Scout out of the
+whirl before the first active frame. The whirl now owns the damage and
+its low vapor rings show the two strike regions. The first whirl took 2
+HP from standing Scout on each side. From `1626,424@40`, Scout jumped at
+tick 101, released jump at 122, and pressed `aim_left+attack` at 139.
+Scout kept 60 HP and defeated the blender with the recovery strike.
+
+The toaster's old rush used a strike region ahead of the case and entered
+the spent pose during the rush. The authored move now braces, rams with
+the hot front edge, and stops for recovery. The controller counts the
+charge distance when it selects the move. The ram took 2 HP from stationary
+Scout from either side. From `1368,424@40`, Scout jumped at tick 90, released
+jump at 115, and pressed `aim_left+attack` at 129. Scout kept 60 HP and
+defeated the toaster during its recovery.
+
+The table lamps use the shade's light fan for their flash. The ceramic
+lamp's cabinet contact used to move Scout out of the flash. Both lamps
+now deal 2 HP with the flash in either facing. Scout jumped the brass
+flash and defeated the lamp at full health. In the Watch Crypt, a jump
+across the ceramic lamp led to the upper platform. From `1024,408@40`,
+Scout instead moved left at ticks 94–99, returned at 112–119, and pressed
+`aim_right+attack` at 121. Scout kept 60 HP and defeated the ceramic lamp
+while it recovered.
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

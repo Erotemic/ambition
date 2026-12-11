@@ -19,6 +19,7 @@
                             (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
                             (start_s: 0.52, end_s: 0.715, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (26.0, -9.0), half_extents: (15.0, 10.0)),
+                                depicted_by_owner: true,
                                 damage: 2, knockback: 105.0, knockback_growth: Some(0.0),
                                 launch_dir: Some((1.0, -0.08)),
                             )]),
@@ -47,6 +48,7 @@
                             (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
                             (start_s: 0.52, end_s: 0.715, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (26.0, -9.0), half_extents: (15.0, 10.0)),
+                                depicted_by_owner: true,
                                 damage: 2, knockback: 105.0, knockback_growth: Some(0.0),
                                 launch_dir: Some((1.0, -0.08)),
                             )]),

@@ -47,8 +47,8 @@ pub(crate) struct Profiles(pub ambition_content_schemas::autoplay::Profiles);
 
 pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    let profiles = ambition_content_schemas::autoplay::lowered_profiles(&pack).cloned().unwrap_or_default();
-    app.insert_resource(Profiles(profiles)).init_resource::<Itinerary>()
+    crate::reload::publish_autoplay_profiles(app.world_mut(), &pack);
+    app.init_resource::<Itinerary>()
         .add_systems(Update, play_ambition
             .in_set(ambition_platformer2d::scripted_input::AutoplayPolicy)
             // Read the completed frame before the next simulation advance.

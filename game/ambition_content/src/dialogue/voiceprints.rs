@@ -11,9 +11,7 @@ use bevy::prelude::*;
 /// reload that removes the file.
 pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    if let Some(catalog) = ambition_audio::content_schema::lowered_voice_catalog(&pack) {
-        app.insert_resource(catalog);
-    }
+    crate::reload::publish_voice_catalog(app.world_mut(), &pack);
 }
 
 #[cfg(test)]

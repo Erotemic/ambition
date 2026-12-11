@@ -18,8 +18,7 @@ pub struct FlagChains(pub Vec<ambition_content_schemas::flag_chains::FlagChain>)
 /// has no chains.
 pub(crate) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    let chains = ambition_content_schemas::flag_chains::lowered_flag_chains(&pack).cloned().unwrap_or_default();
-    app.insert_resource(FlagChains(chains));
+    crate::reload::publish_flag_chains(app.world_mut(), &pack);
 }
 
 /// Emit target flags whose triggers are present and whose targets are absent.

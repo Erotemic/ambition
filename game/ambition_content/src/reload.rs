@@ -1378,7 +1378,7 @@ fn publish_motion_techniques(
     }
 }
 
-fn publish_autoplay_profiles(
+pub(crate) fn publish_autoplay_profiles(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
@@ -1398,7 +1398,7 @@ fn publish_autoplay_profiles(
 
 /// Absent in the candidate means no chains, as a pack without
 /// `flag_chains` has at startup. The rows are Ambition's alone.
-fn publish_flag_chains(
+pub(crate) fn publish_flag_chains(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
@@ -1410,7 +1410,7 @@ fn publish_flag_chains(
 /// as a pack without `dialogue_voiceprints` plays at startup. The catalog is
 /// Ambition's alone (no other provider registers voiceprints), so the reload
 /// replaces it whole.
-fn publish_voice_catalog(
+pub(crate) fn publish_voice_catalog(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {

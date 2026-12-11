@@ -798,6 +798,26 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_shifting_checkou
   --player-holds none@186 --player-holds attack@187 --player-holds none@188
 ```
 
+## Saltwater Crocodile, Gharial, and Black Caiman
+
+The saltwater crocodile holds a wide gape before the bite. The gharial
+uses a quick snap with a small step. The caiman drives forward and
+closes its shorter jaws. The tooth row supplies each strike for two
+frames. The body and tail do no contact damage.
+
+On Hard, a standing target took 4 damage from either side at tick 145
+in Dong Son, tick 122 in Dhaka, and tick 128 in Amazonia. Scout swam
+out of the Dong Son bite and hit at tick 197 with full health. Scout
+jumped the other two bites and hit at ticks 146 and 150 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_dong_son \
+  player target/crocodile-response.png 864x486 --renderer plane \
+  --player-at 1598,592@40 --at-tick 120 --frames 31 --stride 3 --art-snapshot \
+  --player-holds right@133 --player-holds none@155 --player-holds left@158 \
+  --player-holds none@186 --player-holds attack@195 --player-holds none@196
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

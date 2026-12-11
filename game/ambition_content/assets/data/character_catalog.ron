@@ -1134,7 +1134,6 @@
         ),
         "saltwater_crocodile_lunge": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.8, active_s: 0.25, recover_s: 1.1, damage: 2, reach_px: 60.0, step_px: 0.0, rush_px: 130.0)),
         ),
         // The king cobra rears up and spreads its hood (its windup row), then
         // strikes forward from on high; the water monitor lifts its head and
@@ -1170,7 +1169,6 @@
         // snaps; the rhesus macaque crouches (its windup row) and leaps to grab.
         "gharial_snap": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.55, active_s: 0.2, recover_s: 0.8, damage: 2, reach_px: 70.0, step_px: 0.0, rush_px: 60.0)),
         ),
         "rhesus_macaque_grab": (
             move_style: Walk,
@@ -1180,7 +1178,6 @@
         // capybara lowers its head (its windup row) and charges.
         "black_caiman_lunge": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.25, recover_s: 0.8, damage: 2, reach_px: 64.0, step_px: 0.0, rush_px: 120.0)),
         ),
         "capybara_charge": (
             move_style: Walk,
@@ -11865,7 +11862,6 @@
             composition: None,
             default_action_set: "saltwater_crocodile_lunge",
             locomotion: Some((run_speed: 110.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.8, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 420.0,
@@ -11874,7 +11870,8 @@
                 chase_effort: 0.7,
                 // It waits, then it lunges, then it waits a long time.
                 attack_cooldown_s: 1.4,
-                tactics: (notice_s: 0.9, footsies: Some((hold_px: 160.0, wait_s: 1.2))),
+                tactics: (notice_s: 0.9, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 112.0, wait_s: 0.6))),
             )),
             max_health: Some(10),
             mass: Some(7.0),
@@ -12104,11 +12101,11 @@
                 patrol_effort: 0.3,
                 chase_effort: 0.6,
                 attack_cooldown_s: 1.2,
-                tactics: (notice_s: 0.8, footsies: Some((hold_px: 150.0, wait_s: 0.9))),
+                tactics: (notice_s: 0.8, backs_out_of_melee_gap: true,
+                    footsies: Some((hold_px: 130.0, wait_s: 0.65))),
             )),
             max_health: Some(5),
             mass: Some(5.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "bengal", "beast", "animal"],
         barks: (
             on_hit: ["*a long, offended hiss*", "*clack*"],
@@ -12170,11 +12167,10 @@
                 patrol_effort: 0.3,
                 chase_effort: 0.6,
                 attack_cooldown_s: 1.2,
-                tactics: (notice_s: 0.8, footsies: Some((hold_px: 150.0, wait_s: 0.9))),
+                tactics: (notice_s: 0.8, backs_out_of_melee_gap: true),
             )),
             max_health: Some(5),
             mass: Some(5.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "amazonia", "beast"],
         barks: (
             on_hit: ["*a deep, wet hiss*", "*the water churns*"],

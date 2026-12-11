@@ -16,9 +16,16 @@ use super::shifting_wing::{next_stay, stay_flag, WingAddress};
 /// never begin the same stay, also across the commit-to-flag boundary.
 ///
 /// Host state, beside the simulation: a commit is confirmed (it is not
-/// rewound), and the flag is a narrative write. A session reset forgets the
-/// receipts and may start a save without the flag; each wait is bounded
-/// ([`STAY_RECEIPT_FRAMES`]), and a stay dropped at the bound is logged.
+/// rewound), and the flag is a narrative write.
+///
+/// - A stay whose crossing committed stays reserved until the save holds its
+///   flag, with no time limit: it never becomes available again because the
+///   flag is slow to appear.
+/// - A session reset ([`WingStaysSession`]) forgets every reservation: the
+///   new session's save is the authority on which stays are begun, and the
+///   old session's receipts are gone.
+/// - A request with no receipt after [`STAY_RECEIPT_FRAMES`] (never admitted)
+///   is let go and logged.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct PendingWingStays {
     pub asked: Vec<AskedStay>,
@@ -60,16 +67,8 @@ impl PendingWingStays {
             let flag = stay_flag(asked.seed, asked.stay);
             if asked.begun {
                 // The write is asked; the reservation holds until the save
-                // has it.
-                if begun(&flag) {
-                    return false;
-                }
-                asked.waited += 1;
-                if asked.waited > STAY_RECEIPT_FRAMES {
-                    warn!(target: "ambition_content::hotel", "shifting_wing: the save never held `{flag}`; the stay is let go");
-                    return false;
-                }
-                return true;
+                // has it, however long that takes.
+                return !begun(&flag);
             }
             match outcome(asked.ticket) {
                 None if turned_away(asked.ticket) => {
@@ -117,10 +116,9 @@ pub struct AskedStay {
     pub waited: u32,
 }
 
-/// Frames a stay waits for its receipt, or for the save to hold its flag,
-/// before it is let go (a session reset forgets the receipts, and may start
-/// a save without the flag). Longer than a request waits for the lifecycle
-/// slot and a receipt is kept.
+/// Frames a request waits for its receipt before it is let go (it was never
+/// admitted). Longer than a request waits for the lifecycle slot and a
+/// receipt is kept. A committed stay does not time out.
 pub const STAY_RECEIPT_FRAMES: u32 = 1200;
 
 /// The `n`th ticket of the wing: a namespaced number, so the wing's tickets
@@ -169,6 +167,17 @@ pub fn cmd_shifting_wing(
         arrive_through: Some(EXIT.to_string()),
         ticket: Some(ticket),
     });
+}
+
+/// The stays' part in the session: reset with each session.
+pub struct WingStaysSession;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for WingStaysSession {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(_registrar: &mut R) {}
+
+    fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
+        session.reset_with_each_session::<PendingWingStays>();
+    }
 }
 
 /// Write the begun flag of each stay whose crossing committed, and keep each
@@ -237,5 +246,21 @@ mod tests {
         pending.settle(|_| None, |_| false, held);
         assert!(pending.asked.iter().all(|asked| asked.stay != 0));
         assert_eq!(pending.reserve(9, held).unwrap().1, 2, "stay 1 is still asked, stay 0 is begun");
+    }
+
+    /// A committed stay is never let go for want of its flag: it waits as
+    /// long as the save does not hold it.
+    #[test]
+    fn a_committed_stay_waits_for_its_flag_without_a_time_limit() {
+        use ambition_platformer2d::session::rooms::TravelOutcome;
+        let mut pending = PendingWingStays::default();
+        let (ticket, _) = pending.reserve(2, |_| false).unwrap();
+        let committed = |asked| (asked == ticket).then_some(TravelOutcome::Committed { applied_on: 1 });
+        pending.settle(committed, |_| false, |_| false);
+        for _ in 0..STAY_RECEIPT_FRAMES * 3 {
+            pending.settle(|_| None, |_| false, |_| false);
+        }
+        assert_eq!(pending.asked.len(), 1, "the committed stay is still reserved");
+        assert_eq!(pending.reserve(2, |_| false).unwrap().1, 1, "a new request takes the next stay");
     }
 }

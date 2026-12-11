@@ -512,6 +512,66 @@ mod lift {
         assert_eq!(lift(&app).journey, None, "only a body at the panel asks for a journey");
     }
 
+    /// Two players in the cabin: the first asks for floor 5, and the second,
+    /// standing idle (an unattended body), rides too. The first walks out
+    /// onto floor 5; the second, left in the cabin, walks out later onto the
+    /// same landing.
+    #[test]
+    fn two_players_ride_one_cabin_and_an_idle_one_rides_too() {
+        use crate::a_playthrough_of_the_persistent_world::{join_the_second_seat, SECOND_SEAT};
+        use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
+        let mut app = crate::common::world::a_session_accepting_joins_in(LOBBY);
+        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let second = join_the_second_seat(&mut app);
+        let first = primary_body(&mut app);
+        let cabin = app.world().get::<InRoomInstance>(first).copied();
+        assert_eq!(app.world().get::<InRoomInstance>(second).copied(), cabin, "both are in the cabin");
+        let five = FloorIndex::from_u64(5).unwrap();
+        go_to_floor(&mut app, &five);
+        assert_eq!(app.world().get::<InRoomInstance>(second).copied(), cabin, "the idle body rode in the cabin");
+        // Out onto floor 5: the cabin stays live, the second player in it.
+        go(&mut app, "hotel/floor/5", Some(LIFT_DOOR));
+        // The second player walks out through the cabin's doors.
+        let doors = {
+            let world = app.world_mut();
+            let mut rooms = world.query::<(&ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &ambition_platformer2d::world::rooms::LiveRoomDefinition)>();
+            let definition = rooms.iter(world).find(|(live, _)| Some(InRoomInstance(**live)) == cabin).map(|(_, def)| def.clone()).expect("the cabin is live");
+            { use ambition_platformer2d::engine_core::AabbExt as _; definition.spec().loading_zones.iter().find(|zone| zone.id == LIFT_DOOR).unwrap().aabb.center() }
+        };
+        crate::common::world::stand_body_at(&mut app, second, doors);
+        for frame in 0..120 {
+            let press = ae::ControlFrame { interact_pressed: frame % 4 == 0, ..ae::ControlFrame::default() };
+            ambition_platformer2d::rollback::drive_slot_frame(app.world_mut(), SECOND_SEAT, press);
+            app.update();
+            if app.world().get::<InRoomInstance>(second).copied() != cabin {
+                break;
+            }
+        }
+        settle(&mut app);
+        let first = primary_body(&mut app);
+        let primary_room = app.world().get::<InRoomInstance>(first).copied();
+        assert_eq!(app.world().get::<InRoomInstance>(second).copied(), primary_room, "the second player came out on floor 5 too");
+    }
+
+    /// A seat that stops driving its body (a controller change hands it
+    /// another, or none) closes the keypad that body opened, and the panel
+    /// is free: no keypad drives a body its seat does not.
+    #[test]
+    fn a_controller_change_closes_the_keypad_and_frees_the_panel() {
+        let mut app = a_session_in(LOBBY);
+        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        press_the_panel(&mut app);
+        let body = primary_body(&mut app);
+        let driver = app.world_mut().entity_mut(body).take::<ambition_platformer2d::characters::control::DrivingParticipant>();
+        assert!(driver.is_some(), "the seat drove the body");
+        for _ in 0..4 {
+            app.update();
+        }
+        assert!(app.world().resource::<HotelExpress>().open.is_none(), "the keypad closes");
+        assert_eq!(lift(&app).holder, None, "the panel is free");
+        assert_eq!(lift(&app).journey, None, "nothing moved the lift");
+    }
+
     /// A holder that dies lets the panel go, and its keypad closes: no keypad
     /// outlives its body. The cabin stays where it stands.
     #[test]

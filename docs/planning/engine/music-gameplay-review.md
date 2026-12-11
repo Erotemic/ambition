@@ -149,7 +149,7 @@ canonical source ends. It can also return when a listener re-enters a
 still-resident arena. The
 [boss data](../../../game/ambition_content/assets/data/boss_encounters/smirking_behemoth_boss.ron)
 uses the same track for its live phases; the
-[arena](../../../game/ambition_map_assets/ambition_content/worlds/you_have_to_cut_the_rope.ldtk)
+[arena](../../../game/ambition_map_assets/ambition_content/worlds/hall_of_bosses.ldtk)
 has no fight override and an empty ambient track. The inspected victory
 and reset paths supply no separate retained-victory music policy.
 

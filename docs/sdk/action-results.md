@@ -214,15 +214,17 @@ own identity, retry and result rows, and finishes in the step that admits it.
 
 The target must belong to this scope and module. Refusal codes distinguish
 `cancel_foreign_module`, `cancel_unknown_ticket`, `cancel_already_terminal`,
-`cancel_unknown_domain`, `cancel_unsupported`, `cancel_application_started`,
-and `cancel_owner_refused`. A retained terminal target cannot be canceled.
+`cancel_unknown_domain`, `cancel_unsupported`, `cancel_application_started`
+(the irreversible part already happened), `cancel_owner_refused` (the work
+goes on by itself), and `cancel_work_not_held` (the operation that admitted
+the ticket holds no work for it). A retained terminal target cannot be canceled.
 After its history expires, it can report `cancel_unknown_ticket`.
 
 Each installed action domain declares one native cancellation policy:
 
 | Domain | Policy |
 | --- | --- |
-| `authored.command` | By the command ([authored operations](authored-operations.md)). Not run yet: stopped. Answered at once: nothing to cancel. Answers later: its native owner answers (a walk, a departure not yet across or an errand stops where the body stands; a fight is refused, the provocation being the body's own), or its consumer checks the ticket before it acts (a draw gives the quantity back, a throw keeps the object, a flag or encounter command is dropped). |
+| `authored.command` | By the command that admitted the ticket ([authored operations](authored-operations.md)); no other owner is asked. Not run yet: stopped. Answered at once: nothing to cancel. Answers later: its native owner settles it before answering (a walk, a departure not yet across or an errand stops where the body stands; a draw before its grip puts the quantity back in the goods; a throw before its release keeps the object; a fight is refused, the provocation being the body's own), or, for a queued request that holds nothing (a flag or encounter command), its consumer checks the ticket and drops it. |
 | `projectiles.spawn` | The native handler removes queued emissions. It refuses once the queue no longer owns the work. |
 | `world.create_actors`, `world.create_breakables` | Unsupported. Construction finishes in one native call. |
 | `inventory.exchange`, `world.consume_contact`, `combat.body_query`, `item.take`, `item.release`, `inventory.equip`, `inventory.stow` | Unsupported. These operations finish in one native call. |
@@ -232,9 +234,12 @@ Each installed action domain declares one native cancellation policy:
 An unregistered domain refuses cancellation. It cannot inherit mailbox-only
 success. A command whose work goes on after it runs is published with
 `publish_deferred_command`, which declares the results it answers and its
-cancellation: `DeferredCancel::PendingTicket` (its consumer checks the ticket
-immediately before every mutation) or `DeferredCancel::Owner` (its native
-owner stops the work and releases what it held, or refuses). A command that
+cancellation: `DeferredCancel::PendingTicket` (the queued request holds
+nothing, and its consumer checks the ticket immediately before every
+mutation) or `DeferredCancel::Owner` (its native owner stops the work and
+gives back what it held before it answers `Ok`, or refuses with the reason).
+The ticket records the command that admitted it, and only that command's
+owner is asked. A command that
 queues work without that declaration is an error. Cancellation does not
 reverse changes that already committed.
 

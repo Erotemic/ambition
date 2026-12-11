@@ -17,7 +17,7 @@
     },
     {
       "answers": "later",
-      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.draw",
       "kind": "command",
       "outcomes": [
@@ -70,7 +70,7 @@
     },
     {
       "answers": "later",
-      "cancel": "its native owner stops it, or refuses when it cannot be taken back",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.fetch",
       "kind": "command",
       "outcomes": [
@@ -144,7 +144,7 @@
     },
     {
       "answers": "later",
-      "cancel": "its native owner stops it, or refuses when it cannot be taken back",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.fight",
       "kind": "command",
       "outcomes": [
@@ -300,7 +300,7 @@
     },
     {
       "answers": "later",
-      "cancel": "its native owner stops it, or refuses when it cannot be taken back",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.leave_through",
       "kind": "command",
       "outcomes": [
@@ -502,7 +502,7 @@
     },
     {
       "answers": "later",
-      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.throw",
       "kind": "command",
       "outcomes": [
@@ -535,7 +535,7 @@
     },
     {
       "answers": "later",
-      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.throw_at",
       "kind": "command",
       "outcomes": [
@@ -568,7 +568,7 @@
     },
     {
       "answers": "later",
-      "cancel": "its native owner stops it, or refuses when it cannot be taken back",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.walk_to",
       "kind": "command",
       "outcomes": [
@@ -648,7 +648,7 @@
     },
     {
       "answers": "later",
-      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "encounter.signal",
       "kind": "command",
       "outcomes": [
@@ -687,7 +687,7 @@
     },
     {
       "answers": "later",
-      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "encounter.start",
       "kind": "command",
       "outcomes": [
@@ -721,7 +721,7 @@
     },
     {
       "answers": "later",
-      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "look.cycle",
       "kind": "command",
       "outcomes": [
@@ -887,7 +887,7 @@
     },
     {
       "answers": "later",
-      "cancel": "stopped while it waits for its consumer, which checks the ticket",
+      "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "world.set_flag",
       "kind": "command",
       "outcomes": [

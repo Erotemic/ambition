@@ -200,8 +200,11 @@ pub fn install_emission(app: &mut bevy::prelude::App) {
 fn cancel_queued_spawn(
     world: &mut bevy::prelude::World,
     reply: &ambition_platformer2d_shared_tangle::action_results::ActionReply,
-) -> bool {
-    world
+) -> Result<(), ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal> {
+    // A spawned projectile answers its ticket at once, so a pending ticket
+    // the queue does not hold is lost work, not a committed one.
+    let removed = world
         .get_resource_mut::<PendingProjectileEmissions>()
-        .is_some_and(|mut pending| pending.cancel(reply))
+        .is_some_and(|mut pending| pending.cancel(reply));
+    if removed { Ok(()) } else { Err(ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal::WorkNotHeld) }
 }

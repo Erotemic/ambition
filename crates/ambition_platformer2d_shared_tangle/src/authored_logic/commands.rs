@@ -135,19 +135,31 @@ pub struct Deferred {
     pub cancel: DeferredCancel,
 }
 
-/// What a cancellation of a deferred command's ticket does.
+/// What a cancellation of a deferred command's ticket does. The ticket
+/// remembers the command that admitted it, and the cancellation goes to that
+/// command's declaration, never to whichever owner recognizes the ticket.
 #[derive(Clone, Copy)]
 pub enum DeferredCancel {
     /// The work waits in a queue whose consumer checks the pending ticket
-    /// before it changes anything: a cancellation before then stops it, and
-    /// the consumer gives back what the request held.
+    /// before it changes anything, and the queued request holds nothing: a
+    /// cancellation before the consumer runs stops it, and nothing is left to
+    /// give back. Work that takes or reserves anything when it is admitted
+    /// declares an [`Owner`](Self::Owner) instead.
     PendingTicket,
-    /// The native owner of the work answers: `None` when it holds no work for
-    /// this reply, `Some(true)` when it stopped the work and released what it
-    /// held (the caller's ticket is then answered `canceled`), `Some(false)`
-    /// when the work cannot be taken back (it committed, or it goes on by
-    /// itself).
-    Owner(fn(&mut World, &crate::action_results::ActionReply) -> Option<bool>),
+    /// The native owner of the work settles it, as a cancellation policy
+    /// handler does ([`ActionCancellationPolicy::Handler`]): `Ok` once it
+    /// stopped the work and gave back everything it held (the caller's ticket
+    /// is then answered `canceled`); `ApplicationStarted` when the
+    /// irreversible part happened; `OwnerRefused` when the work goes on by
+    /// itself; `WorkNotHeld` when it holds no work for the ticket.
+    ///
+    /// [`ActionCancellationPolicy::Handler`]: crate::action_results::ActionCancellationPolicy::Handler
+    Owner(
+        fn(
+            &mut World,
+            &crate::action_results::ActionReply,
+        ) -> Result<(), crate::action_results::ActionCancellationRefusal>,
+    ),
 }
 
 impl std::fmt::Debug for DeferredCancel {
@@ -208,19 +220,6 @@ impl CommandCatalog {
     /// When `id` answers a caller that asked for its result.
     pub fn answers(&self, id: &CommandId) -> Option<CommandAnswers> {
         self.rows.get(id).map(|row| row.answers)
-    }
-
-    /// Every native owner that can cancel deferred work, once each.
-    fn cancel_owners(&self) -> Vec<fn(&mut World, &crate::action_results::ActionReply) -> Option<bool>> {
-        let mut owners: Vec<fn(&mut World, &crate::action_results::ActionReply) -> Option<bool>> = Vec::new();
-        for row in self.rows.values() {
-            if let CommandAnswers::Later(Deferred { cancel: DeferredCancel::Owner(owner), .. }) = row.answers {
-                if !owners.iter().any(|known| std::ptr::fn_addr_eq(*known, owner)) {
-                    owners.push(owner);
-                }
-            }
-        }
-        owners
     }
 
     /// Perform one command.
@@ -370,25 +369,39 @@ impl PublishCommand for App {
 ///
 /// Not run yet: the runner skips a request whose ticket is no longer pending,
 /// so it is stopped. Run and answered at once: the ticket is terminal, and
-/// nothing reaches here. Queued: the native owner that holds the work answers
-/// ([`DeferredCancel::Owner`]); work no owner holds waits in a queue whose
-/// consumer checks the ticket ([`DeferredCancel::PendingTicket`]), and is
-/// stopped while it waits. Work that is already under way and that no owner
-/// claims is refused.
-fn cancel_authored_command(world: &mut World, reply: &crate::action_results::ActionReply) -> bool {
+/// nothing reaches here. Queued: the ticket names the command that admitted
+/// it ([`admit_action_into`](crate::action_results::admit_action_into)), and
+/// that command's declaration answers ([`DeferredCancel`]). A ticket admitted
+/// without a deferred command to answer for it is refused: nothing can vouch
+/// that its work is stopped.
+fn cancel_authored_command(
+    world: &mut World,
+    reply: &crate::action_results::ActionReply,
+) -> Result<(), crate::action_results::ActionCancellationRefusal> {
+    use crate::action_results::ActionCancellationRefusal as Refusal;
     use ambition_extension_sdk::action::ActionStage;
-    match crate::action_results::pending_stage(world, reply) {
-        Some(ActionStage::Submitted) => return true,
-        Some(ActionStage::Admitted) => {}
-        _ => return false,
+    let stage = crate::action_results::pending_stage(world, reply).ok_or(Refusal::AlreadyTerminal)?;
+    if stage == ActionStage::Submitted {
+        return Ok(());
     }
-    let owners = world.get_resource::<CommandCatalog>().map(CommandCatalog::cancel_owners).unwrap_or_default();
-    for owner in owners {
-        if let Some(stopped) = owner(world, reply) {
-            return stopped;
+    let operation = crate::action_results::pending_operation(world, reply);
+    let answers = operation
+        .as_deref()
+        .and_then(CommandId::parse)
+        .and_then(|id| world.get_resource::<CommandCatalog>()?.answers(&id));
+    match answers {
+        Some(CommandAnswers::Later(Deferred { cancel: DeferredCancel::PendingTicket, .. })) => {
+            if stage == ActionStage::Admitted { Ok(()) } else { Err(Refusal::ApplicationStarted) }
+        }
+        Some(CommandAnswers::Later(Deferred { cancel: DeferredCancel::Owner(owner), .. })) => owner(world, reply),
+        Some(CommandAnswers::AtOnce) | None => {
+            tracing::error!(
+                target: "crate::authored_logic",
+                "an authored command ticket stands {stage:?} under {operation:?}, which declares no deferred work"
+            );
+            Err(Refusal::WorkNotHeld)
         }
     }
-    true
 }
 
 /// Ask for an authored command to be performed.
@@ -507,8 +520,9 @@ pub fn run_requested_authored_commands(world: &mut World) {
                     tracing::warn!(target: "crate::authored_logic", "authored command `{}` was refused: {reason}", request.id);
                 }
                 CommandOutcome::Done | CommandOutcome::Queued => {
-                    publish_action_result(world, context.reply.as_ref(), ActionStage::Admitted, false,
-                        "command_admitted", "", Vec::new());
+                    if let Some(reply) = context.reply.as_ref() {
+                        crate::action_results::admit_action_into(world, reply, request.id.as_str(), "command_admitted");
+                    }
                     if outcome == CommandOutcome::Done {
                         publish_action_result(world, context.reply.as_ref(), ActionStage::Applied, true,
                             "command_applied", "", Vec::new());

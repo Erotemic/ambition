@@ -518,22 +518,25 @@ fn complete(world: &mut World) {
         action_results::publish_action_result(world, dispatch.reply.as_ref(), stage, true, code, "", Vec::new());
     }
 }
-fn cancel_call(world: &mut World, reply: &ActionReply) -> bool {
+fn cancel_call(world: &mut World, reply: &ActionReply) -> Result<(), action_results::ActionCancellationRefusal> {
+    use action_results::ActionCancellationRefusal as Refusal;
     let objects = ObjectIndex::capture(world);
     let candidates: Vec<_> = world.query::<(Entity, &BehaviorInstance)>().iter(world)
         .filter_map(|(entity, instance)| instance.calls.iter().find(|row|
             row.origin.recipient == reply.recipient.reference() && row.origin.ticket == reply.ticket && !row.terminal
             && local_origin(world, entity, &row.origin, &objects).is_some()).map(|_| entity)).collect();
     // The first candidate is the call the reply names.
-    let Some(entity) = candidates.first().copied() else { return false; };
+    let Some(entity) = candidates.first().copied() else { return Err(Refusal::WorkNotHeld); };
     let mut instance = world.get_mut::<BehaviorInstance>(entity).unwrap();
     let row = instance.calls.iter_mut().find(|row| row.origin.recipient == reply.recipient.reference()
         && row.origin.ticket == reply.ticket && !row.terminal).unwrap();
-    if matches!(row.progress.status, ActionDelivery::Invoked | ActionDelivery::Acknowledged) { return false; }
+    if matches!(row.progress.status, ActionDelivery::Invoked | ActionDelivery::Acknowledged) {
+        return Err(Refusal::ApplicationStarted);
+    }
     row.terminal = true;
     row.progress.retire("object_call_canceled");
     refresh_open_call_work(world, entity);
-    true
+    Ok(())
 }
 pub(crate) fn settle(world: &mut World, state: Entity, sequence: u64, event: InvocationEvent) {
     let now = tick(world);

@@ -447,11 +447,12 @@ pub mod outcomes {
 /// stays the scene's (`actor.release` gives it back), and nothing else was
 /// taken for it. A fight
 /// cannot be taken back: the provocation is the body's own now, and it fights
-/// on. `None` when no body holds work for `reply`.
+/// on. `WorkNotHeld` when no body holds work for `reply`.
 pub fn cancel_directed_work(
     world: &mut World,
     reply: &ambition_platformer2d_shared_tangle::action_results::ActionReply,
-) -> Option<bool> {
+) -> Result<(), ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal> {
+    use ambition_platformer2d_shared_tangle::action_results::ActionCancellationRefusal as Refusal;
     enum Work {
         Walk,
         Leave,
@@ -470,9 +471,9 @@ pub fn cancel_directed_work(
         } else {
             holds(visit.and_then(|visit| visit.reply.as_ref())).then_some((body, Work::Walk))
         }
-    })?;
+    }).ok_or(Refusal::WorkNotHeld)?;
     if matches!(work, Work::Fight) {
-        return Some(false);
+        return Err(Refusal::OwnerRefused);
     }
     let mut entity = world.entity_mut(body);
     match work {
@@ -506,7 +507,7 @@ pub fn cancel_directed_work(
     if let Some(fresh) = fresh {
         world.write_message(fresh);
     }
-    Some(true)
+    Ok(())
 }
 
 /// Publish the `actor` commands and conditions.

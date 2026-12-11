@@ -233,7 +233,7 @@ fn canceling_a_queued_method_prevents_its_native_action_and_a_committed_method_r
     sim.rebase_rollback_history().unwrap();
     sim.step(AgentAction::default());
     assert_eq!(sim.world().get::<BodyWallet>(teacher).unwrap().balance, 5);
-    assert_eq!(cancel_action(sim.world_mut(), teacher, &teacher_ticket), Err(ActionCancellationRefusal::OwnerRefused));
+    assert_eq!(cancel_action(sim.world_mut(), teacher, &teacher_ticket), Err(ActionCancellationRefusal::ApplicationStarted));
     sim.step_n(AgentAction::default(), 24);
     assert_eq!(sim.world().get::<BodyWallet>(player).unwrap().balance, 3);
     assert_eq!(sim.world().get::<BodyWallet>(teacher).unwrap().balance, 5);

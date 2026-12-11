@@ -182,6 +182,43 @@ the actor witness that a walk is cancelled and a fight is not, and the cutscene
 witness that a cancelling `Attempt` holds for the cancellation, survives a
 rewind, and then takes `otherwise`.
 
+**A cancellation is settled by the operation that admitted it (fourth
+iteration, 2026-12-10).** The review found two gaps in the paragraph above,
+both confirmed in the source. A draw was `PendingTicket`: its quantity left
+the goods when the command ran, the cancellation answered `canceled` at
+once, and the quantity came back only when the gesture reached its grip.
+So an `Attempt`'s `otherwise` ran while the bomb it might need was still
+reserved. And `cancel_authored_command` offered the ticket to every
+registered owner and treated "nobody claims it" as success.
+- The mailbox's pending ticket records the operation that admitted it
+  (`admit_action_into`, called by the command runner; rollback schema 593).
+  `cancel_authored_command` dispatches to that command's declaration and to
+  no other. An owner that does not hold the work refuses
+  (`cancel_work_not_held`); nothing turns that into a success.
+- A domain handler and a command owner answer the same type,
+  `Result<(), ActionCancellationRefusal>`. `Ok` means the owner settled
+  everything before answering. The refusals keep four cases apart:
+  answered first (`cancel_already_terminal`, found by the mailbox), the
+  irreversible part happened (`cancel_application_started`: an invoked
+  object method, a gesture past its beat), the work goes on by itself
+  (`cancel_owner_refused`: a fight), and lost work (`cancel_work_not_held`).
+  An object method that was already invoked now says
+  `cancel_application_started` rather than `cancel_owner_refused`.
+- Draw, throw and `throw_at` have an owner, `cancel_item_gesture`. Before the
+  beat it ends the gesture and puts a draw's quantity back in the goods
+  before it answers. A throw's object stays in the hand. `PendingTicket` is
+  now documented as being for queued requests that hold nothing:
+  `world.set_flag`, the room-look cycle, `encounter.start`/`signal`.
+
+Evidence: `a_cancelled_draw_gives_its_bomb_back_before_it_answers` (the bomb
+is back when the cancellation answers and is drawn again at once; repeated
+and late cancellations are refused; a cancelled throw lets go of nothing),
+`a_scene_that_cancels_a_draw_is_settled_the_same_on_every_rewind` (a scene's
+cancelling `Attempt` under the GGRS sync test), the actor witness
+`a_cancelled_gesture_gives_back_what_it_held_before_it_answers` (it also
+covers a gesture past its grip and lost work), and the authored-command
+witness `a_cancellation_goes_to_the_operation_that_admitted_the_ticket`.
+
 **The hand's mechanics moved to their owner, 2026-12-10.** A review found
 the result protocol complete but the mechanics still in the caller. The
 scene's draw (`make_drawn_object` in the actor's direction) allocated the

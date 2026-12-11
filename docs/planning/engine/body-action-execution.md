@@ -1,12 +1,17 @@
 # Body action execution: permission, time and recovery
 
-**State:** IN PROGRESS. Source reviewed at `c903d99e8c2e`, 2026-11-29.
-ACT1 retains the landed admission, interruption and emission work, but its
-forecast still has a separate contextual selector. The
-[remaining selection work](#act1-follow-through--resolve-the-request-before-spending)
-is current. ACT2 has a native match witness; its stated limits remain below.
-No build, match, visual capture or performance measurement was run in this
-review.
+**State:** ACT1 and ACT2 LANDED; ACT3 not started, by selection.
+Re-read 2026-12-11 against the receipts below. The contextual selector is
+shared: the trigger, `attack_kit_of` and `capture_candidate` all resolve
+through `MoveRequest::select` and `resolve_press`, with one fallback
+(`MoveAdmission::offer`) and one cancel check (`playback_admits`), and the
+kit's own branches are deleted. The out-of-shield gate is read by the kit
+(2026-12-02). The run and pogo were closed on 2026-12-05. ACT2's dilated
+reaction clock landed with its native acceptance on 2026-12-04. One open
+finding is a feel decision, not a forecast one: an attack held back by the
+raised guard is lost, because the drop lag outlasts the action buffer by
+a tick. ACT3 (floor recovery) stays below flagship work; see its
+selection.
 **Selection:** ACT1/ACT2 are shared correctness work under
 [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
 ACT3 is a later floor-recovery customer under

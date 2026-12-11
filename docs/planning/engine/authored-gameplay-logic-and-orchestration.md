@@ -198,6 +198,37 @@ same result once. Poison: update `BodyHealth` from the demo's castle-system
 callback, or register the cutscene inside a simulation tick; the boundary
 test must reject the duplicate authority. Do not add a universal sequencer.
 
+**Re-measured 2026-12-11 (source, `castle_end.rs`).** Part of the customer
+above is out of date. The rescue scene is prepared content: `install` adds the
+pack's cutscenes to the library once, when the app is built, and the beat only
+asks for it by id (`CutsceneTriggerQueue::request`). The tally counter is gone.
+Two parts are still as described:
+
+- `the_lava_takes_the_boss` writes `health.current = 0`. The Void Lizard is an
+  ordinary actor matched by brain key, not an encounter member.
+- Every castle rule reads `FlagSequence` with `single()`.
+
+O5 is **gated** on two missing owners:
+
+1. *No single defeat protocol for an ordinary actor.* Four writers each zero
+   health, and each with different consequences:
+   - a lethal hit (`actor_hit.rs`) brings drops, the bounty, the death flag
+     and the death cue;
+   - a cutscene `Kill` writes the death flag only;
+   - the extension `BodyDefeatPort` despawns the body;
+   - an encounter's `ForceKill` advances its phase.
+
+   Sending the lava death through the hit path would add drops and a reward
+   that the visible Mary-O sequence does not have, which is a gameplay
+   change. The smallest owning request is a typed defeat in the damage
+   domain with a stated economy policy, used by all four writers. That
+   belongs to an actor-death owner, not to this demo.
+2. *Mary-O has one level state per game.* `MaryOLevelState` and its
+   `FlagSequence` are one entity, read with `single()` by the pole, the star,
+   the bricks and the castle alike. A second castle in another live room
+   needs that state per live room first, which is a demo-wide change. Until
+   then, the "second castle untouched" acceptance has nothing to test.
+
 ### O6 — bind invocation roles through the existing call boundary
 
 **Planned from the 2026-11-21 source review:**

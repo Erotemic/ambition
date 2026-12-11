@@ -127,9 +127,10 @@ locomotion rows.
 
 - `ambition_characters::boss_encounter::ActorPhaseState`.
 - `ambition_boss_encounter::pattern` (ticker, control flow, seeds, validator).
-- `body/damage/boss_hit.rs` in the actor monolith: `apply_boss_hit` is
-  the entry; it delegates HP and phase to `apply_entity_boss_damage`, which takes
-  its shield through `ambition_damage::WalletArmor`.
+- A boss takes damage through the common body arm (`apply_actor_hit`) since
+  `dd35b8f3d` (2026-12-06). `ambition_boss_encounter::ecs::reception` states
+  the boss's reception in the body's vocabularies, and `update_boss_encounters`
+  owns the death edge (phase kill, banner, ragdoll).
 
 Run the boss lifecycle tests after a registry change.
 

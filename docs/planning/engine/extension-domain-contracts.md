@@ -296,7 +296,7 @@ required mechanics cannot disappear behind `Option` or an empty resource.
 
 ## Link body techniques to installed execution
 
-**Open follow-up, source review 2026-11-29 at `c903d99e8c2e`.** A valid
+**Follow-up from the source review of 2026-11-29 at `c903d99e8c2e`; landed 2026-11-30 (below).** A valid
 module and a valid character row can still name different actions. The
 [project source watcher](../../../game/ambition_app/src/app/source_pairing.rs)
 publishes changed code and content together. That establishes one candidate;
@@ -678,7 +678,7 @@ migration or new trace framework is part of this slice.
 
 ### Validate each cost before reduction
 
-**Open follow-up, source review 2026-11-29 at `c903d99e8c2e`.** Native cost
+**Follow-up from the source review of 2026-11-29 at `c903d99e8c2e`; landed 2026-11-30 (below).** Native cost
 settlement already prevents effects when a body cannot pay a valid price.
 It does not yet preserve the native bank's checks on each original cost.
 The first customer is an authored ability that computes a price from charge

@@ -101,34 +101,3 @@ Nothing else waits on it.
   decide what leaving does to the fight.
 * **(c) A door again**, as before the relayout: leaving needs an Up press.
 
-## Q194 — What does an ordinary actor's death by the world leave behind?
-
-Mary-O's castle kills its Void Lizard in the lava by writing
-`health.current = 0` from the demo (`castle_end.rs`,
-`the_lava_takes_the_boss`). O5 asks for that death to go through one owned
-defeat request in the damage domain. Today four writers zero an ordinary
-actor's health, each with its own consequences:
-- a lethal hit: drops, bounty, death flag and death cue;
-- a cutscene `Kill`: the death flag only, under the body's respawn policy;
-- the extension `BodyDefeatPort`: despawns the body;
-- an encounter's `ForceKill`: advances its phase.
-
-The lava grants nothing. One owner needs a stated policy for a death the
-world causes. Not blocking other work. Owner: O5 in
-[authored gameplay logic](engine/authored-gameplay-logic-and-orchestration.md#o5---castle-completion-is-a-concrete-authored-domain-sequence).
-
-* **(a) As the lava does today:** no drops, no bounty, no death flag. The
-  owner states this as the "world" policy; nothing visible changes.
-* **(b) As a hit:** drops, bounty and the death flag. Mary-O's ending gains
-  a reward it does not show today.
-* **(c) As a cutscene `Kill`:** the death flag under the body's respawn
-  policy, no economy.
-
-What changes: each option is one policy row in a typed defeat request.
-The cutscene `Kill` and the castle then both send that request instead of
-writing health. (a) is the only option with no visible change.
-
-`Q168` and `Q170` were decided on 2026-11-06 and are recorded in
-[`maintainer-decisions.md`](maintainer-decisions.md). Their remaining
-engineering and content work is indexed in [`tracks.md`](tracks.md), not held
-as a product-decision gate.

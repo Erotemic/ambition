@@ -250,29 +250,25 @@ pub fn drop_planks_when_the_goal_is_taken(
     mut vfx: ambition_platformer2d::vfx::VfxWriter,
     mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
     mut explosions: MessageWriter<ambition_platformer2d::vfx::FxRequest>,
-    sequences: Query<&crate::flag::FlagSequence>,
-    subject: Option<Res<ambition_platformer2d::platformer::markers::ControlledSubject>>,
+    sequences: Query<(&ambition_platformer2d::platformer::lifecycle::LiveRoomInstance, &crate::flag::FlagSequence)>,
     geometry: ambition_platformer2d::platformer::lifecycle::LiveRoomOf<ae::RoomGeometry>,
     tick: Option<Res<ambition_platformer2d::time::SimTick>>,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let rules_row = crate::rules::mary_o_rules(&packs);
     let rules: &crate::rules::MaryORules = &rules_row;
-    let Ok(sequence) = sequences.single() else {
-        return;
-    };
+    // Each live room's bridge falls for its own goal (O5).
+    for (room, sequence) in &sequences {
+    let room = *room;
     let breaks = match sequence.castle_beat() {
         Some((beat, _)) => beat >= crate::castle_end::CastleBeat::BridgeFalls,
         None => sequence.active(),
     };
     if !breaks {
-        return;
+        continue;
     }
-    let Some(body) = subject.and_then(|subject| subject.0) else {
-        return;
-    };
-    let (Some(room), Some(room_geometry)) = (geometry.room_of(body), geometry.of(body)) else {
-        return;
+    let Some(room_geometry) = geometry.in_room(room) else {
+        continue;
     };
     // The names and the middles, so the list does not hold the set it marks.
     let mut planks: Vec<(String, ae::Vec2)> = planks_left(&broken, room, room_geometry)
@@ -305,6 +301,7 @@ pub fn drop_planks_when_the_goal_is_taken(
                 ambition_platformer2d::sfx::SfxMessage::Hit { pos: center },
             );
         }
+    }
     }
 }
 

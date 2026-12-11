@@ -553,20 +553,16 @@ pub fn tick_active_cutscene(
     // The seats and the rooms of the bodies they drive: a room's cutscene
     // is skipped and dismissed by a seat in its room. And the flag channel
     // and the tick its flags are dated on. And its room's pace.
-    (drivers, rooms, mut requests, tick, freeze, mut cast): (
+    (drivers, rooms, mut requests, tick, freeze, cast, mut defeats): (
         Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
         Option<ResMut<Messages<ambition_combat::events::SetFlagsRequested>>>,
         Option<Res<ambition_time::SimTick>>,
         ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
-        // The bodies a `Fall` beat can name: by the character they wear; and
-        // what a death of each keeps (its id and its respawn policy).
-        Query<(
-            Entity,
-            &ambition_characters::actor::CharacterForm,
-            &mut ambition_characters::actor::BodyHealth,
-            Option<(&ambition_combat::components::ActorIdentity, &ambition_combat::actor_tuning::ActorConfig)>,
-        )>,
+        // The bodies a `Fall` beat can name, by the character they wear, and
+        // the one owner of a defeat no hit caused (CR3).
+        Query<(Entity, &ambition_characters::actor::CharacterForm)>,
+        ambition_platformer2d_actor::body::UnstruckDefeats,
     ),
     // A `WaitFor` beat's answer for this tick. And the room replaying
     // alone, whose cutscene alone plays. (A `Command` beat is asked between
@@ -598,20 +594,14 @@ pub fn tick_active_cutscene(
         // A `Fall` beat: the character's bodies in the cutscene's room (in every
         // room, for a cutscene of the whole world) fall, as if their health ran
         // out; the death beat and every consequence of a death follow from it.
-        // The death is recorded as a hit's would be, under the body's own respawn
-        // policy, so a person who falls here lies here when the room is built
-        // again (an NPC placement's death stays).
-        let mut fall = |character: &str, flags: &mut Vec<(String, bool)>| {
-            for (body, worn, mut health, kept) in &mut cast {
+        // A defeat no hit caused (CR3): recorded as a hit's would be, under the
+        // body's own respawn policy, so a person who falls here lies here when
+        // the room is built again (an NPC placement's death stays).
+        let mut fall = |character: &str| {
+            for (body, worn) in &cast {
                 let here = room.is_none() || rooms.of(body).map(|at| at.ordinal()) == room;
-                if here && worn.0.as_str() == character && health.health.current > 0 {
-                    health.health.current = 0;
-                    if let Some((identity, config)) = kept.filter(|(identity, _)| !identity.id.starts_with("encounter:")) {
-                        flags.extend(
-                            ambition_platformer2d_actor::body::enemy_death_flag(config.tuning.respawn, &identity.id)
-                                .map(|id| (id, true)),
-                        );
-                    }
+                if here && worn.0.as_str() == character {
+                    defeats.defeat(body);
                 }
             }
         };
@@ -725,7 +715,7 @@ pub fn tick_active_cutscene(
                 // dialogue left the dialogue on screen.
                 CutsceneEvent::BeatEntered { .. } => {}
                 CutsceneEvent::FlagWritten { id, on } => flags.push((id, on)),
-                CutsceneEvent::CharacterFell { character } => fall(&character, &mut flags),
+                CutsceneEvent::CharacterFell { character } => fall(&character),
                 CutsceneEvent::Failed { reason } => failed = Some(reason),
                 CutsceneEvent::SoundAsked { cue, at } => {
                     if let Some(sfx) = sound.as_mut() {

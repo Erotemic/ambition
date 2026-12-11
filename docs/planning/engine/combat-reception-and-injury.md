@@ -557,6 +557,54 @@ This removes health debit/heal repair, repeated deficit reconstruction and
 module-side injury inference. Measure the extra relation/outcome work as well
 as those removals. No speedup is established by source review alone.
 
+## CR3 — A defeat that no hit caused
+
+*Owner established 2026-12-11 (Jon, for O5; supersedes Q194).* A lethal hit
+is not the only way an ordinary actor dies. A scene's `Fall` and a world that
+takes a body (Mary-O's lava) each zeroed health with their own
+consequences: the scene recorded the death, the lava did not. This packet owns that one operation in
+the actor damage domain, next to the lethal hit and `enemy_death_flag`.
+
+**Policy.** A defeat that no hit caused sets health to zero (the liveness
+authority) and records the death under the body's placement respawn policy,
+dated in the body's live room (ISL-2d), as a lethal hit does. An
+`encounter:` id is left to its encounter. It has no economy: no bounty coin,
+no heart, no drops and no death cue or accent, because nobody struck the
+body. Its presentation belongs to its cause (the lava's splash, the scene's
+staging). Every other consequence follows from zero health, as for any
+death.
+
+**Audit of the direct zero-health writes** (non-test source, parsed
+2026-12-11 with `grep -rn "\.current = 0"` over `crates/` and `game/`; two
+test-only writes, `ambition_interaction/src/lib.rs` and
+`ambition_platformer2d_actor/src/body/actors/update.rs`, are not listed):
+
+| Site | What it means | Owner after CR3 |
+| --- | --- | --- |
+| `ambition_cutscene_playback/src/lib.rs` (`Fall` beat) | A scripted death of an ordinary actor | CR3 |
+| `ambition_demo_mary_o/src/castle_end.rs` (`the_lava_takes_the_boss`) | The world takes an ordinary actor | CR3 |
+| `ambition_combat/src/extension/contact.rs` (`lower_body_defeats`) | A module's contact rule defeats a body and removes it at once (Sanic's badnik: its bounce, burst and sound are the module's) | Module (unchanged: recording a placement death here would make `ambition_combat` name `ambition_persistence`, and its one customer respawns on re-entry) |
+| `ambition_boss_encounter/src/encounter_script.rs` (`ForceKill`) | An encounter kills its member and advances its phase | Encounter |
+| `ambition_boss_encounter/src/life_switch.rs` | An encounter's life switch kills its boss and records the clear | Encounter |
+| `ambition_boss_encounter/src/systems.rs` (death settles) | Liveness agrees with an encounter death reached with HP left | Encounter |
+| `ambition_boss_encounter/src/systems.rs` (cleared placement) | A cleared boss is re-seeded as the corpse it was left as | Restoration, not a defeat |
+| `ambition_boss_encounter/src/assembly.rs` | A cleared boss is built as a corpse | Restoration, not a defeat |
+| `ambition_platformer2d_actor_spawn/src/actor_spawn/mod.rs` (2 sites) | A placement the save records dead is built dead | Restoration, not a defeat |
+| `ambition_platformer2d_construction/src/lib.rs`, `ambition_breakables/src/construction.rs` | A breakable is restored broken | Breakables, not an actor |
+
+The encounter writes stay with the encounter: a member's death advances its
+phase and records its clear, which CR3 does not. The restorations replay a
+recorded fate and must not record it again.
+
+**Landed 2026-12-11.** `UnstruckDefeats`
+([`unstruck.rs`](../../../crates/ambition_platformer2d_actor/src/body/damage/unstruck.rs))
+is the operation: `defeat(body)` zeroes a living body once and writes its
+death record through `SetFlagsRequested`, dated in its room. Its two
+customers hold no health query of their own: the cutscene `Fall` beat
+(`tick_active_cutscene`) and Mary-O's lava (`the_lava_takes_the_boss`). The
+lava death now records a death as a lethal hit would; Mary-O's placements
+respawn on re-entry, so the visible sequence is unchanged.
+
 ## Delivery and scope
 
 CR1 ships first and is useful without CR2. CR2 is one shipped encounter

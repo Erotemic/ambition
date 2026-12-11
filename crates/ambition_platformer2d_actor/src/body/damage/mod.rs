@@ -942,6 +942,8 @@ pub fn apply_feature_hit_events(
 
 mod actor_hit;
 pub use actor_hit::enemy_death_flag;
+mod unstruck;
+pub use unstruck::UnstruckDefeats;
 use actor_hit::*;
 
 #[cfg(test)]

@@ -340,6 +340,18 @@ npc_tower_bankole
 npc_tower_granger
 npc_tower_ruiz
 
+[Hylbert's Hotel: guests and staff]
+npc_hotel_bellhop
+npc_hotel_housekeeper
+npc_hotel_guest_traveller
+npc_hotel_guest_tourist
+npc_hotel_guest_delegate
+npc_hotel_guest_night_owl
+npc_hotel_guest_card_player
+npc_hotel_guest_insomniac
+npc_hotel_guest_gentleman_horse
+npc_hotel_guest_homing_pigeon
+
 [The Math town's people]
 npc_math_ivo
 npc_math_fibbs

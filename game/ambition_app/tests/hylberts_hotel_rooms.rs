@@ -203,7 +203,8 @@ fn label_text(rooms: &ambition_platformer2d::world::rooms::RoomSet, address: &st
     room.spec().debug_labels.iter().find(|label| label.name == name).map(|label| label.payload.text.clone())
 }
 
-/// Ordinary rooms hold no named guest: each named guest has one room
+/// Ordinary rooms hold no named guest (an occupied one holds one guest
+/// of the hotel's unnamed pool): each named guest has one room
 /// (Girdle his apartment). Occupancy and the number's pattern are a
 /// function of the number: the same each time, and both kinds occur.
 #[test]
@@ -220,9 +221,13 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     // Each furniture group keeps one variant in a room; over the rooms,
     // every variant of every group occurs.
     let mut seen = std::collections::BTreeSet::<(String, String)>::new();
+    let mut guests = std::collections::BTreeSet::<String>::new();
     for n in (1..=300u64).filter(|n| ![3, 4, 6].contains(n)) {
         let address = guest_address(&RoomNumber::from_u64(n).unwrap());
-        assert!(characters_in(&rooms, &address).is_empty(), "`{address}` places {:?}", characters_in(&rooms, &address));
+        // No named character: at most one guest, of the hotel's pool.
+        let characters = characters_in(&rooms, &address);
+        assert!(characters.len() <= 1 && characters.iter().all(|id| id.starts_with("npc_hotel_guest_")), "`{address}` places {characters:?}");
+        guests.extend(characters.iter().cloned());
         let resolved = rooms.resolve(&address).unwrap();
         let mut kept = std::collections::BTreeMap::<String, std::collections::BTreeSet<String>>::new();
         for prop in &resolved.spec().props {
@@ -240,11 +245,13 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
         if let Some(state) = label_text(&rooms, &address, "guest_room_state") {
             let luggage = resolved.spec().props.iter().any(|prop| prop.name.starts_with("pick.luggage."));
             assert_eq!(luggage, state == "Do not disturb", "`{address}`: {state}, luggage {luggage}");
+            assert_eq!(characters.len() == 1, state == "Do not disturb", "`{address}`: {state}, guests {characters:?}");
             assert_eq!(label_text(&rooms, &address, "guest_room_state").as_deref(), Some(state.as_str()));
             *states.entry(state).or_default() += 1;
         }
     }
     assert_eq!(states.len(), 2, "both occupied and vacant rooms: {states:?}");
+    assert_eq!(guests.len(), 8, "every guest of the pool stays somewhere in 1..=300: {guests:?}");
     for (group, variant) in [("paper", "claret"), ("paper", "green"), ("paper", "blue"), ("bed", "claret"), ("bed", "green"),
         ("bed", "blue"), ("bed", "cream"), ("west", "wardrobe"), ("west", "washstand"), ("seat", "desk"), ("seat", "armchair"),
         ("art", "harbour"), ("art", "hylbert"), ("art", "proof"), ("luggage", "rack"), ("luggage", "trunk")]
@@ -258,7 +265,16 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
     for (n, character) in [(3, "npc_paradox_barber"), (4, "npc_joseph_furrier"), (6, "npc_python_goras")] {
         assert_eq!(characters_in(&rooms, &guest_address(&RoomNumber::from_u64(n).unwrap())), [character]);
     }
-    assert!(characters_in(&rooms, "hotel/floor/0").is_empty());
+    // A corridor has at most its housekeeper, on one floor in three.
+    let mut housekept = 0;
+    for floor in 0..60u64 {
+        let characters = characters_in(&rooms, &format!("hotel/floor/{floor}"));
+        assert!(characters.iter().all(|id| id == "npc_hotel_housekeeper") && characters.len() <= 1, "floor {floor}: {characters:?}");
+        let cart = rooms.resolve(&format!("hotel/floor/{floor}")).unwrap().spec().props.iter().any(|prop| prop.name == "housekeeping_cart");
+        assert_eq!(cart, characters.len() == 1, "floor {floor}: the cart and the housekeeper go together");
+        housekept += characters.len();
+    }
+    assert!((5..=40).contains(&housekept), "{housekept} of 60 floors housekept");
     let sign = |n: &str| label_text(&rooms, &guest_address(&RoomNumber::parse(n).unwrap()), "guest_room_sign").unwrap();
     assert!(sign("12321").ends_with("(a palindrome)"), "{}", sign("12321"));
     assert!(sign("1000").ends_with("(a round number)"), "{}", sign("1000"));
@@ -1247,7 +1263,7 @@ mod carried {
             let mut query = sim.world_mut().query::<(Entity, &SimId, &ambition_platformer2d::held_items::ItemCustody)>();
             query
                 .iter(sim.world())
-                .find(|(_, id, custody)| custody.in_world() && id.as_str().contains("guest%2F3#") && id.as_str().ends_with("resident_apple"))
+                .find(|(_, id, custody)| custody.in_world() && id.as_str().contains("guest%2F3#") && id.as_str().ends_with("math_hotel_room_barber_apple"))
                 .map(|(entity, id, _)| (entity, id.clone()))
                 .expect("room 3 has its apple")
         };

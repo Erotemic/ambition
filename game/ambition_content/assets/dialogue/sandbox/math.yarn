@@ -475,6 +475,116 @@ Python Goras: Room service sent beans. I sent them back. Room service moved me t
     Python Goras: Thank you. If you find the waiter, could you send him back? Without the beans.
 ===
 
+title: hotel_guest_traveller
+---
+The Commercial Traveller: Encyclopaedias! One more volume than the last edition. You'd need a bigger shelf.
+-> What's in this hotel worth seeing?
+    The Commercial Traveller: The suites. A room whose number is a square, four, nine, sixteen, gets a sitting room. I knock on those first. Bigger shelves.
+-> How do you find a customer?
+    The Commercial Traveller: I take the lift and press Room. It tells you the floor of any number you like, and the door. Then I walk.
+-> Enjoy your stay.
+    The Commercial Traveller: Mind how you go.
+===
+
+title: hotel_guest_tourist
+---
+The Lost Tourist: Oh! Are you staff? I'm looking for the breakfast room. I have been since Tuesday.
+-> Where have you looked?
+    The Lost Tourist: Up. The stairs at the end of each floor go up to the next one. They don't stop. I stopped, eventually.
+-> Have you tried the lobby?
+    The Lost Tourist: The man at the desk said there's a ballroom with a game show. Three doors and a car. I don't want a car. I want toast.
+-> Enjoy your stay.
+    The Lost Tourist: Mind how you go.
+===
+
+title: hotel_guest_delegate
+---
+The Conference Delegate: Delegate to the conference on infinity. Session aleph-one is after lunch.
+-> What's the conference about?
+    The Conference Delegate: Whether a full hotel can take one more guest. It can. We spent the morning on that. The afternoon is buses.
+-> Anyone interesting here?
+    The Conference Delegate: There is a logician who never comes down. The register at the desk prints his room as a formula. Hylbert knows the number, if you're on his good side.
+-> Enjoy your stay.
+    The Conference Delegate: Mind how you go.
+===
+
+title: hotel_guest_night_owl
+---
+The Night Owl: Who? Oh. Hello. I was reading.
+-> What are you reading?
+    The Night Owl: The register's rules. Every symbol is a prime to a power. Multiply them out and you get a room. A very long room number.
+-> Do you sleep?
+    The Night Owl: By day. At night I listen to the lift. There's a wing off the lobby where the rooms rearrange themselves while you're in them. I don't go there.
+-> Enjoy your stay.
+    The Night Owl: Mind how you go.
+===
+
+title: hotel_guest_card_player
+---
+The Card Player: Cut the deck? Take your time. It's infinite.
+-> Can I play?
+    The Card Player: You can't win and you can't lose. I find that restful.
+-> Anything worth knowing?
+    The Card Player: Some of the doors have a note on the number. A palindrome, a round one. Doesn't change the room. Changes how you feel about it.
+-> Enjoy your stay.
+    The Card Player: Mind how you go.
+===
+
+title: hotel_guest_insomniac
+---
+The Insomniac: Room n plus one again. Every night. I have not slept since room three.
+-> Why do you move?
+    The Insomniac: A new guest arrives, everybody moves up one. The barber in room three won't move. He says he only moves the guests who don't move themselves.
+-> Can I help?
+    The Insomniac: Take the lift to the lobby and tell Hylbert I said the hotel is full. He'll laugh. It's never full.
+-> Enjoy your stay.
+    The Insomniac: Mind how you go.
+===
+
+title: hotel_guest_gentleman_horse
+---
+The Gentleman Horse: Neigh, thank you. I'm resting between courses.
+-> How many courses?
+    The Gentleman Horse: One for each natural number. I am on the soup. Again.
+-> Seen anything odd here?
+    The Gentleman Horse: There is a courtyard behind one apartment, with orange trees in rows that go on as far as there are numbers. The fellow who lives there doesn't let many people in.
+-> Enjoy your stay.
+    The Gentleman Horse: Mind how you go.
+===
+
+title: hotel_guest_homing_pigeon
+---
+The Homing Pigeon: Coo. Always home, whatever the number.
+-> How do you find your room?
+    The Homing Pigeon: Digits are directions. Six rooms to a floor. Take one off the number, divide by six, and that's your floor. The lift does the sum if you'd rather.
+-> Is the lift safe?
+    The Homing Pigeon: Very. Its doors won't open between floors. Call it from any landing and it comes to you.
+-> Enjoy your stay.
+    The Homing Pigeon: Mind how you go.
+===
+
+title: hotel_bellhop
+---
+The Bellhop: Welcome to Hylbert's Hotel! Bags? To which room?
+-> How do I get to a room?
+    The Bellhop: Walk east past the lift: floor 0 is rooms one to six, and the stairs at the end climb to the next floor, forever. Or take the lift and press Room.
+-> Who lives here?
+    The Bellhop: The directory by the door has our long-stay guests. Ask at the desk about anyone not on it.
+-> Never mind.
+    The Bellhop: Very good. I'll be here. I'm always here.
+===
+
+title: hotel_housekeeper
+---
+The Housekeeper: Mind the cart, love. Six rooms on this floor, then the next floor.
+-> Do you ever finish?
+    The Housekeeper: Never. Never run out of work either. There are worse jobs.
+-> Anything left behind in the rooms?
+    The Housekeeper: Apples, mostly. Take one if you like. We don't put another one back, mind.
+-> Carry on.
+    The Housekeeper: Always do.
+===
+
 title: zeno_halfway
 ---
 Zeno Halfway: Good morning! Or afternoon. I set out for the reservoir at dawn. Some years ago. I'm making excellent progress.

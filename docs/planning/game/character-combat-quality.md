@@ -559,6 +559,12 @@ lane. The club follows the descending head and leaves the Clubman
 bent forward in recovery. Scout avoided and punished each attack.
 [Live review](enemy-patterns.md#swordsman-and-clubman).
 
+**Searchlight Crawler.** The lamp marks the warning. The front
+claws thrust while the other legs hold the chassis in place.
+The strike landed in both directions in the Gatehouse and on the
+Tower platform.
+[Live review](enemy-patterns.md#searchlight-crawler).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

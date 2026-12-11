@@ -370,6 +370,24 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@122 --player-holds none@123
 ```
 
+### Searchlight Crawler
+
+The Gatehouse crawler used to hurt Scout on contact before its
+strike arrived. It now draws back its front claws as the lamp turns
+red. The claws thrust forward, then plant again. The strike landed
+for 2 HP on Hard in both directions in the Gatehouse and on the
+Tower platform. Scout stepped out of the strike and hit back at
+tick 125 with 60 HP in the Gatehouse. The renderer tests cover its
+gait on floors, ramps, walls, and ceilings.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_gatehouse player target/searchlight-counter.png 864x486 \
+  --renderer plane --player-at 1519,681@40 --at-tick 65 --frames 25 --stride 3 \
+  --player-holds right@77 --player-holds none@85 --player-holds left@107 \
+  --player-holds attack@123 --player-holds none@124
+```
+
 ## GNU-ton's works (2026-10-30)
 
 A puzzle level, so few enemies (Jon: "light on enemies"):

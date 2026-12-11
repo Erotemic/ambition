@@ -13921,7 +13921,6 @@
                 baseline_free_flight: Some(false),
             )),
             abilities: Some([Walk, Attack]),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 600.0,
@@ -13933,7 +13932,7 @@
                 // It stabs and scuttles back out of reach.
                 retreat_after_swing_s: 0.7,
                 // It skitters in, strikes, skitters off; hit, it scurries away.
-                tactics: (lurk_px: 60.0, waits_its_turn: true, flinch_back_s: 0.5, notice_s: 0.4),
+                tactics: (lurk_px: 60.0, waits_its_turn: true, flinch_back_s: 0.5, notice_s: 0.4, backs_out_of_melee_gap: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "evil", "machine", "crawler"],

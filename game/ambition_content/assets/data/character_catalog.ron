@@ -157,7 +157,7 @@
             attack_range: 36.0,
             patrol_effort: 0.5,
             chase_effort: 1.0,
-            tactics: (notice_s: 0.35),
+            tactics: (notice_s: 0.35, backs_out_of_melee_gap: true, waits_its_turn: true),
         ),
         "pirate_brute": (
             template: MeleeBrute,
@@ -608,12 +608,7 @@
             move_style: WalkHeavy,
             melee: Some(Swipe(windup_s: 0.40, active_s: 0.12, recover_s: 0.42, damage: 2, reach_px: 44.0, armored: true)),
         ),
-        // The pirate crew's three shapes. A melee pirate's reach is its old
-        // preset's `attack_range`.
-        "pirate_cutlass": (
-            move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.26, active_s: 0.09, recover_s: 0.30, damage: 1, reach_px: 36.0)),
-        ),
+        // The heavy cutlass strike can resist a hit after commitment.
         "pirate_heavy_cutlass": (
             move_style: WalkHeavy,
             melee: Some(Swipe(windup_s: 0.26, active_s: 0.09, recover_s: 0.30, damage: 2, reach_px: 44.0, armored: true)),
@@ -3084,7 +3079,7 @@
             standing_height: Some(70.8),
             composition: None,
             default_brain: "",
-            default_action_set: "pirate_cutlass",
+            default_action_set: "peaceful",
             provoked_profile: Some("pirate_boarder"),
             // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
             // and each shape's policy is a shared `autonomous_profiles` entry. The run
@@ -5485,7 +5480,7 @@
             standing_height: Some(67.7),
             composition: None,
             default_brain: "",
-            default_action_set: "pirate_cutlass",
+            default_action_set: "peaceful",
             provoked_profile: Some("pirate_boarder"),
             // THE BODY. The crew is one crew in three shapes (strikers, brutes, rangers),
             // and each shape's policy is a shared `autonomous_profiles` entry. The run

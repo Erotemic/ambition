@@ -470,6 +470,26 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds right@161 --player-holds none@162 --player-holds attack@164 --player-holds none@165
 ```
 
+## Pirate cutlasses
+
+The Viper's old strike could hit below the raised sword. The revised
+cut starts low and rises through a second contact region. It hit from
+both sides at tick 110 on Hard in the Customs Cellars. Scout stepped
+away and hit back at tick 133 with 60 HP.
+
+The Quartermaster draws his sword overhead, cuts down, and recovers
+with the blade low. The cut hit from both sides at tick 112 in the
+Smugglers' Tunnel. Scout stepped out and hit during recovery at tick
+134 with 60 HP. Both strikers use the shared turn-taking rule.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  pirate_customs_cellars player target/viper-counter.png 864x486 \
+  --renderer plane --player-at 810,542.14996@40 --at-tick 80 --frames 24 --stride 3 \
+  --player-holds left@102 --player-holds none@113 --player-holds right@116 \
+  --player-holds right+attack@131 --player-holds right@132 --player-holds none@137
+```
+
 ## Not yet
 
 - The Drake and Kobold Spearman use `backs_out_of_melee_gap`. The body

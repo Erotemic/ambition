@@ -1,0 +1,65 @@
+// The Viper cuts up from low guard. The Quartermaster chops down.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_pirate_cutlass_viper",
+            contracts: (moveset: Some((
+                verbs: {"attack": "viper_rising_cut"},
+                moves: [(
+                    id: "viper_rising_cut",
+                    display_name: Some("Rising Cutlass"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.84,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.36, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.36, end_s: 0.48, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (32.0, 4.0), half_extents: (11.0, 6.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 160.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((0.85, -0.40)),
+                        )]),
+                        (start_s: 0.48, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (30.0, -19.0), half_extents: (6.0, 13.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 160.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((0.85, -0.40)),
+                        )]),
+                        (start_s: 0.60, end_s: 0.84, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.36, kind: Impulse(local: (80.0, 0.0), mode: Set)),
+                        (at_s: 0.36, kind: HoldVelocity(seconds: 0.10)),
+                        (at_s: 0.46, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "npc_pirate_quartermaster",
+            contracts: (moveset: Some((
+                verbs: {"attack": "quartermaster_down_cut"},
+                moves: [(
+                    id: "quartermaster_down_cut",
+                    display_name: Some("Cutlass Chop"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.84,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.42, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.42, end_s: 0.56, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (42.0, 8.0), half_extents: (14.0, 6.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 155.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)),
+                        )]),
+                        (start_s: 0.56, end_s: 0.84, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

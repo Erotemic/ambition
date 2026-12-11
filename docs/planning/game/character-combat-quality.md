@@ -586,6 +586,11 @@ Apple strikes below its body. Scout jumped the roll and stepped away
 from the drop. Both attacks leave time for a counter.
 [Live review](enemy-patterns.md#gnu-tons-works-2026-10-30).
 
+**Pirate cutlasses.** The Viper rises from low guard. The Quartermaster
+brings his cutlass down into a low lane. Each cut follows its weapon
+and leaves time for Scout to hit back.
+[Live review](enemy-patterns.md#pirate-cutlasses).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

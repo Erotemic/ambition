@@ -1152,7 +1152,7 @@
             move_style: Walk,
         ),
         // The moon bear rears on its hind legs (its windup row) and swipes;
-        // the snow monkey crouches (its windup row) and leaps to grab; the
+        // the snow monkey crouches and reaches low; the
         // clouded leopard crouches low (its windup row) and pounces far.
         "asian_black_bear_swipe": (
             move_style: WalkHeavy,
@@ -1160,7 +1160,6 @@
         ),
         "japanese_macaque_grab": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 160.0)),
         ),
         "clouded_leopard_pounce": (
             move_style: Walk,
@@ -1177,7 +1176,6 @@
         ),
         "rhesus_macaque_grab": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 160.0)),
         ),
         // The black caiman sinks low (its windup row) and lunges; the
         // capybara lowers its head (its windup row) and charges.
@@ -11990,19 +11988,18 @@
             standing_height: Some(40.0),
             composition: None,
             default_action_set: "japanese_macaque_grab",
-            locomotion: Some((run_speed: 240.0, move_style: Walk)),
+            locomotion: Some((run_speed: 186.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,
-                attack_range: 80.0,
+                attack_range: 56.0,
                 patrol_effort: 0.7,
                 chase_effort: 1.0,
-                retreat_after_swing_s: 0.4,
-                attack_cooldown_s: 0.6,
-                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.4)), flinch_back_s: 0.3),
+                retreat_after_swing_s: 0.18,
+                attack_cooldown_s: 0.32,
+                tactics: (notice_s: 0.3, waits_its_turn: true, flinch_back_s: 0.17),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "jomon", "beast"],
         barks: (
             on_hit: ["*SKREE!*", "*it bares its teeth and backs off*"],
@@ -12122,19 +12119,17 @@
             standing_height: Some(36.0),
             composition: None,
             default_action_set: "rhesus_macaque_grab",
-            locomotion: Some((run_speed: 240.0, move_style: Walk)),
+            locomotion: Some((run_speed: 208.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,
-                attack_range: 80.0,
+                attack_range: 56.0,
                 patrol_effort: 0.7,
                 chase_effort: 1.0,
-                retreat_after_swing_s: 0.4,
-                attack_cooldown_s: 0.6,
-                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.4)), flinch_back_s: 0.3),
+                attack_cooldown_s: 0.38,
+                tactics: (notice_s: 0.3, waits_its_turn: true, flinch_back_s: 0.14),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "bengal", "beast"],
         barks: (
             on_hit: ["*SKREE!*", "*it bares its teeth and backs off*"],

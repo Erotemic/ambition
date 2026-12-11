@@ -284,7 +284,9 @@ pub(crate) fn apply_actor_hit(
         // ⭐ TWO CONDITIONS, AND THEY ANSWER DIFFERENT QUESTIONS. The window is
         // DEDUP — is this the first non-overlapping hit — and the draw is RATE.
         // Folding them together would make a rare bark also a broken dedup.
-        let should_bark = !combat.recently_struck() && bark_allowed;
+        let reaction = event.knockback.as_ref().map_or(Default::default(), |hit| hit.reaction);
+        let gust = reaction == ae::hit_response::HitReaction::Windbox;
+        let should_bark = !gust && !combat.recently_struck() && bark_allowed;
         // G1: resolved once for the whole branch, because every reaction below is
         // one of the two bodies' own — this actor's block clang, its hurt spray, its
         // death — and each was previously attributed to whoever owned the session.
@@ -335,6 +337,7 @@ pub(crate) fn apply_actor_hit(
             _ => event.damage,
         };
         let resolution = ambition_damage::resolve_body_hit(
+            reaction,
             combat,
             Some(&mut *em.health),
             // No actor archetype wears equipment armor today; the resolver
@@ -589,19 +592,21 @@ pub(crate) fn apply_actor_hit(
         // A13: the authored strike sound is the ATTACKER's cue; the hurt fallback is
         // the VICTIM's. Both were resolved at the top of this branch, before the
         // emitters borrow the writers.
-        ambition_combat::util::emit_hit_feedback(
-            &mut writers.sfx,
-            &mut writers.vfx.for_room(room),
-            &mut writers.debris,
-            hurt,
-            event.strike_sfx,
-            event.damage,
-            strike_weight,
-            impact,
-            event.knockback.and_then(|knockback| knockback.launch_dir.map(|dir| dir.world())),
-            attacker_source.as_ref(),
-            victim_source.as_ref(),
-        );
+        if !gust {
+            ambition_combat::util::emit_hit_feedback(
+                &mut writers.sfx,
+                &mut writers.vfx.for_room(room),
+                &mut writers.debris,
+                hurt,
+                event.strike_sfx,
+                event.damage,
+                strike_weight,
+                impact,
+                event.knockback.and_then(|knockback| knockback.launch_dir.map(|dir| dir.world())),
+                attacker_source.as_ref(),
+                victim_source.as_ref(),
+            );
+        }
         // Cling-break: a struck crawler (puppy-slug) is knocked off its
         // surface — the TYPED detach operation on its movement policy plus a
         // peel impulse on shared velocity. It falls under the live frame until

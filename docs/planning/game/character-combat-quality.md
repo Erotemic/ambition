@@ -431,7 +431,15 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
   --player-holds aim_right+attack@168 --player-holds none@169 --art-snapshot
 ```
 
-The blender and toaster also need their own takes.
+In the Tally Vault, the blender's cabinet contact moved Scout out of the
+whirl before the first active frame. The whirl now owns the damage and
+its low vapor rings show the two strike regions. The first whirl took 2
+HP from standing Scout on each side. From `1626,424@40`, Scout jumped at
+tick 101, released jump at 122, and pressed `aim_left+attack` at 139.
+Scout kept 60 HP and defeated the blender with the recovery strike.
+
+The toaster rush took 2 HP in the baseline. Its contact and recovery art
+still need review.
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

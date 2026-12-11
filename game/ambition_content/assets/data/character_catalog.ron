@@ -1414,7 +1414,6 @@
         // The authored whirl hits outward on either side during the short burst.
         "barrow_blender_whirl": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.52, active_s: 0.26, recover_s: 0.65, damage: 2, reach_px: 34.0)),
         ),
         // The dryer skims along the floor and directs a heated stream forward.
         "barrow_hair_dryer_blast": (
@@ -9273,7 +9272,6 @@
                 patrol_effort: 0.35, chase_effort: 0.72, attack_cooldown_s: 0.9,
                 shares_sightings: false, tactics: (notice_s: 0.4, waits_its_turn: true))),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The dial clicks from off to pulse."],
         ),

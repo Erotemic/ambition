@@ -239,6 +239,9 @@ pub struct MeleeTactics {
     /// waits its turn, so a pack spreads out and does not stack on the foe.
     #[serde(default)]
     pub waits_its_turn: bool,
+    /// Step away when the foe is closer than the attack's near edge.
+    #[serde(default)]
+    pub backs_out_of_melee_gap: bool,
     /// It holds just out of reach, then commits in, swings, and backs out
     /// again ([`Footsies`]). `None` closes straight in.
     #[serde(default)]

@@ -346,7 +346,7 @@ keep the same distinct failure classes.
 | Character | First useful delivery | What it proves |
 | --- | --- | --- |
 | `cyclops` | A planted overhead club drop. The rig holds the club high, strikes low, and recovers in place. | A peaceful-disposition body gains an authored kit and retaliates without a spawn or mind/body rewrite. |
-| `kobold_spearman` | A two-handed forward thrust: rear foot braces, shaft retracts, forward step extends the point, then retracts. Narrow hit lane. Back away when too close; a short haft shove only if the spacing policy cannot recover. | An equipped weapon and grip-based animation use precise reach rather than the generic humanoid sweep. |
+| `kobold_spearman` | A braced two-handed thrust with a narrow band at the spearhead. The controller steps back when Scout is inside it. | Both facings preserve the spear grip. The normal controller can create space and land the thrust. |
 | `drake` | Retain its existing authored lunging bite and inspect actual jaw/forepaw timing. Mark the body-depicted strike only when the art covers the live volume. Improve the recovery or geometry if necessary. | Ordinary native moves can lose the red fallback without losing visible danger. Existing good combat need not be rewritten. |
 | `barrow_refrigerator` | Keep the existing cold-blast mechanic. Make the door opening and the freezing air release read over its existing attack interval. Use a dedicated cold-air effect or the existing rig depiction if it covers the threat; do not hide a volume extending beyond the art. | Effect-depicted attacks remain legible while physical attacks can be body-depicted. The recent cabinet art is preserved. |
 
@@ -357,10 +357,10 @@ report with no gameplay changes. Keep each content patch small enough for the
 maintainer to play and tune. Land the common depiction seam separately if
 needed, but include a real consumer with it.
 
-**Rendered Ambition review, medium quality.** Start in Sandbox with
-`capture_scene --start-room npc_review_cyclops`. The east edge leads to
-`npc_review_drake`. The real Scout controller crossed both edges in a
-headless route check.
+**Rendered Ambition review, medium quality.** Capture the Sandbox room with
+`capture_scene npc_review_cyclops player cyclops.png`. The east edge leads to
+`npc_review_drake`, then `npc_review_kobold`. Scout crossed each connection in
+both directions with ordinary movement inputs.
 
 - The Cyclops waited until three Scout attacks provoked it. Scout took 3 damage
   at the low point of the club swing. In the opposite facing, Scout stepped
@@ -368,11 +368,16 @@ headless route check.
   during recovery. The club impact uses a rock contact sound and a small dust
   puff. Audio balance still needs a listen in play.
 - The Drake's jaws covered the active volume in the rendered take. Scout
-  stepped out from under the shoulder before the bite and took 2 damage. In
-  the separate close-range take the Drake repeated bites past Scout. Improve
-  its choice of space or attack while keeping the gap below the jaw.
-- The Kobold and refrigerator still need their first playable review in this
-  slice. The effect-based fallback case in section 4.1 remains open.
+  stepped out from under the shoulder before the bite and took 2 damage. The
+  original close-range take missed repeatedly. With the optional backstep,
+  the Drake created its own space and dealt 2 damage to stationary Scout
+  from the same initial position.
+- The Kobold waited until three Scout attacks provoked it. It then created
+  space and landed a 2-damage thrust at the spearhead. The second facing
+  showed the same tell and contact. Ledge behavior and recovery counterplay
+  need more review.
+- The refrigerator still needs its completed review. The effect-based
+  fallback case in section 4.1 remains open.
 
 ### Subsequent batches: common mechanisms, individual combat identity
 

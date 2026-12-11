@@ -530,6 +530,7 @@ impl MeleeBruteCfg {
         tactics: super::MeleeTactics {
             lurk_px: 0.0,
             waits_its_turn: false,
+            backs_out_of_melee_gap: false,
             footsies: None,
             flinch_back_s: 0.0,
             counter: None,
@@ -548,6 +549,7 @@ impl MeleeBruteCfg {
         tactics: super::MeleeTactics {
             lurk_px: 0.0,
             waits_its_turn: false,
+            backs_out_of_melee_gap: false,
             footsies: None,
             flinch_back_s: 0.0,
             counter: None,
@@ -771,6 +773,11 @@ fn tick_melee_brute(
         crate::actor::ai::CharacterAiIntent::Attack { .. } => {
             let toward = local_target_side(snapshot);
             out.facing = snapshot.face_toward(toward);
+            if tactics.backs_out_of_melee_gap && !swinging && toward.abs() < snapshot.melee_gap_px {
+                let away = if toward == 0.0 { -snapshot.actor_facing } else { -toward.signum() };
+                out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(away * cfg.chase_speed, 0.0));
+                return;
+            }
             // Brain wants to start an attack windup if the cooldown
             // is clear. The ActionSet's attack spec timing then
             // determines the concrete windup → active → recover

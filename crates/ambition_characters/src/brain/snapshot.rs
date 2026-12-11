@@ -109,6 +109,8 @@ pub struct BrainSnapshot {
     /// `None` when the body has no move on its attack press, and in a
     /// snapshot that no body built. A reader then uses its own fallback band.
     pub melee_reach: Option<f32>,
+    /// Distance from the body center to the first authored contact region.
+    pub melee_gap_px: f32,
     /// The body is in a run (`BodyMotionFacts::running`): its attack press is
     /// its running attack, and [`Self::melee_reach`] is that move's reach. A
     /// brain that decided on that reach keeps its stride into the press.
@@ -368,6 +370,7 @@ impl BrainSnapshot {
             actor_aerial: false,
             attack_kit: Vec::new(),
             melee_reach: None,
+            melee_gap_px: 0.0,
             running: false,
             subject: None,
             alive: true,

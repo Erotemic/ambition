@@ -296,9 +296,12 @@ this owner. It does not select a migration of every interactive object.
 ([OW5](open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)).
 `transfer_live_returns` moves a retiring body's live `RespawnTimer` into
 the schedule at the publication commit; a temporary probe showed the held
-second kept. Two parts remain, recorded at OW5:
-- the native acceptance, with real hold and slowdown paces and a rewind
-  across the replacement;
+second kept. The native hold acceptance landed on 2026-12-11
+(`a_held_room_keeps_its_platforms_return_across_retirement`): a held room
+retires and its rebuilt platform keeps the live remainder. The same run
+resimulates under a GGRS sync test across the retirement and the rebuild
+(`a_held_rooms_return_resimulates_across_its_retirement`). One part remains,
+recorded at OW5:
 - a publication that retires and rebuilds the same occurrence in one
   commit, whose candidate still reads the deadline from before the
   transfer.

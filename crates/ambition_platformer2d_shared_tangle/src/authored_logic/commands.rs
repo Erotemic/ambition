@@ -552,6 +552,8 @@ pub struct AuthoredCommandPlugin;
 
 impl Plugin for AuthoredCommandPlugin {
     fn build(&self, app: &mut App) {
+        // Undeclared on purpose: a queued command ends with the code its
+        // verb's own plugin chooses, and verbs are added without an edit here.
         crate::action_results::register_action_domain(app, "authored.command",
             crate::action_results::ActionCancellationPolicy::Handler(cancel_authored_command));
         use crate::schedule::{

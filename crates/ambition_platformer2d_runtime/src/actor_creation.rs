@@ -10,13 +10,26 @@ use ambition_world_port::creation::*;
 
 pub const CREATE_DOMAIN: &str = "world.create_actors";
 
+/// What `world.create_actors` answers.
+const CREATE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("actors_created", ActionStage::Applied, "every requested actor was created; the subjects name them"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("actor_creation_refused", "the batch was refused whole; the message says why"),
+];
+
+/// What retiring a creation answers.
+const RETIRE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("creation_retired", ActionStage::Applied, "the caller's creation left the world"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("unknown_object", "the reference names no object the caller may reach"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("not_your_creation", "the object's provenance does not name the caller"),
+];
+
 pub fn install(app: &mut App) {
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, CREATE_DOMAIN,
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, CREATE_DOMAIN,
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, CREATE_OUTCOMES);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, CreateActorsPort,
         "ambition_platformer2d_construction", lower);
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, RETIRE_CREATION_DOMAIN,
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, RETIRE_CREATION_DOMAIN,
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, RETIRE_OUTCOMES);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, RetireCreationPort,
         "ambition_platformer2d_construction", retire);
 }

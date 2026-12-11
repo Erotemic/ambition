@@ -5,6 +5,7 @@
 //! `play_cutscene` port, so a module that requires it is refused at admission.
 
 use ambition_extension_host::{ExtensionAppExt, ExtensionOutbox};
+use ambition_extension_sdk::action::ActionStage;
 use ambition_extension_sdk::phases::ACTOR_THINK;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 use ambition_world_port::PlayCutscenePort;
@@ -12,10 +13,29 @@ use bevy::prelude::*;
 
 const OWNER: &str = env!("CARGO_PKG_NAME");
 
+/// What `story.play_cutscene` answers.
+const OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = {
+    use ambition_platformer2d_shared_tangle::action_results::ActionOutcome as O;
+    &[
+        O { code: "cutscene_queued", stage: ActionStage::Admitted, terminal: false, subjects: &[],
+            meaning: "the scene waits its turn in the caller's room" },
+        O { code: "cutscene_started", stage: ActionStage::Applied, terminal: false, subjects: &[],
+            meaning: "the scene began playing" },
+        O::ends("cutscene_ended", ActionStage::Completed, "the scene played to its end"),
+        O { code: "cutscene_not_played", stage: ActionStage::Failed, terminal: true, subjects: &[],
+            meaning: "the queued scene left the queue without playing" },
+        O::refusal("unknown_cutscene", "no scene of that id, or this profile plays no cutscenes"),
+        O::refusal("scene_refused", "the composed scene does not read, or a line of it does not prepare (the message says which)"),
+        O::refusal("no_room", "the caller is in no live room"),
+        O::refusal("cutscene_already_seen", "the scene's seen flag is set"),
+        O::refusal("cutscene_ask_queue_full", "the caller already waits on as many scenes as it may"),
+    ]
+};
+
 pub(crate) fn install(app: &mut App) {
     app.install_extension_submitted_request::<PlayCutscenePort, _>(ACTOR_THINK, OWNER, lower_cutscenes);
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "story.play_cutscene",
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "story.play_cutscene",
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, OUTCOMES);
     // After the queue starts a cutscene and before it ticks: a cutscene with
     // no beats starts and ends on one tick, and is seen playing here.
     let sim = ambition_platformer2d_shared_tangle::schedule::SimScheduleExt::sim_schedule(app);

@@ -661,15 +661,43 @@ no second registry.
 - The held-then-decided reply and the full-mailbox refusal were probed with
   the world-post admission above.
 
-The other domains still register cancellation only. Migrating them is not
-part of this slice. Measured on 2026-12-11, 13 registrations still declare
-no outcomes, with about 80 result-publishing lines across 12 files and 8
-crates. `object_behaviors` alone has 22, followed by `inventory` (10), and
-`mechanism_creation`, `contact_consumption` and the cutscene port (7 each).
-Many of their codes come from refusal enums at run time. Each domain already
-publishes through the shared envelope, so the migration adds discoverability,
-not correctness. It is left as a per-domain change, to be made when its
-owner next changes what it publishes, not as one sweep. `world.set_door` (W4, 2026-12-02) was declared from its
+**Every closed domain declared 2026-12-11.** Each owner below now passes
+its outcome cases to `declare_action_domain`, beside the code that
+publishes them, so `describe_action_domains` lists them:
+- the cutscene port (`story.play_cutscene`) and `actions.cancel`;
+- `world.consume_contact` and `world.consume_self`, which share one list of
+  inventory, caller, object and ledger refusals
+  (`with_consumption_refusals!`);
+- `world.create_breakables`, `world.create_actors`,
+  `world.retire_creation` and `world.create_mechanism`;
+- `objects.emit_signal`, `objects.resolve_authored`,
+  `objects.attach_behaviors` and `objects.complete_call`;
+- `combat.body_query` and `projectiles.spawn`;
+- `inventory.exchange`, `inventory.equip` and `inventory.stow`;
+- `item.take`, `item.release` and `world.summon_ride`, including the
+  summon executor's terminal result.
+
+The older publishers keep `publish_action_result`, because several of them
+name subjects by value (`ActionSubject::named`) rather than by role.
+Instead, every publication path checks the result against its domain's
+declaration (`check_declared_outcome`, called from
+`publish_action_result_on_entity`, `ActionReplies` and
+`settle_action_control`). An undeclared code, stage or terminal flag is
+logged and fails a debug assertion. Three host codes are exempt:
+`no_live_scope`, `invocation_cost_refused` and `caller_canceled`. The check
+asserts the triple only; subject roles stay with `publish_outcome`.
+
+Two domains stay undeclared on purpose, because their sets are open:
+- `objects.call` ends with the code its callee chose;
+- `authored.command` ends a queued command with the code of the verb's own
+  plugin, and verbs are added without an edit to the runner.
+
+Checks run: the workspace builds; the runtime, items, abilities, cutscene
+playback, shared tangle, combat and actor libraries pass; and 124 `app_it`
+tests (`scripted_`, cutscene, ride, cancel, signal and behavior) pass with
+the assertion armed.
+
+`world.set_door` (W4, 2026-12-02) was declared from its
 start: `door_outcomes` in the mechanism lowering lists `door_opened`,
 `door_shut`, `door_unchanged` and `door_occupied` (each naming the `door`
 subject) and its two refusals, and the lowering publishes only through

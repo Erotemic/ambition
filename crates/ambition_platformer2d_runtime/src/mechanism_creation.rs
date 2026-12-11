@@ -21,10 +21,17 @@ use std::collections::{BTreeMap, BTreeSet};
 /// The most parts one request may make.
 const MAX_PARTS: usize = 8;
 
+/// What `world.create_mechanism` answers: every part made, or the request
+/// refused whole with its reason in the message.
+const CREATE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("mechanism_created", ActionStage::Applied, "every part was made; the subjects name them"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("mechanism_refused", "the request was refused whole; the message says why"),
+];
+
 pub fn install(app: &mut App) {
     app.add_observer(ambition_platformer2d_world::platforms::a_retired_lift_leaves_its_room);
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "world.create_mechanism",
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "world.create_mechanism",
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, CREATE_OUTCOMES);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, CreateMechanismPort,
         "ambition_platformer2d_world", lower);
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, SET_DOOR_DOMAIN,

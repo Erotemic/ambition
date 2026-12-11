@@ -8,9 +8,16 @@ use ambition_platformer2d_world::governing_rules::RulesOf;
 use ambition_world_port::breakables::*;
 use bevy::{ecs::system::SystemState, prelude::*};
 
+/// What `world.create_breakables` answers: every breakable created (one
+/// subject each), or the batch refused with its reason in the message.
+const OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("breakables_created", ActionStage::Applied, "every requested breakable was created"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("breakable_creation_refused", "the batch was refused whole; the message says why"),
+];
+
 pub fn install(app: &mut App) {
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "world.create_breakables",
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "world.create_breakables",
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, OUTCOMES);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, CreateBreakablesPort,
         "ambition_breakables", lower);
 }

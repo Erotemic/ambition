@@ -10,7 +10,7 @@
 
 #![cfg(feature = "rl_sim")]
 
-use ambition_app::{AgentAction, Platformer2dSimHarness};
+use ambition_app::{AgentAction, AmbitionSim as _, Platformer2dSimHarness};
 use ambition_platformer2d::breakables::BreakableFeature;
 use ambition_platformer2d::world_returns::RespawnTimer;
 use ambition_platformer2d::combat::components::{ FeatureName, };
@@ -318,5 +318,152 @@ fn a_death_keeps_the_respawn_of_a_platform_another_player_broke_in_a_room_he_lef
     assert!(
         a_dormant_record_after_alices_death(true).0.is_some(),
         "Alice's death in the hub took back the respawn of the platform Bob broke in a room he left"
+    );
+}
+
+/// What [`a_paced_platform_left_by_bob`] read: the schedule's due time after
+/// the room retired, the clock plus live remainder after the pace was
+/// released, the first record's due time (break + respawn), and the
+/// platform's (broken, remaining) once Alice rebuilt the room, against the
+/// due time less the clock then.
+struct PacedReturn {
+    due: f32,
+    live_due: f32,
+    first_due: f32,
+    rebuilt: (bool, f32),
+    rebuilt_expected: f32,
+}
+
+/// OW5 acceptance with a room hold. Bob breaks the platform in his live
+/// room while Alice holds the hub, so the session clock runs on. With
+/// `paced`, Bob's room is held for a second, as a connect's impact hold
+/// holds it (a set clock scale would ease back: only Player 1's bullet time
+/// slows a room, and Alice is in the hub). Bob walks to the hub, which
+/// retires his room, and Alice crosses back, which rebuilds it.
+fn a_paced_platform_left_by_bob(paced: bool) -> PacedReturn {
+    a_paced_platform_left_by_bob_in(paced, false).0
+}
+
+/// [`a_paced_platform_left_by_bob`], under a GGRS sync test when
+/// `rolled_back`: every frame is rolled back and resimulated, across the
+/// commit that retires the room and the one that rebuilds it. The break, the
+/// hold and Bob's move to the door are setup, so each is rebased into the
+/// rollback baseline. Returns the rollback's health and load count too.
+fn a_paced_platform_left_by_bob_in(paced: bool, rolled_back: bool) -> (PacedReturn, Result<(), String>, u64) {
+    use crate::two_players_two_live_rooms::{bob_goes_from, live_rooms};
+    use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, RoomPace};
+    const LONG_S: f32 = 6.0;
+    let mut options = crate::common::fixed_60hz_room_options(ROOM);
+    if rolled_back {
+        options = options.with_sync_test_rollback_settings(4, 10).with_rollback_players(2);
+    }
+    // `cross_to` writes Alice's body every frame, which a sync test would
+    // resimulate away; the door walk rebases its one placement.
+    let cross: fn(&mut Platformer2dSimHarness, &str) -> String =
+        if rolled_back { crate::common::walk_through_the_door_to } else { cross_to };
+    let (mut sim, _) = crate::two_players_two_live_rooms::alice_leaves_bob_with(
+        Platformer2dSimHarness::new_with_options(options).expect("the room boots"),
+        ROOM,
+        HUB,
+        Some(ambition_platformer2d::characters::control::PlayerSlot(1)),
+        cross,
+    );
+    let rooms = live_rooms(&mut sim);
+    let room_of = |id: &str| rooms.iter().find(|(_, at)| at == id).map(|(room, _)| *room)
+        .unwrap_or_else(|| panic!("precondition: {id} is live"));
+    let (bobs, hub) = (room_of(ROOM), room_of(HUB));
+    let broke_at = break_the_platform_for(&mut sim, LONG_S);
+    sim.rebase_rollback_history().expect("the rollback history rebases");
+    settle(&mut sim, 2);
+    let set_pace = |sim: &mut Platformer2dSimHarness, pace: RoomPace| {
+        let world = sim.world_mut();
+        let root = world.query::<(bevy::prelude::Entity, &LiveRoomInstance)>().iter(world)
+            .find(|(_, room)| **room == bobs).map(|(root, _)| root).expect("Bob's room has a root");
+        world.entity_mut(root).insert(pace);
+    };
+    if paced {
+        let now = sim.world().resource::<ambition_platformer2d::time::SimTick>().0;
+        set_pace(&mut sim, RoomPace { held_until: now + 60, clock_scale: 1.0 });
+        sim.rebase_rollback_history().expect("the rollback history rebases");
+        settle(&mut sim, 90);
+    }
+    let (broken, remaining) = platform(&mut sim).expect("Bob's room is live");
+    assert!(broken, "precondition: the platform is still broken in Bob's room");
+    // From here both clocks run at one pace until the room retires, so their
+    // sum is what the retirement must keep.
+    let live_due = now(&sim) + remaining.expect("a broken platform keeps its timer");
+    bob_goes_from(&mut sim, ROOM, HUB, hub);
+    assert!(!live_rooms(&mut sim).iter().any(|(_, id)| id == ROOM), "precondition: Bob's room retired");
+    let due = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+        ambition_platformer2d::world_returns::WorldTimeSchedule,
+    >(sim.world())
+    .expect("the session root carries the schedule")
+    .records()
+    .find(|((room, _), _)| room == ROOM)
+    .map(|(_, due)| due)
+    .expect("the retired room keeps the platform's return");
+    assert_eq!(cross(&mut sim, ROOM), ROOM);
+    let (broken, remaining) = platform(&mut sim).expect("Alice rebuilt the room");
+    let run = PacedReturn {
+        due,
+        live_due,
+        first_due: broke_at + LONG_S,
+        rebuilt: (broken, remaining.unwrap_or(0.0)),
+        rebuilt_expected: due - now(&sim),
+    };
+    let loads = sim.rollback_execution_stats().map_or(0, |stats| stats.lifetime_load_runs);
+    (run, sim.rollback_health(), loads)
+}
+
+/// OW5: a room's hold does not shorten the return of a platform
+/// broken there when the room retires. The live timer ran at the room's
+/// pace while the session clock ran on, so at retirement the schedule must
+/// take the live remainder, not the first record's due time, and the rebuilt
+/// room must find the platform broken for that remainder. The control runs
+/// at the shared pace, where the two agree.
+#[test]
+fn a_held_room_keeps_its_platforms_return_across_retirement() {
+    const FRAME: f32 = 2.0 / 60.0;
+    for paced in [false, true] {
+        let run = a_paced_platform_left_by_bob(paced);
+        let drift = run.live_due - run.first_due;
+        if paced {
+            assert!(drift > 0.9, "premise: the paced room's timer fell behind the session clock (drift {drift:.3} s)");
+        } else {
+            assert!(drift.abs() <= FRAME, "control: at the shared pace the live timer and the first record agree (drift {drift:.3} s)");
+        }
+        assert!(
+            (run.due - run.live_due).abs() <= FRAME,
+            "paced {paced}: the retired room's return is due at {:.3}, the live remainder said {:.3} (first record {:.3})",
+            run.due, run.live_due, run.first_due,
+        );
+        let (broken, remaining) = run.rebuilt;
+        assert!(
+            broken && (remaining - run.rebuilt_expected).abs() <= FRAME,
+            "paced {paced}: rebuilt (broken, remaining) = ({broken}, {remaining:.3}); the return still needs {:.3} s",
+            run.rebuilt_expected,
+        );
+    }
+}
+
+/// OW5, the rewind across the replacement: the held room's retirement and
+/// rebuild under a GGRS sync test, which rolls back and resimulates every
+/// frame across the commit that moves the live remainder into the schedule
+/// and the one that rebuilds the room. The resimulation reaches the same
+/// world and the same return. The control that a rollback ran is the load
+/// count.
+#[test]
+fn a_held_rooms_return_resimulates_across_its_retirement() {
+    let (run, health, loads) = a_paced_platform_left_by_bob_in(true, true);
+    assert!(loads > 0, "control: the sync test never rolled back, so it checked nothing");
+    assert_eq!(health, Ok(()), "the held room's retirement and rebuild did not resimulate to one world");
+    let (broken, remaining) = run.rebuilt;
+    assert!(
+        run.live_due - run.first_due > 0.9
+            && (run.due - run.live_due).abs() <= 2.0 / 60.0
+            && broken
+            && (remaining - run.rebuilt_expected).abs() <= 2.0 / 60.0,
+        "under rollback: due {:.3}, live remainder said {:.3}, first record {:.3}; rebuilt ({broken}, {remaining:.3}) against {:.3}",
+        run.due, run.live_due, run.first_due, run.rebuilt_expected,
     );
 }

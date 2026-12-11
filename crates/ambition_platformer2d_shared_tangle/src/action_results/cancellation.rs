@@ -87,6 +87,35 @@ pub fn declare_action_domain(app: &mut App, domain: &str, policy: ActionCancella
     }
 }
 
+/// Codes the action road itself publishes for a request of any domain: a
+/// caller with no live scope, an invocation that did not pay its costs, and
+/// a caller's cancellation of pending work.
+pub const SHARED_OUTCOME_CODES: &[&str] = &["no_live_scope", "invocation_cost_refused", "caller_canceled"];
+
+/// Is `result` one its domain declared (its code, stage and terminal flag), or
+/// one the action road publishes for every domain? A domain that declares no
+/// outcomes publishes what it likes. An undeclared result from a declaring
+/// domain is its owner's defect: a debug build stops on it, and a release
+/// build says so and delivers it.
+pub fn check_declared_outcome(domains: Option<&ActionDomains>, result: &ActionResult) {
+    let Some(domains) = domains else { return };
+    let declared = domains.outcomes(&result.ticket.domain);
+    if declared.is_empty() || SHARED_OUTCOME_CODES.contains(&result.code.as_str()) {
+        return;
+    }
+    let known = declared.iter().any(|outcome| {
+        outcome.code == result.code && outcome.stage == result.stage && outcome.terminal == result.terminal
+    });
+    if !known {
+        bevy::log::error!(
+            "action domain `{}` published `{}` ({:?}, terminal {}), which it does not declare",
+            result.ticket.domain, result.code, result.stage, result.terminal,
+        );
+        debug_assert!(known, "action domain `{}` published undeclared outcome `{}` ({:?}, terminal {})",
+            result.ticket.domain, result.code, result.stage, result.terminal);
+    }
+}
+
 /// Publish a declared outcome to `reply`: the stage, terminal flag and code
 /// come from the case, and `subjects` must carry its roles.
 pub fn publish_outcome(world: &mut World, reply: Option<&ActionReply>, outcome: &ActionOutcome,

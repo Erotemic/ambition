@@ -234,6 +234,28 @@ reads the deadline from before the transfer. The world-returns, publication,
 breakables and items crate tests pass, as do 181 respawn, regrowth, rewind,
 breakable, two-room, checkpoint and crossing app tests (rl_sim).
 
+**Native hold acceptance built 2026-12-11:**
+`a_held_room_keeps_its_platforms_return_across_retirement`. Bob breaks the
+6 s platform in his live room while Alice holds the hub, so the session clock
+runs on. His room's `RoomPace` holds it for a second, as an impact hold
+does, and Bob then walks to the hub, which retires the room. The live timer
+fell 0.98 s behind the first record. The schedule takes the live remainder
+(within a frame), and Alice's rebuild finds the platform broken for exactly
+what remains. The control at the shared pace shows no drift. On the other
+cases:
+- A room slowdown is not a separate case. Only Player 1's bullet time
+  slows a room, `ease_room_clocks` eases any other room's scale back to 1,
+  and the timer reads both pace kinds through the same `RoomFreeze::scale_of`.
+- Rewind across the replacement: built the same day as
+  `a_held_rooms_return_resimulates_across_its_retirement`. The same run
+  under a GGRS sync test rolls back and resimulates every frame across the
+  retirement commit and the rebuild. Health stays OK, loads ran, and the
+  return is unchanged. The break, the hold and Bob's move to the door are
+  setup writes, so each is rebased into the rollback baseline
+  (`rebase_rollback_history`; `bob_goes_from` now rebases its move).
+
+The same-occurrence rebuild remains, as above.
+
 The audit that opened the case follows.
 
 **Open OW5 case, source rechecked at `c903d99e8c2e`, 2026-11-29.**

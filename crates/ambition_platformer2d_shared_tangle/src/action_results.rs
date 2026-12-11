@@ -321,17 +321,19 @@ pub fn settle_action_control(
     let Some(reply) = reply else { return };
     let Some(entity) = reply.recipient.resolve(world) else { return };
     let now = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.0);
+    let result = ActionResult {
+        ticket: reply.ticket.clone(),
+        stage,
+        terminal: true,
+        tick: now,
+        code: code.into(),
+        message: String::new(),
+        subjects: Vec::new(),
+    };
+    check_declared_outcome(world.get_resource::<ActionDomains>(), &result);
     update_outcomes(world, entity, |mailbox| {
         mailbox.record(
-            ActionResult {
-                ticket: reply.ticket.clone(),
-                stage,
-                terminal: true,
-                tick: now,
-                code: code.into(),
-                message: String::new(),
-                subjects: Vec::new(),
-            },
+            result,
             action.reply.selector.clone(),
             action.signature(),
         );
@@ -562,6 +564,7 @@ pub fn publish_action_result_to(
 
 /// Publish to a receiver whose native entity was resolved for this cut.
 pub fn publish_action_result_on_entity(world: &mut World, entity: Entity, result: ActionResult) -> bool {
+    check_declared_outcome(world.get_resource::<ActionDomains>(), &result);
     update_outcomes(world, entity, |mailbox| mailbox.publish(result)).unwrap_or(false)
 }
 
@@ -583,6 +586,7 @@ pub struct ActionReplies<'w, 's> {
     mailboxes: Query<'w, 's, &'static mut ActionMailbox>,
     work: Option<ResMut<'w, ActionOutcomeWork>>,
     tick: Option<Res<'w, ambition_time::SimTick>>,
+    domains: Option<Res<'w, ActionDomains>>,
 }
 
 impl ActionReplies<'_, '_> {
@@ -613,16 +617,18 @@ impl ActionReplies<'_, '_> {
             return false;
         };
         let now = self.tick.as_deref().map_or(0, |tick| tick.0);
+        let result = ActionResult {
+            ticket: reply.ticket.clone(),
+            stage,
+            terminal,
+            tick: now,
+            code: code.into(),
+            message: message.into(),
+            subjects,
+        };
+        check_declared_outcome(self.domains.as_deref(), &result);
         self.mailboxes.get_mut(entity).is_ok_and(|mut mailbox| {
-            let published = mailbox.publish(ActionResult {
-                ticket: reply.ticket.clone(),
-                stage,
-                terminal,
-                tick: now,
-                code: code.into(),
-                message: message.into(),
-                subjects,
-            });
+            let published = mailbox.publish(result);
             if let Some(work) = self.work.as_deref_mut() {
                 work.refresh(entity, mailbox.has_outcomes());
             }

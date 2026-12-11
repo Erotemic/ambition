@@ -33,6 +33,28 @@ use ambition_extension_sdk::action::ActionStage;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// What a script's take answers: the body and the item are its subjects.
+const TAKE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("item_taken", ActionStage::Applied, "the body's hand holds the item"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("item_owner_unavailable", "the custody system or the item's session is unavailable"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_such_body", "no body in the caller's room has that identity"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_such_supporter", "the supporter is absent or is the body itself"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("hand_not_free", "the body or its supporter already carries"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_such_item", "no item lying in the room has that identity"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("out_of_reach", "the item is beyond the body's reach"),
+];
+
+/// What a script's release answers: the body is its subject.
+const RELEASE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("item_released", ActionStage::Applied, "the body's hand let go"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("item_owner_unavailable", "the custody system or the item's session is unavailable"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_such_body", "no body in the caller's room has that identity"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("nothing_held", "the hand holds no object of the participant's"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_room_to_release", "there is no room where the object would go"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("stock_spent", "the bag has none of the held quantity left"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("nothing_to_make", "the hand holds nothing to make an object of"),
+];
+
 /// Install the group trigger and the steering request in `actor_think`.
 pub fn install(app: &mut App) {
     app.install_extension_trigger::<GroupThinkPort, _>(
@@ -45,9 +67,10 @@ pub fn install(app: &mut App) {
             .run_if(resource_exists::<CharacterCatalog>),
     );
     app.install_extension_submitted_request::<SteerPort, _>(ACTOR_THINK, "ambition_abilities", lower_steers);
-    for domain in [ambition_combat_port::custody::TAKE_DOMAIN, ambition_combat_port::custody::RELEASE_DOMAIN] {
-        ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, domain,
-            ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    for (domain, outcomes) in [(ambition_combat_port::custody::TAKE_DOMAIN, TAKE_OUTCOMES),
+        (ambition_combat_port::custody::RELEASE_DOMAIN, RELEASE_OUTCOMES)] {
+        ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, domain,
+            ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, outcomes);
     }
     // Releases before takes, as the native rule frees a hand before it fills one.
     app.install_extension_submitted_request::<ReleaseItemPort, _>(ACTOR_THINK, "ambition_abilities", lower_releases);

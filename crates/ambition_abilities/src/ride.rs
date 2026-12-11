@@ -21,15 +21,27 @@ use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
 use ambition_platformer2d_shared_tangle::schedule::{ActorDecisionSet, GameplayGated, PlayerInputSet, SimScheduleExt};
 use bevy::prelude::*;
 
+/// What a summoned ride answers: admitted, then the summon executor's
+/// terminal at its commit (the mount as subject, or nothing made).
+const SUMMON_RIDE_OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOutcome] = &[
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome { code: "ride_summoning", stage: ambition_extension_sdk::action::ActionStage::Admitted, terminal: false, subjects: &[],
+        meaning: "the summon request is queued for the executor" },
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("ride_summoned", ambition_extension_sdk::action::ActionStage::Completed, "the mount was built; the subject names it"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::ends("ride_not_made", ambition_extension_sdk::action::ActionStage::Failed, "the executor refused the batch; nothing was built"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_label", "the ride's label is empty"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("no_body", "the asker has no body to summon beside"),
+    ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("invalid_ride_entry", "an entry speed that is not positive, or a room with no edge"),
+];
+
 /// Install the summoned ride's ports in `technique_execution`, and the steer
 /// of a held course.
 pub fn install_for_technique_execution(app: &mut App) {
     app.add_message::<ambition_characters::summon::SummonRequest>();
     app.add_message::<DismountRequested>();
     app.install_extension_submitted_request::<SummonRidePort, _>(TECHNIQUE_EXECUTION, "ambition_abilities", lower_summon_rides);
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app,
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app,
         ambition_combat_port::ride::SUMMON_RIDE_DOMAIN,
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, SUMMON_RIDE_OUTCOMES);
     app.install_extension_observation::<RidePort>(TECHNIQUE_EXECUTION, "ambition_abilities", ride_of);
     app.install_extension_observation::<SaddlePort>(TECHNIQUE_EXECUTION, "ambition_abilities", saddle_of);
     app.install_extension_observation::<BodyPressesPort>(TECHNIQUE_EXECUTION, "ambition_abilities", presses_of);

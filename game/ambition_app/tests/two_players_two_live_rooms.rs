@@ -196,7 +196,7 @@ pub(crate) fn alice_leaves_bob_in(
 }
 
 /// [`alice_leaves_bob_in`], in the harness `sim`, booted in `start`.
-fn alice_leaves_bob_with(
+pub(crate) fn alice_leaves_bob_with(
     mut sim: Platformer2dSimHarness,
     start: &str,
     target: &str,
@@ -2509,6 +2509,8 @@ pub(crate) fn bob_goes_from(sim: &mut Platformer2dSimHarness, room: &str, target
             ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
         );
     }
+    // The move is setup, not input: under a sync test it must be the baseline.
+    sim.rebase_rollback_history().expect("the rollback history rebases");
     for _ in 0..120 {
         sim.drive_seat(
             1,

@@ -18,8 +18,7 @@
 //! enumerated.
 
 use ambition_platformer2d::world::rooms::seed::RoomSeed;
-use ambition_platformer2d::world::rooms::{BackdropLayers, ResolvedRoom, RoomExit, RoomSet, RoomSource, RoomSpec};
-use num_traits::ToPrimitive;
+use ambition_platformer2d::world::rooms::{ResolvedRoom, RoomExit, RoomSet, RoomSource, RoomSpec};
 
 use super::number::{CourtyardRow, FloorIndex, RoomNumber, MAX_ROOM_NUMBER_DIGITS, ROOMS_PER_FLOOR};
 
@@ -215,29 +214,6 @@ fn exit(zone: impl Into<String>, to_room: impl Into<String>, to_zone: impl Into<
     RoomExit { zone: zone.into(), to_room: to_room.into(), to_zone: to_zone.into() }
 }
 
-fn corridor_layers(floor: &FloorIndex) -> BackdropLayers {
-    const SKIES: [&str; 3] = ["hotel_town_dusk", "hotel_corridor_moonlight", "hotel_corridor_dawn"];
-    const GALLERIES: [&str; 3] = [
-        "hotel_corridor_gallery",
-        "hotel_corridor_colonnade",
-        "hotel_corridor_conservatory",
-    ];
-    const RAILS: [&str; 2] = ["hotel_corridor_balustrade", "hotel_corridor_verdigris"];
-    const PAIRS: usize = SKIES.len() * GALLERIES.len();
-    const COMBINATIONS: u32 = (PAIRS * RAILS.len()) as u32;
-
-    let style = (floor.value() % COMBINATIONS).to_usize().expect("the style index fits");
-    let sky = style % SKIES.len();
-    let gallery = (style / SKIES.len() + sky) % GALLERIES.len();
-    let rail = (style / PAIRS + gallery) % RAILS.len();
-    BackdropLayers {
-        sky: Some(SKIES[sky].into()),
-        near_background: Some(GALLERIES[gallery].into()),
-        foreground: Some(RAILS[rail].into()),
-        ..BackdropLayers::default()
-    }
-}
-
 /// Hylbert's Hotel, seeded.
 #[derive(Clone, Debug)]
 pub struct HylbertHotel {
@@ -263,7 +239,9 @@ impl HylbertHotel {
         let template = Self::template(world, if floor.is_ground() { GROUND_FLOOR } else { FLOOR })?;
         let address = floor_address(floor);
         let mut spec = template.spec().instantiated_at(&address);
-        spec.metadata.visual_profile.backdrop_layers.merge(corridor_layers(floor));
+        if spec.metadata.visual_profile.backdrop_variant_index.is_none() {
+            spec.metadata.visual_profile.backdrop_variant_index = address.strip_prefix(self::FLOOR).map(str::to_owned);
+        }
         // The hotel is a helix, unrolled: a corridor's west end is the top
         // of the floor below's stair (floor 0's: the lobby), and its stair
         // climbs east to the floor above. Every floor but 0 has the lift's

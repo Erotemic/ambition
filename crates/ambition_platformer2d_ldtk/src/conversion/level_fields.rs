@@ -43,6 +43,8 @@ impl LdtkLevel {
                 id: take("visual_profile").or_else(|| take("visual_profile_id")),
                 parallax_theme: take("parallax_theme"),
                 backdrop: take("backdrop"),
+                backdrop_variant_index: take("backdrop_variant_index")
+                    .filter(|index| index.bytes().all(|byte| byte.is_ascii_digit())),
                 backdrop_layers: ambition_platformer2d_world::rooms::BackdropLayers {
                     sky: take("backdrop_sky"),
                     far_backplate: take("backdrop_far_backplate"),
@@ -122,6 +124,7 @@ mod tests {
             "fieldInstances": [
                 {"__identifier": "parallax_theme", "__value": "forest"},
                 {"__identifier": "backdrop", "__value": "forest_shrine"},
+                {"__identifier": "backdrop_variant_index", "__value": " 7 "},
                 {"__identifier": "backdrop_near_background", "__value": "forest_bamboo_culms"},
                 {"__identifier": "backdrop_foreground", "__value": "none"},
                 {"__identifier": "backdrop_sky", "__value": " "}
@@ -129,6 +132,7 @@ mod tests {
         })).unwrap();
         let profile = level.level_metadata().visual_profile;
         assert_eq!(profile.backdrop.as_deref(), Some("forest_shrine"));
+        assert_eq!(profile.backdrop_variant_index.as_deref(), Some("7"));
         assert_eq!(profile.backdrop_layers.near_background.as_deref(), Some("forest_bamboo_culms"));
         assert_eq!(profile.backdrop_layers.foreground.as_deref(), Some("none"));
         assert_eq!(profile.backdrop_layers.sky, None);

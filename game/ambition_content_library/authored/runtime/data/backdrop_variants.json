@@ -1,0 +1,22 @@
+{
+  "hotel_corridor_depth": [
+    {"sky": "hotel_town_dusk", "near_background": "hotel_corridor_gallery", "foreground": "hotel_corridor_balustrade"},
+    {"sky": "hotel_corridor_moonlight", "near_background": "hotel_corridor_colonnade", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_corridor_dawn", "near_background": "hotel_corridor_conservatory", "foreground": "hotel_corridor_balustrade"},
+    {"sky": "hotel_town_dusk", "near_background": "hotel_corridor_colonnade", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_corridor_moonlight", "near_background": "hotel_corridor_conservatory", "foreground": "hotel_corridor_balustrade"},
+    {"sky": "hotel_corridor_dawn", "near_background": "hotel_corridor_gallery", "foreground": "hotel_corridor_balustrade"},
+    {"sky": "hotel_town_dusk", "near_background": "hotel_corridor_conservatory", "foreground": "hotel_corridor_balustrade"},
+    {"sky": "hotel_corridor_moonlight", "near_background": "hotel_corridor_gallery", "foreground": "hotel_corridor_balustrade"},
+    {"sky": "hotel_corridor_dawn", "near_background": "hotel_corridor_colonnade", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_town_dusk", "near_background": "hotel_corridor_gallery", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_corridor_moonlight", "near_background": "hotel_corridor_colonnade", "foreground": "hotel_corridor_balustrade"},
+    {"sky": "hotel_corridor_dawn", "near_background": "hotel_corridor_conservatory", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_town_dusk", "near_background": "hotel_corridor_colonnade", "foreground": "hotel_corridor_balustrade"},
+    {"sky": "hotel_corridor_moonlight", "near_background": "hotel_corridor_conservatory", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_corridor_dawn", "near_background": "hotel_corridor_gallery", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_town_dusk", "near_background": "hotel_corridor_conservatory", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_corridor_moonlight", "near_background": "hotel_corridor_gallery", "foreground": "hotel_corridor_verdigris"},
+    {"sky": "hotel_corridor_dawn", "near_background": "hotel_corridor_colonnade", "foreground": "hotel_corridor_balustrade"}
+  ]
+}

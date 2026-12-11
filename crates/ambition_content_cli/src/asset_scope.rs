@@ -29,10 +29,11 @@ pub fn describe(pack: &PreparedContentPack) -> Value {
                             .map(|theme| theme.key());
                         let backdrop = room.metadata.visual_profile.backdrop.is_some()
                             .then(|| ambition_sprite_sheet::game_assets::ParallaxTheme::backdrop_of_room(&room.metadata).key());
-                        let background_sources = if theme.is_some() || backdrop.is_some() || !room.metadata.visual_profile.backdrop_layers.is_empty() {
-                            themes.backdrops_for_room(&room.metadata).into_iter().flat_map(|(_, composition)| {
-                                composition.source_layers().map(|(source, layer)| layer.relative_path(source))
-                            }).collect::<std::collections::BTreeSet<_>>()
+                        let profile = &room.metadata.visual_profile;
+                        let background_sources = if theme.is_some() || backdrop.is_some()
+                            || profile.backdrop_variant_index.is_some() || !profile.backdrop_layers.is_empty()
+                        {
+                            themes.backdrop_source_paths(&room.metadata)
                         } else { Default::default() };
                         rooms.insert(room.id.clone(), json!({"source": path, "world": world.id, "spec": room, "theme": theme, "backdrop": backdrop, "background_sources": background_sources}));
                     }

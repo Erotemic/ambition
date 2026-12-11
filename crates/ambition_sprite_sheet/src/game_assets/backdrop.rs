@@ -16,6 +16,9 @@ pub struct BackdropRecipe {
     pub base: String,
     #[serde(default)]
     pub layers: BackdropLayers,
+    /// Layer overrides from the library's separate variant file.
+    #[serde(skip)]
+    variants: Vec<BackdropLayers>,
     #[serde(default)]
     pub spatial: BTreeMap<String, BackdropPlacement>,
 }
@@ -35,14 +38,26 @@ fn source_name(value: &str) -> bool {
 }
 
 impl BackdropRecipe {
+    fn variant(&self, index: Option<&str>) -> Option<&BackdropLayers> {
+        let digits = index.filter(|digits| !digits.is_empty() && !self.variants.is_empty())?;
+        let count = self.variants.len();
+        let index = digits.bytes().try_fold(0, |index, digit| {
+            digit.is_ascii_digit().then(|| (index * 10 + usize::from(digit - b'0')) % count)
+        })?;
+        self.variants.get(index)
+    }
+
     pub(super) fn validate(&self, key: &str) -> Result<(), String> {
         if !source_name(key) || key == "none" || !source_name(&self.base) || self.base == "none" {
             return Err(format!("Invalid backdrop recipe {key:?}"));
         }
-        for &slot in ParallaxLayerAsset::STACK {
-            if let Some(source) = override_for(&self.layers, slot) {
-                if !source_name(source) {
-                    return Err(format!("Invalid source {source:?} for {key:?}.{}", slot.key()));
+        for (i, layers) in std::iter::once(&self.layers).chain(&self.variants).enumerate() {
+            for &slot in ParallaxLayerAsset::STACK {
+                if let Some(source) = override_for(layers, slot) {
+                    if !source_name(source) {
+                        let field = if i == 0 { "layers".into() } else { format!("variants[{}]", i - 1) };
+                        return Err(format!("Invalid source {source:?} for {key:?}.{field}.{}", slot.key()));
+                    }
                 }
             }
         }
@@ -85,11 +100,12 @@ impl BackdropComposition {
         Self { stack: [Some(theme); 5], flat: Some(theme) }
     }
 
-    fn resolve(theme: ParallaxTheme, recipe: Option<&BackdropRecipe>, overrides: &BackdropLayers) -> Self {
+    fn resolve(theme: ParallaxTheme, recipe: Option<&BackdropRecipe>, variant: Option<&BackdropLayers>, overrides: &BackdropLayers) -> Self {
         let base = recipe.and_then(|recipe| ParallaxTheme::from_key(&recipe.base)).unwrap_or(theme);
         let mut composition = Self::from_theme(base);
         for (i, &slot) in ParallaxLayerAsset::STACK.iter().enumerate() {
             let source = override_for(overrides, slot)
+                .or_else(|| variant.and_then(|layers| override_for(layers, slot)))
                 .or_else(|| recipe.and_then(|recipe| override_for(&recipe.layers, slot)));
             if let Some(source) = source {
                 composition.stack[i] = if source == "none" { None } else { ParallaxTheme::from_key(source) };
@@ -126,6 +142,16 @@ impl BackdropComposition {
 }
 
 impl RoomThemes {
+    pub(crate) fn set_backdrop_variants(&mut self, variants: BTreeMap<String, Vec<BackdropLayers>>) -> Result<(), String> {
+        for (key, variants) in variants {
+            let recipe = self.backdrops.get_mut(&key)
+                .ok_or_else(|| format!("Backdrop variants for {key:?} require a recipe of the same name"))?;
+            recipe.variants = variants;
+            recipe.validate(&key)?;
+        }
+        Ok(())
+    }
+
     pub fn backdrop_placement(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<BackdropPlacement> {
         self.backdrops.get(theme.key())?.spatial.get(layer.key()).copied()
     }
@@ -134,13 +160,31 @@ impl RoomThemes {
     /// If either state needs a stack at low quality, both use stacks.
     pub fn backdrops_for_room(&self, metadata: &RoomMetadata) -> Vec<(ParallaxTheme, BackdropComposition)> {
         let theme = ParallaxTheme::backdrop_of_room(metadata);
+        let profile = &metadata.visual_profile;
         let mut result: Vec<_> = std::iter::once(theme).chain(self.alternate(theme)).map(|theme| {
-            (theme, BackdropComposition::resolve(theme, self.backdrops.get(theme.key()), &metadata.visual_profile.backdrop_layers))
+            let recipe = self.backdrops.get(theme.key());
+            let variant = recipe.and_then(|recipe| recipe.variant(profile.backdrop_variant_index.as_deref()));
+            (theme, BackdropComposition::resolve(theme, recipe, variant, &profile.backdrop_layers))
         }).collect();
         if result.iter().any(|(_, composition)| !composition.has_flat()) {
             for (_, composition) in &mut result { composition.flat = None; }
         }
         result
+    }
+
+    /// Include each variant's images in the authored room's asset scope.
+    pub fn backdrop_source_paths(&self, metadata: &RoomMetadata) -> BTreeSet<String> {
+        let mut paths = BTreeSet::new();
+        for (theme, selected) in self.backdrops_for_room(metadata) {
+            paths.extend(selected.source_layers().map(|(source, layer)| layer.relative_path(source)));
+            if let Some(recipe) = self.backdrops.get(theme.key()) {
+                for variant in &recipe.variants {
+                    let composition = BackdropComposition::resolve(theme, Some(recipe), Some(variant), &metadata.visual_profile.backdrop_layers);
+                    paths.extend(composition.source_layers().map(|(source, layer)| layer.relative_path(source)));
+                }
+            }
+        }
+        paths
     }
 }
 
@@ -275,8 +319,41 @@ mod tests {
         assert_eq!(legacy.requested(true).collect::<Vec<_>>(), vec![(theme, Flat)]);
         assert_eq!(legacy.requested(false).count(), 5);
         let overrides = BackdropLayers { foreground: Some("none".into()), ..Default::default() };
-        let mixed = BackdropComposition::resolve(theme, None, &overrides);
+        let mixed = BackdropComposition::resolve(theme, None, None, &overrides);
         assert_eq!(mixed.requested(true).count(), 4);
         assert!(mixed.requested(true).all(|(_, slot)| slot != Flat && slot != Foreground));
+    }
+
+    #[test]
+    fn authored_variants_wrap_and_preserve_room_overrides() {
+        let mut themes: RoomThemes = serde_json::from_str(r#"{
+            "backdrops": {"grove": {
+                "base": "forest",
+                "layers": {"near_background": "bamboo"}
+            }}
+        }"#).unwrap();
+        themes.set_backdrop_variants(serde_json::from_str(r#"{
+            "grove": [{}, {"sky": "dusk", "foreground": "branches"}]
+        }"#).unwrap()).unwrap();
+        let mut room = RoomMetadata::default();
+        room.visual_profile.backdrop = Some("grove".into());
+        room.visual_profile.backdrop_layers.foreground = Some("none".into());
+        let dusk = Sky.relative_path(ParallaxTheme::new("dusk"));
+        let selected = |room: &RoomMetadata| themes.backdrops_for_room(room)[0].1
+            .source_layers().map(|(source, layer)| layer.relative_path(source)).collect::<BTreeSet<_>>();
+
+        assert!(!selected(&room).contains(&dusk));
+        assert!(themes.backdrop_source_paths(&room).contains(&dusk));
+
+        room.visual_profile.backdrop_variant_index = Some(format!("{}1", "2".repeat(4095)));
+        let distant = selected(&room);
+        assert!(distant.contains(&dusk));
+        assert!(distant.contains(&NearBackground.relative_path(ParallaxTheme::new("bamboo"))));
+        assert!(!distant.contains(&Foreground.relative_path(ParallaxTheme::new("branches"))));
+
+        room.visual_profile.backdrop_variant_index = Some("1".into());
+        assert_eq!(selected(&room), distant);
+        room.visual_profile.backdrop_variant_index = Some("-1".into());
+        assert!(!selected(&room).contains(&dusk));
     }
 }

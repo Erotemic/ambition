@@ -597,6 +597,7 @@ fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
         gravity_zones: Vec::new(),
         enemy_spawns: Vec::new(),
         boss_spawns: Vec::new(),
+        boss_partners: Vec::new(),
         debug_labels: Vec::new(),
         lights: Vec::new(),
         mount_links: Vec::new(),

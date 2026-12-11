@@ -119,6 +119,11 @@ fn consignment_0447_is_cleared_across_two_dimensions_and_remembered() {
     travel(&mut app, "math_gate_hall");
     go_through(&mut app, "math_hotel_square");
     go_through(&mut app, "math_town_street");
+    crate::common::walk::walk_to(
+        &mut crate::common::walk::Keys::new(&mut app),
+        bevy::prelude::Vec2::new(760.0, 1256.0),
+    )
+    .expect("walk past the aqueduct stairs on Euclid Street");
     go_through(&mut app, "math_surveyors_office");
     talk_and_choose(&mut app, "npc_georg_canter", "They need you to sign for twelve lenses.");
     assert!(flag(&app, "orbital_manifest_signed"));

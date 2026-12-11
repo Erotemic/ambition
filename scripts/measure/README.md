@@ -26,18 +26,24 @@ baked fallback frame. Use `--library` to select another library and
 
 ## Matched 2D and 2.5D frame timing
 
-Run all four desktop baseline captures with one command.
+Run the matched desktop captures with one command.
 
 ```bash
 scripts/measure/benchmark_desktop_renderers.sh
 ```
 
-The script builds an optimized capture tool without Tracy. It times both
-renderers in the Hall of Characters and Math Town Street at Medium and
-1280×720. Pass a different size such as `1920x1080` to change all four captures.
-The output directory has a summary, the adapter logs, the frame times, and one
-image per run. The captures start in each room and render offscreen with one
-simulation tick per frame.
+The script builds an optimized capture tool without Tracy. It times 2D,
+side-on orthographic, and side-on perspective at Medium and 1280 × 720.
+The scenes include the Hall of Characters, Math Town Street, an active
+portal in Portal Scale Lab, and two views of Fractal Woods. The script
+checks the active projection and verifies that all three modes use the
+same gameplay framing in each scene.
+
+Pass a size and tick range, such as `1920x1080 600:1200`, to set the
+same window in each capture. Set `AMBITION_CAPTURE_SCENE` to use a
+previously built executable. The output directory has the timing samples,
+adapter logs, a summary, and an image and art snapshot per run. One
+simulation tick runs per frame.
 
 Build `capture_scene` once. Run each view with the same room, target size,
 quality, and tick range. Use one process at a time.
@@ -47,10 +53,10 @@ cargo build -p ambition_app_tools --features game --bin capture_scene
 export AMBITION_QUALITY_PROFILE=medium
 target/debug/capture_scene hall_of_characters player /tmp/hall-2d.png 960x600 \
   --renderer plane --measure-from 180 --at-tick 360 --art-snapshot
-target/debug/capture_scene hall_of_characters player /tmp/hall-side-on.png 960x600 \
-  --renderer side-on --measure-from 180 --at-tick 360 --art-snapshot
-target/debug/capture_scene hall_of_characters player /tmp/hall-inset.png 960x600 \
-  --card-view --measure-from 180 --at-tick 360 --art-snapshot
+target/debug/capture_scene hall_of_characters player /tmp/hall-orthographic.png 960x600 \
+  --renderer orthographic --measure-from 180 --at-tick 360 --art-snapshot
+target/debug/capture_scene hall_of_characters player /tmp/hall-perspective.png 960x600 \
+  --renderer perspective --measure-from 180 --at-tick 360 --art-snapshot
 ```
 
 Each `*.frame-ms.json` file has 180 wall time samples. Each sample measures
@@ -58,8 +64,32 @@ the time between the same point in two consecutive app frames. The capture
 uses one simulation tick per frame and ends the timing before image readback.
 Each timing run installs the same renderer plugins as the switchable desktop app.
 Check the adapter in the log and the active outputs in `*.art.json`.
-Use `AMBITION_PROFILE_CENSUS=1` in another run to inspect cameras, assets,
+Use `AMBITION_PROFILE_CENSUS=1` in a second sweep to inspect cameras, assets,
 and render passes. Report wall time from the runs without census logging.
+Use the [desktop profiler](../../docs/recipes/profiling.md) for windowed
+frame cost. Pass the same explicit renderer modes on Steam Deck.
+
+## Compare renderer modes on Android
+
+Install one profiling build with the card renderer. Use that APK for all
+three modes so the feature set stays the same.
+
+```bash
+scripts/measure/profile_android.sh prepare --profile-build \
+  --build-extra --features --build-extra android_dev,card_view
+for renderer in plane orthographic perspective; do
+  scripts/measure/profile_android.sh all --launch --warmup 40 --duration 60 \
+    --name "math-town-$renderer" \
+    --launch-env AMBITION_BOOT_ROUTE=ambition_gameplay \
+    --launch-env AMBITION_AUTOPLAY=math_town \
+    --launch-env AMBITION_QUALITY_PROFILE=medium \
+    --launch-env "AMBITION_CARD_VIEW=$renderer"
+done
+```
+
+Check `[renderer] gameplay=` and the room arrival in the device log before
+comparing frame windows. Record the device's thermal status for each run.
+The normal Android launcher uses the 2D default.
 
 ## Android Scout transparency
 

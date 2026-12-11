@@ -230,7 +230,7 @@ fn every_hall_body_wears_the_actor_verbs_preparation_resolved() {
 /// arm nothing.
 #[test]
 fn a_hall_goblin_carries_the_swing_pace_its_shared_policy_authors() {
-    let mut hall = fixed_60hz_room_sim("hall_of_characters");
+    let mut hall = fixed_60hz_room_sim("hall_of_fantasy_creatures");
     for _ in 0..90 {
         hall.step(base());
     }

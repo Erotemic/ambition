@@ -477,7 +477,7 @@ def hall_plan(cast: Roster, order_text: str = "") -> HallPlan:
 
 
 def hall_wing_sources(cast: Roster, chargen_root: Path, boss_profiles: Path, boss_sheets: Path) -> tuple[set[str], set[str]]:
-    """Ids the Hall seats in its chargen wing and in its boss wing: chargen art
+    """Find characters with chargen art and characters with boss roles: chargen art
     (a recipe's `game.character_id`, or a manifest a recipe draws) and boss roles
     (a boss profile or boss parts, a `boss` tag or encounter role, and the
     parents of those)."""
@@ -520,7 +520,7 @@ def hall_category(character: Character, chargen: set[str], bosses: set[str]) -> 
         return "bosses"
     if cast_info.get("importance") == "Primary" or "player" in tags:
         return "main"
-    if tags.intersection({"fantasy", "fey", "undead", "draconic", "elemental", "spectral", "yokai", "cryptid", "power_creep"}):
+    if tags.intersection({"fantasy", "goblin", "fey", "undead", "draconic", "elemental", "spectral", "yokai", "cryptid", "power_creep"}):
         return "fantasy"
     species = tags.intersection({"bird", "dinosaur", "fish", "insect", "lizard"})
     if (

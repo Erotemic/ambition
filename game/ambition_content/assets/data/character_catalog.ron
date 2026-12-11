@@ -2501,7 +2501,7 @@
             contact_damage: Some((strength: 0.70, amount: 1)),
             named_autonomous_profile: Some("medium_striker"),
             max_health: Some(5),
-            tags: ["enemy", "base"],
+            tags: ["enemy", "base", "goblin"],
         barks: (
             on_hit: ["Gah! Watch it!", "Dirty trick!", "I'll remember that!"],
             provoked: ["Come on then!"],
@@ -2525,7 +2525,7 @@
             contact_damage: Some((strength: 0.70, amount: 1)),
             named_autonomous_profile: Some("medium_striker"),
             max_health: Some(5),
-            tags: ["enemy", "base", "smash_skin"],
+            tags: ["enemy", "base", "smash_skin", "goblin"],
             // A look of the goblin says what the goblin says.
             barks: (
                 on_hit: ["Gah! Watch it!", "Dirty trick!", "I'll remember that!"],
@@ -2550,7 +2550,7 @@
             contact_damage: Some((strength: 0.70, amount: 1)),
             named_autonomous_profile: Some("medium_striker"),
             max_health: Some(5),
-            tags: ["enemy", "base", "smash_skin"],
+            tags: ["enemy", "base", "smash_skin", "goblin"],
             // A look of the goblin says what the goblin says.
             barks: (
                 on_hit: ["Gah! Watch it!", "Dirty trick!", "I'll remember that!"],
@@ -2813,7 +2813,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
-            tags: ["hub", "faction_leader"],
+            tags: ["hub", "faction_leader", "goblin"],
         barks: (
             on_hit: ["Oi! That's my good arm.", "Fretjaw bites back!", "Cantina rules: no free hits!"],
             provoked: ["Cantina brawl!"],
@@ -2834,7 +2834,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
-            tags: ["hub"],
+            tags: ["hub", "goblin"],
         barks: (
             on_hit: ["Off-key! You made me go off-key!", "That's not how you request a song."],
             provoked: ["Bar fight! I know a song for this."],
@@ -14161,7 +14161,7 @@
             contact_damage: Some((strength: 0.80, amount: 1)),
             named_autonomous_profile: Some("medium_striker"),
             max_health: Some(8),
-            tags: ["enemy", "intro", "valley_outskirts"],
+            tags: ["enemy", "intro", "valley_outskirts", "goblin"],
             barks: (
                 on_hit: ["Oi! That's salvage!", "It shoots swords! Who builds that?", "Mind the pointy end!"],
                 provoked: ["Get it! It's worth batteries!"],

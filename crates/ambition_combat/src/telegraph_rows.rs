@@ -29,17 +29,19 @@ pub const WINDUP_ROW: &str = "windup";
 /// Optional row for a tell that precedes the attack's own startup.
 const BRAIN_WINDUP_ROW: &str = "brain_windup";
 
-/// The row an enemy is pinned to now, and how far into it: its notice beat,
-/// else the startup of its swing. (pure)
-pub fn telegraph_row(brain: Option<&Brain>, swing: Option<&crate::MeleeSwing>, clock: f32) -> Option<(&'static str, f32)> {
+/// The warning row, its elapsed time, and whether it loops.
+pub fn telegraph_row(brain: Option<&Brain>, swing: Option<&crate::MeleeSwing>, clock: f32) -> Option<(&'static str, f32, bool)> {
     if brain.is_some_and(Brain::is_noticing) {
-        return Some((NOTICE_ROW, clock));
+        return Some((NOTICE_ROW, clock, true));
+    }
+    if let Some(elapsed) = brain.and_then(Brain::ranged_windup_elapsed) {
+        return Some((BRAIN_WINDUP_ROW, elapsed, false));
     }
     if brain.is_some_and(Brain::is_winding_up) {
-        return Some((BRAIN_WINDUP_ROW, clock));
+        return Some((BRAIN_WINDUP_ROW, clock, true));
     }
     let swing = swing.filter(|swing| !swing.done())?;
-    matches!(swing.phase()?, AttackPhase::Startup).then_some((WINDUP_ROW, swing.elapsed))
+    matches!(swing.phase()?, AttackPhase::Startup).then_some((WINDUP_ROW, swing.elapsed, true))
 }
 
 /// Pin each enemy's notice and windup rows. A pin another system wrote (a
@@ -52,22 +54,22 @@ pub fn pin_telegraph_rows(
     let clock = tick.get() as f32 * TICK_S;
     for (entity, brain, swing, pinned) in &mut bodies {
         let row = telegraph_row(brain, swing.swing().as_ref(), clock)
-            .map(|(row, elapsed)| {
+            .map(|(row, elapsed, looping)| {
                 let rows = match row {
                     BRAIN_WINDUP_ROW => &[BRAIN_WINDUP_ROW, WINDUP_ROW][..],
                     WINDUP_ROW => &[WINDUP_ROW],
                     _ => &[NOTICE_ROW],
                 };
-                (rows, elapsed)
+                (rows, elapsed, looping)
             });
         match (row, pinned) {
-            (Some((rows, elapsed)), None) => {
+            (Some((rows, elapsed, looping)), None) => {
                 let mut pin = PinnedRow::default();
-                pin.pin_as(TELEGRAPH_ROW_WRITER, rows, elapsed, true);
+                pin.pin_as(TELEGRAPH_ROW_WRITER, rows, elapsed, looping);
                 commands.entity(entity).try_insert(pin);
             }
-            (Some((rows, elapsed)), Some(mut pinned)) if pinned.written_by(TELEGRAPH_ROW_WRITER) || !pinned.is_pinned() => {
-                pinned.pin_as(TELEGRAPH_ROW_WRITER, rows, elapsed, true);
+            (Some((rows, elapsed, looping)), Some(mut pinned)) if pinned.written_by(TELEGRAPH_ROW_WRITER) || !pinned.is_pinned() => {
+                pinned.pin_as(TELEGRAPH_ROW_WRITER, rows, elapsed, looping);
             }
             (None, Some(mut pinned)) if pinned.written_by(TELEGRAPH_ROW_WRITER) => pinned.clear(),
             _ => {}
@@ -102,9 +104,27 @@ mod tests {
     /// pinned.
     #[test]
     fn the_windup_row_is_held_over_the_startup_only() {
-        assert_eq!(telegraph_row(None, Some(&swipe(0.1)), 5.0), Some((WINDUP_ROW, 0.1)));
+        assert_eq!(telegraph_row(None, Some(&swipe(0.1)), 5.0), Some((WINDUP_ROW, 0.1, true)));
         assert_eq!(telegraph_row(None, Some(&swipe(0.3)), 5.0), None, "the strike");
         assert_eq!(telegraph_row(None, Some(&swipe(0.5)), 5.0), None, "the recovery");
         assert_eq!(telegraph_row(None, None, 5.0), None, "between swings");
+    }
+
+    #[test]
+    fn a_volley_tell_starts_when_aim_locks_and_does_not_loop() {
+        use ambition_characters::brain::state_machine::{RangedVolleyPhase, SkirmisherCfg, SkirmisherState};
+        use ambition_characters::brain::{RangedVolley, StateMachineCfg};
+
+        let brain = Brain::StateMachine(StateMachineCfg::Skirmisher {
+            cfg: SkirmisherCfg {
+                ranged_volley: Some(RangedVolley { windup_s: 0.5, firing_s: 0.0, recovery_s: 1.0 }),
+                ..SkirmisherCfg::RANGER_DEFAULT
+            },
+            state: SkirmisherState {
+                volley_phase: RangedVolleyPhase::Windup { remaining: 0.375, aim: Vec2::X },
+                ..Default::default()
+            },
+        });
+        assert_eq!(telegraph_row(Some(&brain), None, 5.0), Some((BRAIN_WINDUP_ROW, 0.125, false)));
     }
 }

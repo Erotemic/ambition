@@ -144,6 +144,17 @@ impl Brain {
         }
     }
 
+    /// Time since this ranged volley locked its aim.
+    pub fn ranged_windup_elapsed(&self) -> Option<f32> {
+        let Self::StateMachine(StateMachineCfg::Skirmisher { cfg, state, .. }) = self else {
+            return None;
+        };
+        let state_machine::RangedVolleyPhase::Windup { remaining, .. } = state.volley_phase else {
+            return None;
+        };
+        Some((cfg.ranged_volley?.windup_s - remaining).max(0.0))
+    }
+
     /// The beat it holds now that a creature voices: its notice, else a
     /// windup its brain times ([`Self::is_winding_up`]). A beat that begins on
     /// a tick plays the creature's cue for it (its catalog `cues`).

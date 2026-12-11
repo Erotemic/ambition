@@ -658,6 +658,11 @@ its fuse after death. The Dividing Mite's halves approach and bite
 after the split.
 [Live review](enemy-patterns.md#exploding-and-dividing-mites).
 
+**Shift Operator.** The key sends the chevrons down to Scout's lane.
+Their visible path supplies the contact shape. Scout can cross behind
+the key and hit during recovery.
+[Live review](enemy-patterns.md#shift-operator).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

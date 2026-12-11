@@ -1421,12 +1421,8 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.24, recover_s: 0.68, damage: 4, reach_px: 58.0, armored: true)),
         ),
-        // The Shift Operator's shove: she raises and turns her key (0-3, 70
-        // ms), shoves a wave of chevrons one room along (4-6), and leans out,
-        // open, after (7-9).
         "shift_operator_shove": (
             move_style: Float,
-            melee: Some(Swipe(windup_s: 0.28, active_s: 0.21, recover_s: 0.40, damage: 1, reach_px: 62.0)),
         ),
         // The Quantum Die's spooky action at a distance: its entangled twin
         // forms ahead and the thread draws taut (0-4, 65 ms), it collapses
@@ -9463,7 +9459,6 @@
             composition: None,
             default_action_set: "shift_operator_shove",
             locomotion: Some((run_speed: 95.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 560.0,

@@ -761,6 +761,8 @@ In the Volatile Cache, Scout killed a mite at tick 59. The fuse burned
 while the corpse slid away. Following the corpse cost 6 HP at tick 117
 on Hard. Staying outside the blast kept Scout at full health through
 detonation. The Medium take shows the fuse and burst.
+The three `a_mite_becomes_its_finale_when_its_death_row_ends` integration
+tests passed.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
@@ -768,6 +770,32 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
   --player-at 354.3657,466@40 --at-tick 49 --frames 28 --stride 3 --art-snapshot \
   --player-holds attack+aim_left@42 --player-holds none@43 \
   --player-holds left@74 --player-holds none@112
+```
+
+## Unlit Void Star
+
+The Unlit Void Star is a moving contact hazard. In the Void Wastes,
+standing Scout lost 2 HP on contact at tick 86 on Hard. Scout jumped at
+tick 77, moved left from ticks 83 to 102, and landed behind the star at
+full health. The star kept moving along the floor.
+
+## Shift Operator
+
+The Shift Operator raises her key, turns it down, and sends four
+chevrons along a sloped lane. Three samples of that lane supply the
+strike. Her trailing plaques are safe to pass through.
+
+In Shifting Checkout on Hard, the wave dealt 2 damage at tick 174 from
+the right and at tick 171 from the left. Scout crossed behind the key
+before it released and hit at tick 189 with full health. The Medium
+take shows the key and chevrons reach Scout's height.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_shifting_checkout \
+  player target/operator-response.png 864x486 --renderer plane \
+  --player-at 665.8837,540.5739@40 --at-tick 138 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@153 --player-holds none@168 --player-holds right@181 \
+  --player-holds none@186 --player-holds attack@187 --player-holds none@188
 ```
 
 ## Shared tactics in play

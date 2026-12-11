@@ -311,6 +311,23 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@150 --player-holds none@151
 ```
 
+### Enforcer
+
+The Barracks Enforcer used to hurt Scout on body contact before its
+strike could land. Its overhand hits with the fist after a short step.
+The running front kick raises the knee and commits from farther away.
+The boot landed in both directions for 4 HP on Hard. Scout stepped
+out of the overhand and hit back at tick 91 with 60 HP. On the review
+floor Scout stepped out of the kick and hit back at tick 285 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_barracks player target/enforcer-overhand-counter.png 864x486 \
+  --renderer plane --player-at 483.08337,663.6@40 --at-tick 40 --frames 24 --stride 3 \
+  --player-holds left@49 --player-holds none@64 --player-holds right@76 \
+  --player-holds attack@89 --player-holds none@90
+```
+
 ## GNU-ton's works (2026-10-30)
 
 A puzzle level, so few enemies (Jon: "light on enemies"):
@@ -374,4 +391,6 @@ Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `doc
   provoked it fights as `Smash`. The other skirmisher profiles have no
   notice art or cue yet and keep fighting on first sight.
   [ENEMY-NOTICE](../queue.md#enemy-notice--complete-first-sight-beats-on-the-existing-brain-paths---done-2026-11-18).
-- **Footsies and a running attack don't mix.** Holding in a band slows a body out of its run, so a pouncer should hit and run instead.
+- **Running attacks need an approach.** Holding in a band slows the
+  body. The Enforcer can use its running kick after it leaves that
+  band and closes the distance.

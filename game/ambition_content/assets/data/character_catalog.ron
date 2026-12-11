@@ -6048,7 +6048,6 @@
             // the hall's placement, not what he is able to do.
             default_action_set: "striker_swipe",
             locomotion: Some((run_speed: 260.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 640.0,
@@ -6059,7 +6058,7 @@
                 // swing, and steps out again; it climbs after you; hit, it gives ground.
                 navigates: true,
                 retreat_after_swing_s: 0.3,
-                tactics: (notice_s: 0.5, lurk_px: 80.0, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.9)), flinch_back_s: 0.25),
+                tactics: (notice_s: 0.5, lurk_px: 80.0, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.9)), flinch_back_s: 0.25, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
             tags: ["enemy", "evil", "minion"],

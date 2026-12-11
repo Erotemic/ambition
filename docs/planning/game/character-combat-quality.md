@@ -543,6 +543,11 @@ running attack lunges with both. The lower trajectory reaches a
 standing target in the Catacombs. The warning changes with the attack.
 [Live review](enemy-patterns.md#failed-prototype).
 
+**Enforcer.** The standing overhand draws back the fist. The running
+kick raises the knee and steps into boot range. Scout stepped out of
+the overhand and returned a hit at full health in the Barracks.
+[Live review](enemy-patterns.md#enforcer).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

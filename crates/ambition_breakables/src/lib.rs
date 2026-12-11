@@ -127,6 +127,7 @@ pub use simulation::{
 mod returns;
 pub use returns::{mirror_breakable_respawns, record_spent_breakables};
 
+pub mod conditions;
 pub mod construction;
 pub mod creation;
 pub mod consumption;

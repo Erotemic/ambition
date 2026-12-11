@@ -6,6 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`conditions`](src/conditions.rs) | What the breakables domain lets authored content ask. |
 | [`construction`](src/construction.rs) | Lower authored placements into live domain state. |
 | [`consumption`](src/consumption.rs) | Atomic consumption and inventory exchange from accepted movement contact. |
 | [`creation`](src/creation.rs) | Checked runtime batches use the same placement recipe as authored destructibles. |
@@ -15,7 +16,7 @@
 | [`simulation`](src/simulation.rs) | Per-frame tick for breakable feature entities: respawn countdown and the stand-to-break collapse trigger. |
 | [`volumes`](src/volumes.rs) | Publish the damage volume of each live breakable. |
 
-_8 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

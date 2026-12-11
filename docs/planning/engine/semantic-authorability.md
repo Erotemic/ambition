@@ -346,6 +346,14 @@ Step 4, done (2026-12-11):
   releases him on failure, and plays once (seen flag), so a failed run is
   neither retried nor announced again ([story sequences](story-sequences.md)
   SS8).
+- Step 6, in part (2026-12-11): `breakable.broken <occurrence>` (room
+  form too) answers from the breakable's live body, or its terminal
+  ledger row once it is no longer built. The raid's breach scene asks the
+  barn door itself, and skips the breach for a door remembered broken; the
+  native observer's door rule and the `intro_barn_door_broken` flag are
+  gone. Still native in `intro/workshop.rs`: which bomb wounded the Creator
+  (an impact between two bound roles is an event, and no question
+  remembers one), and the story objects a player may not take.
 - Riding witnesses moved to a pirate boarding the arena giant
   (`the_arena_giant`, `board_a_pirate`); `pirate_sky_lookout` still authors
   real riders. Fight debt 16 records the stranded scholar's two roads up.

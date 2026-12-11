@@ -366,6 +366,12 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 )
                 .in_set(FeatureInteractionSet::CutBarkCast),
         );
+        // The breakables domain's question (`breakable.broken`).
+        {
+            use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition as _;
+            use ambition_breakables::conditions;
+            app.publish_room_condition(conditions::broken_descriptor(), conditions::broken, conditions::broken_in);
+        }
         app.add_systems(
             sim,
             (

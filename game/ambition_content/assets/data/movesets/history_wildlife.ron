@@ -2,6 +2,64 @@
     schema_version: 1,
     entities: [
         (
+            id: "coconut_crab",
+            contracts: (moveset: Some((
+                verbs: {"attack": "coconut_snap"},
+                moves: [(
+                    id: "coconut_snap",
+                    display_name: Some("Coconut Snap"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.40,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.63, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.63, end_s: 0.77, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (57.0, -5.0), half_extents: (11.0, 10.0)),
+                            damage: 2, knockback: 164.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.77, end_s: 1.40, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.63, kind: Impulse(local: (65.0, 0.0), mode: Set)),
+                        (at_s: 0.63, kind: HoldVelocity(seconds: 0.14)),
+                        (at_s: 0.63, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.77, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "coral_crab",
+            contracts: (moveset: Some((
+                verbs: {"attack": "reef_snap"},
+                moves: [(
+                    id: "reef_snap",
+                    display_name: Some("Reef Snap"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.85,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.35, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.35, end_s: 0.45, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (37.0, -6.0), half_extents: (11.0, 9.0)),
+                            damage: 1, knockback: 106.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.45, end_s: 0.85, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.35, kind: Impulse(local: (80.0, 0.0), mode: Set)),
+                        (at_s: 0.35, kind: HoldVelocity(seconds: 0.10)),
+                        (at_s: 0.35, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.45, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "jaguar",
             contracts: (moveset: Some((
                 verbs: {"attack": "maize_pounce"},

@@ -1065,7 +1065,6 @@
         ),
         "coral_crab_pinch": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.35, active_s: 0.1, recover_s: 0.4, damage: 1, reach_px: 30.0)),
         ),
         "monsoon_squall_rain": (
             move_style: Float,
@@ -1332,7 +1331,6 @@
         // its tail lashing (its windup row), then darts in and bites.
         "coconut_crab_pinch": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.5, active_s: 0.12, recover_s: 0.55, damage: 2, reach_px: 40.0)),
         ),
         "frigatebird_swoop": (
             move_style: Float,
@@ -11537,10 +11535,10 @@
                 // A scuttle in, one snap, and sideways out again.
                 retreat_after_swing_s: 0.35,
                 attack_cooldown_s: 0.45,
-                tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 60.0, wait_s: 0.5)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.35, backs_out_of_melee_gap: true, waits_its_turn: true,
+                    footsies: Some((hold_px: 60.0, wait_s: 0.5)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "sea"],
         barks: (
             on_hit: ["Not the reef!", "Clack! Clack!"],
@@ -13110,7 +13108,6 @@
             composition: None,
             default_action_set: "coconut_crab_pinch",
             locomotion: Some((run_speed: 150.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 440.0,
@@ -13120,7 +13117,8 @@
                 // A pinch, and a slow step back sideways with the claw up.
                 retreat_after_swing_s: 0.45,
                 attack_cooldown_s: 0.8,
-                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.6)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.45, backs_out_of_melee_gap: true, waits_its_turn: true,
+                    footsies: Some((hold_px: 80.0, wait_s: 0.6)), flinch_back_s: 0.3),
             )),
             max_health: Some(5),
             mass: Some(2.5),

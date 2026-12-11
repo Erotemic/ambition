@@ -701,6 +701,27 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_maize \
   --player-holds none@117 --player-holds attack@123 --player-holds none@124
 ```
 
+## Coconut Crab and Coral Crab
+
+The Coconut Crab raises its large claw before a long snap. The Coral Crab
+brings both claws up and snaps sooner with the large one. In the old Coral
+Crab take, its body hurt Scout before the claw closed. The shell is safe
+to touch. Claw damage now starts on the first closed frame.
+
+On Hard the Coconut Crab dealt 4 damage at tick 106 from either side in
+Lapita Voyagers. The Coral Crab dealt 2 at tick 83 from either side in
+the Austronesian Islands. Scout jumped the Coconut Crab's snap and hit
+at tick 149. A short hop let Scout hit the Coral Crab at tick 103.
+Scout had full health at both counters.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_austronesian_islands \
+  player target/coral-crab-response.png 864x486 --renderer plane \
+  --player-at 2379,560.99994@40 --at-tick 64 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@75 --player-holds none@79 --player-holds left@86 \
+  --player-holds none@97 --player-holds attack@101 --player-holds none@102
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

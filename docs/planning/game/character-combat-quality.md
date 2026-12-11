@@ -642,6 +642,11 @@ jump the attack and hit during landing recovery. The Jaguar can retreat
 sooner. The Tiger covers more ground and leaves a longer opening.
 [Live review](enemy-patterns.md#jaguar-and-tiger).
 
+**Coconut Crab and Coral Crab.** Each crab raises its claw, snaps in the
+ground lane, and scuttles back. The larger crab takes longer to commit.
+Scout can jump both strikes and return during recovery.
+[Live review](enemy-patterns.md#coconut-crab-and-coral-crab).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

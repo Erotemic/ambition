@@ -272,6 +272,12 @@ expected semantic kind / available support
 actual value and repair guidance
 ```
 
+A boss's `retreat_scene` is a typed `cutscene_library` reference since
+2026-12-11. Playback skips an id with no script, so a misspelled scene had
+released the boss and played nothing. The boss profile schema now declares
+the reference, and the pack refuses the name at preparation, naming the
+field.
+
 This is an output contract, not a mandate to replace every domain's internal error
 type. Compose existing diagnostics at the preparation boundary. Source spans are
 used where available; compiled Rust-authored content may need owner/definition/

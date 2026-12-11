@@ -85,11 +85,6 @@ impl Plugin for AmbitionContentPlugin {
         // App-local world manifest shared by runtime and presentation readers.
         super::worlds::select(app.world_mut());
 
-        // Insert the validated item catalog lowered from this App's pack. It is
-        // App-local: a content reload publishes a new one into this App only.
-        let items = ambition_items::content_schema::lowered_item_catalog(&pack)
-            .expect("the items schema lowers its catalog for every pack that compiles")
-            .clone();
 
         // The bag exists in each composition that installs this plugin (the
         // windowed app and the headless harness): pickups and dialogue read
@@ -98,11 +93,13 @@ impl Plugin for AmbitionContentPlugin {
         // (`provider.rs`, `with_initial_inventory`), so a session of another
         // experience in this App does not begin with it.
         app.init_resource::<ambition_items::OwnedItems>();
-        app.insert_resource(items);
-        // The pause menu's equipment page: a presentation of the catalog.
-        if let Some(grid) = ambition_content_schemas::inventory_grid::lowered_inventory_grid(&pack) {
-            app.insert_resource(crate::inventory_layout::InventoryGridLayout(grid.clone()));
-        }
+        // The item catalog, the pause menu's equipment page and the encounter
+        // wave book are App-local and published from the pack by the same
+        // functions a content reload uses, so startup and reload read each
+        // file one way.
+        crate::reload::publish_item_catalog(app.world_mut(), &pack);
+        crate::reload::publish_inventory_grid(app.world_mut(), &pack);
+        crate::reload::publish_encounter_waves(app.world_mut(), &pack);
 
         // Register Ambition's adaptive music catalog under its content provider.
         #[cfg(feature = "audio")]
@@ -113,28 +110,6 @@ impl Plugin for AmbitionContentPlugin {
                 use ambition_audio::music::AdaptiveMusicCatalogAppExt;
                 app.register_adaptive_music_catalog(crate::AMBITION_CONTENT_PROVIDER, cue_catalog);
             }
-        }
-
-        // A pack with no wave source has no authored wave timelines.
-        ambition_encounter::install_encounter_waves(
-            app,
-            ambition_encounter::content_schema::lowered_encounter_waves(&pack)
-                .cloned()
-                .unwrap_or_default(),
-        );
-
-        // The CPU difficulty ladder of this binary: every room, the hosted
-        // Smash stage too, as the App-global resource it replaces did. A game
-        // that ships its own rows declares them for its mode, and the
-        // narrower scope wins there (queue CPU-LADDER).
-        {
-            use ambition_platformer2d_world::scoped_rules::DeclareRulesExt as _;
-            app.declare_rules(
-                ambition_platformer2d_world::scoped_rules::RulesScope::EveryRoom,
-                ambition_combat::brain::fighter::content_schema::lowered_fighter_brain_ladder(&pack)
-                    .cloned()
-                    .expect("the fighter-ladder schema lowers its rungs for every pack that compiles"),
-            );
         }
 
         // The rules of Ambition's own rooms. `UntaggedRooms`: in the multi-game
@@ -149,7 +124,7 @@ impl Plugin for AmbitionContentPlugin {
                 .expect("Ambition's pack has a `room_rules` source, and a pack that compiles lowers it"),
         );
 
-        crate::reload::declare_own_room_rules(app.world_mut(), &pack);
+        crate::reload::declare_pack_rules(app.world_mut(), &pack);
 
         {
             use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};

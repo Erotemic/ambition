@@ -598,24 +598,33 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                     damage: 1,
                     reach_px: 88.0,
                     knockback: 300.0,
+                    contact: None,
                 })),
                 ranged: None,
                 use_behavior: HeldUseBehavior::Auto,
             },
         );
-        // The Iron Trooper's chain gun (Castle Godwin): fast rounds from the
-        // hand, a short refire. The same shot as his action set
-        // (`evil_chain_gun` in the character catalog), as the heavy pirate's
-        // gun-sword is.
+        // The chain gun fires a burst and can strike with its housing.
         items.insert(
             "evil_chain_gun",
             HeldItemSpec {
                 id: "evil_chain_gun".into(),
-                melee: None,
+                melee: Some(MeleeActionSpec::Batter(BatterSpec {
+                    windup_s: 0.48,
+                    active_s: 0.16,
+                    recover_s: 0.32,
+                    damage: 2,
+                    reach_px: 62.0,
+                    knockback: 210.0,
+                    contact: Some(ambition_entity_catalog::VolumeShape::Rect {
+                        offset: (43.0, 13.5),
+                        half_extents: (22.0, 5.5),
+                    }),
+                })),
                 ranged: Some(
                     RangedActionSpec::pistol(620.0, 3)
                         .with_visual("pistol_round")
-                        .with_muzzle(Muzzle::Hand { ahead: 40.0 })
+                        .with_muzzle(Muzzle::Hand { ahead: 40.0, above: 8.0 })
                         .with_refire(0.18),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
@@ -632,7 +641,7 @@ static HELD_ITEMS: std::sync::LazyLock<std::collections::HashMap<&'static str, H
                 ranged: Some(
                     RangedActionSpec::pistol(640.0, 2)
                         .with_visual("pistol_round")
-                        .with_muzzle(Muzzle::Hand { ahead: 22.0 })
+                        .with_muzzle(Muzzle::Hand { ahead: 22.0, above: 0.0 })
                         .with_refire(0.42),
                 ),
                 use_behavior: HeldUseBehavior::Auto,
@@ -966,11 +975,13 @@ pub enum Muzzle {
     /// view does, and what every ranged action did before this existed.
     #[default]
     BodyOrigin,
-    /// The shooter's HAND, pushed `ahead` px along the shot. What a drawn weapon
-    /// does, so the shot leaves the barrel the player can see rather than the
-    /// fighter's midriff — and it follows the hand whether the pirate is still
-    /// mounted or has fallen off the shark.
-    Hand { ahead: f32 },
+    /// The barrel is `ahead` pixels along the shot and `above` pixels above
+    /// the grip in the body frame.
+    Hand {
+        ahead: f32,
+        #[serde(default)]
+        above: f32,
+    },
     /// A point on the BODY the action names for itself — the cannon, the mouth,
     /// the shoulder — as a fraction of body height.
     ///
@@ -1002,7 +1013,7 @@ pub enum Muzzle {
 /// exactly the split this type exists to express.
 pub fn gun_sword_discharge() -> Discharge {
     Discharge {
-        muzzle: Muzzle::Hand { ahead: 18.0 },
+        muzzle: Muzzle::Hand { ahead: 18.0, above: 0.0 },
         fire_sfx: Some("weapon.lasersword.fire".into()),
         // Visibly knocks the rider and shark back together, which is the whole
         // read on a pirate who fires while mounted.
@@ -1481,6 +1492,9 @@ pub struct BatterSpec {
     pub damage: i32,
     pub reach_px: f32,
     pub knockback: f32,
+    /// A local contact region that the item and the pose depict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact: Option<ambition_entity_catalog::VolumeShape>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]

@@ -241,6 +241,7 @@ mod tests {
             item_id: "gun_sword".into(),
             hand_world: ae::Vec2::ZERO,
             aim_world: ae::Vec2::X,
+            aim_mirrored: false,
             wielder_height: 48.0,
             room: None,
             ranged: true,

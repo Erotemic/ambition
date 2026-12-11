@@ -73,9 +73,9 @@ pub fn muzzle_world_pos(
     hand_world: ae::Vec2,
 ) -> ae::Vec2 {
     match muzzle {
-        // A drawn weapon fires from the hand whether the pirate is still
-        // mounted or has fallen off the shark.
-        ambition_characters::brain::action_set::Muzzle::Hand { ahead } => hand_world + world_dir * ahead,
+        ambition_characters::brain::action_set::Muzzle::Hand { ahead, above } => {
+            hand_world + world_dir * ahead + frame.to_world(ae::Vec2::new(0.0, -above))
+        }
         ambition_characters::brain::action_set::Muzzle::BodyOrigin => {
             origin + frame.to_world(ae::Vec2::new(0.0, -8.0))
         }
@@ -255,9 +255,8 @@ pub fn spawn_projectiles_from_brain_actions(
             .unwrap_or(ae::Vec2::new(0.0, -1.0))
             .normalize_or(ae::Vec2::new(0.0, -1.0));
         let frame = ae::AccelerationFrame::new(gravity_dir);
-        // WHERE THE SHOT LEAVES, before its direction is known: a hand muzzle
-        // is pushed along the shot from the hand, so the hand is its pivot;
-        // every other muzzle does not depend on the direction.
+        // The shot points from the barrel pivot to its target. Moving the
+        // muzzle ahead along that line does not change the aim.
         let pivot = muzzle_world_pos(
             discharge.muzzle,
             origin,
@@ -590,13 +589,12 @@ mod muzzle_tests {
         );
     }
 
-    /// A hand muzzle is `ahead` past the hand the body holds its weapon in,
-    /// along the shot. No other muzzle reads the hand.
+    /// The barrel extends along the shot from its height above the hand.
     #[test]
     fn a_hand_muzzle_is_ahead_of_the_holding_hand_along_the_shot() {
         let up_left = ae::Vec2::new(-0.6, -0.8);
         let fired = muzzle_world_pos(
-            Muzzle::Hand { ahead: 10.0 },
+            Muzzle::Hand { ahead: 10.0, above: 8.0 },
             ae::Vec2::ZERO,
             -1.0,
             HEIGHT,
@@ -604,8 +602,8 @@ mod muzzle_tests {
             ae::AccelerationFrame::new(DOWN),
             HAND,
         );
-        assert_eq!(fired, HAND + up_left * 10.0);
-        assert_eq!(at(Muzzle::Hand { ahead: 0.0 }, 1.0), HAND);
+        assert_eq!(fired, HAND + up_left * 10.0 + ae::Vec2::new(0.0, -8.0));
+        assert_eq!(at(Muzzle::Hand { ahead: 0.0, above: 0.0 }, 1.0), HAND);
         assert_ne!(at(Muzzle::BodyOrigin, 1.0), HAND);
     }
 

@@ -590,11 +590,14 @@ fn skirmisher_volley_locks_firing_lane_and_does_not_retarget() {
     };
     let mut s = snap_at(0.0, 130.0);
     s.dt = 0.25;
+    s.actor_facing = -1.0;
     let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s, &mut out);
     assert!(out.ranged_aim_held);
     let initial_aim = out.aim;
     assert!(initial_aim.x > 0.0);
+    assert_eq!(out.facing, 1.0, "turn toward the warning lane");
+    s.actor_facing = out.facing;
     // The foe runs behind the trooper DURING the warning. Both the first
     // shot and the later rounds must keep the original lane.
     s.target_pos = ae::Vec2::new(-130.0, 0.0);

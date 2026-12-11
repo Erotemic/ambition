@@ -32,9 +32,10 @@ go back.
 
 **Entrance.** From the Gate Hall, take the stairs on Euclid Street up to the
 aqueduct and walk west to Gate Bluff. The hotel stands above the deck. Its
-exterior repeats one enclosed turn with six bays and a short stair. The
-numbers at the bends mark the turns. The helix keeps the same width as it
-rises out of view.
+exterior is a gallery wound round a stone core: a level front with six bays
+(one floor), then each round bend climbs half a turn, as the stairs do in the
+game. The core shows in the gap between turns. No numbers; the helix keeps
+the same width as it rises out of view.
 
 **Addresses.** `hotel/floor/<f>`, `hotel/guest/<n>`, `hotel/courtyard/<k>`
 (canonical decimal, `game/ambition_content/src/hotel/`). Room n is on floor

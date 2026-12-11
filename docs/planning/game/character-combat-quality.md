@@ -570,6 +570,11 @@ can hit only during the bite. It stays visible through the landing so
 Scout can step in and hit it before it fades.
 [Live review](enemy-patterns.md#spectral-wolf).
 
+**Iron Trooper.** The Trooper braces and fires through one lane.
+At close range it pushes with the gun housing. Scout can jump the
+burst or step away from the shove, then hit back.
+[Live review](enemy-patterns.md#iron-trooper).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

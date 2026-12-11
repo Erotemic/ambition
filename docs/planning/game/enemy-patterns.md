@@ -111,6 +111,23 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
   --at-tick 94 --frames 22 --stride 3 --art-snapshot
 ```
 
+### Ground birds
+
+The Emu used to damage Scout on the first tick of its tell. The kick
+then ran while Scout could not take damage. The Emu now plants its
+support foot and hits with its raised foot. In The Run and on the Ridge,
+the kick took 2 HP in opposite facings on Hard. From `558,428@40` in
+The Run, Scout held left at ticks 96–104, held right at 115–119, and
+pressed attack at 121. Scout hit during recovery at tick 123 and kept
+60 HP.
+
+The two ostriches share the same kick. They take longer to commit than
+the Emu and do 4 damage on Hard. The Cassowary waits and delivers a
+6-damage kick. The Kiwi's beak, the Shoebill's bill, and the three
+kicks each have a strike region over the native contact pose. The
+Kiwi's first peck replaced the contact hit on the Trailhead. The Shoebill
+landed its bill strike on the flat review floor.
+
 ## Castle Godwin (done 2026-10-30)
 
 - **New characters:**

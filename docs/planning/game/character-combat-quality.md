@@ -495,6 +495,13 @@ reverses after a retreat, the controller uses the reach of the standing
 attack until it runs toward its target.
 [Live review](enemy-patterns.md#live-review-of-the-first-two-hunters).
 
+**Ground birds.** Body contact interrupted the Emu's own kick at the
+start of the tell. The Emu, ostriches, and Cassowary now strike with
+their raised foot. The Kiwi and Shoebill use their beaks. All six
+opponents landed their authored strike. Scout stepped out of the Emu's
+kick and struck back at full health.
+[Live review](enemy-patterns.md#ground-birds).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

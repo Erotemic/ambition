@@ -1098,6 +1098,13 @@
     // A corridor's floor in section, drawn over its solid.
     "math_hotel_corridor_floor": (),
     "math_hotel_floor_tile": (repeat_width: Some(320.0)),
+    "math_hotel_stove": (),
+    "math_hotel_dresser": (),
+    "math_hotel_kitchen_table": (),
+    "math_hotel_orange_tree_round": (),
+    "math_hotel_orange_tree_tall": (),
+    "math_hotel_courtyard_wall": (backdrop: true, repeat_width: Some(320.0)),
+    "math_hotel_courtyard_ground": (repeat_width: Some(320.0)),
     "math_hotel_armchair": (),
     "math_hotel_bed_double_claret": (),
     "math_hotel_bed_double_green": (),

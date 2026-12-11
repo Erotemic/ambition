@@ -108,13 +108,8 @@
                 presentation: None,
                 moveset: Some((
                     verbs: {
-                        "attack": "jab",
-                        "attack_air": "air_neutral",
-                        "attack_air_back": "air_back",
-                        "attack_air_down": "air_down",
-                        "attack_air_forward": "air_forward",
-                        "attack_air_up": "air_up",
-                        "attack_dash": "ninja_shadow_oni_leader_dash_attack",
+                        "attack": "oni_cleaver",
+                        "attack_dash": "oni_draw_cut",
                         "attack_down": "tilt_down",
                         "attack_forward": "tilt_forward",
                         "attack_up": "tilt_up",
@@ -136,6 +131,59 @@
                         "taunt": "ninja_shadow_oni_leader_taunt",
                     },
                     moves: [
+                        (
+                            id: "oni_cleaver",
+                            display_name: Some("Cleaver"),
+                            clip: (clip: "cleaver", fallbacks: ["slash"]),
+                            duration_s: 1.14,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.36, tag: Startup, volumes: [], motion_scale: 0.0),
+                                (start_s: 0.36, end_s: 0.42, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (36.0, -8.0), half_extents: (22.0, 8.0)),
+                                    damage: 4, knockback: 165.0, knockback_growth: Some(0.0),
+                                    launch_dir: Some((1.0, -0.13)), geometry: Sprite, depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.42, end_s: 0.48, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (30.0, 11.0), half_extents: (18.0, 14.0)),
+                                    damage: 4, knockback: 165.0, knockback_growth: Some(0.0),
+                                    launch_dir: Some((1.0, -0.13)), geometry: Sprite, depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.48, end_s: 1.14, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                                (at_s: 0.36, kind: Sfx(cue: "enemy.oni_leader.swing")),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
+                        (
+                            id: "oni_draw_cut",
+                            display_name: Some("Draw Cut"),
+                            clip: (clip: "draw_cut", fallbacks: ["slash"]),
+                            duration_s: 0.95,
+                            windows: [
+                                (start_s: 0.0, end_s: 0.25, tag: Startup, volumes: [], motion_scale: 0.0),
+                                (start_s: 0.25, end_s: 0.30, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (37.0, 14.0), half_extents: (22.0, 8.0)),
+                                    damage: 3, knockback: 145.0, knockback_growth: Some(0.0),
+                                    launch_dir: Some((1.0, -0.18)), geometry: Sprite, depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.30, end_s: 0.35, tag: Active, motion_scale: 0.0, volumes: [(
+                                    shape: Rect(offset: (39.0, 1.0), half_extents: (21.0, 7.0)),
+                                    damage: 3, knockback: 145.0, knockback_growth: Some(0.0),
+                                    launch_dir: Some((1.0, -0.18)), geometry: Sprite, depicted_by_owner: true,
+                                )]),
+                                (start_s: 0.35, end_s: 0.95, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            ],
+                            events: [
+                                (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                                (at_s: 0.15, kind: Impulse(local: (146.0, 0.0), mode: Set)),
+                                (at_s: 0.15, kind: HoldVelocity(seconds: 0.20)),
+                                (at_s: 0.25, kind: Sfx(cue: "swing.light")),
+                                (at_s: 0.35, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            ],
+                            gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                        ),
                         (
                             id: "jab",
                             display_name: None,

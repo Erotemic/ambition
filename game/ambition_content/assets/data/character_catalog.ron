@@ -4041,19 +4041,17 @@
             // 183 cm.
             standing_height: Some(70.8),
             composition: None,
-            // His own mind, the striker's numbers with a notice: he stops, points
-            // his sword at you (his notice row), then comes. It is his ONLY
-            // policy: he names no preset (the striker preset's `aggressiveness:
-            // 1.0` restated the hostility an `EnemySpawn` already means).
+            // He points his sword at the foe before he closes.
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 220.0,
-                attack_range: 36.0,
+                attack_range: 46.0,
                 patrol_effort: 0.5,
                 chase_effort: 1.0,
-                tactics: (notice_s: 0.5),
+                attack_cooldown_s: 0.26,
+                tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
             )),
-            default_action_set: "striker_swipe",
+            default_action_set: "ninja_blade",
             // Its strikes draw its own sheet (`ninja_shadow_oni_leader_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("ninja_shadow_oni_leader_strike_fx"),
             // THE BODY: the striker's chase speed (110). It makes the body

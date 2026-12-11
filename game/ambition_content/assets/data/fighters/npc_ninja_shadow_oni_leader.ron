@@ -2,6 +2,15 @@
 // where that differs from Smash's default fighter.
 (
     character: "npc_ninja_shadow_oni_leader",
+    verbs: {
+        "attack": "jab",
+        "attack_air": "air_neutral",
+        "attack_air_back": "air_back",
+        "attack_air_down": "air_down",
+        "attack_air_forward": "air_forward",
+        "attack_air_up": "air_up",
+        "attack_dash": "ninja_shadow_oni_leader_dash_attack",
+    },
     knockback_weight: Some(0.86),
     // Moves like fast on the ground and in the air, a quick short initial dash, light.
     // Shaped like Ultimate's Sheik at 0.60 strength: each number is Smash's

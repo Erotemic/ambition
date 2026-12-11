@@ -895,9 +895,13 @@ When he closes at speed, he draws the blade close and steps into a straight
 thrust. The blade supplies each hit region. The dark, eye-band, and
 blue-scarf forms share a move table and draw their own swords.
 
-In Edo on Hard, the guard cut dealt 2 at tick 83 from either side.
+The part-based character kit publishes blade samples by clip name. It
+keeps the standing hurtbox. The shared publication test checks that
+the manifest contains the active shape and the empty frame.
+
+In Edo on Hard, the guard cut dealt 2 at tick 79 from either side.
 Scout stepped away and hit during recovery at tick 115 with full health.
-In Bamboo Pass, the running thrust dealt 4 at tick 89 from either side.
+In Bamboo Pass, the running thrust dealt 4 at tick 92 from either side.
 Scout jumped it and hit at tick 113 with full health. Backing away on the
 left also left a safe return. The right edge can drop Scout into a hazard.
 In direct stage takes, both attacks hit at a requested 53 px and missed
@@ -909,6 +913,31 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-at 734,799.1@40 --at-tick 68 --frames 24 --stride 3 --art-snapshot \
   --player-holds jump@76 --player-holds none@86 --player-holds left@92 \
   --player-holds none@98 --player-holds attack@111 --player-holds none@112
+```
+
+## Oni Leader
+
+In Bamboo Pass, Zorlack used the fast stage jab as his first attack.
+Scout took 6 damage on Hard two ticks after the start of the jab.
+Zorlack now lifts his sword for an overhead cut from a planted stance.
+When he runs to close the distance, he holds the blade low and cuts up
+as he steps in. Each clip shows its own tell. Both cuts use sampled
+blade geometry.
+
+On Hard, the overhead cut dealt 8 at tick 97 from either side.
+The rising cut dealt 6 at tick 96 from the approach to his left.
+Scout stepped back from the overhead cut and hit at tick 117 with
+full health. Scout jumped the rising cut and hit at tick 123 with
+full health. In a complete fight from the right, Scout took one cut,
+followed the leader to the left, and won at tick 229 with 52 HP.
+The Smash stage uses his fighter jab, dash attack and aerial repertoire.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene ninja_bamboo_pass \
+  player target/oni-rising-cut-response.png 864x486 --renderer plane \
+  --player-at 1589,540.6@40 --at-tick 78 --frames 24 --stride 3 --art-snapshot \
+  --player-holds jump@87 --player-holds none@104 --player-holds right@111 \
+  --player-holds none@115 --player-holds attack@121 --player-holds none@122
 ```
 
 ## Shared tactics in play

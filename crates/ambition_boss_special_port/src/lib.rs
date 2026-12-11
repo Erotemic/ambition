@@ -172,6 +172,105 @@ pub enum SummonSide {
     Player,
 }
 
+// The script names the same three factions as the native request.
+impl ambition_extension_sdk::structure::Field<SummonSide> for SummonSide {
+    fn shape() -> ambition_extension_sdk::structure::Shape {
+        ambition_extension_sdk::structure::Shape::Text
+    }
+    fn put(value: &SummonSide, out: &mut Vec<u8>) {
+        wire::put_u8(out, match value { Self::Enemy => 0, Self::Boss => 1, Self::Player => 2 });
+    }
+    fn read(r: &mut WireReader<'_>) -> Result<SummonSide, WireError> {
+        Ok(match r.u8()? {
+            0 => Self::Enemy, 1 => Self::Boss, 2 => Self::Player,
+            n => return Err(WireError::BadTag(n)),
+        })
+    }
+    fn to_script(value: &SummonSide) -> ambition_extension_sdk::script::ScriptValue {
+        ambition_extension_sdk::script::ScriptValue::Text(match value {
+            Self::Enemy => "enemy", Self::Boss => "boss", Self::Player => "player",
+        }.into())
+    }
+    fn from_script(value: &ambition_extension_sdk::script::ScriptValue) -> Result<SummonSide, String> {
+        match value.as_text()? {
+            "enemy" => Ok(Self::Enemy), "boss" => Ok(Self::Boss), "player" => Ok(Self::Player),
+            other => Err(format!("unknown summon side `{other}`")),
+        }
+    }
+}
+
+ambition_extension_sdk::port_record! {
+    BossSummon {
+        label: String,
+        serial: Vec<u32>,
+        position: [f32; 2],
+        half_size: [f32; 2],
+        character_id: String,
+        health: Option<u32> = None,
+        keeps_contact_damage: bool = false,
+        side: SummonSide = SummonSide::Enemy,
+        holds: Vec<String> = Vec::new(),
+    }
+}
+ambition_extension_sdk::script_port!(BossSummonPort);
+
+ambition_extension_sdk::port_record! {
+    BossDismissSummon {
+        label: String,
+        serial: Vec<u32>,
+    }
+}
+ambition_extension_sdk::script_port!(BossDismissSummonPort);
+
+/// Read the current phase and the bodies this boss summoned in its live room.
+/// Only actual constructed bodies are included, not submitted requests.
+/// Entries are in label and serial order. Dead bodies can still be present.
+/// The adapter verifies the spawn parent as well as the feature identity.
+pub struct BossRosterPort;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BossRoster {
+    pub phase: String,
+    pub summons: Vec<BossSummonView>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BossSummonView {
+    pub label: String,
+    pub serial: Vec<u32>,
+    pub position: [f32; 2],
+    pub health: i32,
+    pub alive: bool,
+}
+
+ambition_extension_sdk::port_record! {
+    BossSummonView {
+        label: String,
+        serial: Vec<u32>,
+        position: [f32; 2],
+        health: i32,
+        alive: bool,
+    }
+}
+ambition_extension_sdk::port_record! {
+    BossRoster {
+        phase: String,
+        summons: Vec<BossSummonView>,
+    }
+}
+impl Port for BossRosterPort {
+    const KEY: PortKey = PortKey::new("ambition.boss.roster", 1);
+    const ROLE: PortRole = PortRole::Observation;
+    type Value = BossRoster;
+    fn encode(v: &BossRoster, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v, out)
+    }
+    fn decode(r: &mut WireReader<'_>) -> Result<BossRoster, WireError> {
+        ambition_extension_sdk::structure::read(r)
+    }
+}
+ambition_extension_sdk::script_port!(BossRosterPort);
+
 impl Port for BossSummonPort {
     /// Version 3 (2026-10-21): `side` replaces `on_boss_side` and can be
     /// the player's; `holds`.
@@ -312,7 +411,7 @@ impl BossSummon {
 pub mod conduct;
 pub use conduct::{
     BodyBox, BodySwing, REACH_CAP, BossMovePhase, BossConduct, BossConductPort, Predecessor, BossGuard, BossGuardPort, BossHealthFloor, BossIntangible, BossIntangiblePort, BossHealthFloorPort, BossScale, BossScalePort, BossStage, BossStagePort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
-    LimbBlow, LimbBlowPort, LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountLaunch, MountLaunchPort, MountWalk, MountWalkPort, BossDrive, BossDrivePort, BossWalkPort, BossYield, BossYieldPort, FoeLaunch, FoeLaunchPort, LiveMove, MountLimb, MountView, MountViewPort, Pose, RoomHall, Wear, WearPort, Wearer,
+    LimbBlow, LimbBlowPort, LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountLaunch, MountLaunchPort, MountWalk, MountWalkPort, BossDrive, BossDrivePort, BossWalkPort, FoeLaunch, FoeLaunchPort, LiveMove, MountLimb, MountView, MountViewPort, Pose, RoomHall, Wear, WearPort, Wearer,
 };
 
 #[cfg(test)]
@@ -357,5 +456,34 @@ mod tests {
         let mut r = WireReader::new(&out);
         assert_eq!(BossSummonPort::decode(&mut r).unwrap(), s);
         r.finish().unwrap();
+    }
+}
+
+#[cfg(test)]
+mod roster_script_tests {
+    use super::*;
+    use ambition_extension_sdk::script::ScriptPort;
+
+    #[test]
+    fn summon_and_roster_script_forms_preserve_identity() {
+        let summon = BossSummon {
+            label: "reaper_basis".into(), serial: vec![5, 2],
+            position: [320.0, 540.0], half_size: [21.0, 21.0],
+            character_id: "gram_reaper_basis_node".into(), health: Some(2),
+            keeps_contact_damage: false, side: SummonSide::Boss, holds: vec![],
+        };
+        assert_eq!(BossSummonPort::from_script(&BossSummonPort::to_script(&summon)).unwrap(), summon);
+        let dismissal = BossDismissSummon { label: summon.label.clone(), serial: summon.serial.clone() };
+        assert_eq!(BossDismissSummonPort::from_script(&BossDismissSummonPort::to_script(&dismissal)).unwrap(), dismissal);
+        let roster = BossRoster { phase: "phase2".into(), summons: vec![BossSummonView {
+            label: summon.label.clone(), serial: summon.serial.clone(), position: summon.position,
+            health: 0, alive: false,
+        }] };
+        assert_eq!(BossRosterPort::from_script(&BossRosterPort::to_script(&roster)).unwrap(), roster);
+        let mut bytes = Vec::new();
+        BossRosterPort::encode(&roster, &mut bytes);
+        let mut reader = WireReader::new(&bytes);
+        assert_eq!(BossRosterPort::decode(&mut reader).unwrap(), roster);
+        reader.finish().unwrap();
     }
 }

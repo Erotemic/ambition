@@ -78,6 +78,11 @@ pub fn install_conduct(app: &mut App) {
         // It conducts each boss; with none there is nothing to conduct.
         crate::conduct::queue_boss_conducts.run_if(any_with_component::<crate::BossEncounter>),
     );
+    app.install_extension_observation::<ambition_boss_special_port::BossRosterPort>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        crate::conduct::roster_of,
+    );
     app.install_extension_observation::<ambition_boss_special_port::MountViewPort>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
@@ -132,11 +137,6 @@ pub fn install_conduct(app: &mut App) {
         BOSS_CONDUCT,
         "ambition_boss_encounter",
         crate::conduct::drain_boss_drives.pipe(crate::conduct::drive_bosses),
-    );
-    app.install_extension_submitted_request::<ambition_boss_special_port::BossYieldPort, _>(
-        BOSS_CONDUCT,
-        "ambition_boss_encounter",
-        crate::yielding::drain_boss_yields.pipe(crate::yielding::yield_bosses),
     );
     app.install_extension_submitted_request::<ambition_boss_special_port::FoeLaunchPort, _>(
         BOSS_CONDUCT,

@@ -4,9 +4,8 @@
 //! Jon (2026-10-30): "hylberts hotel is something we should build tonight".
 //! The player walks by keys (`common::walk`) from Euclid Street through the
 //! hotel's door into the lobby, east into the corridor of rooms, on east
-//! through numbered sections (each a different section of real rooms,
-//! resolved from its address: `ambition_content::hotel`), then west back to
-//! the lobby and out to the street.
+//! through its far end (which comes back in at its near end: there is always
+//! one more room), then west back to the lobby and out to the street.
 //!
 //! In the ballroom, Monty Carlo's game show (Jon, 2026-10-30: "finish the
 //! monty hall game"): the player plays rounds by talking to him. The stage
@@ -23,8 +22,8 @@ use crate::common::world::{a_session_in, clear_the_foes, go, go_to, live_room, t
 
 const STREET: &str = "math_town_street";
 const LOBBY: &str = "math_hotel_lobby";
-/// Floor 0's corridor, off the lobby.
-const CORRIDOR: &str = "hotel/floor/0";
+const CORRIDOR: &str = "math_hotel_corridor";
+const LIFT: &str = "math_hotel_lift";
 const SPECTRAL_LANDING: &str = "math_hotel_spectral_landing";
 const SPECTRAL_SERVICE: &str = "math_hotel_service_landing";
 const REAPER_HALL: &str = "math_hotel_gram_reaper";
@@ -43,9 +42,9 @@ fn protect_the_walker(app: &mut bevy::prelude::App) {
 #[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
     use ambition_platformer2d::characters::actor::CharacterForm;
-    let mut app = a_session_in(LOBBY);
+    let mut app = a_session_in(CORRIDOR);
     protect_the_walker(&mut app);
-    go(&mut app, SPECTRAL_LANDING, Some("math_hotel_lobby_spectral"));
+    go(&mut app, SPECTRAL_LANDING, Some("math_hotel_corridor_spectral"));
     assert!(standing_walls(&mut app).contains("math_hotel_spectral_landing_lift_lock"));
     let mut cast = std::collections::BTreeSet::new();
     for room in [SPECTRAL_LANDING, "math_hotel_eigen_gallery", "math_hotel_spectral_gap", "math_hotel_shifted_suites", SPECTRAL_SERVICE] {
@@ -85,6 +84,76 @@ fn the_haunted_guests_can_hurt_a_body_in_the_gallery() {
         Keys::new(&mut app).step(Press { axis: 1.0, ..Press::default() });
     }
     panic!("the haunted guests never hurt the body beside them");
+}
+
+#[test]
+#[ignore = "dev check: Gram Reaper live guard, node destruction, and reconstitution"]
+fn a_complete_live_basis_is_required_for_the_gram_reapers_guard() {
+    use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
+    use ambition_platformer2d::characters::actor::BodyHealth;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    use bevy::prelude::{App, Entity};
+
+    fn sample(app: &mut App) -> (bool, Vec<(Entity, ae::Vec2, String)>) {
+        let world = app.world_mut();
+        let mut bosses = world.query::<(&BossConfig, &BossEncounter)>();
+        let guarded = bosses.iter(world).any(|(c, s)| c.id == REAPER && s.guarded);
+        let mut nodes = world.query::<(Entity, &FeatureId, &BodyHealth, &ae::BodyKinematics)>();
+        let live = nodes.iter(world).filter_map(|(entity, id, hp, body)| {
+            (id.0.starts_with(&format!("reaper_basis:{REAPER}:")) && hp.alive())
+                .then(|| (entity, body.pos, id.0.clone()))
+        }).collect();
+        (guarded, live)
+    }
+    let mut app = a_session_in(REAPER_HALL);
+    protect_the_walker(&mut app);
+    go_to(&mut app, ae::Vec2::new(680.0, 672.0), "the Reaper's reach");
+    let mut first = Vec::new();
+    for _ in 0..600 {
+        let (guarded, nodes) = sample(&mut app);
+        if guarded {
+            assert_eq!(nodes.len(), 3, "guard must have three observed living bodies");
+            first = nodes;
+            break;
+        }
+        app.update();
+    }
+    assert_eq!(first.len(), 3, "basis never formed");
+    let (node, at, _) = &first[0];
+    app.world_mut().write_message(HitEvent { status: None, origin: None,
+        properties: Default::default(), contact: None, pieces: Vec::new(),
+        volume: ae::Aabb::new(*at, ae::Vec2::splat(21.0)).into(),
+        damage: 99, source: HitSource::Melee, attacker: None, room: None,
+        target: HitTarget::Body(*node), mode: HitMode::Knockback, knockback: None,
+        ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
+    });
+    let mut opened = false;
+    for _ in 0..60 {
+        app.update();
+        let (guarded, nodes) = sample(&mut app);
+        if !guarded && nodes.is_empty() { opened = true; break; }
+    }
+    assert!(opened, "destroying a node did not collapse the entire basis");
+    // Allow command propagation but insist that protection cannot be
+    // restored as soon as the old 0.88 s recovery clip would have ended.
+    for _ in 0..60 {
+        app.update();
+        assert!(!sample(&mut app).0, "guard returned before the punish interval");
+    }
+    let mut restored = false;
+    for _ in 0..600 {
+        app.update();
+        let (guarded, nodes) = sample(&mut app);
+        if guarded {
+            assert_eq!(nodes.len(), 3);
+            assert!(nodes.iter().all(|(_, _, id)| first.iter().all(|(_, _, old)| id != old)),
+                "reconstitution reused a destroyed generation");
+            restored = true;
+            break;
+        }
+    }
+    assert!(restored, "replacement basis did not become protected");
 }
 
 #[test]
@@ -136,64 +205,86 @@ fn defeating_the_gram_reaper_opens_the_treasury_and_keeps_it_open() {
     assert!(!standing_walls(&mut app).contains("hylbert_reaper_treasury_seal"));
 }
 
-/// From the street into the lobby, east into floor 0's corridor, into its
-/// first room and out, and back west to the street.
 #[test]
 #[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
-fn the_ground_floor_of_hylberts_hotel_is_walked_from_the_street_and_back() {
+fn the_corridor_of_hylberts_hotel_always_has_one_more_room() {
     let mut app = a_session_in(LOBBY);
     go(&mut app, STREET, Some("math_hotel_lobby_door"));
     go(&mut app, LOBBY, Some("math_hotel_lobby_street"));
     go(&mut app, CORRIDOR, Some("math_hotel_lobby_east"));
-    go(&mut app, "hotel/guest/1", Some("guest_door_0"));
-    go(&mut app, CORRIDOR, Some("guest_room_door"));
-    go(&mut app, LOBBY, Some("corridor_west"));
-    go(&mut app, STREET, Some("math_hotel_lobby_door"));
+    // On east through its far end, twice: each time it comes back in at its
+    // near end, and it is still the corridor.
+    for lap in 0..2 {
+        go_to(&mut app, ae::Vec2::new(1540.0, 360.0), "the corridor's far end");
+        let mut came_back_in = false;
+        {
+            let mut keys = Keys::new(&mut app);
+            for _ in 0..240 {
+                keys.step(Press { axis: 1.0, ..Press::default() });
+                let world = keys.world_mut();
+                let body = world
+                    .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+                    .single(world)
+                    .expect("one primary player");
+                if world.get::<ae::BodyKinematics>(body).is_some_and(|kin| kin.pos.x < 400.0) {
+                    came_back_in = true;
+                    break;
+                }
+            }
+        }
+        assert!(came_back_in, "lap {lap}: walking east out of the corridor did not bring the player back in at its west end");
+        assert_eq!(live_room(&mut app), CORRIDOR, "lap {lap}: the far end led out of the corridor");
+    }
+    go(&mut app, LOBBY, Some("math_hotel_corridor_west"));
 }
 
-/// Talk to Hylbert at the desk and take the choice `choice`; press on
-/// through his answer.
-fn ask_hylbert(app: &mut bevy::prelude::App, choices: &[&str]) {
-    let at = {
-        let body = npc(app, "npc_davy_hylbert");
-        app.world().get::<ae::BodyKinematics>(body).expect("Hylbert stands at the desk").pos
-    };
-    go_to(app, at, "Hylbert");
-    tap(app, KeyCode::KeyF);
-    for _ in 0..30 {
-        if dialog_active(app) {
-            break;
-        }
-        app.update();
-    }
-    for choice in choices {
-        choose(app, choice);
-    }
-    for _ in 0..40 {
-        if !dialog_active(app) {
-            break;
-        }
-        tap(app, KeyCode::Space);
-    }
-}
-
-/// Hylbert sends the player to the shifting wing by the stairs chosen; a
-/// second stay of the same stairs is a new stay, recorded in the save.
+/// The lift only goes up: its car carries the rider out of the top of the
+/// shaft, the top comes back in at the bottom, and the car is waiting there.
 #[test]
 #[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
-fn hylbert_sends_the_player_to_a_new_stay_of_the_shifting_wing() {
-    use ambition_content::hotel::shifting_wing::{authored, stay_flag, WingAddress};
+fn hylberts_lift_only_goes_up() {
     let mut app = a_session_in(LOBBY);
-    for stay in 0..2 {
-        ask_hylbert(&mut app, &["What's behind the staff door?", "The north stairs."]);
-        for _ in 0..30 {
-            app.update();
-        }
-        crate::common::world::settle(&mut app);
-        assert_eq!(live_room(&mut app), WingAddress::entry(1, stay).address());
-        assert!(flag(&app, &stay_flag(1, stay)), "the save records stay {stay}");
-        go(&mut app, LOBBY, Some(authored::EXIT));
+    go(&mut app, LIFT, Some("math_hotel_lobby_lift"));
+    go(&mut app, LOBBY, Some("math_hotel_lift_door"));
+    go(&mut app, LIFT, Some("math_hotel_lobby_lift"));
+    // Onto the car (its top 68 over the bottom of the 1600-tall shaft).
+    {
+        use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+        use bevy::prelude::With;
+        let half = {
+            let mut query = app.world_mut().query_filtered::<&ae::BodyKinematics, With<PrimaryPlayer>>();
+            query.iter(app.world()).next().expect("a primary player").size().y * 0.5
+        };
+        let mut query = app.world_mut().query_filtered::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), With<PrimaryPlayer>>();
+        let world = app.world_mut();
+        let (mut cluster_item, mut motion_model) = query.iter_mut(world).next().expect("a primary player");
+        let mut clusters = cluster_item.as_clusters_mut();
+        ae::movement::transit_body(&mut motion_model, &mut clusters, ae::Vec2::new(384.0, 1600.0 - 68.0 - half - 1.0), ae::movement::TransitVelocity::Zero);
     }
+    // Rising, then low again (it came round), twice.
+    let mut laps = 0;
+    let mut was_high = false;
+    for _ in 0..60 * 40 {
+        app.update();
+        assert_eq!(live_room(&mut app), LIFT, "the lift let the rider out");
+        let world = app.world_mut();
+        let y = world
+            .query_filtered::<&ae::BodyKinematics, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+            .single(world)
+            .expect("one primary player")
+            .pos
+            .y;
+        if y < 400.0 {
+            was_high = true;
+        } else if was_high && y > 1300.0 {
+            laps += 1;
+            was_high = false;
+            if laps == 2 {
+                break;
+            }
+        }
+    }
+    assert_eq!(laps, 2, "the rider did not come round the shaft twice");
 }
 
 /// The corridor's guests talk: the barber, Furrier and Python Goras, each at

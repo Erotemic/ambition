@@ -27,16 +27,13 @@ pub fn cards_of(pack: &ambition_content_pack::PreparedContentPack) -> AreaCards 
 
 /// Insert the cards the selected pack states.
 pub(crate) fn register(app: &mut App) {
-    // The cards are the renderer's to draw; without it there is no reader.
-    #[cfg(not(feature = "render"))]
-    let _ = app;
-    #[cfg(feature = "render")]
     let pack = crate::pack::select(app.world_mut());
-    #[cfg(feature = "render")]
-    app.insert_resource(cards_of(&pack));
+    publish(app.world_mut(), &pack);
 }
 
 /// Publish a reloaded pack's cards (the reload's `area_cards` family).
+///
+/// The cards are the renderer's to draw; without it there is no reader.
 pub(crate) fn publish(world: &mut World, pack: &ambition_content_pack::PreparedContentPack) {
     #[cfg(not(feature = "render"))]
     let _ = (world, pack);

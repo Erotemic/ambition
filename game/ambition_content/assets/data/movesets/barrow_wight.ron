@@ -1,0 +1,33 @@
+// The stone head strikes near the floor. The Wight holds its feet while it recovers.
+(
+    schema_version: 1,
+    entities: [(
+        id: "barrow_wight",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "grave_marker_slam"},
+                moves: [(
+                    id: "grave_marker_slam",
+                    display_name: Some("Grave Marker Slam"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.60,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.70, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.70, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (34.0, 22.0), half_extents: (12.0, 10.0)),
+                            depicted_by_owner: true,
+                            damage: 2, knockback: 196.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.36)),
+                        )]),
+                        (start_s: 0.85, end_s: 1.60, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

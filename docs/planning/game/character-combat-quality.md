@@ -448,12 +448,25 @@ defeated the toaster during its recovery.
 
 The table lamps use the shade's light fan for their flash. The ceramic
 lamp's cabinet contact used to move Scout out of the flash. Both lamps
-now deal 2 HP with the flash in either facing. Scout jumped the brass
+now deal 2 damage with the flash in either facing. Scout jumped the brass
 flash and defeated the lamp at full health. In the Watch Crypt, a jump
 across the ceramic lamp led to the upper platform. From `1024,408@40`,
 Scout instead moved left at ticks 94–99, returned at 112–119, and pressed
 `aim_right+attack` at 121. Scout kept 60 HP and defeated the ceramic lamp
 while it recovered.
+
+**Barrow undead.** The Wight's old strike region was above the stone at
+impact. Its authored slam follows the stone down and keeps both feet
+planted through recovery. The slam took 2 HP from standing Scout on
+either side. Scout stepped out, returned after the impact, and reduced
+the Wight from 6 to 2 HP while keeping full health.
+
+In the Watch Crypt, the crawler's body used to damage Scout while it
+slid forward in its windup. Its attack now anchors the windup and moves
+with the low reach of the claw. The lunge took 1 HP from standing Scout
+in either facing. Scout crossed behind the raised hand, returned once
+the lunge stopped, and defeated the crawler with full health at the
+time of the recovery strike.
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

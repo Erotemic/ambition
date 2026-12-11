@@ -1401,7 +1401,6 @@
         // The Barrow Wight lifts its grave marker, brings it down, and pulls it off the floor.
         "barrow_wight_slam": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.64, active_s: 0.16, recover_s: 0.80, damage: 2, reach_px: 48.0)),
         ),
         "barrow_toaster_rush": (
             move_style: Walk,
@@ -1634,7 +1633,6 @@
         // A burial corpse that attacks along the ground.
         "barrow_crawler_lunge": (
             move_style: Slither,
-            melee: Some(Lunge(windup_s: 0.8, active_s: 0.14, recover_s: 1.1, damage: 1, reach_px: 40.0, step_px: 30.0)),
         ),
         // The Fascist Swordsman's sabre thrust: a short windup (the point drawn
         // back to his hip), a long reach, and a quick return to guard.
@@ -9435,13 +9433,11 @@
                 attack_range: 46.0,
                 patrol_effort: 0.25,
                 chase_effort: 0.75,
-                retreat_after_swing_s: 0.45,
                 attack_cooldown_s: 0.85,
                 shares_sightings: false,
                 tactics: (notice_s: 0.55, waits_its_turn: true),
             )),
             max_health: Some(6),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "hobford", "barrow", "armored"],
             cues: (notice: Some("enemy.skeleton.alert"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.skeleton.attack"), hit: Some("enemy.skeleton.hit")),
             barks: (
@@ -13744,7 +13740,6 @@
             default_action_set: "barrow_crawler_lunge",
             locomotion: Some((run_speed: 65.0, move_style: Slither, baseline_free_flight: Some(false))),
             abilities: Some([Walk, Attack]),
-            contact_damage: Some((strength: 0.3, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 300.0,

@@ -1,0 +1,38 @@
+// The crawler stays low and moves forward when its hand reaches out.
+(
+    schema_version: 1,
+    entities: [(
+        id: "barrow_crawler",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "burial_lunge"},
+                moves: [(
+                    id: "burial_lunge",
+                    display_name: Some("Burial Lunge"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.95,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.715, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.715, end_s: 0.91, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (29.0, 4.5), half_extents: (9.0, 8.5)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 154.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.34)),
+                        )]),
+                        (start_s: 0.91, end_s: 1.95, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.715, kind: Impulse(local: (150.0, 0.0), mode: Set)),
+                        (at_s: 0.715, kind: HoldVelocity(seconds: 0.195)),
+                        (at_s: 0.91, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

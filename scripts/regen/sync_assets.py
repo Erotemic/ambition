@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 import errno
 import fcntl
@@ -30,6 +31,8 @@ LIBRARY = "game/ambition_content_library/library.json"
 PROTOCOL = 2
 FAMILIES = ("sprites", "backgrounds", "variants", "fonts", "music", "sfx")
 SHA256 = re.compile("[0-9a-f]{64}")
+# Use a fixed limit because the store can be on a shared file system.
+BUNDLE_READERS = 8
 
 
 def amount(value, unit):
@@ -188,38 +191,48 @@ def snapshot(store, requested):
     chosen = {unit for unit in units if not requested or family(unit) in requested}
     if not chosen:
         raise ValueError("Source has no selected bundles for the requested content; destination unchanged")
-    pending = list(chosen)
     inline_pngs = set()
     progress = Progress("reading selected bundles", len(chosen))
-    while pending:
-        unit = pending.pop()
+    root = os.fspath(store.root)
+
+    def inspect(unit):
         key = units[unit]
-        if not (store.root / "bundles" / key / "manifest.json").is_file():
+        try:
+            manifest = store.bundle(key, cache=False)
+        except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as error:
             raise ValueError(f"Source store selects {unit} but bundles/{key} has no manifest; "
-                             "repair the source store before syncing from it")
-        manifest = store.bundle(key)
+                             "repair the source store before syncing from it") from error
         if manifest["unit"] != unit:
             raise ValueError(f"Bundle owner mismatch: {unit}")
-        # Follow the *selected* parents. A recorded older parent is a stale
-        # recipe, not a reason to pull the historical store.
+        # Use the selected parents. An older parent in the manifest can be stale.
         parents = set(manifest["parents"])
         parents.update(selected["files"][logical]["unit"] for logical in manifest.get("member_parents", {})
                        if logical in selected["files"])
-        for parent in parents & units.keys() - chosen:
-            chosen.add(parent)
-            pending.append(parent)
-        progress.total = len(chosen)
+        inline = []
+        directory = f"{root}/bundles/{key}"
         for logical, row in manifest_members(key, manifest):
-            member = store.root / "bundles" / key / row["path"]
+            member = f"{directory}/{row['path']}"
             status = file_status(member)
             if status is None or status.st_size != row["bytes"]:
                 raise ValueError(f"Source bundle member missing or damaged: {member}")
             if row["role"] == "runtime" and logical.endswith(".png"):
                 # Content-addressed when the member resolves to its object.
-                obj = file_status(store.root / object_name(row))
+                obj = file_status(f"{root}/{object_name(row)}")
                 if obj is None or (obj.st_dev, obj.st_ino) != (status.st_dev, status.st_ino):
-                    inline_pngs.add(f"bundles/{key}/{row['path']}")
-        progress.step()
+                    inline.append(f"bundles/{key}/{row['path']}")
+        return parents, inline
+
+    pending = chosen.copy()
+    with ThreadPoolExecutor(max_workers=BUNDLE_READERS) as readers:
+        while pending:
+            dependencies = set()
+            for parents, inline in readers.map(inspect, sorted(pending)):
+                dependencies.update(parents)
+                inline_pngs.update(inline)
+                progress.step()
+            pending = dependencies.intersection(units).difference(chosen)
+            chosen.update(pending)
+            progress.total = len(chosen)
     progress.done()
     return {"generation": selected["generation"], "units": {u: units[u] for u in sorted(chosen)},
             "inline_pngs": sorted(inline_pngs), "families": sorted(requested)}

@@ -55,9 +55,13 @@ this command: it operates on the shared library declared in each checkout.
 Use an independent destination checkout, not a worktree with a mirrored
 publication selection or bundle manifests.
 
+The source scan reads bundle metadata in parallel. Both stores check the
+selected closure on each run. A sync with only a few changed bundles can
+spend more time on store checks than on transfer.
+
 Rsync writes to `.sync-incoming/` inside the destination store. It uses normal
-incremental transfer and retains partial files, without transport compression
-or `--delete`. Newly received payloads are checked against recorded digests
+incremental transfer with compression and retains partial files. It does not
+use `--delete`. Newly received payloads are checked against recorded digests
 before installation; already accepted files are reused by identity and size
 rather than rehashed. Use the existing deep publication audit if there is a
 reason to suspect corruption of same-size accepted files. New bundle directories

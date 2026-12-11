@@ -432,6 +432,11 @@ where
         "derived.tick_parries",
         "written again in each tick's hit_reaction collect and read only by that tick's lowering",
     );
+    registrar.declare_rollback_derived_resource::<crate::extension::ProjectedArtStrikes>(
+        OWNER,
+        "derived.projected_art_strikes",
+        "filled by the boss conductor's art-strike projection and taken whole by that tick's held-strike lowering, hitstop or not",
+    );
     registrar.declare_rollback_derived_resource::<crate::rules::ResolvedCombatTuning>(
         OWNER,
         "derived.resolved_combat_tuning",

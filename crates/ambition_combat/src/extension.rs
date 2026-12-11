@@ -287,7 +287,8 @@ struct AskedHeld {
 }
 
 /// World shapes prepared by the frame owner during the conductor's lowering.
-/// The held-strike adapter consumes them in the same phase.
+/// The held-strike adapter takes them in the same phase, hitstop or not, so
+/// the buffer is empty at every tick's end.
 #[derive(Resource, Default)]
 pub struct ProjectedArtStrikes(Vec<AskedHeld>);
 
@@ -436,6 +437,12 @@ fn lower_held_damage_boxes<P: LowersIn>(
 ) {
     let boxes = outbox.drain::<HeldDamageBoxPort>(&P::PHASE);
     let rays = outbox.drain::<HeldRayPort>(&P::PHASE);
+    // Taken with the outbox's asks, so a hitstop drops them as it drops those:
+    // the buffer holds nothing between ticks, which a rewind relies on.
+    let projected = match projected_art {
+        Some(mut projected) if P::PHASE == BOSS_CONDUCT => std::mem::take(&mut projected.0),
+        _ => Vec::new(),
+    };
     // Keep the hit history through hitstop. The next gameplay step renews or releases the box.
     if time.is_some_and(|time| time.sim_dt() <= 0.0) {
         return;
@@ -459,11 +466,7 @@ fn lower_held_damage_boxes<P: LowersIn>(
             lifetime_s: s.value.lifetime_s,
         })
         .collect();
-    if P::PHASE == BOSS_CONDUCT {
-        if let Some(mut projected) = projected_art {
-            asked.append(&mut projected.0);
-        }
-    }
+    asked.extend(projected);
     for mut s in rays {
         if s.value.jump.is_some_and(|jump| !jump.is_valid()) {
             warn!("extension entry {} requested invalid ray jump settings", s.entry);

@@ -137,7 +137,7 @@ body.sweep_sample	component-canonical	SweepSample	bevy_ggrs canonical codec snap
 body.unmirrored	component-canonical	Unmirrored	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.wall	component-canonical	BodyWallState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.wallet	component-canonical	BodyWallet	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
-body.wounded_by	component-clone	WoundedBy	bevy_ggrs clone snapshot; not in the session checksum
+body.wounded_by	component-clone	WoundedBy	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 boss.attack_intent	component-canonical	BossAttackIntent	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 boss.attack_state	component-canonical	BossAttackState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 boss.capability	component-clone	BossCapability	bevy_ggrs clone snapshot; not in the session checksum
@@ -268,6 +268,7 @@ derived.portal.held_light_lines	derived	HeldLightLines	written again each tick f
 derived.portal_carves	derived	PortalCarves	rebuilt from placed portals and transit occupancy each frame
 derived.portal_host_depths	derived	PortalHostDepthsByRoom	republished from the authoritative collision world each frame
 derived.portal_passages	derived	BodyGeometry	rebuilt from placed portals and transit occupancy each frame
+derived.projected_art_strikes	derived	ProjectedArtStrikes	filled by the boss conductor's art-strike projection and taken whole by that tick's held-strike lowering, hitstop or not
 derived.resolved_attack_gesture	derived	ResolvedAttackGesture	republished from ActorControl and rollback-backed gesture history before move triggering
 derived.resolved_combat_tuning	derived	ResolvedCombatTuning	refolded from the CombatRules that govern no room over the world baseline every WorldPrep
 derived.resolved_hurtboxes	derived	ResolvedHurtboxes	recomputed from AuthoredHurtboxes plus the move and pose clocks each tick

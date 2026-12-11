@@ -293,6 +293,11 @@ const FLIGHT: ParamSpec = ParamSpec {
     kind: ParamKind::Number,
     summary: "how long it flies before it leaves the world",
 };
+const ATTACKER: ParamSpec = ParamSpec {
+    name: "attacker",
+    kind: ParamKind::Individual,
+    summary: "`@role`: the one body or object the invocation bound (`@brute_bomb`), or a placement",
+};
 const SHARE: ParamSpec = ParamSpec {
     name: "share",
     kind: ParamKind::Number,
@@ -667,6 +672,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         },
         fetch,
         Deferred { outcomes: outcomes::FETCH, cancel: DeferredCancel::Owner(cancel_directed_work) },
+    );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("actor", "wounded_by"),
+            summary: "a hit of the attacker (a body, or an object it threw) took health from a live body of the character",
+            params: &[CHARACTER, ATTACKER],
+        },
+        wounded_by,
     );
     app.publish_condition(
         ConditionDescriptor {
@@ -1528,6 +1541,25 @@ fn health_at_most(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         None => return ConditionOutcome::Unanswerable("`actor.health_at_most` takes a character".into()),
     };
     ConditionOutcome::from_bool(held, || WhyNot::new("actor.health_at_most", format!("{:?}", args[0]), "no live body is that low"))
+}
+
+fn wounded_by(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    use ambition_damage::wounds::WoundedBy;
+    let attacker = match Who::of(&args[1]) {
+        Some(Who::Body(id, _)) => id,
+        _ => return ConditionOutcome::Unanswerable("`actor.wounded_by` takes an attacker by its identity (`@role`)".into()),
+    };
+    let wounded = match Who::of(&args[0]) {
+        Some(Who::Body(id, room)) => match bound_body(world, id, room) {
+            Ok((body, _)) => world.get::<WoundedBy>(body).is_some_and(|wounds| wounds.by(attacker)),
+            Err(refusal) => return refusal,
+        },
+        Some(Who::Character(character)) => world
+            .try_query::<(&CharacterForm, &WoundedBy)>()
+            .is_some_and(|mut bodies| bodies.iter(world).any(|(worn, wounds)| worn.0.as_str() == character && wounds.by(attacker))),
+        None => return ConditionOutcome::Unanswerable("`actor.wounded_by` takes a character".into()),
+    };
+    ConditionOutcome::from_bool(wounded, || WhyNot::new("actor.wounded_by", format!("{:?}", args[0]), format!("no hit of `{attacker}` took its health")))
 }
 
 fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {

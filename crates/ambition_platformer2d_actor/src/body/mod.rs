@@ -225,6 +225,14 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         ambition_combat::targeting::init_targeting_resources(app);
 
         app.add_message::<ambition_damage::BodyHitResolved>();
+        // Who wounded each body (`actor.wounded_by`), late in the tick: every
+        // hit of the tick has resolved by then.
+        app.add_systems(
+            sim,
+            ambition_damage::wounds::remember_wounds
+                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_damage::BodyHitResolved>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Progression),
+        );
         #[cfg(feature = "causal")]
         app.add_message::<crate::causal::BodyMovementOps>();
 

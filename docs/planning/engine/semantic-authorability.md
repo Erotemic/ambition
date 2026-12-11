@@ -351,9 +351,13 @@ Step 4, done (2026-12-11):
   ledger row once it is no longer built. The raid's breach scene asks the
   barn door itself, and skips the breach for a door remembered broken; the
   native observer's door rule and the `intro_barn_door_broken` flag are
-  gone. Still native in `intro/workshop.rs`: which bomb wounded the Creator
-  (an impact between two bound roles is an event, and no question
-  remembers one), and the story objects a player may not take.
+  gone. `actor.wounded_by <character> <attacker>` answers whether a hit of
+  that exact body or object (`@brute_bomb`) took a body's health: the
+  struck body keeps its last eight wounding identities (`WoundedBy`, the
+  attacker and the projectile it threw; rollback-registered). The brute's
+  scene waits on it and records `intro_dennis_wounded` itself; the native
+  hit rule is gone. Still native in `intro/workshop.rs`: the story objects
+  a player may not take.
 - Riding witnesses moved to a pirate boarding the arena giant
   (`the_arena_giant`, `board_a_pirate`); `pirate_sky_lookout` still authors
   real riders. Fight debt 16 records the stranded scholar's two roads up.

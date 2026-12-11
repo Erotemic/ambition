@@ -196,6 +196,7 @@ pub struct BodyHitResolved {
 }
 
 pub mod ray_jump;
+pub mod wounds;
 pub mod reception;
 pub mod extension;
 

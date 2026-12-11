@@ -70,7 +70,6 @@ pub fn queue_boss_conducts(
         Option<&ActorTarget>,
         Option<&ConductedFacing>,
         Has<DrivingParticipant>,
-        Option<&ambition_combat::components::ActorAggression>,
     )>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ae::RoomGeometry>,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
@@ -102,9 +101,8 @@ pub fn queue_boss_conducts(
         return;
     }
     let mut composed = ambition_platformer2d_world::collision::ComposedRooms::default();
-    for (boss, config, attack, kin, health, encounter, target, side, driven, aggression) in &bosses {
-        // A yielded boss is out of its fight: nothing conducts it.
-        if !bound.contains(&config.behavior.id.as_str()) || crate::has_yielded(aggression) {
+    for (boss, config, attack, kin, health, encounter, target, side, driven) in &bosses {
+        if !bound.contains(&config.behavior.id.as_str()) {
             continue;
         }
         // The boss it wakes after, by placement id, in its own live room: its
@@ -124,7 +122,7 @@ pub fn queue_boss_conducts(
             Some(Predecessor { position: [at.x, at.y], size: [size.x, size.y], side: 1.0, alive: false, hall: hall_at(at) })
         };
         let predecessor = config.wakes_after.as_deref().and_then(|after| {
-            bosses.iter().find_map(|(other, other_config, _, other_kin, other_health, _, _, other_side, ..)| {
+            bosses.iter().find_map(|(other, other_config, _, other_kin, other_health, _, _, other_side, _)| {
                 (other_config.id == after && live_rooms.of(other) == live_rooms.of(boss)).then(|| Predecessor {
                     position: [other_kin.pos.x, other_kin.pos.y],
                     size: [other_kin.size().x, other_kin.size().y],
@@ -177,6 +175,55 @@ pub fn queue_boss_conducts(
                 }),
             },
         );
+    }
+}
+
+/// Read the actual summoned bodies of this boss, in its live room.
+/// Use spawn provenance, not the shared boss behavior ID, for ownership.
+pub fn roster_of(world: &World, scope: Entity) -> Option<ambition_boss_special_port::BossRoster> {
+    use ambition_boss_special_port::{BossRoster, BossSummonView};
+    use ambition_combat::components::{EncounterMob, FeatureId};
+    use ambition_platformer2d_shared_tangle::{construction::SpawnOrigin, lifecycle::InRoomInstance, sim_id::SimId};
+    let config = world.get::<BossConfig>(scope)?;
+    let encounter = world.get::<BossEncounter>(scope)?;
+    let owner = world.get::<SimId>(scope)?;
+    let room = world.get::<InRoomInstance>(scope);
+    let mut summons: Vec<BossSummonView> = world.iter_entities().filter_map(|body| {
+        if !matches!(body.get::<SpawnOrigin>(), Some(SpawnOrigin::Dynamic { parent, .. }) if parent == owner)
+            || body.get::<InRoomInstance>() != room
+            || body.get::<EncounterMob>()?.encounter_id != config.behavior.id
+        { return None; }
+        let id = &body.get::<FeatureId>()?.0;
+        let (label, serial) = summon_identity(id, &config.id)?;
+        let kin = body.get::<ae::BodyKinematics>()?;
+        let health = body.get::<BodyHealth>()?;
+        Some(BossSummonView {
+            label, serial, position: kin.pos.to_array(), health: health.current(), alive: health.alive(),
+        })
+    }).collect();
+    summons.sort_by(|a, b| (&a.label, &a.serial).cmp(&(&b.label, &b.serial)));
+    Some(BossRoster { phase: encounter.encounter_phase().label().into(), summons })
+}
+
+fn summon_identity(id: &str, boss_id: &str) -> Option<(String, Vec<u32>)> {
+    let (label, tail) = id.split_once(':')?;
+    if label.is_empty() { return None; }
+    let tail = tail.strip_prefix(boss_id)?;
+    let serial = if tail.is_empty() { Vec::new() } else {
+        tail.strip_prefix(':')?.split(':').map(str::parse::<u32>).collect::<Result<Vec<_>, _>>().ok()?
+    };
+    Some((label.into(), serial))
+}
+
+#[cfg(test)]
+mod summon_identity_tests {
+    use super::summon_identity;
+    #[test]
+    fn a_summon_identity_is_scoped_to_the_complete_boss_id() {
+        assert_eq!(summon_identity("basis:hall:reaper:12:2", "hall:reaper"), Some(("basis".into(), vec![12, 2])));
+        assert_eq!(summon_identity("basis:hall:reaper_other:12:2", "hall:reaper"), None);
+        assert_eq!(summon_identity("basis:hall:reaper:bad", "hall:reaper"), None);
+        assert_eq!(summon_identity("basis:hall:reaper", "hall:reaper"), Some(("basis".into(), vec![])));
     }
 }
 

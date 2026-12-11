@@ -817,6 +817,8 @@ pub struct HostileWieldedItemFact {
     pub item_id: String,
     pub hand_world: ae::Vec2,
     pub aim_world: ae::Vec2,
+    /// The barrel points to the left in the wielder's frame.
+    pub aim_mirrored: bool,
     pub wielder_height: f32,
     /// The live room of the thing this row draws (`LiveRooms::of`). The
     /// visual is placed by that room's geometry and stamped with it.
@@ -872,15 +874,21 @@ pub fn rebuild_hostile_wielded_items_view(
             Err(fault) => { warn!(?fault, "wielded item view map refused"); continue; }
         };
         let basis = ae::AccelerationFrame::new(down);
-        let aim_world = hand_world
-            + held_item_world_aim(control.map(|control| &control.0), kin.facing, basis)
-                * wielder_height;
+        let aim = held_item_world_aim(control.map(|control| &control.0), kin.facing, basis);
+        let aim_world = hand_world + aim * wielder_height;
+        let aim_side = aim.dot(basis.side);
+        let aim_mirrored = if aim_side.abs() <= f32::EPSILON {
+            kin.facing < 0.0
+        } else {
+            aim_side < 0.0
+        };
         view.0.push(HostileWieldedItemFact {
             pos: kin.pos,
             support,
             item_id: held_item.id().to_owned(),
             hand_world,
             aim_world,
+            aim_mirrored,
             wielder_height,
             room: live.of(entity),
             ranged: held_item.spec.ranged.is_some(),
@@ -2120,6 +2128,7 @@ mod wielded_aim_tests {
         let fact = &view.0[0];
         assert_eq!(fact.holder.body, wielder);
         assert_direction(fact.aim_world - fact.hand_world, ae::Vec2::new(0.6, -0.8));
+        assert!(!fact.aim_mirrored);
         let first_aim = fact.aim_world - fact.hand_world;
 
         // The foe crosses to the other side during the warning.
@@ -2135,6 +2144,7 @@ mod wielded_aim_tests {
         app.update();
         let fact = &app.world().resource::<HostileWieldedItemsView>().0[0];
         assert_direction(fact.aim_world - fact.hand_world, ae::Vec2::NEG_X);
+        assert!(fact.aim_mirrored);
     }
 
     /// Both held-item render roads read the body's local aim through its

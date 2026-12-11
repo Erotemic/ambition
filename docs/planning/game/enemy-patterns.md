@@ -406,6 +406,24 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds attack@100 --player-holds none@101
 ```
 
+### Iron Trooper
+
+The Trooper now turns before it braces for a burst. The grip stays below
+the barrel on both sides. The first bullet hit Scout at tick 90 to the
+west and tick 88 to the east on Hard. The gun can also shove at close
+range. Its housing supplies the strike region, which hit for 4 HP on Hard.
+Scout stepped back and hit the Trooper during the shove recovery at
+tick 93. Scout also jumped across the firing lane and struck from
+behind at tick 138. Both counters started and landed with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_barracks player target/iron-trooper-counter.png 864x486 \
+  --renderer plane --player-at 2144,680@40 --at-tick 58 --frames 31 --stride 3 \
+  --player-holds right@55 --player-holds right+jump@69 --player-holds right@96 \
+  --player-holds none@102 --player-holds left@135 --player-holds attack@136 --player-holds none@137
+```
+
 ## GNU-ton's works (2026-10-30)
 
 A puzzle level, so few enemies (Jon: "light on enemies"):

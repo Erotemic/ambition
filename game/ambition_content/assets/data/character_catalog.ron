@@ -1625,22 +1625,8 @@
         // exchange, not the stage). The move's own recovery is the cadence, so
         // the weapon has no recharge: a recharge would refuse a shot the move was
         // already accepted to fire. He has no swing of his own.
-        // The Iron Trooper's chain gun (the held item `evil_chain_gun`): fast
-        // rounds from the gun at his hip, a short refire, and a butt-first
-        // smash with it when you are close.
         "evil_chain_gun": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.34, active_s: 0.10, recover_s: 0.40, damage: 2, reach_px: 46.0)),
-            ranged: Some(Weapon((
-                style: Pistol,
-                speed: 620.0,
-                damage: 3,
-                visual: Some("pistol_round"),
-                refire_s: 0.18,
-                // Burst direction is a committed lane, not a homing stream.
-                aim_assist: None,
-                discharge: Some((muzzle: Hand(ahead: 40.0))),
-            ))),
         ),
         // The Risen Conscript's lunge and bite: slow to start, so the first
         // enemy of the castle is read before it lands, and slow to recover, so
@@ -13503,7 +13489,6 @@
             default_action_set: "evil_chain_gun",
             held_item: Some("evil_chain_gun"),
             locomotion: Some((run_speed: 170.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.7, amount: 1)),
             autonomous_profile: Some((
                 template: Skirmisher,
                 aggro_radius: 900.0,
@@ -13514,6 +13499,7 @@
                 // then provide a clear interval to close the distance.
                 ranged_volley: Some((windup_s: 0.55, firing_s: 0.78, recovery_s: 1.45)),
                 shares_sightings: true,
+                tactics: (backs_out_of_melee_gap: true),
             )),
             max_health: Some(10),
             mass: Some(6.0),

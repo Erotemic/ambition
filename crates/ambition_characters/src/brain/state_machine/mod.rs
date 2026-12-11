@@ -1169,11 +1169,11 @@ fn tick_skirmisher(
             _ => None,
         };
         if let Some(aim) = committed_aim {
-            let local_aim = snapshot.acceleration_frame().to_local(aim.normalize_or_zero());
+            let local_aim = snapshot.acceleration_frame().to_local(aim);
             out.facing = snapshot.face_toward(local_aim.x);
             // The held gun reads this same direction during the warning and
             // every shot. Do not let its visual aim track the moving target.
-            out.aim = ae::LocalAxes::from_vec(local_aim);
+            out.aim = ae::LocalAxes::from_vec(local_aim.normalize_or_zero());
         }
         return;
     }

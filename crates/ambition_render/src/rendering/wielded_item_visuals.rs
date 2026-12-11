@@ -228,6 +228,8 @@ pub(crate) fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambit
         let mut sprite = Sprite::from_image(texture);
         sprite.custom_size = Some(render_size);
         sprite.rect = Some(spec.source_rect.clone());
+        // Keep the grip below the barrel when the gun points the other way.
+        sprite.flip_y = fact.ranged && fact.aim_mirrored;
         // The art's own hand, in the frame that is drawn: the item is in it.
         // An item that fires still points at its target; one that does not
         // turns as the hand part turns, so a swing is the wielder's own row.
@@ -238,10 +240,10 @@ pub(crate) fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambit
                 bevy_angle = posed.angle();
                 // A mirrored body holds the mirror image of the item.
                 sprite.flip_y = posed.mirrored;
-                if posed.mirrored {
-                    anchor_y_norm = -anchor_y_norm;
-                }
             }
+        }
+        if sprite.flip_y {
+            anchor_y_norm = -anchor_y_norm;
         }
 
         let frame = PreparedSpriteFrame {

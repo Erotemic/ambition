@@ -104,7 +104,7 @@ pub fn attack_move_from_melee(spec: &MeleeActionSpec) -> MoveSpec {
         swing_vfx: None,
         hit_sfx: batter.map(|_| ITEM_HIT_SFX_CUE.to_string()),
     });
-    if batter.is_some() {
+    if let Some(batter) = batter {
         // The item is what the swing shows: no blade arc, and no blade row.
         attack.clip = ClipBinding {
             clip: ITEM_SWING_CLIP.to_string(),
@@ -113,6 +113,10 @@ pub fn attack_move_from_melee(spec: &MeleeActionSpec) -> MoveSpec {
         for volume in attack.windows.iter_mut().flat_map(|window| window.volumes.iter_mut()) {
             volume.vfx = None;
             volume.geometry = ambition_entity_catalog::VolumeGeometry::Moveset;
+            if let Some(contact) = batter.contact {
+                volume.shape = contact;
+                volume.depicted_by_owner = true;
+            }
         }
     }
     // Read off the built timeline, not the authored one: the prefab clamps it.

@@ -277,7 +277,7 @@ fn close(a: Vec2, b: Vec2) -> bool {
 /// The first page of the first class's atlas: the one every body of these
 /// tests takes.
 fn atlas(app: &App) -> &ImpostorAtlas {
-    app.world().resource::<RiggedImpostorAtlas>().0[0].first().expect("the impostor atlas was built")
+    app.world().resource::<RiggedImpostorAtlas>().0[0].iter().flatten().next().expect("the impostor atlas was built")
 }
 
 /// Whether the root draws its impostor: its cell of the shared atlas.
@@ -299,6 +299,7 @@ fn draws_baked(app: &App, root: Entity) -> bool {
         .resource::<RiggedImpostorAtlas>()
         .0
         .iter()
+        .flatten()
         .flatten()
         .any(|atlas| sprite.image == atlas.image);
     sprite.texture_atlas.is_some() && !on_atlas
@@ -632,12 +633,12 @@ fn each_body_has_its_own_cell() {
     let (a, b) = (cell(&app, first), cell(&app, second));
     assert_ne!(a, b);
     let pages = &app.world().resource::<RiggedImpostorAtlas>().0[0];
-    assert_eq!(pages.iter().map(|page| page.side).collect::<Vec<_>>(), [1, 2], "the second body's page");
+    assert_eq!(pages.iter().flatten().map(|page| page.side).collect::<Vec<_>>(), [1, 2], "the second body's page");
     // Each body's parts stand in its own cell.
     for root in [first, second] {
         let owner = owner(&app, root);
         let impostor = app.world().get::<RiggedPresentation>(owner).unwrap().impostor.expect("an impostor cell");
-        let page = &app.world().resource::<RiggedImpostorAtlas>().0[0][impostor.page];
+        let page = app.world().resource::<RiggedImpostorAtlas>().page(&impostor).unwrap();
         let at = app.world().get::<Transform>(owner).unwrap().translation.truncate();
         assert_eq!(at, page.cell_feet(impostor.cell, impostor.feet));
     }
@@ -652,7 +653,10 @@ fn each_body_has_its_own_cell() {
             .id()
     };
     settle(&mut app);
-    assert_eq!(cell(&app, third), a, "the freed cell was not reused");
+    let c = cell(&app, third);
+    assert_eq!(c.0, b.0, "the new body must use space in the existing page");
+    assert_ne!(c.1, b.1);
+    assert!(app.world().resource::<RiggedImpostorAtlas>().0[0][a.0].is_none());
 }
 
 #[test]
@@ -737,14 +741,14 @@ fn a_class_with_every_cell_taken_opens_a_page() {
         roots.push(spawn(&mut app));
     }
     settle(&mut app);
-    let targets = |app: &App| app.world().resource::<RiggedImpostorAtlas>().0[0].iter().map(|page| page.image.clone()).collect::<Vec<_>>();
+    let targets = |app: &App| app.world().resource::<RiggedImpostorAtlas>().0[0].iter().flatten().map(|page| page.image.clone()).collect::<Vec<_>>();
     let before = targets(&app);
     assert_eq!(before.len(), 2, "five bodies fill a page of one cell and a page of four");
     // A sixth opens a third page; the first two are untouched.
     roots.push(spawn(&mut app));
     settle(&mut app);
     let pages = &app.world().resource::<RiggedImpostorAtlas>().0[0];
-    assert_eq!(pages.iter().map(|page| page.side).collect::<Vec<_>>(), [1, 2, 4]);
+    assert_eq!(pages.iter().flatten().map(|page| page.side).collect::<Vec<_>>(), [1, 2, 4]);
     assert_eq!(targets(&app)[..2], before[..], "a page was rebuilt for a later body");
     let mut per_page = [0; 3];
     for root in &roots {
@@ -752,7 +756,7 @@ fn a_class_with_every_cell_taken_opens_a_page() {
         assert!(sprite.image != NO_BAKED_IMAGE, "a body drawn from parts alone draws no image");
         let owner = owner(&app, *root);
         let impostor = app.world().get::<RiggedPresentation>(owner).unwrap().impostor.expect("an impostor cell");
-        let page = &app.world().resource::<RiggedImpostorAtlas>().0[0][impostor.page];
+        let page = app.world().resource::<RiggedImpostorAtlas>().page(&impostor).unwrap();
         assert!(
             sprite.image == page.image
                 && sprite.texture_atlas.as_ref().map(|frame| frame.index) == Some(impostor.cell as usize),
@@ -766,13 +770,13 @@ fn a_class_with_every_cell_taken_opens_a_page() {
     assert_eq!(per_page, [1, 4, 1]);
     // The third page stands to the right of the second.
     let pages = &app.world().resource::<RiggedImpostorAtlas>().0[0];
-    assert!(pages[2].cell_feet(0, Vec2::ZERO).x >= 2.0 * IMPOSTOR_PAGE_STEP);
+    assert!(pages[2].as_ref().unwrap().cell_feet(0, Vec2::ZERO).x >= 2.0 * IMPOSTOR_PAGE_STEP);
 
     // Each page renders for its own cells only: a frame with no change rests
     // every page, and a new frame of the body on the third page runs that
     // page's cameras and no other's.
     let active = |app: &App, page: usize| {
-        let cameras = &app.world().resource::<RiggedImpostorAtlas>().0[0][page].cameras;
+        let cameras = &app.world().resource::<RiggedImpostorAtlas>().0[0][page].as_ref().unwrap().cameras;
         cameras.iter().map(|camera| app.world().get::<Camera>(*camera).unwrap().is_active).collect::<Vec<_>>()
     };
     app.update();
@@ -782,6 +786,62 @@ fn a_class_with_every_cell_taken_opens_a_page() {
     app.update();
     assert!(!active(&app, 2).contains(&false), "the third page rests while its body changes");
     assert!(!active(&app, 0).contains(&true) && !active(&app, 1).contains(&true), "another page renders for a body of the third");
+}
+
+#[test]
+fn simultaneous_large_bodies_allocate_one_cell_each_and_release_empty_pages() {
+    let sprites = ambition_sprite_sheet::test_support::shared_sprites();
+    let mut flipbook = RiggedSpriteAsset::baked(&sprites, "pirate_raider").unwrap();
+    flipbook.frame_size = UVec2::splat(1000);
+    let sheet = raider_with(&sprites, Some(flipbook));
+    let (mut app, first) = app_with(&sprites, true, sheet.clone());
+    app.init_resource::<Assets<Mesh>>().init_resource::<Assets<ImpostorUnpremultiply>>();
+    let feet = Vec2::new(sheet.spec.feet_anchor_x, sheet.spec.feet_anchor_y);
+    let spawn = |app: &mut App| {
+        let (sprite, anchor, animator) = build_character_presentation_with_render_size(&sheet, RENDER, Anchor(feet));
+        app.world_mut()
+            .spawn((sprite, anchor, animator, Transform::default(), Visibility::Inherited))
+            .id()
+    };
+    let mut roots = [first; 6];
+    for root in &mut roots[1..] {
+        *root = spawn(&mut app);
+    }
+    settle(&mut app);
+    let cell = |app: &App, root| {
+        app.world().get::<RiggedPresentation>(owner(app, root)).unwrap().impostor.unwrap()
+    };
+    roots.sort_by_key(|root| cell(&app, *root).page);
+    let page = |app: &App, cell| {
+        let page = app.world().resource::<RiggedImpostorAtlas>().page(&cell).unwrap();
+        (page.image.id(), page.premultiplied.id(), page.cameras.clone())
+    };
+    let images = app.world().resource::<Assets<Image>>();
+    let mut outputs = HashSet::new();
+    for root in roots {
+        let (straight, premultiplied, _) = page(&app, cell(&app, root));
+        for image in [straight, premultiplied] {
+            assert!(outputs.insert(image));
+            assert_eq!(images.get(image).unwrap().size(), UVec2::splat(1152));
+        }
+        assert_eq!(app.world().get::<Sprite>(root).unwrap().image.id(), straight);
+    }
+
+    let removed = cell(&app, roots[1]);
+    let (_, _, cameras) = page(&app, removed);
+    let last = cell(&app, roots[5]);
+    let (last_image, _, _) = page(&app, last);
+    app.world_mut().despawn(roots[1]);
+    app.update();
+    assert!(app.world().resource::<RiggedImpostorAtlas>().page(&removed).is_none());
+    assert!(cameras.iter().all(|camera| app.world().get::<Camera>(*camera).is_none()));
+    assert_eq!(page(&app, cell(&app, roots[5])).0, last_image);
+
+    let replacement = spawn(&mut app);
+    settle(&mut app);
+    assert_eq!(cell(&app, replacement).page, removed.page);
+    assert!(!outputs.contains(&page(&app, cell(&app, replacement)).0));
+    assert_eq!(page(&app, cell(&app, roots[5])).0, last_image);
 }
 
 /// The text with the entry `"key": <open>..<close>` removed: from the key to
@@ -901,7 +961,7 @@ fn a_cell_cleared_while_its_body_drew_baked_is_redrawn_when_it_returns() {
     let presentation = |app: &App, root| app.world().get::<RiggedPresentation>(owner(app, root)).unwrap().impostor.expect("an impostor cell");
     let (pa, pb) = (presentation(&app, a), presentation(&app, b));
     assert_eq!((pa.class, pa.page), (pb.class, pb.page), "the premise: both bodies share a page");
-    let generation = |app: &App| app.world().resource::<RiggedImpostorAtlas>().0[pa.class][pa.page].generation;
+    let generation = |app: &App| app.world().resource::<RiggedImpostorAtlas>().page(&pa).unwrap().generation;
     let settled = generation(&app);
     app.update();
     assert_eq!(generation(&app), settled, "nothing changed: the page does not render");
@@ -1681,6 +1741,7 @@ fn a_blink_row_warps_its_bodys_cell_and_a_sheet_with_its_own_blink_keeps_it() {
         .0
         .iter()
         .flatten()
+        .flatten()
         .any(|atlas| atlas.cells.warp.iter().any(|warp| *warp != Vec4::ZERO));
     assert!(!warped, "a sheet with its own blink got the engine's on top of it");
 }
@@ -1888,7 +1949,7 @@ fn a_large_frame_takes_a_cell_of_its_size() {
     assert_eq!(impostor.class, 1);
     let atlases = &app.world().resource::<RiggedImpostorAtlas>().0;
     assert!(atlases[0].is_empty(), "the first atlas was built for a body that does not fit it");
-    let atlas = atlases[1].first().expect("the second atlas");
+    let atlas = atlases[1].iter().flatten().next().expect("the second atlas");
     assert_eq!(atlas.cell_size(), 576.0);
     let sprite = app.world().get::<Sprite>(root).unwrap();
     assert!(sprite.image == atlas.image, "the root does not draw the second atlas");

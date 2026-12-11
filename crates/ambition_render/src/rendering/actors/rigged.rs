@@ -36,10 +36,9 @@
 //! composited body is a cell of a shared target. One camera draws the changed
 //! region of a page in one pass. There is one atlas per cell size
 //! ([`IMPOSTOR_CELL_CLASSES`]): a body takes the smallest cell its frame fits.
-//! When every cell of a class is taken, the class opens one more PAGE, one
-//! growth step larger than the last; a page never regrows, so a body already
-//! composited keeps its target, and the last page of a class is retired once
-//! its last body leaves. The private camera draws
+//! When every cell of a class is taken, the class opens a page. The page keeps
+//! its size while a body uses it. An empty page releases its targets without
+//! moving other bodies. The private camera draws
 //! [`RIGGED_IMPOSTOR_LAYER`], and the cells stand far below any world
 //! ([`impostor_cell_feet`]).
 //!
@@ -175,29 +174,15 @@ pub fn impostor_margin(flipbook: &ambition_sprite_sheet::character::rigged::Rigg
 /// The fringe, in sheet pixels, a resampled part's border adds past its quad.
 pub const IMPOSTOR_FRINGE: f32 = 2.0;
 
-/// The cell sizes of the impostor atlases, in sheet pixels (one texel each),
-/// smallest first, with the most cells per side each atlas grows to. A frame
-/// with its margins: the player robot's 288 x 288, Mary-O's 192 x 224 and a
-/// pirate's about 135 x 146 take the first; Noether's 528 x 560 the second;
-/// the Perfect Cellular Automaton's 686 x 878 the third; Wolfenstein's
-/// 956 x 956 the fourth (a 924 px frame at the game's texel density: in the
-/// third, his hit flash had no image and showed nothing, 2026-10-19).
-///
-/// A page of the first grows to 6 x 6 = 36 bodies (two 1728-texel targets,
-/// about 24 MB); a page of a larger one to 4 x 4 (2304 and 3584 texels a
-/// side), or 3 x 3 for the largest (3456), for the few large bodies a room
-/// has. The first page is one cell,
-/// made for the first body that needs it; each page after is one step larger
-/// than the last (1, 2, 4, then its most), opened when every cell is taken.
-///
-/// ⛔ GROWN, NOT SIZED FOR THE MOST. Every frame the cameras clear and the
-/// un-premultiplying quad shades the whole target: at 6 x 6 that cost a single
-/// rigged body 13 ms on llvmpipe (measured 2026-10-02), against a quarter of
-/// that for the one cell it needs.
-pub const IMPOSTOR_CELL_CLASSES: [(f32, u32); 4] = [(288.0, 6), (576.0, 4), (896.0, 4), (1152.0, 3)];
+/// Cell sizes in sheet pixels, from smallest to largest.
+pub const IMPOSTOR_CELL_CLASSES: [f32; 4] = [288.0, 576.0, 896.0, 1152.0];
+
+/// Each page uses two output textures. Bevy also allocates full-size scratch
+/// textures for its cameras, even when a camera draws a smaller viewport.
+const IMPOSTOR_MAX_PAGE_EDGE: u32 = 2048;
 
 /// The smallest cell, the one most bodies take.
-pub const IMPOSTOR_CELL: f32 = IMPOSTOR_CELL_CLASSES[0].0;
+pub const IMPOSTOR_CELL: f32 = IMPOSTOR_CELL_CLASSES[0];
 
 /// The most cells per side any atlas grows to.
 pub const IMPOSTOR_MAX_CELLS_PER_SIDE: u32 = 6;
@@ -206,18 +191,19 @@ pub const IMPOSTOR_MAX_CELLS_PER_SIDE: u32 = 6;
 /// on each side, or `None` when it fits none.
 pub fn impostor_cell_class(frame_size: Vec2, margin: f32) -> Option<usize> {
     let needed = (frame_size + Vec2::splat(2.0 * margin)).max_element();
-    IMPOSTOR_CELL_CLASSES.iter().position(|(cell, _)| needed <= *cell)
+    IMPOSTOR_CELL_CLASSES.iter().position(|cell| needed <= *cell)
 }
 
 /// The next page size after `side` cells per side, for a page below its
 /// `most`.
 fn grown(side: u32, most: u32) -> u32 {
-    match side {
+    let next = match side {
         0 => 1,
         1 => 2,
-        2 => 4.min(most),
+        2 => 4,
         _ => most,
-    }
+    };
+    next.min(most)
 }
 
 /// The top left of the first page's cell grid, far below any world. Small
@@ -227,12 +213,12 @@ fn grown(side: u32, most: u32) -> u32 {
 /// [`IMPOSTOR_PAGE_STEP`] to the right.
 const IMPOSTOR_ORIGIN: Vec2 = Vec2::new(0.0, -65_536.0);
 
-/// Between two classes' grids: more than the largest atlas (3584 texels), so
+/// Between two classes' grids: more than the page width, so
 /// no camera sees another class's cells.
 const IMPOSTOR_CLASS_STEP: f32 = 8192.0;
 
 /// Between two pages of a class: more than a page and its un-premultiplying
-/// quad ([`IMPOSTOR_QUAD_OFFSET`] plus 3584 texels), so no camera sees another
+/// quad ([`IMPOSTOR_QUAD_OFFSET`] plus the page width), so no camera sees another
 /// page's cells. The sixteenth page stands at x = 245,760, where the `f32`
 /// step is 1/64 px.
 const IMPOSTOR_PAGE_STEP: f32 = 16_384.0;
@@ -284,16 +270,16 @@ pub fn retire_rigged_presentation(
 /// cells are taken. A class has no page until the first rigged body of its
 /// class binds.
 #[derive(Resource, Default, Debug)]
-pub struct RiggedImpostorAtlas(pub [Vec<ImpostorAtlas>; IMPOSTOR_CELL_CLASSES.len()]);
+pub struct RiggedImpostorAtlas(pub [Vec<Option<ImpostorAtlas>>; IMPOSTOR_CELL_CLASSES.len()]);
 
 impl RiggedImpostorAtlas {
     /// The page `impostor` names.
     pub fn page(&self, impostor: &Impostor) -> Option<&ImpostorAtlas> {
-        self.0[impostor.class].get(impostor.page)
+        self.0[impostor.class].get(impostor.page)?.as_ref()
     }
 
     fn give(&mut self, impostor: &Impostor) {
-        if let Some(page) = self.0[impostor.class].get_mut(impostor.page) {
+        if let Some(Some(page)) = self.0[impostor.class].get_mut(impostor.page) {
             page.give(impostor.cell);
         }
     }
@@ -350,7 +336,7 @@ impl ImpostorAtlas {
 
     /// Its cells' size in sheet pixels.
     pub fn cell_size(&self) -> f32 {
-        IMPOSTOR_CELL_CLASSES[self.class].0
+        IMPOSTOR_CELL_CLASSES[self.class]
     }
 
     fn give(&mut self, cell: u32) {
@@ -377,7 +363,7 @@ fn include_region(region: &mut Option<URect>, next: URect) {
 pub fn impostor_cell_feet(class: usize, page: usize, side: u32, cell: u32, feet: Vec2) -> Vec2 {
     let side = side.max(1);
     let (column, row) = (cell % side, cell / side);
-    let size = IMPOSTOR_CELL_CLASSES[class].0;
+    let size = IMPOSTOR_CELL_CLASSES[class];
     let top_left = impostor_grid_origin(class, page) + Vec2::new(column as f32, -(row as f32)) * size;
     top_left + Vec2::new(feet.x, -feet.y)
 }
@@ -1238,7 +1224,7 @@ fn set_page_region(camera: &mut Camera, transform: &mut Transform, atlas: &Impos
 /// Build page `page` of the class-`class` atlas `cells` per side: its two
 /// targets, its layout, its cameras and its un-premultiplying quad.
 fn build_atlas(commands: &mut Commands, assets: &mut ImpostorAssets, class: usize, page: usize, cells: u32) -> ImpostorAtlas {
-    let cell = IMPOSTOR_CELL_CLASSES[class].0;
+    let cell = IMPOSTOR_CELL_CLASSES[class];
     let side = cells as f32 * cell;
     let texels = UVec2::splat(side as u32);
     let images = assets.images.as_deref_mut().expect("checked by the binder");
@@ -1331,24 +1317,37 @@ fn build_atlas(commands: &mut Commands, assets: &mut ImpostorAssets, class: usiz
 }
 
 /// A cell of class `class` for a body, as `(page, cell, fresh)`: a free cell
-/// of any page, else the first cell of a new page one growth step larger than
-/// the last (`fresh`: its cameras are spawned with this frame's commands, so
-/// it cannot render until the next frame).
+/// of any page, else the first cell of a new page. A fresh page waits until
+/// the next frame for its cameras.
 ///
 /// ⛔ A PAGE NEVER REGROWS. Composition is on demand, so a cell is taken in
 /// the middle of play; regrowing a page in place made a new blank target for
 /// every body already drawn in it, and each showed nothing for a frame.
 fn take_cell(commands: &mut Commands, assets: &mut ImpostorAssets, class: usize) -> (usize, u32, bool) {
     let pages = &mut assets.atlas.0[class];
-    if let Some(taken) = pages.iter_mut().enumerate().find_map(|(page, atlas)| atlas.take().map(|cell| (page, cell))) {
-        return (taken.0, taken.1, false);
+    if let Some((page, cell)) = pages.iter_mut().flatten().find_map(|atlas| {
+        let cell = atlas.take()?;
+        Some((atlas.page, cell))
+    }) {
+        return (page, cell, false);
     }
-    let most = IMPOSTOR_CELL_CLASSES[class].1;
-    let page = pages.len();
-    let side = grown(pages.last().map_or(0, |last| last.side), most);
+    let most = (IMPOSTOR_MAX_PAGE_EDGE / IMPOSTOR_CELL_CLASSES[class] as u32)
+        .clamp(1, IMPOSTOR_MAX_CELLS_PER_SIDE);
+    let vacant = pages.iter().position(Option::is_none);
+    let page = vacant.unwrap_or(pages.len());
+    let side = if vacant.is_some() {
+        1
+    } else {
+        grown(pages.iter().flatten().map(|atlas| atlas.side).max().unwrap_or(0), most)
+    };
     let mut atlas = build_atlas(commands, assets, class, page, side);
     let cell = atlas.take().expect("a new page has a free cell");
-    assets.atlas.0[class].push(atlas);
+    let pages = &mut assets.atlas.0[class];
+    if let Some(slot) = pages.get_mut(page) {
+        *slot = Some(atlas);
+    } else {
+        pages.push(Some(atlas));
+    }
     (page, cell, true)
 }
 
@@ -1918,7 +1917,7 @@ fn drive_rigged_presentations(
                  directly and its readers see no image",
                 presentation.target,
                 flipbook.frame_size,
-                IMPOSTOR_CELL_CLASSES[IMPOSTOR_CELL_CLASSES.len() - 1].0,
+                IMPOSTOR_CELL_CLASSES[IMPOSTOR_CELL_CLASSES.len() - 1],
             );
         }
         let composited = match class {
@@ -1962,17 +1961,18 @@ fn drive_rigged_presentations(
             presentation.layers = layers;
         }
     }
-    // ⛔ AN EMPTY PAGE AT THE END OF ITS CLASS IS RETIRED: its cameras and quad
-    // despawned, its targets dropped with their handles. Composition is
-    // transient; a portal room or a brawl would otherwise hold its pages (two
-    // targets up to 1728 or 3584 texels a side each) for the rest of the
-    // session. Only the last page goes, so every body keeps its page number.
+    // Keep the indices of occupied pages when a body releases an empty page.
     for pages in &mut impostors.atlas.0 {
-        while pages.last().is_some_and(|page| !page.taken.contains(&true)) {
-            let page = pages.pop().expect("checked");
-            for entity in &page.entities {
-                commands.entity(*entity).try_despawn();
+        for slot in pages.iter_mut() {
+            if slot.as_ref().is_some_and(|page| !page.taken.contains(&true)) {
+                let page = slot.take().expect("an empty page");
+                for entity in page.entities {
+                    commands.entity(entity).try_despawn();
+                }
             }
+        }
+        while pages.last().is_some_and(Option::is_none) {
+            pages.pop();
         }
     }
     let ImpostorAssets { atlas: mut atlases, layouts, materials, gpu, gpu_images, .. } = impostors;
@@ -1984,9 +1984,23 @@ fn drive_rigged_presentations(
     // a few dozen bodies redrew every atlas — 4 targets up to 2304 x 2304, and
     // their un-premultiplied twins — at 110 ms a frame on a software
     // rasterizer against 9.6 ms baked (2026-10-03).
-    let mut drawing: [Vec<bool>; IMPOSTOR_CELL_CLASSES.len()] =
-        std::array::from_fn(|class| vec![false; atlases.0[class].len()]);
-    let mut pending_images = drawing.clone();
+    struct PageFrame {
+        drawing: bool,
+        images_pending: bool,
+        cells: ImpostorCellOpacity,
+    }
+    let mut frames: [Vec<Option<PageFrame>>; IMPOSTOR_CELL_CLASSES.len()] = std::array::from_fn(|class| {
+        atlases.0[class]
+            .iter()
+            .map(|slot| {
+                slot.as_ref().map(|atlas| PageFrame {
+                    drawing: false,
+                    images_pending: false,
+                    cells: ImpostorCellOpacity::opaque(atlas.side, atlas.cell_size()),
+                })
+            })
+            .collect()
+    });
     let changed_images: HashSet<_> = if let Some(events) = image_events.as_deref() {
         image_cursor.read(events).filter_map(|event| match event {
             AssetEvent::Added { id } | AssetEvent::Modified { id } => Some(*id),
@@ -1995,9 +2009,6 @@ fn drive_rigged_presentations(
     } else {
         HashSet::new()
     };
-    let mut cells: [Vec<ImpostorCellOpacity>; IMPOSTOR_CELL_CLASSES.len()] = std::array::from_fn(|class| {
-        atlases.0[class].iter().map(|atlas| ImpostorCellOpacity::opaque(atlas.side, atlas.cell_size())).collect()
-    });
     // The bodies drawn into their page this frame: if the page renders, their
     // cells hold this frame's draws under its new generation.
     let mut drawn_into: Vec<(Entity, usize, usize)> = Vec::new();
@@ -2041,7 +2052,7 @@ fn drive_rigged_presentations(
             }
             if let Some(impostor) = presentation.impostor {
                 if presentation.shown.take().is_some() {
-                    if let Some(atlas) = atlases.0[impostor.class].get_mut(impostor.page) {
+                    if let Some(Some(atlas)) = atlases.0[impostor.class].get_mut(impostor.page) {
                         include_region(&mut atlas.source_changes, cell_region(impostor.cell, atlas.side));
                     }
                 }
@@ -2088,16 +2099,17 @@ fn drive_rigged_presentations(
         let Some(atlas) = atlases.page(&impostor) else {
             continue;
         };
-        drawing[class][page] = true;
+        let frame = frames[class][page].as_mut().expect("a frame for each page");
+        frame.drawing = true;
         let source_image_changed = presentation.pages.pages.iter().any(|image| changed_images.contains(&image.id()));
-        pending_images[class][page] |= gpu.is_some() && gpu_images.as_deref().is_none_or(|ready|
+        frame.images_pending |= gpu.is_some() && gpu_images.as_deref().is_none_or(|ready|
             presentation.pages.pages.iter().any(|image| !ready.is_prepared(image.id().untyped())));
         // The body's warp and how far through it this frame is.
         match preview.or_else(|| body_warp(animator, &flipbook, row, performed)) {
             // The warp fades its slivers itself: the row's own fade, which a
             // sheet authored before the warp was the engine's, is not applied
             // a second time.
-            Some((warp, progress)) => cells[class][page].set_warp(
+            Some((warp, progress)) => frame.cells.set_warp(
                 impostor.cell,
                 warp,
                 progress,
@@ -2106,12 +2118,12 @@ fn drive_rigged_presentations(
             ),
             None => {
                 if row.is_some() {
-                    cells[class][page].set(impostor.cell, sample.frame_opacity);
+                    frame.cells.set(impostor.cell, sample.frame_opacity);
                 }
             }
         }
         if let Some(shift) = color_shift {
-            cells[class][page].set_shift(impostor.cell, shift);
+            frame.cells.set_shift(impostor.cell, shift);
         }
         // Its cell's place, at one unit a sheet pixel. ⛔ THE WHOLE TRANSFORM:
         // a body drawn directly the frame before left its owner scaled to world
@@ -2194,14 +2206,16 @@ fn drive_rigged_presentations(
             write_slots(&presentation, draws, &mut slots, |draw| part_color(draw, LinearRgba::WHITE));
         }
         if slots_changed || source_image_changed {
-            let atlas = &mut atlases.0[class][page];
+            let atlas = atlases.0[class][page].as_mut().expect("the body has a page");
             include_region(&mut atlas.source_changes, cell_region(impostor.cell, atlas.side));
         }
     }
     let mut materials = materials.map(|materials| materials.into_inner());
-    for (class, (pages, cells)) in atlases.0.iter_mut().zip(cells).enumerate() {
-        for (page, (atlas, cells)) in pages.iter_mut().zip(cells).enumerate() {
-            let drawing = drawing[class][page];
+    for (pages, frames) in atlases.0.iter_mut().zip(frames) {
+        for (atlas, frame) in pages.iter_mut().zip(frames) {
+            let (Some(atlas), Some(PageFrame { drawing, images_pending, cells })) = (atlas, frame) else {
+                continue;
+            };
             if gpu.is_none() || atlas.pass_ready.is_finish_ready(atlas.finish_revision) {
                 atlas.finish_region = None;
             }
@@ -2222,7 +2236,6 @@ fn drive_rigged_presentations(
                 }
                 atlas.cells = cells;
             }
-            let images_pending = pending_images[class][page];
             let whole_page = URect { min: UVec2::ZERO, max: UVec2::splat(atlas.side) };
             let needs_full_source = atlas.generation == 0
                 || changed_images.contains(&atlas.image.id()) || changed_images.contains(&atlas.premultiplied.id())
@@ -2275,7 +2288,7 @@ fn drive_rigged_presentations(
         }
     }
     for (owner, class, page) in drawn_into {
-        let Some(generation) = atlases.0[class].get(page).map(|atlas| atlas.generation) else {
+        let Some(generation) = atlases.0[class].get(page).and_then(Option::as_ref).map(|atlas| atlas.generation) else {
             continue;
         };
         if let Ok((_, _, mut presentation, _, _, _)) = owners.get_mut(owner) {

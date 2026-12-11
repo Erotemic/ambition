@@ -122,7 +122,7 @@ impl PageWork {
 
         let atlases = world.resource::<RiggedImpostorAtlas>();
         self.target_bytes = 0;
-        for page in atlases.0.iter().flatten() {
+        for page in atlases.0.iter().flatten().flatten() {
             let [source, finish] = page.cameras.as_slice() else { continue };
             for (entity, source_pass) in [(*source, true), (*finish, false)] {
                 let Some(camera) = world.get::<Camera>(entity) else { continue };

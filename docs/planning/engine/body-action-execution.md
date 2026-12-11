@@ -8,10 +8,9 @@ through `MoveRequest::select` and `resolve_press`, with one fallback
 kit's own branches are deleted. The out-of-shield gate is read by the kit
 (2026-12-02). The run and pogo were closed on 2026-12-05. ACT2's dilated
 reaction clock landed with its native acceptance on 2026-12-04. One open
-finding is a feel decision, not a forecast one: an attack held back by the
-raised guard is lost, because the drop lag outlasts the action buffer by
-a tick (filed as Q193 in
-[awaiting-maintainer-decision](../awaiting-maintainer-decision.md#q193--is-an-attack-pressed-as-the-guard-comes-down-delayed-or-lost)). ACT3 (floor recovery) stays below flagship work; see its
+finding was a feel decision, ruled 2026-12-11 (Q193): an attack pressed as
+the guard comes down is buffered through the guard's release. It landed
+the same day: the drop lag holds the body's buffer clock (below). ACT3 (floor recovery) stays below flagship work; see its
 selection.
 **Selection:** ACT1/ACT2 are shared correctness work under
 [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
@@ -595,6 +594,15 @@ behaviour change, not a truer forecast. The truthful forecast needs a
 legality that says "startable when the guard drops" (or names the grab a
 held-shield press becomes). Until then the kit does not read the gate. Affordability is still
 offered per binding through `MoveAdmission::offer` (step 2).
+
+*Resolved 2026-12-11 (Q193).* While the guard's drop lag runs,
+`buffer_combat_action_presses` does not age the body's buffered presses, so
+a press made during or just before the release lives until the lock ends,
+and `trigger_moveset_moves` decides then. A lock a hit imposes (shieldstun,
+a break, recoil) still ages the window. Witness:
+`a_press_during_the_guards_release_outlives_the_buffer_window`, which has a
+no-release control. The combat library (933) and 69 shield, smash and
+buffer `app_it` tests pass. The 2026-12-02 record follows.
 
 *Drop lag outlasts the buffer (read 2026-12-02).* Letting go of the guard
 lowers it at once (`active` false) and charges `drop_lag_timer`, which

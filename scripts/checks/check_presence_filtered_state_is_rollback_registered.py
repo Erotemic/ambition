@@ -104,7 +104,28 @@ MIN_INTERSECTION = 5
 #: category, because "it looks like a camera" is what a category argument always
 #: says right before it is wrong about one member. A name here is a READING: it
 #: says this component's presence is not authoritative over rewinding state.
+SITE_LIFT = "the hotel lift's presentation (`content/src/presentation/hotel_lift.rs`, installed in `Update`)"
+
 WAIVERS = {
+    # Hylbert's lift presentation, 2026-12-11. Each marker is spawned and
+    # filtered only by Update systems of one file; no sim system names it.
+    "LiftHint": (
+        f"a lift door's hint text child, spawned and filtered by `show_lift_doors` in {SITE_LIFT}, "
+        "which rewrites its text every frame from `HotelLift`; it holds no state of its own"
+    ),
+    "LiftIndicator": (
+        f"a lift door's floor indicator text child, spawned and filtered by `show_lift_doors` in {SITE_LIFT}, "
+        "which rewrites its text every frame from `HotelLift`; it holds no state of its own"
+    ),
+    "PassingLight": (
+        f"the light sprite that passes over a landing's doors, spawned and filtered by "
+        f"`pass_lights_over_the_doors` in {SITE_LIFT}, which places it every frame from "
+        "`HotelLift` and the presentation clock"
+    ),
+    "SoughtMark": (
+        f"the marker on the door the keypad seeks, spawned and filtered by `mark_the_sought_door` "
+        f"in {SITE_LIFT}, which adds it when its door becomes the sought one and despawns it when the door stops being sought, from `HotelLift`"
+    ),
     # Hylbert's express keypad, 2026-12-10.
     "HotelExpressRoot": (
         "the keypad panel's UI root (`content/src/presentation/hotel_express.rs`). "

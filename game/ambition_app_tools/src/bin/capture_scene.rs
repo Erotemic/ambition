@@ -1061,32 +1061,48 @@ fn turn_on_switches(
     }
 }
 
+/// `--hotel-express`, the lift's half: once the room has settled, put the
+/// primary seat's body at the panel as a press would (the cabin must be the
+/// start room, or the keypad closes at once). `HotelLift` is rollback state,
+/// so this is a sim system; [`open_hotel_express`] opens the keypad after it.
+/// It acts on one tick and remembers nothing, so a rewind across that tick
+/// writes the same holder again.
+fn hold_the_hotel_panel(
+    config: Res<SceneCaptureConfig>,
+    tick: Res<ambition_platformer2d::time::SimTick>,
+    players: Query<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
+    bodies: ambition_platformer2d::platformer::lifecycle::LiveBodies,
+    mut lift: ResMut<ambition_content::hotel::lift::HotelLift>,
+) {
+    // After the room has settled: the body's live identity names the room
+    // as published, which the keypad and the lift check.
+    const SETTLED_TICK: u64 = 60;
+    if config.hotel_express.is_none() || tick.0 != SETTLED_TICK {
+        return;
+    }
+    if let Some(body) = players.iter().next().and_then(|player| bodies.id_of(player)) {
+        lift.holder = Some(body);
+    }
+}
+
 /// `--hotel-express`: open Hylbert's keypad for the primary seat once its
-/// body exists, with the digits typed, as `<<hotel_express>>` and the keys do.
+/// body holds the panel ([`hold_the_hotel_panel`]), with the digits typed, as
+/// `<<hotel_express>>` and the keys do. The keypad is presentation-side
+/// state, written in `Update` as the hotel's own keypad systems write it.
 fn open_hotel_express(
     config: Res<SceneCaptureConfig>,
     players: Query<Entity, With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>,
     bodies: ambition_platformer2d::platformer::lifecycle::LiveBodies,
+    lift: Res<ambition_content::hotel::lift::HotelLift>,
     mut express: ResMut<ambition_content::hotel::express::HotelExpress>,
-    mut lift: ResMut<ambition_content::hotel::lift::HotelLift>,
     mut done: Local<bool>,
-    mut waited: Local<u32>,
 ) {
     let Some(digits) = config.hotel_express.as_deref() else { return; };
     let Some(body) = players.iter().next().and_then(|player| bodies.id_of(player)) else { return };
-    if *done {
-        return;
-    }
-    // After the room has settled: the body's live identity names the room
-    // as published, which the keypad and the lift check.
-    *waited += 1;
-    if *waited < 60 {
+    if *done || lift.holder.as_ref() != Some(&body) {
         return;
     }
     *done = true;
-    // A capture shortcut: the body is put at the panel as a press would put
-    // it (the cabin must be the start room, or the keypad closes at once).
-    lift.holder = Some(body.clone());
     express.open(0, body);
     let open = express.open.as_mut().expect("just opened");
     for digit in digits.bytes().filter(u8::is_ascii_digit) {
@@ -1989,6 +2005,7 @@ fn install_room_capture(app: &mut App) {
         app.add_systems(sim, dial_gates.before(ambition_platformer2d::session::rooms::gate_network::run_gate_network));
     }
     if app.world().resource::<SceneCaptureConfig>().hotel_express.is_some() {
+        app.add_systems(sim, hold_the_hotel_panel);
         app.add_systems(Update, open_hotel_express);
     }
     install_capture_controls(app);

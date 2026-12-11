@@ -79,6 +79,17 @@ KNOWN_PER_ATTEMPT = {"BrokenBricks", "SpentPowerBlocks", "SpentMonitors"}
 #: the cost of adding one is a line and a sentence, and the alternative is the
 #: Sanic bug, which cost a whole run's speed shoes.
 NOT_PER_ATTEMPT = {
+    "HotelLift": (
+        "the hotel lift's cabin, a world fact: rollback-registered (a rewind "
+        "restores it), its floor saved, reset with each session. A death leaves "
+        "the cabin where it stands, as a door stays open; a holder that dies "
+        "leaves the cabin and is released (`admit_panel_users`, `in_the_cabin`)"
+    ),
+    "PendingWingStays": (
+        "the shifting wing's stay reservations, host state keyed to travel "
+        "tickets and the save's begun flags; a committed crossing is not "
+        "undone by a death, and a session reset forgets every reservation"
+    ),
     "FrameWaitProbe": (
         "a capture tool's wall-clock frame-wait measurement over the whole run; "
         "it times the process, not an attempt"

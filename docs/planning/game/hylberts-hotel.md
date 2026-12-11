@@ -145,21 +145,18 @@ separate from the spectral wing and the numbered floors.
 
 In order; each item ends with its evidence.
 
-**Open guard reds, recorded 2026-12-11 by the semantic-authorability
-session (not fixed there: hotel work is outside its scope).** The pytest
-guard lane fails on four hotel-owned subjects:
-- `open_hotel_express` (`capture_scene.rs`) mutates the rollback-registered
-  `HotelLift` from `Update`. This fails
-  `test_rollback_mutators_run_in_sim` and moves the Q136 crossing census
-  to 24 both-side and 4 registered (the `crossing-census` marker in
-  `maintainer-decisions.md` says 23 and 3). Either move the capture setup
-  into the sim, or waive it with its reason, then update the marker.
-- `LiftHint`, `LiftIndicator`, `PassingLight` and `SoughtMark` are
-  query-filtered with no rollback registration and no waiver
-  (`test_presence_filtered_state_is_rollback_registered`).
-- `HotelLift` (`hotel/lift.rs`) and `PendingWingStays` (`hotel/wing_stays.rs`)
-  hold collections that the per-attempt census has not classified as
-  per-attempt or not (`test_per_attempt_resource_census`).
+**Guard reds closed 2026-12-11** (by the semantic-authorability session;
+no hotel behaviour changed):
+- `capture_scene --hotel-express` is split by data owner.
+  `hold_the_hotel_panel` (sim, one tick, no memory) writes the
+  rollback-registered `HotelLift` holder, and `open_hotel_express` (Update)
+  opens the keypad once the holder is set. The capture still opens the
+  keypad with the digits typed (checked at 1600x900).
+- `LiftHint`, `LiftIndicator`, `PassingLight` and `SoughtMark` are waived as
+  presentation markers. Each is spawned and filtered only by `Update`
+  systems in `presentation/hotel_lift.rs`.
+- `HotelLift` and `PendingWingStays` are recorded as not per-attempt in the
+  census, with the reason given there.
 
 1. **Travel authority and lift correctness** — landed: receipts with a
    lifetime, tickets carried to the commit, symbolic spawn arrival, zone-route

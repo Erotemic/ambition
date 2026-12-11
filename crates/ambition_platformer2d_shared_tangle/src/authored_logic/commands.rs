@@ -176,6 +176,8 @@ struct Registered {
     descriptor: CommandDescriptor,
     run: CommandRunner,
     answers: CommandAnswers,
+    /// The source file of the call that published it.
+    published_at: &'static str,
 }
 
 /// The composed, read-only catalog of every verb the installed engine can be
@@ -206,7 +208,8 @@ impl CommandCatalog {
     /// convenience would silently convert the waiver into a lie — and this half
     /// is the one where the lie would be expensive, because a mutable registry
     /// of verbs is a registry the simulation could rewrite mid-tick.
-    fn publish(&mut self, descriptor: CommandDescriptor, run: CommandRunner, answers: CommandAnswers) {
+    fn publish(&mut self, descriptor: CommandDescriptor, run: CommandRunner, answers: CommandAnswers,
+        published_at: &'static str) {
         let id = descriptor.id.clone();
         if let Some(existing) = self.rows.get(&id) {
             panic!(
@@ -214,7 +217,12 @@ impl CommandCatalog {
                 existing.descriptor.summary
             );
         }
-        self.rows.insert(id, Registered { descriptor, run, answers });
+        self.rows.insert(id, Registered { descriptor, run, answers, published_at });
+    }
+
+    /// The source file of the call that published `id`.
+    pub fn published_at(&self, id: &CommandId) -> Option<&'static str> {
+        self.rows.get(id).map(|row| row.published_at)
     }
 
     /// When `id` answers a caller that asked for its result.
@@ -348,19 +356,21 @@ pub trait PublishCommand {
 }
 
 impl PublishCommand for App {
+    #[track_caller]
     fn publish_command(&mut self, descriptor: CommandDescriptor, run: CommandRunner) -> &mut Self {
         self.init_resource::<CommandCatalog>();
         self.world_mut()
             .resource_mut::<CommandCatalog>()
-            .publish(descriptor, run, CommandAnswers::AtOnce);
+            .publish(descriptor, run, CommandAnswers::AtOnce, std::panic::Location::caller().file());
         self
     }
 
+    #[track_caller]
     fn publish_deferred_command(&mut self, descriptor: CommandDescriptor, run: CommandRunner, deferred: Deferred) -> &mut Self {
         self.init_resource::<CommandCatalog>();
         self.world_mut()
             .resource_mut::<CommandCatalog>()
-            .publish(descriptor, run, CommandAnswers::Later(deferred));
+            .publish(descriptor, run, CommandAnswers::Later(deferred), std::panic::Location::caller().file());
         self
     }
 }

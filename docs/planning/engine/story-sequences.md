@@ -203,6 +203,20 @@ own binding/admission point (SS7). None needs a new scripting language.
 - **SS4, first form:** `starts_when: Some("<condition line>")` on a script
   plays it for the whole world on the first tick its condition holds (it
   needs a seen flag).
+- **SS4, room form (2026-12-10):** `starts_in: ["<room id>", ...]` with
+  `starts_when` makes the script a room's. In each live room of those ids
+  that no scene holds, the script's roles are cast in that room and the
+  condition is asked about them (`actor.beaten @brute` asks about this
+  room's brute; a role the room cannot cast keeps it from holding), and the
+  script plays for the first such room where it holds. A room's script may
+  go without a seen flag; it starts again when its condition holds again
+  and the room is free. Customers: the workshop's three story scenes, which
+  native code used to queue (`intro/workshop.rs`): the brute's
+  (`actor.beaten @brute`), the Creator's last words (`world.flag_set
+  intro_case_in_transit`; the brute's scene holds the room until he has
+  gone), and the recovery at the siding (`custody.held_by_a_player
+  placement:intro_bench_case`, a new custody question). Witnesses:
+  `the_raid_brute_takes_the_case` (all four).
 - **The acceptance scene** (all content): `intro_brute_takes_the_case`
   (2026-11-17; it replaced the last raider running at two fallen, which
   left the Creator's death unexplained). The raid's second wave is a brute

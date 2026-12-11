@@ -762,8 +762,8 @@ two domains could claim one key; and a changed shape had no migration path.
 Now:
 - `section::<S>()` answers `Missing`, `Read(value)` or `Unreadable(why)`
   (a newer shape, or text that does not read).
-- `write_section` refuses to write over an unreadable section and returns
-  its refusal. Only `discard_section` removes one, on purpose.
+- A write (now `write_owned_section`) refuses to write over an unreadable
+  section and returns its refusal. Only `discard_section` removes one, on purpose.
 - Each section stores the version of its domain's shape (`S::VERSION`), and
   `S::upgrade` reads an older one. The save version does not move for a
   domain's own change.
@@ -811,15 +811,10 @@ hotel lift's `HotelLiftSection` (`hotel.lift`) is written that way. Now:
   be canonical. The round-trip refusal stays, for a field written and not
   read.
 
-The undeclared `write_section` is deprecated, not removed, while the hotel
-lift still calls it. ⛔ **Migration for the hotel's owner:** replace
-`persist_lift_to_save`, `restore_lift_from_save` and their two `add_systems`
-with `app.durable_section::<HotelLiftSection, _, _>(mirror_lift, restore_lift)`,
-where `mirror_lift(In(_saved): In<Option<String>>, lift: Res<HotelLift>) -> Option<String>`
-returns `Some(lift.settled_floor().digits())`, and
-`restore_lift(In(saved): In<SectionRead<String>>, mut lift: ResMut<HotelLift>)`
-does the current restore's body for `SectionRead::Read`. Then delete
-`write_section`.
+The hotel's owner migrated the lift (`087eb6305`: `durable_section` with a
+mirror and a restore), and the undeclared `write_section` is now removed
+(fourth iteration, 2026-12-10). `write_owned_section` and `discard_section`
+are the only writers, and both take the owner only `declare` mints.
 Evidence: the persistence library's tests (each read state, the owner-only
 write, the `canonical_encoding!` doc tests, one of which must not compile),
 the day clock's app tests and the save round trips.

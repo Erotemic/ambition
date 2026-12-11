@@ -1,7 +1,14 @@
 //! Physical results that advance the workshop story.
+//!
+//! The scenes the story plays start themselves (`starts_in` and
+//! `starts_when` in `intro.ron`): the brute's when he is beaten in the
+//! workshop, the Creator's last words once the case is in transit, and the
+//! recovery when a player holds the case. What is left here is what the
+//! scenes cannot ask: whose bomb wounded the Creator, the barn door's break,
+//! and which story objects a player may not take.
 
 use ambition_combat::events::SetFlagsRequested;
-use ambition_platformer2d::characters::{actor::CharacterForm, control::DrivingParticipant};
+use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::damage::BodyHitResolved;
 use ambition_platformer2d::engine_core::{BodyKinematics, SweepSample, Vec2};
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
@@ -68,13 +75,10 @@ fn observe_workshop(
     specs: Option<LiveRoomSpecs>,
     replay: Option<Res<RoomReplay>>,
     cast: Query<&CharacterForm>,
-    drivers: Query<&DrivingParticipant>,
     doors: Query<(Entity, &SimId, &ambition_platformer2d::breakables::BreakableFeature)>,
     objects: Query<(Entity, &SimId, &ItemCustody, Option<&ambition_held_items::ErrandPickupOnly>), bevy::prelude::With<GroundItem>>,
     mut flags: MessageWriter<SetFlagsRequested>,
-    mut scenes: ResMut<ambition_platformer2d::cutscene::CutsceneTriggerQueue>,
     active: Res<ambition_platformer2d::cutscene::ActiveCutscene>,
-    beaten: Query<(Entity, &CharacterForm, &ambition_platformer2d::characters::actor::BodyHealth, &ambition_combat::components::CombatCapabilities)>,
 ) {
     let Some(specs) = specs else { return };
     let rooms = specs.live();
@@ -148,47 +152,6 @@ fn observe_workshop(
             commands.entity(entity).insert(ambition_held_items::ErrandPickupOnly);
         } else if !reserve && restriction.is_some() {
             commands.entity(entity).remove::<ambition_held_items::ErrandPickupOnly>();
-        }
-        if *id == case && name == Some(SIDING) {
-            if let ItemCustody::Held { holder } = custody {
-                if drivers.contains(*holder) {
-                    if !save.data().flag("intro_creator_notes_recovered") {
-                        scenes.request_in("intro_case_recovered", room.ordinal());
-                    }
-                }
-            }
-        }
-    }
-    if save.data().flag("intro_case_in_transit") && !save.data().flag("intro_creator_fragment_seen") {
-        for (room, definition) in specs.live_rooms() {
-            if specs.rooms().spec(definition).id != WORKSHOP || !allowed(Some(room))
-                || active.iter().any(|scene| scene.room == Some(room.ordinal()))
-                || beaten.iter().any(|(body, form, _, _)| form.id() == "npc_raid_brute" && rooms.of(body) == Some(room))
-            {
-                continue;
-            }
-            record("intro_brute_scene_seen", room);
-            scenes.request_in("creator_final_fragment", room.ordinal());
-        }
-        return;
-    }
-    if save.data().flag("intro_brute_scene_seen") {
-        return;
-    }
-    for (entity, form, health, caps) in &beaten {
-        let remaining = health.current();
-        if form.id() != "npc_raid_brute"
-            || remaining <= 0
-            || !caps.beaten_at.is_some_and(|floor| remaining <= floor)
-        {
-            continue;
-        }
-        let Some(room) = rooms.of(entity).filter(|room| allowed(Some(*room))) else { continue };
-        if name_of(room) == Some(WORKSHOP)
-            && !active.holds(Some(room.ordinal()))
-            && !active.plays_in("intro_brute_takes_the_case", Some(room.ordinal()))
-        {
-            scenes.request_in("intro_brute_takes_the_case", room.ordinal());
         }
     }
 }

@@ -19,7 +19,7 @@
 //!   [`SectionRead::Missing`], [`SectionRead::Read`] or
 //!   [`SectionRead::Unreadable`]. A section written by a newer shape, or one
 //!   that does not decode, is unreadable, not absent.
-//! - **An unreadable section survives.** [`AmbitionGameSaveData::write_section`]
+//! - **An unreadable section survives.** [`AmbitionGameSaveData::write_owned_section`]
 //!   refuses to replace it, so a save cycle that started from defaults does not
 //!   destroy what an older or newer build knew. Only
 //!   [`AmbitionGameSaveData::discard_section`] removes it, on purpose.
@@ -180,7 +180,7 @@ impl std::fmt::Display for UnreadableSection {
     }
 }
 
-/// Why [`AmbitionGameSaveData::write_section`] did not write.
+/// Why [`AmbitionGameSaveData::write_owned_section`] did not write.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SectionRefusal {
     /// The save keeps an unreadable section under the key; writing would
@@ -226,15 +226,6 @@ impl AmbitionGameSaveData {
                 SectionRead::Unreadable(UnreadableSection::DoesNotRead { key: S::KEY, version: saved.version, error })
             }
         }
-    }
-
-    /// Keep `value` as section `S`, at this build's version of its shape. An
-    /// unreadable section under the key is not written over.
-    #[deprecated(note = "a section written without its declaration has no owner: declare it with \
-        `DurableSectionApp::durable_section` (which installs its mirror and restore), or write it \
-        with the declaration's owner (`write_owned_section`)")]
-    pub fn write_section<S: DurableSection>(&mut self, value: &S::Value) -> Result<(), SectionRefusal> {
-        self.write_owned_section(&SectionOwner::<S>(std::marker::PhantomData), value)
     }
 
     /// Keep `value` as section `S`, which `owner` says was declared, at this

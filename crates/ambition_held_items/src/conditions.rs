@@ -78,3 +78,39 @@ pub fn is_held(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         )),
     }
 }
+
+/// `custody.held_by_a_player(occurrence)`: is this object in the hand of a
+/// body a player drives? A scene that follows a pick-up asks it ("the case
+/// is recovered" when a player holds it), where `custody.is_held` cannot tell
+/// the player's hand from a thief's.
+pub fn held_by_a_player_descriptor() -> ConditionDescriptor {
+    ConditionDescriptor {
+        id: ConditionId::new(DOMAIN, "held_by_a_player"),
+        summary: "true while the named occurrence is in the hand of a body a player drives",
+        params: &[OCCURRENCE],
+    }
+}
+
+/// `custody.held_by_a_player`: see [`held_by_a_player_descriptor`].
+pub fn held_by_a_player(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(wanted) = args[0].as_reference() else {
+        return ConditionOutcome::unanswerable("`occurrence` must be a prepared reference");
+    };
+    let Some(mut objects) = world.try_query::<(&SimId, &ItemCustody)>() else {
+        return ConditionOutcome::unanswerable("no item domain is installed in this composition, so nothing has custody");
+    };
+    let Some(custody) = objects.iter(world).find(|(sim_id, _)| *sim_id == wanted).map(|(_, custody)| *custody) else {
+        return ConditionOutcome::unanswerable(format!("no live occurrence `{wanted}`"));
+    };
+    let driven = match custody {
+        ItemCustody::Held { holder } => world.get::<ambition_characters::control::DrivingParticipant>(holder).is_some(),
+        _ => false,
+    };
+    ConditionOutcome::from_bool(driven, || {
+        ambition_platformer2d_shared_tangle::authored_logic::WhyNot::new(
+            "custody.held_by_a_player",
+            wanted.as_str(),
+            "no player's body holds the occurrence",
+        )
+    })
+}

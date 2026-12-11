@@ -596,6 +596,12 @@ brings his cutlass down into a low lane. Each cut follows its weapon
 and leaves time for Scout to hit back.
 [Live review](enemy-patterns.md#pirate-cutlasses).
 
+**Woods spider and gargoyle.** The spider drives its fangs forward.
+The gargoyle brings a forepaw down into the ground lane. Scout can
+avoid either strike and hit during recovery at full health. The
+gargoyle's rake passes below Scout on the raised Cistern footing.
+[Live review](enemy-patterns.md#woods-spider-and-gargoyle).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

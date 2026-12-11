@@ -516,6 +516,32 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds right+attack@131 --player-holds right@132 --player-holds none@137
 ```
 
+## Woods spider and gargoyle
+
+The Woods spider raises its front legs and drives its fangs forward. The
+gargoyle raises its forepaw and rakes the floor. Their bodies can touch
+Scout during the warning or recovery. The fangs and claws deal the damage.
+In the old Cistern take, contact with the gargoyle's body dealt damage
+before the first rake. In the revised take, the first rake dealt 4 damage
+at tick 117 into standing Scout from each side on level ground. It also
+hit from both sides on the Alder Descent. Scout on the raised west footing
+in the Cistern was above the claw. The revised spider bite dealt 2 damage
+at tick 100 or 101, depending on the facing.
+
+Scout stepped out of the bite and hit the spider at tick 125 with 60 HP.
+Scout stepped out of the rake and returned to hit at tick 145 with 60 HP.
+The Medium clips show the spider's fangs and the gargoyle's forepaw at
+first contact. A second Cistern clip shows the space to return during
+recovery. Renderer tests cover the two poses.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_barrow_cistern \
+  player target/gargoyle-counter.png 864x486 --renderer plane \
+  --player-at 1428,407.99997@40 --at-tick 96 --frames 28 --stride 3 --art-snapshot \
+  --player-holds right@105 --player-holds none@113 --player-holds left@124 \
+  --player-holds none@140 --player-holds attack@143 --player-holds none@144
+```
+
 ## Not yet
 
 - The Drake and Kobold Spearman use `backs_out_of_melee_gap`. The body

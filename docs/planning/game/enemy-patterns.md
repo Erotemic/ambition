@@ -162,6 +162,8 @@ beak faced away from. Its approach now uses the facing of the strike.
 Both swallows landed their first peck in each direction on the flat
 review floor. `a_diving_bird_aims_into_its_turn_band_with_its_committed_facing`
 checks the approach.
+The app tests passed the Rookery pickup and drop, the paired carry on
+The Run, and the paired pickup and drop after a rollback at `c59316a162`.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
@@ -238,6 +240,32 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
 - **The attack hound** bites standing; coming in at a run it lunges (a crouch, then a low 180 px spring; `movesets/evil_attack_hound.ron`).
 
 Tests: `castle_godwin_variants` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
+
+### Conscripts
+
+In the Gatehouse baseline, the Risen Conscript hurt Scout on contact at
+tick 117. The game then ignored its grab at tick 132. The Conscript now
+plants for the warning, takes one step into the grab, and lowers its arms
+in recovery. Its reaching hands hit at tick 118 for 2 HP on Hard. It
+also landed a grab in the opposite direction on the flat review floor.
+Scout stepped away in the Gatehouse and hit during recovery at tick 150
+with 60 HP.
+
+The Crawling Conscript reaches along the floor and lies flat
+afterward. It backed out from a close start on the flat review floor
+and hit at tick 150. It landed on the opposite side in a second take.
+Scout jumped over the grab and returned a hit at tick 190 with 60 HP.
+In the Catacombs, the Failed Prototype hit Scout before the crawler's
+hands reached him. Scout was still protected from that hit when the
+grab reached him at tick 294.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  castle_godwin_gatehouse player target/risen-counter.png 864x486 \
+  --renderer plane --player-at 307.2917,662.5@40 --at-tick 94 --frames 25 --stride 3 \
+  --player-holds left@109 --player-holds none@124 --player-holds right@129 --player-holds none@146 \
+  --player-holds attack@148 --player-holds none@149
+```
 
 ## GNU-ton's works (2026-10-30)
 

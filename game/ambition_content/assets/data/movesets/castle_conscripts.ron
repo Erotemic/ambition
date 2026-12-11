@@ -1,0 +1,64 @@
+// The conscripts commit to the reach of their hands, then lower their arms.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_evil_zombie",
+            contracts: (moveset: Some((
+                verbs: {"attack": "conscript_lurch"},
+                moves: [(
+                    id: "conscript_lurch",
+                    display_name: Some("Lurching Grab"),
+                    clip: (clip: "attack_side", fallbacks: ["slash"]),
+                    duration_s: 1.55,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.62, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.62, end_s: 0.93, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (38.0, 0.5), half_extents: (12.0, 11.5)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 148.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.28)),
+                        )]),
+                        (start_s: 0.93, end_s: 1.55, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.62, kind: Impulse(local: (110.0, 0.0), mode: SetSide)),
+                        (at_s: 0.62, kind: HoldVelocity(seconds: 0.20)),
+                        (at_s: 0.82, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "npc_evil_zombie_crawler",
+            contracts: (moveset: Some((
+                verbs: {"attack": "conscript_floor_grab"},
+                moves: [(
+                    id: "conscript_floor_grab",
+                    display_name: Some("Floor Grab"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 2.04,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.85, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.85, end_s: 1.19, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (41.5, 10.0), half_extents: (10.5, 10.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 146.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)),
+                        )]),
+                        (start_s: 1.19, end_s: 2.04, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.85, kind: Impulse(local: (142.0, 0.0), mode: SetSide)),
+                        (at_s: 0.85, kind: HoldVelocity(seconds: 0.20)),
+                        (at_s: 1.05, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

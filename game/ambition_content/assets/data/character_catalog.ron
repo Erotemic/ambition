@@ -13640,7 +13640,6 @@
             composition: None,
             default_action_set: "evil_zombie_bite",
             locomotion: Some((run_speed: 95.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.4, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 560.0,
@@ -13651,7 +13650,7 @@
                 shares_sightings: false,
                 // Relentless and slow: it never backs off, but a horde spreads out,
                 // and it waits under a ledge you stand on, groaning, to one side.
-                tactics: (notice_s: 0.6, lurk_px: 70.0, waits_its_turn: true),
+                tactics: (notice_s: 0.6, lurk_px: 70.0, waits_its_turn: true, backs_out_of_melee_gap: true),
             )),
             max_health: Some(3),
             tags: ["enemy", "evil", "undead", "minion"],
@@ -13679,7 +13678,6 @@
             default_action_set: "evil_crawler_lunge",
             locomotion: Some((run_speed: 70.0, move_style: WalkHeavy, baseline_free_flight: Some(false))),
             abilities: Some([Walk, Attack]),
-            contact_damage: Some((strength: 0.3, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 360.0,
@@ -13690,7 +13688,7 @@
                 shares_sightings: false,
                 // The lurker: it lies still out of your reach and waits for you to
                 // come to it, then lunges along the floor; a pack takes turns.
-                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6))),
+                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6)), backs_out_of_melee_gap: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "evil", "undead", "minion"],

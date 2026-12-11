@@ -527,6 +527,12 @@ and waits for the bite to end before it starts a new spit warning.
 The Tar Pits takes exercised both attacks in both directions.
 [Live review](enemy-patterns.md#dilophosaurus).
 
+**Castle Godwin conscripts.** The Risen Conscript and Crawling
+Conscript plant before they grab. Their hands deliver the hit. Both
+landed their grab in each direction. Scout stepped out of the Risen
+Conscript's grab and hit during recovery at full health in the Gatehouse.
+[Live review](enemy-patterns.md#conscripts).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

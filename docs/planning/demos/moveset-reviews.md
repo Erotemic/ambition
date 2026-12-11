@@ -80,6 +80,7 @@ and `data/movesets/*.ron`) for the maintainer's name:
 Also free: `freight_bandits`, `stereotyping` and `wanda` (2026-11-28: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 Also free: the eight barrow appliances (`barrow_blender`, `barrow_hair_dryer`, `barrow_microwave`, `barrow_refrigerator`, `barrow_sewing_machine`, `barrow_table_lamps`, `barrow_vacuum`, `barrow_washing_machine`), `dangling_pointer`, `goblin_raid_swordsman` and `treant` (2026-12-03: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 Also free: `barrow_crt_tv`, `dennis` and `dragon_family` (2026-12-07: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
+Also free: `barrow_crawler`, `barrow_toaster`, `barrow_wight`, `cyclops` and `kobold_spearman` (2026-12-11: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 
 These are historical attribution categories, not design authority. Fighters
 in either category can be redesigned within §1. A fighter moving between
@@ -111,7 +112,7 @@ redesign authority. Classify a new file by whether it quotes the maintainer.
 The current design contract is §1, not this manifest.
 
 <!-- reviewed-fighters: alice, cellular_automaton, director, evil_attack_hound, evil_failed_prototype, gnu_ton, goblin, officer, oiler, oiler_buff, patent_clerk, performer, pirate_admiral, player_robot, pointed_polygon, projectile_polygon, pugnacious_polygon, raptor_stalker -->
-<!-- free-fighters: barrow_blender, barrow_crt_tv, barrow_hair_dryer, barrow_microwave, barrow_refrigerator, barrow_sewing_machine, barrow_table_lamps, barrow_vacuum, barrow_washing_machine, bob, carl_stargan, dangling_pointer, dennis, dragon_family, emmy_noether, fia, freight_bandits, goblin_raid_swordsman, imperfect_cellular_automaton, medic, ninja_shadow_oni_leader, ramen_nujan, shock_warden, stereotyping, treant, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon, wanda -->
+<!-- free-fighters: barrow_blender, barrow_crawler, barrow_crt_tv, barrow_hair_dryer, barrow_microwave, barrow_refrigerator, barrow_sewing_machine, barrow_table_lamps, barrow_toaster, barrow_vacuum, barrow_washing_machine, barrow_wight, bob, carl_stargan, cyclops, dangling_pointer, dennis, dragon_family, emmy_noether, fia, freight_bandits, goblin_raid_swordsman, imperfect_cellular_automaton, kobold_spearman, medic, ninja_shadow_oni_leader, ramen_nujan, shock_warden, stereotyping, treant, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon, wanda -->
 
 ## The guard
 

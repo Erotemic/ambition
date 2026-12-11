@@ -46,6 +46,8 @@ When a command changes, update or delete the recipe in the same patch.
 - [`extending-brains-and-action-sets.md`](extending-brains-and-action-sets.md)
 - [`add-showcase-room.md`](add-showcase-room.md)
 - [`goblin-encounter.md`](goblin-encounter.md)
+- [`gram-reaper-review.md`](gram-reaper-review.md) — review the Gram Reaper
+  fight: what to watch for, and how to record and capture it.
 - [`room-music.md`](room-music.md) — what plays in a room and during a fight
   there, and which one field to edit for each.
 - [`generated-music-workflow.md`](generated-music-workflow.md)

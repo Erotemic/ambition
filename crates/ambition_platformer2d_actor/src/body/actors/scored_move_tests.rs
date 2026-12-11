@@ -18,7 +18,7 @@
 //! in production that is a component write, and a fixture that stood up the
 //! whole actor tick to perform it would be testing the scheduler.
 
-use super::update::{attack_kit_of, melee_reach_of};
+use super::update::{attack_kit_of, melee_side_bounds};
 
 use ambition_characters::actor::attack_gesture::{
     AttackGestureState, AttackGestureTuning, ResolvedAttackGesture,
@@ -1245,7 +1245,7 @@ fn smash_brain() -> Brain {
 /// body whose hitbox ends at 40 px walks, and the body whose hitbox ends at
 /// 80 px swings.
 ///
-/// The chain is the production one: `melee_reach_of` (the snapshot builder's
+/// The chain is the production one: `melee_side_bounds` (the snapshot builder's
 /// own function) asks the moveset what the press starts, and `tick_smash`
 /// decides on the answer.
 #[test]

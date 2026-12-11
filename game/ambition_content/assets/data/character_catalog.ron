@@ -13520,7 +13520,6 @@
             composition: None,
             default_action_set: "striker_swipe",
             locomotion: Some((run_speed: 330.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 720.0,
@@ -13533,7 +13532,7 @@
                 // A skittering pack: it hops after you onto a platform, bites and
                 // darts off, scatters when hit, and the pack takes turns.
                 navigates: true,
-                tactics: (notice_s: 0.5, lurk_px: 90.0, waits_its_turn: true, flinch_back_s: 0.3),
+                tactics: (notice_s: 0.5, lurk_px: 90.0, waits_its_turn: true, flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(2),
             tags: ["enemy", "evil", "monster", "minion"],

@@ -538,6 +538,11 @@ poses for contact. Scout stepped away from the snap and jumped the
 lunge, then hit during recovery at full health in each take.
 [Live review](enemy-patterns.md#attack-hound).
 
+**Failed Prototype.** The standing attack uses one claw, and the
+running attack lunges with both. The lower trajectory reaches a
+standing target in the Catacombs. The warning changes with the attack.
+[Live review](enemy-patterns.md#failed-prototype).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

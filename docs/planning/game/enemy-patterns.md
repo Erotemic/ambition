@@ -276,8 +276,10 @@ landed in the other direction on the review floor. Scout stepped away
 and hit back in the Gatehouse at tick 208 with 60 HP.
 
 The running lunge uses the raised jaws on launch and the lowered jaws
-on landing. The lunge did 4 HP on Hard in each direction. On the flat review floor Scout
-jumped it and hit during recovery at tick 152 with 60 HP.
+on landing. It crouches for the spring and draws its head back for the
+standing snap. The lunge did 4 HP on Hard in each direction. On the flat
+review floor Scout jumped it and hit during recovery at tick 152 with
+60 HP.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
@@ -285,6 +287,28 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --renderer plane --player-at 881,671@40 --at-tick 160 --frames 22 --stride 3 \
   --player-holds left@174 --player-holds none@187 --player-holds right@193 --player-holds none@205 \
   --player-holds attack@206 --player-holds none@207
+```
+
+### Failed Prototype
+
+The standing attack brings one claw down. The running attack rears,
+then lunges with both claws. An early test of the running strike passed
+over standing Scout at close range. The lower leap landed for 4 HP on
+Hard in both directions in the Catacombs. The single-claw attack
+landed from both sides on the review floor. Scout stepped away from it
+and hit back at tick 137 with 60 HP. In the Catacombs, Scout ran out of
+the lunge's path, returned, and hit during recovery at tick 152 with
+60 HP.
+
+The Hound and Prototype use the preparation in each attack clip. The
+app tests check that both running attacks cover ground after the warning.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  evil_catacombs player target/prototype-counter.png 864x486 \
+  --renderer plane --player-at 1081,482.25@40 --at-tick 95 --frames 24 --stride 3 \
+  --player-holds left@100 --player-holds none@137 --player-holds right@139 --player-holds none@149 \
+  --player-holds attack@150 --player-holds none@151
 ```
 
 ## GNU-ton's works (2026-10-30)

@@ -783,13 +783,13 @@
                                 ),
                                 (
                                     start_s: 0.08,
-                                    end_s: 0.15,
+                                    end_s: 0.1163,
                                     tag: Active,
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (26.0, -2.0),
-                                                half_extents: (20.0, 16.0),
+                                                offset: (26.0, -13.0),
+                                                half_extents: (18.0, 9.0),
                                             ),
                                             damage: 6,
                                             knockback: 85.0,
@@ -797,7 +797,31 @@
                                             launch_dir: Some((1.0, -0.3)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.1163,
+                                    end_s: 0.15,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (27.0, 2.0),
+                                                half_extents: (17.0, 14.0),
+                                            ),
+                                            damage: 6,
+                                            knockback: 85.0,
+                                            knockback_growth: Some(1.7),
+                                            launch_dir: Some((1.0, -0.3)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),

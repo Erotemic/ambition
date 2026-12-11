@@ -30,8 +30,10 @@ relevant subset on the spear and hammer jobs. The raid swordsman's
 The move carries the swordsman forward during the first 0.24 seconds and
 then stops. The sword occupies the lower lane in the contact frames.
 Scout can step out and return during recovery.
-The selected fighter `air_forward` retains the authored contact
-frame 3 of 8; do not assume the runtime RON move windows are already in sync.
+The fighter's `air_forward` shows the cut on frames 2 and 3 of 8. A blade
+region opens on the high cut, then follows the blade down. Both regions
+belong to the same strike. The home and Smash clocks sample the same two
+poses. The left-facing home take hit Scout once.
 
 The spearman and brute now have two stance bindings. The spear thrust and
 shoulder check take the running press. The haft jab and maul take the

@@ -1,8 +1,8 @@
 # Goblin combat progression and fighter move selection
 
-The first Forest Spearman thrust, the Raider's sword cuts and the Brute's
-maul drop have live combat evidence. The fighter clock and the second
-attacks for the Spearman and Brute need review.
+The Raider's cuts, the Forest Spearman's thrust and haft jab, and the
+Brute's maul drop and shoulder check have live combat evidence. Group
+combat and the fighter's attack clocks need further review.
 
 ## Direction
 
@@ -98,6 +98,10 @@ the same rank. Retain all three Smash skins.
   and first uses the maul from `522,376@40`. The spearman still lands the
   running thrust at ticks 84 and 86 in the Moor. From `410,376@40` in the
   review room, the standing haft jab first hits at tick 59.
+- From `1995,518@40` in the Moor, the spearman steps back and lands
+  the haft jab at tick 67 on Hard. The scavenger pair further east can
+  enter the same fight if Scout leads the spearman off the mound.
+  Body contact from a scavenger took 2 HP at tick 154.
 - From the same haft setup, hold right on ticks 51–58 and left on ticks
   61–76, then attack left at 69. The jab misses and Scout hits at 71 with
   full health. From the shoulder setup, hold jump and left on ticks 74–90
@@ -137,17 +141,26 @@ fighter for all three skins. The full and empty meters each produce a
 successful dive hit on the stage. The full-meter branch spends 60.
 The Smash suite on `d71b61da1b` passed 18 unit and 62 integration tests.
 
+The forward air starts its cut high and follows through low. Each
+contact region opens on its own pose. A Medium home-clock take hit
+Scout once on frame 3. In Smash, all three skins dealt 6 damage once
+at `30,-52`. They missed at `30,-38` and `76,-48`. See
+[movement attack clocks](goblin-movement-attacks.md#authored-contact-clocks).
+
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin --skin goblin_raider \
   --target player_robot_v3 --verbs special --target-offsets '36,0;-37,0;2,0;64,0' --out /tmp/flail.json
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render --character goblin --skin goblin_squat \
   --verb special_air_down --target-offset 12,6 --frames 24 --stride 2 --overlay off --out /tmp/goblin-dive
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin --skin goblin_raider \
+  --target player_robot_v3 --verbs attack_air_forward --target-offsets '30,-52;30,-38;76,-48' --out /tmp/goblin-chop.json
 ```
 
 ## Remaining work
 
-1. Review the two new strikes in the workshop group. Keep the
-   beaten-at-one-health raid-brute sequence.
+1. Review the Brute's shoulder check in the workshop raid. Keep the
+   sequence that starts when the Brute reaches one health. Review
+   scavenger spacing and weapon contact when Scout draws the Moor group.
 2. Reconcile the live move clocks with the art clocks for the remaining
    normal and Smash attacks. The alternate shiv lunge, rock toss and
    play-dead clips remain available for experiments.

@@ -104,8 +104,10 @@ pub(crate) fn the_parrots_first_generation_keeps_the_same_gameplay_body() {
 
 #[test]
 pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_that_body() {
-    let mut sim = fixed_60hz_room_sim("hall_of_characters");
-    sim.step_n(base(), 10);
+    let mut miscellaneous = fixed_60hz_room_sim("hall_of_characters");
+    let mut main_cast = fixed_60hz_room_sim("hall_of_main_characters");
+    miscellaneous.step_n(base(), 10);
+    main_cast.step_n(base(), 10);
 
     for (character, looks) in [
         ("npc_jeff_hinter", &["npc_jeff_hinter_armored"][..]),
@@ -113,7 +115,8 @@ pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_
         ("mary_o", &["mary_o_tall", "mary_o_tall_classic", "mary_o_fire", "mary_o_cosmic"][..]),
         ("npc_oiler", &["npc_oiler_buff"][..]),
     ] {
-        let bodies = wearers(&mut sim, character);
+        let sim = if character == "npc_jeff_hinter" { &mut miscellaneous } else { &mut main_cast };
+        let bodies = wearers(sim, character);
         assert_eq!(bodies.len(), 1, "the Hall seats `{character}` {} times", bodies.len());
         let body = bodies[0];
         let worn = |sim: &ambition_app::Platformer2dSimHarness| {
@@ -122,35 +125,35 @@ pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_
         let name = |sim: &ambition_app::Platformer2dSimHarness| {
             sim.world().get::<Name>(body).map(|name| name.as_str().to_string())
         };
-        let own_name = name(&sim);
+        let own_name = name(sim);
         let mut name_of_a_look = None;
 
         for look in looks {
             assert!(
-                wearers(&mut sim, look).is_empty(),
+                wearers(sim, look).is_empty(),
                 "`{look}` is a look of `{character}`, and the Hall gives it a place of its own"
             );
-            ask(&mut sim, body, look);
+            ask(sim, body, look);
             sim.step_n(base(), 4);
             // A look the prepared cast does not hold is refused, and the body
             // wears again what it wore: this is the look, applied.
-            assert_eq!(worn(&sim), *look, "`{character}` did not become `{look}`");
+            assert_eq!(worn(sim), *look, "`{character}` did not become `{look}`");
             assert!(
                 sim.world().get::<RecharacterizeBody>(body).is_none(),
                 "the template of `{look}` was asked for and never applied"
             );
-            assert_ne!(name(&sim), own_name, "`{character}` wears `{look}` and is still named as before");
-            name_of_a_look = name(&sim);
+            assert_ne!(name(sim), own_name, "`{character}` wears `{look}` and is still named as before");
+            name_of_a_look = name(sim);
         }
 
         // The way back: the same body is the character again.
-        ask(&mut sim, body, character);
+        ask(sim, body, character);
         sim.step_n(base(), 4);
-        assert_eq!(worn(&sim), character);
+        assert_eq!(worn(sim), character);
         // (A body that is built is named by its placement, and a body that
         // wears is named by its character, so the name is not the first one.)
-        assert_ne!(name(&sim), name_of_a_look, "`{character}` is itself again and has the name of a look");
-        assert_eq!(wearers(&mut sim, character), vec![body]);
+        assert_ne!(name(sim), name_of_a_look, "`{character}` is itself again and has the name of a look");
+        assert_eq!(wearers(sim, character), vec![body]);
     }
 }
 
@@ -417,7 +420,7 @@ pub(crate) fn choose_form_in_conversation(app: &mut bevy::prelude::App, body: En
 #[test]
 pub(crate) fn the_sheep_worn_as_a_cloud_flies_and_worn_as_a_sheep_again_walks() {
     use ambition_platformer2d::engine_core::body_clusters::{AbilityBase, ActorSurfaceState, BodyFlightState};
-    let mut sim = fixed_60hz_room_sim("hall_of_characters");
+    let mut sim = fixed_60hz_room_sim("hall_of_animals");
     sim.step_n(base(), 10);
     let bodies = wearers(&mut sim, "npc_fell_sheep");
     assert_eq!(bodies.len(), 1, "the Hall seats the sheep once");

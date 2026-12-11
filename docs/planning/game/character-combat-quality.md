@@ -481,6 +481,11 @@ with its bow up close. The attacks land from both sides where tested,
 and Scout can evade and hit each enemy during recovery with full health.
 [Live review](enemy-patterns.md#intro-barrow).
 
+The Giant Rat springs with its jaws open. The Plague Rat keeps its weight
+on the floor and drives its shoulder into a bite. Their jaws now deliver
+the damage. Scout avoided both and hit each during recovery.
+[Rat takes](enemy-patterns.md#barrow-rats).
+
 **Goblin weapons.** In the Moor on Hard, the Forest Spearman now closes to
 his actual point reach. He landed the first thrust from each side. Scout
 stepped outside it and returned for a recovery hit at full health. The

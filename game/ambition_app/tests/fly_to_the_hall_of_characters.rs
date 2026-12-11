@@ -173,7 +173,10 @@ fn each_foyer_door_leads_to_its_own_exhibit_and_back() {
     let mut sim = fixed_60hz_sim();
     assert_eq!(walk_through_the_door_to(&mut sim, DESTINATION), DESTINATION);
     for (passage, wing) in [
+        ("hall_of_main_characters_passage", "hall_of_main_characters"),
+        ("hall_of_animals_passage", "hall_of_animals"),
         ("hall_of_chargen_characters_passage", "hall_of_chargen_characters"),
+        ("hall_of_fantasy_creatures_passage", "hall_of_fantasy_creatures"),
         ("hall_of_characters_passage", "hall_of_characters"),
         ("hall_of_boss_characters_passage", "hall_of_boss_characters"),
     ] {

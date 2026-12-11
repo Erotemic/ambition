@@ -477,7 +477,7 @@ def hall_plan(cast: Roster, order_text: str = "") -> HallPlan:
 
 
 def hall_wing_sources(cast: Roster, chargen_root: Path, boss_profiles: Path, boss_sheets: Path) -> tuple[set[str], set[str]]:
-    """Ids the Hall seats in its chargen wing and in its boss wing: chargen art
+    """Find characters with chargen art and characters with boss roles: chargen art
     (a recipe's `game.character_id`, or a manifest a recipe draws) and boss roles
     (a boss profile or boss parts, a `boss` tag or encounter role, and the
     parents of those)."""
@@ -500,7 +500,7 @@ def hall_wing_sources(cast: Roster, chargen_root: Path, boss_profiles: Path, bos
         if manifest and Path(manifest).stem.removesuffix("_spritesheet") in targets:
             chargen.add(c.id)
         roles = ((c.get("cast") or {}).get("roles") or {}) if isinstance(c.get("cast"), dict) else {}
-        if "boss" in (c.get("tags") or []) or "boss" in (roles.get("encounter") or []):
+        if "boss" in (c.get("tags") or []) or {"boss", "boss-mount"}.intersection(roles.get("encounter", [])):
             bosses.add(c.id)
         if c.parent:
             parents[c.id] = c.parent[1]
@@ -509,6 +509,29 @@ def hall_wing_sources(cast: Roster, chargen_root: Path, boss_profiles: Path, bos
             cid = parents[cid]
             bosses.add(cid)
     return chargen, bosses
+
+
+def hall_category(character: Character, chargen: set[str], bosses: set[str]) -> str:
+    """Select the exhibit room from the catalog and art sources."""
+    tags = set(character.get("tags") or [])
+    cast_info = character.get("cast") or {}
+    ecology = set(cast_info.get("roles", {}).get("ecology", []))
+    if character.id in bosses:
+        return "bosses"
+    if cast_info.get("importance") == "Primary" or "player" in tags:
+        return "main"
+    if tags.intersection({"fantasy", "goblin", "fey", "undead", "draconic", "elemental", "spectral", "yokai", "cryptid", "power_creep"}):
+        return "fantasy"
+    species = tags.intersection({"bird", "dinosaur", "fish", "insect", "lizard"})
+    if (
+        "animal" in tags
+        or ecology.intersection({"wildlife", "prehistoric"})
+        or (species and not tags.intersection({"npc", "humanoid", "story"}))
+    ):
+        return "animals"
+    if character.id in chargen and cast_info.get("importance") in (None, "Unclassified", "Background"):
+        return "chargen"
+    return "misc"
 
 
 def hall_seats(path: Path) -> dict[str, list[str]]:

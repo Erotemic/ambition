@@ -171,8 +171,9 @@ pub fn run_visible() {
         }
     }).map(|name| if name.is_empty() { args.next().unwrap_or_default() } else { name });
     let renderer = renderer.or_else(|| match std::env::var("AMBITION_CARD_VIEW").as_deref() {
-        Ok("1") => Some("side-on".into()),
-        Ok("0") => Some("plane".into()),
+        Ok("1" | "orthographic") => Some("orthographic".into()),
+        Ok("0" | "plane") => Some("plane".into()),
+        Ok("perspective") => Some("perspective".into()),
         _ => None,
     });
     let headless = cli_force_headless()

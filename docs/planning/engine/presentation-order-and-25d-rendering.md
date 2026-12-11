@@ -325,6 +325,11 @@ ran on the software adapter. The native comparison records frame pacing,
 pass counts and image residency. Device verification remains open.
 [Software-adapter measurements](../../../dev/ambition_dev_measurements/summaries/perspective-desktop-software-20261211.md).
 
+The desktop benchmark checked all three projections in four matched scenes
+on the software adapter. The scenes include an active scaled portal and a
+split view. The Android profiler can select each renderer with the same APK
+that includes `card_view`. [Benchmark procedure](../../../scripts/measure/README.md).
+
 ## Evidence: one floating-point z carries unrelated meanings
 
 | Current source | Consequence and scope of evidence |

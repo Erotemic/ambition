@@ -139,7 +139,10 @@ changes. The Reaper now uses a safe transition while the new crystals form.
 The guard links use thin lines so Scout can still see the scythe and body.
 The fixture run recorded no phase-lock damage. At 28 HP, a slower Phase II
 replay let Transpose finish twice. Scout moved during the first transfer.
-The replay also reached both parts of Projection. Direct attacks produced
+At 34 HP, the Reaper moved 315 world units during a completed Transpose.
+The rendered sequence shows the destination glyph, the break in the body,
+and the return of the silhouette while Scout moves through the room.
+The earlier replay also reached both parts of Projection. Direct attacks produced
 deflections and left 17 HP after 30 seconds. The random-input run reached
 the west exit and left the room.
 

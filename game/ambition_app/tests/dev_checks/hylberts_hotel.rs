@@ -42,9 +42,9 @@ fn protect_the_walker(app: &mut bevy::prelude::App) {
 #[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
     use ambition_platformer2d::characters::actor::CharacterForm;
-    let mut app = a_session_in(CORRIDOR);
+    let mut app = a_session_in(LOBBY);
     protect_the_walker(&mut app);
-    go(&mut app, SPECTRAL_LANDING, Some("math_hotel_corridor_spectral"));
+    go(&mut app, SPECTRAL_LANDING, Some("math_hotel_lobby_spectral"));
     assert!(standing_walls(&mut app).contains("math_hotel_spectral_landing_lift_lock"));
     let mut cast = std::collections::BTreeSet::new();
     for room in [SPECTRAL_LANDING, "math_hotel_eigen_gallery", "math_hotel_spectral_gap", "math_hotel_shifted_suites", SPECTRAL_SERVICE] {

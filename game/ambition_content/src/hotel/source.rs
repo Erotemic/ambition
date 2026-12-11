@@ -54,6 +54,8 @@ pub mod authored {
     /// The named guests' rooms on floor 0, by their numbers.
     pub const RESIDENTS: [(u64, &str); 3] =
         [(3, "math_hotel_room_barber"), (4, "math_hotel_room_furrier"), (6, "math_hotel_room_goras")];
+    /// Each named guest's nameplate, on their door and in their room.
+    pub const RESIDENT_NAMES: [(u64, &str); 3] = [(3, "Barber"), (4, "Furrier"), (6, "Goras")];
     /// Every template the hotel copies to its addresses.
     pub const TEMPLATES: [&str; 10] = [
         GROUND_FLOOR,
@@ -231,7 +233,7 @@ impl HylbertHotel {
         let rooms = floor.rooms();
         for (door, room) in rooms.iter().enumerate() {
             exits.push(exit(guest_door(door as u32), guest_address(room), ROOM_DOOR));
-            sign(&mut spec, &format!("{DOOR_SIGN}{door}"), room.sign_text(DOOR_SIGN_CHARS));
+            sign(&mut spec, &format!("{DOOR_SIGN}{door}"), door_sign(room));
         }
         // The last floor in budget has fewer rooms: the doors past its last
         // number are not there (no zone, so no drawn door, and no sign).
@@ -281,7 +283,8 @@ impl HylbertHotel {
         let template = Self::template(world, template_id)?;
         let address = guest_address(room);
         let mut spec = template.spec().instantiated_at(&address);
-        sign(&mut spec, ROOM_SIGN, format!("Room {}{}", room.sign_text(ROOM_SIGN_CHARS), pattern_note(room)));
+        let named = resident_name(room).map(|name| format!(" · {name}")).unwrap_or_default();
+        sign(&mut spec, ROOM_SIGN, format!("Room {}{named}{}", room.sign_text(ROOM_SIGN_CHARS), pattern_note(room)));
         if GUEST_ROOMS.contains(&template_id) {
             let occupied = self.occupied(room);
             sign(&mut spec, STATE_SIGN, if occupied { "Do not disturb" } else { "Vacant" }.to_string());
@@ -339,6 +342,22 @@ fn pattern_note(room: &RoomNumber) -> &'static str {
         " (a palindrome)"
     } else {
         ""
+    }
+}
+
+/// The named guest whose room `room` is, if one is.
+pub fn resident_name(room: &RoomNumber) -> Option<&'static str> {
+    authored::RESIDENT_NAMES
+        .iter()
+        .find(|(number, _)| room.value() == &num_bigint::BigUint::from(*number))
+        .map(|(_, name)| *name)
+}
+
+/// The sign over a guest room's door: its number, and a named guest's name.
+pub fn door_sign(room: &RoomNumber) -> String {
+    match resident_name(room) {
+        Some(name) => format!("{} · {name}", room.sign_text(DOOR_SIGN_CHARS)),
+        None => room.sign_text(DOOR_SIGN_CHARS),
     }
 }
 

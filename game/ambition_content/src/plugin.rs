@@ -238,6 +238,7 @@ impl Plugin for AmbitionContentPlugin {
                 .installers
                 .push(super::hotel::wing_stays::install_shifting_wing_yarn_binding);
             app.init_resource::<super::hotel::wing_stays::PendingWingStays>();
+            ambition_platformer2d_shared_tangle::lifecycle::declare_session::<super::hotel::wing_stays::WingStaysSession>(app);
             app.add_systems(Update, super::hotel::wing_stays::record_begun_wing_stays);
             // the game's OWN vocabulary, pushed through the same seam as the two content
             // installers beside it.

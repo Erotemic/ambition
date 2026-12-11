@@ -788,7 +788,10 @@ strike. Her trailing plaques are safe to pass through.
 In Shifting Checkout on Hard, the wave dealt 2 damage at tick 174 from
 the right and at tick 171 from the left. Scout crossed behind the key
 before it released and hit at tick 189 with full health. The Medium
-take shows the key and chevrons reach Scout's height.
+take shows the key and chevrons reach Scout's height. When Scout crosses
+behind her, the key and the live strike keep their direction until the
+move ends. `a_live_attack_clip_keeps_the_strike_direction_when_the_body_turns`
+checks the shared pose rule.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_shifting_checkout \

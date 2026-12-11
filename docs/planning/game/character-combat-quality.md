@@ -411,10 +411,27 @@ Scout took 3 damage from either side. After the red stand-ins were
 removed, Scout jumped the right-hand crest, kept 60 HP and reduced the
 washer from 7 to 6 HP during recovery.
 
-The vacuum used its suction and snap in the Wheelworks. In the first
-stationary take the suction volume was live at ticks 130 to 150, but
-Scout kept the same position and zero velocity. The pull and snap still
-need review. The blender and toaster also need their own takes.
+The vacuum's first suction pulse used to start 0.75 s of damage immunity.
+Ground braking stopped the launch before Scout moved. The receiver now
+uses the windbox reaction to accept the push without starting damage
+immunity (`9621b6bb9f`, `repeating_wind_allows_the_following_strike`).
+The hose shows the intake lane and the snap at the nozzle. Scout can
+touch the cabinet safely. Standing Scout moved 23 px or 26 px toward
+the nozzle in the two facings, then took 2 damage from the snap. Scout
+jumped over the intake lane and landed behind the vacuum before the snap.
+A recovery strike reduced the vacuum from 5 to 1 HP. Scout kept 60 HP.
+The attack set uses the authored move. After the recovery strike, the
+vacuum waited for floor contact.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_barrow_wheelworks player target/vacuum.png 864x486 \
+  --player-at 1622,488@40 --at-tick 116 --frames 20 --stride 4 \
+  --player-holds jump+left@119 --player-holds jump@134 --player-holds none@140 \
+  --player-holds aim_right+attack@168 --player-holds none@169 --art-snapshot
+```
+
+The blender and toaster also need their own takes.
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

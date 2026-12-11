@@ -239,7 +239,7 @@ fn capture_all(
     // The target's flipbook's margin, in both captures: the baked one's sheet
     // carries no flipbook, and a margin of 0 clipped the oracle to the frame.
     let margin = RiggedSpriteAsset::baked(content, target).map_or(IMPOSTOR_MARGIN, |flipbook| impostor_margin(&flipbook));
-    let cell_px = impostor_cell_class(frame, margin).map_or(1.0e6, |class| IMPOSTOR_CELL_CLASSES[class].0);
+    let cell_px = impostor_cell_class(frame, margin).map_or(1.0e6, |class| IMPOSTOR_CELL_CLASSES[class]);
     let cell_min = tl - Vec2::splat(margin * scale);
     let cell = Rect::from_corners(cell_min, cell_min + Vec2::splat(cell_px * scale));
     app.world_mut().spawn((

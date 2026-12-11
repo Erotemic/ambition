@@ -95,8 +95,11 @@ healthy.
 Still open:
 - A row's `at` is the holder's arrival until the item's next resting
   capture.
-- Retained exit context and destination fallback (REL4).
-- The dormant group (XR3) and the hosted history cut (XR4).
+- ~~Retained exit context and destination fallback (REL4).~~ Landed
+  2026-12-01: an accepted arrival sets each carried item's fallback to its
+  holder's arrival (`arrive_carried_items`).
+- ~~The dormant group (XR3) and the hosted history cut (XR4).~~ Their first
+  steps landed (below).
 
 Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595,
 `ambition_held_items` lib 61. The app filters `dog carried crosses rider
@@ -311,7 +314,10 @@ Still open:
   road plans through the static room graph (`transition_through`) and
   does not read a dialed ring route, as the direction road does; a ring
   zone with no static edge refuses the errand as `NoRoute`.
-- Returning a refused crossing to the travel owner (TR4).
+- ~~Returning a refused crossing to the travel owner (TR4).~~ Landed
+  2026-12-10: a refused crossing settles the caller's ticket
+  (`no_room_to_arrive`, `cannot_leave_whole`), and a departure answers at
+  its crossing ([extension contracts](extension-domain-contracts.md#complete-native-operations-sa3)).
 
 Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595.
 The app filters `dog carried crosses rider depart errand two_players

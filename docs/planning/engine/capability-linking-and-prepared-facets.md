@@ -642,7 +642,11 @@ playback, no `play_cutscene` port to bind).
 
 Still owed: a room's `entry_cutscene` and a cutscene volume are authored in
 the world, not in a pack, and a composition without playback does not yet
-refuse them.
+refuse them. As of 2026-12-11 every production host (the main app, Mary-O,
+Sanic, the stage fighter) keeps playback. Only the `world-without-cutscenes`
+and `minimal-platformer` witness profiles omit it, and they load fixture
+worlds with no cutscene bindings. Take this item when a shipped composition
+leaves playback out.
 
 After the pilot, select the next service from actual consumer pressure.
 Ordinary character construction should stop requiring boss orchestration inputs

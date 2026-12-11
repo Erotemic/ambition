@@ -465,6 +465,19 @@ impl ContentSchemaHandler for BossProfilesSchema {
                 ));
             }
 
+            // The scene a nonlethal defeat hands control to. Playback skips a
+            // queued id it has no script for, so a misspelled name releases
+            // the boss and plays nothing. Exact, as the runtime queues it.
+            if let Some(scene) = profile.retreat_scene.as_deref() {
+                out.refer(PendingRef::new(
+                    SchemaId::new(ambition_cutscene::content_schema::CUTSCENE_LIBRARY_SCHEMA),
+                    scene,
+                    "cutscene",
+                    id.clone(),
+                    "retreat_scene",
+                ));
+            }
+
             // The key is the lookup, and the row states its own id; they must
             // match. Runtime paths resolve a boss by map key
             // (`catalog.behavior(key)`) and then read `profile.id` for its

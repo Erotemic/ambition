@@ -5133,9 +5133,9 @@ fn pack_with_the_goblin_retimed_and_mechanical(invalid: bool) -> Result<ambition
     let pack = crate::pack::compile_pack_with(|declared, text| {
         if declared == "data/character_catalog.ron" {
             let row = text.find("\n        \"goblin\": (").expect("the shipped catalog has a goblin row");
-            let tags = row + text[row..].find("tags: [\"enemy\", \"base\"]").expect("the goblin row's tags");
+            let tags = row + text[row..].find("tags: [\"enemy\", \"base\", \"goblin\"]").expect("the goblin row's tags");
             let mut edited = text.clone();
-            edited.replace_range(tags..tags + "tags: [\"enemy\", \"base\"]".len(), "tags: [\"enemy\", \"base\", \"automaton\"]");
+            edited.replace_range(tags..tags + "tags: [\"enemy\", \"base\", \"goblin\"]".len(), "tags: [\"enemy\", \"base\", \"goblin\", \"automaton\"]");
             if invalid {
                 let preset = row + edited[row..].find("default_action_set: \"").expect("the goblin row names its action set");
                 let start = preset + "default_action_set: \"".len();

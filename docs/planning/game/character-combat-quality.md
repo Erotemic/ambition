@@ -623,6 +623,11 @@ Perturbation dives through a low lane, and the Decomposing Specter
 sweeps its claw. Scout can avoid each attack and return during recovery.
 [Live review](enemy-patterns.md#hotel-ghosts).
 
+**Steppe Wolf and Aurochs.** The wolf springs and bites, then backs away.
+The Aurochs drives its horns through the ground lane and stops for a head
+toss. Scout can step clear of either attack and return during recovery.
+[Live review](enemy-patterns.md#steppe-wolf-and-aurochs).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

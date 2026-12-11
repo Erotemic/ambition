@@ -637,7 +637,26 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_hotel_eigen_gall
   --player-holds none@212 --player-holds attack+aim_left@214 --player-holds none@215
 ```
 
-## Not yet
+## Steppe Wolf and Aurochs
+
+The Steppe Wolf crouches, springs forward, and bites. In First Farmers of
+Europe, the bite dealt 2 damage at tick 83 from each side on Hard. Scout
+stepped out of the lunge and hit the wolf at tick 105 with full health.
+
+The Aurochs paws the ground, charges with its horns low, and lifts its head
+during recovery. The horns dealt 6 damage at ticks 136 and 137 from the
+two sides. Scout stepped away during the charge and hit at tick 177 with
+full health. The Medium takes show contact at the jaws and horns.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_farmers_of_europe \
+  player target/aurochs-response.png 864x486 --renderer plane \
+  --player-at 1259,532.99994@40 --at-tick 112 --frames 28 --stride 3 --art-snapshot \
+  --player-holds left@119 --player-holds none@145 --player-holds right@147 \
+  --player-holds none@172 --player-holds attack@175 --player-holds none@176
+```
+
+## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It
   also makes space to turn when a target crosses behind the body within

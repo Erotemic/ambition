@@ -129,6 +129,7 @@
         (path: "data/movesets/freight_bandits.ron", schema: "moveset", version: 1),
         (path: "data/movesets/fantasy_beasts.ron", schema: "moveset", version: 1),
         (path: "data/movesets/hotel_ghosts.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/history_wildlife.ron", schema: "moveset", version: 1),
         (path: "data/movesets/gnu_ton_apples.ron", schema: "moveset", version: 1),
         (path: "data/movesets/pirate_cutlasses.ron", schema: "moveset", version: 1),
         // A character's platform-fighter facet: what it is on a Smash stage where

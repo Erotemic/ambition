@@ -93,6 +93,7 @@ fn a_complete_live_basis_is_required_for_the_gram_reapers_guard() {
     use ambition_platformer2d::characters::actor::BodyHealth;
     use ambition_platformer2d::combat::components::FeatureId;
     use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
     use bevy::prelude::{App, Entity};
 
     fn sample(app: &mut App) -> (bool, Vec<(Entity, ae::Vec2, String)>) {
@@ -106,28 +107,46 @@ fn a_complete_live_basis_is_required_for_the_gram_reapers_guard() {
         }).collect();
         (guarded, live)
     }
+    fn hit(app: &mut App, body: Entity, at: ae::Vec2, damage: i32) {
+        app.world_mut().write_message(HitEvent { status: None, origin: None,
+            properties: Default::default(), contact: None, pieces: Vec::new(),
+            volume: ae::Aabb::new(at, ae::Vec2::splat(21.0)).into(),
+            damage, source: HitSource::Melee, attacker: None, room: None,
+            target: HitTarget::Body(body), mode: HitMode::Knockback, knockback: None,
+            ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
+        });
+    }
     let mut app = a_session_in(REAPER_HALL);
     protect_the_walker(&mut app);
     go_to(&mut app, ae::Vec2::new(680.0, 672.0), "the Reaper's reach");
     let mut first = Vec::new();
+    let mut formed = None;
     for _ in 0..600 {
         let (guarded, nodes) = sample(&mut app);
-        if guarded {
+        let world = app.world_mut();
+        let mut bosses = world.query::<(Entity, &BossConfig, &BodyHealth, &ae::BodyKinematics)>();
+        let boss = bosses.iter(world).find_map(|(entity, config, hp, kin)| {
+            (config.id == REAPER && !hp.health.invulnerable.any()).then_some((entity, kin.pos, hp.current()))
+        });
+        if guarded && boss.is_some() {
             assert_eq!(nodes.len(), 3, "guard must have three observed living bodies");
+            formed = boss;
             first = nodes;
             break;
         }
         app.update();
     }
     assert_eq!(first.len(), 3, "basis never formed");
-    let (node, at, _) = &first[0];
-    app.world_mut().write_message(HitEvent { status: None, origin: None,
-        properties: Default::default(), contact: None, pieces: Vec::new(),
-        volume: ae::Aabb::new(*at, ae::Vec2::splat(21.0)).into(),
-        damage: 99, source: HitSource::Melee, attacker: None, room: None,
-        target: HitTarget::Body(*node), mode: HitMode::Knockback, knockback: None,
-        ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
-    });
+    let (boss, at, hp) = formed.expect("the protected boss has no phase immunity");
+    for (node, _, _) in &first {
+        assert_eq!(app.world().get::<InRoomInstance>(*node), app.world().get::<InRoomInstance>(boss));
+    }
+    hit(&mut app, boss, at, 1);
+    app.update();
+    assert_eq!(app.world().get::<BodyHealth>(boss).unwrap().current(), hp);
+    for (node, at, _) in first.iter().take(2) {
+        hit(&mut app, *node, *at, 99);
+    }
     let mut opened = false;
     for _ in 0..60 {
         app.update();
@@ -135,6 +154,10 @@ fn a_complete_live_basis_is_required_for_the_gram_reapers_guard() {
         if !guarded && nodes.is_empty() { opened = true; break; }
     }
     assert!(opened, "destroying a node did not collapse the entire basis");
+    let at = app.world().get::<ae::BodyKinematics>(boss).unwrap().pos;
+    hit(&mut app, boss, at, 1);
+    app.update();
+    assert!(app.world().get::<BodyHealth>(boss).unwrap().current() < hp);
     // Allow command propagation but insist that protection cannot be
     // restored as soon as the old 0.88 s recovery clip would have ended.
     for _ in 0..60 {
@@ -154,6 +177,19 @@ fn a_complete_live_basis_is_required_for_the_gram_reapers_guard() {
         }
     }
     assert!(restored, "replacement basis did not become protected");
+
+    go(&mut app, SPECTRAL_SERVICE, None);
+    go(&mut app, REAPER_HALL, Some("math_hotel_service_landing_east"));
+    go_to(&mut app, ae::Vec2::new(680.0, 672.0), "the Reaper's reach");
+    for _ in 0..600 {
+        let (guarded, nodes) = sample(&mut app);
+        if guarded && nodes.len() == 3 {
+            return;
+        }
+        assert!(nodes.len() <= 3, "another basis survived re-entry");
+        app.update();
+    }
+    panic!("the Reaper did not restore a complete basis after re-entry");
 }
 
 #[test]

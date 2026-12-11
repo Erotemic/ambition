@@ -663,7 +663,7 @@
     // The Gram Reaper (`targets/characters/gram_reaper.py`), every row in PNG
     // order: idle->Rest, walk->DashEcho, attack_side->SideSweep,
     // ortho_slash->FloorSlam, vanish->DashEcho, enrage->SpikeHalo,
-    // turn->Rest, edge_volley->SpikeHalo, hurt->Hit, death->Death.
+    // turn->Rest, edge_volley->SpikeHalo, death->Death.
     "gram_reaper_boss": (
         label_width: 100,
         frame_width: 352,
@@ -717,12 +717,6 @@
                 duration_secs: 0.07,
                 source: Some("edge_volley"),
             )),
-            // hurt
-            (Hit, (
-                frame_count: 3,
-                duration_secs: 0.09,
-                source: Some("hurt"),
-            )),
             // death
             (Death, (
                 frame_count: 12,
@@ -736,6 +730,7 @@
         body_centered: false,
         authored_faces_left: false,
         parts: None,
+        attack_tint: false,
     ),
     // The Hunny Horror wears his character's sheet (`hunny_horror_boss`):
     // idle->Rest, walk->DashEcho, slash->SideSweep, punch->FloorSlam,

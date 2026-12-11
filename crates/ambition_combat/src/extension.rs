@@ -46,6 +46,7 @@ pub fn install(app: &mut App) {
 /// Install the held damage box, the riding hitbox and the body hold in
 /// `boss_conduct`.
 pub fn install_for_boss_conduct(app: &mut App) {
+    app.init_resource::<ProjectedArtStrikes>();
     app.install_extension_submitted_request::<HeldRayPort, _>(BOSS_CONDUCT, "ambition_combat", || {});
     app.install_extension_request::<HeldDamageBoxPort, _>(
         BOSS_CONDUCT,
@@ -285,6 +286,36 @@ struct AskedHeld {
     lifetime_s: f32,
 }
 
+/// World shapes prepared by the frame owner during the conductor's lowering.
+/// The held-strike adapter consumes them in the same phase.
+#[derive(Resource, Default)]
+pub struct ProjectedArtStrikes(Vec<AskedHeld>);
+
+impl ProjectedArtStrikes {
+    pub fn push(
+        &mut self,
+        request: ambition_extension_host::Submitted<ambition_combat_port::HeldArtStrike>,
+        volume: ae::CombatVolume,
+    ) {
+        let bounds = volume.bounds();
+        let center = bounds.center();
+        let half_extent = bounds.half_size();
+        let shape = match volume {
+            ae::CombatVolume::Aabb(_) => ae::VolumeShape::box_half(half_extent),
+            ae::CombatVolume::Convex { points, .. } => ae::VolumeShape::Convex {
+                points: points.into_iter().map(|p| p - center).collect(),
+            },
+            _ => return,
+        };
+        self.0.push(AskedHeld {
+            scope: request.scope, entry: request.entry, slot: request.value.slot,
+            generation: request.value.generation, center, half_extent, shape: Some(shape),
+            damage: request.value.damage, knockback: request.value.knockback, lifetime_s: 0.08,
+            ray: None, jump: None, damage_types: Default::default(), launch_dir: None,
+        });
+    }
+}
+
 /// Where `ray`, asked for by `owner` (with kinematics `body`), starts and how
 /// wide it is. A ray from a part its art draws leaves the whole part, at the
 /// named landmark ([`ambition_combat_port::PartSpot`]). Its part box gives
@@ -401,6 +432,7 @@ fn lower_held_damage_boxes<P: LowersIn>(
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     passages: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
     landmarks: crate::body_landmarks::BodyLandmarks,
+    projected_art: Option<ResMut<ProjectedArtStrikes>>,
 ) {
     let boxes = outbox.drain::<HeldDamageBoxPort>(&P::PHASE);
     let rays = outbox.drain::<HeldRayPort>(&P::PHASE);
@@ -427,6 +459,11 @@ fn lower_held_damage_boxes<P: LowersIn>(
             lifetime_s: s.value.lifetime_s,
         })
         .collect();
+    if P::PHASE == BOSS_CONDUCT {
+        if let Some(mut projected) = projected_art {
+            asked.append(&mut projected.0);
+        }
+    }
     for mut s in rays {
         if s.value.jump.is_some_and(|jump| !jump.is_valid()) {
             warn!("extension entry {} requested invalid ray jump settings", s.entry);
@@ -518,9 +555,11 @@ fn lower_held_damage_boxes<P: LowersIn>(
                 lifetime.remaining_s = s.lifetime_s;
                 hitbox.anchor = crate::strike::HitboxAnchor::World { center: s.center };
                 hitbox.launch_dir = s.launch_dir.map(port_launch_direction);
-                if let (Some(mut held_ray), Some(cast)) = (ray, &s.ray) {
+                if s.shape.is_some() {
                     hitbox.shape = s.shape.clone();
                     hitbox.half_extent = s.half_extent;
+                }
+                if let (Some(mut held_ray), Some(cast)) = (ray, &s.ray) {
                     *held_ray = cast.clone();
                 }
             }

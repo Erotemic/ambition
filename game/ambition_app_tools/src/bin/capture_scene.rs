@@ -161,6 +161,7 @@ struct SceneCaptureConfig {
     /// simulation, so this is how a pose that needs a held control (a look
     /// up, a crawl, a guard, a swing in a slow fall) is photographed.
     player_holds: Vec<(HeldControls, u64)>,
+    input_stream: Option<ae::InputStream>,
     fractures: Vec<fracture_preview::Preview>,
     ignition: Vec<ignition_preview::Cue>,
     rigid_fracture: bool,
@@ -492,6 +493,7 @@ OPTIONS:
                         A button the hold before did not have down is pressed
                         on TICK and held after it. Repeat for a sequence; the
                         last hold that started applies
+    --input-stream PATH replay the primary seat's 60 Hz recording at its ticks
     --ignition TARGET:LOOK:INTENSITY[@TICK]
                         preview fire on a body ID, prop kind, or player
     --fracture TICK:LOOK:X,Y,W,H:SEED[:STYLE]
@@ -1291,6 +1293,12 @@ fn hold_player_controls(
     mut slots: ResMut<ambition_platformer2d::sim::SlotControls>,
 ) {
     let now = tick.get();
+    if let Some(stream) = &config.input_stream {
+        if let Some(frame) = stream.frame(now) {
+            slots.set(ambition_platformer2d::sim::PlayerSlot::PRIMARY, frame.slots[0]);
+        }
+        return;
+    }
     let Some((held, from)) =
         config.player_holds.iter().copied().filter(|(_, from)| *from <= now).max_by_key(|(_, from)| *from)
     else {
@@ -1313,7 +1321,8 @@ fn hold_player_controls(
 }
 
 fn install_capture_controls(app: &mut App) {
-    if app.world().resource::<SceneCaptureConfig>().player_holds.is_empty() {
+    let config = app.world().resource::<SceneCaptureConfig>();
+    if config.player_holds.is_empty() && config.input_stream.is_none() {
         return;
     }
     let sim = app.sim_schedule();
@@ -2254,6 +2263,7 @@ impl SceneCaptureConfig {
         let mut player_climbs = false;
         let mut seam: Option<SeamCheck> = None;
         let mut player_holds: Vec<(HeldControls, u64)> = Vec::new();
+        let mut input_stream = None;
         let mut fractures = Vec::new();
         let mut ignition = Vec::new();
         let mut rigid_fracture = false;
@@ -2655,6 +2665,19 @@ impl SceneCaptureConfig {
                     player_holds.push((HeldControls::parse(names)?, tick));
                     2
                 }
+                "--input-stream" => {
+                    let path = args.get(i + 1).ok_or("--input-stream needs a path")?;
+                    let text = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
+                    let stream: ae::InputStream =
+                        serde_json::from_str(&text).map_err(|error| format!("{path}: {error}"))?;
+                    stream.validate().map_err(|error| format!("{path}: {error}"))?;
+                    if stream.tick_hz != 60 || stream.slot_count() != Some(1) {
+                        return Err("--input-stream needs a 60 Hz recording with one seat".into());
+                    }
+                    input_stream = Some(stream);
+                    tick_per_frame = true;
+                    2
+                }
                 "--ignition" => {
                     let value = args.get(i + 1).ok_or("--ignition needs TARGET:LOOK:INTENSITY[@TICK]")?;
                     ignition.push(ignition_preview::Cue::parse(value)?);
@@ -2965,6 +2988,9 @@ impl SceneCaptureConfig {
         if geometry_overlay.is_some() && combat_overlay {
             return Err("select --geometry-overlay or --combat-overlay".into());
         }
+        if input_stream.is_some() && (!player_holds.is_empty() || route.is_some()) {
+            return Err("--input-stream requires a room and replaces --player-holds".into());
+        }
         if let Some(route) = route.clone() {
             if !ignition.is_empty() {
                 return Err("--ignition requires a room".into());
@@ -3031,6 +3057,7 @@ impl SceneCaptureConfig {
                 player_climbs: false,
                 seam: None,
                 player_holds,
+                input_stream,
                 fractures: Vec::new(),
                 ignition: Vec::new(),
                 rigid_fracture: false,
@@ -3153,6 +3180,7 @@ impl SceneCaptureConfig {
             player_climbs,
             seam,
             player_holds,
+            input_stream,
             fractures,
             ignition,
             rigid_fracture,

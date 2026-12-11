@@ -24,6 +24,26 @@ use super::*;
 /// reads as a knock, not a launch.
 const CLING_DETACH_POP_SPEED: f32 = 180.0;
 
+fn emit_guard_contact(
+    writers: &mut FeatureHitWriters<'_, '_>,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    victim: Option<&ambition_sfx::PresentationSourceId>,
+    pos: ae::Vec2,
+) {
+    writers.sfx.in_space(ambition_vfx::sfx_space(room)).write_for_body(
+        victim,
+        SfxMessage::Play { id: ambition_sfx::ids::WORLD_ROCK_HIT, emitter: pos.into() },
+    );
+    writers.vfx.write_in(room, VfxMessage::Impact { pos, blow: ambition_vfx::ImpactBlow::PLAIN });
+    writers.vfx.write_in(room, VfxMessage::Burst {
+        pos,
+        count: 8,
+        speed: 160.0,
+        color: [0.78, 0.90, 1.0, 0.90],
+        kind: ParticleKind::Spark,
+    });
+}
+
 /// What a kill does to the dead body's own lifecycle.
 ///
 /// A decision, extracted so it can be stated and tested rather than inferred
@@ -192,21 +212,8 @@ pub(crate) fn apply_actor_hit(
         }
         combat.note_struck();
         let impact = event.contact_on_box(em.kin.aabb());
-        let attacker_source = writers.source_of(event.attacker);
         let victim_source = writers.source_of(Some(actor_entity));
-        ambition_combat::util::emit_hit_feedback(
-            &mut writers.sfx,
-            &mut writers.vfx.for_room(room),
-            &mut writers.debris,
-            hurt,
-            event.strike_sfx,
-            event.damage,
-            strike_weight,
-            impact,
-            event.knockback.and_then(|knockback| knockback.launch_dir.map(|dir| dir.world())),
-            attacker_source.as_ref(),
-            victim_source.as_ref(),
-        );
+        emit_guard_contact(writers, room, victim_source.as_ref(), impact);
         return true;
     }
     // THE QUESTION IS COMBAT STANDING, NOT SOCIAL MOOD. This asked
@@ -444,22 +451,7 @@ pub(crate) fn apply_actor_hit(
             let impact = event.contact_on_box(em.kin.aabb());
             // The guard is the VICTIM's, so the clang is the victim's cue: a
             // shielded Sanic clangs out of Sanic's bank.
-            writers.sfx.in_space(ambition_vfx::sfx_space(room)).write_for_body(
-                victim_source.as_ref(),
-                SfxMessage::Play {
-                    id: ambition_sfx::ids::WORLD_ROCK_HIT,
-                    emitter: (em.kin.pos).into(),
-                },
-            );
-            writers.vfx.write_in(room, VfxMessage::Impact { pos: impact, blow: ambition_vfx::ImpactBlow::PLAIN });
-            writers.vfx.write_in(room, VfxMessage::Burst {
-                pos: impact,
-                count: 8,
-                speed: 160.0,
-                color: [0.78, 0.90, 1.0, 0.90],
-                kind: ParticleKind::Spark,
-            },
-            );
+            emit_guard_contact(writers, room, victim_source.as_ref(), impact);
             // ⭐ THE FACT THE ATTACKER'S MOVE NEEDS. It publishes no
             // `ResolvedBodyHit` here — a block is not a connect — and a consumer
             // cannot read that absence as "blocked", because on the player road

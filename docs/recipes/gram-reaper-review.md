@@ -1,0 +1,158 @@
+# Review the Gram Reaper fight
+
+The Hotel fight is in `math_hotel_gram_reaper`. Scout enters from the
+service landing. The treasury seal opens after the fight. The Hall of
+Bosses has a practice copy at `hall_gram_reaper_arena`.
+
+## Combat
+
+- **The Reaper.** The Reaper closes the gap during breaks between attacks.
+  He raises the scythe before Graph Cut and charges the crystals before Edge
+  Volley. The first complete attack can break his own basis. This shows
+  Scout the opening.
+- **The Constellation.** Scout can break any of the three crystals. The
+  Reaper uses the crystals for Edge Volley. Each crystal shows the line of
+  its next pulse. Projection marks the floor stroke and the perpendicular
+  column before it strikes. A glyph shows where the Reaper will appear
+  after Transpose.
+- **Rank Deficiency.** The Null Space warning marks two danger regions and
+  the clear space between them. The same formation still protects the
+  Reaper. Each of its three crystals supplies one required part of his
+  defense.
+
+Break a crystal, then attack the Reaper while he shows the large gold
+core. His body accepts damage during the opening. The growing marks show
+where new crystals will form. The guard returns when all three new bodies
+are present and alive. The graph and aura use that same decision.
+Two of the crystals form near the floor. The third is within jump reach.
+The fight uses the floor and ledges that are already in the room.
+
+## Run and record
+
+After a change to the renderer, publish the sheet and its quality variants.
+
+```sh
+./scripts/regen/sprites.sh --target gram_reaper
+./scripts/regen/quality_variants.sh --sprites-only --target gram_reaper
+python3 scripts/checks/check_quality_variants_are_fresh.py --target gram_reaper
+```
+
+```sh
+./scripts/setup/target_bindmount.sh --status
+cargo build --locked -p ambition_app -p ambition_app_tools \
+    --features ambition_app_tools/capture \
+    --bin ambition_game_bin --bin fight_discovery --bin capture_scene
+
+AMBITION_QUALITY_PROFILE=medium target/debug/ambition_game_bin \
+    --start-room math_hotel_gram_reaper
+
+target/debug/fight_discovery --room math_hotel_gram_reaper --policy summons \
+    --record --seeds 1 --out target/gram-reaper-review/summons
+```
+
+Use `--policy sentry` to approach and stand still. Use `--policy dodge` to
+move away from windups and marked areas. Use `--policy ranged`
+for charged shots and `--policy aggressor --aim-at-boss` to attack the guard
+directly. Use `--policy random` for seeded movement and jumps. The summary
+gives damage and the attack times. With `--record`, the tool also writes
+the admitted inputs and one JSON record per tick with the boss state,
+crystal roster, attack marks, active strike volumes, and hit results. The
+row and frame fields show what the conductor asks the renderer to draw.
+
+```sh
+inputs=game/ambition_app_tools/fixtures/gram_reaper/full_fight.inputs.json
+target/debug/fight_discovery --room math_hotel_gram_reaper --replay "$inputs" \
+    --record --out target/gram-reaper-review/replay
+
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+    math_hotel_gram_reaper player target/gram-reaper-review/hotel.png 864x486 \
+    --input-stream "$inputs" --at-tick 180 --frames 52 --stride 9
+```
+
+The capture uses one output image per sampled tick. Add `--combat-overlay`
+to show the volumes that can take or deal damage. Use the same profile,
+view size and input for comparisons. An input stream does not store the
+initial world. Use `fight_discovery` for exact comparisons with its own
+recordings. Use `capture_scene` to inspect the same controls in the visible app.
+
+The fixtures also include `node_punish.inputs.json`. It ends after the first
+crystal break and the first attacks on the gold core. Add `--rollback` to
+the headless replay to run the sync test on that sequence.
+
+The scythe's active shape comes from the frame in the procedural sheet.
+The conductor pins the frame, and the combat adapter reads its shape.
+The same strike keeps its hit history as the blade moves.
+
+## Baseline
+
+At `e5e9c81ff6` with renderer `9a0636a135`, the visible room loaded and built crystals. Their
+runtime spawn did not inherit the boss's room instance. The conductor
+looked for the crystals in its own room and kept the guard down. In the
+45-second sentry run it produced no dangerous volumes. Scout defeated it
+in 10.03 seconds with melee and in 5.98 seconds with charged shots.
+
+Capture the same pass from both builds at the medium profile. Use each
+build's published sprite set.
+
+```sh
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+    math_hotel_gram_reaper player target/gram-reaper-review/hotel.png 864x486 \
+    --at-tick 180 --frames 52 --stride 9 \
+    --player-holds right@30 --player-holds none@244 \
+    --player-holds attack@321 --player-holds none@322 \
+    --player-holds attack@362 --player-holds none@363 \
+    --player-holds attack@407 --player-holds none@408
+ffmpeg -framerate 20/3 -i target/gram-reaper-review/hotel.%04d.png \
+    -c:v libx264 -pix_fmt yuv420p target/gram-reaper-review/hotel.mp4
+```
+
+## Results
+
+The final combat changes are at `a593984cb8` with renderer `e7a7d965`.
+The test captures used the published Reaper sheet `70bc927ea5f4`.
+The input fixtures are at `090dfafe1e`. The [measurement record](../../dev/ambition_dev_measurements/summaries/gram-reaper-20261211.md)
+gives the phase times and the results of each driver.
+
+The revised sentry run took seven scythe hits and ended in 22.9 seconds.
+Two consecutive sentry attempts in one session both returned Scout to
+the entrance with full health after death. The dodge driver had no hits
+in 32 seconds. The Hotel checks passed for guard collapse, re-entry, and
+the treasury seal after victory.
+The crystal-first run cleared all three phases in 15.9 seconds with 60 HP
+left. It broke a crystal in each phase. The first two openings started
+142 and 114 world units away from the Reaper. Scout landed a hit after
+0.23 seconds in both openings. The third opening converted in one tick.
+Scout dealt 12, 13, and 9 HP across these openings. The first two approaches
+took about 7% and 6% of the time available before the phase changed.
+The saved input stream reproduced all 956 observations. The shorter
+node-punish stream passed the rollback sync test and dealt 3 HP during the
+first opening.
+
+A node kill stops the simulation for its impact beat. On the first tick
+after the freeze, the conductor lowers the guard, releases the old cast,
+and starts the exposed row. When Scout waits, the open beat and formation
+give about 4.2 seconds before protection returns. A threshold hit can end
+the opening sooner and start a phase change.
+
+An early rendered run showed a damage pulse with no warning at phase
+changes. The Reaper now uses a safe transition while the new crystals form.
+The guard links use thin lines so Scout can still see the scythe and body.
+The fixture run recorded no phase-lock damage. At 28 HP, a slower Phase II
+replay let Transpose finish twice. Scout moved during the first transfer.
+At 34 HP, the Reaper moved 315 world units during a completed Transpose.
+The rendered sequence shows the destination glyph, the break in the body,
+and the return of the silhouette while Scout moves through the room.
+The earlier replay also reached both parts of Projection. Direct attacks produced
+deflections and left 17 HP after 30 seconds. The random-input run reached
+the west exit and left the room.
+
+The haunted-wing check uses the lobby door to enter the current map. Scout
+can walk to the service lift and enter the Reaper's room from that landing.
+
+Two charged shots used to skip the last phase. The final health setting
+allows the same shots to reach phase III. This driver took damage from
+all four authored attacks there and timed out with 2 HP left on the boss.
+In the fastest melee run, Scout broke the active formation before any
+damaging cast could finish. Use the slower runs to review attack timing.
+A live playtest can check how a new player reads the first break and
+whether the sound cues are clear in the music mix.

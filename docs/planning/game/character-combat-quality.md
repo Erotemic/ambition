@@ -487,6 +487,14 @@ through the ordinary stance selection. All three Goblin roles can climb
 the lower review-room step and hit Scout on top.
 [Setup and input timings](goblin-combat-progression.md#live-review).
 
+**Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
+and claws for damage. Both used to harm Scout with their body before
+their visible attacks could hit. The CompSci-gnathus plants before its
+snap. The Raptor uses a lower pounce and its standing bite. When it
+reverses after a retreat, the controller uses the reach of the standing
+attack until it runs toward its target.
+[Live review](enemy-patterns.md#live-review-of-the-first-two-hunters).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

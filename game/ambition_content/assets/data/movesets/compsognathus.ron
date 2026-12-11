@@ -1,0 +1,30 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "compsognathus",
+        contracts: (
+            moveset: Some((
+                verbs: {"attack": "compy_snap"},
+                moves: [(
+                    id: "compy_snap",
+                    display_name: Some("Snap"),
+                    clip: (clip: "slash"),
+                    duration_s: 0.476,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.204, tag: Startup, volumes: [], motion_scale: 0.0),
+                        // The jaw closes in frames 3 and 4.
+                        (start_s: 0.204, end_s: 0.34, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (19.5, 1.0), half_extents: (6.0, 6.0)),
+                            depicted_by_owner: true,
+                            damage: 1, knockback: 110.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)),
+                        )]),
+                        (start_s: 0.34, end_s: 0.476, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

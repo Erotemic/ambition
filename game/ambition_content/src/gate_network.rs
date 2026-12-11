@@ -87,10 +87,8 @@ pub(crate) fn lowered_gate_words(pack: &ambition_content_pack::PreparedContentPa
 /// its ring.
 pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    let (catalog, words) = lowered_gate_network_and_words(&pack);
-    app.world_mut().insert_resource(catalog);
-    app.world_mut().insert_resource(GateWordsResource(words));
-    app.world_mut().insert_resource(GateDirectoryResource(lowered_directory(&pack)));
+    crate::reload::publish_gate_network(app.world_mut(), &pack);
+    crate::reload::publish_gate_directory(app.world_mut(), &pack);
     // The dial asks Ambition's spelling whether an address can be dialed.
     app.insert_resource(crate::gate_inscription::address_rule());
     app.init_resource::<GateRingPositions>();

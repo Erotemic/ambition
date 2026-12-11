@@ -1317,7 +1317,7 @@ fn publish_platform_look_rows(
 
 /// The gate portals restate Ambition's rows of the registry. Another
 /// provider's zone is refused, and the reload keeps Ambition's portals.
-fn publish_gate_portals(
+pub(crate) fn publish_gate_portals(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
@@ -1339,7 +1339,7 @@ fn publish_gate_portals(
 /// The gate network is replaced whole: it is one game's network. The live
 /// links keep their ring ids; a link whose ring the new catalog drops shuts
 /// when its timer runs out.
-fn publish_gate_network(
+pub(crate) fn publish_gate_network(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
@@ -1349,7 +1349,7 @@ fn publish_gate_network(
 }
 
 /// What Ambition's terminals list is replaced whole, as the network is.
-fn publish_gate_directory(
+pub(crate) fn publish_gate_directory(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {

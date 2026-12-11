@@ -1,11 +1,11 @@
 //! Ambition's gate portals (the pack's `data/gate_portals.ron`): the intro's
 //! gate and the Math gate pair, by the loading zone each one holds.
 //!
-//! This registers the rows into the App's [`GatePortalRegistry`]; a content
+//! This registers the rows into the App's [`GatePortalRegistry`](ambition_platformer2d::world::rooms::GatePortalRegistry); a content
 //! reload restates Ambition's rows (`reload::publish_gate_portals`) and no
 //! other provider's.
 
-use ambition_platformer2d::world::rooms::{GatePortalRegistry, GatePortalRows, GATE_PORTALS_SCHEMA};
+use ambition_platformer2d::world::rooms::{GatePortalRows, GATE_PORTALS_SCHEMA};
 use bevy::prelude::{App, Resource};
 
 /// The portal zones Ambition's pack registered: the rows a reload restates,
@@ -21,21 +21,15 @@ pub(crate) fn lowered_gate_portals(pack: &ambition_content_pack::PreparedContent
 /// Register every gate portal the selected pack states.
 pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    let rows = lowered_gate_portals(&pack);
-    let world = app.world_mut();
     // A refusal is a content bug: another provider's portal holds the zone.
     // Logged, not panicked: a missing portal leaves a world that still runs.
-    match world.get_resource_or_init::<GatePortalRegistry>().restate([], &rows) {
-        Ok(zones) => {
-            world.insert_resource(AmbitionGatePortals(zones));
-        }
-        Err(problem) => bevy::log::error!("Ambition's gate portals were refused: {problem}"),
-    }
+    crate::reload::publish_gate_portals(app.world_mut(), &pack);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambition_platformer2d::world::rooms::GatePortalRegistry;
 
     /// The portals are the pack's rows: the App registers each row the file
     /// states, an edit is the lowered row, and a row the runtime cannot use

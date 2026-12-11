@@ -1,0 +1,33 @@
+// The head-down rush uses Jon's 2026-10-30 notice, space, telegraph, attack pattern.
+(
+    schema_version: 1,
+    entities: [(
+        id: "pachycephalosaurus",
+        contracts: (moveset: Some((
+            verbs: {"attack": "pachy_ram"},
+            moves: [(
+                id: "pachy_ram",
+                display_name: Some("Dome Charge"),
+                clip: (clip: "charge", fallbacks: ["slash"]),
+                duration_s: 1.8,
+                windows: [
+                    (start_s: 0.0, end_s: 0.60, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.60, end_s: 1.05, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (49.0, -3.5), half_extents: (12.0, 17.0)),
+                        depicted_by_owner: true,
+                        damage: 3, knockback: 225.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.3)),
+                    )]),
+                    (start_s: 1.05, end_s: 1.8, tag: Recovery, volumes: [], motion_scale: 0.0),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.60, kind: Impulse(local: (470.0, 0.0), mode: Set)),
+                    (at_s: 0.60, kind: HoldVelocity(seconds: 0.45)),
+                    (at_s: 1.05, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                ],
+                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    )],
+)

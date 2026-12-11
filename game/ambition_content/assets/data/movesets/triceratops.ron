@@ -1,0 +1,34 @@
+// The charge starts when the Triceratops lowers its horns and plants its feet.
+(
+    schema_version: 1,
+    entities: [(
+        id: "triceratops",
+        contracts: (moveset: Some((
+            verbs: {"attack": "triceratops_charge"},
+            moves: [(
+                id: "triceratops_charge",
+                display_name: Some("Horn Charge"),
+                clip: (clip: "charge", fallbacks: ["slash"]),
+                duration_s: 2.2,
+                windows: [
+                    (start_s: 0.0, end_s: 0.75, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.75, end_s: 1.25, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (76.0, 14.0), half_extents: (14.0, 10.0)),
+                        depicted_by_owner: true,
+                        damage: 4, knockback: 265.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.28)),
+                    )]),
+                    (start_s: 1.25, end_s: 2.2, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.375, end_s: 1.25, tag: Armor, volumes: [], motion_scale: 0.0),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.75, kind: Impulse(local: (500.0, 0.0), mode: Set)),
+                    (at_s: 0.75, kind: HoldVelocity(seconds: 0.50)),
+                    (at_s: 1.25, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                ],
+                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    )],
+)

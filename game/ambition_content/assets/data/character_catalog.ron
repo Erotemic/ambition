@@ -9689,8 +9689,7 @@
         ),
         hall_dialogue_id: Some("hall_dilophosaurus"),
         ),
-        // The pachycephalosaurus runs at its target head first. It is slow to
-        // start its blow and the blow is heavy; to run into its skull hurts too.
+        // The pachycephalosaurus plants its feet, then leads with its dome.
         "pachycephalosaurus": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Patchy-cephalosaurus",
@@ -9701,7 +9700,6 @@
             composition: None,
             default_action_set: "pachycephalosaurus_butt",
             locomotion: Some((run_speed: 250.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 760.0,
@@ -9710,7 +9708,7 @@
                 chase_effort: 1.0,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): It holds its distance, lowers its head, and comes.
                 retreat_after_swing_s: 0.5,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 160.0, wait_s: 1.0)), flinch_back_s: 0.2),
+                tactics: (notice_s: 0.5, footsies: Some((hold_px: 160.0, wait_s: 1.0)), flinch_back_s: 0.2, backs_out_of_melee_gap: true),
             )),
             max_health: Some(6),
             tags: ["enemy", "dinosaur"],
@@ -9735,7 +9733,6 @@
             composition: None,
             default_action_set: "triceratops_gore",
             locomotion: Some((run_speed: 150.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.7, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 640.0,
@@ -9744,7 +9741,7 @@
                 chase_effort: 1.0,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): Slow between gores: the gap is the opening.
                 attack_cooldown_s: 1.0,
-                tactics: (notice_s: 0.6),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
             )),
             max_health: Some(12),
             mass: Some(8.0),

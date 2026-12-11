@@ -8,7 +8,6 @@
 
 use bevy::prelude::*;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
-use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_combat::events::GameplayBanner;
 use ambition_vfx::vfx::{ParticleKind, VfxMessage, VfxWriter};
 
@@ -27,7 +26,6 @@ pub fn apply_actor_stimuli(
     // answer instead of one matched out of its display name.
     prepared: ambition_characters::prepared::SessionCast,
     mut stimuli: ReplayMessageReader<ActorStimulus>,
-    catalog: Res<CharacterCatalog>,
     mut banner: ResMut<GameplayBanner>,
     mut vfx: VfxWriter,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
@@ -93,10 +91,10 @@ pub fn apply_actor_stimuli(
             if let Some(interaction) = interaction {
                 let provokes = provoked_policy.is_some() && aggression.provoked();
                 let text = if provokes {
-                    crate::body::npcs::npc_hostile_bark_line(&catalog, &interaction.interactable)
+                    crate::body::npcs::npc_hostile_bark_line(prepared.get(), &interaction.interactable)
                 } else {
                     crate::body::npcs::npc_hit_bark_line(
-                        &catalog, &interaction.interactable, aggression.strikes,
+                        prepared.get(), &interaction.interactable, aggression.strikes,
                     )
                 };
                 let room = rooms.of(entity);

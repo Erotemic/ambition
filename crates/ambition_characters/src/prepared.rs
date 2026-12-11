@@ -1233,6 +1233,17 @@ pub struct PreparedCharacterDefinition {
     pub cues: crate::actor::character_catalog::CharacterCues,
     /// Whether this character carries a nameplate.
     pub nameplate: bool,
+    /// How this character takes being petted, from the catalog generation
+    /// prepared with this cast; `None` refuses the pet.
+    pub petting: Option<crate::actor::character_catalog::PettingSpec>,
+    /// What this character says, with the voices it falls back to, from the
+    /// catalog generation prepared with this cast.
+    pub voice: crate::actor::character_catalog::CharacterVoice,
+    /// The row of its sheet a body of this character draws at rest when no
+    /// other system pins one (the catalog row's `rest_row`).
+    pub rest_row: Option<String>,
+    /// The character this one is a look of (the catalog row's `form_of`).
+    pub form_of: Option<String>,
     pub portrait: Option<String>,
     pub body: Option<BodySource>,
     pub hurtboxes: Option<HurtboxDoc>,
@@ -2043,6 +2054,7 @@ fn finalize_character(
     // every actor road read this field, so the same character could run as
     // the player and not as an NPC.
     let catalog_row = catalog.and_then(|catalog| catalog.get(&id));
+    let voice = catalog.map(|catalog| catalog.voice(&id)).unwrap_or_default();
     let skin_of = catalog_row.and_then(|row| {
         row.generation.as_ref()?;
         row.form_of.as_deref().map(ambition_entity_catalog::CharacterId::new)
@@ -2294,6 +2306,10 @@ fn finalize_character(
         gesture_hand: catalog_row.map(|row| row.gesture_hand).unwrap_or_default(),
         cues: catalog_row.map(|row| row.cues.clone()).unwrap_or_default(),
         nameplate: catalog_row.is_none_or(|row| row.nameplate),
+        petting: catalog_row.and_then(|row| row.petting.clone()),
+        voice,
+        rest_row: catalog_row.and_then(|row| row.rest_row.clone()),
+        form_of: catalog_row.and_then(|row| row.form_of.clone()),
         portrait,
         body,
         hurtboxes,

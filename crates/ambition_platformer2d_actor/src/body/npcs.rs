@@ -12,7 +12,8 @@ const GENERIC_HIT_BARKS: &[&str] = &["Hey.", "Cut it out.", "Okay, now I'm mad."
 /// catalog `barks.provoked` pool). Named archetypes author their own.
 const GENERIC_HOSTILE_BARK: &str = "That's it!";
 
-use ambition_characters::actor::character_catalog::{BarkSituation, CharacterCatalog};
+use ambition_characters::actor::character_catalog::BarkSituation;
+use ambition_characters::prepared::PreparedCharacterRegistry;
 use ambition_interaction::{Interactable, InteractionKind};
 
 /// The catalog `character_id` carried by an NPC interaction payload, if any.
@@ -31,13 +32,13 @@ pub(crate) fn npc_character_id(interactable: &Interactable) -> Option<&str> {
 /// pool (its authored voice), rotated by `strikes`; an actor with no catalog id
 /// or no on-hit pool gets the engine-generic default.
 pub(crate) fn npc_hit_bark_line<'a>(
-    catalog: &'a CharacterCatalog,
+    cast: Option<&'a PreparedCharacterRegistry>,
     interactable: &Interactable,
     strikes: i32,
 ) -> &'a str {
     let rotation = strikes.saturating_sub(1).max(0) as u32;
     if let Some(cid) = npc_character_id(interactable) {
-        if let Some(line) = catalog.bark_line(cid, BarkSituation::OnHit, rotation) {
+        if let Some(line) = cast.and_then(|cast| cast.get(cid)?.voice.line(BarkSituation::OnHit, rotation)) {
             return line;
         }
     }
@@ -47,11 +48,11 @@ pub(crate) fn npc_hit_bark_line<'a>(
 /// The shout a peaceful actor makes at the moment it turns hostile: the catalog
 /// `barks.provoked` pool (rotation 0), else the engine-generic default.
 pub(crate) fn npc_hostile_bark_line<'a>(
-    catalog: &'a CharacterCatalog,
+    cast: Option<&'a PreparedCharacterRegistry>,
     interactable: &Interactable,
 ) -> &'a str {
     if let Some(cid) = npc_character_id(interactable) {
-        if let Some(line) = catalog.bark_line(cid, BarkSituation::Provoked, 0) {
+        if let Some(line) = cast.and_then(|cast| cast.get(cid)?.voice.line(BarkSituation::Provoked, 0)) {
             return line;
         }
     }
@@ -64,13 +65,13 @@ pub(crate) fn npc_hostile_bark_line<'a>(
 /// ticker skips this actor (an anonymous actor has no ambient voice). Rotation
 /// cycles the pool.
 pub(crate) fn npc_ambient_bark_line<'a>(
-    catalog: &'a CharacterCatalog,
+    cast: Option<&'a PreparedCharacterRegistry>,
     interactable: &Interactable,
     situation: BarkSituation,
     rotation: u32,
 ) -> Option<&'a str> {
     let cid = npc_character_id(interactable)?;
-    catalog.bark_line(cid, situation, rotation)
+    cast?.get(cid)?.voice.line(situation, rotation)
 }
 
 pub(crate) fn npc_message(interactable: &Interactable, name: &str, hostile: bool) -> String {
@@ -90,7 +91,17 @@ pub(crate) fn npc_message(interactable: &Interactable, name: &str, hostile: bool
 mod tests {
     use super::*;
 
-    use ambition_characters::actor::character_catalog::{parse_catalog, CharacterCatalog};
+    use ambition_characters::actor::character_catalog::CharacterCatalogFragment;
+    use ambition_characters::prepared::CharacterCatalogAppExt;
+
+    fn cast(catalog: &str) -> PreparedCharacterRegistry {
+        let mut app = bevy::prelude::App::new();
+        app.register_character_catalog_fragment(
+            CharacterCatalogFragment::from_ron("fixture", Some("voice"), catalog).expect("the fixture catalog parses"),
+        );
+        app.finish();
+        app.world().resource::<PreparedCharacterRegistry>().clone()
+    }
 
     const FIRST: &str = r#"(
         brain_presets: { "idle": StandStill },
@@ -145,24 +156,24 @@ mod tests {
     }
 
     #[test]
-    fn explicit_catalog_argument_is_the_bark_authority() {
-        let first = CharacterCatalog::from_data(parse_catalog(FIRST));
-        let second = CharacterCatalog::from_data(parse_catalog(SECOND));
+    fn explicit_cast_argument_is_the_bark_authority() {
+        let (first, second) = (cast(FIRST), cast(SECOND));
+        let (first, second) = (Some(&first), Some(&second));
         let npc = interactable();
 
-        assert_eq!(npc_hit_bark_line(&first, &npc, 1), "first hit");
-        assert_eq!(npc_hit_bark_line(&second, &npc, 1), "second hit");
-        assert_eq!(npc_hostile_bark_line(&first, &npc), "first provoked");
+        assert_eq!(npc_hit_bark_line(first, &npc, 1), "first hit");
+        assert_eq!(npc_hit_bark_line(second, &npc, 1), "second hit");
+        assert_eq!(npc_hostile_bark_line(first, &npc), "first provoked");
         assert_eq!(
-            npc_hostile_bark_line(&second, &npc),
+            npc_hostile_bark_line(second, &npc),
             "second provoked"
         );
         assert_eq!(
-            npc_ambient_bark_line(&first, &npc, BarkSituation::Idle, 0),
+            npc_ambient_bark_line(first, &npc, BarkSituation::Idle, 0),
             Some("first idle")
         );
         assert_eq!(
-            npc_ambient_bark_line(&second, &npc, BarkSituation::Idle, 0),
+            npc_ambient_bark_line(second, &npc, BarkSituation::Idle, 0),
             Some("second idle")
         );
     }
@@ -170,7 +181,7 @@ mod tests {
 
 /// Resolve the text for a bark requested by the conversation domain.
 ///
-/// The character catalog is required because this system resolves the
+/// The session's prepared cast is required because this system resolves the
 /// speaker's identity and authored dialogue. A missing authored bark is
 /// valid and produces no speech. Conversation continuity decides when
 /// to request a bark; character runtime decides what it says.
@@ -181,7 +192,7 @@ pub fn speak_conversation_cut_barks(
         &ambition_platformer2d_core::BodyKinematics,
         &ambition_combat::ActorInteraction,
     )>,
-    character_catalog: bevy::prelude::Res<CharacterCatalog>,
+    cast: ambition_characters::session_cast::SessionCast,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     // The bark is drawn in the speaker's own live room.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
@@ -191,7 +202,7 @@ pub fn speak_conversation_cut_barks(
             continue;
         };
         let Some(line) = npc_ambient_bark_line(
-            &character_catalog,
+            cast.get(),
             &interaction.interactable,
             BarkSituation::ConversationCut,
             0,

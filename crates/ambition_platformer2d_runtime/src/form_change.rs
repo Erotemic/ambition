@@ -8,7 +8,6 @@
 //! live identity for the narrative ledger. A special runs for its own body in
 //! `technique_execution` and is replayed with the tick that pressed it.
 
-use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_characters::actor::{CharacterForm, WornSkin};
 use ambition_combat::extension::ChangeFormPort;
 use ambition_entity_catalog::CharacterId;
@@ -25,10 +24,13 @@ pub fn install(app: &mut App) {
     );
 }
 
-/// The character a catalog row is a look of: the row it names in `form_of`,
-/// or itself.
-pub fn character_of<'a>(catalog: &'a CharacterCatalog, row: &'a str) -> &'a str {
-    catalog.get(row).and_then(|entry| entry.form_of.as_deref()).unwrap_or(row)
+/// The character a look is of: the one its prepared definition names in
+/// `form_of`, or itself.
+pub fn character_of<'a>(
+    cast: Option<&'a ambition_characters::prepared::PreparedCharacterRegistry>,
+    row: &'a str,
+) -> &'a str {
+    cast.and_then(|cast| cast.get(row)?.form_of.as_deref()).unwrap_or(row)
 }
 
 /// Put on each body the look its special asked for, when the look is one of
@@ -37,7 +39,6 @@ pub fn character_of<'a>(catalog: &'a CharacterCatalog, row: &'a str) -> &'a str 
 pub fn lower_form_changes(
     mut outbox: ResMut<ExtensionOutbox>,
     mut commands: Commands,
-    catalog: Res<CharacterCatalog>,
     cast: ambition_characters::prepared::SessionCast,
     sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     authored: Option<Res<AuthoredSheets>>,
@@ -52,7 +53,7 @@ pub fn lower_form_changes(
             );
             continue;
         };
-        let same_character = character_of(&catalog, form.id()) == character_of(&catalog, &wanted);
+        let same_character = character_of(cast.get(), form.id()) == character_of(cast.get(), &wanted);
         if !same_character {
             warn!(
                 "extension entry {} asked a body wearing `{}` to wear `{wanted}`, which is not a look of \

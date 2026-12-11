@@ -41,7 +41,7 @@
 
 use ambition_characters::actor::body::{PETTED_CLIPS, PETTING_CLIPS};
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
-use ambition_characters::actor::character_catalog::CharacterCatalog;
+use ambition_characters::session_cast::SessionCast;
 use ambition_characters::actor::BodyAnimFacts;
 use ambition_characters::actor::BodyCombat;
 use ambition_characters::actor::Landmark;
@@ -222,7 +222,7 @@ pub fn apply_pet_requests(
     mut commands: Commands,
     mut requests: ReplayMessageReader<PetRequested>,
     ids: LiveBodies,
-    catalog: Res<CharacterCatalog>,
+    cast: SessionCast,
     pettable: Query<(&CenteredAabb, &ActorInteraction)>,
     beats: Query<&PetBeat>,
     rooms: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
@@ -252,12 +252,12 @@ pub fn apply_pet_requests(
             continue;
         };
         let Some(petting) = interaction.interactable.character_id()
-            .and_then(|character| catalog.get(character))
+            .and_then(|character| cast.get()?.get(character))
             .and_then(|row| row.petting.as_ref())
         else {
             warn!(
                 target: "crate::body::pet",
-                "{} has no `petting` on its catalog row; ignoring the pet",
+                "{} has no `petting` in its prepared character; ignoring the pet",
                 request.petted,
             );
             continue;
@@ -365,7 +365,7 @@ pub fn advance_pet_beats(
     poses: ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission,
     mut commands: Commands,
     world_time: Res<ambition_time::WorldTime>,
-    catalog: Res<CharacterCatalog>,
+    cast: SessionCast,
     ids: LiveBodies,
     pettable: Query<(&CenteredAabb, &ActorInteraction)>,
     mut petters: Query<(Entity, &mut PetBeat)>,
@@ -415,7 +415,7 @@ pub fn advance_pet_beats(
                 let Some((center, petting)) = pettable.get(petted).ok()
                     .and_then(|(aabb, interaction)| {
                         interaction.interactable.character_id()
-                            .and_then(|character| catalog.get(character))
+                            .and_then(|character| cast.get()?.get(character))
                             .and_then(|row| row.petting.as_ref())
                             .map(|petting| (*aabb, petting))
                     })

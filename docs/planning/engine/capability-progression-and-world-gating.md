@@ -1,7 +1,19 @@
 # Capability progression and world gating
 
-**State:** OPEN. Route gating is established; the remaining work is capability
-ownership and new world facts, not another generic gate mechanism.
+**State:** OPEN, waiting on customers. Route gating is established, and
+open items 1, 3 and 4 are done. Item 2 waits until a world-mechanism,
+social/knowledge or soft-pressure fact has an owner to publish it; it is
+not a mechanism to build ahead of one.
+
+Acceptance was checked against the source on 2026-12-11:
+- One mechanism, the prepared line on `LockWall`, decides every authored
+  gate.
+- `project_body_abilities` is the only production writer of
+  `BodyAbilities`. Every other `&mut BodyAbilities` is a test fixture or the
+  sim harness's test helper.
+- Subject forms make a gate per actor.
+- Durable facts have named owners: the save's boss defeats, world values
+  and the occurrence ledger.
 
 ## Goal
 

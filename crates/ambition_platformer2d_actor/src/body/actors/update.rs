@@ -2807,9 +2807,10 @@ pub fn tick_npc_idle_barks(
     mut vfx: ambition_vfx::vfx::VfxWriter,
     // Optional so narrow fixtures without a room set still bark.
     room_set: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    // App-local authored voice. Required so a mis-composed production App
-    // cannot silently erase provider-authored dialogue.
-    character_catalog: Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
+    // The authored voices, from the session's prepared cast: a reload's
+    // catalog speaks from the activation that brings it, with the rest of
+    // the character.
+    cast: ambition_characters::session_cast::SessionCast,
     mut state: Local<NpcIdleBarkState>,
     // Characters already reported mute on a Hall pedestal, so each is said once.
     mut reported_mute: Local<std::collections::BTreeSet<String>>,
@@ -2818,7 +2819,7 @@ pub fn tick_npc_idle_barks(
     if dt <= 0.0 {
         return;
     }
-    let catalog = &*character_catalog;
+    let cast = cast.get();
     use ambition_characters::actor::character_catalog::BarkSituation;
     let mut cached_room = None;
     let mut cached_clocks = None;
@@ -2857,7 +2858,7 @@ pub fn tick_npc_idle_barks(
         };
         let rotation = clock.as_ref().map_or(0, |clock| clock.rotation);
         let Some(line) = crate::body::npcs::npc_ambient_bark_line(
-            catalog,
+            cast,
             &interaction.interactable,
             situation,
             rotation,

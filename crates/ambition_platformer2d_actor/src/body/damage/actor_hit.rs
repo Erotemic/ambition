@@ -137,7 +137,7 @@ mod death_flag_tests {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_actor_hit(
     event: &HitEvent,
-    catalog: &ambition_characters::actor::character_catalog::CharacterCatalog,
+    cast: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
     actor_entity: Entity,
     disposition: ActorDisposition,
     // Does a RULESET own this body's death? A match fighter's KO belongs to the
@@ -430,8 +430,7 @@ pub(crate) fn apply_actor_hit(
             let line = speaker
                 .as_deref()
                 .and_then(|cid| {
-                    catalog.bark_line(
-                        cid,
+                    cast?.get(cid)?.voice.line(
                         ambition_characters::actor::character_catalog::BarkSituation::OnHit,
                         strikes,
                     )

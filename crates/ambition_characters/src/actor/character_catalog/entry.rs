@@ -1086,14 +1086,25 @@ impl CharacterCatalogEntry {
     ///
     /// `rotation` cycles whichever pool answered, so repeat barks vary.
     pub fn bark(&self, situation: BarkSituation, rotation: u32) -> Option<&str> {
-        if let Some(line) = self.barks.pick(situation, rotation) {
-            return Some(line);
-        }
-        if self.fallback_dialogue.is_empty() {
-            return None;
-        }
-        Some(self.fallback_dialogue[(rotation as usize) % self.fallback_dialogue.len()].as_str())
+        pick_line(&self.barks, &self.fallback_dialogue, situation, rotation)
     }
+}
+
+/// A situation's line from `barks`, else from `fallback`, cycled by
+/// `rotation`.
+pub(crate) fn pick_line<'a>(
+    barks: &'a CharacterBarks,
+    fallback: &'a [String],
+    situation: BarkSituation,
+    rotation: u32,
+) -> Option<&'a str> {
+    if let Some(line) = barks.pick(situation, rotation) {
+        return Some(line);
+    }
+    if fallback.is_empty() {
+        return None;
+    }
+    Some(fallback[(rotation as usize) % fallback.len()].as_str())
 }
 
 /// Deserialize-only mirror of `brain::StateMachineCfg`. Variant

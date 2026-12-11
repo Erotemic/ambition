@@ -515,6 +515,12 @@ deliver the hit. Each charge landed in both directions. Scout jumped
 both charges and reached each dinosaur during recovery at full health.
 [Live review](enemy-patterns.md#heavy-charges).
 
+**Dilophosaurus.** The bite uses the closing jaws, and the spit leaves
+the open mouth. The controller steps back from inside the bite reach
+and waits for the bite to end before it starts a new spit warning.
+The Tar Pits takes exercised both attacks in both directions.
+[Live review](enemy-patterns.md#dilophosaurus).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

@@ -683,7 +683,12 @@
         "dilophosaurus_spit": (
             move_style: Walk,
             melee: Some(Bite(windup_s: 0.26, active_s: 0.10, recover_s: 0.38, damage: 2, reach_px: 40.0)),
-            ranged: Some(Rock(speed: 420.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 420.0,
+                damage: 1,
+                discharge: Some((muzzle: Offset(x: 0.59, y: -0.14), recoil: 24.0)),
+            ))),
         ),
         // A charge (Jon 2026-10-30: "telegraph, attack" as Hollow Knight's
         // enemies do): it stands with its dome aimed and a foot scraping (its
@@ -9675,10 +9680,9 @@
                 // coils with its jaws wide (its windup row), spits, and is open.
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.2, recovery_s: 1.0)),
                 // It raises its frill and screeches when it first sees you.
-                tactics: (notice_s: 0.4),
+                tactics: (notice_s: 0.4, backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "dinosaur"],
             cues: (notice: Some("enemy.dilophosaurus.notice"), tell: Some("enemy.dilophosaurus.tell"), swing: Some("enemy.dilophosaurus.swing")),
         barks: (

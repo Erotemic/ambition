@@ -69,9 +69,9 @@ The pin system is `ambition_combat::telegraph_rows::pin_telegraph_rows` (`crates
 | ostrich, ostrich hen | strut just out of reach, then the kick, then away |
 | cassowary | waits, waits, kicks hard |
 | shoebill | the long stare (holds far off), then the lunge |
-| pachycephalosaurus | holds its distance and scrapes a foot; charges about 210 px with its dome down; stops to recover |
-| triceratops | lowers its horns and paws the ground; charges about 250 px; stops for about a second |
-| dilophosaurus | coils with its jaws wide before each spit |
+| pachycephalosaurus | scrapes a foot, charges about 210 px with its dome down, then stops to recover |
+| triceratops | lowers its horns and paws the ground, charges about 250 px, then stops for about a second |
+| dilophosaurus | coils before it spits, bites at close range, and steps back when Scout is inside its jaw reach |
 | parrot, owl, swallows, vulture | hang over the player (0.25-0.6 s) before each dive, pitched nose-down, wings flared (their windup rows) |
 | kiwi, chickens, penguins | skittish, or taking turns |
 
@@ -180,6 +180,30 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --renderer plane --player-at 1924,542@40 --at-tick 104 --frames 35 --stride 3 \
   --player-holds jump@116 --player-holds none@144 --player-holds right@150 --player-holds none@172 \
   --player-holds attack@173 --player-holds none@174
+```
+
+### Dilophosaurus
+
+The spit now leaves the mouth as the jaws open. The first shot in
+each direction hit stationary Scout for 2 HP on Hard in the Tar Pits.
+It also hit Scout on the upper walkway in The Run. At close
+range, the dinosaur bites instead. On the flat review floor Scout
+started inside its reach. It stepped back and landed its first bite at
+tick 97, after the old controller missed five bites in that position.
+The controller waits for the bite and its recovery before it starts a
+spit warning. `a_skirmisher_makes_space_and_finishes_a_melee_move_before_aiming`
+checks this sequence.
+
+In the Tar Pits, Scout jumped over the spit, closed the gap, and
+interrupted the next bite at tick 162 with 60 HP. In a close start,
+Scout stepped out of the bite and returned a hit at tick 89 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  primeval_tar_pits player target/dilo-spit-counter.png 864x486 \
+  --renderer plane --player-at 459.3976,554@40 --at-tick 89 --frames 29 --stride 3 \
+  --player-holds jump@119 --player-holds none@146 --player-holds left@148 --player-holds none@157 \
+  --player-holds attack@160 --player-holds none@161
 ```
 
 ## Castle Godwin (done 2026-10-30)

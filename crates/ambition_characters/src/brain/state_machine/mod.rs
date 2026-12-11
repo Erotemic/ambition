@@ -773,14 +773,11 @@ fn tick_melee_brute(
         crate::actor::ai::CharacterAiIntent::Attack { .. } => {
             let toward = local_target_side(snapshot);
             out.facing = snapshot.face_toward(toward);
-            // The target must clear the turn band before the body can face it.
-            let target_behind = out.facing * toward < 0.0;
-            if tactics.backs_out_of_melee_gap && !swinging
-                && (toward.abs() < snapshot.melee_gap_px || target_behind)
-            {
-                let away = if toward == 0.0 { -snapshot.actor_facing } else { -toward.signum() };
-                out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(away * cfg.chase_speed, 0.0));
-                return;
+            if tactics.backs_out_of_melee_gap && !swinging {
+                if let Some(away) = melee_backstep(snapshot, toward, out.facing) {
+                    out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(away * cfg.chase_speed, 0.0));
+                    return;
+                }
             }
             // Brain wants to start an attack windup if the cooldown
             // is clear. The ActionSet's attack spec timing then
@@ -798,6 +795,12 @@ fn tick_melee_brute(
             }
         }
     }
+}
+
+/// Make space for the strike or for a turn toward the target.
+fn melee_backstep(snapshot: &BrainSnapshot, toward: f32, facing: f32) -> Option<f32> {
+    (toward.abs() < snapshot.melee_gap_px || facing * toward < 0.0)
+        .then(|| -toward.signum_or(snapshot.actor_facing))
 }
 
 /// How long footsies hold before the `swings`th commit: the authored wait,
@@ -872,6 +875,7 @@ pub struct SkirmisherCfg {
     /// Seconds it stands, facing its foe, when it first sees it: its notice
     /// ([`super::MeleeTactics::notice_s`]). 0 is none.
     pub notice_s: f32,
+    pub backs_out_of_melee_gap: bool,
 }
 
 impl SkirmisherCfg {
@@ -884,6 +888,7 @@ impl SkirmisherCfg {
         orbit_drift_rad_s: 0.6,
         ranged_volley: None,
         notice_s: 0.0,
+        backs_out_of_melee_gap: false,
     };
 }
 
@@ -1065,6 +1070,12 @@ fn tick_skirmisher(
         out.facing = snapshot.face_toward(to_target_local.x);
         return;
     }
+    // A volley starts after the melee move releases the body.
+    if snapshot.attack_windup_remaining > 0.0 || snapshot.attack_active_remaining > 0.0
+        || snapshot.attack_recover_remaining > 0.0
+    {
+        return;
+    }
     // Compute the actor's desired position offset from the target.
     // The horizontal component sweeps the full ±standoff range so
     // shark-riders fan out left and right of the player. The
@@ -1098,10 +1109,18 @@ fn tick_skirmisher(
     let volley_busy = matches!(state.volley_phase, RangedVolleyPhase::Windup { .. } | RangedVolleyPhase::Firing { .. });
     if let (Some(reach), false) = (snapshot.melee_reach, volley_busy) {
         if raw_dist <= reach {
-            out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0
-                && snapshot.attack_windup_remaining <= 0.0
-                && snapshot.attack_active_remaining <= 0.0
-                && snapshot.attack_recover_remaining <= 0.0;
+            if cfg.backs_out_of_melee_gap {
+                if let Some(away) = melee_backstep(snapshot, to_target_local.x, out.facing) {
+                    let backstep = ae::LocalAxes::new(away * cfg.strafe_speed, 0.0);
+                    if snapshot.actor_aerial {
+                        out.velocity_target = frame_to_world(snapshot, backstep);
+                    } else {
+                        out.locomotion = snapshot.locomotion_for(backstep);
+                    }
+                    return;
+                }
+            }
+            out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0;
             return;
         }
     }

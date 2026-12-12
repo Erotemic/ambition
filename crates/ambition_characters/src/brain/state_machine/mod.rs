@@ -1295,7 +1295,8 @@ pub struct ChargeCrashCfg {
     pub aggro_radius: f32,
     pub cruise_speed: f32,
     pub charge_speed: f32,
-    pub bite_range: f32,
+    pub charge_range: f32,
+    pub charge_tell_s: f32,
     pub charge_duration_s: f32,
     pub charge_cooldown_s: f32,
     pub standoff_px: f32,
@@ -1306,9 +1307,12 @@ pub struct ChargeCrashCfg {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ChargeCrashState {
     pub mode: crate::actor::ai::CharacterAiMode,
+    pub windup_remaining: f32,
     pub charge_remaining: f32,
     pub charge_cooldown_remaining: f32,
     pub orbit_phase: f32,
+    pub charge_direction: ae::Vec2,
+    pub charge_facing: f32,
 }
 
 fn tick_charge_crash(
@@ -1319,31 +1323,79 @@ fn tick_charge_crash(
 ) {
     *out = crate::actor::control::ActorControlFrame::neutral();
     state.charge_cooldown_remaining = (state.charge_cooldown_remaining - snapshot.dt).max(0.0);
-    state.charge_remaining = (state.charge_remaining - snapshot.dt).max(0.0);
     state.orbit_phase += cfg.orbit_drift_rad_s * snapshot.dt;
     if state.orbit_phase > std::f32::consts::TAU {
         state.orbit_phase -= std::f32::consts::TAU;
     }
 
-    if !snapshot.target_alive {
-        state.mode = crate::actor::ai::CharacterAiMode::Idle;
-        return;
-    }
-
     let to_target = snapshot.target_pos - snapshot.actor_pos;
     let to_target_local = snapshot.target_delta_local();
     let dist = to_target.length();
-    if dist > cfg.aggro_radius {
+    if cfg.aggressiveness <= 0.0 || !snapshot.target_alive || dist > cfg.aggro_radius {
         state.mode = crate::actor::ai::CharacterAiMode::Idle;
+        state.windup_remaining = 0.0;
+        state.charge_remaining = 0.0;
         return;
     }
 
-    // The shark steers by `orbit_dir` (below), not a direct aim vector — the old
-    // `aim_dir` chase heading was superseded by the orbit-standoff model and left
-    // an unused binding. `facing` still comes from the target's local-frame side.
-    let facing = snapshot.face_toward(to_target_local.x);
-    out.facing = facing;
+    if state.windup_remaining > 0.0 {
+        state.windup_remaining = (state.windup_remaining - snapshot.dt).max(0.0);
+        out.facing = state.charge_facing;
+        if state.windup_remaining > 0.0 {
+            return;
+        }
+        state.charge_remaining = cfg.charge_duration_s;
+        state.charge_cooldown_remaining = cfg.charge_cooldown_s;
+    }
 
+    if state.charge_remaining > 0.0 {
+        state.mode = crate::actor::ai::CharacterAiMode::Attack;
+        out.facing = state.charge_facing;
+        let charge_velocity = state.charge_direction * cfg.charge_speed;
+        out.velocity_target = ae::WorldVec2(charge_velocity);
+        if let Some(reach) = snapshot.melee_reach {
+            // Use the body's speed during the dive to time the bite.
+            let bite_lead = state.charge_remaining.min(0.15);
+            let at_bite = snapshot
+                .acceleration_frame()
+                .to_local(to_target - snapshot.actor_vel * bite_lead);
+            let x = at_bite.x * out.facing;
+            let rise = snapshot.melee_rise_reach_px.unwrap_or(0.0);
+            out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0
+                && snapshot.attack_windup_remaining <= 0.0
+                && snapshot.attack_active_remaining <= 0.0
+                && snapshot.attack_recover_remaining <= 0.0
+                && x >= snapshot.melee_gap_px
+                && x <= reach
+                && at_bite.y >= -rise - 10.0
+                && at_bite.y <= snapshot.melee_drop_reach_px + 10.0;
+        }
+        state.charge_remaining = (state.charge_remaining - snapshot.dt).max(0.0);
+        return;
+    }
+
+    let recovery_threshold = (cfg.charge_cooldown_s - cfg.charge_duration_s - 0.22).max(0.0);
+    if matches!(state.mode, crate::actor::ai::CharacterAiMode::Attack | crate::actor::ai::CharacterAiMode::Recover)
+        && state.charge_cooldown_remaining > recovery_threshold
+    {
+        state.mode = crate::actor::ai::CharacterAiMode::Recover;
+        out.facing = state.charge_facing;
+        return;
+    }
+
+    if state.charge_cooldown_remaining <= 0.0
+        && dist <= cfg.charge_range
+        && to_target_local.x.abs() >= snapshot.melee_gap_px
+    {
+        state.mode = crate::actor::ai::CharacterAiMode::Telegraph;
+        state.charge_direction = to_target.normalize_or_zero();
+        state.charge_facing = to_target_local.x.signum_or(snapshot.actor_facing);
+        state.windup_remaining = cfg.charge_tell_s.max(snapshot.dt);
+        out.facing = state.charge_facing;
+        return;
+    }
+
+    out.facing = snapshot.face_toward(to_target_local.x);
     let (sin_p, cos_p) = state.orbit_phase.sin_cos();
     let orbit_offset = frame_to_world(
         snapshot,
@@ -1352,38 +1404,7 @@ fn tick_charge_crash(
             -0.42 * cfg.standoff_px + sin_p * cfg.vertical_wobble_px,
         ),
     );
-    let desired_orbit_pos = snapshot.target_pos + orbit_offset.vec();
-    let to_orbit = desired_orbit_pos - snapshot.actor_pos;
-    let orbit_dir = to_orbit.normalize_or_zero();
-
-    if state.charge_remaining > 0.0 {
-        state.mode = crate::actor::ai::CharacterAiMode::Attack;
-        out.velocity_target = apply_flying_separation(
-            ae::WorldVec2(orbit_dir * cfg.charge_speed),
-            cfg.charge_speed,
-            snapshot,
-        );
-        return;
-    }
-
-    if dist <= cfg.bite_range && snapshot.attack_cooldown_remaining <= 0.0 {
-        state.mode = crate::actor::ai::CharacterAiMode::Attack;
-        out.melee_pressed = true;
-        return;
-    }
-
-    if state.charge_cooldown_remaining <= 0.0 {
-        state.mode = crate::actor::ai::CharacterAiMode::Telegraph;
-        state.charge_remaining = cfg.charge_duration_s.max(snapshot.dt);
-        state.charge_cooldown_remaining = cfg.charge_cooldown_s;
-        out.velocity_target = apply_flying_separation(
-            ae::WorldVec2(orbit_dir * cfg.charge_speed),
-            cfg.charge_speed,
-            snapshot,
-        );
-        return;
-    }
-
+    let orbit_dir = (to_target + orbit_offset.vec()).normalize_or_zero();
     state.mode = crate::actor::ai::CharacterAiMode::Chase;
     out.velocity_target = apply_flying_separation(
         ae::WorldVec2(orbit_dir * cfg.cruise_speed),

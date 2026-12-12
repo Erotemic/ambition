@@ -917,7 +917,8 @@ fn shark_steers_away_from_aerial_crowding() {
         aggro_radius: 360.0,
         cruise_speed: 120.0,
         charge_speed: 420.0,
-        bite_range: 34.0,
+        charge_range: 34.0,
+        charge_tell_s: 0.3,
         charge_duration_s: 0.45,
         charge_cooldown_s: 0.8,
         standoff_px: 140.0,
@@ -944,6 +945,51 @@ fn shark_steers_away_from_aerial_crowding() {
         crowded_out.velocity_target.x < clear_out.velocity_target.x,
         "same-faction crowding should pull the shark away from nearby flyers",
     );
+}
+
+#[test]
+fn shark_charges_along_the_direction_it_showed() {
+    let cfg = ChargeCrashCfg {
+        aggressiveness: 1.0,
+        aggro_radius: 360.0,
+        cruise_speed: 120.0,
+        charge_speed: 420.0,
+        charge_range: 180.0,
+        charge_tell_s: 0.3,
+        charge_duration_s: 0.45,
+        charge_cooldown_s: 0.8,
+        standoff_px: 140.0,
+        vertical_wobble_px: 24.0,
+        orbit_drift_rad_s: 0.8,
+    };
+    let mut brain = StateMachineCfg::ChargeCrash { cfg, state: ChargeCrashState::default() };
+    let mut frame = crate::actor::control::ActorControlFrame::neutral();
+    let mut snapshot = snap_at(0.0, 130.0);
+    snapshot.dt = 0.1;
+    tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
+    assert_eq!(frame.velocity_target.vec(), ae::Vec2::ZERO);
+    assert!(!frame.melee_pressed);
+
+    snapshot.target_pos.x = -130.0;
+    for _ in 0..2 {
+        tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
+        assert_eq!(frame.velocity_target.vec(), ae::Vec2::ZERO);
+    }
+    tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
+    tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
+    assert!(frame.velocity_target.x > 0.0);
+    assert_eq!(frame.facing, 1.0);
+    assert!(!frame.melee_pressed);
+
+    snapshot.target_pos.x = 130.0;
+    snapshot.melee_reach = Some(75.0);
+    snapshot.melee_gap_px = 37.0;
+    snapshot.dt = 1.0 / 60.0;
+    tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
+    assert!(!frame.melee_pressed);
+    snapshot.actor_vel = ae::Vec2::new(cfg.charge_speed, 0.0);
+    tick_simple_state_machine(&mut brain, &snapshot, &mut frame);
+    assert!(frame.melee_pressed);
 }
 
 #[test]
@@ -1038,7 +1084,8 @@ fn brain_templates_survive_zero_dt() {
                 aggro_radius: 360.0,
                 cruise_speed: 120.0,
                 charge_speed: 420.0,
-                bite_range: 34.0,
+                charge_range: 34.0,
+                charge_tell_s: 0.3,
                 charge_duration_s: 0.45,
                 charge_cooldown_s: 0.8,
                 standoff_px: 140.0,
@@ -1091,7 +1138,8 @@ fn is_hostile_reports_per_cfg() {
             aggro_radius: 360.0,
             cruise_speed: 120.0,
             charge_speed: 420.0,
-            bite_range: 34.0,
+            charge_range: 34.0,
+            charge_tell_s: 0.3,
             charge_duration_s: 0.45,
             charge_cooldown_s: 0.8,
             standoff_px: 140.0,

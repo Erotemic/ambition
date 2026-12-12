@@ -763,6 +763,26 @@ spits one fireball. The shot left at tick 253 and hit for 2 damage
 at tick 256. Scout jumped the shot and hit for 4 damage at tick 290
 with full health. Use `npc_review_sea_serpent` to reproduce the fight.
 
+## Flying Sharks
+
+A riderless shark holds its facing before it dives along the line it
+showed. Its actual flight speed determines when it starts the chomp.
+Only the closing jaws deal bite damage. The two Flying Shark forms
+use the same move.
+
+In `npc_review_burning_shark`, the riderless shark dealt 4 HP on Hard
+from both sides. The first bites landed at ticks 90 and 83. Scout
+jumped the first dive, dealt 4 damage at tick 135 with full health,
+and the shark crashed at tick 186. The Sky Arena rider's shot still
+dealt 4 HP at tick 147.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_burning_shark player target/shark.png 864x486 \
+  --player-at 472.74976,376@40 --at-tick 43 --frames 50 --stride 3 \
+  --player-holds jump@77 --player-holds none@81 --player-holds attack+aim_left@98 \
+  --player-holds none@99 --player-holds attack+aim_right@110 --player-holds none@111
+```
+
 ## Ogre, Orc and Kobold Shaman
 
 The Ogre plants its feet and drops the club. The Orc advances a short

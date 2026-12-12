@@ -660,6 +660,11 @@ and the fireball have separate tells. Scout can jump either attack
 and hit during the opening.
 [Live review](enemy-patterns.md#sea-serpent).
 
+**Flying Sharks.** A riderless shark hangs before it dives. It starts
+the bite when it can reach Scout during the charge. Scout can jump
+over the jaws and hit while the shark pulls out of the dive.
+[Live review](enemy-patterns.md#flying-sharks).
+
 **Ogre, Orc and Kobold Shaman.** The Ogre drops its club from a planted
 stance. The Orc steps into its cut. The Shaman launches a shard from
 its staff crystal. Scout avoided and punished each attack.

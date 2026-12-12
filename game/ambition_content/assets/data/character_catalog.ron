@@ -732,7 +732,6 @@
         ),
         "shark_bite": (
             move_style: Float,
-            melee: Some(Bite(windup_s: 0.18, active_s: 0.10, recover_s: 0.30, damage: 2, reach_px: 42.0)),
         ),
         // The bolt the raiders' gun-swords fire.
         "raider_gun_sword": (
@@ -3573,7 +3572,6 @@
             // THE FIRST MOUNT TO BECOME A CHARACTER. A flying mount states its own
             // flight; it does not take it from its body kind.
             locomotion: Some((run_speed: 260.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 1.10, amount: 2)),
             // A riderless shark's fast charge, stopped by a wall, makes the shark
             // explode.
             death_traits: Some((charge_crash_explodes: true)),
@@ -3589,7 +3587,7 @@
             // back's crest.
             mount: Some((class: Some("shark"), saddle: Some((28.4, -10.2)))),
             // It dives at the target, crashes and recovers.
-            autonomous_profile: Some((template: ChargeCrash, aggro_radius: 1200.0, attack_range: 200.0)),
+            autonomous_profile: Some((template: ChargeCrash, aggro_radius: 1200.0, attack_range: 200.0, tactics: (dive_tell_s: 0.33))),
             max_health: Some(6),
             // Heavier than its rider, so the pair turns around a centre of gravity
             // near the shark.
@@ -3612,10 +3610,9 @@
             standing_height: Some(56.0),
             default_action_set: "shark_bite",
             locomotion: Some((run_speed: 260.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 1.10, amount: 2)),
             death_traits: Some((charge_crash_explodes: true)),
             mount: Some((class: Some("shark"), saddle: Some((28.4, -10.2)))),
-            autonomous_profile: Some((template: ChargeCrash, aggro_radius: 1200.0, attack_range: 200.0)),
+            autonomous_profile: Some((template: ChargeCrash, aggro_radius: 1200.0, attack_range: 200.0, tactics: (dive_tell_s: 0.33))),
             max_health: Some(6),
             mass: Some(6.0),
             tags: ["pirate", "aerial", "enemy"],

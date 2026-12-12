@@ -1355,10 +1355,11 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
 
 The Pointed Polygon's thrust and the Pugnacious Polygon's body drop
 landed in the campaign room. Scout jumped the thrust and hit from
-above at tick 112. The Projectile Polygon's charge shot
-used to pass Scout's head on the same ledge. It now leaves at the
-height of the charge light. The damage region follows the dark core
-and is taller than before. The image keeps its shape at all charges.
+above at tick 112. Scout stepped away from the body drop and hit at
+tick 191. The Projectile Polygon's charge shot used to pass Scout's
+head on the same ledge. It now leaves at the height of the charge
+light. The damage region follows the dark core and is taller than
+before. The image keeps its shape at all charges.
 
 On Hard, the charge shot dealt 2 HP to a standing Scout on either
 side of the same ledge. Scout jumped the shot while moving in and

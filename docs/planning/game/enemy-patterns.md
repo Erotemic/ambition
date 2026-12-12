@@ -674,13 +674,36 @@ slam dealt 6. Scout drew out the sweep, moved back, then returned for a
 4 HP hit at tick 244 with full health. Scout also avoided the slam and
 returned for a 4 HP hit at tick 299 with full health.
 
-The Sphinx bends its forelegs and pushes into a low pounce. The front
-paw dealt 4 damage at tick 163 from either side on Hard. Scout stepped
-out, then returned for a 4 HP hit at tick 211 with full health.
+The Sphinx plants its feet and holds its wings high before it
+beats them down. A band of dust shows the gust at floor height.
+The gust pushed Scout 20 px from either side without damage.
+Scout jumped over it and hit from above. Scout also stepped
+away and returned for a 4 HP hit at tick 227 with full health.
+
+From a run, the Sphinx bends its forelegs and pushes into a
+longer pounce. The front paw took 4 HP at tick 206 on Hard in
+the east lane. Scout stepped out of the pounce and hit at
+tick 250 with full health. In the full take, Scout countered
+the gust and the pounce, then hit again before the next
+pounce. The Sphinx was defeated by tick 431.
 
 Use the Sandbox rooms `npc_review_troll` and `npc_review_sphinx`.
 Both residents start peaceful and used these moves after three ordinary
 attacks from Scout.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_sphinx player target/sphinx-fight.png 864x486 \
+  --player-at 532,367@40 --at-tick 44 --frames 148 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@165 --player-holds none@177 --player-holds left@193 --player-holds none@205 \
+  --player-holds aim_left+attack@210 --player-holds none@211 \
+  --player-holds right@303 --player-holds none@318 --player-holds left@330 --player-holds none@344 \
+  --player-holds aim_left+attack@347 --player-holds none@348 \
+  --player-holds left@396 --player-holds none@409 --player-holds aim_left+attack@413 --player-holds none@414
+```
 
 ## Lich gravebolt
 

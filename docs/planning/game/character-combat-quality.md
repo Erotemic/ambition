@@ -632,8 +632,9 @@ regions. Scout can escape and punish each move at full health.
 [Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
 
 **Troll and Sphinx.** Both residents fight when provoked. The Troll uses
-a running fist sweep and a standing slam. The Sphinx pounces with its
-front paw. Scout can step out and punish all three moves.
+a running fist sweep and a standing slam. The Sphinx plants its feet
+for a low wing gust and pounces with its front paw from a run.
+Scout can jump the gust or step clear and strike during recovery.
 [Live review](enemy-patterns.md#troll-and-sphinx).
 
 **Lich.** The peaceful resident retaliates with one gravebolt after a

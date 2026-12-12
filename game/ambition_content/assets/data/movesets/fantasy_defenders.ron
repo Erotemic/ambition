@@ -225,8 +225,43 @@
         (
             id: "sphinx",
             contracts: (moveset: Some((
-                verbs: {"attack": "sphinx_pounce"},
+                verbs: {"attack": "sphinx_wing_gust", "attack_dash": "sphinx_pounce"},
                 moves: [(
+                    id: "sphinx_wing_gust",
+                    display_name: Some("Wing Gust"),
+                    clip: (clip: "wing_gust"),
+                    duration_s: 0.96,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.48, end_s: 0.54, tag: Active, volumes: [(
+                            shape: Rect(offset: (38.0, 41.0), half_extents: (12.0, 7.0)),
+                            damage: 0, knockback: 320.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.0)),
+                            reaction: Some(Windbox((repeating: true))),
+                            depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.54, end_s: 0.60, tag: Active, volumes: [(
+                            shape: Rect(offset: (42.0, 41.0), half_extents: (12.0, 7.0)),
+                            damage: 0, knockback: 320.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.0)),
+                            reaction: Some(Windbox((repeating: true))),
+                            depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.60, end_s: 0.66, tag: Active, volumes: [(
+                            shape: Rect(offset: (46.0, 41.0), half_extents: (12.0, 7.0)),
+                            damage: 0, knockback: 320.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.0)),
+                            reaction: Some(Windbox((repeating: true))),
+                            depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.66, end_s: 0.96, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
                     id: "sphinx_pounce",
                     display_name: Some("Pounce"),
                     clip: (clip: "attack_side", fallbacks: ["idle"]),

@@ -52,13 +52,13 @@ pub fn install(app: &mut App) {
     }
     app.add_systems(
         Update,
-        (attach_sauce_overlays, sync_sauce_overlays, cleanup_sauce_overlays)
+        (attach_sauce_overlays, sync_sauce_overlays)
             .chain()
             .in_set(BossOverlaySet)
             .in_set(BodyOwnedDrawableSync)
-            // Each one acts on a drawn boss cell or on an overlay: with
-            // neither (no boss in the room, e.g. in another game), it has no work.
-            .run_if(any_with_component::<BossDrawnCell>.or_else(any_with_component::<SauceOverlay>)),
+            // Both act on a drawn boss cell: with none (no boss in the
+            // room, e.g. in another game), they have no work.
+            .run_if(any_with_component::<BossDrawnCell>),
     );
 }
 
@@ -88,17 +88,16 @@ impl Material2d for SauceMaterial {
     }
 }
 
-/// On the boss sprite: its sauce sibling.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct SauceSource {
-    overlay: Entity,
-}
+/// On the boss sprite: its sauce sibling. The sibling goes with the god;
+/// a lost sibling removes this, and the god gets a new one.
+#[derive(Component, Debug)]
+#[relationship_target(relationship = SauceOverlay, linked_spawn)]
+pub struct SauceSource(Entity);
 
 /// On the sibling quad: whose sauce it is.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct SauceOverlay {
-    source: Entity,
-}
+#[derive(Component, Debug)]
+#[relationship(relationship_target = SauceSource)]
+pub struct SauceOverlay(Entity);
 
 /// A sauce sibling for every boss sprite whose sheet ships a sauce layer.
 pub fn attach_sauce_overlays(
@@ -119,7 +118,7 @@ pub fn attach_sauce_overlays(
             control: Vec4::ZERO,
             sauce_texture: page.texture.clone(),
         });
-        let overlay = commands
+        commands
             .spawn_session_scoped(
                 super::overlay_scope_of(session_owner, room),
                 (
@@ -127,14 +126,12 @@ pub fn attach_sauce_overlays(
                     Transform::IDENTITY,
                     // Hidden until its first sync has placed it on a cell.
                     Visibility::Hidden,
-                    SauceOverlay { source },
+                    SauceOverlay(source),
                     BodySurfaceOverlay::for_body(source),
                     RoomVisual,
                     Name::new(format!("Sauce overlay: {}", visual.id)),
                 ),
-            )
-            .id();
-        commands.entity(source).insert(SauceSource { overlay });
+            );
     }
 }
 
@@ -152,7 +149,7 @@ pub fn sync_sauce_overlays(
     mut materials: ResMut<Assets<SauceMaterial>>,
 ) {
     for (entity, visual, transform, animator, drawn, source, source_visibility) in &sources {
-        let Ok((mut overlay_transform, mut overlay_visibility, draw)) = overlays.get_mut(source.overlay) else {
+        let Ok((mut overlay_transform, mut overlay_visibility, draw)) = overlays.get_mut(source.0) else {
             continue;
         };
         let damage = feature_views
@@ -211,20 +208,6 @@ fn place_sauce_quad(transform: &Transform, frame: BossDrawnQuad, trim: Option<(V
     let mut quad = place_anchored_quad(transform, anchor, size);
     quad.translation.z += SAUCE_Z_BIAS;
     quad
-}
-
-/// A sauce sibling whose god is gone goes with it.
-pub fn cleanup_sauce_overlays(mut commands: Commands, sources: Query<(Entity, &SauceSource)>, overlays: Query<(Entity, &SauceOverlay)>) {
-    for (overlay, of) in &overlays {
-        if sources.get(of.source).is_err() {
-            commands.entity(overlay).despawn();
-        }
-    }
-    for (entity, source) in &sources {
-        if overlays.get(source.overlay).is_err() {
-            commands.entity(entity).try_remove::<SauceSource>();
-        }
-    }
 }
 
 #[cfg(test)]

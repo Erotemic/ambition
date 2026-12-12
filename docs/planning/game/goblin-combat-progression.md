@@ -23,7 +23,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
 | Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
 | Shaman | Fixed ward pulse and a close staff knock | Step inside the marked circle or jump it. Step away from the staff | [Paired fight reviewed](#cave-dagger-and-goblin-shaman-together) |
-| Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
+| Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | [Upper approach reviewed](#scavenger-from-the-mound) |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
 | Veteran swordsman (proposed) | Parry, riposte and a choice of cuts | Bait the defense; vary attack timing | Reuse shared guard and strike paths |
@@ -208,6 +208,22 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --renderer plane --player-at 848,616@40 --at-tick 84 --frames 35 --stride 3 \
   --player-holds jump@89 --player-holds left+jump@90 --player-holds jump@109 --player-holds none@110 \
   --player-holds aim_left+attack@123 --player-holds none@124
+```
+
+#### Scavenger from the mound
+
+Scout descended the east slope and jumped over the first sword. Scout
+followed the Scavenger's recoil and hit it at tick 130. The Raider
+landed a cut at the same tick. Scout kept 58 of 60 HP in the Hard take.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_moor player target/scavenger-upper-approach.png 864x486 \
+  --renderer plane --player-at 2300,590@1 --at-tick 36 --frames 41 --stride 3 \
+  --player-holds right@34 --player-holds none@68 \
+  --player-holds jump@77 --player-holds right+jump@78 \
+  --player-holds right@93 --player-holds none@100 \
+  --player-holds aim_right+attack@113 --player-holds none@114
 ```
 
 ### Cave Dagger

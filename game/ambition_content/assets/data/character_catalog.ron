@@ -932,7 +932,6 @@
         ),
         "living_statue_slam": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.9, active_s: 0.3, recover_s: 1.2, damage: 4, reach_px: 104.0, step_px: 0.0, rush_px: 40.0, armored: true)),
         ),
         // The Story Stacks (the fiction quarter of the Art dimension). A
         // bookworm rears back with its mouth open (its windup row) and chomps;
@@ -10267,7 +10266,6 @@
             composition: None,
             default_action_set: "living_statue_slam",
             locomotion: Some((run_speed: 70.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.7, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 560.0,

@@ -687,6 +687,11 @@ bites. The Red Herring holds low before it darts. The Paper Tiger folds
 before it pounces. Scout stepped past each attack and hit during recovery.
 [Live review](enemy-patterns.md#story-stacks).
 
+**Living Statue.** The Statue rocks back and falls onto its front edge.
+Its shoulder and head can hit during the fall. Scout jumped the shoulder,
+landed near the base, and hit before the Statue stood up.
+[Live review](enemy-patterns.md#living-statue).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

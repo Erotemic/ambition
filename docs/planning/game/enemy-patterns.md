@@ -880,6 +880,28 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_paper_tige
   --player-holds left+attack+aim_left@166 --player-holds left@167 --player-holds none@176
 ```
 
+## Living Statue
+
+The old slam passed over a Scout who stood on the same floor.
+Body contact dealt the first damage in that take. The Statue now
+rocks back on its plinth, falls forward, and stays down before it
+stands again. Its shoulder and head deal damage during the impact.
+It can resist interruption as it falls. The body can touch Scout
+without dealing damage outside the strike.
+
+On Hard, the fall dealt 8 HP from both sides at tick 107 in the
+Sandbox. The shoulder hit at an 80-pixel offset. The face hit at
+145 pixels. The shoulder also hit in the Sculpture Garden. Scout
+jumped over the shoulder, landed at the base, and hit at tick 138
+with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_living_statue player target/marble-fall.png 864x486 \
+  --player-at 560,369@40 --at-tick 71 --frames 29 --stride 3 \
+  --player-holds jump@94 --player-holds none@108 --player-holds left@120 \
+  --player-holds left+attack+aim_left@136 --player-holds left@137 --player-holds none@141
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

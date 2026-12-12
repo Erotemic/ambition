@@ -13,16 +13,10 @@
 use ambition_sprite_sheet::prop_sheets::PropSheetsAppExt;
 #[cfg(feature = "render")]
 use ambition_render::rendering::moving_platforms::PlatformLooksAppExt;
-use bevy::prelude::{App, Resource};
+use bevy::prelude::App;
 
 #[cfg(test)]
 use ambition_sprite_sheet::prop_sheets::PropSheets;
-
-/// The platform look kinds Ambition's pack registered: the rows a reload
-/// restates, and no other provider's.
-#[cfg(feature = "render")]
-#[derive(Resource, Clone, Debug, Default)]
-pub(crate) struct AmbitionPlatformLooks(pub(crate) Vec<String>);
 
 /// Register every prop sheet and platform look the selected pack states.
 pub(super) fn register(app: &mut App) {
@@ -33,8 +27,7 @@ pub(super) fn register(app: &mut App) {
     #[cfg(feature = "render")]
     {
         let looks = ambition_sprite_sheet::prop_sheets::lowered_platform_looks(&pack).cloned().unwrap_or_default();
-        let kinds = app.register_platform_look_rows(&looks);
-        app.insert_resource(AmbitionPlatformLooks(kinds));
+        app.state_platform_looks(crate::AMBITION_CONTENT_PROVIDER, &looks);
     }
 }
 
@@ -121,7 +114,7 @@ mod tests {
         for (kind, look) in shipped {
             assert_eq!(looks.get(kind), Some(look), "`{kind}` is registered as the file states it");
         }
-        assert_eq!(app.world().resource::<AmbitionPlatformLooks>().0, shipped.keys().cloned().collect::<Vec<_>>());
+        assert_eq!(looks.len(), shipped.len(), "no look but the pack's");
 
         let top = "span_px: (40.0, 176.0), top_px: 60.0)";
         let with = |replacement: &'static str| {
@@ -149,13 +142,12 @@ mod tests {
         register(&mut app);
         let lift = lowered_platform_looks(crate::pack::shipped()).unwrap()["burning_flying_shark"].clone();
         app.register_platform_look("super_mary_o_lift", lift.clone());
-        let ours = app.world().resource::<AmbitionPlatformLooks>().0.clone();
         let mut next = lowered_platform_looks(crate::pack::shipped()).cloned().unwrap();
         next.remove("intro_cart_ramp");
         let mut looks = app.world_mut().resource_mut::<PlatformLooks>();
-        let owned = looks.restate(ours.iter().map(String::as_str), &next).expect("Ambition's own kinds");
+        looks.state(crate::AMBITION_CONTENT_PROVIDER, &next).expect("Ambition's own kinds");
         assert!(!looks.0.contains_key("intro_cart_ramp") && looks.0.contains_key("super_mary_o_lift"));
         next.insert("super_mary_o_lift".into(), lift);
-        assert!(looks.restate(owned.iter().map(String::as_str), &next).is_err(), "another provider's kind");
+        assert!(looks.state(crate::AMBITION_CONTENT_PROVIDER, &next).is_err(), "another provider's kind");
     }
 }

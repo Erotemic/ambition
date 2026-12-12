@@ -67,36 +67,41 @@ const VESSEL_FLOOR_SLACK: f32 = 4.0;
 
 /// The looks a game registers for its platform sheets, by kind.
 #[derive(Resource, Default, Clone, Debug)]
-pub struct PlatformLooks(pub std::collections::HashMap<String, PlatformLook>);
+pub struct PlatformLooks(
+    pub std::collections::HashMap<String, PlatformLook>,
+    /// The kinds each content provider stated ([`Self::state`]).
+    std::collections::BTreeMap<String, Vec<String>>,
+);
 
 impl PlatformLooks {
-    /// Replace the looks one provider registered from its pack (`previous`,
-    /// the kinds of its last registration) with `rows`, and return the kinds
-    /// it now owns. A kind another provider registered is refused, and
-    /// nothing changes: a reload must not take another provider's look.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        rows: &ambition_sprite_sheet::prop_sheets::PlatformLookRows,
-    ) -> Result<Vec<String>, String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
-        let taken: Vec<&String> =
-            rows.keys().filter(|kind| self.0.contains_key(*kind) && !previous.contains(&kind.as_str())).collect();
+    /// The looks keyed by kind, with no provider stated: a fixture's.
+    pub fn of(looks: std::collections::HashMap<String, PlatformLook>) -> Self {
+        Self(looks, Default::default())
+    }
+
+    /// State `provider`'s looks: they replace what it stated before, and a
+    /// kind it no longer states is withdrawn. The looks remember which kinds
+    /// are `provider`'s, so the provider keeps no list of its own. A kind
+    /// another provider holds is refused, and nothing changes.
+    pub fn state(&mut self, provider: &str, rows: &ambition_sprite_sheet::prop_sheets::PlatformLookRows) -> Result<(), String> {
+        let previous = self.1.get(provider).cloned().unwrap_or_default();
+        let taken: Vec<&String> = rows.keys().filter(|kind| self.0.contains_key(*kind) && !previous.contains(kind)).collect();
         if !taken.is_empty() {
             return Err(format!("platform look kind(s) {taken:?} belong to another provider"));
         }
-        self.0.retain(|kind, _| !previous.contains(&kind.as_str()));
+        self.0.retain(|kind, _| !previous.contains(kind));
         self.0.extend(rows.iter().map(|(kind, look)| (kind.clone(), look.clone())));
-        Ok(rows.keys().cloned().collect())
+        self.1.insert(provider.to_string(), rows.keys().cloned().collect());
+        Ok(())
     }
 }
 
 /// Register [`PlatformLook`]s from a content plugin's `build`.
 pub trait PlatformLooksAppExt {
     fn register_platform_look(&mut self, kind: impl Into<String>, look: PlatformLook) -> &mut Self;
-    /// Register each row of a pack's `platform_looks`, and return the kinds,
-    /// for a reload to restate ([`PlatformLooks::restate`]).
-    fn register_platform_look_rows(&mut self, rows: &ambition_sprite_sheet::prop_sheets::PlatformLookRows) -> Vec<String>;
+    /// State `provider`'s rows of a pack's `platform_looks`
+    /// ([`PlatformLooks::state`]); another provider's kind panics here.
+    fn state_platform_looks(&mut self, provider: &str, rows: &ambition_sprite_sheet::prop_sheets::PlatformLookRows) -> &mut Self;
 }
 
 impl PlatformLooksAppExt for App {
@@ -108,11 +113,11 @@ impl PlatformLooksAppExt for App {
         self
     }
 
-    fn register_platform_look_rows(&mut self, rows: &ambition_sprite_sheet::prop_sheets::PlatformLookRows) -> Vec<String> {
-        for (kind, look) in rows {
-            self.register_platform_look(kind.clone(), look.clone());
+    fn state_platform_looks(&mut self, provider: &str, rows: &ambition_sprite_sheet::prop_sheets::PlatformLookRows) -> &mut Self {
+        if let Err(problem) = self.world_mut().get_resource_or_init::<PlatformLooks>().state(provider, rows) {
+            panic!("`{provider}`'s platform looks: {problem}");
         }
-        rows.keys().cloned().collect()
+        self
     }
 }
 
@@ -679,7 +684,7 @@ mod tests {
         };
         let mut app = app_with_platforms(vec![cart("rear", 40.0), cart("front", 100.0)]);
         app.init_resource::<ambition_sim_view::FeatureViewIndex>()
-            .insert_resource(PlatformLooks(std::collections::HashMap::from([("cart".into(), PlatformLook {
+            .insert_resource(PlatformLooks::of(std::collections::HashMap::from([("cart".into(), PlatformLook {
                 sheet: None,
                 row: "idle".into(),
                 frame_px: [100.0, 60.0],

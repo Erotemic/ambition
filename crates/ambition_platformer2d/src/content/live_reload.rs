@@ -133,16 +133,16 @@ impl EmbeddedPackReloadPlugin {
         })
     }
 
-    /// The pack's `platform_looks`, registered once at start
-    /// (`register_platform_look_rows`), restated at each publication that
-    /// changes them.
+    /// The pack's `platform_looks`, stated once at start as `provider`'s
+    /// (`state_platform_looks`), stated again at each publication that
+    /// changes them. The looks know which kinds are `provider`'s.
     #[cfg(feature = "ambition_render")]
-    pub fn platform_looks(pack: &'static EmbeddedPack) -> Self {
+    pub fn platform_looks(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
         use crate::render::rendering::moving_platforms::PlatformLooks;
         use crate::sprite_sheet::prop_sheets::{lowered_platform_looks, PLATFORM_LOOKS_SCHEMA};
         let rows = |pack: &PreparedContentPack| lowered_platform_looks(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PLATFORM_LOOKS_SCHEMA, rows(&pack.prepared()).into_keys().collect(), move |world, owned, pack| {
-            on_a_copy::<PlatformLooks>(world, |looks| looks.restate(owned.iter().map(String::as_str), &rows(pack)))
+        Self::owning_rows(pack, PLATFORM_LOOKS_SCHEMA, Vec::new(), move |world, _, pack| {
+            on_a_copy::<PlatformLooks>(world, |looks| looks.state(provider, &rows(pack)).map(|()| Vec::new()))
         })
     }
 

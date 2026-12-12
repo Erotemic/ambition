@@ -340,12 +340,14 @@ fn melee_brute_chases_then_attacks_when_in_range() {
     tick_simple_state_machine(&mut sm, &s, &mut out);
     assert!(out.locomotion.x > 0.0);
     assert!(!out.melee_pressed);
-    // Target within attack range.
-    let s2 = snap_at(0.0, 20.0);
+    // The target is in attack range and on the other side of the body.
+    let mut s2 = snap_at(0.0, -20.0);
+    s2.actor_facing = 1.0;
+    s2.actor_half_width = 24.0;
     let mut out2 = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s2, &mut out2);
     assert!(out2.melee_pressed);
-    assert_eq!(out2.facing, 1.0);
+    assert_eq!(out2.facing, -1.0);
 }
 
 #[test]
@@ -588,7 +590,10 @@ fn skirmisher_volley_locks_firing_lane_and_does_not_retarget() {
         },
         state: SkirmisherState::default(),
     };
-    let mut s = snap_at(0.0, 130.0);
+    // A foe below the shooter can be inside its turn band at the start of the aim.
+    let mut s = snap_at(0.0, 8.0);
+    s.target_pos.y = 100.0;
+    s.actor_half_width = 16.0;
     s.dt = 0.25;
     s.actor_facing = -1.0;
     let mut out = crate::actor::control::ActorControlFrame::neutral();

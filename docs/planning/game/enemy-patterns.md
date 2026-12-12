@@ -602,6 +602,65 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_mountain_desc
   --player-holds none@124 --player-holds attack@125 --player-holds none@126
 ```
 
+## Mountain imps
+
+The Imp opens its mouth as the ember leaves. Its dark core and short spark
+trail travel with the shot. In Mountain Ascent on Hard, the ember took
+2 HP from standing Scout. Scout jumped across its path and hit the Imp at
+tick 166 with 60 HP.
+
+The Greater Imp braces its wings and opens its jaws twice during one
+move. Each bolt leaves the mouth on the corresponding pose. A bolt took
+4 HP from standing Scout in each facing. In Mountain Pass, Scout jumped
+through the gap, avoided both bolts, and hit the Greater Imp at tick 149
+with 60 HP. Touching the two imps does not cause damage.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  fantasy_mountain_pass player target/greater-imp-response.png 864x486 \
+  --renderer plane --player-at 1594.0935,312@40 --at-tick 99 --frames 25 --stride 3 \
+  --player-holds left@126 --player-holds left+jump@128 \
+  --player-holds left+jump+attack@147 --player-holds left+jump@148 \
+  --player-holds jump@149 --player-holds none@150
+```
+
+## Bugbear club
+
+The Bugbear raises its club, plants its feet and strikes with the head of
+the club. Three contact poses follow the drop down to the floor. In the
+Sandbox room on Hard, the first strike took 4 HP from standing Scout in
+both facings. Scout stepped out, returned after the club hit the floor
+and dealt 4 damage at tick 191 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_bugbear player target/bugbear-counter.png 864x486 \
+  --renderer plane --player-at 331.51965,378@40 --at-tick 104 --frames 33 --stride 3 \
+  --player-holds left@116 --player-holds none@135 --player-holds right@149 \
+  --player-holds none@172 --player-holds right+attack@174 --player-holds none@175
+```
+
+## Dragon, Wyvern and Hydra
+
+The Dragon raises its wings, then releases a single fireball from its
+mouth. Scout jumped the fireball in the open west lane and returned for
+a 4 HP hit during recovery. An east shot can strike the platform.
+The Dragon can still use its close attack.
+
+The Wyvern draws back its head and bites low enough to reach Scout on
+the floor. The bite dealt 4 damage on Hard from either side. Scout
+stepped clear and returned for a 4 HP hit at tick 213 with full health.
+
+The Hydra sends five jaws out in order. The first and fifth reach low,
+with higher bites between them. Each jaw has its own contact region.
+The first bite dealt 2 damage at tick 179 from either side on Hard.
+Scout stepped past the first jaw, came back inside the reach of the
+last jaw, and dealt 4 damage at tick 235 with full health.
+
+Use the Sandbox rooms `npc_review_dragon`, `npc_review_wyvern` and
+`npc_review_hydra`. In each room, I tested the resident after three
+ordinary attacks. Each resident starts peaceful.
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

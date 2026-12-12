@@ -617,6 +617,20 @@ The Manticore uses a forepaw at close range and locks a tail shot from
 farther away. Scout jumped over each close strike and hit during recovery.
 [Live review](enemy-patterns.md#bellback-and-manticore).
 
+**Mountain imps.** The Imp spits one compact ember. The Greater Imp holds
+one lane for two visible releases. Scout jumped across each attack and
+hit during recovery at full health.
+[Live review](enemy-patterns.md#mountain-imps).
+
+**Bugbear.** The club drops through three contact poses. Scout can step
+back from the drop and return while the Bugbear pulls the club up.
+[Live review](enemy-patterns.md#bugbear-club).
+
+**Dragon family.** The Dragon releases a visible fireball. The Wyvern
+bites near the floor. The Hydra uses five jaws with separate contact
+regions. Scout can escape and punish each move at full health.
+[Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
+
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.

@@ -1,0 +1,39 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "bugbear",
+        contracts: (moveset: Some((
+            verbs: {"attack": "club_drop"},
+            moves: [(
+                id: "club_drop",
+                display_name: Some("Club Drop"),
+                clip: (clip: "attack_side", fallbacks: ["idle"]),
+                duration_s: 1.65,
+                windows: [
+                    (start_s: 0.0, end_s: 0.70, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.70, end_s: 0.75, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (59.0, 10.0), half_extents: (12.0, 10.0)),
+                        damage: 2, knockback: 242.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.25)), geometry: Sprite, depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.75, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (52.0, 26.0), half_extents: (12.0, 11.0)),
+                        damage: 2, knockback: 242.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.25)), geometry: Sprite, depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.80, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (48.0, 27.0), half_extents: (12.0, 11.0)),
+                        damage: 2, knockback: 242.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.25)), geometry: Sprite, depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.85, end_s: 1.65, tag: Recovery, volumes: [], motion_scale: 0.0),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.70, kind: Sfx(cue: "swing.heavy")),
+                ],
+                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    )],
+)

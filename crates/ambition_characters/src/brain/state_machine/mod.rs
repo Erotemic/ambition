@@ -787,6 +787,9 @@ fn tick_melee_brute(
                 && snapshot.attack_windup_remaining <= 0.0
                 && snapshot.attack_active_remaining <= 0.0
                 && snapshot.attack_recover_remaining <= 0.0;
+            if out.melee_pressed {
+                out.facing = toward.signum_or(snapshot.actor_facing);
+            }
             // In a run, its reach was its running attack's (a pounce from
             // far out): it keeps its stride into the press, so the press is
             // that attack, and not the standing one of a body that pulled up.
@@ -1170,7 +1173,9 @@ fn tick_skirmisher(
         };
         if let Some(aim) = committed_aim {
             let local_aim = snapshot.acceleration_frame().to_local(aim);
-            out.facing = snapshot.face_toward(local_aim.x);
+            // The muzzle follows the side of the committed lane, even when
+            // the aim point lies inside the body's turn band.
+            out.facing = local_aim.x.signum_or(snapshot.actor_facing);
             // The held gun reads this same direction during the warning and
             // every shot. Do not let its visual aim track the moving target.
             out.aim = ae::LocalAxes::from_vec(local_aim.normalize_or_zero());

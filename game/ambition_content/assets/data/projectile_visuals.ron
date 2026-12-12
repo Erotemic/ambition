@@ -182,8 +182,8 @@
         )),
     ),
     "imp_ember": (
-        source: Sheet(target: "shot_kit", animation: "fireball", animate: true),
-        size: FixedWidth(17.0),
+        source: Sheet(target: "shot_kit", animation: "imp_ember", animate: true),
+        size: FixedWidth(24.0),
         rotation: VelocityAligned,
         debug_tint: (1.0, 0.62, 0.22, 1.0),
         label: "imp ember",
@@ -200,6 +200,16 @@
         expiry_vfx: Some((fx: "fireball_fizzle", scale: 0.55)),
         hit_vfx: Some((fx: "fireball_hit", scale: 0.7)),
         deflect_vfx: Some((fx: "fireball_deflect", scale: 0.7)),
+    ),
+    "dragon_breath": (
+        source: Sheet(target: "shot_kit", animation: "fireball", animate: true),
+        size: FixedWidth(43.0),
+        rotation: VelocityAligned,
+        debug_tint: (1.0, 0.59, 0.21, 1.0),
+        label: "dragon breath",
+        expiry_vfx: Some((fx: "fireball_fizzle", scale: 0.7)),
+        hit_vfx: Some((fx: "fireball_hit", scale: 0.8)),
+        deflect_vfx: Some((fx: "fireball_deflect", scale: 0.8)),
     ),
     // Player kit: a comet of fire.
     "fireball": (

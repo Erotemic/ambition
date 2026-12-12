@@ -89,21 +89,34 @@ fn assert_built_as_prepared(world: &mut World, when: &str) -> usize {
     with_traits
 }
 
+/// The Hall's wings split the population: the mites, which author death
+/// traits, stay in the main hall, and `sanic`, a character with vitals and no
+/// locomotion, sits in the wing of main characters.
 #[test]
 fn a_replayed_room_is_rebuilt_with_the_persona_the_room_load_built() {
-    let mut sim = fixed_60hz_room_sim("hall_of_characters");
-    sim.step_n(base(), 10);
-    let loaded = persona_facts(sim.world_mut());
+    let traits = replay_rebuilds_personas("hall_of_characters", 100);
     assert!(
-        assert_built_as_prepared(sim.world_mut(), "room load") > 0,
+        traits > 0,
         "the Hall must place a character that authors death traits (the mites), \
          or the capability arm is vacuous"
     );
-    assert!(
-        loaded.values().any(|(_, worn, _)| worn == "sanic"),
-        "the Hall must still place `sanic`, a character with vitals and no \
-         locomotion, or this test is about a different population"
-    );
+    replay_rebuilds_personas("hall_of_main_characters", 10);
+}
+
+/// Replay `room` and compare every rebuilt body with the room load; returns
+/// how many bodies author death traits.
+fn replay_rebuilds_personas(room: &str, at_least: usize) -> usize {
+    let mut sim = fixed_60hz_room_sim(room);
+    sim.step_n(base(), 10);
+    let loaded = persona_facts(sim.world_mut());
+    let traits = assert_built_as_prepared(sim.world_mut(), "room load");
+    if room == "hall_of_main_characters" {
+        assert!(
+            loaded.values().any(|(_, worn, _)| worn == "sanic"),
+            "the main characters' wing must still place `sanic`, a character with \
+             vitals and no locomotion, or this test is about a different population"
+        );
+    }
 
     sim.world_mut().write_message(
         ambition_platformer2d::session::reset::RoomReplayRequested::manual(),
@@ -145,9 +158,10 @@ fn a_replayed_room_is_rebuilt_with_the_persona_the_room_load_built() {
         );
     }
     assert!(
-        compared > 100,
-        "the Hall's worn bodies must be rebuilt by the replay ({compared} compared)"
+        compared > at_least,
+        "{room}'s worn bodies must be rebuilt by the replay ({compared} compared)"
     );
+    traits
 }
 
 /// What the decision pass found unattached on one tick.

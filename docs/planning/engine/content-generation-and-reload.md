@@ -624,11 +624,16 @@ whether the prior scene is unchanged, recovered or stopped.
 
 ## Open work
 
-- **A generation that drops a worn id** (WEAR-REFUSES remainder, Q103). When
-  the cast changes and no longer holds the id a live body wears, the body keeps
-  its kit from the old generation and the refusal is reported once. That mixes
-  generation N and N+1. The repair is probably at admission: a generation that
-  drops a live body's character is not admitted.
+*Landed 2026-12-12: a generation that drops a worn id* (WEAR-REFUSES
+remainder, Q103). Cast admission (`admit_staged_revision`,
+`admit_revision_with_catalog`) refuses a candidate that no longer prepares
+a character a live body's `CharacterForm` names, if the active generation
+prepared it. Both reload roads admit there, so the body never keeps an N
+kit beside an N+1 cast. A temporary probe through the demo watcher
+(`an_edit_to_the_cast_is_played_by_the_next_sessions_cast`, extended and
+reverted) dropped a worn row: the publication was refused and the row
+stayed; unworn, the same drop retired it.
+
 - **The home body of an unprepared starting id.** `session::setup` still builds
   the home body (an empty kit, named after the id, reported). Refusing it is a
   session-admission question: the session then has no body to drive.

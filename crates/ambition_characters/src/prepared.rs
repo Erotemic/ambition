@@ -812,6 +812,35 @@ pub enum RevisionAdmission {
     Admitted(AdmittedRevision),
 }
 
+/// A character a live body wears that `candidate` no longer prepares: the
+/// body would keep a kit from the old generation beside the new cast (Q103).
+/// The generation is refused instead.
+fn worn_ids_dropped_by(
+    world: &bevy::ecs::world::World,
+    candidate: &PreparedCharacterRegistry,
+) -> Vec<AdmissionRefusal> {
+    let Some(active) = world.get_resource::<PreparedCharacterRegistry>() else {
+        return Vec::new();
+    };
+    let Some(mut forms) = world.try_query::<&crate::actor::worn::CharacterForm>() else {
+        return Vec::new();
+    };
+    // Dropped, not merely absent: a body the active generation did not prepare
+    // either (an unprepared starting id) is session admission's question.
+    let dropped: BTreeSet<&str> = forms
+        .iter(world)
+        .map(|form| form.id())
+        .filter(|id| active.get(id).is_some() && candidate.get(id).is_none())
+        .collect();
+    dropped
+        .into_iter()
+        .map(|id| AdmissionRefusal {
+            character: id.to_string(),
+            detail: format!("{id}: a live body wears it, and this generation does not prepare it"),
+        })
+        .collect()
+}
+
 /// Hydrate and admit the staged revision WITHOUT publishing or spending it.
 ///
 /// ⛔ `&World`, not `&mut World`, and that signature is the contract: the
@@ -886,7 +915,8 @@ pub fn admit_staged_revision(
     // ⚠ ADMITTED AGAINST THE WHOLE CANDIDATE, not against the edit alone: a
     // summon in an edited move may name a character the edit did not touch, and
     // an edit may REMOVE the definition some untouched move was naming.
-    let refusals = admission_refusals(support, &candidate);
+    let mut refusals = admission_refusals(support, &candidate);
+    refusals.extend(worn_ids_dropped_by(world, &candidate));
     if !refusals.is_empty() {
         return RevisionAdmission::Refused { refusals, previous };
     }
@@ -968,7 +998,8 @@ pub fn admit_revision_with_catalog(
         &authorities,
         previous,
     );
-    let refusals = admission_refusals(support, &candidate);
+    let mut refusals = admission_refusals(support, &candidate);
+    refusals.extend(worn_ids_dropped_by(world, &candidate));
     if !refusals.is_empty() {
         return RevisionAdmission::Refused { refusals, previous };
     }

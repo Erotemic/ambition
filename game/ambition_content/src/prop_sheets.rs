@@ -18,11 +18,6 @@ use bevy::prelude::{App, Resource};
 #[cfg(test)]
 use ambition_sprite_sheet::prop_sheets::PropSheets;
 
-/// The prop kinds Ambition's pack registered: the rows a reload restates, and
-/// no other provider's.
-#[derive(Resource, Clone, Debug, Default)]
-pub(crate) struct AmbitionPropSheets(pub(crate) Vec<String>);
-
 /// The platform look kinds Ambition's pack registered: the rows a reload
 /// restates, and no other provider's.
 #[cfg(feature = "render")]
@@ -33,8 +28,7 @@ pub(crate) struct AmbitionPlatformLooks(pub(crate) Vec<String>);
 pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
     let rows = ambition_sprite_sheet::prop_sheets::lowered_prop_sheets(&pack).cloned().unwrap_or_default();
-    let kinds = app.register_prop_sheet_rows(crate::AMBITION_CONTENT_PROVIDER, &rows);
-    app.insert_resource(AmbitionPropSheets(kinds));
+    app.register_prop_sheet_rows(crate::AMBITION_CONTENT_PROVIDER, &rows);
     // The looks are the renderer's to read; without it there is no reader.
     #[cfg(feature = "render")]
     {
@@ -76,7 +70,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("`{kind}` names the sheet `{}`, which is not published", source.target));
             assert!(!spec.page_images.is_empty(), "`{kind}`'s sheet names no page");
         }
-        assert_eq!(app.world().resource::<AmbitionPropSheets>().0, shipped.keys().cloned().collect::<Vec<_>>());
+        assert_eq!(sheets.iter().count(), shipped.len(), "no prop sheet but the pack's");
 
         let row = r#""temple_key_pesto": (scale: 1.4),"#;
         let with = |replacement: &'static str| {
@@ -103,14 +97,14 @@ mod tests {
             "super_mary_o_lift",
             PropSheetSource { world_provider: None, target: "super_mary_o_lift".into(), tuning: Default::default(), packed: false, backdrop: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None },
         );
-        let ours = app.world().resource::<AmbitionPropSheets>().0.clone();
         let mut next = lowered_prop_sheets(crate::pack::shipped()).cloned().unwrap();
         next.remove("coconut_palm");
         let mut sheets = app.world_mut().resource_mut::<PropSheets>();
-        let owned = sheets.restate(crate::AMBITION_CONTENT_PROVIDER, ours.iter().map(String::as_str), &next).expect("Ambition's own kinds");
+        let dropped = sheets.state(crate::AMBITION_CONTENT_PROVIDER, &next).expect("Ambition's own kinds");
+        assert_eq!(dropped, ["coconut_palm"]);
         assert!(tuning_of(&sheets, "coconut_palm").is_none() && sheets.iter().any(|(kind, _)| kind == "super_mary_o_lift"));
         next.insert("super_mary_o_lift".into(), ambition_sprite_sheet::prop_sheets::AuthoredPropSheet { scale: 1.0, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
-        assert!(sheets.restate(crate::AMBITION_CONTENT_PROVIDER, owned.iter().map(String::as_str), &next).is_err(), "another provider's kind");
+        assert!(sheets.state(crate::AMBITION_CONTENT_PROVIDER, &next).is_err(), "another provider's kind");
     }
 
     /// The platform looks are the pack's rows: the App registers each look

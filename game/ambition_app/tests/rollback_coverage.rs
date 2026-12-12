@@ -2464,16 +2464,8 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the platform look kinds Ambition's pack registered, so a reload restates only          its own rows of `PlatformLooks`. Written at composition time and at the          reload's publication boundary only",
     ),
     (
-        "ambition_content::prop_sheets::AmbitionPropSheets",
-        "the prop kinds Ambition's pack registered, so a reload restates only its own          rows of `PropSheets`. Written at composition time and at the reload's          publication boundary only",
-    ),
-    (
         "ambition_content::intro::route_state::FlagChains",
         "Ambition's flag chains (`flag_chains.ron`), lowered from the pack. Inserted          at composition time; the one runtime writer is the reload transaction, at the          publication boundary, so no tick a rewind can reach changed it. The flags it          sets go through the save, which rolls back",
-    ),
-    (
-        "ambition_content::items::wielded_visuals::AmbitionWieldedItemArt",
-        "the wielded item art ids Ambition's pack registered, so a reload restates          only its own rows of the over-hand catalog. Presentation bookkeeping, written          at composition time and at the reload's publication boundary only",
     ),
     // HOW FAST A DRIVEN BODY'S MANA REFILLS, as the composition's statement.
     //

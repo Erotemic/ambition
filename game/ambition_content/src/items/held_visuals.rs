@@ -10,7 +10,7 @@
 
 use ambition_platformer2d_shared_tangle::held_item_art::{HeldItemArtAppExt, HeldItemArtEntry};
 use bevy::math::Vec2;
-use bevy::prelude::{App, Resource};
+use bevy::prelude::App;
 
 /// The manifest entries `pack` states.
 pub(crate) fn entries(pack: &ambition_content_pack::PreparedContentPack) -> Vec<HeldItemArtEntry> {

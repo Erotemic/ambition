@@ -60,6 +60,10 @@ impl Plugin for AmbitionGameShellPlugin {
                     .chain()
                     .after(AmbitionLoadSet::Commands),
             )
+            // Seating stated in a frame is the seating of the route active in
+            // that frame: a route that became active this frame states its
+            // seats before a session is sized from them.
+            .configure_sets(Update, ambition_input::SeatingDeclared.after(AmbitionGameShellSet::Pending))
             .add_systems(
                 Update,
                 // Each runs only with work: the shell until it is initialized,
@@ -80,13 +84,11 @@ impl Plugin for AmbitionGameShellPlugin {
                     .run_if(a_route_is_pending)
                     .in_set(AmbitionGameShellSet::Pending),
             )
-            // After `Pending`, so a route that became active this frame
-            // offers its seats in the same frame. In `SeatingDeclared`, so a
-            // rollback host sizes its session from those seats.
+            // In `SeatingDeclared`: after the route is active, and before a
+            // rollback host sizes its session from these seats.
             .add_systems(
                 Update,
                 crate::route_seating::project_route_seating
-                    .after(AmbitionGameShellSet::Pending)
                     .before(AmbitionGameShellSet::Cleanup)
                     .in_set(ambition_input::SeatingDeclared),
             )

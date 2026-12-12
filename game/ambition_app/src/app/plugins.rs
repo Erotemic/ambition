@@ -334,7 +334,6 @@ fn install_menu_setup_and_hotkeys(app: &mut App) {
     // decides that it wants them at all, which is what keeps a host without a
     // keyboard from being handed a keyboard system.
     ambition_platformer2d::menu::map::install_map_menu_systems(app);
-    app.init_resource::<ambition_platformer2d::sprite_sheet::prop_sheets::PropSheets>();
     #[cfg(any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu"))]
     crate::menu::lifecycle::install_session_menus(app);
     app.add_systems(

@@ -85,13 +85,10 @@ impl Plugin for AmbitionContentPlugin {
         super::worlds::select(app.world_mut());
 
 
-        // The bag exists in each composition that installs this plugin (the
-        // windowed app and the headless harness): pickups and dialogue read
-        // and write it whatever menu draws it. It is empty here. The starter
-        // set is the first bag of the Ambition EXPERIENCE, which declares it
-        // (`provider.rs`, `with_initial_inventory`), so a session of another
-        // experience in this App does not begin with it.
-        app.init_resource::<ambition_items::OwnedItems>();
+        // The bag is the sim core's (`sim_core_resources`) and starts empty.
+        // The starter set is the first bag of the Ambition EXPERIENCE, which
+        // declares it (`provider.rs`, `with_initial_inventory`), so a session
+        // of another experience in this App does not begin with it.
         // The item catalog, the pause menu's equipment page and the encounter
         // wave book are App-local and published from the pack by the same
         // functions a content reload uses, so startup and reload read each

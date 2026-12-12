@@ -757,6 +757,12 @@ and hit on the return.
 them. Scout can jump past the snap and hit during recovery.
 [Live review](enemy-patterns.md#noodling).
 
+**Doodle Imp and Ink Wisp.** The imp crouches and scratches with its
+raised claws. The wisp swells, then sends an ink drop from its mouth.
+Scout can step out of the scratch or move across the ink lane and jump
+back to the wisp.
+[Live review](enemy-patterns.md#doodle-imp-and-ink-wisp).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

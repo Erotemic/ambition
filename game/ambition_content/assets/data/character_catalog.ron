@@ -728,7 +728,6 @@
         ),
         "doodle_imp_scratch": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.2, active_s: 0.08, recover_s: 0.3, damage: 1, reach_px: 26.0)),
         ),
         // The Neural dimension: the Intrusive Thought swells (its windup row)
         // and barges in; the Attention Head narrows its eye and fires a bolt.
@@ -816,8 +815,14 @@
         ),
         "ink_wisp_spit": (
             move_style: Float,
-            melee: Some(Bite(windup_s: 0.2, active_s: 0.08, recover_s: 0.3, damage: 1, reach_px: 30.0)),
-            ranged: Some(Rock(speed: 380.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 340.0,
+                damage: 1,
+                visual: Some("ink_drop"),
+                flight: Some((gravity: 45.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.95, half_extent: (6.0, 5.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.28, y: 0.02), recoil: 0.0)),
+            ))),
         ),
         // Sunk Cost Fallacy: lift the chest, swing it forward, reel it back.
         "sunk_cost_chest_slam": (
@@ -9719,14 +9724,13 @@
                 aggro_radius: 460.0,
                 attack_range: 24.0,
                 patrol_effort: 0.6,
-                chase_effort: 1.0,
+                chase_effort: 0.70,
                 // A grin, a crouch, claws first; then it skips back to grin again.
                 retreat_after_swing_s: 0.4,
                 attack_cooldown_s: 0.35,
-                tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 64.0, wait_s: 0.5)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 64.0, wait_s: 0.5)), flinch_back_s: 0.3, backs_out_of_melee_gap: true),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art"],
         barks: (
             on_hit: ["Scrrtch!", "You smudged me!"],
@@ -9783,7 +9787,6 @@
             standing_height: Some(44.0),
             composition: None,
             default_action_set: "ink_wisp_spit",
-            ranged_vfx: Some("spit"),
             locomotion: Some((run_speed: 140.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((
                 template: Skirmisher,
@@ -9794,7 +9797,6 @@
                 ranged_volley: Some((windup_s: 0.55, firing_s: 0.2, recovery_s: 1.1)),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "ink"],
         barks: (
             on_hit: ["Splt!", "Blot!"],

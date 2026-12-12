@@ -785,6 +785,14 @@
             scale: 0.4,
         )),
     ),
+    "ink_drop": (
+        source: Sheet(target: "shot_kit", animation: "ink_drop", animate: true),
+        size: BodyWidth(scale: 1.28),
+        rotation: VelocityAligned,
+        debug_tint: (0.52, 0.27, 0.68, 1.0),
+        label: "ink_drop",
+        expiry_vfx: None,
+    ),
     // The Art dimension's critic throws a tomato; its feedback wail shrieks
     // rings of sound (`shot_kit`).
     "tomato": (

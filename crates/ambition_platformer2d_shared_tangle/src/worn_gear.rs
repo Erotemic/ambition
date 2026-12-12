@@ -68,7 +68,7 @@ pub struct WornGearEntry {
 /// Every provider's [`WornGearEntry`]. Contributors EXTEND it. When two
 /// entries have one id, the LAST registered entry is the gear.
 #[derive(Resource, Default, Debug)]
-pub struct WornGearManifest(pub Vec<WornGearEntry>);
+pub struct WornGearManifest(pub Vec<WornGearEntry>, pub crate::stated_ids::StatedIds);
 
 impl WornGearManifest {
     /// The gear with this id, the last registration winning.
@@ -76,15 +76,20 @@ impl WornGearManifest {
         self.0.iter().rev().find(|entry| entry.id == id)
     }
 
-    /// Replace the entries one provider stated (`previous`, the ids it
-    /// registered) with `entries`, as a content reload does. The ids it
-    /// registered now are returned, for the next reload.
-    pub fn restate<'a>(&mut self, previous: impl IntoIterator<Item = &'a str>, entries: Vec<WornGearEntry>) -> Vec<String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
-        self.0.retain(|entry| !previous.contains(&entry.id.as_str()));
-        let ids = entries.iter().map(|entry| entry.id.clone()).collect();
+    /// State `provider`'s entries, as a content reload does: they replace
+    /// what it stated before, and an id it no longer states is withdrawn. The
+    /// manifest remembers which ids are `provider`'s. The new entries go last,
+    /// so they win over another provider's entry for the same id, as they did
+    /// when this provider registered last.
+    pub fn state(&mut self, provider: &str, entries: Vec<WornGearEntry>) {
+        let previous = self.1.replace(provider, entries.iter().map(|entry| entry.id.clone()).collect());
+        self.0.retain(|entry| !previous.contains(&entry.id));
         self.0.extend(entries);
-        ids
+    }
+
+    /// Whether `provider` has stated entries into this manifest.
+    pub fn states(&self, provider: &str) -> bool {
+        self.1.states(provider)
     }
 }
 
@@ -92,12 +97,21 @@ impl WornGearManifest {
 pub trait WornGearAppExt {
     /// Contribute the declarations of this game's gear.
     fn register_worn_gear(&mut self, entries: impl IntoIterator<Item = WornGearEntry>) -> &mut Self;
+
+    /// State `provider`'s worn gear as the app is built ([`WornGearManifest::state`]).
+    fn state_worn_gear(&mut self, provider: &str, entries: impl IntoIterator<Item = WornGearEntry>) -> &mut Self;
 }
 
 impl WornGearAppExt for App {
     fn register_worn_gear(&mut self, entries: impl IntoIterator<Item = WornGearEntry>) -> &mut Self {
         self.init_resource::<WornGearManifest>();
         self.world_mut().resource_mut::<WornGearManifest>().0.extend(entries);
+        self
+    }
+
+    fn state_worn_gear(&mut self, provider: &str, entries: impl IntoIterator<Item = WornGearEntry>) -> &mut Self {
+        self.init_resource::<WornGearManifest>();
+        self.world_mut().resource_mut::<WornGearManifest>().state(provider, entries.into_iter().collect());
         self
     }
 }
@@ -125,12 +139,12 @@ mod tests {
     fn providers_union_their_gear_and_the_last_entry_of_an_id_wins() {
         let mut app = App::new();
         app.register_worn_gear([helmet("head")]);
-        app.register_worn_gear([WornGearEntry { id: "crown".into(), ..helmet("head") }, helmet("hat")]);
+        app.register_worn_gear([helmet("hat")]);
+        app.state_worn_gear("game", [WornGearEntry { id: "crown".into(), ..helmet("head") }]);
         let mut manifest = app.world_mut().resource_mut::<WornGearManifest>();
         assert_eq!(manifest.get("space_helmet").map(|gear| gear.slot.as_str()), Some("hat"));
         assert!(manifest.get("crown").is_some());
-        let ids = manifest.restate(["crown"], Vec::new());
-        assert!(ids.is_empty());
+        manifest.state("game", Vec::new());
         assert!(manifest.get("crown").is_none(), "the withdrawn gear is gone");
         assert!(manifest.get("space_helmet").is_some(), "the other ids stay");
     }

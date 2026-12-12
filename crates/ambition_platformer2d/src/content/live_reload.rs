@@ -202,16 +202,17 @@ impl EmbeddedPackReloadPlugin {
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
     }
 
-    /// The pack's `world_item_art`, registered once at start
-    /// (`register_world_item_art`), restated at each publication that changes
-    /// it; the render layer resolves the changed manifest again.
-    pub fn world_item_art(pack: &'static EmbeddedPack) -> Self {
+    /// The pack's `world_item_art`, stated once at start as `provider`'s
+    /// (`state_world_item_art`), stated again at each publication that changes
+    /// it; the render layer resolves the changed manifest again. The manifest
+    /// knows which entries are `provider`'s.
+    pub fn world_item_art(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
         use crate::items::content_schema::world_item_art::WORLD_ITEM_ART_SCHEMA;
         use crate::platformer::world_item_art::WorldItemArtManifest;
-        let owned = super::world_item_art_entries(&pack.prepared()).into_iter().map(|entry| entry.sprite_id).collect();
-        Self::owning_rows(pack, WORLD_ITEM_ART_SCHEMA, owned, |world, owned, pack| {
+        Self::owning_rows(pack, WORLD_ITEM_ART_SCHEMA, Vec::new(), move |world, _, pack| {
             on_a_copy::<WorldItemArtManifest>(world, |manifest| {
-                Ok(manifest.restate(owned.iter().map(String::as_str), super::world_item_art_entries(pack)))
+                manifest.state(provider, super::world_item_art_entries(pack));
+                Ok(Vec::new())
             })
         })
     }
@@ -1202,9 +1203,9 @@ mod tests {
         );
         let mut app = App::new();
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
-        app.register_world_item_art(pack.world_item_art());
+        app.state_world_item_art("probe", pack.world_item_art());
         app.register_world_item_art([WorldItemArtEntry::new("host_key", "sprites/full/props/key.png", bevy::math::Vec2::new(16.0, 16.0))]);
-        app.add_plugins(EmbeddedPackReloadPlugin::world_item_art(pack));
+        app.add_plugins(EmbeddedPackReloadPlugin::world_item_art(pack, "probe"));
 
         save_and_look(
             &mut app,

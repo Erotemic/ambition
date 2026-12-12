@@ -980,15 +980,13 @@ mod tests {
             .init_asset::<Image>()
             .add_systems(Update, resolve_held_item_art_when_the_manifest_changes());
         let axe = |width: f32| HeldItemArtEntry::new("axe", "sprites/full/props/axe.png", Vec2::new(width, 18.0));
-        app.register_held_item_art([axe(40.0)]);
+        app.state_held_item_art("game", [axe(40.0)]);
         let drawn = |app: &App| app.world().get_resource::<HeldItemArt>().and_then(|art| art.0.get("axe")).map(|(_, size)| size.x);
         app.update();
         assert_eq!(drawn(&app), Some(40.0), "control: the first manifest is resolved");
-        let ids = app
-            .world_mut()
+        app.world_mut()
             .resource_mut::<HeldItemArtManifest>()
-            .restate(["axe"], vec![axe(44.0)]);
-        assert_eq!(ids, ["axe"]);
+            .state("game", vec![axe(44.0)]);
         app.update();
         assert_eq!(drawn(&app), Some(44.0), "the restated manifest was not resolved again");
     }
@@ -1005,15 +1003,13 @@ mod tests {
             .init_asset::<Image>()
             .add_systems(Update, resolve_world_item_art_when_the_manifest_changes());
         let wand = |width: f32| WorldItemArtEntry::new("wand", "sprites/full/props/wand.png", Vec2::new(width, 18.0));
-        app.register_world_item_art([wand(24.0)]);
+        app.state_world_item_art("game", [wand(24.0)]);
         let drawn = |app: &App| app.world().get_resource::<WorldItemArt>().and_then(|art| art.0.get("wand")).map(|(_, size)| size.x);
         app.update();
         assert_eq!(drawn(&app), Some(24.0), "control: the first manifest is resolved");
-        let ids = app
-            .world_mut()
+        app.world_mut()
             .resource_mut::<WorldItemArtManifest>()
-            .restate(["wand"], vec![wand(32.0)]);
-        assert_eq!(ids, ["wand"]);
+            .state("game", vec![wand(32.0)]);
         app.update();
         assert_eq!(drawn(&app), Some(32.0), "the restated manifest was not resolved again");
     }

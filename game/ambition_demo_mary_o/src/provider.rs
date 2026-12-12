@@ -149,9 +149,10 @@ pub(crate) fn register_world_item_art(app: &mut App) {
     use ambition_platformer2d::platformer::world_item_art::WorldItemArtAppExt;
     let entries = crate::pack::PACK.world_item_art();
     assert!(!entries.is_empty(), "the demo's pack states its world item art (`data/world_item_art.ron`)");
-    app.register_world_item_art(entries);
+    app.state_world_item_art(MARY_O_EXPERIENCE, entries);
     app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::world_item_art(
         &crate::pack::PACK,
+        MARY_O_EXPERIENCE,
     ));
 }
 

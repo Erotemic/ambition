@@ -85,7 +85,7 @@ impl HeldItemArtEntry {
 /// the same `item_id`, the LAST-registered entry wins at resolution (the resolver
 /// folds the `Vec` in registration order), which is deterministic plugin-add order.
 #[derive(Resource, Default, Debug)]
-pub struct HeldItemArtManifest(pub Vec<HeldItemArtEntry>);
+pub struct HeldItemArtManifest(pub Vec<HeldItemArtEntry>, pub crate::stated_ids::StatedIds);
 
 impl HeldItemArtManifest {
     /// The entries that actually bind: one per `item_id`, the LAST registration
@@ -100,22 +100,20 @@ impl HeldItemArtManifest {
         winners.into_values().collect()
     }
 
-    /// Replace the entries one provider stated (`previous`, the ids it
-    /// registered) with `entries`, as a content reload does: an id it no
-    /// longer states is withdrawn, and the others take their new art. The ids
-    /// it registered now are returned, for the next reload. The new entries go
-    /// last, so they win over another provider's entry for the same id, as
-    /// they did when this provider registered last.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        entries: Vec<HeldItemArtEntry>,
-    ) -> Vec<String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
-        self.0.retain(|entry| !previous.contains(&entry.item_id.as_str()));
-        let ids = entries.iter().map(|entry| entry.item_id.clone()).collect();
+    /// State `provider`'s entries, as a content reload does: they replace
+    /// what it stated before, and an id it no longer states is withdrawn. The
+    /// manifest remembers which ids are `provider`'s. The new entries go last,
+    /// so they win over another provider's entry for the same id, as they did
+    /// when this provider registered last.
+    pub fn state(&mut self, provider: &str, entries: Vec<HeldItemArtEntry>) {
+        let previous = self.1.replace(provider, entries.iter().map(|entry| entry.item_id.clone()).collect());
+        self.0.retain(|entry| !previous.contains(&entry.item_id));
         self.0.extend(entries);
-        ids
+    }
+
+    /// Whether `provider` has stated entries into this manifest.
+    pub fn states(&self, provider: &str) -> bool {
+        self.1.states(provider)
     }
 
     /// The art ids this manifest binds. Slots index [`Self::effective`].
@@ -137,6 +135,9 @@ pub trait HeldItemArtAppExt {
         &mut self,
         entries: impl IntoIterator<Item = HeldItemArtEntry>,
     ) -> &mut Self;
+
+    /// State `provider`'s held item art as the app is built ([`HeldItemArtManifest::state`]).
+    fn state_held_item_art(&mut self, provider: &str, entries: impl IntoIterator<Item = HeldItemArtEntry>) -> &mut Self;
 }
 
 impl HeldItemArtAppExt for App {
@@ -149,6 +150,12 @@ impl HeldItemArtAppExt for App {
             .resource_mut::<HeldItemArtManifest>()
             .0
             .extend(entries);
+        self
+    }
+
+    fn state_held_item_art(&mut self, provider: &str, entries: impl IntoIterator<Item = HeldItemArtEntry>) -> &mut Self {
+        self.init_resource::<HeldItemArtManifest>();
+        self.world_mut().resource_mut::<HeldItemArtManifest>().state(provider, entries.into_iter().collect());
         self
     }
 }

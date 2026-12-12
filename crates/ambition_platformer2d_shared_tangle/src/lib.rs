@@ -41,6 +41,7 @@ pub mod feature_overlay;
 /// Host intents (a menu press) enter the simulation on a stamped tick.
 pub mod host_intents;
 pub mod held_item_art;
+pub mod stated_ids;
 pub mod world_item_art;
 pub mod worn_gear;
 

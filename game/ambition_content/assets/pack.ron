@@ -133,6 +133,7 @@
         (path: "data/movesets/history_wildlife.ron", schema: "moveset", version: 1),
         (path: "data/movesets/fsm_noodling.ron", schema: "moveset", version: 1),
         (path: "data/movesets/art_combatants.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/resonant_reach.ron", schema: "moveset", version: 1),
         (path: "data/movesets/story_stacks.ron", schema: "moveset", version: 1),
         (path: "data/movesets/workshop_deeps.ron", schema: "moveset", version: 1),
         (path: "data/movesets/elemental_attacks.ron", schema: "moveset", version: 1),

@@ -2,6 +2,82 @@
     schema_version: 1,
     entities: [
         (
+            id: "brush_knight",
+            contracts: (moveset: Some((
+                verbs: {"attack": "paint_sweep"},
+                moves: [(
+                    id: "paint_sweep",
+                    display_name: Some("Paint Sweep"),
+                    clip: (clip: "paint_sweep", fallbacks: ["attack_side"]),
+                    duration_s: 1.76,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.68, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.68, end_s: 0.72, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (43.0, 4.5), half_extents: (9.0, 5.0)),
+                            damage: 3, knockback: 190.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.72, end_s: 0.76, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (43.5, 18.5), half_extents: (9.0, 6.0)),
+                            damage: 3, knockback: 190.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.76, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (41.0, 29.0), half_extents: (8.0, 6.0)),
+                            damage: 3, knockback: 190.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.80, end_s: 0.84, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (35.0, 36.0), half_extents: (7.0, 7.0)),
+                            damage: 3, knockback: 190.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.84, end_s: 1.76, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.64, kind: Impulse(local: (120.0, 0.0), mode: SetSide)),
+                        (at_s: 0.64, kind: HoldVelocity(seconds: 0.12)),
+                        (at_s: 0.68, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.76, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "squelch",
+            contracts: (moveset: Some((
+                verbs: {"attack": "squelch_swipe"},
+                moves: [(
+                    id: "squelch_swipe",
+                    display_name: Some("Squelch Swipe"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.925,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.35, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.35, end_s: 0.475, tag: Active, motion_scale: 0.0, volumes: [
+                            (
+                                shape: Rect(offset: (36.0, 0.0), half_extents: (6.0, 4.0)),
+                                damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                            ), (
+                                shape: Rect(offset: (26.5, 5.0), half_extents: (6.0, 4.5)),
+                                damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                            ),
+                        ]),
+                        (start_s: 0.475, end_s: 0.925, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.35, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "doodle_imp",
             contracts: (moveset: Some((
                 verbs: {"attack": "claw_scratch"},

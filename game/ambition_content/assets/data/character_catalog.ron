@@ -821,7 +821,6 @@
         // match the renderer's 350/125/450 ms attack phases.
         "squelch_swipe": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.35, active_s: 0.125, recover_s: 0.45, damage: 1, reach_px: 32.0)),
         ),
         "doodle_imp_scratch": (
             move_style: Walk,
@@ -928,7 +927,6 @@
         ),
         "brush_knight_sweep": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.7, active_s: 0.25, recover_s: 0.8, damage: 3, reach_px: 92.0, step_px: 20.0, rush_px: 0.0)),
         ),
         "living_statue_slam": (
             move_style: WalkHeavy,
@@ -987,16 +985,17 @@
         // front of it.
         "discord_note_clash": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.30, active_s: 0.12, recover_s: 0.45, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 150.0)),
         ),
         "feedback_wail_shriek": (
             move_style: Float,
-            melee: Some(Bite(windup_s: 0.2, active_s: 0.08, recover_s: 0.3, damage: 1, reach_px: 30.0)),
-            ranged: Some(Bolt(speed: 440.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Bolt, speed: 310.0, damage: 1, visual: Some("sound_ring"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.15, half_extent: (7.0, 10.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.08, y: -0.13), recoil: 0.0)),
+            ))),
         ),
         "war_drum_slam": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.8, active_s: 0.2, recover_s: 1.0, damage: 3, reach_px: 72.0, armored: true)),
         ),
         // The Workshop Deeps. A clay golem lifts both fists over its head and
         // slams them onto the floor in front of it (its arms stretch to reach);
@@ -10243,7 +10242,6 @@
             )),
             max_health: Some(8),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "knight"],
         barks: (
             on_hit: ["A blot on my honour!", "Hm. Smudged."],
@@ -10512,7 +10510,6 @@
                 tactics: (dive_tell_s: 0.3, notice_s: 0.35),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "music"],
         barks: (
             on_hit: ["Ow! Flat!", "That was SHARP."],
@@ -10535,18 +10532,16 @@
             standing_height: Some(52.0),
             composition: None,
             default_action_set: "feedback_wail_shriek",
-            ranged_vfx: Some("sound_ring"),
             locomotion: Some((run_speed: 120.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((
                 template: Skirmisher,
                 aggro_radius: 600.0,
-                attack_range: 320.0,
+                attack_range: 225.0,
                 patrol_effort: 0.4,
                 chase_effort: 0.8,
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.25, recovery_s: 1.2)),
+                ranged_volley: Some((windup_s: 0.27, firing_s: 0.32, recovery_s: 1.03)),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "music", "ghost"],
         barks: (
             on_hit: ["*KRZZT*", "Check one. Check. Ow."],
@@ -10570,7 +10565,6 @@
             composition: None,
             default_action_set: "war_drum_slam",
             locomotion: Some((run_speed: 90.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 540.0,

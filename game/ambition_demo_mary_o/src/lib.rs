@@ -1205,23 +1205,15 @@ pub fn install_mary_o_content(app: &mut App) {
     // Her cast is read here, once.
     app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin {
         pack: &pack::PACK,
-        // Each line is read where it is shown. The launcher row and the
-        // preparation's name, built once, are stated again from the edited
-        // lines.
+        // Each line is read where it is shown.
         live: &[rules::MARY_O_RULES_SCHEMA, forms::MARY_O_FORMS_SCHEMA, text::MARY_O_TEXT_SCHEMA],
-        restated: vec![ambition_platformer2d::content::live_reload::Restater::new(
-            text::MARY_O_TEXT_SCHEMA,
-            |world, pack| {
-                ambition_platformer2d::game_shell::restate_launcher_words(
-                    world,
-                    &ambition_platformer2d::game_shell::ShellExperienceId::new(provider::MARY_O_EXPERIENCE),
-                    &text::line(pack, "launcher.label"),
-                    &text::line(pack, "launcher.description"),
-                    &text::line(pack, "launcher.preparing"),
-                );
-            },
-        )],
+        restated: Vec::new(),
     });
+    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::launcher_words(
+        &pack::PACK,
+        text::MARY_O_TEXT_SCHEMA,
+        provider::MARY_O_EXPERIENCE,
+    ));
     // Seventeen placements, thirty-four actors, and only the prefixed half carried `SnakeShell` /
     // `AiSlop`, so half of 1-1's enemies were un-stompable lookalikes. The ids differed, so the
     // construction plan's duplicate-id check could not see it.

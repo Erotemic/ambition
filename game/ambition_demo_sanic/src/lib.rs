@@ -393,24 +393,16 @@ pub fn install_sanic_content(app: &mut App) {
     app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin {
         pack: &pack::PACK,
         // Each line is read where it is shown. The signs are read when the
-        // room is built; the launcher row and the preparation's name, built
-        // once, are stated again from the edited lines.
+        // room is built.
         live: &[rules::SANIC_RULES_SCHEMA, text::SANIC_TEXT_SCHEMA],
-        restated: vec![ambition_platformer2d::content::live_reload::Restater::new(
-            text::SANIC_TEXT_SCHEMA,
-            |world, pack| {
-                let words = text::sanic_text_in(pack);
-                ambition_platformer2d::game_shell::restate_launcher_words(
-                    world,
-                    &ambition_platformer2d::game_shell::ShellExperienceId::new(provider::SANIC_EXPERIENCE),
-                    &text::line(words, "launcher.label"),
-                    &text::line(words, "launcher.description"),
-                    &text::line(words, "launcher.preparing"),
-                );
-            },
-        )],
+        restated: Vec::new(),
     },
     );
+    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::launcher_words(
+        &pack::PACK,
+        text::SANIC_TEXT_SCHEMA,
+        provider::SANIC_EXPERIENCE,
+    ));
     // His pack states his music and his SFX, his own Dash and Jump among
     // them. His moves name bank cues as well.
     app.register_audio_catalog_fragment(

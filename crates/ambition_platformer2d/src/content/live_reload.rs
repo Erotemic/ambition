@@ -101,6 +101,46 @@ impl EmbeddedPackReloadPlugin {
 }
 
 impl EmbeddedPackReloadPlugin {
+    /// `experience`'s launcher words, which its authoring read once at start
+    /// from the pack's shown text `text_schema`, stated again at each
+    /// publication that changes the text ([`restate_launcher_words_from_text`]).
+    pub fn launcher_words(pack: &'static EmbeddedPack, text_schema: &'static str, experience: &'static str) -> Self {
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(text_schema, move |world, pack| {
+                restate_launcher_words_from_text(world, pack, text_schema, experience);
+            })],
+        }
+    }
+}
+
+/// State `experience`'s launcher row and preparation label again from the
+/// lines `launcher.label`, `launcher.description` and `launcher.preparing` of
+/// `pack`'s shown text `text_schema`: the launcher draws its rows from the
+/// experience registry and the next preparation names itself from the route
+/// catalog, so the edited words are shown without a restart. A pack without
+/// the text keeps the running words (an authoring that reads them at start
+/// refuses such a pack there).
+pub fn restate_launcher_words_from_text(
+    world: &mut World,
+    pack: &PreparedContentPack,
+    text_schema: &str,
+    experience: &str,
+) {
+    let Some(text) = super::lowered_shown_text(pack, text_schema) else {
+        return;
+    };
+    crate::game_shell::restate_launcher_words(
+        world,
+        &crate::game_shell::ShellExperienceId::new(experience),
+        text.line("launcher.label"),
+        text.line("launcher.description"),
+        text.line("launcher.preparing"),
+    );
+}
+
+impl EmbeddedPackReloadPlugin {
     /// The pack's `fighter_brain_ladder`, declared in `scope` once at start,
     /// stated again at each publication that changes it. A pack that no
     /// longer states a ladder removes the declaration: its fighters then play

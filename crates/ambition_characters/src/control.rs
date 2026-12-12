@@ -756,7 +756,7 @@ pub fn clear_control_holds(commands: &mut Commands, body: Entity) {
 }
 
 mod acting;
-pub use acting::{consume_interact_in, ActingParticipant};
+pub use acting::{spend_seat_interact, ActingParticipant};
 
 /// The publication boundary for local controller input.
 /// Frame adapters run before this set. Readers of the accepted slot run after it.

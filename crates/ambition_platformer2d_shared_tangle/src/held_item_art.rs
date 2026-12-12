@@ -85,7 +85,7 @@ impl HeldItemArtEntry {
 /// the same `item_id`, the LAST-registered entry wins at resolution (the resolver
 /// folds the `Vec` in registration order), which is deterministic plugin-add order.
 #[derive(Resource, Default, Debug)]
-pub struct HeldItemArtManifest(pub Vec<HeldItemArtEntry>, pub crate::stated_ids::StatedIds);
+pub struct HeldItemArtManifest(crate::provided_entries::ProvidedEntries<HeldItemArtEntry>);
 
 impl HeldItemArtManifest {
     /// The entries that actually bind: one per `item_id`, the LAST registration
@@ -94,26 +94,35 @@ impl HeldItemArtManifest {
     pub fn effective(&self) -> Vec<&HeldItemArtEntry> {
         let mut winners: std::collections::BTreeMap<&str, &HeldItemArtEntry> =
             std::collections::BTreeMap::new();
-        for entry in &self.0 {
+        for entry in self.0.iter() {
             winners.insert(entry.item_id.as_str(), entry);
         }
         winners.into_values().collect()
     }
 
     /// State `provider`'s entries, as a content reload does: they replace
-    /// what it stated before, and an id it no longer states is withdrawn. The
-    /// manifest remembers which ids are `provider`'s. The new entries go last,
-    /// so they win over another provider's entry for the same id, as they did
-    /// when this provider registered last.
-    pub fn state(&mut self, provider: &str, entries: Vec<HeldItemArtEntry>) {
-        let previous = self.1.replace(provider, entries.iter().map(|entry| entry.item_id.clone()).collect());
-        self.0.retain(|entry| !previous.contains(&entry.item_id));
-        self.0.extend(entries);
+    /// exactly what it stated before, in the place its first statement took.
+    /// An id it no longer states is withdrawn, but another provider's entry
+    /// or a registered one for the same id stays, and a reload does not move
+    /// the provider ahead of one that registered after it.
+    pub fn state(&mut self, provider: &str, entries: impl IntoIterator<Item = HeldItemArtEntry>) {
+        self.0.state(provider, entries);
+    }
+
+    /// Contribute entries no provider owns, after every earlier contribution.
+    pub fn register(&mut self, entries: impl IntoIterator<Item = HeldItemArtEntry>) {
+        self.0.register(entries);
+    }
+
+    /// Every entry, in contribution order, including ones a later entry for
+    /// the same id overrides.
+    pub fn entries(&self) -> impl DoubleEndedIterator<Item = &HeldItemArtEntry> {
+        self.0.iter()
     }
 
     /// Whether `provider` has stated entries into this manifest.
     pub fn states(&self, provider: &str) -> bool {
-        self.1.states(provider)
+        self.0.states(provider)
     }
 
     /// The art ids this manifest binds. Slots index [`Self::effective`].
@@ -147,15 +156,13 @@ impl HeldItemArtAppExt for App {
     ) -> &mut Self {
         self.init_resource::<HeldItemArtManifest>();
         self.world_mut()
-            .resource_mut::<HeldItemArtManifest>()
-            .0
-            .extend(entries);
+            .resource_mut::<HeldItemArtManifest>().register(entries);
         self
     }
 
     fn state_held_item_art(&mut self, provider: &str, entries: impl IntoIterator<Item = HeldItemArtEntry>) -> &mut Self {
         self.init_resource::<HeldItemArtManifest>();
-        self.world_mut().resource_mut::<HeldItemArtManifest>().state(provider, entries.into_iter().collect());
+        self.world_mut().resource_mut::<HeldItemArtManifest>().state(provider, entries);
         self
     }
 }
@@ -182,8 +189,8 @@ mod tests {
         )]);
 
         let manifest = app.world().resource::<HeldItemArtManifest>();
-        assert_eq!(manifest.0.len(), 2, "both providers' entries survive");
-        assert!(manifest.0.iter().any(|e| e.item_id == "axe"));
-        assert!(manifest.0.iter().any(|e| e.item_id == "hammer"));
+        assert_eq!(manifest.entries().count(), 2, "both providers' entries survive");
+        assert!(manifest.entries().any(|e| e.item_id == "axe"));
+        assert!(manifest.entries().any(|e| e.item_id == "hammer"));
     }
 }

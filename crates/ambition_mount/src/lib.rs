@@ -1224,6 +1224,10 @@ impl DismountReason {
 pub struct DismountRequested {
     pub rider: Entity,
     pub reason: DismountReason,
+    /// The seat whose Interact press asked for this, when one did. The ride
+    /// owner spends exactly that seat's press once the ride ends; a script's,
+    /// a boss's or a lease's request spends no participant's input.
+    pub answering: Option<ambition_characters::control::PlayerSlot>,
 }
 
 /// A ride with a clock on it: this rider comes off when `remaining` reaches
@@ -1579,6 +1583,7 @@ pub fn commandeer_mounts(
     rides: ActiveRides,
     mut dismounts: MessageWriter<DismountRequested>,
     selected: Option<bevy::prelude::Res<MountPresses>>,
+    drivers: Query<&ambition_characters::control::DrivingParticipant>,
 ) {
     let Some(selected) = selected else {
         return;
@@ -1597,11 +1602,14 @@ pub fn commandeer_mounts(
     });
     let mut taken: Vec<Entity> = Vec::new();
     for ((pilot, _, pilot_kin, _, _), press) in pressing {
+        // The seat that made the press, read at this cut: only that seat's
+        // press is spent by the answer, and a body no seat drives spends none.
+        let seat = drivers.get(pilot).ok().map(|driver| driver.0);
         match (press, rides.mount_of(pilot).is_some()) {
             // The press is spent where each answer is accepted: here for a
             // board, in `apply_dismount_requests` for a bail.
             (MountPress::Dismount, true) => {
-                dismounts.write(DismountRequested { rider: pilot, reason: DismountReason::RiderBailed });
+                dismounts.write(DismountRequested { rider: pilot, reason: DismountReason::RiderBailed, answering: seat });
             }
             (MountPress::Board(mount), false) => {
                 let Ok(mount_kin) = mounts.get(mount) else {
@@ -1613,7 +1621,9 @@ pub fn commandeer_mounts(
                 taken.push(mount);
                 commands.queue(move |world: &mut bevy::prelude::World| {
                     if board(world, pilot, mount) {
-                        ambition_characters::control::consume_interact_in(world, pilot);
+                        if let Some(seat) = seat {
+                            ambition_characters::control::spend_seat_interact(world, seat);
+                        }
                     } else {
                         bevy::log::debug!(target: "ambition::mount", "commandeer refused: mount={mount:?} pilot={pilot:?}");
                     }
@@ -1703,6 +1713,7 @@ pub fn tick_ride_leases(
         dismounts.write(DismountRequested {
             rider,
             reason: DismountReason::LeaseExpired,
+            answering: None,
         });
     }
 }
@@ -1743,8 +1754,12 @@ pub fn apply_dismount_requests(
     let mut ends: Vec<DismountRequested> = Vec::new();
     for request in requests.read() {
         match ends.iter_mut().find(|end| end.rider == request.rider) {
-            Some(end) if request.reason.precedence() > end.reason.precedence() => end.reason = request.reason,
-            Some(_) => {}
+            Some(end) => {
+                if request.reason.precedence() > end.reason.precedence() {
+                    end.reason = request.reason;
+                }
+                end.answering = end.answering.or(request.answering);
+            }
             None => ends.push(*request),
         }
     }
@@ -1762,12 +1777,11 @@ pub fn apply_dismount_requests(
         // The centre only: the next publish states the footprint of the
         // restored size (see `sync_riders_to_mounts`).
         aabb.center = kin.pos;
-        // A bail answers the rider's press: spent once the ride ends, so it is
-        // not left buffered for the door the body stands in.
-        if request.reason == DismountReason::RiderBailed {
-            let rider = request.rider;
+        // A bail that answered a seat's press spends that press once the ride
+        // ends, so it is not left buffered for the door the body stands in.
+        if let Some(seat) = request.answering {
             commands.queue(move |world: &mut bevy::prelude::World| {
-                ambition_characters::control::consume_interact_in(world, rider);
+                ambition_characters::control::spend_seat_interact(world, seat);
             });
         }
         dissolve_ride(&mut commands, request.rider, mount, request.reason,
@@ -2672,7 +2686,7 @@ pub fn end_separated_rides(world: &mut bevy::prelude::World, members: &std::coll
         .filter(|rider| active_mount_in(world, *rider).is_some_and(|mount| members.contains(&mount) != members.contains(rider)))
         .collect();
     for rider in split {
-        world.write_message(DismountRequested { rider, reason: DismountReason::Separated });
+        world.write_message(DismountRequested { rider, reason: DismountReason::Separated, answering: None });
     }
 }
 
@@ -3125,6 +3139,7 @@ mod dismount_claim_tests {
         app.world_mut().write_message(DismountRequested {
             rider,
             reason: DismountReason::LeaseExpired,
+            answering: None,
         });
         app.update();
         app.update();
@@ -3164,7 +3179,7 @@ mod dismount_claim_tests {
             ))
             .id();
         app.world_mut().entity_mut(mount).insert(MountSlot { rider: Some(rider) });
-        app.world_mut().write_message(DismountRequested { rider, reason: DismountReason::RiderBailed });
+        app.world_mut().write_message(DismountRequested { rider, reason: DismountReason::RiderBailed, answering: None });
         app.update();
         let announced: Vec<RiderDismounted> = app
             .world_mut()
@@ -3195,8 +3210,8 @@ mod dismount_claim_tests {
             ))
             .id();
         app.world_mut().entity_mut(mount).insert(MountSlot { rider: Some(rider) });
-        app.world_mut().write_message(DismountRequested { rider, reason: DismountReason::RiderBailed });
-        app.world_mut().write_message(DismountRequested { rider, reason: DismountReason::LeaseExpired });
+        app.world_mut().write_message(DismountRequested { rider, reason: DismountReason::RiderBailed, answering: None });
+        app.world_mut().write_message(DismountRequested { rider, reason: DismountReason::LeaseExpired, answering: None });
         app.update();
         let announced: Vec<RiderDismounted> =
             app.world_mut().resource_mut::<bevy::ecs::message::Messages<RiderDismounted>>().drain().collect();
@@ -3520,6 +3535,7 @@ mod footprint_tests {
         app.world_mut().write_message(DismountRequested {
             rider,
             reason: DismountReason::LeaseExpired,
+            answering: None,
         });
         the_footprint_keeps_the_published_half(&mut app, rider, TURNED_HALF, "a dismount");
         assert!(app.world().get::<RidingOn>(rider).is_none(), "premise: the dismount happened");

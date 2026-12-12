@@ -476,7 +476,7 @@ pub fn rebuild_worn_gear_view(
         Option<&ambition_combat::components::FeatureId>,
     )>,
 ) {
-    let gear = manifest.as_deref().filter(|manifest| !manifest.0.is_empty());
+    let gear = manifest.as_deref().filter(|manifest| manifest.entries().next().is_some());
     let mut rows: Vec<(Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>, WornGearFact,
     )> = Vec::new();
     if let Some(gear) = gear {

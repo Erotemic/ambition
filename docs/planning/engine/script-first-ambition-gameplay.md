@@ -229,6 +229,14 @@ health read as an outcome. Each hit was read in its context.
   would remove that ordering. Each fix changes a rollback-registered shape
   (or the character catalog) for one consumer that works today, so neither
   is built until a second consumer needs it.
+- **Lifecycle moved to Bevy.** Three overlay families (the FSM's sauce quad,
+  the Puppy Slug's deep dream, Mary-O's quasar) each kept a two-way
+  source/overlay link and a cleanup system that repaired it in both
+  directions. Each pair is now a one-to-one `linked_spawn` relationship: the
+  source's despawn takes its overlay, and a lost overlay removes the source's
+  target so `attach` rebuilds it. The three cleanup systems and their
+  run conditions are gone. Checked by the content and Mary-O lib tests and a
+  `capture_scene` of `proving_grounds` showing the slug's dream drawn.
 
 ## First-slice receipt (2026-11-17)
 

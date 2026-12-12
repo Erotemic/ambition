@@ -100,7 +100,6 @@ pub fn install(app: &mut App) {
             // Only while a slug dreams, or an overlay outlives its slug: a
             // room with no slug runs neither.
             sync_puppy_slug_deep_dream_overlays.run_if(any_with_component::<PuppySlugDeepDreamSource>),
-            cleanup_puppy_slug_deep_dream_overlays.run_if(any_with_component::<PuppySlugDeepDreamOverlay>),
         )
             .chain()
             .in_set(ActorOverlaySet)
@@ -190,17 +189,20 @@ impl Material2d for PuppySlugDeepDreamMaterial {
     }
 }
 
-/// Marker on the normal character-sprite entity that owns the overlay sibling.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct PuppySlugDeepDreamSource {
-    overlay: Entity,
-    seed: f32,
-}
+/// On the normal character-sprite entity: its overlay sibling. Despawning
+/// the source despawns the overlay; losing the overlay removes this, so the
+/// attach system gives the source a new one.
+#[derive(Component, Debug)]
+#[relationship_target(relationship = PuppySlugDeepDreamOverlay, linked_spawn)]
+pub struct PuppySlugDeepDreamSource(Entity);
 
-/// Marker on the sibling mesh that runs the material shader.
-#[derive(Component, Debug, Clone, Copy)]
+/// On the sibling mesh that runs the material shader.
+#[derive(Component, Debug)]
+#[relationship(relationship_target = PuppySlugDeepDreamSource)]
 pub struct PuppySlugDeepDreamOverlay {
+    #[relationship]
     source: Entity,
+    seed: f32,
 }
 
 /// Attach the deep-dream material sibling to every upgraded Puppy Slug sprite.
@@ -245,7 +247,7 @@ pub fn attach_puppy_slug_deep_dream_overlays(sprite_content: bevy::prelude::Res<
             faces: ambition_sprite_sheet::game_assets::load_sheet_image(Some(&sprite_content), &asset_server, "fx-sheet", DREAM_FACES_PICTURE),
         });
         let session_scope = super::overlay_scope_of(session_owner, room);
-        let overlay_entity = commands
+        commands
             .spawn_session_scoped(
                 session_scope,
                 (
@@ -255,21 +257,15 @@ pub fn attach_puppy_slug_deep_dream_overlays(sprite_content: bevy::prelude::Res<
                     BodySurfaceOverlay::for_body(source_entity),
                     PuppySlugDeepDreamOverlay {
                         source: source_entity,
+                        seed,
                     },
-                    // Room cleanup should remove this sibling alongside the regular
-                    // feature visuals. The explicit cleanup system below also handles
-                    // encounter-mob despawns before a room unload.
+                    // Room cleanup removes this sibling alongside the regular
+                    // feature visuals; the relationship despawns it with an
+                    // encounter mob that leaves before a room unload.
                     RoomVisual,
                     Name::new(format!("Puppy Slug Deep Dream Overlay: {}", visual.id)),
                 ),
-            )
-            .id();
-        commands
-            .entity(source_entity)
-            .insert(PuppySlugDeepDreamSource {
-                overlay: overlay_entity,
-                seed,
-            });
+            );
     }
 }
 
@@ -288,12 +284,9 @@ pub fn sync_puppy_slug_deep_dream_overlays(
 ) {
     *elapsed += presentation_time.wall_dt();
     for (entity, source) in &sources {
-        let Ok((mut transform, mut visibility, draw, overlay)) = overlays.get_mut(source.overlay) else {
+        let Ok((mut transform, mut visibility, draw, overlay)) = overlays.get_mut(source.0) else {
             continue;
         };
-        if overlay.source != entity {
-            continue;
-        }
         let image = (!settings.disabled).then(|| images.get(entity)).flatten();
         let Some(image) = image else {
             visibility.set_if_neq(Visibility::Hidden);
@@ -303,30 +296,11 @@ pub fn sync_puppy_slug_deep_dream_overlays(
         transform.set_if_neq(image.overlay_transform(LOCAL_OVERLAY_Z_BIAS));
         if let Some(mut material) = materials.get_mut(&draw.material) {
             material.uv_rect = image.region.uv_rect();
-            material.control = Vec4::new(*elapsed, image.flip_bits() as f32, EFFECT_STRENGTH, source.seed);
+            material.control = Vec4::new(*elapsed, image.flip_bits() as f32, EFFECT_STRENGTH, overlay.seed);
             material.tint.w = image.opacity;
             material.frame_rect = image.content_rect();
             material.skin_tiles = skin_tiles(image.size, material.frame_rect);
             material.color_texture = image.image;
-        }
-    }
-}
-
-/// Remove orphaned sibling overlays if their source entity despawns before the
-/// room-scoped cleanup runs.
-pub fn cleanup_puppy_slug_deep_dream_overlays(
-    mut commands: Commands,
-    sources: Query<(Entity, &PuppySlugDeepDreamSource)>,
-    overlays: Query<(Entity, &PuppySlugDeepDreamOverlay)>,
-) {
-    for (overlay_entity, overlay) in &overlays {
-        if sources.get(overlay.source).is_err() {
-            commands.entity(overlay_entity).despawn();
-        }
-    }
-    for (entity, source) in &sources {
-        if overlays.get(source.overlay).is_err() {
-            commands.entity(entity).remove::<PuppySlugDeepDreamSource>();
         }
     }
 }

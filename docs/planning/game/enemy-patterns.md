@@ -772,9 +772,26 @@ AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene fant
   --player-holds right@213 --player-holds attack@232 --player-holds none@233
 ```
 
-The Wyvern draws back its head and bites low enough to reach Scout on
-the floor. The bite dealt 4 damage on Hard from either side. Scout
-stepped clear and returned for a 4 HP hit at tick 213 with full health.
+The Wyvern stays peaceful until provoked. It climbs, holds with its
+wings open, then tucks them as it dives with its jaws down. The
+descent dealt 4 HP from either side on Hard. Scout crossed under
+the Wyvern as it committed and hit it at tick 241 with full health.
+The ground bite is available to grounded controllers. The Sandbox
+resident now uses the aerial approach.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/wyvern-dive-combat-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene npc_review_wyvern \
+  player target/wyvern-dive-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 537,376@40 --at-tick 137 --frames 44 --stride 3 \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds left@211 --player-holds none@229 \
+  --player-holds right@233 --player-holds none@236 \
+  --player-holds attack@239 --player-holds none@240
+```
 
 The Hydra sends five jaws out in order. The first and fifth reach low,
 with higher bites between them. Each jaw has its own contact region.

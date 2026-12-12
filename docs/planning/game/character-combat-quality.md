@@ -28,6 +28,31 @@ Related owners: [enemy patterns](enemy-patterns.md), [goblin combat](goblin-comb
 [moveset observatory](../moveset-inspector.md), and
 [actors, brains and content](../../systems/actors-brains-and-character-content.md).
 
+## Resume the fantasy roster review
+
+1. Start in `npc_review_drake`. Repeat the ground bite and the lower
+   platform take in [Drake and Kobold ledge spacing](enemy-patterns.md#drake-and-kobold-ledge-spacing).
+   The Drake has one fixed contact rectangle through its moving bite.
+   Compare the forepaw and jaw with the actual live region in both
+   facings. Keep the ledge stop and the opening after a miss.
+2. Review the rest of the dragon family in its own terrain. Use the
+   Sandbox step for the Wyvern and Hydra and open water for the Sea
+   Serpent. Check that changes in height give each body a useful choice
+   of attack. Retest the Giant Spider and Loom Spider only if related
+   wall, ceiling, or anchor behavior changes.
+3. Use the authored fantasy rooms and the prepared roster to find the
+   next bodies with missing or weak combat behavior. Use
+   [Enemy patterns](enemy-patterns.md) to locate the existing live
+   takes. Check each creature's intended response, attack range and
+   recovery. Record new live evidence in the family section below.
+
+For each selected creature, record a hit and a full-health response with
+Scout on Hard. Use Medium for a rendered warning, contact, and recovery
+sequence. When a room controls the encounter, test there as well as in
+the Sandbox. Keep renderer and Cargo jobs bounded in memory, and run
+one Cargo writer per target. The roster review stays open until the
+combat-capable fantasy characters meet the checks in section 7.
+
 ## 1. Product goal
 
 A character's attacks must express what the character is and what it can do.
@@ -716,9 +741,10 @@ back from the drop and return while the Bugbear pulls the club up.
 **Dragon family.** The Dragon releases a fireball or rakes low and
 then bites high. The forepaw and jaws give two contact beats in
 Brackenford's cave (`3b0c9d9721`). The Dragon backs away to turn when
-Scout is close behind it (`28474db45c`). The Wyvern bites near the floor.
-The Hydra uses five jaws with separate contact regions. Scout can
-step clear and return during recovery.
+Scout is close behind it (`28474db45c`). The Wyvern climbs, shows its
+wings, then tucks them for a diving bite (`edcbd1ab39`). Scout can
+cross under the dive and hit while the Wyvern climbs away. The Hydra
+uses five jaws with separate contact regions.
 [Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
 
 **Troll and Sphinx.** Both residents fight when provoked. The Troll uses

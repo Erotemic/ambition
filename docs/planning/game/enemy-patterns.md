@@ -803,6 +803,24 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_clay_golem
   --player-holds left+attack@167 --player-holds left@168 --player-holds none@173
 ```
 
+## Cockatrice
+
+The Cockatrice spreads its wings and draws its neck back before it
+snaps low. The two contact poses follow the beak. The body can touch
+Scout without dealing damage.
+
+In `npc_review_cockatrice`, the bite dealt 4 HP from each side on Hard.
+The first bites landed at ticks 159 and 151. Before the change the
+west approach took body damage first and the bite did not land.
+Scout stepped clear and hit during recovery at tick 185 with full HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_cockatrice player target/cockatrice.png 864x486 \
+  --player-at 546.82184,376@40 --at-tick 126 --frames 24 --stride 3 \
+  --player-holds right@143 --player-holds none@153 --player-holds left@163 \
+  --player-holds left+attack@183 --player-holds left@184 --player-holds none@189
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

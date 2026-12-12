@@ -1950,7 +1950,6 @@
         // The cockatrice spreads its wings before a fast snap.
         "cockatrice_snap": (
             move_style: Walk,
-            melee: Some(Bite(windup_s: 0.45, active_s: 0.12, recover_s: 0.48, damage: 2, reach_px: 44.0)),
         ),
         // A light skeleton slash for early barrow encounters.
         "barrow_skeleton_slash": (
@@ -20791,10 +20790,9 @@
                 chase_effort: 0.8,
                 attack_cooldown_s: 0.8,
                 shares_sightings: false,
-                tactics: (notice_s: 0.4, waits_its_turn: true, footsies: Some((hold_px: 65.0, wait_s: 0.75))),
+                tactics: (notice_s: 0.4, waits_its_turn: true, backs_out_of_melee_gap: true, footsies: Some((hold_px: 65.0, wait_s: 0.75))),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "cockatrice", "beast"],
             barks: (hall: ["*it clacks its beak*"], idle: ["*a low hiss*"], provoked: ["*it clacks its beak*"], on_hit: ["*a sharp squawk*"]),
         ),

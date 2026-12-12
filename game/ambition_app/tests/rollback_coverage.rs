@@ -2460,10 +2460,6 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          intent (`GateTerminalIntent`)",
     ),
     (
-        "ambition_content::gate_portals::AmbitionGatePortals",
-        "the gate portal zones Ambition's pack registered, so a reload restates only          its own rows of `GatePortalRegistry`. Written at composition time and at the          reload's publication boundary only",
-    ),
-    (
         "ambition_content::prop_sheets::AmbitionPlatformLooks",
         "the platform look kinds Ambition's pack registered, so a reload restates only          its own rows of `PlatformLooks`. Written at composition time and at the          reload's publication boundary only",
     ),

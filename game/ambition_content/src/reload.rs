@@ -1318,16 +1318,11 @@ pub(crate) fn publish_gate_portals(
 ) {
     use ambition_platformer2d::world::rooms::GatePortalRegistry;
     let rows = crate::gate_portals::lowered_gate_portals(pack);
-    let previous = world
-        .get_resource::<crate::gate_portals::AmbitionGatePortals>()
-        .map(|owned| owned.0.clone())
-        .unwrap_or_default();
-    let restated = world
+    let stated = world
         .get_resource_or_insert_with(GatePortalRegistry::default)
-        .restate(previous.iter().map(String::as_str), &rows);
-    match restated {
-        Ok(zones) => world.insert_resource(crate::gate_portals::AmbitionGatePortals(zones)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's gate portals: {problem}"),
+        .state(crate::AMBITION_CONTENT_PROVIDER, &rows);
+    if let Err(problem) = stated {
+        bevy::log::error!("the reload keeps Ambition's gate portals: {problem}");
     }
 }
 

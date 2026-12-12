@@ -247,3 +247,34 @@ Dragon: I live here. The village is over my head and the rock is under my feet. 
 -> I should go back up.
     Dragon: Mind the step by the door. It is older than the village, and it does not care about you.
 ===
+
+title: fantasy_slatewater_miner
+---
+<<present_speaker "kobold_miner">>
+Miner: We cut slate above the waterline. The old haul road goes through the adit and under the spillway.
+Miner: Something has been hunting from the adit roof. Take the lantern if you go down.
+===
+
+title: fantasy_slatewater_merchant
+---
+<<present_speaker "kobold_merchant">>
+Merchant: Brackenford sends flour and brings back slate. The wyvern has the road to itself most afternoons.
+===
+
+title: fantasy_slatewater_inventor
+---
+<<present_speaker "kobold_inventor">>
+Toolmaker: I moved the reservoir walk above the water after the spring flood. Both stairs still lead out.
+Toolmaker: If you find the sluice keeper's chest, leave the lid open. The wood needs to dry.
+===
+
+title: fantasy_reed_ferry_keeper
+---
+Ferryman: The floods took the old bell. They did not take the stairs under the choir.
+Ferryman: If the figure in the chapel moves, stay clear of its hands. The stairs under the landing are another way back.
+===
+
+title: fantasy_reed_ferry_trader
+---
+Boatwright: I buy slate for ballast and sell planks to the quarry. The east road is quickest until the water starts to sing.
+===

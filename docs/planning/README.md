@@ -82,6 +82,8 @@ links to.
   customer.
 - [`game/open-world-roadmap.md`](game/open-world-roadmap.md) — open-world
   milestones.
+- [Fantasy dimension expansion](game/fantasy-expansion.md) — new routes,
+  settlements and dungeons beyond the Old Watch.
 - [`game/computational-dimension-design-lab.md`](game/computational-dimension-design-lab.md)
   — offline research prototype; dimension and topology proposals remain unapproved.
 - [`game/gate-network.md`](game/gate-network.md) — gate-network design and integration questions.

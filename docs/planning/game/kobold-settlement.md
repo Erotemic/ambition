@@ -1,8 +1,8 @@
 # Kobolds in the Fantasy Dimension
 
-**State:** Proposed settlement direction; character art authored, world and
-behavior integration open. Kobolds are a population, not a hostile enemy type.
-This does not establish a named town, faction allegiance or plot event.
+**State.** Slatewater Quarry has a miner, a merchant and a toolmaker.
+They talk to Scout and remain peaceful. Shop, work and schedule
+integration are open. See [Fantasy dimension expansion](fantasy-expansion.md).
 
 ## Population and roles
 

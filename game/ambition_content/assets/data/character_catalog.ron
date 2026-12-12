@@ -648,6 +648,9 @@
             move_style: Float,
             melee: Some(Bite(windup_s: 0.16, active_s: 0.10, recover_s: 0.28, damage: 1, reach_px: 48.0)),
         ),
+        "noodling_snap": (
+            move_style: Float,
+        ),
         // The chicken's peck: quick and short.
         "chicken_peck": (
             move_style: Walk,
@@ -923,7 +926,6 @@
         // row) and stings over his head into the ground in front of him.
         "locust_swarm_stream": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 140.0)),
         ),
         "aurochs_charge": (
             move_style: WalkHeavy,
@@ -1016,7 +1018,6 @@
         ),
         "silk_moth_dive": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 150.0)),
         ),
 
         // The History dimension: the Mongol Steppe and the Monsoon Coast. A horse
@@ -1314,7 +1315,6 @@
         ),
         "green_iguana_whip": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.5, active_s: 0.15, recover_s: 0.6, damage: 2, reach_px: 52.0)),
         ),
         // The History dimension, third pass: Oceania grows east
         // (`targets/characters/coconut_crab.py`, `frigatebird.py`,
@@ -4863,9 +4863,7 @@
         hall_dialogue_id: Some("hall_npc_flying_spaghetti_monster_boss"),
         ),
         // ===== Noodling: the Flying Spaghetti Monster's lesser appendage. The
-        // god's `lesser_appendages` summons a pair once it is wounded: a small
-        // bell with one meatball that swims at you and bites. Floating, so the
-        // Aerial policy flies it; two blows end it.
+        // The god summons two small bells. Each curls its noodles before it strikes.
         "npc_fsm_noodling": (
             display_name: "Noodling",
             manifest: "sprites/full/fsm_noodling_spritesheet.ron",
@@ -4873,14 +4871,14 @@
             body_kind: Floating,
             standing_height: Some(40.0),
             composition: None,
-            default_action_set: "parrot_bite",
+            default_action_set: "noodling_snap",
             locomotion: Some((run_speed: 170.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 900.0,
                 attack_range: 50.0,
                 shares_sightings: false,
+                tactics: (dive_tell_s: 0.39),
             )),
             max_health: Some(2),
             tags: ["enemy", "minion"],
@@ -10557,7 +10555,6 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "crescent", "insect"],
         barks: (
             on_hit: ["Bzzt! There are fewer of us now. Slightly.", "You hit one of us. There are a billion of us."],
@@ -11353,7 +11350,6 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "silk", "moth"],
         barks: (
             on_hit: ["*a puff of pale dust*", "*flutter!*"],
@@ -13030,11 +13026,11 @@
                 chase_effort: 0.8,
                 // The display, the whip, and a moment to pull the tail back.
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5, footsies: Some((hold_px: 100.0, wait_s: 0.6))),
+                retreat_after_swing_s: 0.24,
+                tactics: (notice_s: 0.5, footsies: Some((hold_px: 78.0, wait_s: 0.40)), backs_out_of_melee_gap: true),
             )),
             max_health: Some(4),
             mass: Some(2.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "maya_city", "lizard"],
         barks: (
             on_hit: ["HSSSS!", "*it bobs its head at you, very offended*"],

@@ -1179,6 +1179,75 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds attack@155 --player-holds none@157
 ```
 
+## Green Iguana
+
+The iguana lifts its head and tail before the whip. Three regions follow
+the end of the tail from above its head down to the ground. The iguana
+recovers before it takes a short step back. Scout can pass the body
+between strikes without taking damage.
+
+On Hard, the whip first dealt 4 damage at tick 152 in First Maize and
+at tick 147 in Maya City. Maya City previously dealt 2 damage by touch
+before the first whip. Scout stepped out and hit during recovery at
+tick 171 with full health in First Maize. An early jump landed in the
+low end of the whip.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_maize \
+  player target/iguana-whip-response.png 864x486 --renderer orthographic \
+  --player-at 851,552@40 --at-tick 112 --frames 27 --stride 3 --art-snapshot \
+  --player-holds left@138 --player-holds none@152 --player-holds right@154 \
+  --player-holds attack@169 --player-holds none@171
+```
+
+## Silk Moth and Locust Swarm
+
+The moth lifts its wings and then folds them as it dives head first.
+Only the head pose supplies the strike. The locusts draw into a tight
+cluster before they stream forward. The leading insects supply the
+contact region. Lower placements in Yellow River and Mehrgarh put each
+first warning in view. The two placements keep their identities.
+
+On Hard the Yellow River moth's dive dealt 2 at tick 158 from either
+side. Scout crossed under the strike and hit it at tick 175 with full
+health. In Mehrgarh the swarm's first strike dealt 2 at tick 151. Scout
+stepped out, returned and hit at tick 172 with full health. The swarm
+also landed the strike in the Fertile Crescent.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_yellow_river \
+  player target/moth-dive-response.png 864x486 --renderer plane \
+  --player-at 733.2674,514.00464@40 --at-tick 68 --frames 38 --stride 3 --art-snapshot \
+  --player-holds right@148 --player-holds none@160 --player-holds left@164 \
+  --player-holds attack@173 --player-holds none@176
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_mehrgarh \
+  player target/swarm-stream-response.png 864x486 --renderer orthographic \
+  --player-at 1090.4761,460.6615@40 --at-tick 77 --frames 35 --stride 3 --art-snapshot \
+  --player-holds right@143 --player-holds left@154 --player-holds attack@170 \
+  --player-holds none@174
+```
+
+## Noodling
+
+The bell draws its front noodles back before the dive. Two active
+poses set the strike region at the ends of those noodles. Once the
+noodles pull back, the bell climbs away. Body contact is safe between
+strikes.
+
+On Hard the snap first dealt 2 damage at tick 113 on the Durum
+Terraces and tick 135 in the Noodly Belfry. Before the change the
+Terraces take dealt the first damage by touch. Scout jumped across the
+snap on the Terraces and hit at tick 131 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene noodle_durum_terraces \
+  player target/noodling-snap-response.png 864x486 --renderer orthographic \
+  --player-at 723.8628,715.438@40 --at-tick 92 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@101 --player-holds right+jump@106 --player-holds right@115 \
+  --player-holds none@119 --player-holds attack+aim_left@129 --player-holds none@130
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

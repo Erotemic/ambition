@@ -1,8 +1,9 @@
 # Goblin combat progression and fighter move selection
 
 The Raider's cuts, the Forest Spearman's thrust and haft jab, and the
-Brute's maul drop and shoulder check have live combat evidence. Group
-combat and the fighter's attack clocks need further review.
+Brute's maul drop and shoulder check have live combat evidence. The
+three roles can fight together. The fighter's airborne clocks remain
+open.
 
 ## Direction
 
@@ -126,6 +127,15 @@ the same rank. Retain all three Smash skins.
   at tick 114 while still at full health. The plane and orthographic takes
   show the gun at the far hand during the aim and discharge. The held
   gun-sword supplies the projectile and firing clock.
+- The Sandbox group room starts the Raider on the floor to the left,
+  the spearman on the lower step, and the brute on the floor to the
+  right. The group reaches Scout under the step on Hard. The Raider's
+  running cut first hit at tick 128 from `525.87244,376@40`.
+  Scout stepped out and hit the Raider at tick 143 with full health.
+  From `610,381@40`, Scout cleared the haft and hit the spearman at tick
+  163 with full health. The brute used its shoulder and its maul in the
+  same group take. Both side exits between the group room and the solo
+  Brute room loaded the next room.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_moor player target/moor-pair.png 864x486 \
@@ -139,6 +149,17 @@ Use this take to inspect the spear point with the strike overlay.
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_moor player /tmp/spear.png 864x486 \
   --player-at 2038,520@40 --at-tick 64 --frames 23 --stride 3 --combat-overlay --art-snapshot
+```
+
+To review the group, take the east exit from `npc_review_goblin_brute`
+or enter the group room directly.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_goblin_group \
+  player target/goblin-group-response.png 864x486 --renderer orthographic \
+  --player-at 610,381@40 --at-tick 112 --frames 22 --stride 3 --art-snapshot \
+  --player-holds right@140 --player-holds none@149 --player-holds left@154 \
+  --player-holds attack+aim_left@161 --player-holds left@162 --player-holds none@170
 ```
 
 To review the shoulder check and Scout's jump over it, use this take.

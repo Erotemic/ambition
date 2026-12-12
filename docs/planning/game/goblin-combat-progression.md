@@ -270,6 +270,7 @@ The draw, release and recovery use one move clock.
 On Hard, Scout stepped out of the shove and hit on tick 80. Scout
 then jumped the arrow and defeated the Skirmisher on tick 217 with
 full health.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/desert-skirmisher-combat-2026-12-12.md).
 
 ```bash
 AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

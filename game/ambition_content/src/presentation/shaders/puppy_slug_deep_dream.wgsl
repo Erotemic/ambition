@@ -36,8 +36,7 @@ const PI: f32 = 3.141592653589793;
 //   2. The skin: the tile is laid over the body twice, large and fine, and it
 //      goes with the flow. It takes the colour and the light of the art under
 //      it, its eyes show whole, and its red and its blue are a little apart.
-//      A veil goes slowly over the body, and under the veil the skin is all
-//      that shows: the art comes and goes.
+//      A veil goes slowly over the body and makes the pattern more opaque.
 //   3. The heads: the heads of the slug, in grids at three sizes that all
 //      grow, about the middle of the body. A head comes in small, grows, and
 //      goes out large while a smaller one comes in: there is no largest and no
@@ -67,10 +66,6 @@ const HEAD_ALPHA: f32 = 0.92;
 // How far the hue turns (radians, each way) and how bright the bands are.
 const HUE_TURN: f32 = 0.9;
 const BAND_LIGHT: f32 = 0.16;
-
-// Preserve black / near-black line art.
-const BLACK_PRESERVE_LOW: f32 = 0.025;
-const BLACK_PRESERVE_HIGH: f32 = 0.110;
 
 fn hash21(p: vec2<f32>) -> f32 {
     let q = vec2<f32>(
@@ -198,15 +193,13 @@ fn dream(local_uv: vec2<f32>, base: vec4<f32>, time: f32, strength: f32, seed: f
     let moved = sample_art(local_uv + flow);
     var rgb = mix(base.rgb, moved.rgb, moved.a);
 
-    // The line round the outside of the body stays: it is where the art is
-    // near black and the sprite is clear a little way off.
+    // Identify the edge of the body, including the pale foot and eye stalks.
     let near = 0.035;
     let clear = 1.0 - min(
         min(sample_art(local_uv + vec2<f32>(near, 0.0)).a, sample_art(local_uv - vec2<f32>(near, 0.0)).a),
         min(sample_art(local_uv + vec2<f32>(0.0, near * 2.2)).a, sample_art(local_uv - vec2<f32>(0.0, near * 2.2)).a)
     );
-    let black = 1.0 - smoothstep(BLACK_PRESERVE_LOW, BLACK_PRESERVE_HIGH, max(base.r, max(base.g, base.b)));
-    let outline = black * smoothstep(0.1, 0.6, clear) * base.a;
+    let edge = smoothstep(0.1, 0.6, clear);
 
     // 2. The skin.
     let tiles = max(skin_tiles.xy, vec2<f32>(0.25));
@@ -249,8 +242,11 @@ fn dream(local_uv: vec2<f32>, base: vec4<f32>, time: f32, strength: f32, seed: f
     let rainbow = hsv2rgb(vec3<f32>(fract(field * 1.3 + time * 0.07 + seed), 0.7, 1.0));
     rgb += rainbow * ridge * BAND_LIGHT * strength * smoothstep(0.06, 0.3, luma);
 
-    rgb = mix(rgb, base.rgb, outline * (1.0 - cover));
-    return vec4<f32>(rgb, max(base.a, cover));
+    // Keep the moving contour readable where it can touch another body.
+    // The dream is strongest on the mantle. Faces beyond it are translucent.
+    let reveal = max(edge * 0.8, 0.32) * smoothstep(0.0, 0.75, base.a);
+    rgb = mix(rgb, base.rgb, reveal);
+    return vec4<f32>(rgb, max(base.a, cover * 0.4));
 }
 
 fn shade(mesh: MeshFragment) -> vec4<f32> {

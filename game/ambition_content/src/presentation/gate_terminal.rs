@@ -176,8 +176,6 @@ pub(super) fn install(app: &mut App) {
         .add_systems(Update, light_dialed_addresses
             .after(drive_gate_terminal)
             .before(ambition_platformer2d::render::rendering::gate_portal_visuals::sync_ring_lit_glyphs))
-        .init_resource::<ambition_input::SeatMenuFrames>()
-        .init_resource::<ambition_input::participant::SeatInputContexts>()
         .add_systems(Startup, load_glyph_icons)
         .add_systems(Update,
             (initialize_terminal_surfaces,

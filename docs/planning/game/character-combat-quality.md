@@ -660,6 +660,11 @@ and the fireball have separate tells. Scout can jump either attack
 and hit during the opening.
 [Live review](enemy-patterns.md#sea-serpent).
 
+**Ogre, Orc and Kobold Shaman.** The Ogre drops its club from a planted
+stance. The Orc steps into its cut. The Shaman launches a shard from
+its staff crystal. Scout avoided and punished each attack.
+[Live review](enemy-patterns.md#ogre-orc-and-kobold-shaman).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

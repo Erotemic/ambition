@@ -237,6 +237,14 @@
         label: "foxfire",
         expiry_vfx: Some((fx: "classic_burst", scale: 0.28)),
     ),
+    "kobold_rain_shard": (
+        source: Sheet(target: "shot_kit", animation: "lich_bolt", animate: true),
+        size: FixedWidth(23.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.50, 0.92, 0.82, 1.0),
+        label: "rain shard",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.18)),
+    ),
     // Player kit: a comet of fire.
     "fireball": (
         source: Sheet(

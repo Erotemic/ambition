@@ -251,5 +251,23 @@
                 )],
             ))),
         ),
+        (
+            id: "kobold_shaman",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "rain_shard"},
+                moves: [(
+                    id: "rain_shard",
+                    display_name: Some("Rain Shard"),
+                    clip: (clip: "cast", fallbacks: ["idle"]),
+                    duration_s: 0.84,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.35, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.35, end_s: 0.84, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.35, kind: Ranged)],
+                    gates: (roots_steering: true),
+                )],
+            ))),
+        ),
     ],
 )

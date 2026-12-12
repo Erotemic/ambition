@@ -723,6 +723,19 @@ Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
 Both residents showed their attacks after three ordinary hits from
 Scout.
 
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_kitsune player target/kitsune-counter.png 864x486 \
+  --renderer plane --player-at 509,376@40 --at-tick 146 --frames 36 --stride 3 \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@142 \
+  --player-holds jump+left@183 --player-holds jump@208 --player-holds none@217 \
+  --player-holds left+attack@228 --player-holds none@229
+```
+
 ## Karasu-tengu and Daitengu
 
 The Karasu-tengu raises its sword before cutting down. Three contact
@@ -749,6 +762,22 @@ From farther away, a light gathers in the mouth before the Sea Serpent
 spits one fireball. The shot left at tick 253 and hit for 2 damage
 at tick 256. Scout jumped the shot and hit for 4 damage at tick 290
 with full health. Use `npc_review_sea_serpent` to reproduce the fight.
+
+## Ogre, Orc and Kobold Shaman
+
+The Ogre plants its feet and drops the club. The Orc advances a short
+distance during its cut. The club heads hit from both sides on Hard.
+The Ogre dealt 6 damage at tick 182 and the Orc dealt 4 at tick 162.
+Scout stepped away and returned for hits at ticks 228 and 209 with
+full health.
+
+The Kobold Shaman charges the crystal on its staff, then points the
+staff and releases a shard. The shard falls and can bounce once.
+It dealt 2 damage in both directions on Hard. Scout jumped the first
+shard and defeated the Shaman at tick 268 with full health.
+
+Use `npc_review_ogre`, `npc_review_orc` and `npc_review_kobold_shaman`.
+Each resident fights after provocation.
 
 ## Treant branch and roots
 

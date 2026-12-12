@@ -21,6 +21,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Cave Dagger | Close cut and low running thrust | Step out of the cut or jump the thrust | Test alongside another Goblin |
 | Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | Review a paired fight on uneven ground |
 | Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | Review a paired fight on uneven ground |
+| Shaman | Fixed ward pulse and a close staff knock | Step inside the marked circle or jump it. Step away from the staff | Review with a melee partner |
 | Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
@@ -299,6 +300,28 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --renderer plane --player-at 335,376@1 --at-tick 65 --frames 46 --stride 2 \
   --player-holds right+jump@80 --player-holds right@92 --player-holds none@93 \
   --player-holds aim_left+attack@119 --player-holds none@120
+```
+
+### Goblin Shaman
+
+The Shaman raises its staff and marks a circle above the floor. The
+Shaman stays in place while it casts. The ring lights up when the
+ward can hit. At close range the Shaman uses a staff knock with a
+short reach.
+
+On Hard both attacks hit from either side. Scout can step inside
+the circle, jump across it, or interrupt the cast before it pulses.
+Scout stepped inside, hit on tick 96, and won on tick 168 at full
+health. The Shaman could also climb the lower step and land a staff
+hit on top.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/goblin-shaman-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_goblin_shaman player target/goblin-shaman-clear.png 864x486 \
+  --renderer plane --player-at 584,376@1 --at-tick 47 --frames 45 --stride 3 \
+  --player-holds left@58 --player-holds none@71 --player-holds aim_left+attack@79 --player-holds none@80 \
+  --player-holds left@139 --player-holds none@148 --player-holds aim_left+attack@151 --player-holds none@152
 ```
 
 ## Fighter review

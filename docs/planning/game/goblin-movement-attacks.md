@@ -78,6 +78,11 @@ The Desert Skirmisher pushes with the bow on frames 6 and 7. Its
 backward step starts in recovery after the contact volume closes.
 [Desert Skirmisher takes](goblin-combat-progression.md#desert-skirmisher).
 
+The Shaman stops when it starts to draw the ward. The ward pulses
+in the marked circle. The staff knock makes contact on frames 6
+and 7 of the close swing.
+[Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+
 The fighter's flail, leap, and dive use their own rows across all three
 skins. The flail is active on frames 4–7. The leap is active on frames
 4–9, and the dive on frames 4–8. The flail advances its region with

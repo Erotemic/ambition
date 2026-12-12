@@ -1170,7 +1170,9 @@ fn tick_skirmisher(
         };
         if let Some(aim) = committed_aim {
             let local_aim = snapshot.acceleration_frame().to_local(aim);
-            out.facing = snapshot.face_toward(local_aim.x);
+            // The muzzle follows the side of the committed lane, even when
+            // the aim point lies inside the body's turn band.
+            out.facing = local_aim.x.signum_or(snapshot.actor_facing);
             // The held gun reads this same direction during the warning and
             // every shot. Do not let its visual aim track the moving target.
             out.aim = ae::LocalAxes::from_vec(local_aim.normalize_or_zero());

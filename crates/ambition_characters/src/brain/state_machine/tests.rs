@@ -588,7 +588,10 @@ fn skirmisher_volley_locks_firing_lane_and_does_not_retarget() {
         },
         state: SkirmisherState::default(),
     };
-    let mut s = snap_at(0.0, 130.0);
+    // A foe below the shooter can be inside its turn band at the start of the aim.
+    let mut s = snap_at(0.0, 8.0);
+    s.target_pos.y = 100.0;
+    s.actor_half_width = 16.0;
     s.dt = 0.25;
     s.actor_facing = -1.0;
     let mut out = crate::actor::control::ActorControlFrame::neutral();

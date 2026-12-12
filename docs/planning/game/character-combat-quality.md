@@ -790,6 +790,12 @@ visible strike. Scout can cross the paper snap or jump above the
 charge and strike during recovery.
 [Live review](enemy-patterns.md#surprise-and-danger-elementals).
 
+**Truth Elemental.** The Elemental moves to Scout's height and forms
+parentheses around a marked firing lane. Its ink square leaves on the
+first release pose. Scout can jump the square or run inside the muzzle
+before it fires, then strike during recovery.
+[Live review](enemy-patterns.md#truth-elemental).
+
 **Mummy and Metal Mine Elementals.** The Mummy lowers both hands for
 its grab. Mercury extends a narrow spike, Bromine lashes down and
 forward, and Bismuth punches. Scout stepped out of those attacks and

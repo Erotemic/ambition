@@ -1403,6 +1403,28 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds aim_left+attack@241 --player-holds none@242
 ```
 
+## Truth Elemental
+
+The old cast showed a square before a generic bolt left at an angle.
+The Truth Elemental now moves to Scout's height. Its parentheses close
+around two level rules that mark the shot. It holds that direction and
+fires an ink square from the first release pose.
+
+On Hard, the first eastbound square took 4 HP at tick 130. The
+westbound square took 4 HP at tick 125. It also hit Scout on the
+lower platform. Scout jumped the shot and won at tick 213 with 60 HP.
+In a second take Scout ran inside the muzzle, hit the Elemental during
+the warning, and won at tick 176 with 60 HP.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_truth_elemental player target/truth-jump-counter.png 864x486 \
+  --renderer plane --player-at 615.9845,392.88354@40 --at-tick 92 --frames 46 --stride 3 \
+  --player-holds jump@107 --player-holds jump+left@109 --player-holds left@131 --player-holds none@136 \
+  --player-holds aim_left+attack@146 --player-holds none@147 --player-holds left@177 --player-holds none@188 \
+  --player-holds aim_left+attack@193 --player-holds none@194
+```
+
 ## Mummy and Metal Mine Elementals
 
 The Mummy plants its feet, raises both arms, and lowers its hands for

@@ -634,6 +634,23 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_barrow_cistern 
   --player-holds none@140 --player-holds attack@143 --player-holds none@144
 ```
 
+### Giant Spider ceiling ambush
+
+The Giant Spider follows Scout up the east wall in its Sandbox review
+room. It grips the overhang and reaches down with its front legs for
+the warning. Its falling body hit stationary Scout for 4 HP on Hard.
+Scout stepped left during the warning, returned, and hit the spider
+during its landing recovery with 60 HP. The ground fang lunge hit in
+both directions in the Woods.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_giant_spider \
+  player target/spider-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 920,288@40 --at-tick 224 --frames 58 --stride 2 \
+  --player-holds left@249 --player-holds none@263 --player-holds right@293 \
+  --player-holds right+attack+aim_right@303 --player-holds none@304
+```
+
 ## Drake and Kobold ledge spacing
 
 After Scout jumped to the lower platform, the Drake repeatedly bit below
@@ -1065,6 +1082,8 @@ a short step as its needles come down. Its body can touch Scout
 without dealing damage. In the old Workshop take, body contact
 damaged Scout before the needle attack resolved. The revised needles
 hit Scout in Workshop Deeps and from both sides in the Sandbox.
+In a controlled take in the Cyclops review room, a tall drop played
+`land_hard` at tick 68. A short drop played `land` at tick 112.
 
 The Kiln Sprite holds its flame down in the vessel and spits a
 single bright coal from its mouth. It recoils after the shot. On

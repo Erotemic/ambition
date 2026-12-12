@@ -1994,6 +1994,34 @@ mod melee_tactics {
         assert!(out.melee_pressed);
     }
 
+    #[test]
+    fn a_ceiling_ambush_lines_up_along_the_surface_before_it_releases() {
+        let mut brain = brute(MeleeTactics { ceiling_drop_px: 125.0, ..Default::default() });
+        let mut s = snap(0.0, ae::Vec2::new(80.0, 0.0));
+        s.attached_crawler_gravity = Some(ae::Vec2::X);
+        s.control_down = ae::Vec2::Y;
+        let climb = tick(&mut brain, &s);
+        assert!(climb.locomotion.x < 0.0);
+        assert!(!climb.special_pressed);
+
+        s.control_down = ae::Vec2::NEG_X;
+        s.target_pos.y = 55.0;
+        let align = tick(&mut brain, &s);
+        assert!(align.locomotion.x > 0.0);
+        assert!(!align.special_pressed);
+
+        s.target_pos.y = 0.0;
+        let drop = tick(&mut brain, &s);
+        assert!(drop.special_pressed);
+        assert_eq!(drop.locomotion.x, 0.0);
+
+        s.attack_cooldown_remaining = 0.2;
+        assert!(!tick(&mut brain, &s).special_pressed);
+        s.attack_cooldown_remaining = 0.0;
+        s.target_pos.x = 160.0;
+        assert!(!tick(&mut brain, &s).special_pressed);
+    }
+
     /// Footsies: it holds just out of reach, then commits in, faster than it
     /// walks.
     #[test]

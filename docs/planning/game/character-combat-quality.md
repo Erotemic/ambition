@@ -680,17 +680,17 @@ ceiling grip, releases on the warning beat, and ends on landing with a
 recovery. A motion test checks that the ground lunge still moves and
 stops at the edge with steering rooted.
 
-Check the wall climb and drop in `npc_review_giant_spider`. The east
-foothold puts Scout high enough to draw the spider toward the wall. The
-overhang gives it a route back over Scout. Use the open floor for the
-fang lunge. Check the drop's visible danger area, an evasion and
-counterattack, and the ground lunge in the Woods before closing this item.
+In the review room the Giant Spider climbed the east wall, waited under
+the overhang, and dropped. Scout could step out, return, and hit it
+during recovery. The fang lunge hit in both directions in the Woods.
+Check the turn near the wall. The spider can stay upside down until it
+touches down there.
+[Live review](enemy-patterns.md#giant-spider-ceiling-ambush).
 
-The Loom Spider already stabs with its needles and scissors. It has
-fall, soft landing, and hard landing poses (sprite source `d59d25a5`).
-The source check compared every frame in the ground kit. Check the
-new rows in the game. Use the spool for a short descent on a visible
-thread.
+The Loom Spider already stabs with its needles and scissors. It folds its
+needles during a fall and compresses them on landing (sprite source
+`d59d25a5`). A controlled short and tall drop in the Cyclops room played
+both landing rows. Use the spool for a short descent on a visible thread.
 
 **Bellback and Manticore.** The goat lowers its horns before charging.
 The Manticore uses a forepaw at close range and locks a tail shot from

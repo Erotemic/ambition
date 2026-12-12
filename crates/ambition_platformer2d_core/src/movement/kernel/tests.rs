@@ -1035,6 +1035,14 @@ fn a_rooted_crawler_lunges_and_stops_at_the_floor_edge() {
     assert!(scratch.kinematics.pos.x > 298.0 && scratch.kinematics.pos.x <= 300.5);
     assert!((scratch.kinematics.pos.y - start.y).abs() < 0.5);
     assert_eq!(model.ground_speed(scratch.kinematics.vel), Some(0.0));
+
+    let edge = scratch.kinematics.pos;
+    let retreat = InputState { axes: LocalAxes::new(-1.0, 0.0), ..input };
+    for _ in 0..12 {
+        step(&mut model, &world, &mut scratch, frame, retreat);
+    }
+    assert!(scratch.kinematics.pos.x < edge.x - 5.0);
+    assert_eq!(scratch.kinematics.facing, 1.0);
 }
 
 /// O6 evidence: attached crawling is one surface-basis algorithm — the crawler

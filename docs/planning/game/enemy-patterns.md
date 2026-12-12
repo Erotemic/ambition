@@ -795,10 +795,28 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
 
 ## Karasu-tengu and Daitengu
 
-The Karasu-tengu raises its sword before cutting down. Three contact
-regions follow the blade. The cut dealt 4 damage at tick 163 from
-either side on Hard. Scout stepped clear and returned for a finishing
-hit at tick 205 with full health.
+Karasu-tengu climbs above Scout and opens its wings with its sword
+raised. It folds its wings into the descent. Contact regions follow the
+blade until the wings open again. On Hard, the cut took 4 HP at tick
+259 on the floor from either side and at tick 304 on the platform.
+Scout crossed behind the cut and won at tick 293 from both sides with
+60 HP. On the platform, Scout stepped clear, returned, and won at tick
+334 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_karasu_tengu player target/karasu-tengu-fight.png 864x486 \
+  --renderer plane --player-at 510,377@40 --at-tick 154 --frames 65 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@147 \
+  --player-holds right+jump@154 --player-holds jump@177 --player-holds none@179 \
+  --player-holds right@287 --player-holds none@298 \
+  --player-holds left@308 --player-holds none@316 \
+  --player-holds aim_left+attack@317 --player-holds none@318
+```
 
 The Daitengu sweeps its feather fan low. The fan dealt 2 damage and
 pushed Scout away at tick 170 from either side. Scout stepped out

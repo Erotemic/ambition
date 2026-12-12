@@ -242,6 +242,7 @@ Scout stepped out and hit at tick 116 with full health. In a second
 take, Scout jumped the advance, hit at tick 158, and won at tick 245
 with full health. The Frost Sword also climbed the lower step and hit
 Scout on it.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/frost-sword-combat-2026-12-12.md).
 
 ```bash
 AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

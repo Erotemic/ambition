@@ -501,6 +501,33 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --player-holds right+attack@72 --player-holds right@73 --player-holds none@76
 ```
 
+## Puppy Slug
+
+The slug hurts Scout when their bodies touch. It moves along surfaces.
+The dream effect keeps the body edge and pale foot visible. The moving
+pattern stays strong on the mantle. The faces outside the body fade
+into the background.
+
+A heavy strike stopped the slug at tick 75 on Hard in Salt Run and
+Under-Town Pipes. Scout kept 60 HP in each take. Scout also jumped
+over the slug and onto the platform in the pipes at full health.
+In the shallow water in Salt Run, Scout's jump crossed the contact
+region during the rise. Scout lost 2 HP at tick 59.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_salt_run player target/puppy-slug-counter.png 864x486 \
+  --renderer plane --player-at 1118.6672,376@40 --at-tick 40 --frames 22 --stride 3 \
+  --player-holds left@45 --player-holds none@48 \
+  --player-holds aim_left+attack@58 --player-holds none@59
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  under_town_pipes player target/puppy-slug-clearance.png 864x486 \
+  --renderer plane --player-at 556.66626,392@40 --at-tick 40 --frames 24 --stride 3 \
+  --player-holds jump@43 --player-holds jump+left@53 \
+  --player-holds left@77 --player-holds none@78
+```
+
 ## Pirate cutlasses
 
 The Viper's old strike could hit below the raised sword. The revised

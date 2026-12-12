@@ -653,6 +653,12 @@ the head and horns. Both Centaurs use an aimed bow and a close forehoof
 kick. Scout can jump the charge and the arrow and return for a hit.
 [Live review](enemy-patterns.md#minotaur-and-centaur).
 
+**Puppy Slug.** The dream effect hid the edge of this contact hazard in
+Salt Run. The effect now preserves the pale foot and the outline as the
+slug crawls along the floor and walls. Scout can stop it with a heavy
+strike or jump to the upper platform in Under-Town Pipes.
+[Live review](enemy-patterns.md#puppy-slug).
+
 **Kappa and Kitsune.** The Kappa uses a webbed shove on land and
 gathers both hands for a higher sweep in water. Scout can swim out
 of reach, return during recovery, and defeat it at full health. The

@@ -221,14 +221,21 @@ health read as an outcome. Each hit was read in its context.
   spend. The versus round refills health at its own reset. Twintrack's
   orbits are relativity worldlines in coordinate time, a mechanic of that
   demo alone.
-- **Candidates, kept for a second consumer.** Sanic's dropped rings fly,
-  bounce and unlock collection with their own timer, removing the engine's
-  `PickupCollectLock`; the items domain's `PickupToss` owns a narrower
-  version of the same arc. Mary-O's cosmic form clamps her `hitstop_timer`
-  after the tick's hits resolve; a per-body hitstop cap read by the reaction
-  would remove that ordering. Each fix changes a rollback-registered shape
-  (or the character catalog) for one consumer that works today, so neither
-  is built until a second consumer needs it.
+- **Moved to the owner (second pass).** Sanic's dropped rings inserted
+  the items domain's `PickupCollectLock`, counted their own lock time and
+  removed it. The lock now takes a duration
+  (`PickupCollectLock::for_seconds`), and the items domain lifts it before
+  the magnet, counting the pickup's room freeze. The ring keeps only its
+  flight and its life, and a `lock_seconds` of 0 no longer leaves rings
+  locked forever.
+- **Kept, with its ordering checked.** Mary-O's cosmic form clamps her
+  `hitstop_timer` in `GameplayEffects`. Every writer of that timer runs
+  earlier: the reaction, guard and armor writes in the damage path, and the
+  finishing-blow freeze in `CombatSet::Settle`. So the clamp sees the
+  tick's final value. A native cap would add a field to the rollback-coded
+  `BodyCombat` and route seven writers in four crates through it, for this
+  one consumer. Build it when a second consumer needs a cap, or a writer
+  moves after `GameplayEffects`.
 - **Lifecycle moved to Bevy.** Three overlay families (the FSM's sauce quad,
   the Puppy Slug's deep dream, Mary-O's quasar) each kept a two-way
   source/overlay link and a cleanup system that repaired it in both
@@ -237,6 +244,11 @@ health read as an outcome. Each hit was read in its context.
   target so `attach` rebuilds it. The three cleanup systems and their
   run conditions are gone. Checked by the content and Mary-O lib tests and a
   `capture_scene` of `proving_grounds` showing the slug's dream drawn.
+  Mary-O's cosmic barrier followed, removing its `RemovedComponents` orphan
+  sweep. The renderer's own drawables (`PresentationOf`) were measured and
+  left alone: each is a reconciler that despawns any drawable with no fact,
+  so a gone body is its ordinary miss path, and a carry string fades on
+  after its holder by design.
 
 ## First-slice receipt (2026-11-17)
 

@@ -1982,7 +1982,6 @@ fn a_scattered_ring_bounces_off_the_floor_it_lands_on() {
             crate::ScatteredRing {
                 // Straight down, fast, from just above the floor.
                 vel: ae::Vec2::new(0.0, 400.0),
-                lock: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.lock_seconds,
                 life: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.life_seconds,
             },
             ae::CenteredAabb::from_center_size(
@@ -2048,7 +2047,6 @@ fn each_scattered_ring_bounces_off_the_floor_of_its_own_live_room() {
             .spawn((
                 crate::ScatteredRing {
                     vel: ae::Vec2::new(0.0, 400.0),
-                    lock: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.lock_seconds,
                     life: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.life_seconds,
                 },
                 ae::CenteredAabb::from_center_size(
@@ -2119,6 +2117,7 @@ fn the_ring_burst_is_not_reclaimed_on_spawn_under_the_real_chain() {
         bevy::prelude::Update,
         (
             crate::scatter_rings_on_hit,
+            ambition_platformer2d::item_runtime::pickups::release_timed_pickup_locks,
             ambition_platformer2d::item_runtime::pickups::magnetize_pickups,
             crate::arc_scattered_rings,
             ambition_platformer2d::item_runtime::pickups::collect_ecs_pickups,
@@ -2365,7 +2364,6 @@ fn the_ring_splash_is_wide_enough_to_be_a_scramble() {
                 .spawn((
                     crate::ScatteredRing {
                         vel,
-                        lock: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.lock_seconds,
                         life: crate::rules::sanic_rules_of(crate::pack::PACK.prepared()).ring_loss.life_seconds,
                     },
                     ae::CenteredAabb::from_center_size(ae::Vec2::ZERO, ae::Vec2::splat(18.0)),

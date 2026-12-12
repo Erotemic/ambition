@@ -59,12 +59,50 @@ impl PickupMagnet {
 /// of loot mid-toss that has not settled yet (Sanic's scattered rings burst from
 /// the body and must not be reeled straight back or credited the instant they
 /// spawn on top of the player). Both [`magnetize_pickups`] and
-/// [`collect_ecs_pickups`] skip a pickup carrying this, so a game can throw loot
-/// outward and make it collectible only once it removes the lock. It is
-/// authoritative sim state (it changes whether a pickup is collected this frame),
-/// so it is rollback-registered beside the other pickup components.
-#[derive(bevy::prelude::Component, Debug, Clone, Copy, Default)]
-pub struct PickupCollectLock;
+/// [`collect_ecs_pickups`] skip a pickup carrying this. A lock made with
+/// [`PickupCollectLock::for_seconds`] is lifted by [`release_timed_pickup_locks`]
+/// once that much of the pickup's sim time has passed; the default lock is held
+/// until whoever placed it removes it (a [`crate::pickup_toss::PickupToss`] in
+/// flight). It is authoritative sim state (it changes whether a pickup is
+/// collected this frame), so it is rollback-registered beside the other pickup
+/// components.
+#[derive(bevy::prelude::Component, Debug, Clone, Copy, Default, PartialEq)]
+pub struct PickupCollectLock {
+    release_in: Option<f32>,
+}
+
+impl PickupCollectLock {
+    /// Locked for `seconds` of the pickup's sim time, then collectible.
+    pub fn for_seconds(seconds: f32) -> Self {
+        Self { release_in: Some(seconds) }
+    }
+
+    pub(crate) fn probe(&self) -> u64 {
+        self.release_in.map_or(u64::MAX, |left| u64::from(left.to_bits()))
+    }
+}
+
+/// Lift each timed [`PickupCollectLock`] whose time has run out, counting the
+/// pickup's own room freeze. Runs before [`PickupMagnetize`], so a pickup is
+/// pulled and collected on the tick it unlocks.
+pub fn release_timed_pickup_locks(
+    mut commands: Commands,
+    clock: Res<ambition_time::WorldTime>,
+    freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+    mut locks: Query<(Entity, &mut PickupCollectLock)>,
+) {
+    for (entity, mut lock) in &mut locks {
+        let Some(left) = lock.release_in else {
+            continue;
+        };
+        let left = left - clock.sim_dt() * freeze.scale_of(entity);
+        if left <= 0.0 {
+            commands.entity(entity).remove::<PickupCollectLock>();
+        } else {
+            lock.release_in = Some(left);
+        }
+    }
+}
 
 /// The animated sheet a pickup is DRAWN with, carried on the sim entity.
 ///

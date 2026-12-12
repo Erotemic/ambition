@@ -126,3 +126,43 @@ selection, and today's recovery stands until this is ruled. Owner: ACT3.
   a headless trace and a capture), and ACT3 lands in full against them.
 * **(c) Leave ACT3 below flagship work.** No episode until Smash floor
   recovery is selected; today's behaviour stays.
+
+## Q196 — Does a one-shot fighter portal pair still close behind whoever used it?
+
+**Context.** `close_on_transit` is a fighter portal pair that closes after one
+crossing. Its witness
+(`ambition_demo_smash` `portal::tests::a_one_shot_pair_closes_behind_whoever_used_it_and_an_ordinary_one_does_not`)
+fails on main: after a transit, a one-shot pair leaves both ends open (2, not
+0). 27ee925ec ("Keep fighter recovery portals open for pursuit", 2026-12-09)
+deliberately gave the pair active time after its opening and let any body
+cross it, and edited this test's helper in the same commit; later portal
+commits (2f4bc0455, 547242e67) followed. Not blocking: nothing else waits on
+it. Owner: the fighter recovery portal (`ambition_demo_smash_modules::portal`).
+
+* **(a) One-shot still means one crossing.** The pair closes at the first
+  transit, also during its pursuit window; the pursuit change keeps only the
+  longer life of an unused pair.
+* **(b) Pursuit wins.** A recovery pair stays open for its whole active time
+  whoever crosses; `close_on_transit` no longer applies to recovery pairs, and
+  the witness states that.
+
+## Q197 — Does a Smash enemy press from its full reach, or from inside its strike band?
+
+**Context.** `enemy_attacks_player::a_smash_enemy_swings_from_the_reach_of_its_own_move`
+(app_it) requires the goblin brute to press within 4 px of its move's far
+reach. Its reach is now read from the moveset's own answer
+(`ActorMoveset::forward_strike_reach`, 1d82663b0): a band from 28 px (near
+side) to 46 px (far side). The brute presses at 36.6 px, near the middle of
+that band. The 2026-12-11 spacing work (`melee_backstep`, "Let melee backsteps
+clear the turn band", "teach both defenders to make space") makes the brain
+keep the near side clear, so where it presses now depends on both edges. The
+36 px fallback band of a body with no attack move is close to that point, so
+the witness can no longer tell "reads its move" from "reads none" by distance
+alone. Not blocking. Owner: the Smash/state-machine brain approach.
+
+* **(a) Full reach.** Enemies press from the far side as Q35 first ruled; the
+  approach stops at the far side and the spacing work only backsteps out of
+  the near side.
+* **(b) Inside the band.** Pressing within `[near_side, far_side]` is the
+  rule; the witness checks that, with a fixture whose band does not contain
+  the 36 px fallback.

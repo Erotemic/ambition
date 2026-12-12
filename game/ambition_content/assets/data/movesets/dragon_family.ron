@@ -235,27 +235,45 @@
             contracts: (
                 body: None, hurtboxes: None, presentation: None,
                 moveset: Some((
-                    verbs: {"attack": "sea_serpent_snap"},
+                    verbs: {"attack": "sea_serpent_snap", "ranged": "sea_serpent_spit"},
                     moves: [(
                         id: "sea_serpent_snap",
                         display_name: Some("Snap"),
                         clip: (clip: "attack_side", fallbacks: ["idle"]),
-                        // The row's lunge peaks at 0.48 and holds 0.7 to 0.72.
                         duration_s: 1.2,
                         windows: [
-                            (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.48, end_s: 0.8, tag: Active, motion_scale: 0.0, volumes: [(
-                                // Head and forelimbs, low: 100-154 px ahead,
-                                // 4-50 px up.
-                                shape: Rect(offset: (127.0, 19.0), half_extents: (27.0, 23.0)),
-                                damage: 2, knockback: 200.0, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
-                            )]),
-                            (start_s: 0.8, end_s: 1.2, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.0, end_s: 0.525, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.525, end_s: 0.75, tag: Active, motion_scale: 0.0, volumes: [
+                                (
+                                    shape: Rect(offset: (128.0, 0.0), half_extents: (14.0, 11.0)),
+                                    damage: 2, knockback: 200.0, knockback_growth: None,
+                                    launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
+                                ),
+                                (
+                                    shape: Rect(offset: (121.0, 17.0), half_extents: (13.0, 11.0)),
+                                    damage: 2, knockback: 200.0, knockback_growth: None,
+                                    launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
+                                ),
+                            ]),
+                            (start_s: 0.75, end_s: 1.2, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
-                        events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.525, kind: Sfx(cue: "swing.heavy")),
+                        ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
+                    ), (
+                        id: "sea_serpent_spit",
+                        display_name: Some("Spit Flame"),
+                        clip: (clip: "shoot", fallbacks: ["idle"]),
+                        duration_s: 1.05,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.30, end_s: 1.05, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [(at_s: 0.30, kind: Ranged)],
+                        gates: (roots_steering: true),
                     )],
                 )),
             ),

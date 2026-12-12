@@ -737,6 +737,19 @@ and then landed a 4 HP hit at tick 210 with full health.
 Use `npc_review_karasu_tengu` and `npc_review_daitengu` in the Sandbox.
 Both residents fight after provocation.
 
+## Sea Serpent
+
+The Sea Serpent backs up until its jaws can reach Scout, then lowers
+its head and snaps. Its first snap took 4 HP at tick 204 from both
+sides on Hard. Before the change, it tried to bite with Scout inside
+the reach of its jaws. Scout jumped the snap, moved in and dealt
+4 damage at tick 250 with full health.
+
+From farther away, a light gathers in the mouth before the Sea Serpent
+spits one fireball. The shot left at tick 253 and hit for 2 damage
+at tick 256. Scout jumped the shot and hit for 4 damage at tick 290
+with full health. Use `npc_review_sea_serpent` to reproduce the fight.
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

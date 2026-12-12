@@ -655,6 +655,11 @@ fan sweeps low and pushes Scout away. Scout can step out and punish
 both moves.
 [Live review](enemy-patterns.md#karasu-tengu-and-daitengu).
 
+**Sea Serpent.** The serpent makes space before it snaps. The jaws
+and the fireball have separate tells. Scout can jump either attack
+and hit during the opening.
+[Live review](enemy-patterns.md#sea-serpent).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

@@ -509,6 +509,11 @@ stepped out of the cut and jumped the thrust. The Cave Dagger climbed
 the lower step and cut Scout on it.
 [Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
 
+The Frost Sword holds outside sword range, advances with one cut, and
+steps back with the other. Scout jumped the first attack and stepped
+out of the second in separate takes.
+[Frost Sword takes](goblin-combat-progression.md#frost-sword).
+
 **Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
 and claws for damage. Both used to harm Scout with their body before
 their visible attacks could hit. The CompSci-gnathus plants before its

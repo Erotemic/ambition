@@ -69,6 +69,11 @@ body steps during the thrust and stops before recovery. The planted
 cut hits after the blade comes forward.
 [Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
 
+The Frost Sword uses `retreating_slash` for its planted attack and
+`running_cut` when it runs. The first cut starts a backward step after
+contact opens. The second carries the body forward until the cut ends.
+[Frost Sword takes](goblin-combat-progression.md#frost-sword).
+
 The fighter's flail, leap, and dive use their own rows across all three
 skins. The flail is active on frames 4–7. The leap is active on frames
 4–9, and the dive on frames 4–8. The flail advances its region with

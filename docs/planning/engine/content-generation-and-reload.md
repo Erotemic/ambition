@@ -638,6 +638,26 @@ stayed; unworn, the same drop retired it.
   the home body (an empty kit, named after the id, reported). Refusing it is a
   session-admission question: the session then has no body to drive. Filed as
   [Q198](../awaiting-maintainer-decision.md#q198--what-does-a-session-do-when-its-starting-character-is-not-prepared).
+- **Ambition's reload still publishes after selection, and swallows refusals.**
+  Measured 2026-12-12 in `game/ambition_content/src/reload.rs`: the
+  `PACK_DERIVED_FAMILIES` publishers run at activation with the candidate
+  already selected and cannot refuse. Projectile looks, wielded item art, the
+  rules file, prop sheets, platform looks, gate portals and motion
+  techniques log "the reload keeps Ambition's …" when the owner refuses a
+  row (another provider's id), so the new pack is selected beside the old
+  product: the N/N+1 mix the SDK route's steps 1–3 removed. The same
+  domains already have owner products in `content/live_reload.rs`
+  (`Restater` with `prepare`/`Commit`), but their constructors take an
+  `EmbeddedPack`, and their `Commit` installs a copy made at admission. This
+  route admits at request time and activates later (shell preparation), in
+  an App that also runs the demos' own watches, so a copy taken at
+  admission could overwrite a foreign change made before activation.
+  **Route:** build those Restaters per provider (no `EmbeddedPack`), prepare
+  them in `admit_candidate` so a refusing owner refuses the request, and
+  prepare again at activation against the World as it then is; a refusal
+  there takes the existing `ShellActivationGates` refusal path, not a log.
+  The domain list then has one home, and `PACK_DERIVED_FAMILIES` keeps only
+  Ambition's own families.
 - The SDK/demo reload path needs coherent publication of prepared domain
   products as well as App-owned selection. The bounded cut below completes
   that contract. Support for restated schemas inside a live session remains

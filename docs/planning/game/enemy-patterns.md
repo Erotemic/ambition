@@ -1377,6 +1377,7 @@ health at both counters. A jump past each strike also gave a counter.
 Both edge exits between the Lightning Elemental and Naga rooms worked
 with Scout. Medium captures show the bite in the plane view and the
 rake in the orthographic view.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/fantasy-monster-combat-free-radical-naga-2026-12-12.md).
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_naga player target/naga-counter.png 864x486 \

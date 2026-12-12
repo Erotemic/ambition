@@ -69,9 +69,27 @@ version and generation status; regeneration failure is visible to the consumer.
 
 ### Static source coverage
 
-**State:** PLANNED A2/A9 refinement, static audit at `00bf92c22142`,
-2026-11-22. Improve the existing navigation tools; no new index service or
-parallel source-of-truth catalog is selected.
+**State:** landed 2026-12-11 for both paths below (the audit was at
+`00bf92c22142`, 2026-11-22). Improve the existing navigation tools; no new
+index service or parallel source-of-truth catalog is selected.
+
+**Landed 2026-12-11.**
+- *Submodule source.* `generate_agent_index.py` now indexes each checked-out
+  submodule's own tracked and unignored files, under that repository's
+  ignore rules. It leaves out their `.json`, which is published or measured
+  data. The generation stamp lists every root in `.gitmodules` with the
+  revision it read, or `available: false` when the root is not checked out.
+  The index grew from about 5,500 to 10,477 files. The sprite renderer's
+  `flying_spaghetti_monster_boss.py` is in the file summaries.
+- *ECS counts.* `ecs_inventory.py --workspace` records the commit it
+  scanned. `--check-json` still compares the inventory and ignores that
+  stamp. The catalog marks the ECS corpus `available`, `stale` (scanned at
+  another commit), `unknown` (no commit recorded) or `unavailable` (no
+  inventory), with the command that regenerates it. The overview and the
+  generated README print the state beside each count. A missing inventory
+  no longer prints zero, and a scan that found nothing still prints `0`.
+  On this tree the old local inventory reports `1267 (unknown: ...)`, while
+  a fresh scan finds 1598 registered systems.
 
 Two current paths hide the boundary of their evidence:
 

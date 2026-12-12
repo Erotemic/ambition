@@ -49,16 +49,50 @@ def _git(args: list[str]) -> str | None:
     return out.stdout.strip() or None
 
 
+#: Submodule files of these kinds are data the tools publish or measure (sprite
+#: receipts, measurement rows), not source an agent edits.
+SUBMODULE_DATA_EXTS = {".json"}
+
+
+def source_roots() -> list[dict[str, object]]:
+    """The superproject and each submodule `.gitmodules` declares, with the
+    revision indexed. A submodule that is not checked out is named with
+    `available: false`: its source is absent from the index, not empty."""
+    roots: list[dict[str, object]] = [
+        {"path": ".", "revision": _git(["rev-parse", "--short=12", "HEAD"]), "available": True}
+    ]
+    declared = _git(["config", "-f", ".gitmodules", "--get-regexp", r"submodule\..*\.path"]) or ""
+    for line in declared.splitlines():
+        path = line.split(maxsplit=1)[1]
+        revision = _git(["-C", path, "rev-parse", "--short=12", "HEAD"]) if (ROOT / path / ".git").exists() else None
+        roots.append({"path": path, "revision": revision, "available": revision is not None})
+    return roots
+
+
 def _git_file_universe() -> set[Path] | None:
     """The set of files the index should describe: tracked plus
-    untracked-but-not-ignored. Respecting .gitignore is what keeps stale
-    working-tree snapshots (`.tmp-*-stage/`), archive tarballs, and generated
-    output out of the index — indexing those has produced confidently-wrong
-    owners (phantom crates scored above live ones)."""
+    untracked-but-not-ignored, in the superproject and in each checked-out
+    submodule under its own ignore rules. Respecting .gitignore is what keeps
+    stale working-tree snapshots (`.tmp-*-stage/`), archive tarballs, and
+    generated output out of the index — indexing those has produced
+    confidently-wrong owners (phantom crates scored above live ones). The
+    superproject lists a submodule only as its gitlink, so without the second
+    listing its source (the renderers, the map generators) was absent."""
     listing = _git(["ls-files", "--cached", "--others", "--exclude-standard"])
     if listing is None:
         return None
-    return {ROOT / line for line in listing.splitlines() if line}
+    universe = {ROOT / line for line in listing.splitlines() if line}
+    for root in source_roots()[1:]:
+        if not root["available"]:
+            continue
+        path = str(root["path"])
+        sub = _git(["-C", path, "ls-files", "--cached", "--others", "--exclude-standard"]) or ""
+        universe |= {
+            ROOT / path / line
+            for line in sub.splitlines()
+            if line and Path(line).suffix not in SUBMODULE_DATA_EXTS
+        }
+    return universe
 
 
 def iter_files() -> list[Path]:
@@ -630,6 +664,9 @@ def write_generation_stamp(indexed_files: int | None = None) -> None:
     }
     if indexed_files is not None:
         stamp["indexed_files"] = indexed_files
+    # Which repositories the index read, at which revision; a root that is not
+    # checked out is named, so its absence is not read as "no source there".
+    stamp["source_roots"] = source_roots()
     (INDEX_DIR / "generation_stamp.json").write_text(
         json.dumps(stamp, indent=2) + "\n", encoding="utf-8"
     )

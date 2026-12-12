@@ -1372,6 +1372,36 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_earth_elem
   --player-holds left+attack@168 --player-holds left@169 --player-holds none@177
 ```
 
+## Surprise and Danger Elementals
+
+The old contact hit gave Scout damage immunity before either strike
+landed. Surprise now folds in its hand, opens its fans, and reaches
+with its palm. Danger raises its blades, pauses just above the floor,
+then travels about 32 px while the blades point forward. The palm and
+the blades each have their own strike region.
+
+In the Sandbox review rooms on Hard, the paper snap took 4 HP in
+either facing. The charge took 6 HP in either facing. Scout jumped
+over Surprise, landed behind it, and defeated it at tick 177 with
+60 HP. Scout jumped above Danger's charge, struck during recovery,
+and defeated it at tick 265 with 60 HP.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_surprise_elemental player target/surprise-counter.png 864x486 \
+  --renderer plane --player-at 566.93726,388.09988@40 --at-tick 103 --frames 30 --stride 3 \
+  --player-holds jump+left@120 --player-holds left@143 --player-holds none@144 \
+  --player-holds aim_right+attack@160 --player-holds none@161
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_danger_elemental player target/danger-counter.png 864x486 \
+  --renderer plane --player-at 581.7459,386.88904@40 --at-tick 118 --frames 53 --stride 3 \
+  --player-holds jump@154 --player-holds none@178 \
+  --player-holds aim_left+attack@198 --player-holds none@199 \
+  --player-holds left@228 --player-holds none@240 \
+  --player-holds aim_left+attack@241 --player-holds none@242
+```
+
 ## Mummy and Metal Mine Elementals
 
 The Mummy plants its feet, raises both arms, and lowers its hands for

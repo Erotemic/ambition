@@ -783,6 +783,13 @@ dive. The Earth Elemental plants and brings down its stone fist.
 Scout stepped out and countered each strike.
 [Live review](enemy-patterns.md#air-fire-water-and-earth-elementals).
 
+**Surprise and Danger Elementals.** Surprise gathers its folds before
+it opens into a quick hand strike. Danger lifts both blades, descends,
+and drives forward with the blades out. The damage begins with the
+visible strike. Scout can cross the paper snap or jump above the
+charge and strike during recovery.
+[Live review](enemy-patterns.md#surprise-and-danger-elementals).
+
 **Mummy and Metal Mine Elementals.** The Mummy lowers both hands for
 its grab. Mercury extends a narrow spike, Bromine lashes down and
 forward, and Bismuth punches. Scout stepped out of those attacks and

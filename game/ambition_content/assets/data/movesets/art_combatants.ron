@@ -137,5 +137,64 @@
                 )],
             ))),
         ),
+        (
+            id: "surprise_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "paper_snap", "attack_air": "paper_snap"},
+                moves: [(
+                    id: "paper_snap",
+                    display_name: Some("Paper Snap"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 1.33,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.41, tag: Startup, volumes: [], motion_scale: 1.0),
+                        (start_s: 0.41, end_s: 0.57, tag: Active, motion_scale: 1.0, volumes: [(
+                            shape: Rect(offset: (57.5, 4.5), half_extents: (9.0, 6.0)),
+                            damage: 2, knockback: 155.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.57, end_s: 1.33, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.41, kind: Sfx(cue: "swing.light"))],
+                )],
+            ))),
+        ),
+        (
+            id: "danger_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "warning_charge", "attack_air": "warning_charge"},
+                moves: [(
+                    id: "warning_charge",
+                    display_name: Some("Warning Charge"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 1.58,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.62, tag: Startup, volumes: [], motion_scale: 1.0),
+                        (start_s: 0.62, end_s: 0.84, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (45.0, 7.5), half_extents: (11.5, 6.0)),
+                            damage: 3, knockback: 195.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (61.0, 9.0), radius: 7.0),
+                            damage: 3, knockback: 195.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        ), (
+                            shape: Rect(offset: (26.0, -23.5), half_extents: (14.0, 6.0)),
+                            damage: 3, knockback: 195.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.84, end_s: 1.58, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.56, kind: Impulse(local: (0.0, 0.0), mode: Set)),
+                        (at_s: 0.56, kind: HoldVelocity(seconds: 0.06)),
+                        (at_s: 0.62, kind: Impulse(local: (148.0, 0.0), mode: Set)),
+                        (at_s: 0.62, kind: HoldVelocity(seconds: 0.22)),
+                        (at_s: 0.62, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.84, kind: Impulse(local: (0.0, 0.0), mode: Set)),
+                    ],
+                )],
+            ))),
+        ),
     ],
 )

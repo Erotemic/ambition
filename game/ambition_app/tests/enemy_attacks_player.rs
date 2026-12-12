@@ -130,10 +130,10 @@ fn a_hostile_enemy_next_to_the_player_attacks_it() {
 
 /// A Smash enemy presses its attack from the reach of its own move (Q35).
 ///
-/// The goblin brute's hammer reaches 48.4 px from the centre of its body. No
-/// profile authors a hit band, so the brute stops and swings there. The band
-/// of a body with no attack move is 36 px: a brute that swings from there
-/// reads no move geometry.
+/// The brute's forward press reaches as far as its moveset says
+/// (`ActorMoveset::forward_strike_reach`). No profile authors a hit band, so
+/// the brute stops and swings there. The band of a body with no attack move is
+/// 36 px: a brute that swings from there reads no move geometry.
 ///
 /// This is the composed witness of `BrainSnapshot::melee_reach`. The real
 /// brain tick builds the snapshot from the live `ActorMoveset` of the body.
@@ -169,10 +169,11 @@ fn a_smash_enemy_swings_from_the_reach_of_its_own_move() {
         else {
             continue;
         };
+        // The reach the brain reads: the moveset's own answer for this
+        // body's forward press, not the move's `frame_data().reach`.
         reach = moveset
-            .0
-            .move_for_verb("attack")
-            .map(|spec| spec.frame_data().reach);
+            .forward_strike_reach(true, false, ambition_platformer2d::combat::moveset::HeldMelee::Unarmed)
+            .map(|reach| reach.far_side);
         if control.0.melee_pressed {
             decided_at = seen_before;
             break;

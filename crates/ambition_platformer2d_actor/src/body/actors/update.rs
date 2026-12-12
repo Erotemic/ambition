@@ -2250,62 +2250,6 @@ pub(super) fn attack_kit_of(
     kit
 }
 
-/// How far the attack press of this body reaches, from the move geometry.
-///
-/// The moveset owns reach (Q35). A brain that closes to its hit band reads
-/// this number, and no profile authors one. The move is the one that
-/// `trigger_moveset_moves` starts for a forward attack press in the real
-/// posture of the body: `move_for_attack` is the resolver of that road, so a
-/// body that runs reads the reach of its dash attack. The reach is that of
-/// the Active volumes, so it is the same number before the move starts and
-/// during its startup.
-///
-/// It is a fact of the body, so it is derived for every body whatever its
-/// brain. Each brain decides if it reads it: a peaceful patroller does not,
-/// because its own distance is where it stops to talk.
-/// `None` when no move answers the press, or when the move hits nothing by
-/// itself (a move that only fires a shot has no melee reach).
-pub(super) fn melee_bounds(
-    moveset: Option<&ambition_combat::moveset::ActorMoveset>,
-    grounded: bool,
-    running: bool,
-    held: ambition_combat::moveset::HeldMelee,
-) -> Option<ambition_entity_catalog::StrikeReach> {
-    let spec = ambition_combat::moveset::MoveRequest {
-        verb: ambition_combat::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Normal),
-        direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
-        grounded,
-        running,
-        held,
-    }
-    .select(&moveset?.0)
-    .spec?;
-    // A set speed held during contact carries the strike with the body.
-    let startup_s = spec.startup_s();
-    let (forward_travel, upward_travel, downward_travel) = spec
-        .events
-        .iter()
-        .filter(|event| event.at_s >= startup_s - 1e-4)
-        .filter_map(|event| match event.kind {
-            ambition_entity_catalog::MoveEventKind::Impulse { local: (side, down), mode: ambition_entity_catalog::ImpulseMode::Set } => {
-                let held = spec.events.iter().find_map(|hold| match hold.kind {
-                    ambition_entity_catalog::MoveEventKind::HoldVelocity { seconds } if (hold.at_s - event.at_s).abs() < 1e-4 => Some(seconds),
-                    _ => None,
-                })?;
-                Some((side * held, down * held))
-            }
-            _ => None,
-        })
-        .fold((0.0_f32, 0.0_f32, 0.0_f32), |(forward, up, down), (x, y)| {
-            (forward + x.max(0.0), up + (-y).max(0.0), down + y.max(0.0))
-        });
-    let mut bounds = spec.strike_bounds();
-    bounds.far_side += forward_travel;
-    bounds.up += upward_travel;
-    bounds.down += downward_travel;
-    (bounds.far_side > 0.0 || bounds.down > 0.0 || bounds.up > 0.0).then_some(bounds)
-}
-
 /// **ANSWER THE CATALOG'S REQUEST FOR THE BODY'S OWN RANGED ACTION.**
 ///
 /// ⛔⛤ **THE REVIEW OF 2026-09-20 NAMED THE PLACEHOLDER THIS REPLACES.**
@@ -2630,7 +2574,7 @@ fn build_enemy_brain_snapshot(
     // A forward press during a reversal uses standing reach until the body runs toward the foe.
     let runs_toward_foe = motion_facts.running
         && (target_pos - body.kin.pos).dot(side) * body.kin.vel.dot(side) > 0.0;
-    let melee = melee_bounds(moveset, body.ground.on_ground, runs_toward_foe, held);
+    let melee = moveset.and_then(|moveset| moveset.forward_strike_reach(body.ground.on_ground, runs_toward_foe, held));
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.

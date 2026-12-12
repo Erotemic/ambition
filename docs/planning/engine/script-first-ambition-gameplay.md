@@ -201,6 +201,35 @@ new turret or one-strike creature failed it. The check already asserts that
 the built table equals the file's, so the count is the author's choice; it
 now asserts only a non-empty table with real timings, and the list is gone.
 
+### Consumer sweep (2026-12-12)
+
+Production game code (`game/ambition_content`, the demos; tests and tools
+excluded) was searched for writes to another domain's state: body position,
+velocity and size, health, combat timers, engine component removals, and
+health read as an outcome. Each hit was read in its context.
+
+- **Moved to the owner.** Sanic's roll wrote his standing box itself,
+  skipping the clearance every other shape change has. The stand-up now asks
+  `try_resize_feet_planted` (`e3a49153f`). Probed in the shipped demo with a
+  ceiling slab placed before the roll, old and new code behave identically:
+  the momentum solver seats the riding ball against the ceiling, and he
+  stands where the box already fits. That commit's "would have grown into
+  it" is reasoning, not a reproduced case.
+- **The owner already decides; the consumer applies content policy.** Smash
+  ends `RespawnGrace` under its own rules (the removal hook clears the
+  invulnerability). Sanic raises the invulnerability window on a wallet
+  spend. The versus round refills health at its own reset. Twintrack's
+  orbits are relativity worldlines in coordinate time, a mechanic of that
+  demo alone.
+- **Candidates, kept for a second consumer.** Sanic's dropped rings fly,
+  bounce and unlock collection with their own timer, removing the engine's
+  `PickupCollectLock`; the items domain's `PickupToss` owns a narrower
+  version of the same arc. Mary-O's cosmic form clamps her `hitstop_timer`
+  after the tick's hits resolve; a per-body hitstop cap read by the reaction
+  would remove that ordering. Each fix changes a rollback-registered shape
+  (or the character catalog) for one consumer that works today, so neither
+  is built until a second consumer needs it.
+
 ## First-slice receipt (2026-11-17)
 
 - The new flagship feature is the Boss of the Game's encore stage jets

@@ -54,6 +54,19 @@
             tactics: (notice_s: 0.36),
             ranged_volley: Some((windup_s: 0.52, firing_s: 0.38, recovery_s: 1.1)),
         ),
+        "dwarf_guard_defender": (
+            template: MeleeBrute,
+            aggro_radius: 240.0,
+            attack_range: 36.0,
+            chase_effort: 0.87,
+            navigates: true,
+            tactics: (
+                notice_s: 0.28,
+                backs_out_of_melee_gap: true,
+                waits_its_turn: true,
+                footsies: Some((hold_px: 54.0, wait_s: 0.25)),
+            ),
+        ),
         "cyclops_defender": (
             template: MeleeBrute,
             aggro_radius: 310.0,
@@ -743,6 +756,9 @@
         ),
         "goblin_shaman": (
             move_style: Walk,
+        ),
+        "dwarf_guard_defense": (
+            move_style: WalkHeavy,
         ),
         "goblin_spear_thrust": (
             move_style: Walk,
@@ -7927,8 +7943,9 @@
             body_kind: Standard,
             standing_height: Some(50.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "dwarf_guard_defense",
+            provoked_profile: Some("dwarf_guard_defender"),
+            locomotion: Some((run_speed: 126.0, move_style: WalkHeavy)),
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_guard"),
             max_health: Some(6),

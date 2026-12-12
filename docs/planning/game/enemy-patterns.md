@@ -529,6 +529,35 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds left@77 --player-holds none@78
 ```
 
+## Dwarf Guard
+
+The Guard stays peaceful until Scout strikes it repeatedly. The planted
+strike lifts a gauntlet, drops it forward and leaves time to step back in.
+The running strike braces the forearm before a short advance. Scout can
+jump over the advance while the Guard stays on the ground.
+
+The Guard blocked all three provoking hits in the two town rooms and
+in the Sandbox. Its first planted blow landed from either side at tick
+155 on Hard. Scout stepped out, returned with a heavy strike and stopped
+the next drive during startup at tick 258. Scout kept 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/dwarf-guard-combat-2026-12-12.md).
+
+Run this take from the repository root with `capture_scene` built.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_dwarf_guard player target/dwarf-guard-clear.png 864x486 \
+  --renderer plane --player-at 458,376@1 --at-tick 26 --frames 62 --stride 4 \
+  --player-holds attack@36 --player-holds none@37 \
+  --player-holds attack@72 --player-holds none@73 \
+  --player-holds attack@111 --player-holds none@112 \
+  --player-holds left@147 --player-holds none@156 \
+  --player-holds right@158 --player-holds none@171 \
+  --player-holds attack+aim_right@174 --player-holds none@175 \
+  --player-holds right@224 --player-holds none@239 \
+  --player-holds attack+aim_right@241 --player-holds none@242
+```
+
 ## Pirate cutlasses
 
 The Viper's old strike could hit below the raised sword. The revised

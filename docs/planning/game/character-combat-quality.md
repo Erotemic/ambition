@@ -647,8 +647,9 @@ kick. Scout can jump the charge and the arrow and return for a hit.
 [Live review](enemy-patterns.md#minotaur-and-centaur).
 
 **Kappa and Kitsune.** The Kappa uses a webbed shove. The Kitsune
-gathers and throws foxfire from its muzzle. Scout can avoid each
-attack and win at full health.
+uses a forepaw pounce up close and gathers Foxfire at its muzzle
+from farther away. Scout can clear both Kitsune attacks in one
+fight and win at full health.
 [Live review](enemy-patterns.md#kappa-and-kitsune).
 
 **Karasu-tengu and Daitengu.** The sword follows a downward cut. The

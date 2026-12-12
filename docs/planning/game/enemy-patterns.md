@@ -34,6 +34,7 @@ Two enemies differ in their pattern, not only in their numbers.
 | attack by distance | a running attack (`attack_dash` in the character's moveset file) | a body in a run reads its running attack's reach and presses it (`BrainSnapshot::running`); standing, its standing attack |
 | ranged tell | `BrainProfile::ranged_volley` (skirmisher) | `windup_s` of warning before it fires |
 | dive tell | `MeleeTactics::dive_tell_s` (flyer) | lined up over its foe, it hangs that long before it dives |
+| drop from a ceiling | `ReleaseGrip` move event (adhesive crawler) | ends the grip at the authored time. Gravity moves the body. |
 | counter, fade | `MeleeTactics::counter`, `fades` | the shock warden's answer, the spectral wolf |
 
 ## What the sound gives a character

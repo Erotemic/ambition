@@ -1620,6 +1620,12 @@ pub fn advance_move_playback(
                     }
                     continue;
                 }
+                if let MoveEventKind::ReleaseGrip = &ev.kind {
+                    if let Some(ae::MotionModel::AdhesiveCrawler(crawler)) = motion.as_deref_mut() {
+                        crawler.detach();
+                    }
+                    continue;
+                }
                 // The body turns about. A write on the owner, as an impulse
                 // is: applied at the authored instant, never published.
                 if let MoveEventKind::TurnAround = &ev.kind {

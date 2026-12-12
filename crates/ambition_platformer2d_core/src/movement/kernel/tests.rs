@@ -961,6 +961,43 @@ fn attachment_and_airborne_support_facts_are_semantic() {
     assert_eq!(result.surface_normal, Vec2::new(0.0, -1.0));
 }
 
+#[test]
+fn a_crawler_released_under_a_chain_falls_to_the_floor() {
+    let ceiling = SurfaceChain::closed_loop("overhang", vec![
+        Vec2::new(200.0, 120.0),
+        Vec2::new(400.0, 120.0),
+        Vec2::new(400.0, 200.0),
+        Vec2::new(200.0, 200.0),
+    ]);
+    let world = World::new(
+        "crawler_drop",
+        Vec2::splat(1000.0),
+        Vec2::splat(500.0),
+        vec![Block::solid("floor", Vec2::new(0.0, 450.0), Vec2::new(1000.0, 40.0))],
+    ).with_chains(vec![ceiling]);
+    let frame = MotionFrame::from_direction(Vec2::Y, 900.0);
+    let start = Vec2::new(300.0, 208.0);
+    let mut scratch = BodyClusterScratch::new_with_abilities(start, AbilitySet::default());
+    scratch.kinematics.canonical_size = Vec2::new(24.0, 16.0);
+    let (s, _) = world.chains[0].project(start);
+    assert!(world.chains[0].frame_at(s).normal.dot(Vec2::Y) > 0.99);
+    let mut model = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
+        params: CrawlerParams::default(),
+        state: CrawlerState::attached_to_chain(0, s),
+    });
+    let wait = step(&mut model, &world, &mut scratch, frame, InputState::default());
+    assert_eq!(wait.support, SupportFact::Attached);
+    let MotionModel::AdhesiveCrawler(crawler) = &mut model else { unreachable!() };
+    crawler.detach();
+    let release = step(&mut model, &world, &mut scratch, frame, InputState::default());
+    assert_eq!(release.support, SupportFact::Airborne);
+    for _ in 0..120 {
+        step(&mut model, &world, &mut scratch, frame, InputState::default());
+    }
+    let MotionModel::AdhesiveCrawler(crawler) = &model else { unreachable!() };
+    assert_eq!(crawler.state.attached_normal(&world), Some(Vec2::NEG_Y));
+}
+
 /// O6 evidence: attached crawling is one surface-basis algorithm — the crawler
 /// circumnavigates a solid island, wrapping all four convex corners, staying
 /// seated one half-thickness off WHICHEVER face it clings to. Every attachment

@@ -1704,6 +1704,8 @@ pub enum MoveEventKind {
     HoldVelocity {
         seconds: f32,
     },
+    /// Release the surface that the owner clings to.
+    ReleaseGrip,
 }
 
 /// How a [`MoveEventKind::Impulse`] meets the velocity the body already had.
@@ -2773,6 +2775,7 @@ impl MoveSpec {
                 | MoveEventKind::Ranged
                 | MoveEventKind::Impulse { .. }
                 | MoveEventKind::TurnAround
+                | MoveEventKind::ReleaseGrip
                 | MoveEventKind::GravityModifier { .. }
                 | MoveEventKind::HoldVelocity { .. } => {}
             }

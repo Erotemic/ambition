@@ -64,9 +64,8 @@ pub enum CrawlAttachment {
 
 /// Crawler-private persistent state: the attachment. `None` = detached and
 /// falling. Nothing outside the kernel may author this except through the
-/// typed [`AdhesiveCrawlerMotion::detach`] operation (the cling-break hit
-/// reaction); the published support fact is the kernel result's
-/// `surface_normal`.
+/// typed [`AdhesiveCrawlerMotion::detach`] operation. The kernel publishes
+/// the support normal.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CrawlerState {
     attachment: Option<CrawlAttachment>,
@@ -128,9 +127,7 @@ impl AdhesiveCrawlerMotion {
         }
     }
 
-    /// Typed detach operation — the cling-break hit reaction. The body falls
-    /// under the live frame next tick; the caller applies any peel impulse to
-    /// shared velocity itself.
+    /// Release the current attachment. Gravity moves the body on the next step.
     pub fn detach(&mut self) {
         self.state = CrawlerState::DETACHED;
     }
@@ -402,7 +399,13 @@ fn crawl_chain(
 /// touches captures the crawler (adhesion): projection within one
 /// half-thickness (+slop) on the `+normal` side. The slop is the body's
 /// adhesion reach, so it is the canonical 2 px at the body's `scale`.
-fn chain_capture(world: &World, pos: Vec2, body_thick: f32, scale: f32) -> Option<(u32, f32)> {
+fn chain_capture(
+    world: &World,
+    pos: Vec2,
+    vel: Vec2,
+    body_thick: f32,
+    scale: f32,
+) -> Option<(u32, f32)> {
     const CAPTURE_SLOP: f32 = 2.0;
     let slop = CAPTURE_SLOP * scale;
     for (index, surface) in world.chains.iter().enumerate() {
@@ -410,7 +413,10 @@ fn chain_capture(world: &World, pos: Vec2, body_thick: f32, scale: f32) -> Optio
             continue;
         }
         let (s, signed) = surface.project(pos);
-        if signed >= 0.0 && signed <= body_thick + slop {
+        // A crawler that moves away from a chain must stay detached.
+        if signed >= 0.0 && signed <= body_thick + slop
+            && (vel - surface.velocity).dot(surface.frame_at(s).normal) <= 0.0
+        {
             return Some((index as u32, s));
         }
     }
@@ -551,7 +557,13 @@ fn fall_step(
     // crawler mid-fall — arbitrary-angle attachment through the same geometry
     // the momentum policy rides.
     let body_thick = clusters.kinematics.size().y * 0.5;
-    if let Some((chain, s)) = chain_capture(world, clusters.kinematics.pos, body_thick, clusters.kinematics.material.scale()) {
+    if let Some((chain, s)) = chain_capture(
+        world,
+        clusters.kinematics.pos,
+        clusters.kinematics.vel,
+        body_thick,
+        clusters.kinematics.material.scale(),
+    ) {
         motion.state = CrawlerState::attached_to_chain(chain, s);
         clusters.kinematics.vel = Vec2::ZERO;
         clusters.ground.on_ground = true;

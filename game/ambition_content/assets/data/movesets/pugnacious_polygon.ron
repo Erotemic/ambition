@@ -1298,9 +1298,9 @@
                             id: "polygon_brawler_collar",
                             display_name: None,
                             clip: (
-                                clip: "attack_side",
+                                clip: "polygon_brawler_collar",
                                 fallbacks: [
-                                    "attack",
+                                    "grab",
                                     "idle",
                                 ],
                             ),

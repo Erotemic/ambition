@@ -792,6 +792,14 @@ bolt flew below, then landed a hit at tick 247 with full health.
 Use the Sandbox room `npc_review_lich`. Scout provoked the resident with
 three ordinary attacks, then stepped away to draw out the cast.
 
+## AI Slop
+
+The heap oozes along the ground. Touching the body deals damage.
+The waving hand and the sparkles extend past the contact region.
+Scout can clear the heap with an early jump or defeat it with one
+blade strike before contact.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/void-duelist-combat-2026-12-12.md#ai-slop).
+
 ## Minotaur and Centaur
 
 The Minotaur lowers its head before the charge. The head and horns
@@ -1971,13 +1979,24 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
 
 ## Void Coliseum
 
-The Pointed Polygon's thrust and the Pugnacious Polygon's body drop
-landed in the campaign room. Scout jumped the thrust and hit from
-above at tick 112. Scout stepped away from the body drop and hit at
-tick 191. The Projectile Polygon's charge shot used to pass Scout's
-head on the same ledge. It now leaves at the height of the charge
-light. The damage region follows the dark core and is taller than
-before. The image keeps its shape at all charges.
+### Void duelists
+
+The Pointed Polygon draws its sword back and sends the point along
+the lunge. The Pugnacious Polygon reaches with one hand and draws its
+arm back during recovery. The Void fighters use the same poses as
+their source fighters.
+
+The lunge dealt 4 HP on either side of the swordsman on Hard. Scout
+jumped it and landed a hit at full health. In the Wastes, Scout
+stepped away from the collar grab and returned with a heavy strike.
+The brawler can also drop from above. Scout defeated both fighters.
+[Combat measurements and inputs](../../../dev/ambition_dev_measurements/summaries/void-duelist-combat-2026-12-12.md).
+
+### Projectile Polygon
+
+The Projectile Polygon's charge shot leaves at the height of the
+charge light. The damage region follows the dark core. The image
+keeps its shape at all charges.
 
 On Hard, the charge shot dealt 2 HP to a standing Scout on either
 side of the same ledge. Scout jumped the shot while moving in and

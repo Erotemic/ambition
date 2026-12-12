@@ -1124,7 +1124,6 @@
         // and cuts down in front.
         "hyena_bite": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.45, damage: 1, reach_px: 32.0, step_px: 0.0, rush_px: 130.0)),
         ),
         "cave_lion_pounce": (
             move_style: Walk,
@@ -1132,13 +1131,8 @@
         "hippo_chomp": (
             move_style: WalkHeavy,
         ),
-        // The Sulawesi warty pig drops its head (its windup row) and charges
-        // a short quick way, tusks first; the saltwater crocodile opens its
-        // jaws low (its windup row), lunges a short heavy way and needs a long
-        // moment after.
         "sulawesi_warty_pig_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.45, active_s: 0.2, recover_s: 0.55, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 170.0)),
         ),
         "saltwater_crocodile_lunge": (
             move_style: WalkHeavy,
@@ -1156,7 +1150,6 @@
         // clouded leopard crouches low (its windup row) and pounces far.
         "asian_black_bear_swipe": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.25, recover_s: 0.8, damage: 2, reach_px: 56.0, step_px: 0.0, rush_px: 110.0)),
         ),
         "japanese_macaque_grab": (
             move_style: Walk,
@@ -1164,10 +1157,8 @@
         "clouded_leopard_pounce": (
             move_style: Walk,
         ),
-        // The tanuki puffs itself up (its windup row) and bowls into you.
         "tanuki_bowl": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.25, recover_s: 0.6, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 170.0)),
         ),
         // The gharial swings its long snout sideways (its windup row) and
         // snaps; the rhesus macaque crouches (its windup row) and leaps to grab.
@@ -1177,14 +1168,11 @@
         "rhesus_macaque_grab": (
             move_style: Walk,
         ),
-        // The black caiman sinks low (its windup row) and lunges; the
-        // capybara lowers its head (its windup row) and charges.
         "black_caiman_lunge": (
             move_style: WalkHeavy,
         ),
         "capybara_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.3, recover_s: 0.7, damage: 1, reach_px: 40.0, step_px: 0.0, rush_px: 200.0)),
         ),
         // The giant sable lowers its horns and paws the ground (its windup
         // row), then charges; the African grey parrot pulls up and swoops; the
@@ -1202,11 +1190,8 @@
             melee: Some(Swipe(windup_s: 0.3, active_s: 0.1, recover_s: 0.4, damage: 1, reach_px: 34.0)),
             ranged: Some(Pistol(speed: 460.0, damage: 1)),
         ),
-        // The moa lowers its head and draws one leg up (its windup row), then
-        // kicks; Haast's eagle lifts its wings and stoops on you.
         "moa_kick": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.7, active_s: 0.25, recover_s: 0.8, damage: 2, reach_px: 60.0, step_px: 0.0, rush_px: 90.0)),
         ),
         "haast_eagle_stoop": (
             move_style: Float,
@@ -11789,9 +11774,7 @@
         // `cave_lion.py`, `hippo.py`, `sea_raider.py`, on `_art_cast_kit.py` and
         // `_history_africa_kit.py`). The heights are the heights of the boxes
         // of the grid (`GRID.md`).
-        // The hyena: a spotted hyena of the Cradle, laughing. Fast and low: it
-        // crouches with its mane up (its windup row), lunges and bites, and
-        // lopes away to come again.
+        // The hyena raises its mane, bites, and retreats. Hyenas take turns in a group.
         "hyena": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Hyena",
@@ -11811,10 +11794,9 @@
                 // In with the bite, and out again, laughing.
                 retreat_after_swing_s: 0.4,
                 attack_cooldown_s: 0.6,
-                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
+                tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 78.0, wait_s: 0.26)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "cradle", "beast"],
         barks: (
             on_hit: ["Hee hee! Ow. Hee.", "That is not funny. It is a LITTLE funny."],
@@ -11840,14 +11822,13 @@
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 480.0,
-                attack_range: 70.0,
+                attack_range: 76.0,
                 patrol_effort: 0.5,
                 chase_effort: 0.9,
-                attack_cooldown_s: 0.8,
-                tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 0.6)), flinch_back_s: 0.3),
+                attack_cooldown_s: 0.60,
+                tactics: (notice_s: 0.4, flinch_back_s: 0.3),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "sulawesi", "beast"],
         barks: (
             on_hit: ["SQUEEE!", "*an offended grunt*"],
@@ -11974,12 +11955,11 @@
                 attack_range: 72.0,
                 patrol_effort: 0.4,
                 chase_effort: 0.8,
-                attack_cooldown_s: 1.1,
-                tactics: (notice_s: 0.7, footsies: Some((hold_px: 140.0, wait_s: 0.8))),
+                attack_cooldown_s: 0.54,
+                tactics: (notice_s: 0.45),
             )),
             max_health: Some(6),
             mass: Some(5.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "jomon", "silla", "beast"],
         barks: (
             on_hit: ["*a huff and a growl*", "*it stands taller*"],
@@ -12070,14 +12050,13 @@
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 460.0,
-                attack_range: 80.0,
+                attack_range: 72.0,
                 patrol_effort: 0.5,
                 chase_effort: 0.8,
-                attack_cooldown_s: 1.0,
-                tactics: (notice_s: 0.6, footsies: Some((hold_px: 120.0, wait_s: 0.6)), flinch_back_s: 0.3),
+                attack_cooldown_s: 0.53,
+                tactics: (notice_s: 0.44, flinch_back_s: 0.3),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "heian", "beast"],
         barks: (
             on_hit: ["*it plays dead. Then it does not.*", "*a huffy little yip*"],
@@ -12201,11 +12180,10 @@
                 attack_range: 80.0,
                 patrol_effort: 0.4,
                 chase_effort: 0.7,
-                attack_cooldown_s: 1.1,
-                tactics: (notice_s: 0.8, footsies: Some((hold_px: 130.0, wait_s: 0.8)), flinch_back_s: 0.3),
+                attack_cooldown_s: 0.66,
+                tactics: (notice_s: 0.58, flinch_back_s: 0.3),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "amazonia", "brazil", "beast"],
         barks: (
             on_hit: ["*a small, offended whistle*", "*it sits down, then thinks better of it*"],
@@ -12327,13 +12305,12 @@
                 aggro_radius: 360.0,
                 attack_range: 90.0,
                 patrol_effort: 0.3,
-                chase_effort: 0.5,
-                attack_cooldown_s: 1.6,
-                tactics: (notice_s: 0.9, footsies: Some((hold_px: 120.0, wait_s: 1.0)), flinch_back_s: 0.3),
+                chase_effort: 0.67,
+                attack_cooldown_s: 0.85,
+                tactics: (notice_s: 0.65, flinch_back_s: 0.3),
             )),
             max_health: Some(6),
             mass: Some(6.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "aotearoa", "bird", "beast"],
         barks: (
             on_hit: ["*a deep, booming grunt*", "*its neck whips back*"],

@@ -706,6 +706,27 @@ mouth. The llama braces on the floor. The spirit glows before it fires
 and comes down toward jump range between volleys.
 [Live review](enemy-patterns.md#llama-and-taotie-spirit).
 
+**Asian Black Bear.** The bear rises and draws its forepaw back. A short
+step carries the high swipe into a lower follow-through. Scout can
+step back, let the paw pass, and hit while the bear lowers its body.
+[Live review](enemy-patterns.md#asian-black-bear).
+
+**Tanuki and Capybara.** The tanuki raises its coat before it bounds.
+The capybara braces before its short headbutt. Scout can jump the bound
+or step out of the headbutt and hit during the recovery.
+[Live review](enemy-patterns.md#tanuki-and-capybara).
+
+**Sulawesi Warty Pig.** The pig lowers its snout and paws the ground,
+then raises its tusks in a short hook. Scout can clear the reach with
+a step back or a jump and return a hit.
+[Live review](enemy-patterns.md#sulawesi-warty-pig).
+
+**Hyena and Giant Moa.** The hyena raises its mane and snaps before it
+retreats. The moa lowers its neck, plants one foot and kicks with the
+other. Scout can step away from the bite or jump the kick and return a
+hit during recovery.
+[Live review](enemy-patterns.md#hyena-and-giant-moa).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

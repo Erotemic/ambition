@@ -902,6 +902,8 @@ the manifest contains the active shape and the empty frame.
 In Edo on Hard, the guard cut dealt 2 at tick 79 from either side.
 Scout stepped away and hit during recovery at tick 115 with full health.
 In Bamboo Pass, the running thrust dealt 4 at tick 92 from either side.
+With the normalized frame boundary fix (`cbda11de6a`), it dealt 4 at
+tick 89 from either side. The same jump and return strike still worked.
 Scout jumped it and hit at tick 113 with full health. Backing away on the
 left also left a safe return. The right edge can drop Scout into a hazard.
 In direct stage takes, both attacks hit at a requested 53 px and missed
@@ -993,6 +995,111 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-at 1182.7365,552@40 --at-tick 72 --frames 24 --stride 3 --art-snapshot \
   --player-holds jump@94 --player-holds jump+left@96 --player-holds jump@115 \
   --player-holds none@116 --player-holds attack@118 --player-holds none@119
+```
+
+## Asian Black Bear
+
+The old lunge carried the bear about 44 pixels past Scout in Jomon.
+The bear now raises its near forepaw for a high swipe and follows
+through low. Each active frame reads the shape of the drawn paw.
+The lunge now ends about 18 pixels short in the same setup.
+
+In Jomon and Silla, the first swipe dealt 4 at tick 127 on Hard from
+opposite sides. In Joseon it dealt 4 at tick 123 from closer range.
+Scout stepped back in Jomon and returned a hit at tick 148 with full
+health. The cave bear's drop still dealt 6 at tick 146 in Ice Age Europe.
+
+The first active sample now starts at its exact normalized frame
+boundary (`cbda11de6a`). In Jomon the raised paw has a strike volume at
+tick 121. It passes above grounded Scout. The lower sample reaches him.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_jomon \
+  player target/moon-bear-response.png 864x486 --renderer plane \
+  --player-at 1844,552@40 --at-tick 84 --frames 27 --stride 3 --art-snapshot \
+  --player-holds left@111 --player-holds none@123 --player-holds right@132 \
+  --player-holds none@143 --player-holds attack@146 --player-holds none@147
+```
+
+## Tanuki and Capybara
+
+The tanuki raises its coat, springs low and brakes. Its cheeks and
+muzzle carry the strike. On Hard in Heian and Meiji the first bound
+dealt 2 at tick 117 from opposite sides. In Heian it stopped 34 pixels
+short of stationary Scout after the hit. The old rush ended about
+105 pixels beyond Scout. Scout jumped the bound and defeated the
+tanuki with a return strike at tick 157 with full health.
+
+The capybara lowers its head and takes a short step. Its muzzle carries
+the headbutt. The capybara in Rio used to run off the promenade after
+the first attack. It now stays on the floor through tick 420 in the
+same setup. The first headbutt dealt 2 at tick 139 in Palmares and
+tick 142 in Rio on Hard. Scout stepped out and hit at tick 162 in
+Palmares. In Rio, Scout jumped and hit at tick 175. Both responses
+left Scout at full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_heian \
+  player target/tanuki-response.png 864x486 --renderer plane \
+  --player-at 649,552@40 --at-tick 91 --frames 26 --stride 3 --art-snapshot \
+  --player-holds jump@102 --player-holds none@120 \
+  --player-holds attack+aim_left@140 --player-holds none@141
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_palmares \
+  player target/capybara-response.png 864x486 --renderer orthographic \
+  --player-at 1004,552@40 --at-tick 110 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@117 --player-holds none@131 --player-holds right@147 \
+  --player-holds none@158 --player-holds attack@160 --player-holds none@161
+```
+
+## Sulawesi Warty Pig
+
+The rush used to carry the pig through Scout. Body contact could
+consume the hit before the attack reached Scout. The pig now paws the
+ground, steps forward and hooks upward. The two strike samples follow
+the tusk as it rises.
+
+On Hard in Sulawesi, the hook dealt 4 at tick 84 with Scout on the
+right and at tick 117 with Scout on the left. Scout cleared the hook
+with a step back and hit at tick 116 with full health. A jump and
+return strike defeated the pig at tick 125 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_sulawesi \
+  player target/warty-pig-response.png 864x486 --renderer plane \
+  --player-at 2129.625,552@40 --at-tick 57 --frames 24 --stride 3 --art-snapshot \
+  --player-holds right@65 --player-holds none@80 --player-holds left@98 \
+  --player-holds none@110 --player-holds attack@114 --player-holds none@115
+```
+
+## Hyena and Giant Moa
+
+The hyena used to run through the target, and body contact could deal
+damage before its jaws arrived. It now rocks back, drives with its
+rear leg, and snaps. The strike follows the muzzle as the jaws close.
+In the Cradle, Ishango, and the Southern Coast on Hard, the first bite
+dealt 2 at ticks 141, 124, and 142. Scout cleared the bite and hit at
+tick 165 in the Cradle and tick 150 in Ishango with full health.
+
+In Aotearoa, the giant moa's old kick could pass above Scout while its
+body did the damage. It now plants one foot, draws up the other and
+kicks through a high and then a low pose. The toes carry the strike.
+The first kick dealt 4 at tick 145 from either side on Hard. An early
+jump landed in the second contact pose. Scout cleared both poses with
+a later jump and returned a hit at tick 176 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_cradle \
+  player target/hyena-response.png 864x486 --renderer plane \
+  --player-at 1856,552@40 --at-tick 110 --frames 23 --stride 3 --art-snapshot \
+  --player-holds left@121 --player-holds none@135 --player-holds right@149 \
+  --player-holds none@161 --player-holds attack@163 --player-holds none@164
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_aotearoa \
+  player target/moa-response.png 864x486 --renderer plane \
+  --player-at 760,552@40 --at-tick 103 --frames 30 --stride 3 --art-snapshot \
+  --player-holds jump@133 --player-holds none@154 --player-holds right@157 \
+  --player-holds none@164 --player-holds attack@174 --player-holds none@175
 ```
 
 ## Shared tactics in play

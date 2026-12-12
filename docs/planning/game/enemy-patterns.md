@@ -707,6 +707,34 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_sphinx pla
   --player-holds left@396 --player-holds none@409 --player-holds aim_left+attack@413 --player-holds none@414
 ```
 
+## Cyclops Brute and Troll Brute
+
+These residents fight after provocation in the Hall of Fantasy
+Creatures. The Cyclops plants its feet, lifts its stone club, and
+drops it. The Troll pulls its claws back before it rakes forward.
+The contact regions follow the stone head and the Troll's hand.
+Both can step back to make space for the strike.
+
+On Hard, the first club hit took 6 HP at tick 209. The first rake
+took 4 HP at tick 191. Each hit from either side. Scout stepped away
+from the club and hit during recovery at tick 254. Scout jumped the rake and returned
+for a hit at tick 209. Scout won at ticks 483 and 465 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/brute-variant-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  hall_of_fantasy_creatures player target/troll-brute-counter.png 864x486 \
+  --renderer plane --player-at 1648,3413@40 --at-tick 149 --frames 32 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@50 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds jump@173 --player-holds none@185 \
+  --player-holds left@191 --player-holds none@198 \
+  --player-holds attack@207 --player-holds none@208 \
+  --player-holds aim_left+attack@227 --player-holds none@228
+```
+
 ## Lich gravebolt
 
 The Lich raises one hand, gathers a green light and releases one bolt

@@ -637,6 +637,13 @@ for a low wing gust and pounces with its front paw from a run.
 Scout can jump the gust or step clear and strike during recovery.
 [Live review](enemy-patterns.md#troll-and-sphinx).
 
+**Cyclops Brute and Troll Brute.** The Cyclops lifts its stone club
+overhead and drops the head to Scout's height. The Troll pulls one
+hand back and rakes forward with its long arm. Both make room to
+strike when Scout is close. Scout stepped out of the club drop,
+jumped the rake, and won both fights with full health.
+[Live review](enemy-patterns.md#cyclops-brute-and-troll-brute).
+
 **Lich.** The peaceful resident retaliates with one gravebolt after a
 visible cast. Scout can jump the bolt and return for a full-health hit.
 [Live review](enemy-patterns.md#lich-gravebolt).

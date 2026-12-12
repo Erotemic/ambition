@@ -147,6 +147,7 @@
         (path: "data/movesets/cockatrice.ron", schema: "moveset", version: 1),
         (path: "data/movesets/heavy_creature_slams.ron", schema: "moveset", version: 1),
         (path: "data/movesets/club_defenders.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/brute_defenders.ron", schema: "moveset", version: 1),
         (path: "data/movesets/oni_defenders.ron", schema: "moveset", version: 1),
         (path: "data/movesets/tengu_defenders.ron", schema: "moveset", version: 1),
         (path: "data/movesets/ground_birds.ron", schema: "moveset", version: 1),

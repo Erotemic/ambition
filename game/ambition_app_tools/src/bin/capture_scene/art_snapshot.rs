@@ -70,10 +70,17 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                 }));
             }
             if entity.contains::<SpatialPortalCamera>() || entity.contains::<engine::portal_presentation::PortalViewRig>() {
+                let image = match entity.get::<bevy::camera::RenderTarget>() {
+                    Some(bevy::camera::RenderTarget::Image(target)) => Some(&target.handle),
+                    _ => None,
+                };
                 portal_outputs.push(json!({
                     "renderer": if entity.contains::<SpatialPortalCamera>() { "card" } else { "plane" },
                     "active": camera.is_active,
                     "target_size": camera.physical_target_size().map(|size| size.to_array()),
+                    "target_image": image.map(|handle| format!("{:?}", handle.id())),
+                    "image_size": image.and_then(|handle| world.get_resource::<Assets<Image>>()?.get(handle))
+                        .map(|image| image.size().to_array()),
                     "position": entity.get::<Transform>().map(|position| position.translation.to_array()),
                     "window": entity.get::<engine::portal_presentation::PortalViewRig>()
                         .and_then(|rig| window_snapshot(world, rig)),

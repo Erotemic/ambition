@@ -4,7 +4,7 @@ use bevy::asset::AssetId;
 use bevy::camera::RenderTarget;
 use bevy::core_pipeline::core_2d::{AlphaMask2d, Opaque2d, Transparent2d};
 use bevy::prelude::{
-    App, Entity, Image, IntoScheduleConfigs, Mesh2d, Query, Res, ResMut, Resource, With,
+    App, Camera, Entity, Image, IntoScheduleConfigs, Mesh2d, Query, Res, ResMut, Resource, With,
 };
 use bevy::render::camera::SortedCameras;
 use bevy::render::mesh::RenderMesh;
@@ -42,16 +42,19 @@ pub(crate) fn install(app: &mut App) {
 }
 
 fn extract_targets(
-    rigs: Extract<Query<(Entity, &RenderTarget), With<PortalViewRig>>>,
+    rigs: Extract<Query<(Entity, &Camera, &RenderTarget), With<PortalViewRig>>>,
     mut captures: ResMut<FirstCaptures>,
 ) {
     let FirstCaptures { targets, ready } = &mut *captures;
     targets.clear();
-    targets.extend(rigs.iter().filter_map(|(camera, target)| {
+    targets.extend(rigs.iter().filter_map(|(entity, camera, target)| {
+        if !camera.is_active {
+            return None;
+        }
         let RenderTarget::Image(target) = target else {
             return None;
         };
-        Some((camera.into(), target.handle.id()))
+        Some((entity.into(), target.handle.id()))
     }));
     ready.retain(|camera, image| targets.get(camera) == Some(image));
 }

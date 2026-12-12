@@ -443,6 +443,7 @@ pub(crate) fn sync(
                         blend: plan.target,
                         shown: WindowShape::SHUT,
                         target_size: size,
+                        spatial_output: None,
                         mesh,
                         material,
                         cone: window,

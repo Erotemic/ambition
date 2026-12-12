@@ -1228,6 +1228,26 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@174
 ```
 
+## Noodling
+
+The bell draws its front noodles back before the dive. Two active
+poses set the strike region at the ends of those noodles. Once the
+noodles pull back, the bell climbs away. Body contact is safe between
+strikes.
+
+On Hard the snap first dealt 2 damage at tick 113 on the Durum
+Terraces and tick 135 in the Noodly Belfry. Before the change the
+Terraces take dealt the first damage by touch. Scout jumped across the
+snap on the Terraces and hit at tick 131 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene noodle_durum_terraces \
+  player target/noodling-snap-response.png 864x486 --renderer orthographic \
+  --player-at 723.8628,715.438@40 --at-tick 92 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@101 --player-holds right+jump@106 --player-holds right@115 \
+  --player-holds none@119 --player-holds attack+aim_left@129 --player-holds none@130
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

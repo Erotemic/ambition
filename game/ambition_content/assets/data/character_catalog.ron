@@ -648,6 +648,9 @@
             move_style: Float,
             melee: Some(Bite(windup_s: 0.16, active_s: 0.10, recover_s: 0.28, damage: 1, reach_px: 48.0)),
         ),
+        "noodling_snap": (
+            move_style: Float,
+        ),
         // The chicken's peck: quick and short.
         "chicken_peck": (
             move_style: Walk,
@@ -4860,9 +4863,7 @@
         hall_dialogue_id: Some("hall_npc_flying_spaghetti_monster_boss"),
         ),
         // ===== Noodling: the Flying Spaghetti Monster's lesser appendage. The
-        // god's `lesser_appendages` summons a pair once it is wounded: a small
-        // bell with one meatball that swims at you and bites. Floating, so the
-        // Aerial policy flies it; two blows end it.
+        // The god summons two small bells. Each curls its noodles before it strikes.
         "npc_fsm_noodling": (
             display_name: "Noodling",
             manifest: "sprites/full/fsm_noodling_spritesheet.ron",
@@ -4870,14 +4871,14 @@
             body_kind: Floating,
             standing_height: Some(40.0),
             composition: None,
-            default_action_set: "parrot_bite",
+            default_action_set: "noodling_snap",
             locomotion: Some((run_speed: 170.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 900.0,
                 attack_range: 50.0,
                 shares_sightings: false,
+                tactics: (dive_tell_s: 0.39),
             )),
             max_health: Some(2),
             tags: ["enemy", "minion"],

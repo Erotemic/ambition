@@ -753,6 +753,10 @@ forward. Scout can cross the moth's dive or step out of the swarm's path
 and hit on the return.
 [Live review](enemy-patterns.md#silk-moth-and-locust-swarm).
 
+**Noodling.** The bell curls its front noodles and then lashes with
+them. Scout can jump past the snap and hit during recovery.
+[Live review](enemy-patterns.md#noodling).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

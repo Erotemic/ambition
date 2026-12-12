@@ -714,6 +714,38 @@ struct CandidateBosses {
     catalog: ambition_boss_encounter::BossCatalog,
 }
 
+/// A provider-keyed registry a generation carries a whole candidate of (the
+/// boss, audio, adaptive music and character catalogs), and the revision of
+/// the App's registry it was assembled from.
+///
+/// The candidate is assembled at the request from the registry as it was then,
+/// with Ambition's fragment replaced, and the route's session is prepared from
+/// it; the commit installs it whole. Another provider can publish its own
+/// fragment while the generation waits (a hosted demo's live audio or cast
+/// reload). Installing the carried registry then would erase that revision, and
+/// assembling it again would publish a catalog the prepared session was not
+/// built from. So the activation gate refuses the generation instead
+/// ([`ActivationRefusal::CatalogRevised`]), and a later request assembles from
+/// the revised registry.
+struct CatalogBase {
+    name: &'static str,
+    revision: fn(&bevy::ecs::world::World) -> Option<bevy::ecs::change_detection::Tick>,
+    at: Option<bevy::ecs::change_detection::Tick>,
+}
+
+impl CatalogBase {
+    /// The registry `R`, as the World holds it now.
+    fn of<R: bevy::prelude::Resource>(world: &bevy::ecs::world::World, name: &'static str) -> Self {
+        let revision = |world: &bevy::ecs::world::World| world.get_resource_change_ticks::<R>().map(|ticks| ticks.changed);
+        Self { name, revision, at: revision(world) }
+    }
+
+    /// Has the registry been published since this base was read?
+    fn revised(&self, world: &bevy::ecs::world::World) -> bool {
+        (self.revision)(world) != self.at
+    }
+}
+
 /// One mechanical family whose whole publication is a function of the candidate
 /// pack.
 ///
@@ -2024,6 +2056,28 @@ pub fn request_reload(
         discard_staged_reload(world);
         return ReloadRequest::Refused(MoveReload::ContentGraphRefused(errors));
     }
+    // The registries the carried catalogs were assembled from, read at the same
+    // cut as the catalogs. The gate refuses if one is published meanwhile.
+    let mut catalog_bases = Vec::new();
+    if bosses.is_some() {
+        catalog_bases.push(CatalogBase::of::<ambition_boss_encounter::BossCatalogRegistry>(world, "boss catalog"));
+    }
+    if audio.is_some() {
+        catalog_bases.push(CatalogBase::of::<ambition_audio::catalog::AudioCatalogRegistry>(world, "audio catalog"));
+    }
+    #[cfg(feature = "audio")]
+    if adaptive_cues.is_some() {
+        catalog_bases.push(CatalogBase::of::<ambition_audio::music::AdaptiveMusicCatalogRegistry>(
+            world,
+            "adaptive music catalog",
+        ));
+    }
+    if character_catalog.is_some() {
+        catalog_bases.push(CatalogBase::of::<ambition_characters::actor::character_catalog::CharacterCatalogRegistry>(
+            world,
+            "character catalog",
+        ));
+    }
     let admitted_cast = match support
         .map(|support| match &character_catalog {
             Some(catalog) => {
@@ -2067,6 +2121,7 @@ pub fn request_reload(
             audio,
             adaptive_cues,
             sheets: sheet_mechanics(world),
+            catalog_bases,
             shared_rows: Default::default(),
         },
     );
@@ -2151,6 +2206,9 @@ pub struct PendingGeneration {
     /// sheets, so activation refuses when another generation's mechanics are
     /// live by then. A table that changes only frames does not refuse.
     sheets: Option<String>,
+    /// The registry revisions the carried catalogs were assembled from
+    /// ([`CatalogBase`]); the gate refuses when one was published since.
+    catalog_bases: Vec<CatalogBase>,
     /// The shared-row products the activation gate admitted, which the commit
     /// installs ([`AdmittedSharedRows`]). `None` until the gate admits; each
     /// later admission replaces it. A lock only because a commit is not `Sync`.
@@ -2406,6 +2464,9 @@ pub enum ActivationRefusal {
     /// A sheet table that changes mechanics was published after the candidate
     /// bound its cast to the one before it (`PendingGeneration::sheets`).
     SheetMechanicsChanged,
+    /// A provider-keyed registry the candidate carries a whole catalog of was
+    /// published after the candidate was assembled from it ([`CatalogBase`]).
+    CatalogRevised(&'static str),
 }
 
 impl std::fmt::Display for ActivationRefusal {
@@ -2431,14 +2492,20 @@ impl std::fmt::Display for ActivationRefusal {
                 "the sprite sheets' mechanics changed while the transaction was in \
                  flight, and the candidate's cast was bound to the sheets before them"
             ),
+            Self::CatalogRevised(name) => write!(
+                f,
+                "another provider published its part of the {name} while the transaction \
+                 was in flight, and the candidate's {name} was assembled from the one before it"
+            ),
         }
     }
 }
 
 /// The first content-side precondition of the pending generation that no longer
 /// holds, or `None` (also when nothing is pending). Quest compatibility is asked
-/// first, then cutscene ownership, then the sheet mechanics; a generation that
-/// fails several reports the first, and cancelling it ends them all.
+/// first, then cutscene ownership, the shared rows, the sheet mechanics and the
+/// carried catalogs' registries; a generation that fails several reports the
+/// first, and cancelling it ends them all.
 pub fn activation_refusal(world: &bevy::ecs::world::World) -> Option<ActivationRefusal> {
     admit_activation(world).err()
 }
@@ -2454,6 +2521,9 @@ fn admit_activation(world: &bevy::ecs::world::World) -> Result<Option<AdmittedSh
     let rows = admit_shared_rows(world, &pending.pack).map_err(ActivationRefusal::SharedRowsChanged)?;
     if pending.sheets.is_some() && pending.sheets != sheet_mechanics(world) {
         return Err(ActivationRefusal::SheetMechanicsChanged);
+    }
+    if let Some(base) = pending.catalog_bases.iter().find(|base| base.revised(world)) {
+        return Err(ActivationRefusal::CatalogRevised(base.name));
     }
     Ok(Some(rows))
 }

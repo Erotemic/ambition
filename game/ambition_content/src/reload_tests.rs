@@ -4486,6 +4486,7 @@ fn pending_generation_of(world: &mut bevy::ecs::world::World, pack: ambition_con
         audio: None,
         adaptive_cues: None,
         sheets: None,
+        catalog_bases: Vec::new(),
         shared_rows: Default::default(),
     });
 }

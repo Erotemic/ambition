@@ -774,7 +774,8 @@ In `npc_review_burning_shark`, the riderless shark dealt 4 HP on Hard
 from both sides. The first bites landed at ticks 90 and 83. Scout
 jumped the first dive, dealt 4 damage at tick 135 with full health,
 and the shark crashed at tick 186. The Sky Arena rider's shot still
-dealt 4 HP at tick 147.
+dealt 4 HP at tick 147. Return from the Ogre room to run the
+riderless fight again.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_burning_shark player target/shark.png 864x486 \

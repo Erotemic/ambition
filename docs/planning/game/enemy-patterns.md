@@ -1233,8 +1233,8 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_vent pla
 ## Scorpion Man, Scurvy Ghost, and Soot Sprite
 
 The Scorpion Man brings the hook down from over its head. It steps
-into range before it plants its feet. The hook sets the reach, and
-the strike starts when the hook comes down. The Scurvy Ghost raises
+into range before it plants its feet. The hook sets the reach. It
+stays down through the strike. The Scurvy Ghost raises
 its arms, dips its head, and snaps its gums. The Soot Sprite pulls in,
 lights its ember, and rushes. Its ember moves to the front during
 the rush, then goes out. Body contact between attacks does no damage.

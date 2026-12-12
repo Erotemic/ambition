@@ -572,10 +572,20 @@ copies.*
   of them adds that small def change, not a whole-file rewrite.
 - **`sprites.sh`.** Four complete republishes on 2026-12-11 rewrote no
   world.
-- **Unmeasured.** `allocate_iid` and the whole-world generators were not
-  measured. The validator does warn of uids allocated and never written in
-  `frontier.ldtk` (11) and `math.ldtk` (4), which fits the first suspect's
-  "allocate before checking" shape.
+- **Generators and `allocate_iid` (measured 2026-12-12, map assets
+  `89c8d3c`).** Each of the 30 generators with a `make_specs.py` ran twice
+  on fresh scratch copies of every world (a mirrored generator tree, so a
+  generator's own scratch files stayed out of the checkout). 29 returned 0
+  both times, their second run changed no world, and every world they wrote
+  is byte-identical to the committed one, so neither the generators nor the
+  iids `allocate_iid` hands out move on a rerun. Art Dimension refused before
+  writing: `art_library_stair` is not in this machine's accepted art
+  publication. Flame Lab could not run at all until `4517c08`: it imported
+  the `edit/entities.py` that the 2026-12-07 tool rewrite removed. The
+  validator's warning of uids allocated and never written (`frontier.ldtk`
+  11, `math.ldtk` 4) is a gap in `nextUid`, which a rerun reproduces rather
+  than grows. No current writer rewrites a world it does not change; the
+  rewrites recorded above predate these fixes.
 
 **Q62 evidence (2026-10-04).** The 4,741-line `mary_o.ldtk` delta is the diff
 `48f8e26 → cb7062a` in `game/ambition_map_assets` ("Start git epoch 1",

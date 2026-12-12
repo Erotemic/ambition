@@ -718,6 +718,13 @@ the falling chest. The drone fires a red pulse from its optic. Scout
 avoided each attack and hit during recovery.
 [Live review](enemy-patterns.md#neural-cathedral-and-weights).
 
+**Anchoring Bias, Motor Neuron, Brainstorm, and Halo and Horns Effect.**
+The anchor hits on the way down. The drive ram starts after the coils
+charge. The storm releases one forked spark from the eye. The halo
+splits before the horn dive. Each attack landed in the Cathedral and
+from both sides in the Sandbox.
+[Live review](enemy-patterns.md#neural-cathedral-and-weights).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

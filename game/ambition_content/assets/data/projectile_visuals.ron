@@ -63,6 +63,13 @@
         expiry_vfx: Some((fx: "classic_burst", scale: 0.3)),
         hit_vfx: Some((fx: "classic_burst", scale: 0.5)),
     ),
+    "storm_spark": (
+        source: Sheet(target: "shot_kit", animation: "storm_spark", animate: true),
+        size: FixedWidth(36.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.45, 0.8, 1.0, 1.0),
+        label: "storm spark",
+    ),
     "stereotyping_label": (
         source: SolidColor(rgba: (0.96, 0.88, 0.65, 1.0)),
         size: Body(min: 4.0, scale: 1.0),

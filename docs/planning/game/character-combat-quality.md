@@ -676,6 +676,12 @@ Each attack can hit a standing Scout. Scout can step clear and return
 a hit while the creature pulls back.
 [Live review](enemy-patterns.md#kraken-arm-and-clay-golem).
 
+**Loom Spider and Kiln Sprite.** The spider raises its front needles,
+takes a short step, and stabs. The sprite heats its vessel before it
+spits a coal. Scout stepped away from the needles and jumped the
+coal, then hit both creatures at full health.
+[Live review](enemy-patterns.md#loom-spider-and-kiln-sprite).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

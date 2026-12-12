@@ -824,6 +824,34 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_clay_golem
   --player-holds left+attack@167 --player-holds left@168 --player-holds none@173
 ```
 
+## Loom Spider and Kiln Sprite
+
+The Loom Spider raises its needles and opens its scissors. It takes
+a short step as its needles come down. Its body can touch Scout
+without dealing damage. In the old Workshop take, body contact
+damaged Scout before the needle attack resolved. The revised needles
+hit Scout in Workshop Deeps and from both sides in the Sandbox.
+
+The Kiln Sprite holds its flame down in the vessel and spits a
+single bright coal from its mouth. It recoils after the shot. On
+Hard, the first coal hit at ticks 117 and 113 from opposite sides
+in the Sandbox. The coal also hit in Workshop Deeps. Scout jumped
+past the coal and defeated the sprite at tick 167 with full health.
+Scout stepped away from the Loom Spider and hit it at tick 145
+with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_loom_spider player target/loom.png 864x486 \
+  --player-at 520.31714,376@40 --at-tick 87 --frames 23 --stride 3 \
+  --player-holds right@102 --player-holds none@114 --player-holds left@126 \
+  --player-holds left+attack+aim_left@143 --player-holds left@144 --player-holds none@153
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kiln_sprite player target/kiln.png 864x486 \
+  --player-at 532.5906,376@40 --at-tick 71 --frames 34 --stride 3 \
+  --player-holds jump@104 --player-holds left+jump@110 --player-holds left@119 \
+  --player-holds left+attack+aim_left@130 --player-holds left@131 --player-holds none@141 \
+  --player-holds attack+aim_left@144 --player-holds none@145
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

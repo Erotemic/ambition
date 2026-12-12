@@ -1,0 +1,51 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "loom_spider",
+            contracts: (moveset: Some((
+                verbs: {"attack": "needle_lunge"},
+                moves: [(
+                    id: "needle_lunge",
+                    display_name: Some("Needle Lunge"),
+                    clip: (clip: "needle_lunge", fallbacks: ["attack_side"]),
+                    duration_s: 0.95,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.45, end_s: 0.55, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (35.0, 10.0), half_extents: (6.5, 5.0)),
+                            damage: 1, knockback: 138.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.17)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.55, end_s: 0.95, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.40, kind: Impulse(local: (150.0, 0.0), mode: Set)),
+                        (at_s: 0.40, kind: HoldVelocity(seconds: 0.10)),
+                        (at_s: 0.45, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.50, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "kiln_sprite",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "coal_spit"},
+                moves: [(
+                    id: "coal_spit",
+                    display_name: Some("Coal Spit"),
+                    clip: (clip: "coal_spit", fallbacks: ["shoot"]),
+                    duration_s: 0.40,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.12, tag: Startup, volumes: []),
+                        (start_s: 0.12, end_s: 0.40, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.12, kind: Ranged)],
+                )],
+            ))),
+        ),
+    ],
+)

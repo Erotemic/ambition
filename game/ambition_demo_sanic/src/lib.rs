@@ -633,16 +633,11 @@ impl Plugin for SanicRulesPlugin {
             .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::PlayerInput)
             .after(ambition_platformer2d::actors::control::ControlledBrainTick)
             .before(ambition_platformer2d::actors::control::BodyControlGate);
-        // After the gate: read the rev and transform from the technique edges
-        // the gate resolved. This runs in `WorldPrep`, where the gate is,
-        // because the gate must run after both control publications (D202).
-        // Pinning `PlayerInput` here would create a schedule cycle.
+        // The rev and the transform are technique edges the gate accepted.
         let sanic_post_gate = (
             ball_dash::capture_ball_dash_input,
             toggle_sanic_form)
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::WorldPrep,
-            )
-            .after(ambition_platformer2d::actors::control::BodyControlGate);
+            .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders);
         // In his `RulesScopeSet`: one condition a run, not one a system
         // (findings F34, P18).
         use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;

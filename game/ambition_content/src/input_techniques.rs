@@ -9,12 +9,7 @@
 //! content reload restates Ambition's rows (`reload::publish_motion_techniques`).
 
 use ambition_projectiles::MotionTechniqueAppExt;
-use bevy::prelude::{App, Resource};
-
-/// The technique ids Ambition's pack registered: the rows a reload restates,
-/// and no other provider's.
-#[derive(Resource, Clone, Debug, Default)]
-pub(crate) struct AmbitionMotionTechniques(pub(crate) Vec<String>);
+use bevy::prelude::App;
 
 /// Register every technique the selected pack states into the App-local
 /// catalog.
@@ -22,10 +17,7 @@ pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
     let techniques =
         ambition_projectiles::content_schema::lowered_motion_techniques(&pack).cloned().unwrap_or_default();
-    for (id, technique) in &techniques {
-        app.register_motion_technique(id.clone(), technique.clone());
-    }
-    app.insert_resource(AmbitionMotionTechniques(techniques.into_keys().collect()));
+    app.state_motion_techniques(crate::AMBITION_CONTENT_PROVIDER, &techniques);
 }
 
 #[cfg(test)]
@@ -99,13 +91,12 @@ mod tests {
         let mut app = App::new();
         register(&mut app);
         app.register_motion_technique("dragon_punch", ambition_projectiles::MotionTechnique::new(vec![vec![Right, Down, DownRight]]));
-        let ours = app.world().resource::<AmbitionMotionTechniques>().0.clone();
         let mut next = ambition_projectiles::content_schema::lowered_motion_techniques(crate::pack::shipped()).cloned().unwrap();
         next.remove("qcf_grace");
         let mut catalog = app.world_mut().resource_mut::<MotionTechniqueCatalog>();
-        let owned = catalog.restate(ours.iter().map(String::as_str), &next).expect("Ambition's own ids");
+        catalog.state(crate::AMBITION_CONTENT_PROVIDER, &next).expect("Ambition's own ids");
         assert!(catalog.get("qcf_grace").is_none() && catalog.get("dragon_punch").is_some());
         next.insert("dragon_punch".into(), ambition_projectiles::MotionTechnique::new(vec![vec![Down]]));
-        assert!(catalog.restate(owned.iter().map(String::as_str), &next).is_err(), "another provider's id");
+        assert!(catalog.state(crate::AMBITION_CONTENT_PROVIDER, &next).is_err(), "another provider's id");
     }
 }

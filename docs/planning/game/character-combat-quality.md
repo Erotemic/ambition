@@ -727,6 +727,11 @@ other. Scout can step away from the bite or jump the kick and return a
 hit during recovery.
 [Live review](enemy-patterns.md#hyena-and-giant-moa).
 
+**African Grey Parrot and Haast's Eagle.** The parrot pecks with its
+bill. The eagle reaches with its talons and starts its dive in view.
+Scout can cross the committed line and hit as either bird climbs away.
+[Live review](enemy-patterns.md#african-grey-parrot-and-haasts-eagle).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

@@ -1102,6 +1102,34 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@164 --player-holds attack@174 --player-holds none@175
 ```
 
+## African Grey Parrot and Haast's Eagle
+
+Body contact used to deal damage before either bird struck. Each bird
+now shows its wing tell before the dive. The parrot's beak carries
+the short peck. The eagle reaches with both sets of talons. The
+dangerous shapes follow the bill and feet in the active frames.
+
+In Kongo on Hard, the parrot's first peck dealt 2 at tick 140 from each
+side. Scout crossed the dive line and hit at tick 153 with full health.
+In Aotearoa, the eagle starts 100 pixels lower so its tell fits in the
+camera. Its first stoop dealt 4 at tick 179 from either side on Hard.
+Scout crossed under its approach and hit at tick 200 with full
+health. Only the eagle's height changed in the room.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_kongo \
+  player target/parrot-peck-response.png 864x486 --renderer plane \
+  --player-at 1378.309,455.816@40 --at-tick 95 --frames 27 --stride 3 --art-snapshot \
+  --player-holds right@130 --player-holds none@140 --player-holds left@148 \
+  --player-holds attack@151 --player-holds none@152
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_aotearoa \
+  player target/eagle-stoop-response.png 864x486 --renderer plane \
+  --player-at 1166.0952,409.69608@40 --at-tick 63 --frames 49 --stride 3 --art-snapshot \
+  --player-holds left@165 --player-holds none@179 --player-holds right@188 \
+  --player-holds none@196 --player-holds attack@198 --player-holds none@199
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

@@ -147,15 +147,15 @@ impl EmbeddedPackReloadPlugin {
         })
     }
 
-    /// The pack's `projectile_visuals`, registered once at start
-    /// (`register_projectile_visual`), restated at each publication that
-    /// changes them.
-    pub fn projectile_looks(pack: &'static EmbeddedPack) -> Self {
+    /// The pack's `projectile_visuals`, stated once at start as `provider`'s
+    /// (`state_projectile_looks`), stated again at each publication that
+    /// changes them. The catalog knows which looks are `provider`'s.
+    pub fn projectile_looks(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
         use crate::projectiles::content_schema::{lowered_projectile_looks, PROJECTILE_VISUALS_SCHEMA};
         use crate::projectiles::ProjectileVisualCatalog;
         let rows = |pack: &PreparedContentPack| lowered_projectile_looks(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PROJECTILE_VISUALS_SCHEMA, rows(&pack.prepared()).into_keys().collect(), move |world, owned, pack| {
-            on_a_copy::<ProjectileVisualCatalog>(world, |catalog| catalog.restate(owned.iter().map(String::as_str), &rows(pack)))
+        Self::owning_rows(pack, PROJECTILE_VISUALS_SCHEMA, Vec::new(), move |world, _, pack| {
+            on_a_copy::<ProjectileVisualCatalog>(world, |catalog| catalog.state(provider, &rows(pack)).map(|()| Vec::new()))
         })
     }
 

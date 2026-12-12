@@ -1174,16 +1174,13 @@
         "capybara_charge": (
             move_style: Walk,
         ),
-        // The giant sable lowers its horns and paws the ground (its windup
-        // row), then charges; the African grey parrot pulls up and swoops; the
-        // arquebusier holds a slow aim (its windup row) and fires.
+        // The giant sable lowers its horns and paws the ground before it charges.
         "giant_sable_charge": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.6, active_s: 0.3, recover_s: 0.8, damage: 2, reach_px: 56.0, step_px: 0.0, rush_px: 220.0)),
         ),
         "african_grey_parrot_swoop": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.4, active_s: 0.25, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 170.0)),
         ),
         "portuguese_arquebusier_shot": (
             move_style: Walk,
@@ -1195,7 +1192,6 @@
         ),
         "haast_eagle_stoop": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.3, recover_s: 0.7, damage: 2, reach_px: 40.0, step_px: 0.0, rush_px: 240.0)),
         ),
         // The kooyang rears back (its windup row) and lunges out of the channel;
         // the black swan draws its neck back with its wings up, then lunges.
@@ -12246,7 +12242,6 @@
                 tactics: (dive_tell_s: 0.4, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "kongo", "bird"],
         barks: (
             on_hit: ["SQUAWK! Rude!", "*it shrieks a perfect copy of your voice*"],
@@ -12340,7 +12335,6 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.4),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "aotearoa", "bird"],
         barks: (
             on_hit: ["*a furious scream*", "*feathers fly*"],

@@ -1139,16 +1139,11 @@ fn publish_projectile_looks(
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     let looks = ambition_projectiles::content_schema::lowered_projectile_looks(pack).cloned().unwrap_or_default();
-    let previous = world
-        .get_resource::<crate::projectiles::AmbitionProjectileLooks>()
-        .map(|owned| owned.0.clone())
-        .unwrap_or_default();
-    let restated = world
+    let stated = world
         .get_resource_or_insert_with(ambition_projectiles::ProjectileVisualCatalog::default)
-        .restate(previous.iter().map(String::as_str), &looks);
-    match restated {
-        Ok(ids) => world.insert_resource(crate::projectiles::AmbitionProjectileLooks(ids)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's projectile looks: {problem}"),
+        .state(crate::AMBITION_CONTENT_PROVIDER, &looks);
+    if let Err(problem) = stated {
+        bevy::log::error!("the reload keeps Ambition's projectile looks: {problem}");
     }
 }
 
@@ -1365,16 +1360,11 @@ fn publish_motion_techniques(
 ) {
     let techniques =
         ambition_projectiles::content_schema::lowered_motion_techniques(pack).cloned().unwrap_or_default();
-    let previous = world
-        .get_resource::<crate::input_techniques::AmbitionMotionTechniques>()
-        .map(|owned| owned.0.clone())
-        .unwrap_or_default();
-    let restated = world
+    let stated = world
         .get_resource_or_insert_with(ambition_projectiles::MotionTechniqueCatalog::default)
-        .restate(previous.iter().map(String::as_str), &techniques);
-    match restated {
-        Ok(ids) => world.insert_resource(crate::input_techniques::AmbitionMotionTechniques(ids)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's motion techniques: {problem}"),
+        .state(crate::AMBITION_CONTENT_PROVIDER, &techniques);
+    if let Err(problem) = stated {
+        bevy::log::error!("the reload keeps Ambition's motion techniques: {problem}");
     }
 }
 

@@ -195,6 +195,9 @@ impl MotionTechnique {
 #[derive(Resource, Clone, Debug, Default)]
 pub struct MotionTechniqueCatalog {
     techniques: BTreeMap<String, MotionTechnique>,
+    /// The ids each content provider stated ([`Self::state`]), so a
+    /// provider's next statement replaces exactly its own techniques.
+    stated: BTreeMap<String, Vec<String>>,
 }
 
 impl MotionTechniqueCatalog {
@@ -209,28 +212,26 @@ impl MotionTechniqueCatalog {
         self.techniques.get(id).and_then(|t| t.detect(buffer))
     }
 
-    /// Replace the techniques one provider registered (`previous`, its ids
-    /// from the last registration) with `techniques`, and return the ids it
-    /// now owns. An id another provider registered is refused, and nothing
+    /// State `provider`'s techniques: they replace what it stated before, an
+    /// id it no longer states is withdrawn. The catalog remembers which ids
+    /// are `provider`'s, so the provider keeps no list of its own. An id
+    /// another provider (or a plain registration) holds is refused and nothing
     /// changes: a reload must not take another provider's gesture.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        techniques: &BTreeMap<String, MotionTechnique>,
-    ) -> Result<Vec<String>, String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
+    pub fn state(&mut self, provider: &str, techniques: &BTreeMap<String, MotionTechnique>) -> Result<(), String> {
+        let previous = self.stated.get(provider).cloned().unwrap_or_default();
         let taken: Vec<&String> = techniques
             .keys()
-            .filter(|id| self.techniques.contains_key(id.as_str()) && !previous.contains(&id.as_str()))
+            .filter(|id| self.techniques.contains_key(id.as_str()) && !previous.contains(id))
             .collect();
         if !taken.is_empty() {
             return Err(format!("motion technique id(s) {taken:?} belong to another provider"));
         }
-        for id in previous {
+        for id in &previous {
             self.techniques.remove(id);
         }
         self.techniques.extend(techniques.iter().map(|(id, technique)| (id.clone(), technique.clone())));
-        Ok(techniques.keys().cloned().collect())
+        self.stated.insert(provider.to_string(), techniques.keys().cloned().collect());
+        Ok(())
     }
 
     /// Register a named technique. Idempotent for an identical (id, technique);
@@ -258,6 +259,11 @@ pub trait MotionTechniqueAppExt {
         id: impl Into<String>,
         technique: MotionTechnique,
     ) -> &mut Self;
+
+    /// State a content provider's techniques as the app is built
+    /// ([`MotionTechniqueCatalog::state`]). Another provider's id is a
+    /// composition mistake, and here it panics.
+    fn state_motion_techniques(&mut self, provider: &str, techniques: &BTreeMap<String, MotionTechnique>) -> &mut Self;
 }
 
 impl MotionTechniqueAppExt for App {
@@ -270,6 +276,14 @@ impl MotionTechniqueAppExt for App {
         self.world_mut()
             .resource_mut::<MotionTechniqueCatalog>()
             .register(id, technique);
+        self
+    }
+
+    fn state_motion_techniques(&mut self, provider: &str, techniques: &BTreeMap<String, MotionTechnique>) -> &mut Self {
+        self.init_resource::<MotionTechniqueCatalog>();
+        if let Err(problem) = self.world_mut().resource_mut::<MotionTechniqueCatalog>().state(provider, techniques) {
+            panic!("`{provider}`'s motion techniques: {problem}");
+        }
         self
     }
 }

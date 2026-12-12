@@ -9,12 +9,7 @@
 //! (`reload::publish_projectile_looks`).
 
 use ambition_projectiles::ProjectileVisualAppExt;
-use bevy::prelude::{App, Resource};
-
-/// The visual ids Ambition's pack registered: the rows a reload restates, and
-/// no other provider's.
-#[derive(Resource, Clone, Debug, Default)]
-pub(crate) struct AmbitionProjectileLooks(pub(crate) Vec<String>);
+use bevy::prelude::App;
 
 /// Register every look the selected pack states into the App-local catalog.
 pub(super) fn register(app: &mut App) {
@@ -50,10 +45,7 @@ pub(super) fn register(app: &mut App) {
     );
     let pack = crate::pack::select(app.world_mut());
     let looks = ambition_projectiles::content_schema::lowered_projectile_looks(&pack).cloned().unwrap_or_default();
-    for (id, art) in &looks {
-        app.register_projectile_visual(id.clone(), art.clone());
-    }
-    app.insert_resource(AmbitionProjectileLooks(looks.into_keys().collect()));
+    app.state_projectile_looks(crate::AMBITION_CONTENT_PROVIDER, &looks);
 }
 
 #[cfg(test)]

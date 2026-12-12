@@ -11,6 +11,7 @@ import argparse
 import json
 import sys
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -69,10 +70,8 @@ MAIN_SLOT_WIDTH_PX = 256
 MAIN_SLOT_HEIGHT_PX = 256
 BASEMENT_SLOT_WIDTH_PX = 896
 BASEMENT_SLOT_HEIGHT_PX = 704
-BASEMENT_SLOTS_PER_ROW = 2
 GIANT_SLOT_WIDTH_PX = 1792
 GIANT_SLOT_HEIGHT_PX = 992
-GIANT_SLOTS_PER_ROW = 1
 CEILING_PX = 16
 FLOOR_THICKNESS_PX = 16
 HALL_WORLD_X = 40000  # to the right of every existing level (rightmost is x=39024)
@@ -97,14 +96,24 @@ class Wing:
     world_x: int
     slot_width: int = MAIN_SLOT_WIDTH_PX
     slot_height: int = MAIN_SLOT_HEIGHT_PX
+    basement_bay: tuple[int, int] = (BASEMENT_SLOT_WIDTH_PX, BASEMENT_SLOT_HEIGHT_PX)
+    giant_bay: tuple[int, int] = (GIANT_SLOT_WIDTH_PX, GIANT_SLOT_HEIGHT_PX)
+    flight_lane: bool = False
+
+    @property
+    def stair_x(self) -> int:
+        return 1760 if self.flight_lane else STAIR_X
+
+    def bays_per_row(self, width: int) -> int:
+        return (self.stair_x - EXHIBIT_LEFT) // width
 
     @property
     def slots_per_floor(self) -> int:
-        return (STAIR_X - EXHIBIT_LEFT) // self.slot_width
+        return self.bays_per_row(self.slot_width)
 
     @property
     def entry_slots(self) -> int:
-        return (STAIR_X - EXHIBIT_LEFT - ENTRY_CLEAR_WIDTH) // self.slot_width
+        return (self.stair_x - EXHIBIT_LEFT - ENTRY_CLEAR_WIDTH) // self.slot_width
 
     @property
     def passage(self) -> str:
@@ -112,11 +121,23 @@ class Wing:
 
 
 MAIN_CAST = Wing("main", "hall_of_main_characters", "Main Characters", HALL_WORLD_X + 16384, 288, 256)
-ANIMALS = Wing("animals", "hall_of_animals", "Animals", HALL_WORLD_X + 20480)
+ANIMALS = Wing(
+    "animals", "hall_of_animals", "Animals", HALL_WORLD_X + 20480,
+    slot_width=192, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400),
+    flight_lane=True,
+)
 CHARGEN = Wing("chargen", "hall_of_chargen_characters", "Background Chargen", HALL_WORLD_X + 4096)
-FANTASY = Wing("fantasy", "hall_of_fantasy_creatures", "Fantasy Creatures", HALL_WORLD_X + 24576)
+FANTASY = Wing(
+    "fantasy", "hall_of_fantasy_creatures", "Fantasy Creatures", HALL_WORLD_X + 24576,
+    slot_width=192, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400),
+    flight_lane=True,
+)
 MISC = Wing("misc", "hall_of_characters", "Miscellaneous", HALL_WORLD_X)
-BOSSES = Wing("bosses", "hall_of_boss_characters", "Bosses", HALL_WORLD_X + 8192, 448, 320)
+BOSSES = Wing(
+    "bosses", "hall_of_boss_characters", "Bosses", HALL_WORLD_X + 8192,
+    slot_width=352, slot_height=256, basement_bay=(416, 384), giant_bay=(1216, 704),
+    flight_lane=True,
+)
 WINGS = (MAIN_CAST, ANIMALS, CHARGEN, FANTASY, MISC, BOSSES)
 
 
@@ -126,15 +147,14 @@ def main_floors_for(main_count: int, wing: Wing = MISC) -> int:
     return 1 - (-remaining // wing.slots_per_floor)
 
 
-def basement_rows_for(basement_count: int) -> int:
+def basement_rows_for(basement_count: int, wing: Wing = MISC) -> int:
     """Return the number of rows for the lower exhibits."""
-    return -(-basement_count // BASEMENT_SLOTS_PER_ROW)
+    return -(-basement_count // wing.bays_per_row(wing.basement_bay[0]))
 
 
-def giant_rows_for(giant_count: int) -> int:
-    """Giant rows needed below the basement. None when there are no giants: the
-    basement's last row is then the hall's floor."""
-    return -(-giant_count // GIANT_SLOTS_PER_ROW)
+def giant_rows_for(giant_count: int, wing: Wing = MISC) -> int:
+    """Return the number of rows for the largest exhibits."""
+    return -(-giant_count // wing.bays_per_row(wing.giant_bay[0]))
 
 
 def derived_dims(main_count: int, basement_count: int, giant_count: int = 0, *, wing: Wing = MISC) -> tuple[int, int]:
@@ -143,8 +163,8 @@ def derived_dims(main_count: int, basement_count: int, giant_count: int = 0, *, 
     to fit any roster; there is no fixed floor/row cap."""
     width = HALL_WIDTH_PX
     main_section = main_floors_for(main_count, wing) * wing.slot_height
-    basement_section = basement_rows_for(basement_count) * BASEMENT_SLOT_HEIGHT_PX
-    giant_section = giant_rows_for(giant_count) * GIANT_SLOT_HEIGHT_PX
+    basement_section = basement_rows_for(basement_count, wing) * wing.basement_bay[1]
+    giant_section = giant_rows_for(giant_count, wing) * wing.giant_bay[1]
     height = (
         CEILING_PX
         + main_section
@@ -189,8 +209,8 @@ def build_spec(
     giant_ids = giant_ids or []
     # Floors/rows are SIZED to the roster (grows to fit any character count).
     main_floors = main_floors_for(len(main_ids), wing)
-    basement_rows = basement_rows_for(len(basement_ids))
-    giant_rows = giant_rows_for(len(giant_ids))
+    basement_rows = basement_rows_for(len(basement_ids), wing)
+    giant_rows = giant_rows_for(len(giant_ids), wing)
     px_wid, px_hei = derived_dims(len(main_ids), len(basement_ids), len(giant_ids), wing=wing)
 
     # --- Compute slot positions ---
@@ -203,7 +223,11 @@ def build_spec(
     )
     giant_section_top = basement_section_top
     if basement_rows:
-        giant_section_top += basement_rows * BASEMENT_SLOT_HEIGHT_PX + FLOOR_THICKNESS_PX
+        giant_section_top += basement_rows * wing.basement_bay[1] + FLOOR_THICKNESS_PX
+
+    def row_left(width: int, count: int) -> int:
+        # Keep short rows near the stairs and the flight lane.
+        return wing.stair_x - width * count if wing.flight_lane else EXHIBIT_LEFT
 
     # Floor index 0 is top (Floor N), floor index main_floors - 1 is bottom (Floor 1).
     # We pack main_ids starting at Floor 1 (bottom-most), left to right,
@@ -216,30 +240,22 @@ def build_spec(
         else:
             rows_above, col_in_floor = divmod(slot_index - wing.entry_slots, wing.slots_per_floor)
             floor_from_bottom = rows_above + 1
-            left = EXHIBIT_LEFT
+            first = wing.entry_slots + rows_above * wing.slots_per_floor
+            left = row_left(wing.slot_width, min(wing.slots_per_floor, len(main_ids) - first))
         floor_index_from_top = main_floors - 1 - floor_from_bottom
         slot_top_y = main_section_top + floor_index_from_top * wing.slot_height
         slot_left_x = left + col_in_floor * wing.slot_width
         return (slot_left_x, slot_top_y, wing.slot_width, wing.slot_height)
 
-    def basement_slot_world_xy(slot_index: int) -> tuple[int, int, int, int]:
-        row = slot_index // BASEMENT_SLOTS_PER_ROW
-        col_in_row = slot_index % BASEMENT_SLOTS_PER_ROW
-        slot_top_y = basement_section_top + row * BASEMENT_SLOT_HEIGHT_PX
-        slot_left_x = EXHIBIT_LEFT + col_in_row * BASEMENT_SLOT_WIDTH_PX
-        return (
-            slot_left_x,
-            slot_top_y,
-            BASEMENT_SLOT_WIDTH_PX,
-            BASEMENT_SLOT_HEIGHT_PX,
-        )
-
-    def giant_slot_world_xy(slot_index: int) -> tuple[int, int, int, int]:
-        row = slot_index // GIANT_SLOTS_PER_ROW
-        col_in_row = slot_index % GIANT_SLOTS_PER_ROW
-        slot_top_y = giant_section_top + row * GIANT_SLOT_HEIGHT_PX
-        slot_left_x = EXHIBIT_LEFT + col_in_row * GIANT_SLOT_WIDTH_PX
-        return (slot_left_x, slot_top_y, GIANT_SLOT_WIDTH_PX, GIANT_SLOT_HEIGHT_PX)
+    def lower_pedestals(
+        ids: list[str], bay: tuple[int, int], top: int,
+    ) -> Iterator[tuple[str, tuple[int, int, int, int]]]:
+        width, height = bay
+        per_row = wing.bays_per_row(width)
+        for i, cid in enumerate(ids):
+            row, column = divmod(i, per_row)
+            count = min(per_row, len(ids) - row * per_row)
+            yield cid, (row_left(width, count) + column * width, top + row * height, width, height)
 
     entities: list[dict] = []
 
@@ -273,16 +289,18 @@ def build_spec(
         (f"floor_platform_{i}", main_section_top + i * wing.slot_height, "OneWayPlatform")
         for i in range(1, main_floors)
     ] + [("floor_1_solid", entry_floor, "Solid")] + [
-        (f"basement_row_{row + 1}_floor", basement_section_top + (row + 1) * BASEMENT_SLOT_HEIGHT_PX, "Solid")
+        (f"basement_row_{row + 1}_floor", basement_section_top + (row + 1) * wing.basement_bay[1], "Solid")
         for row in range(basement_rows)
     ] + [
-        (f"giant_row_{row + 1}_floor", giant_section_top + (row + 1) * GIANT_SLOT_HEIGHT_PX, "Solid")
+        (f"giant_row_{row + 1}_floor", giant_section_top + (row + 1) * wing.giant_bay[1], "Solid")
         for row in range(giant_rows)
     ]
     for index, (name, floor_y, kind) in enumerate(rows):
         terminal = index == len(rows) - 1
-        end = px_wid - 16 if terminal else STAIR_X
+        end = px_wid - 16 if terminal else wing.stair_x
         suffix = "" if terminal else "_left"
+        if wing.flight_lane and not terminal:
+            kind = "OneWayPlatform"
         entities.append(make_entity(kind, (16, floor_y), (end - 16, 16), {"name": name + suffix}))
 
     # Keep the steps outside the exhibit area and within one jump of each other.
@@ -290,8 +308,11 @@ def build_spec(
         intervals = -(-(lower - upper) // 64)
         for step in range(1, intervals):
             y = lower - round(step * (lower - upper) / intervals)
-            x = STAIR_X + 4 + ((step - 1) % 2) * 88
-            entities.append(make_entity("OneWayPlatform", (x, y), (100, 8), {"name": f"stair_{y}"}))
+            if wing.flight_lane:
+                x, width = wing.stair_x + ((step - 1) % 2) * 80, 96
+            else:
+                x, width = wing.stair_x + 4 + ((step - 1) % 2) * 88, 100
+            entities.append(make_entity("OneWayPlatform", (x, y), (width, 8), {"name": f"stair_{y}"}))
 
     # --- PlayerStart at the hub-entry floor (left side) ---
     entities.append(
@@ -340,10 +361,10 @@ def build_spec(
         )
 
     # --- Basement and giant pedestals ---
-    lower_pedestals = [(cid, basement_slot_world_xy(i)) for i, cid in enumerate(basement_ids)] + [
-        (cid, giant_slot_world_xy(i)) for i, cid in enumerate(giant_ids)
-    ]
-    for cid, (x, y, w, h) in lower_pedestals:
+    for cid, (x, y, w, h) in (
+        *lower_pedestals(basement_ids, wing.basement_bay, basement_section_top),
+        *lower_pedestals(giant_ids, wing.giant_bay, giant_section_top),
+    ):
         center_x = x + w // 2
         foot_y = y + h
         npc_w, npc_h = 48, 80

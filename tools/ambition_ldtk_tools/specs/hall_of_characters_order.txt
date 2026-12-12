@@ -986,3 +986,8 @@ npc_goblin_shaman_staff
 [Robot specialists]
 npc_robot_guardian
 npc_robot_runner
+
+[Western Capital]
+npc_capital_dispatcher
+npc_capital_vendor
+npc_capital_salvager

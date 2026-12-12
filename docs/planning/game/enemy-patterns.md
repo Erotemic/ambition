@@ -1426,6 +1426,11 @@ at tick 168, then stepped out of the stamp and returned for the
 last hit at tick 258. Scout kept 60 HP. The Kelpie also pursued
 Scout into the shallows and stamped there.
 
+The east exit of the Siren room leads to the Kelpie. After the
+fight, Scout left and returned. The Kelpie was alive at its start
+position at tick 460.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/kelpie-combat-review-2026-12-12.md).
+
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kelpie player target/kelpie-fight.png 864x486 \
   --player-at 635.5,376@40 --at-tick 100 --frames 60 --stride 3 --art-snapshot \

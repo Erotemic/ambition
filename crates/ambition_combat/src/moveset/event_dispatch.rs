@@ -185,6 +185,7 @@ pub fn dispatch_move_events(
                         // the defect this carries the value to avoid.
                         commitment: RangedCommitment::CommittedMove {
                             instance: ev.move_instance,
+                            mirrored: ranged.mirrored,
                         },
                         spec,
                         origin,

@@ -1654,7 +1654,7 @@ pub enum RangedCommitment {
     /// ⛔ THE REQUEST CARRIES THE VALUE. NO CONSUMER READS IT AGAIN. A consumer
     /// that reads the owner's playback at spawn time gets the move that plays
     /// at that time. That repeats the defect at the reader.
-    CommittedMove { instance: u32 },
+    CommittedMove { instance: u32, mirrored: bool },
 }
 
 /// Concrete effect a brain's abstract intent resolves to, after

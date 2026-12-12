@@ -74,6 +74,10 @@ The Frost Sword uses `retreating_slash` for its planted attack and
 contact opens. The second carries the body forward until the cut ends.
 [Frost Sword takes](goblin-combat-progression.md#frost-sword).
 
+The Desert Skirmisher pushes with the bow on frames 6 and 7. Its
+backward step starts in recovery after the contact volume closes.
+[Desert Skirmisher takes](goblin-combat-progression.md#desert-skirmisher).
+
 The fighter's flail, leap, and dive use their own rows across all three
 skins. The flail is active on frames 4–7. The leap is active on frames
 4–9, and the dive on frames 4–8. The flail advances its region with

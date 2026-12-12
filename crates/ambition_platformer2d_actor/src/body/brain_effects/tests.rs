@@ -296,7 +296,7 @@ fn a_committed_shot_fires_through_a_hot_weapon_and_an_attempt_does_not() {
     }
 
     assert_eq!(
-        shots_fired(&sprite_content, RangedCommitment::CommittedMove { instance: 0 }),
+        shots_fired(&sprite_content, RangedCommitment::CommittedMove { instance: 0, mirrored: false }),
         1,
         "the move was accepted and its recharge already spent — refusing here \
          drops a shot the fighter committed to and the player was shown"
@@ -370,7 +370,7 @@ fn an_attempt_is_refused_at_the_weapons_live_shot_limit() {
         "a second attempt while the first shot flies must be refused at a limit of one"
     );
     assert_eq!(
-        weapon_shots_after(&sprite_content, 2, RangedCommitment::CommittedMove { instance: 0 }),
+        weapon_shots_after(&sprite_content, 2, RangedCommitment::CommittedMove { instance: 0, mirrored: false }),
         2,
         "a committed move's shot was asked where the move was accepted, so it fires"
     );
@@ -774,8 +774,7 @@ fn a_shot_aimed_at_a_point_leaves_its_muzzle_toward_that_point() {
     use ambition_characters::brain::action_set::{Discharge, Muzzle};
     let actor_pos = ae::Vec2::new(300.0, 300.0);
     let target = ae::Vec2::new(520.0, 310.0);
-    // How far the shot's line passes from the target.
-    let miss = |fire: ActorFireRequest| {
+    let fire_shot = |fire: ActorFireRequest, commitment| {
         let mut app = build_app();
         let aabb = ae::Aabb::new(actor_pos, ae::Vec2::new(14.0, 23.0));
         let enemy = ActorClusterSeed::new(&sprite_content,
@@ -786,6 +785,7 @@ fn a_shot_aimed_at_a_point_leaves_its_muzzle_toward_that_point() {
             &[],
         );
         let actor = app.world_mut().spawn(enemy_actor(enemy)).id();
+        app.world_mut().get_mut::<ae::BodyKinematics>(actor).unwrap().facing = 1.0;
         let spec = RangedActionSpec::bolt(400.0, 1).with_discharge(Discharge {
             muzzle: Muzzle::Offset { x: 0.3, y: -0.5 },
             ..Default::default()
@@ -798,14 +798,17 @@ fn a_shot_aimed_at_a_point_leaves_its_muzzle_toward_that_point() {
                     spec,
                     origin: actor_pos,
                     fire,
-                    commitment: RangedCommitment::Attempt,
+                    commitment,
                 },
                 move_instance: None,
             });
         app.update();
         let shots = live_projectile_bodies(&mut app);
         assert_eq!(shots.len(), 1);
-        let (from, along) = (shots[0].body.kin.pos, shots[0].body.kin.vel.normalize_or_zero());
+        (shots[0].body.kin.pos, shots[0].body.kin.vel.normalize_or_zero())
+    };
+    let miss = |fire, commitment| {
+        let (from, along) = fire_shot(fire, commitment);
         assert!(
             (from - actor_pos).length() > 10.0,
             "the muzzle is off the body centre, or this measures nothing: {from:?}"
@@ -813,8 +816,16 @@ fn a_shot_aimed_at_a_point_leaves_its_muzzle_toward_that_point() {
         let to = target - from;
         (to.x * along.y - to.y * along.x).abs()
     };
-    let aimed = miss(ActorFireRequest::world_point(actor_pos, target));
-    let parallel = miss(ActorFireRequest::world_space((target - actor_pos).normalize()));
+    let aimed = miss(ActorFireRequest::world_point(actor_pos, target), RangedCommitment::Attempt);
+    let parallel = miss(
+        ActorFireRequest::world_space((target - actor_pos).normalize()),
+        RangedCommitment::Attempt,
+    );
     assert!(parallel > 10.0, "control: a direction alone passes the point by the offset ({parallel})");
     assert!(aimed < 0.5, "the shot aimed at a point passes {aimed} px from it");
+    let (from, _) = fire_shot(
+        ActorFireRequest::world_space(-ae::Vec2::X),
+        RangedCommitment::CommittedMove { instance: 0, mirrored: true },
+    );
+    assert!(from.x < actor_pos.x, "a left-facing move fires from the left muzzle");
 }

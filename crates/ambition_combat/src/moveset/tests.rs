@@ -2423,7 +2423,10 @@ fn a_moves_shot_carries_the_instance_from_the_event_not_the_live_playback() {
         .id();
     app.world_mut()
         .resource_mut::<Messages<MoveEventMessage>>()
-        .write(MoveEventMessage { action_interval: None, ranged: Some(RangedActionSpec::bolt(240.0, 3).into()),
+        .write(MoveEventMessage { action_interval: None, ranged: Some(RangedUse {
+            mirrored: true,
+            ..RangedActionSpec::bolt(240.0, 3).into()
+        }),
             // The use that fires the shot. It is not 7 on purpose.
             move_instance: 3,
             world_offset: ae::Vec2::ZERO,
@@ -2444,7 +2447,7 @@ fn a_moves_shot_carries_the_instance_from_the_event_not_the_live_playback() {
     match &acts[0].request {
         ActionRequest::Ranged { commitment, .. } => assert_eq!(
             *commitment,
-            RangedCommitment::CommittedMove { instance: 3 },
+            RangedCommitment::CommittedMove { instance: 3, mirrored: true },
             "the shot must name the move use the EVENT carried (3). Instance 7 \
              is the owner's live playback, so a 7 here means the dispatcher \
              re-read the playback instead of carrying the value — which is the \

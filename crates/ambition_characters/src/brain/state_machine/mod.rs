@@ -725,6 +725,7 @@ fn tick_melee_brute(
         let toward = local_target_side(snapshot);
         let away = if toward < 0.0 { 1.0 } else { -1.0 };
         out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(away * cfg.chase_speed, 0.0));
+        out.holds_floor_edge = true;
         out.facing = snapshot.face_toward(toward);
         return;
     }

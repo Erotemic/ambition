@@ -665,6 +665,12 @@ stance. The Orc steps into its cut. The Shaman launches a shard from
 its staff crystal. Scout avoided and punished each attack.
 [Live review](enemy-patterns.md#ogre-orc-and-kobold-shaman).
 
+**Kraken Arm and Clay Golem.** The tentacle rises over its hatch and
+strikes the deck. The golem raises both fists and strikes the floor.
+Each attack can hit a standing Scout. Scout can step clear and return
+a hit while the creature pulls back.
+[Live review](enemy-patterns.md#kraken-arm-and-clay-golem).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

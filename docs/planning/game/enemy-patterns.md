@@ -779,6 +779,30 @@ shard and defeated the Shaman at tick 268 with full health.
 Use `npc_review_ogre`, `npc_review_orc` and `npc_review_kobold_shaman`.
 Each resident fights after provocation.
 
+## Kraken Arm and Clay Golem
+
+The old slams passed above Scout's standing hurt region. The Kraken
+Arm now raises its tip, sweeps it down, and splashes water where it
+strikes the deck. The Clay Golem holds both fists overhead, drops
+them onto the floor, and leaves them down briefly before it pulls
+them back. Their bodies can touch Scout without dealing damage.
+
+In the Sandbox on Hard, the tentacle hit for 6 HP at ticks 225 and
+215 from opposite sides. The fists hit for 6 HP at ticks 135 and
+126. Scout stepped clear and hit the tentacle at tick 258 and the
+golem at tick 169 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kraken_arm player target/kraken.png 864x486 \
+  --player-at 590.34607,376@40 --at-tick 188 --frames 26 --stride 3 \
+  --player-holds right@208 --player-holds none@220 --player-holds left@236 \
+  --player-holds left+attack@256 --player-holds left@257 --player-holds none@260
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_clay_golem player target/golem.png 864x486 \
+  --player-at 585.2917,376@40 --at-tick 100 --frames 27 --stride 3 \
+  --player-holds right@118 --player-holds none@131 --player-holds left@146 \
+  --player-holds left+attack@167 --player-holds left@168 --player-holds none@173
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

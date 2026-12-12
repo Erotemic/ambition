@@ -1,0 +1,65 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "kraken_arm",
+            contracts: (moveset: Some((
+                verbs: {"attack": "kraken_deck_slam"},
+                moves: [(
+                    id: "kraken_deck_slam",
+                    display_name: Some("Deck Slam"),
+                    clip: (clip: "deck_slam", fallbacks: ["attack_side", "idle"]),
+                    duration_s: 1.70,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.80, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.44, end_s: 0.80, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.80, end_s: 1.00, tag: Active, motion_scale: 0.0, volumes: [
+                            (
+                                shape: Rect(offset: (40.0, 35.5), half_extents: (7.0, 7.5)),
+                                damage: 3, knockback: 210.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.22)), depicted_by_owner: true,
+                            ), (
+                                shape: Rect(offset: (55.0, 43.5), half_extents: (12.0, 4.5)),
+                                damage: 3, knockback: 210.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.22)), depicted_by_owner: true,
+                            ),
+                        ]),
+                        (start_s: 1.00, end_s: 1.70, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.80, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "clay_golem",
+            contracts: (moveset: Some((
+                verbs: {"attack": "clay_fist_drop"},
+                moves: [(
+                    id: "clay_fist_drop",
+                    display_name: Some("Fist Drop"),
+                    clip: (clip: "fist_drop", fallbacks: ["attack_side", "idle"]),
+                    duration_s: 1.70,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.80, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.36, end_s: 0.80, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.80, end_s: 1.00, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (55.5, 36.0), half_extents: (10.0, 7.0)),
+                            damage: 3, knockback: 225.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.28)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.00, end_s: 1.70, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.80, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

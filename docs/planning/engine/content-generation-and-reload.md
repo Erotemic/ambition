@@ -634,10 +634,14 @@ kit beside an N+1 cast. A temporary probe through the demo watcher
 reverted) dropped a worn row: the publication was refused and the row
 stayed; unworn, the same drop retired it.
 
-- **The home body of an unprepared starting id.** `session::setup` still builds
-  the home body (an empty kit, named after the id, reported). Refusing it is a
-  session-admission question: the session then has no body to drive. Filed as
-  [Q198](../awaiting-maintainer-decision.md#q198--what-does-a-session-do-when-its-starting-character-is-not-prepared).
+- *Closed 2026-12-12: the home body of an unprepared starting id.*
+  Preparation already refuses it: `prepare_platformer_content`
+  (`ambition_platformer2d_provider::lifecycle`) checks the authored default
+  and the selected starting character (a `--character` override included)
+  against the assembled catalog and refuses with a `provider.defaults`
+  diagnostic, and every catalog row is prepared (AP30). The empty-kit
+  branch in `HomeBodyBundle` is reached only by a composition without that
+  preparation (a harness or fixture), where it logs. Q198 was withdrawn.
 - **Ambition's reload refuses a shared row before selection** (landed
   2026-12-12). Projectile looks, prop sheets, platform looks, motion
   techniques and gate portals used to log an owner's refusal at activation
@@ -648,9 +652,12 @@ stayed; unworn, the same drop retired it.
   packs' watches use too. `candidate_shared_rows` prepares them at the
   request (`MoveReload::SharedRowsRefused`) and again at activation
   (`ActivationRefusal::SharedRowsChanged`, through the existing gate), and
-  publication restates them at that cut. Remaining: wielded item art
-  publishes only when the catalog already holds Ambition's rows, and a
-  candidate without `ambition_rules` keeps the old tuning; both still log.
+  publication restates them at that cut. Wielded item art joined them the
+  same day (its product admits nothing in a composition whose catalog holds
+  none of Ambition's art). A candidate without `ambition_rules` still keeps
+  the old tuning with a log: the reload fixtures compile partial packs
+  (a probe moveset) and rely on it, so refusing it is a contract change,
+  not a repair.
 - The SDK/demo reload path needs coherent publication of prepared domain
   products as well as App-owned selection. The bounded cut below completes
   that contract. Support for restated schemas inside a live session remains

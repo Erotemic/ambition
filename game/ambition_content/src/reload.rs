@@ -1160,7 +1160,39 @@ fn shared_row_products() -> Vec<ambition_platformer2d::content::live_reload::Res
             ambition_platformer2d::world::rooms::GATE_PORTALS_SCHEMA,
             move |registry, pack| registry.state(provider, &crate::gate_portals::lowered_gate_portals(pack)),
         ),
+        #[cfg(feature = "render")]
+        wielded_item_art_product(),
     ]
+}
+
+/// The wielded item art restates Ambition's rows of the over-hand catalog,
+/// which the renderer reads each frame. A composition whose catalog holds
+/// none of Ambition's art gets none from a reload.
+#[cfg(feature = "render")]
+fn wielded_item_art_product() -> ambition_platformer2d::content::live_reload::Restater {
+    use ambition_platformer2d::content::live_reload::{Commit, Restater};
+    use ambition_render::rendering::WieldedItemVisualCatalog;
+    let provider = crate::AMBITION_CONTENT_PROVIDER;
+    let schema = ambition_items::content_schema::wielded_item_art::WIELDED_ITEM_ART_SCHEMA;
+    let prepare = move |world: &bevy::ecs::world::World,
+                        pack: &ambition_content_pack::PreparedContentPack|
+          -> Result<Commit, String> {
+        let Some(catalog) = world.get_resource::<WieldedItemVisualCatalog>().filter(|catalog| catalog.states(provider))
+        else {
+            return Ok(Box::new(|_: &mut bevy::ecs::world::World, _: &ambition_content_pack::PreparedContentPack| {}));
+        };
+        let specs = if ambition_items::content_schema::wielded_item_art::lowered_wielded_item_art(pack).is_some() {
+            crate::items::wielded_visuals::specs(pack)
+        } else {
+            Default::default()
+        };
+        let mut copy = catalog.clone();
+        copy.state(provider, specs).map_err(|problem| format!("its `{schema}` rows refuse it: {problem}"))?;
+        Ok(Box::new(move |world: &mut bevy::ecs::world::World, _: &ambition_content_pack::PreparedContentPack| {
+            world.insert_resource(copy);
+        }))
+    };
+    Restater { schemas: vec![schema], prepare: std::sync::Arc::new(prepare) }
 }
 
 /// Would every owner of a shared catalog admit the candidate's rows against
@@ -1217,38 +1249,12 @@ fn publish_held_item_art(
     manifest.state(crate::AMBITION_CONTENT_PROVIDER, entries);
 }
 
-/// The wielded item art restates Ambition's rows of the over-hand catalog,
-/// which the renderer reads each frame. A composition whose catalog holds none
-/// of Ambition's art gets none from a reload.
+/// The wielded item art (see `wielded_item_art_product`).
 fn publish_wielded_item_art(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    #[cfg(not(feature = "render"))]
-    let _ = (world, pack);
-    #[cfg(feature = "render")]
-    publish_wielded_item_art_rows(world, pack);
-}
-
-#[cfg(feature = "render")]
-fn publish_wielded_item_art_rows(
-    world: &mut bevy::ecs::world::World,
-    pack: &ambition_content_pack::PreparedContentPack,
-) {
-    let specs = if ambition_items::content_schema::wielded_item_art::lowered_wielded_item_art(pack).is_some() {
-        crate::items::wielded_visuals::specs(pack)
-    } else {
-        Default::default()
-    };
-    let Some(mut catalog) = world
-        .get_resource_mut::<ambition_render::rendering::WieldedItemVisualCatalog>()
-        .filter(|catalog| catalog.states(crate::AMBITION_CONTENT_PROVIDER))
-    else {
-        return;
-    };
-    if let Err(problem) = catalog.state(crate::AMBITION_CONTENT_PROVIDER, specs) {
-        bevy::log::error!("the reload keeps Ambition's wielded item art: {problem}");
-    }
+    publish_shared_rows(world, pack, ambition_items::content_schema::wielded_item_art::WIELDED_ITEM_ART_SCHEMA);
 }
 
 /// The worn gear restates Ambition's rows of the gear manifest, which the

@@ -1881,6 +1881,23 @@ reach Card Shark before the next throw. The bite and the card use
 different poses. Both attacks reached Scout from either side on Hard.
 [Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/western-monster-combat-2026-12-12.md).
 
+## Power Creeps
+
+The five Sandbox rooms show the family's progression. I pulls its
+head back and snaps. II raises one paw for its rake or drops low
+for a rush. III alternates forepaws in its standing attack. IV rears
+before Thunderclap or leaps with both paws extended. V follows its
+slam with a low discharge, uses its paws on landing, and charges a
+bolt in its mouth before firing along a fixed path.
+
+The move and its art now use the same attack frames in the running
+game. The wing pounces reach the floor before their recovery frames.
+Scout can double jump over IV and turn for a hit. V keeps its stride
+if it chooses a running attack. A step away from
+the pounce draws the breath. Scout can run past the locked path while
+the shot is in flight and reach the dragon during the recovery.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/power-creep-combat-2026-12-12.md).
+
 ## Steppe Wolf and Aurochs
 
 The Steppe Wolf crouches, springs forward, and bites. In First Farmers of

@@ -1726,7 +1726,11 @@
                 visual: Some("lightning"),
                 flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
                     max_lifetime: 1.25, half_extent: (18.0, 7.0), boomerang_return_s: None)),
-                discharge: Some((muzzle: Offset(x: 0.978, y: -0.196), recoil: 0.0)),
+                discharge: Some((
+                    muzzle: Offset(x: 0.978, y: -0.196),
+                    recoil: 0.0,
+                    fire_sfx: Some("ability.lightning.release"),
+                )),
                 refire_s: 0.5, max_live: Some(1),
             ))),
         ),

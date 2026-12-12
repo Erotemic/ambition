@@ -46,6 +46,13 @@ prepared and ready. It includes owner, schema/version, source/provenance and
 relevant prerequisites. Do not advertise a schema as executable behavior. Do not
 build a generic runtime service locator to implement a read-only catalog.
 
+*Checked 2026-12-12; held for a consumer.* Per-domain projections exist:
+installed script ports (`script_port_reference`, read from
+`script_ports()`), installed technique support (`TechniqueSupport`), LDtk
+entity/field inspection (`tools/ambition_ldtk_tools`), and moves
+(`tools/ambition_moveset_inspector`). No authoring task has failed for want
+of a cross-domain discovery record, so none is built.
+
 ## A2 - semantic inspection before mutation
 
 The [sprite publication receipt](sprite-bundle-publication.md) records the
@@ -634,6 +641,11 @@ Across backends, apply with explicit expected revisions and a recoverable staged
 protocol. Validate the complete new content revision before publication. An
 incremental cache is an optimization of canonical preparation, not an alternate
 acceptance authority; invalidation follows dependency identity and tool versions.
+
+*Checked 2026-12-12; held for a consumer.* Preparation resolves typed
+references forward (for example a boss's `retreat_scene` and `intro_scene`
+against `cutscene_library`) and refuses a missing one, naming the field.
+No reverse query or rename plan exists, and no rename has yet needed one.
 
 ## Trust, publication and runtime limits
 

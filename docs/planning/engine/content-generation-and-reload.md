@@ -638,26 +638,19 @@ stayed; unworn, the same drop retired it.
   the home body (an empty kit, named after the id, reported). Refusing it is a
   session-admission question: the session then has no body to drive. Filed as
   [Q198](../awaiting-maintainer-decision.md#q198--what-does-a-session-do-when-its-starting-character-is-not-prepared).
-- **Ambition's reload still publishes after selection, and swallows refusals.**
-  Measured 2026-12-12 in `game/ambition_content/src/reload.rs`: the
-  `PACK_DERIVED_FAMILIES` publishers run at activation with the candidate
-  already selected and cannot refuse. Projectile looks, wielded item art, the
-  rules file, prop sheets, platform looks, gate portals and motion
-  techniques log "the reload keeps Ambition's …" when the owner refuses a
-  row (another provider's id), so the new pack is selected beside the old
-  product: the N/N+1 mix the SDK route's steps 1–3 removed. The same
-  domains already have owner products in `content/live_reload.rs`
-  (`Restater` with `prepare`/`Commit`), but their constructors take an
-  `EmbeddedPack`, and their `Commit` installs a copy made at admission. This
-  route admits at request time and activates later (shell preparation), in
-  an App that also runs the demos' own watches, so a copy taken at
-  admission could overwrite a foreign change made before activation.
-  **Route:** build those Restaters per provider (no `EmbeddedPack`), prepare
-  them in `admit_candidate` so a refusing owner refuses the request, and
-  prepare again at activation against the World as it then is; a refusal
-  there takes the existing `ShellActivationGates` refusal path, not a log.
-  The domain list then has one home, and `PACK_DERIVED_FAMILIES` keeps only
-  Ambition's own families.
+- **Ambition's reload refuses a shared row before selection** (landed
+  2026-12-12). Projectile looks, prop sheets, platform looks, motion
+  techniques and gate portals used to log an owner's refusal at activation
+  ("the reload keeps Ambition's …") with the candidate already selected.
+  They are now the owners' `Restater` products, built per provider
+  (`Restater::projectile_looks`, `prop_sheets`, `platform_looks`, and
+  `Restater::rows_in` for a game's own shared catalog), which the embedded
+  packs' watches use too. `candidate_shared_rows` prepares them at the
+  request (`MoveReload::SharedRowsRefused`) and again at activation
+  (`ActivationRefusal::SharedRowsChanged`, through the existing gate), and
+  publication restates them at that cut. Remaining: wielded item art
+  publishes only when the catalog already holds Ambition's rows, and a
+  candidate without `ambition_rules` keeps the old tuning; both still log.
 - The SDK/demo reload path needs coherent publication of prepared domain
   products as well as App-owned selection. The bounded cut below completes
   that contract. Support for restated schemas inside a live session remains

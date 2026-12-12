@@ -159,6 +159,10 @@ pub enum MoveReload {
     /// candidate's row would erase the other provider's; refusing is the only
     /// answer that loses nothing. See [`candidate_cutscene_ownership`].
     CutsceneOwnershipRefused(String),
+    /// An owner of a catalog Ambition shares with other providers refuses the
+    /// candidate's rows (an id another provider holds). Nothing was staged.
+    /// See [`candidate_shared_rows`].
+    SharedRowsRefused(String),
     /// The candidate breaks a reference the unchanged world or another family
     /// holds (a room whose `entry_cutscene` names a script the candidate no
     /// longer has, a quest step naming a boss that does not exist, a boss phase
@@ -385,6 +389,9 @@ pub(crate) fn publish_candidate(
     }
     if let Err(error) = candidate_cutscene_ownership(world, candidate.pack()) {
         return MoveReload::CutsceneOwnershipRefused(error);
+    }
+    if let Err(error) = candidate_shared_rows(world, candidate.pack()) {
+        return MoveReload::SharedRowsRefused(error);
     }
     let pack = candidate.into_pack();
     let outcome = reload_move_tables_from(world, &pack);
@@ -1127,17 +1134,68 @@ pub(crate) fn candidate_quest_book(
 /// as the engine's generic shot. Only Ambition's rows are restated: other
 /// providers register looks into the same catalog. A row whose id another
 /// provider owns is refused, and the catalog keeps generation N's rows.
+/// Ambition's rows of the catalogs it shares with other providers: the owners'
+/// products (`Restater`), not a copy of their rules. A refusing owner refuses
+/// the request at admission and the route at activation
+/// ([`candidate_shared_rows`]), so the publication below is admitted at the
+/// same cut and cannot refuse.
+fn shared_row_products() -> Vec<ambition_platformer2d::content::live_reload::Restater> {
+    use ambition_platformer2d::content::live_reload::Restater;
+    let provider = crate::AMBITION_CONTENT_PROVIDER;
+    vec![
+        Restater::projectile_looks(provider),
+        Restater::prop_sheets(provider),
+        #[cfg(feature = "render")]
+        Restater::platform_looks(provider),
+        Restater::rows_in::<ambition_projectiles::MotionTechniqueCatalog>(
+            ambition_projectiles::content_schema::MOTION_TECHNIQUES_SCHEMA,
+            move |catalog, pack| {
+                catalog.state(
+                    provider,
+                    &ambition_projectiles::content_schema::lowered_motion_techniques(pack).cloned().unwrap_or_default(),
+                )
+            },
+        ),
+        Restater::rows_in::<ambition_platformer2d::world::rooms::GatePortalRegistry>(
+            ambition_platformer2d::world::rooms::GATE_PORTALS_SCHEMA,
+            move |registry, pack| registry.state(provider, &crate::gate_portals::lowered_gate_portals(pack)),
+        ),
+    ]
+}
+
+/// Would every owner of a shared catalog admit the candidate's rows against
+/// the World as it is now? Asked at the request and again at the activation.
+pub(crate) fn candidate_shared_rows(
+    world: &bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) -> Result<(), String> {
+    for product in shared_row_products() {
+        (product.prepare)(world, pack).map(drop)?;
+    }
+    Ok(())
+}
+
+/// Publish the product for `schema`. A reload's gate admitted it at this
+/// cut; the build's first statement has no gate, and a refusal there (a
+/// content bug: another provider holds the id) is logged and leaves the rows
+/// out.
+fn publish_shared_rows(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+    schema: &str,
+) {
+    for product in shared_row_products().into_iter().filter(|product| product.schemas.contains(&schema)) {
+        if let Err(problem) = product.restate(world, pack) {
+            bevy::log::error!("Ambition's `{schema}` rows were refused: {problem}");
+        }
+    }
+}
+
 fn publish_projectile_looks(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let looks = ambition_projectiles::content_schema::lowered_projectile_looks(pack).cloned().unwrap_or_default();
-    let stated = world
-        .get_resource_or_insert_with(ambition_projectiles::ProjectileVisualCatalog::default)
-        .state(crate::AMBITION_CONTENT_PROVIDER, &looks);
-    if let Err(problem) = stated {
-        bevy::log::error!("the reload keeps Ambition's projectile looks: {problem}");
-    }
+    publish_shared_rows(world, pack, ambition_projectiles::content_schema::PROJECTILE_VISUALS_SCHEMA);
 }
 
 /// The held item art restates Ambition's rows of the render manifest, and the
@@ -1245,58 +1303,31 @@ fn publish_ambition_tuning(
 
 /// The prop sheets restate Ambition's rows, and their sheets are loaded
 /// again, so the room the reload builds draws its props from the new rows.
-/// Another provider's kind is refused, and the reload keeps Ambition's rows.
+/// Another provider's kind refuses the reload ([`candidate_shared_rows`]).
 fn publish_prop_sheets(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    use ambition_platformer2d::game_assets::restate_prop_sheet_rows;
-    let rows = ambition_sprite_sheet::prop_sheets::lowered_prop_sheets(pack).cloned().unwrap_or_default();
-    if let Err(problem) = restate_prop_sheet_rows(world, crate::AMBITION_CONTENT_PROVIDER, &rows) {
-        bevy::log::error!("the reload keeps Ambition's prop sheets: {problem}");
-    }
+    publish_shared_rows(world, pack, ambition_sprite_sheet::prop_sheets::PROP_SHEETS_SCHEMA);
 }
 
 /// The platform looks restate Ambition's rows, which the renderer reads each
-/// frame. Another provider's kind is refused, and the reload keeps
-/// Ambition's looks.
+/// frame. Another provider's kind refuses the reload
+/// ([`candidate_shared_rows`]).
 fn publish_platform_looks(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    #[cfg(not(feature = "render"))]
-    let _ = (world, pack);
-    #[cfg(feature = "render")]
-    publish_platform_look_rows(world, pack);
-}
-
-#[cfg(feature = "render")]
-fn publish_platform_look_rows(
-    world: &mut bevy::ecs::world::World,
-    pack: &ambition_content_pack::PreparedContentPack,
-) {
-    use ambition_render::rendering::moving_platforms::PlatformLooks;
-    let rows = ambition_sprite_sheet::prop_sheets::lowered_platform_looks(pack).cloned().unwrap_or_default();
-    let stated = world.get_resource_or_insert_with(PlatformLooks::default).state(crate::AMBITION_CONTENT_PROVIDER, &rows);
-    if let Err(problem) = stated {
-        bevy::log::error!("the reload keeps Ambition's platform looks: {problem}");
-    }
+    publish_shared_rows(world, pack, ambition_sprite_sheet::prop_sheets::PLATFORM_LOOKS_SCHEMA);
 }
 
 /// The gate portals restate Ambition's rows of the registry. Another
-/// provider's zone is refused, and the reload keeps Ambition's portals.
+/// provider's zone refuses the reload ([`candidate_shared_rows`]).
 pub(crate) fn publish_gate_portals(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    use ambition_platformer2d::world::rooms::GatePortalRegistry;
-    let rows = crate::gate_portals::lowered_gate_portals(pack);
-    let stated = world
-        .get_resource_or_insert_with(GatePortalRegistry::default)
-        .state(crate::AMBITION_CONTENT_PROVIDER, &rows);
-    if let Err(problem) = stated {
-        bevy::log::error!("the reload keeps Ambition's gate portals: {problem}");
-    }
+    publish_shared_rows(world, pack, ambition_platformer2d::world::rooms::GATE_PORTALS_SCHEMA);
 }
 
 /// The gate network is replaced whole: it is one game's network. The live
@@ -1320,20 +1351,13 @@ pub(crate) fn publish_gate_directory(
 }
 
 /// The techniques restate Ambition's rows of the catalog, which other
-/// providers may fill too; another provider's id is refused, and the reload
-/// keeps Ambition's techniques.
+/// providers may fill too; another provider's id refuses the reload
+/// ([`candidate_shared_rows`]).
 fn publish_motion_techniques(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let techniques =
-        ambition_projectiles::content_schema::lowered_motion_techniques(pack).cloned().unwrap_or_default();
-    let stated = world
-        .get_resource_or_insert_with(ambition_projectiles::MotionTechniqueCatalog::default)
-        .state(crate::AMBITION_CONTENT_PROVIDER, &techniques);
-    if let Err(problem) = stated {
-        bevy::log::error!("the reload keeps Ambition's motion techniques: {problem}");
-    }
+    publish_shared_rows(world, pack, ambition_projectiles::content_schema::MOTION_TECHNIQUES_SCHEMA);
 }
 
 pub(crate) fn publish_autoplay_profiles(
@@ -1962,6 +1986,10 @@ pub fn request_reload(
         discard_staged_reload(world);
         return ReloadRequest::Refused(MoveReload::CutsceneOwnershipRefused(error));
     }
+    if let Err(error) = candidate_shared_rows(world, &pack) {
+        discard_staged_reload(world);
+        return ReloadRequest::Refused(MoveReload::SharedRowsRefused(error));
+    }
     if let Err(errors) = candidate_content_graph(world, &pack) {
         discard_staged_reload(world);
         return ReloadRequest::Refused(MoveReload::ContentGraphRefused(errors));
@@ -2337,6 +2365,9 @@ pub enum ActivationRefusal {
     /// Another provider holds a cutscene id the candidate would publish
     /// (`candidate_cutscene_ownership`).
     CutsceneOwnershipChanged(String),
+    /// Another provider claimed a row of a shared catalog the candidate would
+    /// state (`candidate_shared_rows`).
+    SharedRowsChanged(String),
     /// A sheet table that changes mechanics was published after the candidate
     /// bound its cast to the one before it (`PendingGeneration::sheets`).
     SheetMechanicsChanged,
@@ -2354,6 +2385,11 @@ impl std::fmt::Display for ActivationRefusal {
                 f,
                 "another provider claimed a cutscene id while the transaction was in \
                  flight, and publishing would overwrite it ({why})"
+            ),
+            Self::SharedRowsChanged(why) => write!(
+                f,
+                "another provider claimed a row of a shared catalog while the transaction \
+                 was in flight ({why})"
             ),
             Self::SheetMechanicsChanged => write!(
                 f,
@@ -2375,6 +2411,9 @@ pub fn activation_refusal(world: &bevy::ecs::world::World) -> Option<ActivationR
     }
     if let Err(why) = candidate_cutscene_ownership(world, &pending.pack) {
         return Some(ActivationRefusal::CutsceneOwnershipChanged(why));
+    }
+    if let Err(why) = candidate_shared_rows(world, &pending.pack) {
+        return Some(ActivationRefusal::SharedRowsChanged(why));
     }
     if pending.sheets.is_some() && pending.sheets != sheet_mechanics(world) {
         return Some(ActivationRefusal::SheetMechanicsChanged);

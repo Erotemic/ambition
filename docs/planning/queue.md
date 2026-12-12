@@ -113,7 +113,7 @@ corrective rows (C1–C5) come before the campaigns (A–G).
 | B | Reconstructible, interruptible gameplay: the workshop raid, then a Western encounter. B1 done: a save inside the raid's arrival scene resumed with the raiders and no arrival; the arrival now replays from the started flag ([workshop raid](game/workshop-raid-simulation-and-staging.md#4-camera-and-interruption)). B2 measured, no change: a save inside the brute's scene restarts the raid at its first wave and ends it with the one case. B3 measured, no change: the Marshal's fight (`frontier_ore_corral`) saved mid-fight comes back at full health; won, it is saved `Cleared` and the arena rebuilds him down at 0, so the fight does not restart (temporary probe, removed; the grille is not asserted) | ✅ measured 2026-12-12 |
 | C | XR4/ISL-3 cross-room transfer | after C |
 | D | Mechanical geometry and movement | after C |
-| E | Capability composition. Found by C3: a hosted demo's pack reload and Ambition's reload write the same provider-keyed registries; the gate now refuses a stale carried catalog (`000665ccf`). Next: the other composition checks of the brief (headless versus full, resources only one App initializes) | open |
+| E | Capability composition. Found by C3: a hosted demo's pack reload and Ambition's reload write the same provider-keyed registries; the gate now refuses a stale carried catalog (`000665ccf`). The SDK facade now exports `DomainDeclaration`/`RollbackRegistrar`, and the external consumer mounts its rewinding state with `.domain` instead of registering rows by hand. Next: the other composition checks of the brief (headless versus full, resources only one App initializes) | open |
 | F | Render/simulation boundaries | after C |
 | G | Measured latency and cost | after C |
 

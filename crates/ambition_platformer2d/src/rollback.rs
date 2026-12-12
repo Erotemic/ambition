@@ -10,6 +10,10 @@ use bevy::prelude::App;
 
 use crate::app::{host_status, HostStatus};
 
+/// A capability that rewinds declares its own rows: a game mounts it with
+/// `ModuleDraft::domain`, and the composition states those rows with each
+/// registrar it has.
+pub use ambition_platformer2d_core::snapshot::{DomainDeclaration, RollbackRegistrar};
 pub use ambition_platformer2d_core::snapshot::{
     checksum_bytes, cursor_checksum, decode_state, encode_state, put_bool, put_f32, put_i32,
     put_opt_str, put_str, put_u32, put_u64, put_u8, put_vec2, resolved_checksum, state_checksum,

@@ -670,8 +670,10 @@ avoid either strike and hit during recovery at full health. The
 gargoyle's rake passes below Scout on the raised Cistern footing.
 [Live review](enemy-patterns.md#woods-spider-and-gargoyle).
 
-**Spider traversal and ambush.** The Giant Spider's current kit covers a
-ground stalk, a fang lunge, and recovery. Add a wall approach and an
+**Spider traversal and ambush.** The Giant Spider stalks, lunges, and
+recovers on the ground. A short and a tall drop in the Cyclops review
+room confirmed the fall, soft landing, and hard landing poses in the
+game (sprite source `f9db8d02`). Add a wall approach and an
 upside-down wait where the room offers a ceiling. Use the crawler's
 surface contact for both. A drop needs a visible warning and landing
 area. Check that Scout can step clear and strike after the landing.

@@ -377,8 +377,13 @@ pub fn tick_ball_dash(
 /// Stand back up when the roll ends ([`RollEnd`]): a spin dash's roll when it
 /// runs out of speed, a jump's ball when it lands. Separate from the launch so
 /// a body that gains speed some other way (a booster, a slope) keeps rolling.
+/// The stand-up is the body's to admit (`try_resize_feet_planted`): under a
+/// ceiling lower than he stands, the ball keeps rolling and stands up where
+/// there is room.
+#[allow(clippy::type_complexity)]
 pub fn tick_rolling(
     mut commands: Commands,
+    collision: ambition_platformer2d::world::collision::CollisionWorld,
     mut bodies: Query<
         (
             Entity,
@@ -386,12 +391,15 @@ pub fn tick_rolling(
             &mut ae::BodyKinematics,
             &ae::BodyBaseSize,
             &Rolling,
+            &ambition_platformer2d::world::ResolvedMotionFrame,
+            Option<&ambition_platformer2d::platformer::lifecycle::InRoomInstance>,
         ),
     >,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
     let tuning = spin_dash_tuning(&packs);
-    for (entity, motion, mut kin, base, rolling) in &mut bodies {
+    let mut composed = ambition_platformer2d::world::collision::ComposedRooms::default();
+    for (entity, motion, mut kin, base, rolling, frame, room) in &mut bodies {
         let ambition_platformer2d::actor::MotionModel::SurfaceMomentum(m) = motion else {
             continue;
         };
@@ -406,8 +414,20 @@ pub fn tick_rolling(
             RollEnd::Slow => speed < tuning.exit_speed,
             RollEnd::Landing => matches!(m.state, ae::SurfaceMotion::Riding { .. }),
         };
-        if ends {
-            kin.canonical_size = base.base_size;
+        if !ends {
+            continue;
+        }
+        // The walls as this body meets them. No live room (a bare test app):
+        // nothing to clear.
+        let stood = match composed.solids_for(&collision, room, entity) {
+            Some(solids) => ae::try_resize_feet_planted(&mut kin, base.base_size, &solids, frame.down(),
+                |block| matches!(block.kind, ae::BlockKind::Solid)),
+            None => {
+                kin.canonical_size = base.base_size;
+                true
+            }
+        };
+        if stood {
             commands.entity(entity).remove::<Rolling>();
         }
     }

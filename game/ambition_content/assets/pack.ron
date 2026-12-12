@@ -95,6 +95,7 @@
         (path: "data/movesets/desert_skirmisher.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_frost_sword.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_shaman.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/dwarf_guard.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_forest_spear.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_brute_maul.ron", schema: "moveset", version: 1),
         (path: "data/movesets/treant.ron", schema: "moveset", version: 1),

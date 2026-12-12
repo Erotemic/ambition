@@ -524,6 +524,13 @@ staff. Scout can step inside the circle to attack or step away from
 the close staff knock.
 [Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
 
+**Dwarf Guard.** The resident raises a gauntlet for a planted blow. It uses
+a short forearm drive from a run. Both town placements block the same
+three strikes before the Guard retaliates. Scout can step out of the
+planted blow, return for a counter, and defeat the Guard at full health
+in the Sandbox.
+[Live review](enemy-patterns.md#dwarf-guard).
+
 **Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
 and claws for damage. Both used to harm Scout with their body before
 their visible attacks could hit. The CompSci-gnathus plants before its

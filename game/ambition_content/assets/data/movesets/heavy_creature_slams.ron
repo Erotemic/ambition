@@ -2,6 +2,43 @@
     schema_version: 1,
     entities: [
         (
+            id: "living_statue",
+            contracts: (moveset: Some((
+                verbs: {"attack": "marble_fall"},
+                moves: [(
+                    id: "marble_fall",
+                    display_name: Some("Marble Fall"),
+                    clip: (clip: "marble_fall", fallbacks: ["attack_side"]),
+                    duration_s: 2.10,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.95, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.60, end_s: 1.10, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.95, end_s: 1.10, tag: Active, motion_scale: 0.0, volumes: [
+                            (
+                                shape: Rect(offset: (87.0, 48.5), half_extents: (18.0, 10.5)),
+                                damage: 4, knockback: 235.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.22)), depicted_by_owner: true,
+                            ), (
+                                shape: Rect(offset: (149.0, 38.0), half_extents: (20.0, 11.0)),
+                                damage: 4, knockback: 235.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.22)), depicted_by_owner: true,
+                            ), (
+                                shape: Rect(offset: (171.0, 12.0), half_extents: (15.0, 13.0)),
+                                damage: 4, knockback: 235.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.22)), depicted_by_owner: true,
+                            ),
+                        ]),
+                        (start_s: 1.10, end_s: 2.10, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.95, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "kraken_arm",
             contracts: (moveset: Some((
                 verbs: {"attack": "kraken_deck_slam"},

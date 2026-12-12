@@ -248,6 +248,35 @@ fn independent_bodies_keep_their_geometry_and_depth_on_the_same_link() {
 }
 
 #[test]
+fn the_capture_includes_art_above_a_parented_body_picture() {
+    let mut app = warm_app();
+    let body = spawn_body(&mut app, PieceBudget::COMPOSED, 300.0, authored_entry());
+    let joint = app.world_mut().spawn((
+        Transform::from_xyz(0.0, 40.0, 0.0),
+        ChildOf(body),
+    )).id();
+    app.world_mut().spawn((
+        Sprite::from_color(Color::WHITE, Vec2::splat(20.0)),
+        Transform::from_xyz(0.0, 24.0, 0.0),
+        ChildOf(joint),
+    ));
+    app.update();
+    app.update();
+
+    let world = app.world_mut();
+    let mut captures = world.query_filtered::<(&Camera, &Transform, &Projection), With<PortalCarryCamera>>();
+    let (_, pose, projection) = captures.iter(world).find(|(camera, _, _)| camera.is_active).unwrap();
+    let Projection::Orthographic(projection) = projection else {
+        panic!("The carry camera must have an orthographic projection");
+    };
+    let ScalingMode::Fixed { height, .. } = projection.scaling_mode else {
+        panic!("The carry camera must have a fixed chart");
+    };
+    let top = world.get::<Transform>(body).unwrap().translation.y + 40.0 + 24.0 + 10.0;
+    assert!(pose.translation.y + height * 0.5 >= top);
+}
+
+#[test]
 fn equal_depth_families_keep_distinct_exit_depths() {
     let mut app = warm_app();
     let mut visuals = [

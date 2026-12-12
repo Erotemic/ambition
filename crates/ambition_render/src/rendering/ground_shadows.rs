@@ -39,7 +39,7 @@ use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxTheme, RoomDressing
 use super::presented_bodies::{PresentedBodies, PresentedBodyKey};
 use super::primitives::RoomVisual;
 use super::retained_entities::RetainedEntities;
-use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+use super::sprite_frame::PreparedSpriteFrame;
 
 /// How far over the ground a body still has a shadow, in world units.
 pub const REACH: f32 = 150.0;
@@ -137,7 +137,7 @@ pub(crate) fn sync_ground_shadows(
     allowed: Option<Res<GroundShadowRooms>>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut shadows: Query<(&mut Transform, WorldSpriteRaster), With<GroundShadow>>,
+    mut shadows: Query<(&mut Transform, &mut PreparedSpriteFrame), With<GroundShadow>>,
     mut retained: Local<RetainedEntities<PresentedBodyKey>>,
 ) {
     let scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
@@ -178,21 +178,20 @@ pub(crate) fn sync_ground_shadows(
         return;
     };
     for (key, (at, shape, color, image)) in wanted {
-        if let Some((mut transform, mut art)) = retained.get(&key).and_then(|entity| shadows.get_mut(*entity).ok()) {
+        if let Some((mut transform, art)) = retained.get(&key).and_then(|entity| shadows.get_mut(*entity).ok()) {
             if transform.translation != at {
                 transform.translation = at;
             }
-            art.edit(|sprite| {
-                if sprite.image != image {
-                    sprite.image = image;
-                }
-                if sprite.custom_size != Some(shape) {
-                    sprite.custom_size = Some(shape);
-                }
-                if sprite.color != color {
-                    sprite.color = color;
-                }
-            });
+            let mut sprite = art.map_unchanged(|frame| &mut frame.raster);
+            if sprite.image != image {
+                sprite.image = image;
+            }
+            if sprite.custom_size != Some(shape) {
+                sprite.custom_size = Some(shape);
+            }
+            if sprite.color != color {
+                sprite.color = color;
+            }
             continue;
         }
         let entity = commands.spawn_session_scoped(
@@ -203,7 +202,7 @@ pub(crate) fn sync_ground_shadows(
                     custom_size: Some(shape),
                     color,
                     ..default()
-                }).with_plane(),
+                }),
                 Transform::from_translation(at),
                 GroundShadow,
                 RoomVisual,

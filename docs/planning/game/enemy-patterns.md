@@ -880,6 +880,87 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_paper_tige
   --player-holds left+attack+aim_left@166 --player-holds left@167 --player-holds none@176
 ```
 
+## Living Statue
+
+The old slam passed over a Scout who stood on the same floor.
+Body contact dealt the first damage in that take. The Statue now
+rocks back on its plinth, falls forward, and stays down before it
+stands again. Its shoulder and head deal damage during the impact.
+It can resist interruption as it falls. The body can touch Scout
+without dealing damage outside the strike.
+
+On Hard, the fall dealt 8 HP from both sides at tick 107 in the
+Sandbox. The shoulder hit at an 80-pixel offset. The face hit at
+145 pixels. The shoulder also hit in the Sculpture Garden. Scout
+jumped over the shoulder, landed at the base, and hit at tick 138
+with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_living_statue player target/marble-fall.png 864x486 \
+  --player-at 560,369@40 --at-tick 71 --frames 29 --stride 3 \
+  --player-holds jump@94 --player-holds none@108 --player-holds left@120 \
+  --player-holds left+attack+aim_left@136 --player-holds left@137 --player-holds none@141
+```
+
+## Brush Knight and Squelch
+
+The Brush Knight draws the brush behind its helmet. It takes a short
+step and sweeps down with the paint on the bristles. The bristles use
+four contact poses through the sweep. The Knight holds the brush low
+before it resets. The old strike used a separate cone and also dealt
+damage through body contact.
+
+Squelch draws back both arms, then extends its hands. The two contact
+regions follow the hands in the existing rig. Squelch stops when it
+starts the strike and steps back after recovery.
+
+Both attacks hit a stationary Scout in the Sculpture Garden. On
+Hard in the Sandbox, the Knight dealt 6 HP from each side. Squelch
+dealt 2 HP from each side. Scout stepped clear and countered the
+Knight at tick 206 and Squelch at tick 127 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_brush_knight player target/brush-sweep.png 864x486 \
+  --player-at 561.1363,370@40 --at-tick 128 --frames 30 --stride 3 \
+  --player-holds right@153 --player-holds none@170 --player-holds left@182 \
+  --player-holds left+attack+aim_left@204 --player-holds left@205 --player-holds none@213
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_squelch player target/squelch-swipe.png 864x486 \
+  --player-at 538,367@40 --at-tick 78 --frames 22 --stride 3 \
+  --player-holds right@91 --player-holds none@100 --player-holds left@112 \
+  --player-holds left+attack+aim_left@125 --player-holds left@126 --player-holds none@134
+```
+
+## Resonant Reach
+
+War Drum taps its skin with the rear mallet. The front mallet comes
+down a beat later and leaves a small patch of dust. Only the front
+mallet's strike does damage. Discord Note pulls its heads apart, dives,
+then claps them. The burst at the clap can hit. The old Note dealt
+body damage before its attack arrived. Feedback Wail draws in its
+speaker cone and fires one sound ring from it. The ring travels along
+the aimed path. The Wail slows down during recoil.
+
+On Hard, the Drum's mallet, the Note's clap, and the Wail's ring hit
+in the Resonant Reach. The ring hit a Scout on the middle chime
+platform. It missed a Scout who fell away from the initial aim. All
+three attacks also hit from both sides in the Sandbox. Scout stepped
+clear and countered the Drum at tick 202 and the Note at tick 183.
+Scout jumped the ring and hit the Wail at tick 114. Scout kept
+full health through each return hit.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_war_drum player target/downbeat.png 864x486 \
+  --player-at 567.5066,374@40 --at-tick 118 --frames 31 --stride 3 \
+  --player-holds right@145 --player-holds none@161 --player-holds left@175 \
+  --player-holds left+attack+aim_left@200 --player-holds left@201 --player-holds none@208
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_resonant_reach player target/resonant-wail.png 864x486 \
+  --player-at 1614.7883,519.1614@40 --at-tick 55 --frames 20 --stride 3
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_feedback_wail player target/wail-counter.png 864x486 \
+  --player-at 550.78845,362@40 --at-tick 62 --frames 24 --stride 3 \
+  --player-holds left@86 --player-holds left+jump@87 --player-holds left@101 \
+  --player-holds left+attack+aim_left@112 --player-holds left@113 --player-holds none@119
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

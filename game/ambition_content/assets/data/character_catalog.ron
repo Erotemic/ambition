@@ -14285,7 +14285,10 @@
                 attack_range: 300.0,
                 patrol_effort: 0.2,
                 chase_effort: 0.65,
-                ranged_volley: Some((windup_s: 0.50, firing_s: 0.0, recovery_s: 0.95)),
+                ranged_volley: Some((
+                    windup_s: 0.50, firing_s: 0.0, recovery_s: 0.95,
+                    aim: Level(height_tolerance_px: 12.0),
+                )),
                 tactics: (backs_out_of_melee_gap: true),
             )),
             cues: (tell: Some("enemy.pirate_lookout.tell")),

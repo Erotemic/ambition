@@ -18,7 +18,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Role | Threat | Response | Next experiment |
 |---|---|---|---|
 | Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
-| Moor scavenger | Gun-sword shot after a planted aim | Leave the aim lane and close during recoil | Approach from the upper path |
+| Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
 | Veteran swordsman (proposed) | Parry, riposte and a choice of cuts | Bait the defense; vary attack timing | Reuse shared guard and strike paths |
@@ -179,6 +179,29 @@ From `247.8724,376@40`, Scout held right on ticks 44–80 and pressed
 attack on ticks 55, 72, 89 and 106. The Raider took hits at ticks 57
 and 113 and hit back at tick 99. The Spearman reached Scout at tick
 230 after Scout held his position.
+
+### Scavenger shot lane
+
+In the west pair, the second Scavenger once aimed left but fired up and
+right when Scout crossed close to it. The Scavenger now locks a level
+direction. The held gun and the sword use that direction through release.
+The gun still kicks the Scavenger away from the shot.
+
+On Hard, the second Scavenger hit stationary Scout for 4 HP from each
+side. From `848,616@40`, Scout jumped behind its gun during the warning.
+The sword traveled right at tick 122. Scout hit the Scavenger at tick 140
+with full health. The plane take shows the escape and counter. The
+orthographic take shows the sword hit Scout at floor height. Scout
+defeated both west Scavengers at full health by crossing the shots
+and following their recoil. The last hit was at tick 512 on Hard.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_moor player target/scavenger-lane.png 864x486 \
+  --renderer plane --player-at 848,616@40 --at-tick 84 --frames 35 --stride 3 \
+  --player-holds jump@89 --player-holds left+jump@90 --player-holds jump@109 --player-holds none@110 \
+  --player-holds aim_left+attack@123 --player-holds none@124
+```
 
 ## Fighter review
 

@@ -1048,7 +1048,6 @@
         ),
         "scarab_beetle_shove": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.4, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 120.0)),
         ),
         // Feature Creep: elaborate attachments and a long piston strike.
         "feature_creep_piston": (
@@ -10861,7 +10860,6 @@
                 tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "beetle"],
         barks: (
             on_hit: ["Click! Mind the ball!", "Not the ball!"],

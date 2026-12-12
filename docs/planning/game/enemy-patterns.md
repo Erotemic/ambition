@@ -1260,6 +1260,24 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_industrial_ag
   --player-holds aim_down+attack@207 --player-holds none@208
 ```
 
+## Scarab Beetle
+
+The beetle braces behind the ball, shoves it forward, and stops.
+The strike follows the ball while it rolls. Scout can touch the
+beetle or ball between attacks without taking damage.
+
+On Hard, the ball took 2 HP at tick 166 in Aksum and Kush and
+at tick 148 in the Nile Valley. These hits came from opposite
+directions. In Aksum and Kush, Scout jumped over the ball and
+hit downward at tick 180 with full HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_aksum_and_kush player target/scarab-roll.png 864x486 \
+  --player-at 2055,551.99994@40 --at-tick 143 --frames 16 --stride 3 \
+  --player-holds jump@154 --player-holds none@162 \
+  --player-holds aim_down+attack@175 --player-holds none@176
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

@@ -110,6 +110,35 @@
             ))),
         ),
         (
+            id: "scarab_beetle",
+            contracts: (moveset: Some((
+                verbs: {"attack": "ball_shove"},
+                moves: [(
+                    id: "ball_shove",
+                    display_name: Some("Ball Shove"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.10,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.42, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.42, end_s: 0.61, tag: Active, volumes: [(
+                            shape: Circle(offset: (34.0, 2.0), radius: 11.5),
+                            damage: 1, knockback: 152.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.61, end_s: 1.10, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.39, kind: Impulse(local: (232.0, 0.0), mode: SetSide)),
+                        (at_s: 0.39, kind: HoldVelocity(seconds: 0.22)),
+                        (at_s: 0.42, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.61, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "silk_moth",
             contracts: (moveset: Some((
                 verbs: {"attack": "head_dive", "attack_air": "head_dive"},

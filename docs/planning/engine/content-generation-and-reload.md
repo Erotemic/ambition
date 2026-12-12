@@ -636,7 +636,8 @@ stayed; unworn, the same drop retired it.
 
 - **The home body of an unprepared starting id.** `session::setup` still builds
   the home body (an empty kit, named after the id, reported). Refusing it is a
-  session-admission question: the session then has no body to drive.
+  session-admission question: the session then has no body to drive. Filed as
+  [Q198](../awaiting-maintainer-decision.md#q198--what-does-a-session-do-when-its-starting-character-is-not-prepared).
 - The SDK/demo reload path needs coherent publication of prepared domain
   products as well as App-owned selection. The bounded cut below completes
   that contract. Support for restated schemas inside a live session remains

@@ -1,0 +1,98 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "bookworm",
+            contracts: (moveset: Some((
+                verbs: {"attack": "page_chomp"},
+                moves: [(
+                    id: "page_chomp",
+                    display_name: Some("Page Chomp"),
+                    clip: (clip: "page_chomp", fallbacks: ["attack_side"]),
+                    duration_s: 0.90,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.45, end_s: 0.50, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (25.5, 3.5), half_extents: (5.5, 4.0)),
+                            damage: 1, knockback: 104.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.50, end_s: 0.55, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (22.5, 1.0), half_extents: (5.5, 3.5)),
+                            damage: 1, knockback: 104.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.55, end_s: 0.90, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.45, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "red_herring",
+            contracts: (moveset: Some((
+                verbs: {"attack": "herring_dart", "attack_air": "herring_dart"},
+                moves: [(
+                    id: "herring_dart",
+                    display_name: Some("Herring Dart"),
+                    clip: (clip: "herring_dart", fallbacks: ["attack_side"]),
+                    duration_s: 0.95,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.40, tag: Startup, volumes: []),
+                        (start_s: 0.40, end_s: 0.45, tag: Active, volumes: [(
+                            shape: Rect(offset: (22.0, 6.5), half_extents: (4.5, 4.5)),
+                            damage: 1, knockback: 126.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.45, end_s: 0.50, tag: Active, volumes: [(
+                            shape: Rect(offset: (20.0, 5.0), half_extents: (4.5, 4.0)),
+                            damage: 1, knockback: 126.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.50, end_s: 0.95, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.40, kind: Sfx(cue: "swing.light"))],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "paper_tiger",
+            contracts: (moveset: Some((
+                verbs: {"attack": "paper_pounce"},
+                moves: [(
+                    id: "paper_pounce",
+                    display_name: Some("Paper Pounce"),
+                    clip: (clip: "paper_pounce", fallbacks: ["attack_side"]),
+                    duration_s: 1.40,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.60, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.60, end_s: 0.70, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (36.0, 5.0), half_extents: (7.5, 6.5)),
+                            damage: 2, knockback: 171.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.70, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (34.5, 16.0), half_extents: (7.5, 6.5)),
+                            damage: 2, knockback: 171.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.80, end_s: 1.40, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.60, kind: Impulse(local: (240.0, 0.0), mode: Set)),
+                        (at_s: 0.60, kind: HoldVelocity(seconds: 0.20)),
+                        (at_s: 0.60, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.80, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

@@ -49,10 +49,6 @@ pub fn register_versus_cast(app: &mut bevy::prelude::App, default_character: &st
         super::versus_rules::VERSUS_TEXT_SCHEMA,
         super::versus::VERSUS_EXPERIENCE,
     ));
-    app.add_plugins(EmbeddedPackReloadPlugin::room_rules(
-        &PACK,
-        ambition_platformer2d::world::scoped_rules::RulesScope::Mode(super::versus::VERSUS_EXPERIENCE),
-    ));
 }
 
 /// THE STAGE'S CEILING: the verbs a duelist may use here, as the pack's

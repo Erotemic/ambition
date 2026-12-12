@@ -424,26 +424,11 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
             use ambition_platformer2d::world::scoped_rules::DeclareRulesExt as _;
             // The combat rules and the heavy-hit line are the pack's
             // (`assets/data/room_rules.ron`).
-            ambition_platformer2d::combat::room_rules::declare_room_rules(
-                app,
-                ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
-                smash_room_rules(),
-            );
-            app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::room_rules(
-                &crate::smash_pack::PACK,
-                ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
-            ));
+            crate::smash_pack::PACK.declare_room_rules(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
             // What "CPU level N" means in Smash's rooms is Smash's (Q88). In
             // the shipped game this narrower scope wins over Ambition's
             // every-room declaration of the same file.
-            app.declare_rules(
-                ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
-                crate::smash_pack::fighter_ladder(),
-            );
-            app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::fighter_ladder(
-                &crate::smash_pack::PACK,
-                ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
-            ));
+            crate::smash_pack::PACK.declare_fighter_ladder(app, ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE));
             // No named boss encounters, no dialogue and no player trail on a
             // Smash stage: the engine's work for those sleeps there.
             app.declare_rules(

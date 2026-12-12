@@ -412,16 +412,7 @@ pub fn install_sanic_content(app: &mut App) {
     // pack's `data/prop_sheets.ron`. Registered here, they load the same way
     // standalone or hosted (both add `SanicExperiencePlugin`).
     {
-        use ambition_platformer2d::sprite_sheet::prop_sheets::PropSheetsAppExt;
-        app.register_prop_sheet_rows(
-            provider::SANIC_EXPERIENCE,
-            ambition_platformer2d::sprite_sheet::prop_sheets::lowered_prop_sheets(&pack::PACK.prepared(),
-            )
-                .expect("the demo's pack states its prop sheets (`data/prop_sheets.ron`)"),
-        );
-        app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::prop_sheets(&pack::PACK, provider::SANIC_EXPERIENCE,
-            ),
-        );
+        pack::PACK.register_prop_sheets(app, provider::SANIC_EXPERIENCE);
         // Presentation reads sim state and writes render components, in
         // `Update` (Mary-O's `dress_power_blocks` says why not in the sim).
         // Asleep while another game is on screen in the hub: no Sanic room is
@@ -583,9 +574,7 @@ impl Plugin for SanicRulesPlugin {
         {
             use ambition_platformer2d::world::scoped_rules::DeclareRulesExt as _;
             let scope = self.scope;
-            ambition_platformer2d::combat::room_rules::declare_room_rules(app, scope, crate::pack::room_rules(),
-            );
-            app.add_plugins(crate::pack::room_rules_reload(scope));
+            crate::pack::PACK.declare_room_rules(app, scope);
             // In Sanic's rooms: no named boss encounters (his badniks are
             // enemy bodies), no dialogue, no held items, no fighter
             // specials (his spin dash is his own rule), no mounts, no wave

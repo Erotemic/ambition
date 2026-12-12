@@ -16,7 +16,9 @@ use bevy::prelude::{Entity, Resource, SystemSet};
 /// The `Update` set in which a composition states its seating: the writers of
 /// [`LocalSeatOffer`] and [`SessionSeatingSource`]. A host that sizes a session
 /// from the seating runs after this set, so a session is built from the seating
-/// stated this frame and not from the seating before it.
+/// stated this frame and not from the seating before it. A shell that
+/// activates routes runs its activation before this set, so a writer reads the
+/// route that is active this frame.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SeatingDeclared;
 

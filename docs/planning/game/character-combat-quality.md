@@ -504,6 +504,11 @@ The Moor Scavenger's gun-sword fires in the direction of its warning.
 Scout can jump behind the barrel and close during recoil.
 [Moor shot and counter](goblin-combat-progression.md#scavenger-shot-lane).
 
+The Cave Dagger closes to use a short cut or a running thrust. Scout
+stepped out of the cut and jumped the thrust. The Cave Dagger climbed
+the lower step and cut Scout on it.
+[Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
+
 **Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
 and claws for damage. Both used to harm Scout with their body before
 their visible attacks could hit. The CompSci-gnathus plants before its

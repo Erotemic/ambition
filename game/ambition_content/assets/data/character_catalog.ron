@@ -735,6 +735,9 @@
         "goblin_raid_sword": (
             move_style: Walk,
         ),
+        "goblin_cave_dagger": (
+            move_style: Walk,
+        ),
         "goblin_spear_thrust": (
             move_style: Walk,
         ),
@@ -8547,9 +8550,17 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(45.0),
-            default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "goblin_cave_dagger",
+            locomotion: Some((run_speed: 190.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 285.0,
+                attack_range: 32.0,
+                patrol_effort: 0.28,
+                chase_effort: 0.85,
+                navigates: true,
+                tactics: (notice_s: 0.20, backs_out_of_melee_gap: true),
+            )),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_goblin_cave_dagger"),
             max_health: Some(6),

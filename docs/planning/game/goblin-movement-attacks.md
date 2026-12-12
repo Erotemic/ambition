@@ -64,6 +64,11 @@ shoulder is active from 0.26 to 0.40 seconds, with forward motion over the
 same interval. The cap and shoulder plate supply their contact landmarks.
 See the [Hard-mode takes](goblin-combat-progression.md#live-review).
 
+The Cave Dagger uses the existing `shiv_lunge` pose when it runs. The
+body steps during the thrust and stops before recovery. The planted
+cut hits after the blade comes forward.
+[Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
+
 The fighter's flail, leap, and dive use their own rows across all three
 skins. The flail is active on frames 4–7. The leap is active on frames
 4–9, and the dive on frames 4–8. The flail advances its region with

@@ -18,10 +18,11 @@ Do not maintain a simplified artwork library for the first enemy.
 | Role | Threat | Response | Next experiment |
 |---|---|---|---|
 | Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
-| Cave Dagger | Close cut and low running thrust | Step out of the cut or jump the thrust | Test alongside another Goblin |
-| Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | Review a paired fight on uneven ground |
-| Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | Review a paired fight on uneven ground |
-| Shaman | Fixed ward pulse and a close staff knock | Step inside the marked circle or jump it. Step away from the staff | Review with a melee partner |
+| Pipe Lookout | Low boot kick and an advancing point thrust | Jump the kick or step out of the thrust and return | |
+| Cave Dagger | Close cut and low running thrust | Step out of the cut or jump the thrust | [Paired fight reviewed](#cave-dagger-and-goblin-shaman-together) |
+| Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
+| Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
+| Shaman | Fixed ward pulse and a close staff knock | Step inside the marked circle or jump it. Step away from the staff | [Paired fight reviewed](#cave-dagger-and-goblin-shaman-together) |
 | Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
@@ -300,6 +301,58 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --renderer plane --player-at 335,376@1 --at-tick 65 --frames 46 --stride 2 \
   --player-holds right+jump@80 --player-holds right@92 --player-holds none@93 \
   --player-holds aim_left+attack@119 --player-holds none@120
+```
+
+### Cave Dagger and Goblin Shaman together
+
+The room east of the Dwarf Guard places the Cave Dagger in front.
+From the west, Scout can jump the dagger and then step between the
+Shaman and its marked ward. A closer start makes the dagger and ward
+threaten the same lane within three ticks. Scout jumped both and landed
+a counter on the Shaman.
+
+In the full Hard take, Scout hit the Cave Dagger first, stepped past the
+ward to hit the Shaman, then finished each Goblin with a second heavy
+strike. The Dagger fell at tick 254 and the Shaman fell at tick 320.
+Scout kept 58 of 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/dagger-and-ward-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_dagger_and_ward player target/dagger-and-ward-clear.png 864x486 \
+  --renderer plane --player-at 335,376@1 --at-tick 37 --frames 101 --stride 3 \
+  --player-holds right+jump@49 --player-holds right@61 --player-holds none@62 \
+  --player-holds attack+aim_left@87 --player-holds none@88 \
+  --player-holds right@165 --player-holds none@182 \
+  --player-holds attack+aim_right@184 --player-holds none@185 \
+  --player-holds attack+aim_left@237 --player-holds none@238 \
+  --player-holds right@288 --player-holds none@299 \
+  --player-holds attack+aim_right@303 --player-holds none@304
+```
+
+### Pipe Lookout
+
+Under-Town Pipes uses a lookout with the original Goblin's sword
+and rig. The lookout plants one foot to kick low or brings its
+blade forward for a short advance. It pauses outside the player's
+reach, then returns to that distance after a strike.
+
+The original Goblin dealt 24 HP with its charged swipe on Hard.
+The new attacks each deal 2 HP. Scout can jump over the kick or
+move out of the thrust and return for a heavy strike. Scout
+defeated the lookout at tick 170 with 60 HP. The lookout turns
+on the east bank when Scout crosses from the raised stone.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/pipe-lookout-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  under_town_pipes player target/pipe-lookout-clear.png 864x486 \
+  --renderer plane --player-at 1432,456@1 --at-tick 28 --frames 53 --stride 3 \
+  --player-holds left@59 --player-holds none@69 \
+  --player-holds right@75 --player-holds none@84 \
+  --player-holds attack+aim_right@85 --player-holds none@86 \
+  --player-holds right@136 --player-holds none@152 \
+  --player-holds attack+aim_right@153 --player-holds none@154
 ```
 
 ### Goblin Shaman

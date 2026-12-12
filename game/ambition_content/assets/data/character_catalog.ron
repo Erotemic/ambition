@@ -67,6 +67,18 @@
                 footsies: Some((hold_px: 54.0, wait_s: 0.25)),
             ),
         ),
+        "goblin_pipe_lookout": (
+            template: MeleeBrute,
+            aggro_radius: 190.0,
+            attack_range: 37.0,
+            chase_effort: 0.88,
+            retreat_after_swing_s: 0.19,
+            tactics: (
+                notice_s: 0.28,
+                backs_out_of_melee_gap: true,
+                footsies: Some((hold_px: 55.0, wait_s: 0.24)),
+            ),
+        ),
         "cyclops_defender": (
             template: MeleeBrute,
             aggro_radius: 310.0,
@@ -759,6 +771,9 @@
         ),
         "dwarf_guard_defense": (
             move_style: WalkHeavy,
+        ),
+        "goblin_pipe_lookout": (
+            move_style: Walk,
         ),
         "goblin_spear_thrust": (
             move_style: Walk,
@@ -2712,6 +2727,18 @@
             hall: ["My cave is UNGUARDED right now. Do you understand?", "I bite ankles professionally. It's a craft."],
         ),
         hall_dialogue_id: Some("hall_goblin"),
+        ),
+        "npc_goblin_pipe_lookout": (
+            display_name: "Pipe Lookout",
+            manifest: "sprites/full/goblin_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            tier: MainHall,
+            body_kind: Standard,
+            default_action_set: "goblin_pipe_lookout",
+            named_autonomous_profile: Some("goblin_pipe_lookout"),
+            locomotion: Some((run_speed: 153.0, move_style: Walk)),
+            max_health: Some(5),
+            tags: ["enemy", "goblin", "under_town"],
         ),
         // A LOOK of the goblin (Jon, 2026-10-18: "Keep all 3 variants of goblins
         // ... They can be different skins for smash"): the fantasy raider: olive skin, a leather tunic, a hooked nose. Its own sheet
@@ -14039,7 +14066,7 @@
                 chase_effort: 0.7,
                 attack_cooldown_s: 1.2,
                 shares_sightings: false,
-                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6))),
+                tactics: (notice_s: 0.55, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.65))),
             )),
             max_health: Some(2),
             tags: ["enemy", "undead", "zombie", "hobford", "barrow", "minion", "crawler"],

@@ -523,6 +523,9 @@ The Goblin Shaman now marks and pulses a fixed circle ahead of its
 staff. Scout can step inside the circle to attack or step away from
 the close staff knock.
 [Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+When the Cave Dagger and Goblin Shaman threaten the same lane,
+Scout can jump both strikes. Scout defeated the pair on Hard.
+[Paired review](goblin-combat-progression.md#cave-dagger-and-goblin-shaman-together).
 
 **Dwarf Guard.** The resident raises a gauntlet for a planted blow. It uses
 a short forearm drive from a run. Both town placements block the same
@@ -530,6 +533,11 @@ three strikes before the Guard retaliates. Scout can step out of the
 planted blow, return for a counter, and defeat the Guard at full health
 in the Sandbox.
 [Live review](enemy-patterns.md#dwarf-guard).
+
+**Pipe Lookout.** The Under-Town Pipes Goblin uses a planted kick and a
+narrow thrust. Scout can jump the kick or step out of the thrust and
+return for a heavy strike.
+[Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).
 
 **Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
 and claws for damage. Both used to harm Scout with their body before
@@ -914,6 +922,13 @@ for hits at full health.
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.
 [Live review](enemy-patterns.md#treant-branch-and-roots).
+
+**Barrow undead.** The Crawler raises its arm sooner from outside
+close range. Scout can retreat under the low arch or jump across
+the lunge in the Watch Crypt. The Shambler falls to a recovery
+strike. A light hit leaves the Wight's maul in motion. A heavy strike
+interrupts it.
+[Live review](enemy-patterns.md#barrow-undead).
 
 **Hotel ghosts.** The Eigenghost stretches its vector, the Spectral
 Perturbation dives through a low lane, and the Decomposing Specter

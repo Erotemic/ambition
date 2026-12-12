@@ -1767,6 +1767,29 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_oriotoko p
   --player-holds aim_left+attack@421 --player-holds none@422
 ```
 
+## Barrow undead
+
+The Crawler pauses, raises one arm, and slides along the floor.
+Shorter pauses let it threaten Scout from beyond close range.
+The arch stops a high jump. Scout can step back during the lunge
+and return while the Crawler lies low. In the Watch Crypt, Scout
+can jump over it and strike from behind.
+
+The Shambler reaches with its hand. Scout can retreat and hit while
+the hand comes back. The Wight raises its stone maul. In the Tally
+Vault a light hit left the swing in motion, and a heavy hit in a
+separate take interrupted it.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/barrow-undead-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_barrow player target/barrow-crawler-counter.png 864x486 \
+  --renderer plane --player-at 1422,424@1 --at-tick 98 --frames 37 --stride 3 \
+  --player-holds left@130 --player-holds none@136 \
+  --player-holds right@154 --player-holds none@166 \
+  --player-holds attack+aim_right@167 --player-holds none@168
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands
@@ -2567,6 +2590,12 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   step between the circle and the caster. The Shaman uses its staff
   when Scout is close.
   [Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+- The Cave Dagger can thrust into the Shaman's ward lane. Scout jumped
+  both hazards and landed a counter.
+  [Paired review](goblin-combat-progression.md#cave-dagger-and-goblin-shaman-together).
+- The Pipe Lookout uses a low kick when Scout is near and a blade thrust
+  after closing the gap. Both give Scout time to move back into range.
+  [Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

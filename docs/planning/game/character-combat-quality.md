@@ -692,6 +692,11 @@ Its shoulder and head can hit during the fall. Scout jumped the shoulder,
 landed near the base, and hit before the Statue stood up.
 [Live review](enemy-patterns.md#living-statue).
 
+**Brush Knight and Squelch.** The Knight steps into a brush stroke.
+Squelch draws both arms back and swipes. Scout stepped clear of both
+strikes and hit during recovery.
+[Live review](enemy-patterns.md#brush-knight-and-squelch).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

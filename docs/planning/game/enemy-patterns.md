@@ -902,6 +902,34 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_living_sta
   --player-holds left+attack+aim_left@136 --player-holds left@137 --player-holds none@141
 ```
 
+## Brush Knight and Squelch
+
+The Brush Knight draws the brush behind its helmet. It takes a short
+step and sweeps down with the paint on the bristles. The bristles use
+four contact poses through the sweep. The Knight holds the brush low
+before it resets. The old strike used a separate cone and also dealt
+damage through body contact.
+
+Squelch draws back both arms, then extends its hands. The two contact
+regions follow the hands in the existing rig. Squelch stops when it
+starts the strike and steps back after recovery.
+
+Both attacks hit a stationary Scout in the Sculpture Garden. On
+Hard in the Sandbox, the Knight dealt 6 HP from each side. Squelch
+dealt 2 HP from each side. Scout stepped clear and countered the
+Knight at tick 206 and Squelch at tick 127 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_brush_knight player target/brush-sweep.png 864x486 \
+  --player-at 561.1363,370@40 --at-tick 128 --frames 30 --stride 3 \
+  --player-holds right@153 --player-holds none@170 --player-holds left@182 \
+  --player-holds left+attack+aim_left@204 --player-holds left@205 --player-holds none@213
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_squelch player target/squelch-swipe.png 864x486 \
+  --player-at 538,367@40 --at-tick 78 --frames 22 --stride 3 \
+  --player-holds right@91 --player-holds none@100 --player-holds left@112 \
+  --player-holds left+attack+aim_left@125 --player-holds left@126 --player-holds none@134
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

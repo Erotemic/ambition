@@ -821,7 +821,6 @@
         // match the renderer's 350/125/450 ms attack phases.
         "squelch_swipe": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.35, active_s: 0.125, recover_s: 0.45, damage: 1, reach_px: 32.0)),
         ),
         "doodle_imp_scratch": (
             move_style: Walk,
@@ -928,7 +927,6 @@
         ),
         "brush_knight_sweep": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.7, active_s: 0.25, recover_s: 0.8, damage: 3, reach_px: 92.0, step_px: 20.0, rush_px: 0.0)),
         ),
         "living_statue_slam": (
             move_style: WalkHeavy,
@@ -10243,7 +10241,6 @@
             )),
             max_health: Some(8),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "knight"],
         barks: (
             on_hit: ["A blot on my honour!", "Hm. Smudged."],

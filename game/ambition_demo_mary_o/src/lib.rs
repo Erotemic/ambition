@@ -1484,8 +1484,7 @@ impl Plugin for MaryORulesPlugin {
             use ambition_platformer2d::world::scoped_rules::DeclareRulesExt as _;
             let scope = self.scope;
             // Her death replay is the pack's (`assets/data/room_rules.ron`).
-            ambition_platformer2d::combat::room_rules::declare_room_rules(app, scope, crate::pack::room_rules());
-            app.add_plugins(crate::pack::room_rules_reload(scope));
+            crate::pack::PACK.declare_room_rules(app, scope);
             // In her rooms: no named boss encounters (a castle's boss is an
             // enemy body), no dialogue (she has no talk verb), no held items
             // (her spark is her moveset's ranged verb), no fighter specials,

@@ -743,12 +743,9 @@ pub fn compose_versus_experience(app: &mut App) {
 ///
 /// A named function so the stage-rule tests compose THIS declaration.
 fn declare_versus_rules(app: &mut App) {
-    let versus_generation = super::versus_fighters::PACK.selected_in(app.world());
-    let versus_pack: &ambition_platformer2d::content::PreparedContentPack = &versus_generation;
-    ambition_platformer2d::combat::room_rules::declare_room_rules(
+    super::versus_fighters::PACK.declare_room_rules(
         app,
         ambition_platformer2d::world::scoped_rules::RulesScope::Mode(VERSUS_EXPERIENCE),
-        versus_room_rules(versus_pack),
     );
 }
 

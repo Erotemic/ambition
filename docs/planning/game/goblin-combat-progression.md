@@ -182,6 +182,11 @@ and 113 and hit back at tick 99. The Spearman reached Scout at tick
 
 ## Fighter review
 
+The Raider skin's low cut hit the robot for 3 damage on action tick
+4 from 22 px ahead. It cleared the robot at 44 and 65 px. The low
+cut has one short contact window. The larger directional smashes
+and aerial sweeps use separate windows for their contact poses.
+
 The flail contacts the target at 0.10 seconds from 37 units behind, and
 at 0.183 seconds from 36 units ahead. It misses at 64 units ahead. All
 three skins give the same result. Against the robot, the Raider skin
@@ -228,11 +233,9 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin -
    available for experiments.
 2. Review whether the three roles need any third attack after the standing
    and running attacks have had more play time.
-3. Check where other broad strike polygons need to follow the weapon over
-   time. The runtime samples sheet geometry at the start of each active
-   window. The flail uses the existing continuous-hit rule across its
-   adjacent windows. Use live debug volumes to check which other moves
-   need frame samples in place of one convex union.
+3. Use live debug volumes when changing a strike pose or contact clock.
+   The runtime samples sheet geometry at the start of each active window.
+   Keep the same hit record across adjacent windows that cover one swing.
 4. When the platformer attacks stand out, select the fighter's final mix.
    Favor recognizable attacks over adding moves to fill slots. Keep variants
    of a signature move in the library even when not selected in Smash. A

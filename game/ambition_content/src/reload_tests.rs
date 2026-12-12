@@ -4193,7 +4193,10 @@ fn pack_with_a_reworded_lab_banner() -> ambition_content_pack::PreparedContentPa
 fn world_with_cutscenes_and_one_foreign_row() -> bevy::ecs::world::World {
     let mut world = bevy::ecs::world::World::new();
     let pack = crate::pack::select(&mut world);
-    let mut library = crate::dialogue::cutscene_defaults::cutscene_library_of(&pack);
+    let mut library = ambition_cutscene::CutsceneLibrary::default();
+    library
+        .state(crate::AMBITION_CONTENT_PROVIDER, &crate::dialogue::cutscene_defaults::cutscene_scripts_of(&pack))
+        .expect("an empty library refuses nothing");
     library.insert(ambition_cutscene::CutsceneScript::new(
         "foreign_probe",
         vec![ambition_cutscene::CutsceneBeat::Wait { seconds: 1.0 }],

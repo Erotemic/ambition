@@ -154,10 +154,9 @@ pub enum MoveReload {
     /// The rule is on `candidate_quest_book`.
     QuestBookRefused(String),
     /// The candidate gives a cutscene an id that ANOTHER PROVIDER's row holds in
-    /// the shared `CutsceneLibrary`. Nothing was staged. The library is one map
-    /// with no record of who wrote a row, so a publication that inserted the
-    /// candidate's row would erase the other provider's; refusing is the only
-    /// answer that loses nothing. See [`candidate_cutscene_ownership`].
+    /// the shared `CutsceneLibrary`. Nothing was staged. Publishing the
+    /// candidate's row would erase the other provider's, so refusing is the
+    /// only answer that loses nothing. See [`candidate_cutscene_ownership`].
     CutsceneOwnershipRefused(String),
     /// An owner of a catalog Ambition shares with other providers refuses the
     /// candidate's rows (an id another provider holds). Nothing was staged.
@@ -1486,14 +1485,12 @@ pub(crate) fn publish_encounter_waves(
 /// May the candidate's cutscene rows be written without erasing another
 /// provider's?
 ///
-/// ⛔ `CutsceneLibrary` is ONE map from id to script and records no writer, so
-/// "the rows Ambition owns" is not stored anywhere: it is derived as the rows
-/// the App's selected pack lowered (generation N) that the library still holds
-/// unchanged. A candidate row may take an id only when the library has no row
-/// there, or holds exactly generation N's row (Ambition's own, being replaced).
-/// A row at that id that is anything else belongs to another provider (or to a
-/// provider that overwrote ours), and the publication, which cannot refuse,
-/// would overwrite it. So this refuses, naming the ids.
+/// The library records which provider owns each id, so this asks it
+/// ([`ambition_cutscene::CutsceneLibrary::admits`]): a candidate row may take
+/// an id that is free or that Ambition owns, and an id another provider or an
+/// insertion holds refuses the candidate, naming the ids. A composition whose
+/// library holds none of Ambition's scripts is not asked; its publication
+/// writes nothing.
 ///
 /// Asked again at the activation gate: a provider can add a row between the
 /// request and the activation, and a check that held at the request must not be
@@ -1504,45 +1501,34 @@ pub(crate) fn candidate_cutscene_ownership(
     world: &bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) -> Result<(), String> {
-    let Some(library) = world.get_resource::<ambition_cutscene::CutsceneLibrary>() else {
+    let Some(library) = world
+        .get_resource::<ambition_cutscene::CutsceneLibrary>()
+        .filter(|library| library.states(crate::AMBITION_CONTENT_PROVIDER))
+    else {
         return Ok(());
     };
-    let previous = crate::pack::selected(world)
-        .map(crate::dialogue::cutscene_defaults::cutscene_scripts_of)
-        .unwrap_or_default();
     let next = crate::dialogue::cutscene_defaults::cutscene_scripts_of(pack);
-    if previous == next {
+    if !cutscene_family_changes(world, &next) {
         return Ok(());
     }
-    let mut taken: Vec<&str> = next
-        .iter()
-        .filter(|script| match library.get(&script.id) {
-            None => false,
-            Some(held) => !previous.iter().any(|ours| ours.id == script.id && ours == held),
-        })
-        .map(|script| script.id.as_str())
-        .collect();
-    taken.sort_unstable();
-    if taken.is_empty() {
-        Ok(())
-    } else {
-        Err(format!(
-            "the candidate's cutscene id(s) {} are held by another provider's row in the shared library; publishing would erase it",
-            taken.join(", ")
-        ))
-    }
+    library.admits(crate::AMBITION_CONTENT_PROVIDER, &next).map_err(|problem| {
+        format!("the candidate's cutscenes would erase another provider's row in the shared library: {problem}")
+    })
 }
 
-/// Replace the cutscene scripts THIS PACK owns, and only those.
-///
-/// ⛔ The library is a shared registry: `AmbitionDialogueContentPlugin` adds the
-/// pack's rows at composition, and another plugin or a test may add its own, so
-/// the publication is not "insert a new library". The rows Ambition owns are the
-/// ones the App's selected pack (generation N, still selected at this point)
-/// lowered; a row is removed only while the library still holds exactly that
-/// script, so a foreign row that reuses an id survives the removal. The insert
-/// would overwrite one, which is why [`candidate_cutscene_ownership`] refuses a
-/// candidate that names an id a foreign row holds, before this runs.
+/// Does `next` differ from the cutscenes the selected pack (generation N)
+/// ships? No selection means it does.
+fn cutscene_family_changes(world: &bevy::ecs::world::World, next: &[ambition_cutscene::CutsceneScript]) -> bool {
+    crate::pack::selected(world)
+        .map(crate::dialogue::cutscene_defaults::cutscene_scripts_of)
+        .is_none_or(|previous| previous != next)
+}
+
+/// Restate Ambition's cutscene scripts, and only those: the library withdraws
+/// an id Ambition owns and the candidate dropped, and leaves every other
+/// provider's row. [`candidate_cutscene_ownership`] refused a candidate that
+/// names an id somebody else holds before this runs, so a refusal here is
+/// logged.
 ///
 /// A cutscene that is PLAYING is not touched: `drain_cutscene_triggers` clones
 /// the script into the runtime when it starts, so the running cutscene finishes
@@ -1553,23 +1539,18 @@ fn publish_cutscene_library(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let previous = crate::pack::selected(world)
-        .map(crate::dialogue::cutscene_defaults::cutscene_scripts_of)
-        .unwrap_or_default();
     let next = crate::dialogue::cutscene_defaults::cutscene_scripts_of(pack);
-    if previous == next {
+    if !cutscene_family_changes(world, &next) {
         return;
     }
-    let Some(mut library) = world.get_resource_mut::<ambition_cutscene::CutsceneLibrary>() else {
+    let Some(mut library) = world
+        .get_resource_mut::<ambition_cutscene::CutsceneLibrary>()
+        .filter(|library| library.states(crate::AMBITION_CONTENT_PROVIDER))
+    else {
         return;
     };
-    for script in &previous {
-        if library.get(&script.id) == Some(script) {
-            library.scripts.remove(&script.id);
-        }
-    }
-    for script in next {
-        library.insert(script);
+    if let Err(problem) = library.state(crate::AMBITION_CONTENT_PROVIDER, &next) {
+        bevy::log::error!("Ambition's reloaded cutscenes were refused: {problem}");
     }
 }
 

@@ -1159,7 +1159,7 @@ mod tests {
             library.insert(CutsceneScript::new("foreign_scene", vec![CutsceneBeat::Wait { seconds: 1.0 }]));
         }
         app.add_plugins(EmbeddedPackReloadPlugin::cutscenes(pack, "probe"));
-        let ids = |app: &App| app.world().resource::<CutsceneLibrary>().scripts.keys().cloned().collect::<Vec<_>>();
+        let ids = |app: &App| app.world().resource::<CutsceneLibrary>().scripts().keys().cloned().collect::<Vec<_>>();
         let wait = |app: &App, id: &str| match app.world().resource::<CutsceneLibrary>().get(id).map(|script| script.beats[0].clone()) {
             Some(CutsceneBeat::Wait { seconds }) => Some(seconds),
             _ => None,

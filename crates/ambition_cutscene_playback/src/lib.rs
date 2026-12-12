@@ -875,7 +875,7 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
         return;
     };
     let scripts: Vec<ambition_cutscene::CutsceneScript> =
-        library.scripts.values().filter(|script| script.starts_when.is_some()).cloned().collect();
+        library.scripts().values().filter(|script| script.starts_when.is_some()).cloned().collect();
     let flag = |world: &World, flag: &str| {
         world.get_resource::<ambition_persistence::save::AmbitionGameSave>().is_some_and(|save| save.data().flag(flag))
     };
@@ -975,7 +975,7 @@ pub fn reserve_scene_objects(
         (Some(library), Some(active)) => active
             .iter()
             .flat_map(|scene| {
-                let roles = library.scripts.get(scene.script_id()).map(|script| script.reserves.as_slice()).unwrap_or_default();
+                let roles = library.scripts().get(scene.script_id()).map(|script| script.reserves.as_slice()).unwrap_or_default();
                 roles.iter().filter_map(move |role| scene.role(role))
             })
             .collect(),
@@ -995,13 +995,13 @@ pub fn reserve_scene_objects(
 /// Run condition of [`reserve_scene_objects`]: an object is reserved, or a
 /// script reserves one.
 pub fn a_scene_reserves(library: Option<Res<CutsceneLibrary>>, reserved: Query<(), bevy::prelude::With<SceneReserved>>) -> bool {
-    !reserved.is_empty() || library.is_some_and(|library| library.scripts.values().any(|script| !script.reserves.is_empty()))
+    !reserved.is_empty() || library.is_some_and(|library| library.scripts().values().any(|script| !script.reserves.is_empty()))
 }
 
 /// Run condition of [`trigger_cutscenes_on_conditions`]: some script starts on
 /// a condition.
 pub fn a_cutscene_starts_on_a_condition(library: Res<CutsceneLibrary>) -> bool {
-    library.scripts.values().any(|script| script.starts_when.is_some())
+    library.scripts().values().any(|script| script.starts_when.is_some())
 }
 
 /// Answer each playing cutscene's `WaitFor` condition for this tick, through
@@ -1066,7 +1066,7 @@ pub fn check_cutscene_lines(
     mut refusals: ResMut<CutsceneLineRefusals>,
 ) {
     let mut found = Vec::new();
-    for script in library.scripts.values() {
+    for script in library.scripts().values() {
         for line in script_line_refusals(script, commands.as_deref(), conditions.as_deref()) {
             error!("{line}");
             found.push(line);

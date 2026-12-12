@@ -1396,15 +1396,25 @@ impl CutscenesInRooms {
 /// Registry of cutscene scripts keyed by id. A game's content installs scripts
 /// here at startup; the trigger/playback systems look one up by id when a
 /// trigger fires.
+///
+/// Several providers share it, so it records who wrote each id. A provider
+/// [states](Self::state) its scripts; [`insert`](Self::insert) writes a script
+/// no provider owns (a test, a host's own row), taking the id from whoever held
+/// it. A provider's restatement replaces and withdraws only the ids it still
+/// owns, and refuses an id somebody else holds.
 #[derive(Resource, Default, Clone)]
 pub struct CutsceneLibrary {
-    pub scripts: BTreeMap<String, CutsceneScript>,
-    /// The script ids each content provider stated ([`Self::state`]).
-    stated: BTreeMap<String, Vec<String>>,
+    scripts: BTreeMap<String, CutsceneScript>,
+    /// The provider that owns each stated script id. An inserted id has none.
+    owners: BTreeMap<String, String>,
+    /// Every provider that has stated scripts here, even none.
+    providers: std::collections::BTreeSet<String>,
 }
 
 impl CutsceneLibrary {
+    /// Write `script` under its id, owned by no provider.
     pub fn insert(&mut self, script: CutsceneScript) {
+        self.owners.remove(&script.id);
         self.scripts.insert(script.id.clone(), script);
     }
 
@@ -1412,28 +1422,47 @@ impl CutsceneLibrary {
         self.scripts.get(id)
     }
 
-    /// State `provider`'s scripts: they replace what it stated before, and an
-    /// id it no longer states is withdrawn. The library remembers which ids
-    /// are `provider`'s, so the provider keeps no list of its own. A script id
-    /// another provider (or a plain insertion) holds is refused, and nothing
-    /// changes.
-    pub fn state(&mut self, provider: &str, scripts: &[CutsceneScript]) -> Result<(), String> {
-        let previous = self.stated.get(provider).cloned().unwrap_or_default();
-        let taken: Vec<&str> = scripts
+    /// Every script, by id.
+    pub fn scripts(&self) -> &BTreeMap<String, CutsceneScript> {
+        &self.scripts
+    }
+
+    /// Whether `provider` has stated scripts here.
+    pub fn states(&self, provider: &str) -> bool {
+        self.providers.contains(provider)
+    }
+
+    /// Would [`Self::state`] accept these scripts from `provider`? It refuses
+    /// an id that another provider, or an insertion, holds. Changes nothing.
+    pub fn admits(&self, provider: &str, scripts: &[CutsceneScript]) -> Result<(), String> {
+        let mut taken: Vec<&str> = scripts
             .iter()
             .map(|script| script.id.as_str())
-            .filter(|id| self.scripts.contains_key(*id) && !previous.iter().any(|known| known == id))
+            .filter(|id| self.scripts.contains_key(*id) && self.owners.get(*id).map(String::as_str) != Some(provider))
             .collect();
-        if !taken.is_empty() {
-            return Err(format!("cutscene id(s) {taken:?} belong to another provider"));
+        if taken.is_empty() {
+            return Ok(());
         }
-        for id in &previous {
-            self.scripts.remove(id);
+        taken.sort_unstable();
+        Err(format!("cutscene id(s) {taken:?} belong to another provider"))
+    }
+
+    /// State `provider`'s scripts: they replace the ids it owns, and an id it
+    /// owns but no longer states is withdrawn. A refusal ([`Self::admits`])
+    /// changes nothing.
+    pub fn state(&mut self, provider: &str, scripts: &[CutsceneScript]) -> Result<(), String> {
+        self.admits(provider, scripts)?;
+        let owned: Vec<String> =
+            self.owners.iter().filter(|(_, owner)| *owner == provider).map(|(id, _)| id.clone()).collect();
+        for id in owned {
+            self.owners.remove(&id);
+            self.scripts.remove(&id);
         }
         for script in scripts {
-            self.insert(script.clone());
+            self.owners.insert(script.id.clone(), provider.to_string());
+            self.scripts.insert(script.id.clone(), script.clone());
         }
-        self.stated.insert(provider.to_string(), scripts.iter().map(|script| script.id.clone()).collect());
+        self.providers.insert(provider.to_string());
         Ok(())
     }
 }

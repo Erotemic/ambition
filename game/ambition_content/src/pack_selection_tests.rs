@@ -416,7 +416,7 @@ fn installed_in(app: &bevy::prelude::App, mover: &str, pack_cutscene_ids: &[Stri
         // the shared library.
         cutscenes: pack_cutscene_ids
             .iter()
-            .map(|id| format!("{:?}", library.scripts.get(id).expect("an authored cutscene")))
+            .map(|id| format!("{:?}", library.scripts().get(id).expect("an authored cutscene")))
             .collect(),
     }
 }
@@ -469,7 +469,7 @@ fn expected_from(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteCon
             titles.into_iter().map(|(_, title)| title).collect()
         },
         cutscenes: library
-            .scripts
+            .scripts()
             .values()
             .map(|script| format!("{script:?}"))
             .collect(),
@@ -478,8 +478,9 @@ fn expected_from(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteCon
 
 fn cutscene_ids(pack: &PreparedContentPack) -> Vec<String> {
     crate::dialogue::cutscene_defaults::cutscene_library_of(pack)
-        .scripts
-        .into_keys()
+        .scripts()
+        .keys()
+        .cloned()
         .collect()
 }
 

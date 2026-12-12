@@ -177,24 +177,15 @@ impl Plugin for AmbitionContentPlugin {
         );
         #[cfg(feature = "ui")]
         {
-            app.init_resource::<ambition_dialog::YarnContentBindings>();
-            app.world_mut()
-                .resource_mut::<ambition_dialog::YarnContentBindings>()
-                .installers
-                .push(super::duel_arena::install_duel_yarn_binding);
-            app.world_mut()
-                .resource_mut::<ambition_dialog::YarnContentBindings>()
-                .installers
-                .push(super::hotel::wing_stays::install_shifting_wing_yarn_binding);
+            use ambition_dialog::YarnBindingsAppExt as _;
+            app.add_yarn_binding(super::duel_arena::install_duel_yarn_binding)
+                .add_yarn_binding(super::hotel::wing_stays::install_shifting_wing_yarn_binding);
             app.init_resource::<super::hotel::wing_stays::PendingWingStays>();
             ambition_platformer2d_shared_tangle::lifecycle::declare_session::<super::hotel::wing_stays::WingStaysSession>(app);
             app.add_systems(Update, super::hotel::wing_stays::record_begun_wing_stays);
             // the game's OWN vocabulary, pushed through the same seam as the two content
             // installers beside it.
-            app.world_mut()
-                .resource_mut::<ambition_dialog::YarnContentBindings>()
-                .installers
-                .push(super::yarn_vocabulary::install_game_bindings);
+            app.add_yarn_binding(super::yarn_vocabulary::install_game_bindings);
             // The per-frame mirror the Yarn `<<if>>` functions read. It joins the
             // CONSUMER side of `YarnStateMirrorRefreshed`, which is where a
             // game's own mirror belongs — the engine's set has one member and it

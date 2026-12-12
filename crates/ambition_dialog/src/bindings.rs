@@ -71,6 +71,21 @@ pub struct YarnContentBindings {
     pub installers: Vec<YarnBindingInstaller>,
 }
 
+/// Add Yarn vocabulary to the runner a conversation spawns.
+pub trait YarnBindingsAppExt {
+    /// Run `installer` on each `DialogueRunner` when it is spawned. The
+    /// registry exists from the first call, in any install order.
+    fn add_yarn_binding(&mut self, installer: YarnBindingInstaller) -> &mut Self;
+}
+
+impl YarnBindingsAppExt for App {
+    fn add_yarn_binding(&mut self, installer: YarnBindingInstaller) -> &mut Self {
+        self.init_resource::<YarnContentBindings>();
+        self.world_mut().resource_mut::<YarnContentBindings>().installers.push(installer);
+        self
+    }
+}
+
 /// Initializes binding resources and schedules the per-frame cue reset.
 pub struct YarnBindingsPlugin;
 

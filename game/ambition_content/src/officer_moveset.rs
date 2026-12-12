@@ -310,8 +310,8 @@ mod he_uses_the_gust {
     /// The population the weight affects, kept beside the reading that set it.
     /// If another push move lands, `displacement_value`'s band was measured
     /// without it, and this test says so. The barrow vacuum's suction
-    /// (2026-11-28) joined after the reading: the band has not been measured
-    /// with it.
+    /// (2026-11-28) and the sphinx's wing gust (2026-12-12) joined after the
+    /// reading: the band has not been measured with them.
     #[test]
     fn exactly_two_moves_in_the_roster_author_a_push_region() {
         let mut pushers: Vec<String> = Vec::new();
@@ -329,6 +329,7 @@ mod he_uses_the_gust {
                 "barrow_vacuum/suction_and_snap".to_string(),
                 "goblin/dirt_kick".to_string(),
                 "officer/officer_disperse".to_string(),
+                "sphinx/sphinx_wing_gust".to_string(),
             ],
             "the roster's push-carrying moves changed; `displacement_value`'s \
              1.25..2.6 band was measured against the last two of these"

@@ -476,11 +476,8 @@ impl Plugin for AmbitionBossContentPlugin {
         // is consistent within the tick).
         #[cfg(feature = "ui")]
         {
-            app.init_resource::<ambition_dialog::YarnContentBindings>();
-            app.world_mut()
-                .resource_mut::<ambition_dialog::YarnContentBindings>()
-                .installers
-                .push(yarn::install_cut_rope_yarn_bindings);
+            use ambition_dialog::YarnBindingsAppExt as _;
+            app.add_yarn_binding(yarn::install_cut_rope_yarn_bindings);
             // Same gate as its sibling, for the same reason: it takes a write guard
             // on the Yarn mirror's `RwLock` and allocates two `String`s, for a value
             // only a live `<<if>>` reads. Its `save.is_none()` bail is the rare path.

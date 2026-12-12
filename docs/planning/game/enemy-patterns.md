@@ -1450,6 +1450,9 @@ The east exit of the Kelpie room leads to the Winged Kobold.
 On Hard, the talons took 4 HP from each side. Scout can move
 across the strike after it commits and hit during recovery.
 Scout countered from both sides and won with 60 HP.
+Scout left through the west exit and returned. The Kobold
+was alive at its start position with no active strikes.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/winged-kobold-combat-review-2026-12-12.md).
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_winged_kobold player target/winged-kobold-fight.png 864x486 \

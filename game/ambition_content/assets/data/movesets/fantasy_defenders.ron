@@ -1,0 +1,107 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "troll",
+            contracts: (moveset: Some((
+                verbs: {"attack": "fist_slam", "attack_dash": "running_sweep"},
+                moves: [(
+                    id: "fist_slam",
+                    display_name: Some("Fist Slam"),
+                    clip: (clip: "slam", fallbacks: ["idle"]),
+                    duration_s: 1.20,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.675, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.675, end_s: 0.750, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (14.5, 38.0), half_extents: (13.5, 8.5)),
+                            damage: 3, knockback: 226.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.28)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.750, end_s: 0.825, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (17.5, 42.0), half_extents: (15.5, 7.5)),
+                            damage: 3, knockback: 226.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.28)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.825, end_s: 1.20, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.675, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "running_sweep",
+                    display_name: Some("Running Sweep"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.04,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.325, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.325, end_s: 0.390, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (48.0, 20.0), half_extents: (9.0, 8.0)),
+                            damage: 2, knockback: 176.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.390, end_s: 0.455, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (48.0, 20.0), half_extents: (9.0, 8.0)),
+                            damage: 2, knockback: 176.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.455, end_s: 0.520, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (48.0, 20.0), half_extents: (9.0, 8.0)),
+                            damage: 2, knockback: 176.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.520, end_s: 1.04, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.325, kind: Impulse(local: (145.0, 0.0), mode: Set)),
+                        (at_s: 0.325, kind: HoldVelocity(seconds: 0.195)),
+                        (at_s: 0.325, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.520, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "sphinx",
+            contracts: (moveset: Some((
+                verbs: {"attack": "sphinx_pounce"},
+                moves: [(
+                    id: "sphinx_pounce",
+                    display_name: Some("Pounce"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.91,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.325, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.325, end_s: 0.390, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (40.5, 38.0), half_extents: (7.0, 5.0)),
+                            damage: 2, knockback: 170.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.390, end_s: 0.455, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (39.5, 38.5), half_extents: (7.0, 5.0)),
+                            damage: 2, knockback: 170.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.455, end_s: 0.520, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (37.5, 40.0), half_extents: (7.0, 5.0)),
+                            damage: 2, knockback: 170.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.520, end_s: 0.91, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.325, kind: Impulse(local: (190.0, 0.0), mode: Set)),
+                        (at_s: 0.325, kind: HoldVelocity(seconds: 0.195)),
+                        (at_s: 0.325, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.520, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

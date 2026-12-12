@@ -631,6 +631,11 @@ bites near the floor. The Hydra uses five jaws with separate contact
 regions. Scout can escape and punish each move at full health.
 [Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
 
+**Troll and Sphinx.** Both residents fight when provoked. The Troll uses
+a running fist sweep and a standing slam. The Sphinx pounces with its
+front paw. Scout can step out and punish the sweep and pounce.
+[Live review](enemy-patterns.md#troll-and-sphinx).
+
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.

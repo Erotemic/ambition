@@ -127,9 +127,9 @@ impl EmbeddedPackReloadPlugin {
     pub fn prop_sheets(pack: &'static EmbeddedPack, world_provider: &'static str) -> Self {
         use crate::sprite_sheet::prop_sheets::{lowered_prop_sheets, PROP_SHEETS_SCHEMA};
         let rows = |pack: &PreparedContentPack| lowered_prop_sheets(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PROP_SHEETS_SCHEMA, Vec::new(), move |world, _, pack| {
+        Self::shared_rows(pack, PROP_SHEETS_SCHEMA, move |world, pack| {
             let admitted = crate::game_assets::admit_prop_sheet_rows(world, world_provider, &rows(pack))?;
-            Ok((Vec::new(), Box::new(move |world: &mut World| crate::game_assets::commit_prop_sheet_rows(world, admitted))))
+            Ok(Box::new(move |world: &mut World| crate::game_assets::commit_prop_sheet_rows(world, admitted)))
         })
     }
 
@@ -141,8 +141,8 @@ impl EmbeddedPackReloadPlugin {
         use crate::render::rendering::moving_platforms::PlatformLooks;
         use crate::sprite_sheet::prop_sheets::{lowered_platform_looks, PLATFORM_LOOKS_SCHEMA};
         let rows = |pack: &PreparedContentPack| lowered_platform_looks(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PLATFORM_LOOKS_SCHEMA, Vec::new(), move |world, _, pack| {
-            on_a_copy::<PlatformLooks>(world, |looks| looks.state(provider, &rows(pack)).map(|()| Vec::new()))
+        Self::shared_rows(pack, PLATFORM_LOOKS_SCHEMA, move |world, pack| {
+            on_a_copy::<PlatformLooks>(world, |looks| looks.state(provider, &rows(pack)))
         })
     }
 
@@ -153,8 +153,8 @@ impl EmbeddedPackReloadPlugin {
         use crate::projectiles::content_schema::{lowered_projectile_looks, PROJECTILE_VISUALS_SCHEMA};
         use crate::projectiles::ProjectileVisualCatalog;
         let rows = |pack: &PreparedContentPack| lowered_projectile_looks(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PROJECTILE_VISUALS_SCHEMA, Vec::new(), move |world, _, pack| {
-            on_a_copy::<ProjectileVisualCatalog>(world, |catalog| catalog.state(provider, &rows(pack)).map(|()| Vec::new()))
+        Self::shared_rows(pack, PROJECTILE_VISUALS_SCHEMA, move |world, pack| {
+            on_a_copy::<ProjectileVisualCatalog>(world, |catalog| catalog.state(provider, &rows(pack)))
         })
     }
 
@@ -165,8 +165,8 @@ impl EmbeddedPackReloadPlugin {
         use crate::cutscene::content_schema::{lowered_cutscenes, CUTSCENE_LIBRARY_SCHEMA};
         use crate::cutscene::CutsceneLibrary;
         let scripts = |pack: &PreparedContentPack| lowered_cutscenes(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, CUTSCENE_LIBRARY_SCHEMA, Vec::new(), move |world, _, pack| {
-            on_a_copy::<CutsceneLibrary>(world, |library| library.state(provider, &scripts(pack)).map(|()| Vec::new()))
+        Self::shared_rows(pack, CUTSCENE_LIBRARY_SCHEMA, move |world, pack| {
+            on_a_copy::<CutsceneLibrary>(world, |library| library.state(provider, &scripts(pack)))
         })
     }
 
@@ -208,10 +208,10 @@ impl EmbeddedPackReloadPlugin {
     pub fn world_item_art(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
         use crate::items::content_schema::world_item_art::WORLD_ITEM_ART_SCHEMA;
         use crate::platformer::world_item_art::WorldItemArtManifest;
-        Self::owning_rows(pack, WORLD_ITEM_ART_SCHEMA, Vec::new(), move |world, _, pack| {
+        Self::shared_rows(pack, WORLD_ITEM_ART_SCHEMA, move |world, pack| {
             on_a_copy::<WorldItemArtManifest>(world, |manifest| {
                 manifest.state(provider, super::world_item_art_entries(pack));
-                Ok(Vec::new())
+                Ok(())
             })
         })
     }
@@ -260,27 +260,20 @@ impl EmbeddedPackReloadPlugin {
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
     }
 
-    /// A restater for rows this pack shares a catalog with other providers
-    /// in: it remembers the ids the pack owns (`owned`, from the start), so a
-    /// restatement replaces only those. `admit` restates them without
-    /// changing the World, returning the ids owned then and the installation.
-    /// A refusal (an id of another provider) refuses the publication.
-    fn owning_rows(
+    /// A restater for rows this pack states, as its provider, into a catalog
+    /// it shares with other providers. The catalog knows which rows are the
+    /// provider's; `admit` states them on a copy without changing the World
+    /// and returns the installation. A refusal (an id of another provider)
+    /// refuses the publication.
+    fn shared_rows(
         pack: &'static EmbeddedPack,
         schema: &'static str,
-        owned: Vec<String>,
-        admit: impl Fn(&World, &[String], &PreparedContentPack) -> Result<(Vec<String>, Box<dyn FnOnce(&mut World) + Send>), String>
+        admit: impl Fn(&World, &PreparedContentPack) -> Result<Box<dyn FnOnce(&mut World) + Send>, String>
             + Send + Sync + 'static,
     ) -> Self {
-        let owned = std::sync::Arc::new(std::sync::Mutex::new(owned));
         let prepare = move |world: &World, pack: &PreparedContentPack| -> Result<Commit, String> {
-            let previous = owned.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
-            let (now, install) = admit(world, &previous, pack).map_err(|problem| format!("its `{schema}` rows refuse it: {problem}"))?;
-            let owned = owned.clone();
-            Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| {
-                install(world);
-                *owned.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = now;
-            }))
+            let install = admit(world, pack).map_err(|problem| format!("its `{schema}` rows refuse it: {problem}"))?;
+            Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| install(world)))
         };
         Self { pack, live: &[], restated: vec![Restater { schemas: vec![schema], prepare: std::sync::Arc::new(prepare) }] }
     }
@@ -370,11 +363,11 @@ impl Restater {
 /// installation that replaces the catalog with it.
 fn on_a_copy<R: Resource + Clone + Default>(
     world: &World,
-    restate: impl FnOnce(&mut R) -> Result<Vec<String>, String>,
-) -> Result<(Vec<String>, Box<dyn FnOnce(&mut World) + Send>), String> {
+    state: impl FnOnce(&mut R) -> Result<(), String>,
+) -> Result<Box<dyn FnOnce(&mut World) + Send>, String> {
     let mut copy = world.get_resource::<R>().cloned().unwrap_or_default();
-    let now = restate(&mut copy)?;
-    Ok((now, Box::new(move |world: &mut World| { world.insert_resource(copy); })))
+    state(&mut copy)?;
+    Ok(Box::new(move |world: &mut World| { world.insert_resource(copy); }))
 }
 
 impl Plugin for EmbeddedPackReloadPlugin {

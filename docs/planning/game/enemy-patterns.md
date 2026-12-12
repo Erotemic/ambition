@@ -746,6 +746,7 @@ touch the pool floor. The sweep took 2 HP on Hard from either side.
 Scout swam out of reach and returned during recovery. The first
 return hit landed at tick 256. The third hit defeated the Kappa
 at tick 313. Scout kept all 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/kappa-swim-combat-review-2026-12-12.md).
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

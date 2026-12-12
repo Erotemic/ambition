@@ -761,6 +761,8 @@ its grab. Mercury extends a narrow spike, Bromine lashes down and
 forward, and Bismuth punches. Scout stepped out of those attacks and
 returned with full health. Uranium strikes the ground with both
 fists. Scout jumped over the strike and hit during recovery.
+Argon charges a hand, sends a wave of gas, and pulls the gas back.
+Scout stepped out of the wave and hit during recovery.
 [Live review](enemy-patterns.md#mummy-and-metal-mine-elementals).
 
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The

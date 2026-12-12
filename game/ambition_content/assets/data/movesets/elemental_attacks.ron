@@ -122,6 +122,34 @@
             ))),
         ),
         (
+            id: "argon_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "pressure_wave", "attack_air": "pressure_wave"},
+                moves: [(
+                    id: "pressure_wave",
+                    display_name: Some("Pressure Wave"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.70,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.73, tag: Startup, volumes: []),
+                        (start_s: 0.73, end_s: 0.77, tag: Active, volumes: [(
+                            shape: Rect(offset: (37.0, 11.0), half_extents: (14.0, 13.0)),
+                            damage: 1, knockback: 276.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.08)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.77, end_s: 0.87, tag: Active, volumes: [(
+                            shape: Rect(offset: (48.0, 16.0), half_extents: (17.0, 16.0)),
+                            damage: 1, knockback: 276.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.08)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.87, end_s: 1.70, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.73, kind: Sfx(cue: "swing.light"))],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
             id: "air_elemental",
             contracts: (moveset: Some((
                 verbs: {"attack": "cloud_ribbon", "attack_air": "cloud_ribbon"},

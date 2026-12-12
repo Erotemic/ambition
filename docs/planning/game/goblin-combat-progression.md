@@ -20,6 +20,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
 | Cave Dagger | Close cut and low running thrust | Step out of the cut or jump the thrust | Test alongside another Goblin |
 | Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | Test alongside another Goblin |
+| Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | Test with a melee partner |
 | Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
@@ -196,6 +197,7 @@ with full health. The plane take shows the escape and counter. The
 orthographic take shows the sword hit Scout at floor height. Scout
 defeated both west Scavengers at full health by crossing the shots
 and following their recoil. The last hit was at tick 512 on Hard.
+The gun-sword follows the hand during the defeat pose.
 [Combat measurements and full replay](../../../dev/ambition_dev_measurements/summaries/moor-scavenger-shot-lane-2026-12-12.md).
 
 ```bash
@@ -251,6 +253,32 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds left+jump@108 --player-holds jump@120 --player-holds none@126 \
   --player-holds aim_right+attack@141 --player-holds none@142 \
   --player-holds aim_right+attack@228 --player-holds none@229
+```
+
+### Desert Skirmisher
+
+The legacy Skirmisher stood still in the Sandbox fight. The current
+Skirmisher plants its feet, draws the bowstring to its rear hand, then
+fires along a level lane. At close range it pushes with the bow and
+steps back. Scout can step out of the push and strike during the
+retreat. The shove starts contact when the bow comes forward.
+
+The shot leaves the side where the draw started. If Scout crosses the
+archer before release, the arrow still leaves the bow on that side.
+The draw, release and recovery use one move clock.
+
+On Hard, Scout stepped out of the shove and hit on tick 80. Scout
+then jumped the arrow and defeated the Skirmisher on tick 217 with
+full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_desert_skirmisher player target/desert-skirmisher-clear.png 864x486 \
+  --renderer plane --player-at 503,376@1 --at-tick 20 --frames 71 --stride 3 \
+  --player-holds right@22 --player-holds none@33 --player-holds left@37 --player-holds none@55 \
+  --player-holds aim_left+attack@63 --player-holds none@64 --player-holds left@156 \
+  --player-holds left+jump@164 --player-holds none@174 \
+  --player-holds aim_left+attack@200 --player-holds none@201
 ```
 
 ## Fighter review

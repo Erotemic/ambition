@@ -2530,6 +2530,10 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
 - The Frost Sword pauses just outside reach. It commits to a running
   cut or uses a short cut that keeps the blade forward as it steps back.
   [Frost Sword takes](goblin-combat-progression.md#frost-sword).
+- The Desert Skirmisher draws a level arrow and holds that direction
+  through release. It pushes with the bow at close range and steps
+  back after contact.
+  [Desert Skirmisher takes](goblin-combat-progression.md#desert-skirmisher).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

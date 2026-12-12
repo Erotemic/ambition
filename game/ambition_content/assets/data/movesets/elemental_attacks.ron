@@ -2,6 +2,99 @@
     schema_version: 1,
     entities: [
         (
+            id: "mercury_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "silver_thrust"},
+                moves: [(
+                    id: "silver_thrust",
+                    display_name: Some("Silver Thrust"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.38,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.58, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.58, end_s: 0.62, tag: Active, volumes: [(
+                            shape: Rect(offset: (52.0, 10.0), half_extents: (13.0, 6.0)),
+                            damage: 2, knockback: 162.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.62, end_s: 0.70, tag: Active, volumes: [(
+                            shape: Rect(offset: (60.0, 12.0), half_extents: (15.0, 6.0)),
+                            damage: 2, knockback: 162.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.70, end_s: 1.38, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.58, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "bromine_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "liquid_lash"},
+                moves: [(
+                    id: "liquid_lash",
+                    display_name: Some("Liquid Lash"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.50,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.63, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.63, end_s: 0.66, tag: Active, volumes: [(
+                            shape: Rect(offset: (41.0, 4.0), half_extents: (10.0, 8.0)),
+                            damage: 2, knockback: 146.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.10)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.66, end_s: 0.78, tag: Active, volumes: [(
+                            shape: Rect(offset: (61.0, 13.0), half_extents: (10.0, 9.0)),
+                            damage: 2, knockback: 146.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.10)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.78, end_s: 1.50, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.63, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "bismuth_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "crystal_knuckles"},
+                moves: [(
+                    id: "crystal_knuckles",
+                    display_name: Some("Crystal Knuckles"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.66,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.69, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.69, end_s: 0.73, tag: Active, volumes: [(
+                            shape: Rect(offset: (39.0, 1.0), half_extents: (10.0, 11.0)),
+                            damage: 3, knockback: 198.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.73, end_s: 0.84, tag: Active, volumes: [(
+                            shape: Rect(offset: (43.0, 2.0), half_extents: (11.0, 11.0)),
+                            damage: 3, knockback: 198.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.84, end_s: 1.66, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.69, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "air_elemental",
             contracts: (moveset: Some((
                 verbs: {"attack": "cloud_ribbon", "attack_air": "cloud_ribbon"},

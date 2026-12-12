@@ -730,6 +730,21 @@ jaws for Scout's height. The hedge hits with the leafy tip. The goals
 hit along the front upright as they extend.
 [Live review](enemy-patterns.md#records-processing).
 
+**Void Projectile Polygon.** The shot leaves at the height of the
+charge light. A standing Scout can take a hit. Scout jumped the shot
+and hit the Polygon from above.
+[Live review](enemy-patterns.md#void-coliseum).
+
+**Spaghetti Event.** The noodle coils across its face before the snap.
+The arrow tip carries the strike. Scout stepped past its reach and hit
+while the noodle pulled back.
+[Live review](enemy-patterns.md#spaghetti-event).
+
+**Crag Ibex, Chupacabra, and Lightning Elemental.** The ram follows
+the lowered horns. The bite hits with the closing jaws. The elemental
+sends a forked bolt from its gathering claw.
+[Live review](enemy-patterns.md#crag-ibex-chupacabra-and-lightning-elemental).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.
@@ -740,6 +755,12 @@ contact part. The flyers use wind, flame, or foam at the end of the
 dive. The Earth Elemental plants and brings down its stone fist.
 Scout stepped out and countered each strike.
 [Live review](enemy-patterns.md#air-fire-water-and-earth-elementals).
+
+**Mummy and Metal Mine Elementals.** The Mummy lowers both hands for
+its grab. Mercury extends a narrow spike, Bromine lashes down and
+forward, and Bismuth drives its crystal fist forward. Scout stepped
+out of each attack and returned with full health.
+[Live review](enemy-patterns.md#mummy-and-metal-mine-elementals).
 
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked

@@ -749,6 +749,9 @@
         "noodling_snap": (
             move_style: Float,
         ),
+        "spaghetti_whip": (
+            move_style: Walk,
+        ),
         // The chicken's peck: quick and short.
         "chicken_peck": (
             move_style: Walk,
@@ -1043,7 +1046,6 @@
         // distance and spits, and bites what comes close.
         "mummy_grab": (
             move_style: Walk,
-            melee: Some(Slam(windup_s: 0.7, active_s: 0.15, recover_s: 0.8, damage: 2, reach_px: 40.0)),
         ),
         "scarab_beetle_shove": (
             move_style: Walk,
@@ -1811,7 +1813,7 @@
                     bounces: 0,
                     bounce_on_world_contact: false,
                     max_lifetime: 2.4,
-                    half_extent: (10.0, 8.0),
+                    half_extent: (10.0, 12.0),
                     boomerang_return_s: None,
                 )),
                 charge: Some((
@@ -1826,7 +1828,7 @@
                         "void_polygon_charge_shot_tier5",
                     ],
                 )),
-                discharge: Some((muzzle: Offset(x: 0.22, y: -0.34))),
+                discharge: Some((muzzle: Offset(x: 0.22, y: -0.12))),
             ))),
         ),
         // The cellular automatons' swipe and their glider. The glider (a Conway
@@ -1925,7 +1927,6 @@
         // The crag ibex lowers its horns and makes a short charge.
         "crag_ibex_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.65, active_s: 0.2, recover_s: 0.7, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 90.0)),
         ),
         // A light defensive palm strike and a conjured seed of light.
         "faerie_magic": (
@@ -1972,7 +1973,6 @@
         // Chupacabra: a fast crouching lunge and bite. Renderer: 400/125/475 ms.
         "chupacabra_bite": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.4, active_s: 0.125, recover_s: 0.475, damage: 1, reach_px: 38.0, step_px: 0.0, rush_px: 56.0)),
         ),
         "imp_ember": (
             move_style: Float,
@@ -2071,14 +2071,13 @@
         "earth_elemental_slam": (
             move_style: WalkHeavy,
         ),
-        // Lightning elemental: use the existing lightning projectile look.
         "lightning_elemental_arc": (
             move_style: Float,
             ranged: Some(Weapon((
                 style: Bolt,
-                speed: 520.0,
+                speed: 460.0,
                 damage: 2,
-                visual: Some("lightning"),
+                visual: Some("storm_spark"),
                 flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.72, half_extent: (14.0, 5.0), boomerang_return_s: None)),
                 discharge: Some((muzzle: Offset(x: 0.433, y: -0.144), recoil: 0.0)),
                 refire_s: 0.8,
@@ -2087,16 +2086,13 @@
         // Mercury draws its mass back, then extends a metal spike.
         "mercury_elemental_thrust": (
             move_style: Slither,
-            melee: Some(Swipe(windup_s: 0.54, active_s: 0.16, recover_s: 0.68, damage: 2, reach_px: 65.0)),
         ),
         // Bromine gathers its liquid body and lashes forward.
         "bromine_elemental_lash": (
             move_style: Slither,
-            melee: Some(Swipe(windup_s: 0.60, active_s: 0.18, recover_s: 0.72, damage: 2, reach_px: 62.0)),
         ),
         "bismuth_elemental_strike": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.66, active_s: 0.18, recover_s: 0.82, damage: 3, reach_px: 58.0)),
         ),
         "serious_bismuth_strike": (
             move_style: Walk,
@@ -5715,14 +5711,15 @@
             tier: MainHall,
             body_kind: Standard,
             composition: None,
-            default_action_set: "striker_swipe",
-            // THE BODY of the placed enemy (the Noodly Temple): a knot that
-            // walks at what it sees and swipes, with the shared
-            // `medium_striker` policy. It names no preset, as the goblin
-            // names none: a placement is what makes it an enemy.
+            default_action_set: "spaghetti_whip",
             locomotion: Some((run_speed: 140.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
-            named_autonomous_profile: Some("medium_striker"),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 285.0,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.8,
+                tactics: (notice_s: 0.28),
+            )),
             max_health: Some(4),
             tags: ["enemy"],
         barks: (
@@ -10835,7 +10832,6 @@
                 tactics: (notice_s: 0.7),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "undead"],
         barks: (
             on_hit: ["Mmmf! My wrappings!", "That was my good linen."],
@@ -20580,7 +20576,6 @@
                 tactics: (notice_s: 0.5, waits_its_turn: true),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "animal", "quadruped", "fantasy", "mountain"],
             barks: (hall: ["*a sharp snort*"], idle: ["*it scrapes a hoof against the stone*"], provoked: ["*a sharp snort*"], on_hit: ["Maa!"]),
         ),
@@ -21259,7 +21254,6 @@
             )),
             default_action_set: "lightning_elemental_arc",
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "lightning", "electric"],
             barks: (hall: ["*a faint crackle*"]),
         ),
@@ -21289,7 +21283,6 @@
             )),
             max_health: Some(6),
             mass: Some(5.5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "mercury", "liquid_metal", "no_hands"],
             barks: (hall: ["Mind the little droplets."]),
         ),
@@ -21319,7 +21312,6 @@
             )),
             max_health: Some(5),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "bromine", "halogen", "liquid", "no_hands"],
             barks: (hall: ["Best keep your distance."]),
         ),
@@ -21348,7 +21340,6 @@
             )),
             max_health: Some(8),
             mass: Some(6.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "bismuth", "crystal"],
             barks: (hall: ["Mind that corner."]),
         ),

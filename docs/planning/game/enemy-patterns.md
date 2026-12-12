@@ -1107,6 +1107,32 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene business_records_proc
   --player-holds left+attack+aim_left@211 --player-holds left@212 --player-holds none@213
 ```
 
+## Crag Ibex, Chupacabra, and Lightning Elemental
+
+The Crag Ibex paws the ground, lowers its horns, then rams. The two
+strike regions follow the horns as it moves. The old ram hit while
+the tips pointed up. Body contact could also hit during recovery.
+
+The Chupacabra crouches and opens its jaws. It runs a short distance
+as they close. The jaws now carry the strike. The old strike filled
+a wider band in front of the animal during the same bite.
+
+The Lightning Elemental gathers sparks in its claw. It sends one
+small forked bolt toward the place where Scout stood at the start
+of its warning. The bolt gives the player a visible point to avoid.
+
+In their Sandbox rooms on Hard, both melee attacks dealt 2 HP from
+either side. The bolt dealt 4 HP from either side. Scout stepped clear
+of the ram and bite and hit at ticks 161 and 129 at full health.
+Scout jumped the bolt before moving in and hit at tick 124 at full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_lightning_elemental player target/lightning-counter.png 864x486 \
+  --player-at 549.2683,369.716@40 --at-tick 79 --frames 22 --stride 3 \
+  --player-holds jump@86 --player-holds jump+left@99 --player-holds left@103 \
+  --player-holds left+attack+aim_left@122 --player-holds none@123
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it
@@ -1153,6 +1179,42 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_earth_elem
   --player-at 576.0116,376@40 --at-tick 105 --frames 25 --stride 3 \
   --player-holds right@131 --player-holds none@140 --player-holds left@149 \
   --player-holds left+attack@168 --player-holds left@169 --player-holds none@177
+```
+
+## Mummy and Metal Mine Elementals
+
+The Mummy plants its feet, raises both arms, and lowers its hands for
+the grab. Its hands define the reach of the strike. Mercury pulls
+back, then extends a narrow spike. Bromine rolls its mass forward
+and lashes down at Scout. Bismuth draws back its crystal fist and
+punches. The strikes follow the contact parts. The bodies can touch
+Scout without damage.
+
+| Enemy and room | First enemy hit on Hard | Scout's return hit at full HP |
+| --- | --- | --- |
+| Mummy, Nile Valley, east | 4 HP at tick 177 | Tick 197 |
+| Mummy, Aksum and Kush, west | 4 HP at tick 154 | Tick 174 |
+| Mercury, Mine Basin, east and west | 4 HP at tick 102 from each side | Tick 130 from the east |
+| Bromine, Mine Vent, east and west | 4 HP at tick 108 from each side | Tick 138 from the east |
+| Bismuth, Mine Assay, east and west | 6 HP at tick 121 from each side | Tick 148 from the east |
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_nile_valley player target/mummy-clutch.png 864x486 \
+  --player-at 2570,554@40 --at-tick 150 --frames 21 --stride 3 \
+  --player-holds right@163 --player-holds none@178 --player-holds left@184 \
+  --player-holds left+attack@195 --player-holds left@196 --player-holds none@228
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_basin player target/mercury-thrust.png 864x486 \
+  --player-at 955,616@40 --at-tick 84 --frames 17 --stride 3 \
+  --player-holds right@90 --player-holds none@102 --player-holds left@109 \
+  --player-holds left+attack@128 --player-holds left@129 --player-holds none@133
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_vent player target/bromine-lash.png 864x486 \
+  --player-at 705,580@40 --at-tick 89 --frames 19 --stride 3 \
+  --player-holds right@95 --player-holds none@106 --player-holds left@115 \
+  --player-holds left+attack@136 --player-holds left@137 --player-holds none@141
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_assay player target/bismuth-fist.png 864x486 \
+  --player-at 1107,485.5@40 --at-tick 103 --frames 19 --stride 3 \
+  --player-holds right@108 --player-holds none@120 --player-holds left@127 \
+  --player-holds left+attack@146 --player-holds left@147 --player-holds none@152
 ```
 
 ## Treant branch and roots
@@ -1323,6 +1385,29 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
   --player-at 354.3657,466@40 --at-tick 49 --frames 28 --stride 3 --art-snapshot \
   --player-holds attack+aim_left@42 --player-holds none@43 \
   --player-holds left@74 --player-holds none@112
+```
+
+## Void Coliseum
+
+The Pointed Polygon's thrust and the Pugnacious Polygon's body drop
+landed in the campaign room. Scout jumped the thrust and hit from
+above at tick 112. Scout stepped away from the body drop and hit at
+tick 191. The Projectile Polygon's charge shot used to pass Scout's
+head on the same ledge. It now leaves at the height of the charge
+light. The damage region follows the dark core and is taller than
+before. The image keeps its shape at all charges.
+
+On Hard, the charge shot dealt 2 HP to a standing Scout on either
+side of the same ledge. Scout jumped the shot while moving in and
+hit with the downward blade at tick 92 at full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene magical_void_coliseum player target/void-shot.png 864x486 \
+  --player-at 774,1032@40 --at-tick 55 --frames 26 --stride 3
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene magical_void_coliseum player target/void-shot-counter.png 864x486 \
+  --player-at 774,1032@40 --at-tick 58 --frames 19 --stride 3 \
+  --player-holds jump+left@74 --player-holds jump+left+attack+aim_down@88 \
+  --player-holds jump+left@89 --player-holds left@92 --player-holds none@97
 ```
 
 ## Unlit Void Star
@@ -1812,6 +1897,27 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-at 723.8628,715.438@40 --at-tick 92 --frames 20 --stride 3 --art-snapshot \
   --player-holds jump@101 --player-holds right+jump@106 --player-holds right@115 \
   --player-holds none@119 --player-holds attack+aim_left@129 --player-holds none@130
+```
+
+## Spaghetti Event
+
+The Event winds its arrow-tipped strand across its face. It plants
+its feet, cracks the strand, then pulls it back. The strike follows
+the arrow from high to low. The loose strand and the body are safe
+to touch outside the snap.
+
+In the old Belfry take, Scout lost 2 HP to body contact at tick 64
+on Hard. The first swipe arrived at tick 88, during hit immunity.
+The new whip dealt 4 HP at tick 115 in the Belfry and at tick 113
+on the Fizzuvius Slopes. It also hit from both sides in the Sandbox.
+In the Belfry, Scout stepped away from the tip and hit at tick 144
+while the strand pulled back. Scout kept full health through the hit.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene noodly_belfry player target/spaghetti-whip.png 864x486 \
+  --player-at 323,1202@40 --at-tick 79 --frames 26 --stride 3 \
+  --player-holds right@104 --player-holds none@114 --player-holds left@125 \
+  --player-holds left+attack+aim_left@142 --player-holds left@143 --player-holds none@144
 ```
 
 ## Doodle Imp and Ink Wisp

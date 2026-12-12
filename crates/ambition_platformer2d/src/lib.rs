@@ -820,6 +820,98 @@ pub mod content {
         }
     }
 
+    /// What a provider states from its pack once at start, each with the
+    /// reload that states it again when an edit to it is published between
+    /// sessions ([`live_reload`]), under the same provider or scope.
+    ///
+    /// Each panics when the pack does not state the schema: the provider
+    /// registered a product its pack does not have.
+    impl EmbeddedPack {
+        /// The selected generation's lowering of `schema`, or a panic that
+        /// names it.
+        fn stated<'a, T>(
+            generation: &'a PackGeneration,
+            schema: &str,
+            lowered: impl FnOnce(&'a PreparedContentPack) -> Option<&'a T>,
+        ) -> &'a T {
+            lowered(generation).unwrap_or_else(|| panic!("the embedded pack `{}` states no `{schema}`", generation.id.0))
+        }
+
+        /// Declare the pack's `room_rules` in `scope`.
+        pub fn declare_room_rules(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::combat::room_rules::{lowered_room_rules, ROOM_RULES_SCHEMA};
+            let generation = self.selected_in(app.world());
+            let rules = Self::stated(&generation, ROOM_RULES_SCHEMA, lowered_room_rules).clone();
+            crate::combat::room_rules::declare_room_rules(app, scope, rules);
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::room_rules(self, scope));
+        }
+
+        /// Declare the pack's `fighter_brain_ladder` in `scope`.
+        pub fn declare_fighter_ladder(&'static self, app: &mut bevy::prelude::App, scope: crate::world::scoped_rules::RulesScope) {
+            use crate::combat::brain::fighter::content_schema::{lowered_fighter_brain_ladder, FIGHTER_BRAIN_LADDER_SCHEMA};
+            use crate::world::scoped_rules::DeclareRulesExt;
+            let generation = self.selected_in(app.world());
+            let ladder = Self::stated(&generation, FIGHTER_BRAIN_LADDER_SCHEMA, lowered_fighter_brain_ladder).clone();
+            app.declare_rules(scope, ladder);
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::fighter_ladder(self, scope));
+        }
+
+        /// Register the pack's `prop_sheets` as `provider`'s.
+        pub fn register_prop_sheets(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            use crate::sprite_sheet::prop_sheets::{lowered_prop_sheets, PropSheetsAppExt, PROP_SHEETS_SCHEMA};
+            let generation = self.selected_in(app.world());
+            app.register_prop_sheet_rows(provider, Self::stated(&generation, PROP_SHEETS_SCHEMA, lowered_prop_sheets));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::prop_sheets(self, provider));
+        }
+
+        /// State the pack's `platform_looks` as `provider`'s.
+        #[cfg(feature = "ambition_render")]
+        pub fn state_platform_looks(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            use crate::render::rendering::moving_platforms::PlatformLooksAppExt;
+            use crate::sprite_sheet::prop_sheets::{lowered_platform_looks, PLATFORM_LOOKS_SCHEMA};
+            let generation = self.selected_in(app.world());
+            app.state_platform_looks(provider, Self::stated(&generation, PLATFORM_LOOKS_SCHEMA, lowered_platform_looks));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::platform_looks(self, provider));
+        }
+
+        /// State the pack's `world_item_art` as `provider`'s.
+        pub fn state_world_item_art(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            use crate::items::content_schema::world_item_art::WORLD_ITEM_ART_SCHEMA;
+            use crate::platformer::world_item_art::WorldItemArtAppExt;
+            let generation = self.selected_in(app.world());
+            let entries = world_item_art_entries(&generation);
+            assert!(!entries.is_empty(), "the embedded pack `{}` states no `{WORLD_ITEM_ART_SCHEMA}`", generation.id.0);
+            app.state_world_item_art(provider, entries);
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::world_item_art(self, provider));
+        }
+
+        /// State the pack's `projectile_visuals` as `provider`'s.
+        pub fn state_projectile_looks(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            use crate::projectiles::content_schema::{lowered_projectile_looks, PROJECTILE_VISUALS_SCHEMA};
+            use crate::projectiles::visual::ProjectileVisualAppExt;
+            let generation = self.selected_in(app.world());
+            app.state_projectile_looks(provider, Self::stated(&generation, PROJECTILE_VISUALS_SCHEMA, lowered_projectile_looks));
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::projectile_looks(self, provider));
+        }
+
+        /// State the pack's `cutscene_library` as `provider`'s.
+        ///
+        /// # Panics
+        ///
+        /// Also when another provider already states one of its ids.
+        pub fn state_cutscenes(&'static self, app: &mut bevy::prelude::App, provider: &'static str) {
+            use crate::cutscene::content_schema::{lowered_cutscenes, CUTSCENE_LIBRARY_SCHEMA};
+            use crate::cutscene::CutsceneLibrary;
+            let generation = self.selected_in(app.world());
+            let scripts = Self::stated(&generation, CUTSCENE_LIBRARY_SCHEMA, lowered_cutscenes);
+            app.init_resource::<CutsceneLibrary>();
+            if let Err(problem) = app.world_mut().resource_mut::<CutsceneLibrary>().state(provider, scripts) {
+                panic!("the cutscenes of `{provider}`: {problem}");
+            }
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::cutscenes(self, provider));
+        }
+    }
+
     /// A pack's cast, ready to register. See [`EmbeddedPack::cast`].
     pub struct PackCast {
         pack: &'static EmbeddedPack,

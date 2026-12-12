@@ -105,25 +105,10 @@ pub fn structure_prop(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2) -> Pr
 /// `data/prop_sheets.ron`, keyed by the sheet target name (which is also the
 /// `PropSpec.kind` the level authors). They load with the rest of the art.
 pub fn register_mary_o_construction_props(app: &mut App) {
-    use ambition_platformer2d::sprite_sheet::prop_sheets::PropSheetsAppExt;
-    app.register_prop_sheet_rows(
-        crate::provider::MARY_O_EXPERIENCE,
-        ambition_platformer2d::sprite_sheet::prop_sheets::lowered_prop_sheets(&crate::pack::PACK.prepared())
-            .expect("the demo's pack states its prop sheets (`data/prop_sheets.ron`)"),
-    );
-    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::prop_sheets(&crate::pack::PACK, crate::provider::MARY_O_EXPERIENCE));
+    crate::pack::PACK.register_prop_sheets(app, crate::provider::MARY_O_EXPERIENCE);
     // How the lift is laid on its platform: the pack's `platform_looks.ron`.
     #[cfg(feature = "render")]
-    {
-        use ambition_platformer2d::render::rendering::moving_platforms::PlatformLooksAppExt;
-        app.state_platform_looks(
-            crate::provider::MARY_O_EXPERIENCE,
-            ambition_platformer2d::sprite_sheet::prop_sheets::lowered_platform_looks(&crate::pack::PACK.prepared())
-                .expect("the demo's pack states its platform looks (`data/platform_looks.ron`)"),
-        );
-        app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::platform_looks(&crate::pack::PACK, crate::provider::MARY_O_EXPERIENCE));
-    }
-
+    crate::pack::PACK.state_platform_looks(app, crate::provider::MARY_O_EXPERIENCE);
 }
 
 /// Each pit of lava of a room: the name and the box of each damage volume the

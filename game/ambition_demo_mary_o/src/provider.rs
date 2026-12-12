@@ -146,26 +146,14 @@ pub fn mary_o_authored_catalogs() -> AuthoredCatalogFragments {
 /// multi-game host alike (this provider is the one seam both share). Until the
 /// publish writes a picture, the render draws the quad.
 pub(crate) fn register_world_item_art(app: &mut App) {
-    use ambition_platformer2d::platformer::world_item_art::WorldItemArtAppExt;
-    let entries = crate::pack::PACK.world_item_art();
-    assert!(!entries.is_empty(), "the demo's pack states its world item art (`data/world_item_art.ron`)");
-    app.state_world_item_art(MARY_O_EXPERIENCE, entries);
-    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::world_item_art(
-        &crate::pack::PACK,
-        MARY_O_EXPERIENCE,
-    ));
+    crate::pack::PACK.state_world_item_art(app, MARY_O_EXPERIENCE);
 }
 
 /// Her shots' looks (the spark, the swallow's coconut, the void lizard's orb):
 /// her pack's `data/projectile_visuals.ron`, under the ids her ranged actions
 /// author. The projectile domain never learns what a spark is.
 fn register_projectile_looks(app: &mut App) {
-    use ambition_platformer2d::projectiles::visual::ProjectileVisualAppExt;
-    let pack = crate::pack::PACK.prepared();
-    let looks = ambition_platformer2d::projectiles::content_schema::lowered_projectile_looks(&pack)
-        .expect("the demo's pack states its projectile looks (`data/projectile_visuals.ron`)");
-    app.state_projectile_looks(MARY_O_EXPERIENCE, looks);
-    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::projectile_looks(&crate::pack::PACK, MARY_O_EXPERIENCE));
+    crate::pack::PACK.state_projectile_looks(app, MARY_O_EXPERIENCE);
 }
 
 pub struct MaryOExperiencePlugin;

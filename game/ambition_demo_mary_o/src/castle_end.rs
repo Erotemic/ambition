@@ -20,7 +20,7 @@
 use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability, CharacterForm};
 use ambition_platformer2d::characters::control::{claim_control_hold, ControlHold, ControlHolds};
 use ambition_platformer2d::combat::actor_tuning::ActorConfig;
-use ambition_platformer2d::cutscene::{CutsceneBeat, CutsceneLibrary, CutsceneScript, CutsceneTriggerQueue};
+use ambition_platformer2d::cutscene::{CutsceneBeat, CutsceneScript, CutsceneTriggerQueue};
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::characters::control::DrivingParticipant;
 use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, LiveRoomOf, LiveRooms};
@@ -329,22 +329,7 @@ fn rescue_line_seconds(mary_o_pack: &ambition_platformer2d::content::PreparedCon
 /// Put the pack's cutscenes in the library of the app, one time, when the app
 /// is built: a provider gives the library the rows of its own ids.
 pub fn install(app: &mut App) {
-    let mary_o_generation = crate::pack::PACK.selected_in(app.world());
-    let mary_o_pack: &ambition_platformer2d::content::PreparedContentPack = &mary_o_generation;
-    app.init_resource::<CutsceneLibrary>();
-    if let Err(problem) = app
-        .world_mut()
-        .resource_mut::<CutsceneLibrary>()
-        .state(crate::provider::MARY_O_EXPERIENCE, &cutscenes(mary_o_pack))
-    {
-        panic!("Mary-O's cutscenes: {problem}");
-    }
-    // A build that reads the pack off disk plays an edit to a cutscene from
-    // the next session.
-    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::cutscenes(
-        &crate::pack::PACK,
-        crate::provider::MARY_O_EXPERIENCE,
-    ));
+    crate::pack::PACK.state_cutscenes(app, crate::provider::MARY_O_EXPERIENCE);
     app.add_message::<FxRequest>();
     app.add_message::<FireworksRequest>();
     let sim = ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(app);

@@ -1898,6 +1898,19 @@ the pounce draws the breath. Scout can run past the locked path while
 the shot is in flight and reach the dragon during the recovery.
 [Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/power-creep-combat-2026-12-12.md).
 
+## Gnome defenders
+
+The three gnomes defend themselves after provocation in their home rooms.
+The Hobford resident turns its shoulder into a planted punch. The
+Cooperage Tinker uses a short jab. The Cottage Forager raises its boot
+and kicks at ankle height. Each strike uses the reach of the hand or
+boot in its contact pose. The gnomes can give ground after a strike.
+
+In the Hard replays, all three attacks reached Scout from both sides.
+Scout stepped out of the punches and jumped the low kick, then defeated
+each defender with a counter at full health.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/gnome-defender-combat-2026-12-12.md).
+
 ## Steppe Wolf and Aurochs
 
 The Steppe Wolf crouches, springs forward, and bites. In First Farmers of

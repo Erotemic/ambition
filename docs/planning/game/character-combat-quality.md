@@ -960,6 +960,11 @@ pounces follow the height of the paws. Scout can step out of a landing
 and close while the dragon commits to its shot.
 [Live review](enemy-patterns.md#power-creeps).
 
+**Gnome defenders.** The cottage resident plants a punch, the Tinker
+jabs, and the Forager kicks low. Each uses the contact frame of its own
+pose. Scout can bait each strike after provocation and return for a hit.
+[Live review](enemy-patterns.md#gnome-defenders).
+
 **Steppe Wolf and Aurochs.** The wolf springs and bites, then backs away.
 The Aurochs drives its horns through the ground lane and stops for a head
 toss. Scout can step clear of either attack and return during recovery.

@@ -683,14 +683,17 @@ stops at the edge with steering rooted.
 In the review room the Giant Spider climbed the east wall, waited under
 the overhang, and dropped. Scout could step out, return, and hit it
 during recovery. The fang lunge hit in both directions in the Woods.
-Check the turn near the wall. The spider can stay upside down until it
-touches down there.
+Near a wall, it now moves along the ceiling until it has room to turn.
+The Medium take at `fc674d93ee` shows its feet down before landing.
 [Live review](enemy-patterns.md#giant-spider-ceiling-ambush).
 
 The Loom Spider already stabs with its needles and scissors. It folds its
 needles during a fall and compresses them on landing (sprite source
 `d59d25a5`). A controlled short and tall drop in the Cyclops room played
 both landing rows. Use the spool for a short descent on a visible thread.
+The east spider in Workshop Deeps starts 176 px below the one-way
+scaffold. Use that scaffold for the first thread take and the west
+spider for the ground take.
 
 **Bellback and Manticore.** The goat lowers its horns before charging.
 The Manticore uses a forepaw at close range and locks a tail shot from

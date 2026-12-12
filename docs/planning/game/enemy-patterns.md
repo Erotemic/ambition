@@ -638,7 +638,8 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_barrow_cistern 
 
 The Giant Spider follows Scout up the east wall in its Sandbox review
 room. It grips the overhang and reaches down with its front legs for
-the warning. Its falling body hit stationary Scout for 4 HP on Hard.
+the warning. It makes room near the wall and turns its feet down before
+landing. Its falling body hit stationary Scout for 4 HP on Hard.
 Scout stepped left during the warning, returned, and hit the spider
 during its landing recovery with 60 HP. The ground fang lunge hit in
 both directions in the Woods.
@@ -647,9 +648,9 @@ both directions in the Woods.
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_giant_spider \
   player target/spider-counter.png 864x486 --renderer plane --art-snapshot \
-  --player-at 920,288@40 --at-tick 224 --frames 58 --stride 2 \
-  --player-holds left@249 --player-holds none@263 --player-holds right@293 \
-  --player-holds right+attack+aim_right@303 --player-holds none@304
+  --player-at 920,288@40 --at-tick 228 --frames 58 --stride 2 \
+  --player-holds left@253 --player-holds none@267 --player-holds right@297 \
+  --player-holds right+attack+aim_right@307 --player-holds none@308
 ```
 
 ## Drake and Kobold ledge spacing

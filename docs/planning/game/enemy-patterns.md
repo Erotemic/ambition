@@ -687,6 +687,21 @@ bolt flew below, then landed a hit at tick 247 with full health.
 Use the Sandbox room `npc_review_lich`. Scout provoked the resident with
 three ordinary attacks, then stepped away to draw out the cast.
 
+## Minotaur and Centaur
+
+The Minotaur lowers its head before the charge. The head and horns
+are the contact regions. The charge dealt 6 damage on Hard from both
+sides in Brackenford and also hit in Hobford with the Ash Minotaur.
+Scout jumped the charge onto a house roof and hit the Minotaur at tick
+239 with full health.
+
+The Centaur holds the arrow on the string until it releases from the
+bow. In Millstream, the arrow left at tick 211 and hit standing Scout
+for 4 damage at tick 216. Scout jumped across the shot and hit the
+Centaur at tick 251 with full health. The close forehoof kick dealt
+2 damage from either side. The Trail Centaur used the same kick in
+Mountain Ascent.
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

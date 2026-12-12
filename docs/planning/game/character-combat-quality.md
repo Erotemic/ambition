@@ -640,6 +640,11 @@ front paw. Scout can step out and punish all three moves.
 visible cast. Scout can jump the bolt and return for a full-health hit.
 [Live review](enemy-patterns.md#lich-gravebolt).
 
+**Minotaur and Centaur.** Both Minotaurs use a charge with contact at
+the head and horns. Both Centaurs use an aimed bow and a close forehoof
+kick. Scout can jump the charge and the arrow and return for a hit.
+[Live review](enemy-patterns.md#minotaur-and-centaur).
+
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.

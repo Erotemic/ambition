@@ -153,7 +153,7 @@
             patrol_effort: 0.30,
             chase_effort: 0.75,
             shares_sightings: false,
-            tactics: (notice_s: 0.42),
+            tactics: (notice_s: 0.42, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.60, firing_s: 0.18, recovery_s: 0.90)),
         ),
         "minotaur_defender": (
@@ -165,7 +165,7 @@
             attack_cooldown_s: 0.85,
             retreat_after_swing_s: 0.30,
             shares_sightings: false,
-            tactics: (notice_s: 0.48, waits_its_turn: true),
+            tactics: (notice_s: 0.48, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
         // Gnomes can use this profile when provoked or placed as foes.
         "gnome_defender": (
@@ -587,7 +587,6 @@
         ),
         "centaur_bow": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.60, active_s: 0.10, recover_s: 0.40, damage: 1, reach_px: 42.0)),
             ranged: Some(Weapon((
                 style: Arrow,
                 speed: 520.0,
@@ -600,7 +599,6 @@
         ),
         "minotaur_charge": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.72, active_s: 0.24, recover_s: 0.84, damage: 3, reach_px: 62.0, step_px: 0.0, rush_px: 112.0)),
         ),
         // The protagonist's own kit: a swipe, the Hadouken's bolt and a bubble
         // shield. How the bolt fires is the row's `ranged_execution`.

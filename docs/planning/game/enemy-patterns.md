@@ -1415,6 +1415,7 @@ westbound square took 4 HP at tick 125. It also hit Scout on the
 lower platform. Scout jumped the shot and won at tick 213 with 60 HP.
 In a second take Scout ran inside the muzzle, hit the Elemental during
 the warning, and won at tick 176 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/truth-elemental-combat-2026-12-12.md).
 
 ```bash
 AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

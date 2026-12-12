@@ -961,6 +961,32 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_feedback_w
   --player-holds left+attack+aim_left@112 --player-holds left@113 --player-holds none@119
 ```
 
+## Amphitheatre performers
+
+The Stagehand raises his sandbag on its rope. The bag can hit at
+the end of the swing. The Mime feels for a wall, pulls a rope, and
+steps forward with both palms at torso height. The Critic draws the
+tomato behind his shoulder, then throws it from his hand. When
+Scout gets close, the Critic lowers his notepad and strikes with it.
+
+On Hard, the sandbag and palms each dealt 4 HP from both sides in the
+Sandbox. Scout stepped clear and returned a hit at tick 145 against
+the Stagehand and tick 170 against the Mime. The Critic's notepad
+dealt 2 HP from both sides. His tomato hit from both sides in the
+Sandbox and on the Amphitheatre platform. Scout jumped the tomato
+on that platform and returned a hit at tick 118. Scout kept full
+health through all three return hits.
+
+The Stagehand, Mime, and Critic also appear in the audition. Its
+opening sends two Stagehands from opposite sides of the stage.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_amphitheatre player target/critic-counter.png 864x486 \
+  --player-at 1933,740.99994@40 --at-tick 77 --frames 23 --stride 3 \
+  --player-holds right@92 --player-holds right+jump@93 --player-holds right@102 \
+  --player-holds right+attack+aim_right@116 --player-holds right@117 --player-holds none@121
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

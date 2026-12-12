@@ -703,6 +703,11 @@ before they clap. The Wail draws in the speaker cone and fires a sound
 ring. All three attacks hit in the Resonant Reach.
 [Live review](enemy-patterns.md#resonant-reach).
 
+**Stagehand, Mime, and Critic.** The Stagehand hits with the sandbag.
+The Mime pushes at torso height. The Critic strikes with the notepad
+at close range and throws the tomato from his throwing hand.
+[Live review](enemy-patterns.md#amphitheatre-performers).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

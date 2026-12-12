@@ -977,8 +977,14 @@
         ),
         "asp_spit": (
             move_style: Walk,
-            melee: Some(Bite(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 28.0)),
-            ranged: Some(Rock(speed: 360.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 350.0,
+                damage: 1,
+                visual: Some("spit"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.8, half_extent: (5.5, 3.5), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.55, y: -0.34), recoil: 0.0)),
+            ))),
         ),
         // The History dimension: the Classical Shore. A hoplite draws his spear
         // back behind his shield (its windup row) and thrusts over the rim with
@@ -1291,14 +1297,20 @@
         ),
         // The History dimension, third pass: the Americas grow east
         // (`targets/characters/howler_monkey.py`, `green_iguana.py`). A howler
-        // monkey keeps its distance and throws fruit, and nips what comes close;
+        // monkey keeps its distance and throws fruit;
         // a green iguana stands high, bobs its head and cocks its tail (its
         // windup row), then whips the tail over its back and down in front of
         // its nose, and needs a moment to pull it back.
         "howler_monkey_fruit": (
             move_style: Walk,
-            melee: Some(Bite(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 24.0)),
-            ranged: Some(Rock(speed: 330.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 330.0,
+                damage: 1,
+                visual: Some("howler_fruit"),
+                flight: Some((gravity: 120.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.2, half_extent: (5.5, 5.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.54, y: -0.22), recoil: 0.0)),
+            ))),
         ),
         "green_iguana_whip": (
             move_style: Walk,
@@ -1316,7 +1328,6 @@
         ),
         "frigatebird_swoop": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.4, active_s: 0.25, recover_s: 0.5, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 190.0)),
         ),
         "pacific_rat_nip": (
             move_style: Walk,
@@ -11115,10 +11126,7 @@
             ),
             hall_dialogue_id: Some("hall_free_radical"),
         ),
-        // The asp: a cobra with its hood out. It keeps its distance and spits
-        // (the `shoot` of a skirmisher): it draws its head back first (its
-        // windup row). The spit flies as a thrown `Rock` does and looks like
-        // spit (`ranged_vfx`).
+        // The asp draws back its head, widens its hood, and spits.
         "asp": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Asp",
@@ -11128,19 +11136,17 @@
             standing_height: Some(40.0),
             composition: None,
             default_action_set: "asp_spit",
-            ranged_vfx: Some("spit"),
             locomotion: Some((run_speed: 90.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: Skirmisher,
                 aggro_radius: 560.0,
                 attack_range: 280.0,
                 patrol_effort: 0.3,
-                chase_effort: 0.7,
+                chase_effort: 0.34,
                 // The head goes back, the hood goes wide, and it spits.
                 ranged_volley: Some((windup_s: 0.5, firing_s: 0.2, recovery_s: 1.1)),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "snake"],
         barks: (
             on_hit: ["Hssst!", "Mind the hood!"],
@@ -12971,8 +12977,7 @@
         // The howler monkey: a mantled howler of the Olmec forest, dark with a
         // golden fringe. It keeps its distance and throws ripe fruit (the
         // `shoot` of a skirmisher): it stands up on its hind legs with the fruit
-        // back over its shoulder first (its windup row). The fruit flies as a
-        // thrown `Rock` does and looks like a red fruit (`ranged_vfx`).
+        // back over its shoulder first. The fruit leaves from its hand.
         "howler_monkey": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Howler Monkey",
@@ -12982,7 +12987,6 @@
             standing_height: Some(44.0),
             composition: None,
             default_action_set: "howler_monkey_fruit",
-            ranged_vfx: Some("tomato"),
             locomotion: Some((run_speed: 150.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: Skirmisher,
@@ -12994,7 +12998,6 @@
                 ranged_volley: Some((windup_s: 0.5, firing_s: 0.2, recovery_s: 1.1)),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "olmec_heartland", "monkey"],
         barks: (
             on_hit: ["HOO! Hoo. Ow.", "Rude. I was howling."],
@@ -13104,7 +13107,6 @@
                 tactics: (dive_tell_s: 0.4, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "wayfinders", "bird"],
         barks: (
             on_hit: ["KRRAK!", "The pouch! It took twenty minutes to puff that up!"],

@@ -706,6 +706,38 @@ fn a_pair_asked_where_a_released_pair_was_opens_the_same_tick() {
     }
 }
 
+#[test]
+fn a_released_pair_waits_for_carried_material() {
+    for lose_holder in [false, true] {
+        let mut app = finished_app();
+        let room = InRoomInstance(LiveRoomInstance::ACTIVATION);
+        app.world_mut().spawn((RoomInstanceRoot, room.0));
+        let holder = app.world_mut().spawn((Asks(100), SimId::placement("holder"), room)).id();
+        for _ in 0..2 {
+            app.world_mut().run_schedule(Sim);
+        }
+        let (_, _, center, channel, _) = portals(&mut app)
+            .into_iter().find(|(_, _, _, _, near)| *near).unwrap();
+        let body = app.world_mut().spawn((
+            room,
+            ae::BodyKinematics { pos: center, canonical_size: ae::Vec2::splat(20.0), ..Default::default() },
+            crate::PortalTransit { straddling: channel, crossed: false },
+        )).id();
+        if lose_holder {
+            app.world_mut().despawn(holder);
+        } else {
+            app.world_mut().get_mut::<Asks>(holder).unwrap().0 = 0;
+        }
+        app.world_mut().run_schedule(Sim);
+        assert_eq!(portals(&mut app).len(), 2, "both ends still carry material");
+
+        // The body is in the approach band. All of its material is in front.
+        app.world_mut().get_mut::<ae::BodyKinematics>(body).unwrap().pos = center - ae::Vec2::Y * 14.0;
+        app.world_mut().run_schedule(Sim);
+        assert!(portals(&mut app).is_empty(), "the approach latch kept the pair open");
+    }
+}
+
 /// P1: a closed pair takes its cooldowns with it. A body that crossed the
 /// held pair keeps a cooldown naming its channel; the pair's slot asked again
 /// resolves to the same channel, so a kept cooldown would refuse the body a

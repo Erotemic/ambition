@@ -70,6 +70,25 @@ skins. The flail is active on frames 4–7. The leap is active on frames
 each active frame. The leap uses the blade's upward reach. The dives
 share a tight region at the leading boot.
 
+## Ground smashes
+
+The forward chop lands above the floor on frames 4 and 5. The rising
+smash carries the blade overhead on frames 3 through 5. The low smash
+cuts in front on frames 3 and 4, then behind on frames 5 and 6. It does
+not add a damage region across the turn. The regions use one hit record
+per move. A Medium take shows the low smash changing sides when faced left.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes \
+  --characters goblin --skin goblin_raider --target player_robot_v3 \
+  --verbs smash_forward,smash_up,smash_down \
+  --target-offsets '42,0;2,-26;36,0;-36,0;100,0' --out /tmp/goblin-smashes.json
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character goblin --skin goblin_raider --target player_robot_v3 \
+  --verb smash_down --face-left --target-offset 36,0 --overlay strikes \
+  --frames 58 --stride 2 --view-width 205 --out /tmp/goblin-smash-left
+```
+
 ## Integration notes
 
 - Keep root translation and jumping owned by simulation. `running_cut` needs

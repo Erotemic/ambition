@@ -240,8 +240,15 @@ rate as an unheld pending visit. There was one ground preparation. A motion
 measure appeared only in the shoved runs, with the fix on or off, so it
 follows the displacement, not the hold.
 
+Rewind across hold and release, measured 2026-12-12 (probe, not kept):
+the hub dog's visit to a place only its jump reaches, run under the sync-test
+rollback host (`with_sync_test_rollback_settings(4, 10)`). A conversation
+`ControlHolds` hold went in 30 ticks into the route and lasted 1500 ticks.
+The visit stayed Pending through the hold and, released, ended Arrived 865
+ticks later, with the feet 4 px across and 16 px down from the place. The
+sync test found no mismatch.
+
 Still open:
-- Rewind across hold and release.
 - A route that really pushes against an obstruction during the same
   scenario. Only that should spend retries.
 - An owner's cancellation and a script walk replacing a route, as explicit

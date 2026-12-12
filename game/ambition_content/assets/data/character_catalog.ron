@@ -20703,7 +20703,6 @@
                 tactics: (notice_s: 0.5, waits_its_turn: true),
             )),
             max_health: Some(6),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "goblinoid", "heavy", "woodland"],
             barks: (hall: ["*a low growl*"], idle: ["*a low growl*"], provoked: ["*it hefts its club*"], on_hit: ["Grrrah!"]),
         ),

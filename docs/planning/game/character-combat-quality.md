@@ -622,6 +622,10 @@ one lane for two visible releases. Scout jumped across each attack and
 hit during recovery at full health.
 [Live review](enemy-patterns.md#mountain-imps).
 
+**Bugbear.** The club drops through three contact poses. Scout can step
+back from the drop and return while the Bugbear pulls the club up.
+[Live review](enemy-patterns.md#bugbear-club).
+
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.

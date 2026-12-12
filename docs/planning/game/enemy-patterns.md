@@ -624,6 +624,22 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
   --player-holds jump@149 --player-holds none@150
 ```
 
+## Bugbear club
+
+The Bugbear raises its club, plants its feet and strikes with the head of
+the club. Three contact poses follow the drop down to the floor. In the
+Sandbox room on Hard, the first strike took 4 HP from standing Scout in
+both facings. Scout stepped out, returned after the club hit the floor
+and dealt 4 damage at tick 191 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_bugbear player target/bugbear-counter.png 864x486 \
+  --renderer plane --player-at 331.51965,378@40 --at-tick 104 --frames 33 --stride 3 \
+  --player-holds left@116 --player-holds none@135 --player-holds right@149 \
+  --player-holds none@172 --player-holds right+attack@174 --player-holds none@175
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

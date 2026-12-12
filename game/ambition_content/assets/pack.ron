@@ -133,6 +133,7 @@
         (path: "data/movesets/history_wildlife.ron", schema: "moveset", version: 1),
         (path: "data/movesets/fsm_noodling.ron", schema: "moveset", version: 1),
         (path: "data/movesets/art_combatants.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/bugbear.ron", schema: "moveset", version: 1),
         (path: "data/movesets/fantasy_imps.ron", schema: "moveset", version: 1),
         (path: "data/movesets/steam_automaton.ron", schema: "moveset", version: 1),
         (path: "data/movesets/mites.ron", schema: "moveset", version: 1),

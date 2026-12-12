@@ -228,6 +228,15 @@ health read as an outcome. Each hit was read in its context.
   the magnet, counting the pickup's room freeze. The ring keeps only its
   flight and its life, and a `lock_seconds` of 0 no longer leaves rings
   locked forever.
+- **Invariants moved to their owners (third pass).** Smash's sudden-death
+  tiebreak inserted `FighterEliminated` and removed `ActiveCombatant`,
+  copying the stock spend; the marker's insert hook now takes the
+  combatant, so either eliminator writes only the fact. The move owner now
+  answers `BodyRestarted` (`end_moves_on_restart`), as combat already did
+  for the ranged refire: before, a living body reset by a room replay or a
+  hazard respawn played its move on at the new place and kept a banked
+  charge. Versus rounds and the Smash respawn keep their same-tick cancels,
+  which a respawn protection later in that tick depends on.
 - **Kept, with its ordering checked.** Mary-O's cosmic form clamps her
   `hitstop_timer` in `GameplayEffects`. Every writer of that timer runs
   earlier: the reaction, guard and armor writes in the damage path, and the

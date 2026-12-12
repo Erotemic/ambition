@@ -19,8 +19,8 @@ Do not maintain a simplified artwork library for the first enemy.
 |---|---|---|---|
 | Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
 | Cave Dagger | Close cut and low running thrust | Step out of the cut or jump the thrust | Test alongside another Goblin |
-| Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | Clear the paired fight |
-| Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | Clear the paired fight |
+| Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | Review a paired fight on uneven ground |
+| Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | Review a paired fight on uneven ground |
 | Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
@@ -290,6 +290,8 @@ Frost Sword hit a stationary Scout on tick 87. The first arrow
 reached Scout on tick 101. Scout jumped both attacks and hit the
 Frost Sword on tick 136 with full health. A second arrow hit on
 tick 167 when Scout stayed in place after the counter.
+The Hard headless take defeated both Goblins with 47 of 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/desert-skirmisher-combat-2026-12-12.md#paired-fight).
 
 ```bash
 AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

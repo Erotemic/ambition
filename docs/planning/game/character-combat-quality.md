@@ -923,6 +923,13 @@ the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.
 [Live review](enemy-patterns.md#treant-branch-and-roots).
 
+**Barrow undead.** The Crawler raises its arm sooner from outside
+close range. Scout can retreat under the low arch or jump across
+the lunge in the Watch Crypt. The Shambler falls to a recovery
+strike. A light hit leaves the Wight's maul in motion. A heavy strike
+interrupts it.
+[Live review](enemy-patterns.md#barrow-undead).
+
 **Hotel ghosts.** The Eigenghost stretches its vector, the Spectral
 Perturbation dives through a low lane, and the Decomposing Specter
 sweeps its claw. Scout can avoid each attack and return during recovery.

@@ -14066,7 +14066,7 @@
                 chase_effort: 0.7,
                 attack_cooldown_s: 1.2,
                 shares_sightings: false,
-                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6))),
+                tactics: (notice_s: 0.55, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.65))),
             )),
             max_health: Some(2),
             tags: ["enemy", "undead", "zombie", "hobford", "barrow", "minion", "crawler"],

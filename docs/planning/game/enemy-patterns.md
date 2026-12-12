@@ -1477,8 +1477,8 @@ fight, a second return strike defeated Oriotoko by tick 440.
 
 The review room is east of the Winged Kobold. A take in the
 Void Heart confirmed that an approach alone leaves Oriotoko at rest.
-The resident stayed defeated after Scout left and returned. Start
-a new session to repeat the fight.
+The resident stayed defeated after Scout left and returned.
+Use a fresh save or the capture command to repeat the fight.
 [Combat measurements](../../../dev/ambition_dev_measurements/summaries/oriotoko-combat-review-2026-12-12.md).
 
 ```bash

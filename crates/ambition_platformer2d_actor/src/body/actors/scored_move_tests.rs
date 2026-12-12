@@ -18,7 +18,7 @@
 //! in production that is a component write, and a fixture that stood up the
 //! whole actor tick to perform it would be testing the scheduler.
 
-use super::update::{attack_kit_of, melee_bounds};
+use super::update::attack_kit_of;
 
 use ambition_characters::actor::attack_gesture::{
     AttackGestureState, AttackGestureTuning, ResolvedAttackGesture,
@@ -1245,7 +1245,7 @@ fn smash_brain() -> Brain {
 /// body whose hitbox ends at 40 px walks, and the body whose hitbox ends at
 /// 80 px swings.
 ///
-/// The chain is the production one: `melee_bounds` (the snapshot builder's
+/// The chain is the production one: `ActorMoveset::forward_strike_reach` (the snapshot builder's
 /// own function) asks the moveset what the press starts, and `tick_smash`
 /// decides on the answer.
 #[test]
@@ -1262,8 +1262,8 @@ fn a_smash_brain_swings_where_the_hitbox_of_its_move_reaches() {
     let short = body_with(34.0);
     let long = body_with(74.0);
 
-    let short_reach = melee_bounds(Some(&short), true, false, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side);
-    let long_reach = melee_bounds(Some(&long), true, false, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side);
+    let short_reach = short.forward_strike_reach(true, false, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side);
+    let long_reach = long.forward_strike_reach(true, false, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side);
     assert_eq!(short_reach, Some(40.0), "the leading edge of the hitbox");
     assert_eq!(long_reach, Some(80.0), "the hitbox moved, so the reach moved");
 
@@ -1309,19 +1309,14 @@ fn a_smash_brain_swings_where_the_hitbox_of_its_move_reaches() {
 fn the_reach_is_that_of_the_move_the_press_starts() {
     let moveset = ActorMoveset(jab_uptilt_and_dash());
     assert_eq!(
-        melee_bounds(Some(&moveset), true, false, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side),
+        moveset.forward_strike_reach(true, false, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side),
         Some(16.0),
         "a standing body presses the jab"
     );
     assert_eq!(
-        melee_bounds(Some(&moveset), true, true, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side),
+        moveset.forward_strike_reach(true, true, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side),
         Some(46.0),
         "a running body presses the dash attack"
-    );
-    assert_eq!(
-        melee_bounds(None, true, false, ambition_combat::moveset::HeldMelee::Unarmed).map(|reach| reach.far_side),
-        None,
-        "a body with no moveset has no attack move"
     );
 }
 

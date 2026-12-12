@@ -3328,6 +3328,68 @@ pub enum RequestedVerb {
     Grab,
 }
 
+impl ActorMoveset {
+    /// How far the attack press of this body reaches, from the move geometry.
+    ///
+    /// The moveset owns reach (Q35). A brain that closes to its hit band reads
+    /// this number, and no profile authors one. The move is the one that
+    /// `trigger_moveset_moves` starts for a forward attack press in the real
+    /// posture of the body: `move_for_attack` is the resolver of that road, so a
+    /// body that runs reads the reach of its dash attack. The reach is that of
+    /// the Active volumes, so it is the same number before the move starts and
+    /// during its startup.
+    ///
+    /// It is a fact of the body, so it is derived for every body whatever its
+    /// brain. Each brain decides if it reads it: a peaceful patroller does not,
+    /// because its own distance is where it stops to talk.
+    /// `None` when no move answers the press, or when the move hits nothing by
+    /// itself (a move that only fires a shot has no melee reach).
+    ///
+    /// The snapshot builder reads it for each body; a test or a tool that
+    /// asks how far a body's press reaches asks this, not the move's
+    /// `frame_data().reach`, which is a different number.
+    pub fn forward_strike_reach(
+        &self,
+        grounded: bool,
+        running: bool,
+        held: HeldMelee,
+    ) -> Option<ambition_entity_catalog::StrikeReach> {
+        let spec = crate::moveset::MoveRequest {
+            verb: crate::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Normal),
+            direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
+            grounded,
+            running,
+            held,
+        }
+        .select(&self.0)
+        .spec?;
+        // A set speed held during contact carries the strike with the body.
+        let startup_s = spec.startup_s();
+        let (forward_travel, upward_travel, downward_travel) = spec
+            .events
+            .iter()
+            .filter(|event| event.at_s >= startup_s - 1e-4)
+            .filter_map(|event| match event.kind {
+                ambition_entity_catalog::MoveEventKind::Impulse { local: (side, down), mode: ambition_entity_catalog::ImpulseMode::Set } => {
+                    let held = spec.events.iter().find_map(|hold| match hold.kind {
+                        ambition_entity_catalog::MoveEventKind::HoldVelocity { seconds } if (hold.at_s - event.at_s).abs() < 1e-4 => Some(seconds),
+                        _ => None,
+                    })?;
+                    Some((side * held, down * held))
+                }
+                _ => None,
+            })
+            .fold((0.0_f32, 0.0_f32, 0.0_f32), |(forward, up, down), (x, y)| {
+                (forward + x.max(0.0), up + (-y).max(0.0), down + y.max(0.0))
+            });
+        let mut bounds = spec.strike_bounds();
+        bounds.far_side += forward_travel;
+        bounds.up += upward_travel;
+        bounds.down += downward_travel;
+        (bounds.far_side > 0.0 || bounds.down > 0.0 || bounds.up > 0.0).then_some(bounds)
+    }
+}
+
 /// What a held item does to an attack request: a weapon answers with its own
 /// swing, and an item with no melee answers on its own road.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

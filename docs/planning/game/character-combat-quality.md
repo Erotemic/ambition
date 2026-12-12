@@ -776,6 +776,18 @@ shove. The moving ball carries the strike. Scout jumped over it
 and hit the beetle as it stopped.
 [Live review](enemy-patterns.md#scarab-beetle).
 
+**Terracotta Warrior and Desert Bandit.** The Warrior's two-handed
+chop follows the blade down to the floor. Scout stepped inside its
+reach and hit after the chop. The Bandit lowers its saber and takes
+a short step during the cut. Scout jumped over the cut and hit
+downward at full health.
+[Live review](enemy-patterns.md#terracotta-warrior-and-desert-bandit).
+
+**Inflated Coin.** The coin swells before the ram, turns as it
+strikes, and deflates during recovery. Scout stepped outside the
+rim and returned with full health.
+[Live review](enemy-patterns.md#inflated-coin).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

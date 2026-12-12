@@ -1107,11 +1107,9 @@
         // silk moth lifts its nose and wings and dives at you nose first.
         "terracotta_chop": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.9, active_s: 0.2, recover_s: 1.1, damage: 3, reach_px: 80.0, armored: true)),
         ),
         "desert_bandit_slash": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.3, active_s: 0.12, recover_s: 0.35, damage: 1, reach_px: 40.0, step_px: 18.0, rush_px: 0.0)),
         ),
         "silk_moth_dive": (
             move_style: Float,
@@ -1175,7 +1173,6 @@
         ),
         "inflated_coin_rush": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 130.0)),
         ),
         "coral_crab_pinch": (
             move_style: Walk,
@@ -11402,7 +11399,6 @@
             composition: None,
             default_action_set: "terracotta_chop",
             locomotion: Some((run_speed: 70.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.7, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 480.0,
@@ -11613,7 +11609,6 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "gold"],
         barks: (
             on_hit: ["Pssssss!", "I just lost ten percent!"],

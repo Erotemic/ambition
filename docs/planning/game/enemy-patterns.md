@@ -1233,8 +1233,8 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_vent pla
 ## Scorpion Man, Scurvy Ghost, and Soot Sprite
 
 The Scorpion Man brings the hook down from over its head. It steps
-into range before it plants its feet. The hook sets the reach, and
-the strike starts when the hook comes down. The Scurvy Ghost raises
+into range before it plants its feet. The hook sets the reach. It
+stays down through the strike. The Scurvy Ghost raises
 its arms, dips its head, and snaps its gums. The Soot Sprite pulls in,
 lights its ember, and rushes. Its ember moves to the front during
 the rush, then goes out. Body contact between attacks does no damage.
@@ -1276,6 +1276,49 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_aksum_and_kus
   --player-at 2055,551.99994@40 --at-tick 143 --frames 16 --stride 3 \
   --player-holds jump@154 --player-holds none@162 \
   --player-holds aim_down+attack@175 --player-holds none@176
+```
+
+## Terracotta Warrior and Desert Bandit
+
+The Warrior raises the halberd with both hands. The strike follows
+the head of the halberd down, then ends as the blade rests on the
+floor. The armor ends with the chop. On Hard, the chop took 6 HP
+at tick 160 in each facing on the Silk Road. Scout stepped inside
+the blade and hit at tick 193, or stepped away and hit at tick 191.
+Scout kept full health in both takes.
+
+The Bandit pulls its saber back. It steps forward as the blade
+reaches Scout's torso height. The cut took 2 HP at ticks 131 and
+149 in the two facings. Scout jumped the cut and hit at tick 145.
+Scout also stepped out and countered at tick 150 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_silk_road player target/terracotta-chop.png 864x486 \
+  --player-at 1993,554@40 --at-tick 129 --frames 24 --stride 3 \
+  --player-holds right@136 --player-holds none@148 \
+  --player-holds aim_right+attack@176 --player-holds none@177
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_silk_road player target/bandit-cut.png 864x486 \
+  --player-at 712,557@40 --at-tick 113 --frames 15 --stride 3 \
+  --player-holds jump@119 --player-holds none@127 --player-holds left@133 \
+  --player-holds none@141 --player-holds aim_down+attack@142 --player-holds none@143
+```
+
+## Inflated Coin
+
+The coin swells and shakes before it moves. It rotates in its
+plane during the ram, so the edge of the strike stays visible.
+It loses air after the ram. Body contact between attacks does
+no damage.
+
+On Hard, the rim took 2 HP at tick 228 from either side on the
+Timbuktu Coast. Scout stepped out of the ram and hit at tick 254
+with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_timbuktu_coast player target/coin-ram.png 864x486 \
+  --player-at 982.1331,373.11395@40 --at-tick 203 --frames 20 --stride 3 \
+  --player-holds right@211 --player-holds none@223 --player-holds left@241 \
+  --player-holds left+attack@252 --player-holds left@253 --player-holds none@263
 ```
 
 ## Treant branch and roots

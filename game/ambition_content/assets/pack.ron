@@ -100,6 +100,7 @@
         (path: "data/movesets/goblin_forest_spear.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_brute_maul.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_bruiser_club.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/fretjaw.ron", schema: "moveset", version: 1),
         (path: "data/movesets/treant.ron", schema: "moveset", version: 1),
         (path: "data/movesets/dragon_family.ron", schema: "moveset", version: 1),
         (path: "data/movesets/cyclops.ron", schema: "moveset", version: 1),

@@ -334,6 +334,17 @@
             shares_sightings: false,
             tactics: (notice_s: 0.3, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
+        "fretjaw_defender": (
+            template: MeleeBrute,
+            aggro_radius: 180.0,
+            attack_range: 34.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.78,
+            attack_cooldown_s: 0.62,
+            retreat_after_swing_s: 0.22,
+            shares_sightings: false,
+            tactics: (notice_s: 0.22, waits_its_turn: true, backs_out_of_melee_gap: true),
+        ),
         // The pirate crew's three shapes, two pirates each.
         // The strikers and brutes close and swing their one cutlass stroke
         // (ENEMY-NOTICE): on first sight they stand a beat in their `notice`
@@ -815,6 +826,9 @@
         ),
         "goblin_bruiser_club": (
             move_style: WalkHeavy,
+        ),
+        "fretjaw_gavel": (
+            move_style: Walk,
         ),
         // The heavy cutlass strike can resist a hit after commitment.
         "pirate_heavy_cutlass": (
@@ -3082,7 +3096,9 @@
             standing_height: Some(46.8),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "fretjaw_gavel",
+            locomotion: Some((run_speed: 108.0, move_style: Walk)),
+            provoked_profile: Some("fretjaw_defender"),
             tags: ["hub", "faction_leader", "goblin"],
         barks: (
             on_hit: ["Oi! That's my good arm.", "Fretjaw bites back!", "Cantina rules: no free hits!"],

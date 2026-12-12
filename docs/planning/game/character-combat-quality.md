@@ -541,6 +541,11 @@ for a low sweep. Up close he checks with his free forearm. Scout can
 jump the sweep or step out of the check, then return for a strike.
 [Live review](goblin-combat-progression.md#goblin-bruiser).
 
+**Fretjaw.** The Cantina host raises his gavel after provocation. He
+plants his feet for the strike. Scout can step clear and hit as he
+lowers the gavel.
+[Cantina review](goblin-combat-progression.md#fretjaw).
+
 **Dwarf Guard.** The resident raises a gauntlet for a planted blow. It uses
 a short forearm drive from a run. Both town placements block the same
 three strikes before the Guard retaliates. Scout can step out of the

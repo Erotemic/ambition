@@ -527,6 +527,13 @@ Scout can jump the sweep and strike after landing. A step out of the
 forearm's reach gives Scout time to move in with a heavy attack.
 [Freight Yard and Sandbox review](goblin-combat-progression.md#goblin-bruiser).
 
+## Fretjaw
+
+Fretjaw warns Scout with his free hand and raises the gavel. After
+the strike he draws the gavel back in. Scout can step out and return
+while he lowers it. Before provocation he offers the usual talk prompt.
+[Cantina review](goblin-combat-progression.md#fretjaw).
+
 ## Dwarf Guard
 
 The Guard stays peaceful until Scout strikes it repeatedly. The planted

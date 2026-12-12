@@ -27,6 +27,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
 | Bruiser | Low stone-club sweep from a run and a close forearm check | Jump the low sweep or step out of the check | [Freight Yard and Sandbox review](#goblin-bruiser) |
+| Fretjaw | Planted gavel rap after provocation | Step out of the rap, then strike during recovery | [Cantina review](#fretjaw) |
 | Veteran swordsman (proposed) | Parry, riposte and a choice of cuts | Bait the defense; vary attack timing | Reuse shared guard and strike paths |
 | Captain (proposed) | Mixed group pressure and strong individual moves | Manage space and isolate the leader | Shared coordination, not a goblin-only scheduler |
 
@@ -74,6 +75,15 @@ Scout stepped back from the forearm and returned for a heavy strike.
 Scout kept full health through both counters. The route from the Woods
 through the Freight Yard also reached and defeated the foreman.
 [Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/goblin-bruiser-combat-2026-12-12.md).
+
+## Fretjaw
+
+The Cantina host walks and talks before provocation. In combat he
+raises the gavel and warns with his free hand. His feet stay in place
+through the rap. Scout can step clear and strike as he lowers the gavel.
+On Hard the gavel hit from both sides. Scout stepped out of the strike
+and defeated Fretjaw at full health.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/fretjaw-cantina-combat-2026-12-12.md).
 
 ## Live review
 

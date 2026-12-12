@@ -1325,6 +1325,28 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
   --player-holds left@74 --player-holds none@112
 ```
 
+## Void Coliseum
+
+The Pointed Polygon's thrust and the Pugnacious Polygon's body drop
+landed in the campaign room. Scout jumped the thrust and hit from
+above at tick 112. The Projectile Polygon's charge shot
+used to pass Scout's head on the same ledge. It now leaves at the
+height of the charge light. The damage region follows the dark core
+and is taller than before. The image keeps its shape at all charges.
+
+On Hard, the charge shot dealt 2 HP to a standing Scout on either
+side of the same ledge. Scout jumped the shot while moving in and
+hit with the downward blade at tick 92 at full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene magical_void_coliseum player target/void-shot.png 864x486 \
+  --player-at 774,1032@40 --at-tick 55 --frames 26 --stride 3
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene magical_void_coliseum player target/void-shot-counter.png 864x486 \
+  --player-at 774,1032@40 --at-tick 58 --frames 19 --stride 3 \
+  --player-holds jump+left@74 --player-holds jump+left+attack+aim_down@88 \
+  --player-holds jump+left@89 --player-holds left@92 --player-holds none@97
+```
+
 ## Unlit Void Star
 
 The Unlit Void Star is a moving contact hazard. In the Void Wastes,

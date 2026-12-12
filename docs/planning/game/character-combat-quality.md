@@ -730,6 +730,11 @@ jaws for Scout's height. The hedge hits with the leafy tip. The goals
 hit along the front upright as they extend.
 [Live review](enemy-patterns.md#records-processing).
 
+**Void Projectile Polygon.** The shot leaves at the height of the
+charge light. A standing Scout can take a hit. Scout jumped the shot
+and hit the Polygon from above.
+[Live review](enemy-patterns.md#void-coliseum).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

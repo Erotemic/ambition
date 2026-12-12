@@ -1811,7 +1811,7 @@
                     bounces: 0,
                     bounce_on_world_contact: false,
                     max_lifetime: 2.4,
-                    half_extent: (10.0, 8.0),
+                    half_extent: (10.0, 12.0),
                     boomerang_return_s: None,
                 )),
                 charge: Some((
@@ -1826,7 +1826,7 @@
                         "void_polygon_charge_shot_tier5",
                     ],
                 )),
-                discharge: Some((muzzle: Offset(x: 0.22, y: -0.34))),
+                discharge: Some((muzzle: Offset(x: 0.22, y: -0.12))),
             ))),
         ),
         // The cellular automatons' swipe and their glider. The glider (a Conway

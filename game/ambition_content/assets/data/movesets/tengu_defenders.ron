@@ -40,7 +40,7 @@
         (
             id: "daitengu",
             contracts: (moveset: Some((
-                verbs: {"attack": "fan_sweep"},
+                verbs: {"attack": "fan_sweep", "ranged": "fan_gust"},
                 moves: [(
                     id: "fan_sweep",
                     display_name: Some("Fan Sweep"),
@@ -65,6 +65,17 @@
                         (at_s: 0.440, kind: Sfx(cue: "swing.light")),
                     ],
                     gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "fan_gust",
+                    display_name: Some("Fan Gust"),
+                    clip: (clip: "fan_cast"),
+                    duration_s: 0.99,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.495, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.495, end_s: 0.99, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.495, kind: Ranged)],
+                    gates: (grounded: Some(true), roots_steering: true),
                 )],
             ))),
         ),

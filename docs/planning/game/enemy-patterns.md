@@ -804,8 +804,34 @@ The Daitengu sweeps its feather fan low. The fan dealt 2 damage and
 pushed Scout away at tick 170 from either side. Scout stepped out
 and then landed a 4 HP hit at tick 210 with full health.
 
+At midrange Daitengu holds the fan in front, then snaps it forward.
+The gust leaves from the fan and travels along the chosen line.
+On Hard, the first gust left at tick 190 and dealt 2 damage at tick
+205 from either side. Scout jumped the gust and landed the first
+return hit at tick 227. After the master moved back, Scout closed the
+distance again and won at tick 375 with 60 HP.
+
 Use `npc_review_karasu_tengu` and `npc_review_daitengu` in the Sandbox.
 Both residents fight after provocation.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_daitengu player target/daitengu-fight.png 864x486 \
+  --renderer plane --player-at 510,376@40 --at-tick 159 --frames 75 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@147 \
+  --player-holds jump+left@184 --player-holds left@207 --player-holds none@212 \
+  --player-holds attack@225 --player-holds none@226 \
+  --player-holds attack@253 --player-holds none@254 \
+  --player-holds attack@282 --player-holds none@283 \
+  --player-holds attack@310 --player-holds none@311 \
+  --player-holds left@322 --player-holds none@342 \
+  --player-holds attack@343 --player-holds none@344 \
+  --player-holds attack@372 --player-holds none@373
+```
 
 ## Sea Serpent
 

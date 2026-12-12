@@ -654,9 +654,10 @@ muzzle from farther away. Scout can clear both Kitsune attacks in
 one fight and win at full health.
 [Live review](enemy-patterns.md#kappa-and-kitsune).
 
-**Karasu-tengu and Daitengu.** The sword follows a downward cut. The
-fan sweeps low and pushes Scout away. Scout can step out and punish
-both moves.
+**Karasu-tengu and Daitengu.** The swordsman closes and cuts down.
+The master raises its fan and sends a gust from midrange. At close
+range the fan sweeps low and pushes Scout away. Scout can jump the
+gust and strike during recovery.
 [Live review](enemy-patterns.md#karasu-tengu-and-daitengu).
 
 **Sea Serpent.** The serpent makes space before it snaps. The jaws

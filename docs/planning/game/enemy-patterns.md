@@ -1362,6 +1362,29 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene eureka_test_range pla
   --player-holds right+aim_right+attack@233 --player-holds right@234 --player-holds none@244
 ```
 
+## Naga
+
+The Naga pulls its claw back and drags the tips across the close lane.
+When it has room to run, it rears with its jaws open and dives into a
+bite. The claw and the jaws have separate contact regions and startup
+poses. The tail follows the torso as the Naga changes posture.
+
+In the Sandbox on Hard, the rake took 2 HP at ticks 64 and 65 from
+opposite sides. The bite took 4 HP at ticks 124 and 105. Scout stepped
+out of the rake and returned a hit at tick 81, then stepped out of the
+bite and returned a hit at tick 150 in a separate take. Scout had full
+health at both counters. A jump past each strike also gave a counter.
+Both edge exits between the Lightning Elemental and Naga rooms worked
+with Scout. Medium captures show the bite in the plane view and the
+rake in the orthographic view.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_naga player target/naga-counter.png 864x486 \
+  --player-at 585.2445,376@40 --at-tick 89 --frames 24 --stride 3 --art-snapshot \
+  --player-holds right@109 --player-holds none@129 --player-holds left@130 \
+  --player-holds left+aim_left+attack@148 --player-holds left@149 --player-holds none@152
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

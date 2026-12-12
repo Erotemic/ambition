@@ -1176,47 +1176,28 @@ shut".
 
 ## Autonomous crossing admission
 
-**Source review `fd607443742c`, 2026-11-29.** The completed dog receipts
-above cover fetching after entry into another room, a durable lone body's
-dormant booking, gate refusal on the errand road, and whole-world sync
-rollback. Preserve them. The [cross-room review](cross-room-travel-and-custody.md)
-adds the carried return trip and independently rewinding-room composition.
+**Landed under the [cross-room plan](cross-room-travel-and-custody.md),
+2026-12-01 to 2026-12-04.** The source review at `fd607443742c`
+(2026-11-29) listed five gaps here. Each now has a receipt at its owner:
 
-Resolve the current loading-zone meaning once for each accepted request.
-The participant detector uses the gate network's current selected route
-and gate passability. Errands already check passability. Direction uses
-only the static edge, treats its absence as terminal scene departure, and
-treats multiple live destination instances as dormant. Share those current
-facts while keeping route choice, named scene exits and participant intent
-as distinct policies. This does not require NPC planning over undialed gates.
+- Destination resolution reads gate passability and the dialed route, and
+  waits when several live instances match ([XR2](cross-room-travel-and-custody.md#xr2--resolve-and-admit-the-actual-destination)).
+- Arrival is admitted against the actual body. `admit_crossing_arrival`
+  fits the root, a ridden mount and every attached member against the
+  destination's walls, and a refused crossing keeps its cohort whole where
+  it was. `admit_dormant_arrival` does the same against a dormant room's
+  authored walls (XR2).
+- The transfer group comes from native custody, rides and limbs, and held
+  items travel with their holder ([XR1](cross-room-travel-and-custody.md#xr1--derive-the-cohort-from-native-custody)).
+- A departure into a dormant room refuses a group it cannot rebuild, and a
+  held item is put down where its holder arrives ([XR3](cross-room-travel-and-custody.md#xr3--settle-dormant-departure-before-retirement)).
+- Direct transfer publishes the history cut that a rewinding host retires
+  ([XR4](cross-room-travel-and-custody.md#xr4--publish-the-room-history-cut)).
+  A hosted carried-item crossing was measured on 2026-12-12: one dog, one
+  Blink, held by the dog.
 
-An accepted destination is an exact live instance or a supported dormant
-disposition. Ambiguity and closed/unavailable routes need truthful results.
-Errand's remote item lookup also needs an exact accepted occurrence or
-unique scoped resolution when several instances carry the same authored
-ID; its current exact-room test has only one matching item. Preserve the
-declared local-first lookup and refuse unresolved remote ambiguity.
-
-Admit arrival against the destination and the actual required body/group
-geometry. Direct transit currently uses the nominal door point without
-that check. A nearby-point policy can be bounded and explicit; failure
-must leave the source whole. Native transit still owns reconciliation.
-
-Read native ItemCustody, rides and limbs to prepare the actual transfer
-group. Residency's InCustodyOf projection omits an ordinary NPC-held item.
-The item owner must settle membership, source suppression and its later
-release context. Dormant admission must check supported dispositions for
-that full group before retirement. These are [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence)
-and [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions)
-work, not another navigation inventory.
-
-Finally, publish direct autonomous transfer through the
-[affected history cut](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut).
-The hosted destination must not replay an arriving NPC out of existence.
-Keep complete native admission/result ownership under the accepted travel
-use from [TR1–TR4](scripted-travel-and-navigation-execution.md). Live-room
-reuse and flat GroundMap navigation remain cheap; no full graph rebuild,
-room loading or all-room replay hold is needed for these corrections.
+What stays open is kept at those owners, not here. Keeping a destination's
+history across an import needs a native import record.
 
 ## Architecture direction
 

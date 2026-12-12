@@ -690,9 +690,13 @@ pub(crate) fn register(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
     app.add_message::<LiftPanelPressed>();
     let sim = app.sim_schedule();
+    // Gated as the lift's own simulation systems are, so it sleeps while
+    // another game plays.
     app.add_systems(
         sim,
-        note_lift_panel_presses.after(ambition_platformer2d_interaction::switches::SwitchActivationDrained),
+        note_lift_panel_presses
+            .after(ambition_platformer2d_interaction::switches::SwitchActivationDrained)
+            .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated),
     );
     app.add_systems(Update, open_from_the_lift_panel.before(drive_hotel_express));
     app.init_resource::<HotelExpress>()

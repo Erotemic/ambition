@@ -221,42 +221,37 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     }
 }
 
-/// Restate one provider's rows (`previous` are the kinds it owned), load
-/// their sheets again and forget the sheets of the kinds it dropped. Returns
-/// the kinds it owns now; on a refusal (a kind of another provider) nothing
-/// changes. Each content reload that restates prop sheets calls this.
+/// State one provider's rows ([`PropSheets::state`]), load their sheets again
+/// and forget the sheets of the kinds it dropped. On a refusal (a kind of
+/// another provider) nothing changes. Each content reload that restates prop
+/// sheets calls this.
 pub fn restate_prop_sheet_rows(
     world: &mut World,
     world_provider: &str,
-    previous: &[String],
     rows: &ambition_sprite_sheet::prop_sheets::PropSheetRows,
-) -> Result<Vec<String>, String> {
-    let admitted = admit_prop_sheet_rows(world, world_provider, previous, rows)?;
-    let kinds = admitted.kinds.clone();
+) -> Result<(), String> {
+    let admitted = admit_prop_sheet_rows(world, world_provider, rows)?;
     commit_prop_sheet_rows(world, admitted);
-    Ok(kinds)
+    Ok(())
 }
 
-/// The prop sheets with `rows` restated, admitted on a copy: the world is
+/// The prop sheets with `rows` stated, admitted on a copy: the world is
 /// unchanged until [`commit_prop_sheet_rows`].
 pub struct AdmittedPropSheetRows {
     sheets: PropSheets,
     dropped: Vec<String>,
-    /// The kinds the rows register now.
-    pub kinds: Vec<String>,
+    kinds: Vec<String>,
 }
 
 /// Admit `rows` as [`restate_prop_sheet_rows`] does, changing nothing.
 pub fn admit_prop_sheet_rows(
     world: &World,
     world_provider: &str,
-    previous: &[String],
     rows: &ambition_sprite_sheet::prop_sheets::PropSheetRows,
 ) -> Result<AdmittedPropSheetRows, String> {
     let mut sheets = world.get_resource::<PropSheets>().cloned().unwrap_or_default();
-    let kinds = sheets.restate(world_provider, previous.iter().map(String::as_str), rows)?;
-    let dropped = previous.iter().filter(|kind| !kinds.contains(kind)).cloned().collect();
-    Ok(AdmittedPropSheetRows { sheets, dropped, kinds })
+    let dropped = sheets.state(world_provider, rows)?;
+    Ok(AdmittedPropSheetRows { sheets, dropped, kinds: rows.keys().cloned().collect() })
 }
 
 /// Install admitted prop sheet rows and load their sheets again.

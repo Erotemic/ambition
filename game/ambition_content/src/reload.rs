@@ -1259,13 +1259,8 @@ fn publish_prop_sheets(
 ) {
     use ambition_platformer2d::game_assets::restate_prop_sheet_rows;
     let rows = ambition_sprite_sheet::prop_sheets::lowered_prop_sheets(pack).cloned().unwrap_or_default();
-    let previous = world
-        .get_resource::<crate::prop_sheets::AmbitionPropSheets>()
-        .map(|owned| owned.0.clone())
-        .unwrap_or_default();
-    match restate_prop_sheet_rows(world, crate::AMBITION_CONTENT_PROVIDER, &previous, &rows) {
-        Ok(kinds) => world.insert_resource(crate::prop_sheets::AmbitionPropSheets(kinds)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's prop sheets: {problem}"),
+    if let Err(problem) = restate_prop_sheet_rows(world, crate::AMBITION_CONTENT_PROVIDER, &rows) {
+        bevy::log::error!("the reload keeps Ambition's prop sheets: {problem}");
     }
 }
 

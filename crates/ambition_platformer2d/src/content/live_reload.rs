@@ -127,10 +127,9 @@ impl EmbeddedPackReloadPlugin {
     pub fn prop_sheets(pack: &'static EmbeddedPack, world_provider: &'static str) -> Self {
         use crate::sprite_sheet::prop_sheets::{lowered_prop_sheets, PROP_SHEETS_SCHEMA};
         let rows = |pack: &PreparedContentPack| lowered_prop_sheets(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PROP_SHEETS_SCHEMA, rows(&pack.prepared()).into_keys().collect(), move |world, owned, pack| {
-            let admitted = crate::game_assets::admit_prop_sheet_rows(world, world_provider, owned, &rows(pack))?;
-            let kinds = admitted.kinds.clone();
-            Ok((kinds, Box::new(move |world: &mut World| crate::game_assets::commit_prop_sheet_rows(world, admitted))))
+        Self::owning_rows(pack, PROP_SHEETS_SCHEMA, Vec::new(), move |world, _, pack| {
+            let admitted = crate::game_assets::admit_prop_sheet_rows(world, world_provider, &rows(pack))?;
+            Ok((Vec::new(), Box::new(move |world: &mut World| crate::game_assets::commit_prop_sheet_rows(world, admitted))))
         })
     }
 

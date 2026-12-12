@@ -748,7 +748,9 @@ At range the Kitsune gathers blue Foxfire at its muzzle, dips its
 head and releases the shot. The first shot left at tick 202 and took
 4 HP at tick 211 from either side on Hard. In a separate fight, Scout
 stepped away from the pounce, jumped the shot and defeated the Kitsune
-at tick 293 with full health.
+at tick 293 with full health. A six-frame local rollback check reproduced
+the Foxfire release and flight.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/kitsune-pounce-combat-review-2026-12-12.md).
 
 Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
 Both residents showed their attacks after three ordinary hits from

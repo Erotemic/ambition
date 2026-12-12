@@ -749,6 +749,9 @@
         "noodling_snap": (
             move_style: Float,
         ),
+        "spaghetti_whip": (
+            move_style: Walk,
+        ),
         // The chicken's peck: quick and short.
         "chicken_peck": (
             move_style: Walk,
@@ -5715,14 +5718,15 @@
             tier: MainHall,
             body_kind: Standard,
             composition: None,
-            default_action_set: "striker_swipe",
-            // THE BODY of the placed enemy (the Noodly Temple): a knot that
-            // walks at what it sees and swipes, with the shared
-            // `medium_striker` policy. It names no preset, as the goblin
-            // names none: a placement is what makes it an enemy.
+            default_action_set: "spaghetti_whip",
             locomotion: Some((run_speed: 140.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
-            named_autonomous_profile: Some("medium_striker"),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 285.0,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.8,
+                tactics: (notice_s: 0.28),
+            )),
             max_health: Some(4),
             tags: ["enemy"],
         barks: (

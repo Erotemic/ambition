@@ -735,6 +735,11 @@ charge light. A standing Scout can take a hit. Scout jumped the shot
 and hit the Polygon from above.
 [Live review](enemy-patterns.md#void-coliseum).
 
+**Spaghetti Event.** The noodle coils across its face before the snap.
+The arrow tip carries the strike. Scout stepped past its reach and hit
+while the noodle pulled back.
+[Live review](enemy-patterns.md#spaghetti-event).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

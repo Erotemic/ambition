@@ -1836,6 +1836,27 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@119 --player-holds attack+aim_left@129 --player-holds none@130
 ```
 
+## Spaghetti Event
+
+The Event winds its arrow-tipped strand across its face. It plants
+its feet, cracks the strand, then pulls it back. The strike follows
+the arrow from high to low. The loose strand and the body are safe
+to touch outside the snap.
+
+In the old Belfry take, Scout lost 2 HP to body contact at tick 64
+on Hard. The first swipe arrived at tick 88, during hit immunity.
+The new whip dealt 4 HP at tick 115 in the Belfry and at tick 113
+on the Fizzuvius Slopes. It also hit from both sides in the Sandbox.
+In the Belfry, Scout stepped away from the tip and hit at tick 144
+while the strand pulled back. Scout kept full health through the hit.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene noodly_belfry player target/spaghetti-whip.png 864x486 \
+  --player-at 323,1202@40 --at-tick 79 --frames 26 --stride 3 \
+  --player-holds right@104 --player-holds none@114 --player-holds left@125 \
+  --player-holds left+attack+aim_left@142 --player-holds left@143 --player-holds none@144
+```
+
 ## Doodle Imp and Ink Wisp
 
 The imp raises its arms and ducks before it scratches high and then

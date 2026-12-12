@@ -1472,10 +1472,14 @@ lane. The hand closes and retracts during recovery.
 Scout provoked Oriotoko with three ordinary hits in the Sandbox.
 The sweep took 4 HP at tick 195 from both sides on Hard. Scout
 jumped and hit at tick 199 with full health. A step outside the
-sweep and a return strike dealt 4 HP at tick 239.
+sweep and a return strike dealt 4 HP at tick 239. In the rendered
+fight, a second return strike defeated Oriotoko by tick 440.
 
 The review room is east of the Winged Kobold. A take in the
 Void Heart confirmed that an approach alone leaves Oriotoko at rest.
+The resident stayed defeated after Scout left and returned. Start
+a new session to repeat the fight.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/oriotoko-combat-review-2026-12-12.md).
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_oriotoko player target/oriotoko-fight.png 864x486 \

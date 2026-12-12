@@ -824,7 +824,8 @@ Scout crossed the strike and hit during recovery from both sides.
 **Oriotoko.** The resident defends itself after provocation.
 It raises one hand, opens the fold in its face, and sweeps
 forward while the other hand stays on the floor. Scout jumped
-the sweep or stepped out and struck during recovery.
+the sweep and hit from above. Scout also stepped clear and hit
+during recovery.
 [Live review](enemy-patterns.md#oriotoko).
 
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
